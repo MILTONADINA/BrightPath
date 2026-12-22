@@ -43,6 +43,13 @@ export async function dispatchDirectSms(
     { tenantId, organizationId, actorId: dispatchContext?.actorId },
   );
   if (refused) return refused;
+  const from = senderId?.trim() || process.env.AFRICASTALKING_SENDER_ID?.trim();
+  if (!from) {
+    return recipients.map(() => ({
+      success: false,
+      error: 'SMS_SENDER_NOT_CONFIGURED',
+    }));
+  }
   const authorization = await authorizeSmsDispatch(
     deps.prisma,
     tenantId,
@@ -85,7 +92,7 @@ export async function dispatchDirectSms(
               tenantId,
               phone: recipient.phone,
               message,
-              from: senderId || process.env.AFRICASTALKING_SENDER_ID,
+              from,
             },
           ),
         );

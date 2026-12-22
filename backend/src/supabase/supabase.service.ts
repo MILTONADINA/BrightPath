@@ -1,7 +1,6 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { resolveSupabaseInternalUrl } from '../config/supabase-internal-url.config';
 
 /**
  * Supabase Service
@@ -15,28 +14,12 @@ export class SupabaseService implements OnModuleInit {
   constructor(private readonly configService: ConfigService) {}
 
   onModuleInit() {
-    const supabaseUrl =
-      this.configService.get<string>('SUPABASE_URL') ||
-      this.configService.get<string>('VITE_SUPABASE_URL') ||
-      'http://127.0.0.1:54321';
-
-    // Self-host: PostgREST is not on the public origin, so server-side REST
-    // calls may use SUPABASE_INTERNAL_URL. Unset falls back to supabaseUrl.
-    const restUrl =
-      resolveSupabaseInternalUrl(
-        this.configService.get<string>('SUPABASE_INTERNAL_URL'),
-      ) ?? supabaseUrl;
-
-    const supabaseKey =
-      this.configService.get<string>('SUPABASE_SERVICE_ROLE_KEY') ||
-      this.configService.get<string>('VITE_SUPABASE_ANON_KEY') ||
-      '';
-
-    if (!supabaseKey) {
-      this.logger.warn(
-        'Supabase service role key not found - some features may not work',
-      );
-    }
+    const supabaseUrl = this.requiredSetting('SUPABASE_URL');
+    // Validate both origins; public browser build inputs are never server aliases.
+    this.assertUrl('SUPABASE_URL', supabaseUrl);
+    const restUrl = this.requiredSetting('SUPABASE_INTERNAL_URL');
+    this.assertUrl('SUPABASE_INTERNAL_URL', restUrl);
+    const supabaseKey = this.requiredSetting('SUPABASE_SERVICE_ROLE_KEY');
 
     // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- createClient returns SupabaseClient with different type params
     this.client = createClient(restUrl, supabaseKey, {
@@ -46,7 +29,22 @@ export class SupabaseService implements OnModuleInit {
       },
     });
 
-    this.logger.log(`Supabase client initialized for: ${restUrl}`);
+    this.logger.log('Supabase client initialized');
+  }
+
+  private requiredSetting(name: string): string {
+    const value = this.configService.get<string>(name)?.trim();
+    if (!value) throw new Error(`SUPABASE_NOT_CONFIGURED: ${name}`);
+    return value;
+  }
+
+  private assertUrl(name: string, value: string): void {
+    try {
+      if (!['http:', 'https:'].includes(new URL(value).protocol))
+        throw new Error();
+    } catch {
+      throw new Error(`${name} must be an http or https URL`);
+    }
   }
 
   /**

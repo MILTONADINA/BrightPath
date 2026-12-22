@@ -24,12 +24,16 @@ async function ipFor(
 }
 
 describe('trust proxy (INV-SEC-051)', () => {
-  it('default: takes the hop the proxy appended, not the client-typed leftmost entry', async () => {
-    await expect(ipFor({}, '6.6.6.6, 10.0.0.1')).resolves.toBe('10.0.0.1');
+  it('one configured hop takes the proxy-appended entry, not the client-typed entry', async () => {
+    await expect(
+      ipFor({ TRUST_PROXY_HOPS: '1' }, '6.6.6.6, 10.0.0.1'),
+    ).resolves.toBe('10.0.0.1');
   });
 
-  it('default: a single entry is what the one trusted proxy saw', async () => {
-    await expect(ipFor({}, '203.0.113.9')).resolves.toBe('203.0.113.9');
+  it('one configured hop uses the entry the trusted proxy saw', async () => {
+    await expect(ipFor({ TRUST_PROXY_HOPS: '1' }, '203.0.113.9')).resolves.toBe(
+      '203.0.113.9',
+    );
   });
 
   it('two configured hops skip exactly the two proxy-appended entries', async () => {
@@ -39,6 +43,8 @@ describe('trust proxy (INV-SEC-051)', () => {
   });
 
   it('falls back to the socket peer when no proxy header is present', async () => {
-    await expect(ipFor({})).resolves.toMatch(/127\.0\.0\.1$|^::1$/);
+    await expect(ipFor({ TRUST_PROXY_HOPS: '1' })).resolves.toMatch(
+      /127\.0\.0\.1$|^::1$/,
+    );
   });
 });

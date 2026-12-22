@@ -1,10 +1,14 @@
 import { resolveTrustProxyHops } from './server-runtime.helper';
 
 describe('resolveTrustProxyHops', () => {
-  it('defaults to one hop (the Vercel / single-proxy shape) when unset or blank', () => {
-    expect(resolveTrustProxyHops({})).toBe(1);
-    expect(resolveTrustProxyHops({ TRUST_PROXY_HOPS: '' })).toBe(1);
-    expect(resolveTrustProxyHops({ TRUST_PROXY_HOPS: '   ' })).toBe(1);
+  it('refuses an unknown topology when unset or blank', () => {
+    expect(() => resolveTrustProxyHops({})).toThrow('TRUST_PROXY_HOPS');
+    expect(() => resolveTrustProxyHops({ TRUST_PROXY_HOPS: '' })).toThrow(
+      'TRUST_PROXY_HOPS',
+    );
+    expect(() => resolveTrustProxyHops({ TRUST_PROXY_HOPS: '   ' })).toThrow(
+      'TRUST_PROXY_HOPS',
+    );
   });
 
   it('accepts an explicit hop count, including 0 to trust no proxy', () => {

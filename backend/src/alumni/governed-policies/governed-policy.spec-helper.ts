@@ -1,0 +1,134 @@
+import { Prisma, PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
+import type { PolicyActor, PolicyDeps } from './governed-policy.ports';
+
+export const ACTOR: PolicyActor = {
+  tenantId: '11111111-1111-4111-8111-111111111111',
+  organizationId: '22222222-2222-4222-8222-222222222222',
+  userId: '33333333-3333-4333-8333-333333333333',
+};
+export const APPROVER = {
+  ...ACTOR,
+  userId: '44444444-4444-4444-8444-444444444444',
+};
+export const NOW = new Date('2026-12-22T10:00:00.000Z');
+export const EVIDENCE = {
+  intentId: 'idem-0001',
+  reason: 'school decision',
+  evidenceRef: 'receipt-1',
+  provenance: 'school meeting',
+};
+export const VALUES = {
+  timezone: 'Africa/Nairobi',
+  startMinute: 1320,
+  endMinute: 360,
+  effectiveFrom: NOW.toISOString(),
+  effectiveUntil: null,
+};
+export const CHOICE = {
+  ...EVIDENCE,
+  eventId: '55555555-5555-4555-8555-555555555555',
+  participantId: '66666666-6666-4666-8666-666666666666',
+  audience: 'school-survey',
+  granted: true,
+  expectedVersion: 0,
+};
+
+type Row = Record<string, unknown>;
+function matches(row: Row, where: Row): boolean {
+  return Object.entries(where).every(([name, value]) => {
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      const cond = value as Row;
+      if (Array.isArray(cond.path)) {
+        const payload = row[name] as Row;
+        return String(payload[String(cond.path[0])]) <= String(cond.lte);
+      }
+      if ('lte' in cond)
+        return new Date(String(row[name])) <= new Date(String(cond.lte));
+    }
+    return row[name] === value;
+  });
+}
+
+export function fixture() {
+  const receipts: Row[] = [],
+    quiet: Row[] = [],
+    grants: Row[] = [];
+  const model = (rows: Row[]) => ({
+    findFirst: jest.fn(({ where, orderBy }: { where: Row; orderBy?: Row }) => {
+      const found = rows.filter((r) => matches(r, where));
+      if (orderBy)
+        found.sort((a, b) => Number(b.version_no) - Number(a.version_no));
+      return Promise.resolve(found[0] ?? null);
+    }),
+    create: jest.fn(({ data }: { data: Row }) => {
+      const row = {
+        id: `row-${rows.length + 1}`,
+        created_at: NOW,
+        withdrawn_at: null,
+        ...data,
+      };
+      rows.push(row);
+      return Promise.resolve(row);
+    }),
+  });
+  const transaction: jest.Mock<
+    Promise<unknown>,
+    [(tx: object) => Promise<unknown>]
+  > = jest.fn(async (work: (tx: object) => Promise<unknown>) => {
+    const before = [receipts.length, quiet.length, grants.length];
+    try {
+      return await work(db);
+    } catch (error) {
+      receipts.splice(before[0]);
+      quiet.splice(before[1]);
+      grants.splice(before[2]);
+      throw error;
+    }
+  });
+  const db = {
+    alumni_governed_policy_receipts: model(receipts),
+    alumni_quiet_hours_policies: model(quiet),
+    alumni_event_feedback_grants: model(grants),
+    alumni_identity_bindings: {
+      findFirst: jest.fn(
+        (_input: { where: Row }): Promise<{ student_id: string } | null> =>
+          Promise.resolve({ student_id: 'student-1' }),
+      ),
+    },
+    alumni_event_registrations: {
+      findFirst: jest.fn(
+        (_input: { where: Row }): Promise<{ id: string } | null> =>
+          Promise.resolve({ id: CHOICE.participantId }),
+      ),
+    },
+    $executeRaw: jest.fn(() => Promise.resolve(1)),
+    $transaction: transaction,
+  };
+  const audit = { logAwait: jest.fn(() => Promise.resolve()) };
+  const ports = {
+    admitted: jest.fn(() => Promise.resolve(true)),
+    canPreparePolicy: jest.fn(() => Promise.resolve(true)),
+    isNamedApprover: jest.fn(() => Promise.resolve(true)),
+  };
+  const prisma = new PrismaClient({
+    adapter: new PrismaPg({
+      connectionString: 'postgresql://localhost/alumni_test',
+    }),
+  });
+  Object.defineProperties(
+    prisma,
+    Object.fromEntries(
+      Object.entries(db).map(([name, value]) => [name, { value }]),
+    ),
+  );
+  const deps: PolicyDeps = { prisma, audit, ports };
+  return { deps, db, audit, ports, receipts, quiet, grants };
+}
+
+export function raceError(code: string) {
+  return new Prisma.PrismaClientKnownRequestError('concurrent writer', {
+    code,
+    clientVersion: 'test',
+  });
+}

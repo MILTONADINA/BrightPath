@@ -1,7 +1,15 @@
 /** AC5: every lifecycle route is uncatalogued, so a release runtime refuses it. */
 import 'reflect-metadata';
-import type { ExecutionContext, Type } from '@nestjs/common';
-import { MODULE_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import {
+  RequestMethod,
+  type ExecutionContext,
+  type Type,
+} from '@nestjs/common';
+import {
+  METHOD_METADATA,
+  MODULE_METADATA,
+  PATH_METADATA,
+} from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
 import { ReleaseOperationGuard } from '../common/guards/release-operation.guard';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
@@ -37,15 +45,16 @@ const routes = [LmsGovernanceModule, LmsAccessGrantsModule, LmsEvidenceModule]
       })),
   );
 
+const catalogue = new ReleaseCatalogueGateService(RELEASE_CATALOGUE_ENTRIES, {
+  admittedOperationIds: () => Promise.resolve(new Set<string>()),
+} as ReleaseCatalogueAdmissionService);
 const guard = new ReleaseOperationGuard(
   new Reflector(),
   {
     isDisabled: () => Promise.resolve(false),
     isDisabledFresh: () => Promise.resolve(false),
   } as ReleaseDisableStateService,
-  new ReleaseCatalogueGateService(RELEASE_CATALOGUE_ENTRIES, {
-    admittedOperationIds: () => Promise.resolve(new Set<string>()),
-  } as ReleaseCatalogueAdmissionService),
+  catalogue,
 );
 
 const previous = process.env.NODE_ENV;
@@ -67,8 +76,14 @@ it.each(routes)(
       getType: () => 'http',
       getClass: () => controller,
       getHandler: () => handler,
-      switchToHttp: () => ({ getRequest: () => ({ route: { path } }) }),
+      switchToHttp: () => ({
+        getRequest: () => ({ route: { path: `/api/v1${path}` } }),
+      }),
     } as ExecutionContext;
+    // A null binding is refused too: prove this route resolves its own one.
+    const method =
+      RequestMethod[Reflect.getMetadata(METHOD_METADATA, handler) as number];
+    expect(catalogue.bindingOf(context)).toBe(`${method} /api/v1${path}`);
     await expect(guard.canActivate(context)).rejects.toMatchObject({
       response: { code: 'RELEASE.OPERATION.DISABLED' },
     });

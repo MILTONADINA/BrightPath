@@ -108,6 +108,11 @@ try {
     title: 'Synthetic link', uploaded_by: author, source_kind: 'external',
     external_url: 'https://learning.example/approved', publication_state: 'published', publication_version_no: 1,
   });
+  await seed('lms_material_publication_versions', {
+    tenant_id: tenant, organization_id: school, material_id: material, version_no: 1, base_version_no: 0,
+    state: 'published', actor_id: approver, actor_authority_version: 'v1', audience_rule_version: 1,
+    audience_anchor: '{}', reason: 'Publish', intent_id: id(215),
+  });
   await db.exec('SET session_replication_role = origin');
 
   // The in-transaction grant check through real Prisma SQL.
@@ -145,6 +150,12 @@ try {
   }
 
   // Sources with no database custody yet. Reported, never asserted as correct.
+  const published = await db.query(
+    `SELECT count(*)::int AS n FROM public.lms_material_publication_versions
+     WHERE material_id = $1 AND state = 'published'`,
+    [material],
+  );
+  assert.equal(published.rows[0].n, 1);
   for (const [name, statement] of [
     ['published material source rewrite', `UPDATE public.course_materials SET external_url = 'https://other.example/x' WHERE publication_state = 'published'`],
     ['published material removal', `DELETE FROM public.course_materials WHERE publication_state = 'published'`],

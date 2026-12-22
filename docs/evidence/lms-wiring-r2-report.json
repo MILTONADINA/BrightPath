@@ -1,6 +1,7 @@
 {
   "verdict": "PARTIAL",
   "first_line": "OUT-OF-LANE: a migration for published material source custody (AC3), release catalogue and G5.5 census pins, operation-catalogue.json, OpenAPI and client projections, one invariant clause for the grant check",
+  "cto_decision_needed": "The three access decision writes (policy, guardian, accommodation) moved from Serializable to Read Committed so that the grant recheck can see a revocation committed during the lock wait. The school grant lock serializes approval writes of one school, and unique keys back the version and intent checks. The reads that lose snapshot protection against writers that do not take that lock: students (subject lookup), and in assertGuardianContext lms_capability_profile, course_materials, student_guardians and student_enrollments or student_course_enrollments. A change to one of those committed mid-transaction can now be seen between statements and no longer aborts the decision. Guardian reads (guardian-read.ts) stay Serializable. Accept, or ask for another design.",
   "base_commit": "0543cc87ad",
   "commits": [
     "b5f08b7b10 revalidate the named approver inside the governance append transaction",
@@ -69,7 +70,7 @@
       "test": "backend/src/lms/lms-source-custody.repo-contract.test.ts :: retains referenced LMS sources and refuses a revoked grant through real Prisma SQL",
       "red": "lms-source-custody-runner.mjs --drop-guards: 'AssertionError [ERR_ASSERTION]: Missing expected rejection: governance source reference was not refused'",
       "green": "Tests: 1 passed, 1 total; LMS_CUSTODY_HELD for governance source reference and removal, access policy rewrite and removal, measurement rewrite and removal",
-      "not_proven": "The database does NOT retain a published material's source: 'LMS_CUSTODY_GAP published material source rewrite rows=1' and 'LMS_CUSTODY_GAP published material removal rows=1'. A governance source_ref names no stored source row. lms_discussion_policy_versions, lms_completion_evidence and lms_media_representations have no immutability trigger (only a version-number bump on two of them).",
+      "not_proven": "The only trigger on course_materials in any migration is course_materials_source_guard, which only stops source_kind being cleared. With a published publication-version row present, the database does NOT retain a published material's source:'LMS_CUSTODY_GAP published material source rewrite rows=1' and 'LMS_CUSTODY_GAP published material removal rows=1'. A governance source_ref names no stored source row. lms_discussion_policy_versions, lms_completion_evidence and lms_media_representations have no immutability trigger (only a version-number bump on two of them).",
       "code": "existing migrations 20261222161000, 20261222162000, 20261110124430; no code change"
     },
     {
@@ -127,11 +128,21 @@
     {"command": "check-backend-jest-mount-scope.mjs", "last_lines": "PASS: 7089 backend jest specs read only inside backend/ (INV-VERIFY-097)"},
     {"command": "script-tests-registered.test.mjs", "last_lines": "pass 15; fail 0"},
     {"command": "check-tenancy-invariants.mjs", "last_lines": "436 findings; 114 current / 114 recorded identities"},
-    {"command": "check-release-catalogue.mjs", "last_lines": "entries=176 failures=0 unmapped_new=0"},
-    {"command": "bash -n scripts/ci-local-gates.sh", "last_lines": "no output"}
+    {"command": "check-release-catalogue.mjs", "last_lines": "entries=176 failures=0 unmapped_new=0. NOT a pass for these routes: the unmapped total did not move with 28 new routes, so the count likely reads the stale generated catalogue."},
+    {"command": "bash -n scripts/ci-local-gates.sh", "last_lines": "no output"},
+    {"command": "node --test on the 17 faster tests that name ci-local-gates.sh", "last_lines": "tests 223; pass 221; fail 2 (both k14-reconciliation-freshness, see red_checks_left)"},
+    {"command": "node --test check-pr-spec-contract, backend-build-receipt, g62-flutter-workflow", "last_lines": "tests 133; pass 133; fail 0"},
+    {"command": "node --test scripts/checker-removal-wiring.test.mjs", "last_lines": "tests 45; pass 45; fail 0"},
+    {"command": "sh scripts/semgrep-invariants-ratchet.sh (no --update)", "last_lines": "scan errors 0; 2 findings against baseline 0, both in portal test files outside this diff"},
+    {"command": "jest lifecycle release and routes specs, after the review-gap edits (exact binding per route, the application's own BrightPathValidationPipe)", "last_lines": "Test Suites: 2 passed; Tests: 100 passed, 100 total"},
+    {"command": "jest repo-contract lms-source-custody, with a published publication-version row", "last_lines": "Tests: 1 passed; LMS_CUSTODY_GAP published material source rewrite rows=1; removal rows=1"},
+    {"command": "node src/lms/governance/lms-governance.persistence-proof.mjs <root>", "last_lines": "PERSISTENCE_PASS, ATOMIC_AUDIT_PASS, WITHDRAWAL_PASS for three families; HISTORY_RLS_PASS"},
+    {"command": "node docs/evidence/module-build-lms-access-persistence.mjs", "last_lines": "PASS: required audit failure rolls back the production partition and decision writes"},
+    {"command": "jest src/common/guards/machine-routes.http.spec.ts (compiles the whole AppModule)", "last_lines": "Tests: 90 passed, 90 total"}
   ],
   "coverage": {
-    "round_1_head_modules": "Statements 98.32% (7585/7714), branches 88.94%",
+    "comparison_note": "NOT like-for-like: round 1's selector also ran repo-contract files, this one did not. The base was not re-measured with this selector.",
+    "round_1_head_modules":"Statements 98.32% (7585/7714), branches 88.94%",
     "this_head_modules": "Statements 98.36% (8144/8279), branches 87.77%, functions 98.57%, lines 98.79%",
     "uncovered_changed": "One line (lms-lifecycle-scope.service.ts:67) at measurement time; the drafter sentinel added afterwards covers it and was proven by mutation."
   },
@@ -139,8 +150,11 @@
     "release-operation-disabled.census.G5.5: 28 more compiled bindings (3241 to 3269, 3070 to 3098, 3236 to 3264). Expected for new uncatalogued routes; pins are the catalogue owner's.",
     "generate-operation-catalogue.mjs --check: STALE: backend/operation-catalogue.json does not match source.",
     "security-inventories.mjs --check: crypto-inventory.json stale (round 1 showed it stale on the base).",
-    "release-catalogue-list-paging census INV-VERIFY-202 (four attendance routes NO_MODE) and release-catalogue-rows-views row 41: the failing routes and files are not in this branch's diff. NOT reproduced on the base commit.",
-    "Not run: preflight_g3_4 (no migration or catalogue change), the whole repo-contract battery, any Docker or whole-suite run.",
+    "UNPROVEN, outside the pass criteria: release-catalogue-list-paging census INV-VERIFY-202 (four attendance routes NO_MODE) and release-catalogue-rows-views row 41. The failing routes and files are not in this branch's diff, but they were NOT reproduced on the base commit, so they are not claimed as inherited.",
+    "k14-reconciliation-freshness: 2 of its tests report CHECK DRIFT. git diff 0543cc87ad over every directory and script it reads is empty, so its inputs are the base's; the test was not executed on the base commit.",
+    "semgrep-invariants-ratchet: brightpath-portal-export-owner in apps/portal/src/pages/platform/BackupRestoreConfirmation.test.tsx:23 and BackupRestoreTransport.test.tsx:20. No portal file is in this diff; not executed on the base commit.",
+    "Not run: preflight_g3_4 (no migration or catalogue change), the whole repo-contract battery, any Docker or whole-suite run, and these tests that name ci-local-gates.sh: masterpiece/run-round (timed out at 600 s in round 1), test-verification-workflow-guards.py (inherited red in round 1), test-branch-graph-recurrence.py, test_brightpath_semgrep_rules.py, masterpiece/test_*.py.",
+    "The route specs override SupabaseGuard and RolesGuard, so real authentication and role resolution are not exercised; the AppModule compile proves only that they resolve.",
     "The independent verification-gatekeeper review was not run; no closure is claimed."
   ],
   "catalogue_entries_needed": [

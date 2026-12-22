@@ -2,8 +2,8 @@ import {
   type CanActivate,
   type ExecutionContext,
   type INestApplication,
-  ValidationPipe,
 } from '@nestjs/common';
+import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { Test } from '@nestjs/testing';
 import { approverOperation } from '../approver-grants/approver-families';
 import {
@@ -214,13 +214,8 @@ export async function lifecycleApp() {
     })
     .compile();
   const app: INestApplication = module.createNestApplication();
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
+  // The same pipe backend/src/app-setup.ts installs.
+  app.useGlobalPipes(new BrightPathValidationPipe());
   await app.init();
   return { app, w, tables, seed, admitted, session };
 }

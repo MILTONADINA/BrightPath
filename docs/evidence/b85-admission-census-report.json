@@ -1,0 +1,268 @@
+{
+  "out_of_lane": "backend/test/fixtures/canonical-mount/docs/security/inventories/production-mode-admission-census.{json,md} must be refreshed by the regeneration owner; until then the omission test (test 2) fails in this checkout",
+  "verdict": "DONE",
+  "commits": [
+    "72711c71cf9b6bf3aad01828d22d234ddf0feabb",
+    "(this evidence commit)"
+  ],
+  "operations": [
+    {
+      "operation": "identity.self.roles.read",
+      "channel": "BFF_SESSION",
+      "principal": "SCHOOL_LEAF",
+      "first_release": true,
+      "observed": "ADMITTED",
+      "status": 200,
+      "code": null,
+      "reason": null,
+      "classification": "CONFORMANT",
+      "why_correct": "own-principal shell read; signed profile enables it and the session resolves the school leaf"
+    },
+    {
+      "operation": "identity.self.roles.read",
+      "channel": "BEARER",
+      "principal": "SCHOOL_LEAF",
+      "first_release": true,
+      "observed": "REFUSED",
+      "status": 503,
+      "code": "RELEASE_AUTHORITY_UNAVAILABLE",
+      "reason": "EXECUTION_IDENTITY_UNRESOLVED",
+      "classification": "DESIGNED",
+      "why_correct": "not in NATIVE_V1_OPERATION_IDS, so nativeExecutionPermitted returns false (native-execution-policy.helper.ts); INV-SEC-257 requires refusal even when a profile names BEARER"
+    },
+    {
+      "operation": "identity.self.password_status.read",
+      "channel": "BFF_SESSION",
+      "principal": "SCHOOL_LEAF",
+      "first_release": true,
+      "observed": "ADMITTED",
+      "status": 200,
+      "code": null,
+      "reason": null,
+      "classification": "CONFORMANT",
+      "why_correct": "own password-change gate; signed profile enables it and the session resolves the school leaf"
+    },
+    {
+      "operation": "identity.self.password_status.read",
+      "channel": "BEARER",
+      "principal": "SCHOOL_LEAF",
+      "first_release": true,
+      "observed": "REFUSED",
+      "status": 503,
+      "code": "RELEASE_AUTHORITY_UNAVAILABLE",
+      "reason": "EXECUTION_IDENTITY_UNRESOLVED",
+      "classification": "DESIGNED",
+      "why_correct": "not in NATIVE_V1_OPERATION_IDS, so nativeExecutionPermitted returns false (native-execution-policy.helper.ts); INV-SEC-257 requires refusal even when a profile names BEARER"
+    },
+    {
+      "operation": "publication.policy.current.read",
+      "channel": "BFF_SESSION",
+      "principal": "SCHOOL_LEAF",
+      "first_release": true,
+      "observed": "ADMITTED",
+      "status": 200,
+      "code": null,
+      "reason": null,
+      "classification": "CONFORMANT",
+      "why_correct": "school read of its signed publication policy; signed profile enables it (List A row 20)"
+    },
+    {
+      "operation": "publication.policy.current.read",
+      "channel": "BEARER",
+      "principal": "SCHOOL_LEAF",
+      "first_release": true,
+      "observed": "REFUSED",
+      "status": 503,
+      "code": "RELEASE_AUTHORITY_UNAVAILABLE",
+      "reason": "EXECUTION_IDENTITY_UNRESOLVED",
+      "classification": "DESIGNED",
+      "why_correct": "not in NATIVE_V1_OPERATION_IDS, so nativeExecutionPermitted returns false (native-execution-policy.helper.ts); INV-SEC-257 requires refusal even when a profile names BEARER"
+    },
+    {
+      "operation": "asset.stock.lot.quarantine_expired",
+      "channel": "BFF_SESSION",
+      "principal": "SCHOOL_LEAF",
+      "first_release": false,
+      "observed": "ADMITTED",
+      "status": 201,
+      "code": null,
+      "reason": null,
+      "classification": "CONFORMANT",
+      "why_correct": "school-scope write admitted by the gate only because the synthetic profile enables every entry; not in List A"
+    },
+    {
+      "operation": "asset.stock.lot.quarantine_expired",
+      "channel": "BEARER",
+      "principal": "SCHOOL_LEAF",
+      "first_release": false,
+      "observed": "REFUSED",
+      "status": 503,
+      "code": "RELEASE_AUTHORITY_UNAVAILABLE",
+      "reason": "EXECUTION_IDENTITY_UNRESOLVED",
+      "classification": "DESIGNED",
+      "why_correct": "not in NATIVE_V1_OPERATION_IDS, so nativeExecutionPermitted returns false (native-execution-policy.helper.ts); INV-SEC-257 requires refusal even when a profile names BEARER"
+    },
+    {
+      "operation": "platform.tenant.restrict",
+      "channel": "BFF_SESSION",
+      "principal": "PLATFORM_OPERATOR",
+      "first_release": true,
+      "observed": "ADMITTED",
+      "status": 201,
+      "code": null,
+      "reason": null,
+      "classification": "CONFORMANT",
+      "why_correct": "exact platform adapter admits a tenantless, school-less operator over the BFF session (List A row 2); live grant and step-up stay with the handler"
+    },
+    {
+      "operation": "platform.tenant.restrict",
+      "channel": "BEARER",
+      "principal": "PLATFORM_OPERATOR",
+      "first_release": true,
+      "observed": "REFUSED",
+      "status": 503,
+      "code": "RELEASE_AUTHORITY_UNAVAILABLE",
+      "reason": "EXECUTION_IDENTITY_UNRESOLVED",
+      "classification": "DESIGNED",
+      "why_correct": "operator adapter resolves no identity unless the channel is BFF_SESSION (first-school-platform-execution.helper.ts, channel check); INV-SEC-077"
+    },
+    {
+      "operation": "platform.tenant.restriction_lift",
+      "channel": "BFF_SESSION",
+      "principal": "PLATFORM_OPERATOR",
+      "first_release": true,
+      "observed": "ADMITTED",
+      "status": 201,
+      "code": null,
+      "reason": null,
+      "classification": "CONFORMANT",
+      "why_correct": "same exact platform adapter (List A row 2)"
+    },
+    {
+      "operation": "platform.tenant.restriction_lift",
+      "channel": "BEARER",
+      "principal": "PLATFORM_OPERATOR",
+      "first_release": true,
+      "observed": "REFUSED",
+      "status": 503,
+      "code": "RELEASE_AUTHORITY_UNAVAILABLE",
+      "reason": "EXECUTION_IDENTITY_UNRESOLVED",
+      "classification": "DESIGNED",
+      "why_correct": "operator adapter resolves no identity unless the channel is BFF_SESSION (first-school-platform-execution.helper.ts, channel check); INV-SEC-077"
+    },
+    {
+      "operation": "operations.signal.journey.read",
+      "channel": "BFF_SESSION",
+      "principal": "PLATFORM_OPERATOR",
+      "first_release": true,
+      "observed": "ADMITTED",
+      "status": 200,
+      "code": null,
+      "reason": null,
+      "classification": "CONFORMANT",
+      "why_correct": "same exact platform adapter (List A row 46)"
+    },
+    {
+      "operation": "operations.signal.journey.read",
+      "channel": "BEARER",
+      "principal": "PLATFORM_OPERATOR",
+      "first_release": true,
+      "observed": "REFUSED",
+      "status": 503,
+      "code": "RELEASE_AUTHORITY_UNAVAILABLE",
+      "reason": "EXECUTION_IDENTITY_UNRESOLVED",
+      "classification": "DESIGNED",
+      "why_correct": "operator adapter resolves no identity unless the channel is BFF_SESSION (first-school-platform-execution.helper.ts, channel check); INV-SEC-077"
+    }
+  ],
+  "findings": [
+    {
+      "kind": "census fixture defect, fixed",
+      "detail": "At head 67f816f949 principalFor chose PLATFORM_OPERATOR only for scope_kind CONTROL_PLANE. The three platform operations are PUBLICATION scope, so they were sent a school principal and refused with EXECUTION_IDENTITY_UNRESOLVED on BFF_SESSION. With an operator principal all three are admitted. No product refusal was classified away."
+    },
+    {
+      "kind": "pre-existing stale citations, not changed (would edit existing rows)",
+      "detail": "In the census spec, BEARER_CLAUSE cites PLATFORM_INVARIANTS_SPEC.md:9550-9552 as INV-SEC-077 (that line is now gitleaks text; INV-SEC-077 starts at line 10078). SCHEDULED_CLAUSE :17901 (INV-AUTHZ-156 is at 18848) and CONTROL_PLANE_CLAUSE :18264 (INV-AUTHZ-160 is at 19671) are also stale. Fix: cite clause ids without line numbers, then update run."
+    },
+    {
+      "kind": "open item owned by the native-roles job, not verified here",
+      "detail": "docs/evidence/b85-native-roles-20261222.md reports identity.self.roles.read as called by the native app but outside the installed native set; this census confirms BEARER refuses it."
+    }
+  ],
+  "wrong_product_refusals": [],
+  "row_counts": {
+    "before": 328,
+    "after": 342,
+    "added": 14,
+    "removed": 0,
+    "changed": 0,
+    "catalogue_entries_before": 169,
+    "catalogue_entries_after": 176
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "INV-AUTHZ-167, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "test": "backend/src/release-authority/production-mode-admission-census.spec.ts :: executes every catalogue entry/channel and matches the classified committed matrix",
+      "red": "UNCLASSIFIED REFUSAL operations.signal.journey.read BFF_SESSION EXECUTION_IDENTITY_UNRESOLVED",
+      "green": "update run: PRODUCTION_CENSUS entries=176 requests=342; plain run after vendoring (scratch copy): Tests: 3 passed, 3 total",
+      "code": "backend/src/release-authority/production-mode-admission-census.spec.ts"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "INV-AUTHZ-167, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "test": "backend/src/release-authority/production-mode-admission-census.spec.ts :: executes every catalogue entry/channel and matches the classified committed matrix",
+      "red": "each of the 7 ids removed in turn: Tests: 1 failed, 2 skipped, 3 total (school ids: matrix differs, naming the id; platform ids: UNCLASSIFIED REFUSAL <id> BFF_SESSION)",
+      "green": "Tests: 3 passed, 3 total (after vendoring, scratch copy)",
+      "code": "backend/src/release-authority/production-mode-admission-census.spec.ts"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "INV-AUTHZ-341 and INV-AUTHZ-342, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "test": "backend/src/release-authority/production-mode-admission-census.spec.ts :: INV-AUTHZ-341/342 every first-release business operation omitted from the signed profile is refused before its handler",
+      "red": "mutant that does not omit the listed ids: OMISSION_LOOP operations=80 refused_when_omitted=74 leaks=(the six first-release ids, each handler reached)",
+      "green": "OMISSION_LOOP operations=80 refused_when_omitted=80 leaks=none (after vendoring, scratch copy)",
+      "code": "backend/src/release-authority/production-mode-admission-census.spec.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "INV-AUTHZ-167, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "test": "backend/src/release-authority/production-mode-admission-census.spec.ts :: executes every catalogue entry/channel and matches the classified committed matrix",
+      "red": "before the update: - Expected  - 1 / + Received  + 18, \"row\": undefined for asset.stock.lot.quarantine_expired",
+      "green": "row comparison old vs new: 328 342, 14 added, removed 0 changed []",
+      "code": "backend/src/release-authority/production-mode-admission-census.spec.ts"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "INV-AUTHZ-167, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "test": "backend/src/release-authority/production-mode-admission-census.spec.ts :: all three tests",
+      "red": "Tests:       2 failed, 1 passed, 3 total (head 67f816f949)",
+      "green": "Tests:       3 passed, 3 total (scratch copy of this checkout after vendor --write; not yet true in this checkout)",
+      "code": "backend/src/release-authority/production-mode-admission-census.spec.ts"
+    }
+  ],
+  "checks": {
+    "eslint": "exit 0 on the spec (--max-warnings=0)",
+    "tsc": "npx tsc --noEmit --incremental false: exit 0",
+    "mount_scope": "PASS: 7071 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+    "in_checkout_update_run": "Tests: 1 failed, 2 passed (the failure is test 2 reading the stale vendored copy)"
+  },
+  "generators_to_rerun": [
+    "node scripts/vendor-backend-jest-inputs.mjs --write"
+  ],
+  "lessons": [
+    {
+      "at": "2026-12-22 08:03 CST",
+      "agent": "b85 admission census",
+      "anomaly": "census sent a school principal to publication-scope operator operations, which looked like a missing adapter; its update mode also writes the vendored fixture unless PRODUCTION_CENSUS_OUTPUT is set",
+      "instance_fix": "principal by exact operation id; update run with PRODUCTION_CENSUS_OUTPUT set to docs/security/inventories",
+      "tool_cause": "principalFor in production-mode-admission-census.spec.ts keys on scope_kind only; the spec header (line 9) does not mention PRODUCTION_CENSUS_OUTPUT",
+      "class_check": "per-id assertion that each listed operation is admitted over BFF_SESSION; a new operator operation with a wrong principal already fails as UNCLASSIFIED REFUSAL",
+      "proof": "principal mutant fails with UNCLASSIFIED REFUSAL operations.signal.journey.read; unmutated run passes 3 of 3"
+    }
+  ],
+  "not_done": [
+    "lesson line not appended to agent-lessons.jsonl: the launch instruction limits writes to the checkout",
+    "vendored fixture not refreshed (out of lane)"
+  ]
+}

@@ -1,10 +1,10 @@
 # Gate [11] deleted declarations — p3c
 
-Status: PARTIAL. Reviewed 17 of 20 assigned files. No gate-pass, release or code-convergence claim.
+Status: PARTIAL. Reviewed 18 of 20 assigned files. No gate-pass, release or code-convergence claim.
 
 Audit base: 6743a871c1499c1cf7385fac111bff9083cc9f2e. Launch: e0d561a051. The supplied p3c order overrides older partition lists.
 
-FOLDED 17; RENAMED 9; DELETED WITH REASON 48; DELETED WITHOUT REASON 15; restored scenarios 15.
+FOLDED 17; RENAMED 9; DELETED WITH REASON 49; DELETED WITHOUT REASON 15; restored scenarios 15.
 
 The JSON inventories every declaration at base, launch and reviewed head. Rewrite counts compare retained callback text; they are not behavior-equivalence counts. Identity folds preserve the handler, exact request identity shape and refusal before delegation, not irrelevant placeholder DTO/id values. Deleted presence tests are justified only by named behavioral or route-verb assertions. No test count is a coverage proof.
 
@@ -239,6 +239,11 @@ Declarations base / launch / after: 31 / 30 / 30; rewritten retained callbacks: 
 - Base :63 ParentsController > should be defined (occurrence 0): DELETED WITH REASON. The construction-only check is superseded by an authorized children read asserting the exact tenant/parent arguments and returned child id.
   Current backend/src/parents/parents.controller.spec.ts:65: ParentsController > getChildren > should call parentsService.getParentChildren after access validation.
 
+### backend/src/settings/settings.service.spec.ts
+Declarations base / launch / after: 62 / 61 / 61; rewritten retained callbacks: 14.
+- Base :114 SettingsService > should be defined (occurrence 0): DELETED WITH REASON. The construction-only check is superseded by a tenant-scoped AI settings read asserting the returned list length and tenant predicate.
+  Current backend/src/settings/settings.service.spec.ts:115: SettingsService > findAISettings > should return AI settings for a tenant.
+
 ## Verification
 Detector count after: None (ceiling 175; floor unchanged).
 
@@ -308,12 +313,14 @@ Detector count after: None (ceiling 175; floor unchanged).
     nice -n 10 pnpm --filter backend exec jest src/parents/parents.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-17.json
     Tests:       38 passed, 38 total
 
+    nice -n 10 pnpm --filter backend exec jest src/settings/settings.service.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-18.json
+    Tests:       61 passed, 61 total
+
 ## Folded mutation sample
 First twenty FOLDED declarations, in the supplied p3c file order then original declaration line; repeated folds that reference the same runtime row are retained as declaration mappings, not independent runtime scenarios.
 Held: 0/20.
 
 ## Files left
-backend/src/settings/settings.service.spec.ts
 backend/src/transport/transport-routes.controller.spec.ts
 backend/src/library/library-fines.controller.spec.ts
 

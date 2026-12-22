@@ -19,16 +19,16 @@
     "backend/src/communication/communication.controller.spec.ts",
     "backend/src/financial/financial.controller.spec.ts",
     "backend/src/logs/logs.controller.spec.ts",
-    "backend/src/parents/parents.controller.spec.ts"
+    "backend/src/parents/parents.controller.spec.ts",
+    "backend/src/settings/settings.service.spec.ts"
   ],
   "files_left": [
-    "backend/src/settings/settings.service.spec.ts",
     "backend/src/transport/transport-routes.controller.spec.ts",
     "backend/src/library/library-fines.controller.spec.ts"
   ],
   "folded": 17,
   "renamed": 9,
-  "deleted_with_reason": 48,
+  "deleted_with_reason": 49,
   "deleted_without_reason": 15,
   "restored": {
     "count": 15,
@@ -62,7 +62,8 @@
     "2e24311903",
     "619f4dd73f",
     "d960d6deb3",
-    "925e1b5d23"
+    "925e1b5d23",
+    "58b2021f35"
   ],
   "tests": [
     {
@@ -152,6 +153,10 @@
     {
       "command": "nice -n 10 pnpm --filter backend exec jest src/parents/parents.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-17.json",
       "last_line": "Tests:       38 passed, 38 total"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/settings/settings.service.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-18.json",
+      "last_line": "Tests:       61 passed, 61 total"
     }
   ],
   "follow_ups": [],
@@ -20019,6 +20024,1321 @@
             "line": 65
           },
           "reason": "The construction-only check is superseded by an authorized children read asserting the exact tenant/parent arguments and returned child id."
+        }
+      ]
+    },
+    {
+      "file": "backend/src/settings/settings.service.spec.ts",
+      "before": [
+        {
+          "title": "should be defined",
+          "path": "SettingsService > should be defined",
+          "occurrence": 0,
+          "line": 114,
+          "direct": true
+        },
+        {
+          "title": "should return AI settings for a tenant",
+          "path": "SettingsService > findAISettings > should return AI settings for a tenant",
+          "occurrence": 0,
+          "line": 119,
+          "direct": true
+        },
+        {
+          "title": "should filter by feature key when provided",
+          "path": "SettingsService > findAISettings > should filter by feature key when provided",
+          "occurrence": 0,
+          "line": 133,
+          "direct": true
+        },
+        {
+          "title": "returns null when no detailed row exists",
+          "path": "SettingsService > findAISettingsDetailed > returns null when no detailed row exists",
+          "occurrence": 0,
+          "line": 147,
+          "direct": true
+        },
+        {
+          "title": "flattens the settings JSON onto the row",
+          "path": "SettingsService > findAISettingsDetailed > flattens the settings JSON onto the row",
+          "occurrence": 0,
+          "line": 163,
+          "direct": true
+        },
+        {
+          "title": "falls back to an empty settings object when row.settings is null",
+          "path": "SettingsService > findAISettingsDetailed > falls back to an empty settings object when row.settings is null",
+          "occurrence": 0,
+          "line": 176,
+          "direct": true
+        },
+        {
+          "title": "merges existing settings with the patch and upserts",
+          "path": "SettingsService > updateAISettingsDetailed > merges existing settings with the patch and upserts",
+          "occurrence": 0,
+          "line": 191,
+          "direct": true
+        },
+        {
+          "title": "handles a first-time write with no prior row",
+          "path": "SettingsService > updateAISettingsDetailed > handles a first-time write with no prior row",
+          "occurrence": 0,
+          "line": 213,
+          "direct": true
+        },
+        {
+          "title": "falls back to an empty settings object when the upserted row.settings is null",
+          "path": "SettingsService > updateAISettingsDetailed > falls back to an empty settings object when the upserted row.settings is null",
+          "occurrence": 0,
+          "line": 226,
+          "direct": true
+        },
+        {
+          "title": "should upsert AI settings with defaults for missing fields",
+          "path": "SettingsService > upsertAISettings > should upsert AI settings with defaults for missing fields",
+          "occurrence": 0,
+          "line": 244,
+          "direct": true
+        },
+        {
+          "title": "should return default number when no settings found",
+          "path": "SettingsService > getNextAdmissionNumber > should return default number when no settings found",
+          "occurrence": 0,
+          "line": 276,
+          "direct": true
+        },
+        {
+          "title": "should format admission number with prefix, padding and suffix",
+          "path": "SettingsService > getNextAdmissionNumber > should format admission number with prefix, padding and suffix",
+          "occurrence": 0,
+          "line": 287,
+          "direct": true
+        },
+        {
+          "title": "claims the number with a SINGLE atomic INSERT ... ON CONFLICT ... RETURNING (no read-modify-write)",
+          "path": "SettingsService > getNextAdmissionNumber > claims the number with a SINGLE atomic INSERT ... ON CONFLICT ... RETURNING (no read-modify-write)",
+          "occurrence": 0,
+          "line": 303,
+          "direct": true
+        },
+        {
+          "title": "hands concurrent callers DISTINCT numbers (no duplicate admissions)",
+          "path": "SettingsService > getNextAdmissionNumber > hands concurrent callers DISTINCT numbers (no duplicate admissions)",
+          "occurrence": 0,
+          "line": 336,
+          "direct": true
+        },
+        {
+          "title": "redacts the api_key and exposes is_configured=true",
+          "path": "SettingsService > findSmsSettings > redacts the api_key and exposes is_configured=true",
+          "occurrence": 0,
+          "line": 362,
+          "direct": true
+        },
+        {
+          "title": "reports is_configured=false when no api_key stored",
+          "path": "SettingsService > findSmsSettings > reports is_configured=false when no api_key stored",
+          "occurrence": 0,
+          "line": 382,
+          "direct": true
+        },
+        {
+          "title": "should return null when no SMS settings configured",
+          "path": "SettingsService > findSmsSettings > should return null when no SMS settings configured",
+          "occurrence": 0,
+          "line": 392,
+          "direct": true
+        },
+        {
+          "title": "encrypts the api_key on create and returns a redacted view",
+          "path": "SettingsService > upsertSmsSettings > encrypts the api_key on create and returns a redacted view",
+          "occurrence": 0,
+          "line": 402,
+          "direct": true
+        },
+        {
+          "title": "preserves an existing secret when api_key is omitted on update",
+          "path": "SettingsService > upsertSmsSettings > preserves an existing secret when api_key is omitted on update",
+          "occurrence": 0,
+          "line": 436,
+          "direct": true
+        },
+        {
+          "title": "should return all tenants ordered by name",
+          "path": "SettingsService > findAllTenants > should return all tenants ordered by name",
+          "occurrence": 0,
+          "line": 460,
+          "direct": true
+        },
+        {
+          "title": "should return all country presets ordered by name",
+          "path": "SettingsService > findAllCountries > should return all country presets ordered by name",
+          "occurrence": 0,
+          "line": 489,
+          "direct": true
+        },
+        {
+          "title": "redacts the api_key and exposes is_configured",
+          "path": "SettingsService > findWhatsappSettings > redacts the api_key and exposes is_configured",
+          "occurrence": 0,
+          "line": 509,
+          "direct": true
+        },
+        {
+          "title": "creates WhatsApp settings (no secret -> not configured)",
+          "path": "SettingsService > upsertWhatsappSettings > creates WhatsApp settings (no secret -> not configured)",
+          "occurrence": 0,
+          "line": 522,
+          "direct": true
+        },
+        {
+          "title": "encrypts the api_key on update and returns redacted",
+          "path": "SettingsService > upsertWhatsappSettings > encrypts the api_key on update and returns redacted",
+          "occurrence": 0,
+          "line": 541,
+          "direct": true
+        },
+        {
+          "title": "should return settings for tenant",
+          "path": "SettingsService > findAdmissionNumberSettings > should return settings for tenant",
+          "occurrence": 0,
+          "line": 568,
+          "direct": true
+        },
+        {
+          "title": "should upsert with defaults",
+          "path": "SettingsService > upsertAdmissionNumberSettings > should upsert with defaults",
+          "occurrence": 0,
+          "line": 578,
+          "direct": true
+        },
+        {
+          "title": "should return security audit logs",
+          "path": "SettingsService > findSecurityAuditLogs > should return security audit logs",
+          "occurrence": 0,
+          "line": 591,
+          "direct": true
+        },
+        {
+          "title": "should return audit logs",
+          "path": "SettingsService > findAuditLogs > should return audit logs",
+          "occurrence": 0,
+          "line": 601,
+          "direct": true
+        },
+        {
+          "title": "should return academic years for tenant",
+          "path": "SettingsService > findAcademicYears > should return academic years for tenant",
+          "occurrence": 0,
+          "line": 610,
+          "direct": true
+        },
+        {
+          "title": "should use false for is_enabled and empty objects for settings/usage_limits when not provided",
+          "path": "SettingsService > upsertAISettings — defaults > should use false for is_enabled and empty objects for settings/usage_limits when not provided",
+          "occurrence": 0,
+          "line": 623,
+          "direct": true
+        },
+        {
+          "title": "seeds+claims (0001) via the atomic statement when no settings exist",
+          "path": "SettingsService > getNextAdmissionNumber — null setting fields > seeds+claims (0001) via the atomic statement when no settings exist",
+          "occurrence": 0,
+          "line": 644,
+          "direct": true
+        },
+        {
+          "title": "should use defaults when current_number, padding, prefix, suffix are null",
+          "path": "SettingsService > getNextAdmissionNumber — null setting fields > should use defaults when current_number, padding, prefix, suffix are null",
+          "occurrence": 0,
+          "line": 658,
+          "direct": true
+        },
+        {
+          "title": "should format with prefix and suffix",
+          "path": "SettingsService > getNextAdmissionNumber — null setting fields > should format with prefix and suffix",
+          "occurrence": 0,
+          "line": 673,
+          "direct": true
+        },
+        {
+          "title": "should use default limit of 100",
+          "path": "SettingsService > findSecurityAuditLogs — default limit > should use default limit of 100",
+          "occurrence": 0,
+          "line": 692,
+          "direct": true
+        },
+        {
+          "title": "should clamp an oversized security-log limit down to 100",
+          "path": "SettingsService > audit-log limit clamping (R9-16) > should clamp an oversized security-log limit down to 100",
+          "occurrence": 0,
+          "line": 707,
+          "direct": true
+        },
+        {
+          "title": "should clamp an oversized audit-log limit down to 100",
+          "path": "SettingsService > audit-log limit clamping (R9-16) > should clamp an oversized audit-log limit down to 100",
+          "occurrence": 0,
+          "line": 717,
+          "direct": true
+        },
+        {
+          "title": "should fall back to the default for a non-positive limit",
+          "path": "SettingsService > audit-log limit clamping (R9-16) > should fall back to the default for a non-positive limit",
+          "occurrence": 0,
+          "line": 727,
+          "direct": true
+        },
+        {
+          "title": "should honor a valid in-range limit",
+          "path": "SettingsService > audit-log limit clamping (R9-16) > should honor a valid in-range limit",
+          "occurrence": 0,
+          "line": 737,
+          "direct": true
+        },
+        {
+          "title": "applies tenant and audit filters before pagination",
+          "path": "SettingsService > audit-log limit clamping (R9-16) > applies tenant and audit filters before pagination",
+          "occurrence": 0,
+          "line": 747,
+          "direct": true
+        },
+        {
+          "title": "should update existing SMS settings",
+          "path": "SettingsService > upsertSmsSettings — update existing > should update existing SMS settings",
+          "occurrence": 0,
+          "line": 788,
+          "direct": true
+        },
+        {
+          "title": "should handle missing optional fields when updating",
+          "path": "SettingsService > upsertSmsSettings — update existing > should handle missing optional fields when updating",
+          "occurrence": 0,
+          "line": 805,
+          "direct": true
+        },
+        {
+          "title": "should create new SMS settings when none exist",
+          "path": "SettingsService > upsertSmsSettings — update existing > should create new SMS settings when none exist",
+          "occurrence": 0,
+          "line": 818,
+          "direct": true
+        },
+        {
+          "title": "should update existing WhatsApp settings with all fields",
+          "path": "SettingsService > upsertWhatsappSettings — update existing > should update existing WhatsApp settings with all fields",
+          "occurrence": 0,
+          "line": 841,
+          "direct": true
+        },
+        {
+          "title": "should update without optional fields",
+          "path": "SettingsService > upsertWhatsappSettings — update existing > should update without optional fields",
+          "occurrence": 0,
+          "line": 871,
+          "direct": true
+        },
+        {
+          "title": "should create new WhatsApp settings when none exist",
+          "path": "SettingsService > upsertWhatsappSettings — update existing > should create new WhatsApp settings when none exist",
+          "occurrence": 0,
+          "line": 884,
+          "direct": true
+        },
+        {
+          "title": "should add featureKey to where clause when provided",
+          "path": "SettingsService > findAISettings — with featureKey > should add featureKey to where clause when provided",
+          "occurrence": 0,
+          "line": 910,
+          "direct": true
+        },
+        {
+          "title": "should not add featureKey when not provided",
+          "path": "SettingsService > findAISettings — with featureKey > should not add featureKey when not provided",
+          "occurrence": 0,
+          "line": 922,
+          "direct": true
+        },
+        {
+          "title": "findAISettings — empty tenantId",
+          "path": "SettingsService > findAISettings — empty tenantId",
+          "occurrence": 0,
+          "line": 937,
+          "direct": true
+        },
+        {
+          "title": "upsertAISettings — empty tenantId",
+          "path": "SettingsService > upsertAISettings — empty tenantId",
+          "occurrence": 0,
+          "line": 943,
+          "direct": true
+        },
+        {
+          "title": "getNextAdmissionNumber — empty tenantId",
+          "path": "SettingsService > getNextAdmissionNumber — empty tenantId",
+          "occurrence": 0,
+          "line": 949,
+          "direct": true
+        },
+        {
+          "title": "findSmsSettings — empty tenantId",
+          "path": "SettingsService > findSmsSettings — empty tenantId",
+          "occurrence": 0,
+          "line": 955,
+          "direct": true
+        },
+        {
+          "title": "upsertSmsSettings — empty tenantId",
+          "path": "SettingsService > upsertSmsSettings — empty tenantId",
+          "occurrence": 0,
+          "line": 961,
+          "direct": true
+        },
+        {
+          "title": "findAllTenants — no args",
+          "path": "SettingsService > findAllTenants — no args",
+          "occurrence": 0,
+          "line": 967,
+          "direct": true
+        },
+        {
+          "title": "findAllCountries — no args",
+          "path": "SettingsService > findAllCountries — no args",
+          "occurrence": 0,
+          "line": 973,
+          "direct": true
+        },
+        {
+          "title": "findWhatsappSettings — empty tenantId",
+          "path": "SettingsService > findWhatsappSettings — empty tenantId",
+          "occurrence": 0,
+          "line": 979,
+          "direct": true
+        },
+        {
+          "title": "upsertWhatsappSettings — empty tenantId",
+          "path": "SettingsService > upsertWhatsappSettings — empty tenantId",
+          "occurrence": 0,
+          "line": 985,
+          "direct": true
+        },
+        {
+          "title": "findAdmissionNumberSettings — empty tenantId",
+          "path": "SettingsService > findAdmissionNumberSettings — empty tenantId",
+          "occurrence": 0,
+          "line": 991,
+          "direct": true
+        },
+        {
+          "title": "upsertAdmissionNumberSettings — empty tenantId",
+          "path": "SettingsService > upsertAdmissionNumberSettings — empty tenantId",
+          "occurrence": 0,
+          "line": 997,
+          "direct": true
+        },
+        {
+          "title": "findSecurityAuditLogs — empty tenantId",
+          "path": "SettingsService > findSecurityAuditLogs — empty tenantId",
+          "occurrence": 0,
+          "line": 1003,
+          "direct": true
+        },
+        {
+          "title": "findAuditLogs — empty tenantId",
+          "path": "SettingsService > findAuditLogs — empty tenantId",
+          "occurrence": 0,
+          "line": 1009,
+          "direct": true
+        },
+        {
+          "title": "findAcademicYears — empty tenantId",
+          "path": "SettingsService > findAcademicYears — empty tenantId",
+          "occurrence": 0,
+          "line": 1015,
+          "direct": true
+        },
+        {
+          "title": "constructor handles missing config (L6 arm1)",
+          "path": "SettingsService > branch coverage — fallback arms > constructor handles missing config (L6 arm1)",
+          "occurrence": 0,
+          "line": 1023,
+          "direct": true
+        }
+      ],
+      "launch": [
+        {
+          "title": "should return AI settings for a tenant",
+          "path": "SettingsService > findAISettings > should return AI settings for a tenant",
+          "occurrence": 0,
+          "line": 115,
+          "direct": true
+        },
+        {
+          "title": "should filter by feature key when provided",
+          "path": "SettingsService > findAISettings > should filter by feature key when provided",
+          "occurrence": 0,
+          "line": 129,
+          "direct": true
+        },
+        {
+          "title": "returns null when no detailed row exists",
+          "path": "SettingsService > findAISettingsDetailed > returns null when no detailed row exists",
+          "occurrence": 0,
+          "line": 143,
+          "direct": true
+        },
+        {
+          "title": "flattens the settings JSON onto the row",
+          "path": "SettingsService > findAISettingsDetailed > flattens the settings JSON onto the row",
+          "occurrence": 0,
+          "line": 159,
+          "direct": true
+        },
+        {
+          "title": "falls back to an empty settings object when row.settings is null",
+          "path": "SettingsService > findAISettingsDetailed > falls back to an empty settings object when row.settings is null",
+          "occurrence": 0,
+          "line": 172,
+          "direct": true
+        },
+        {
+          "title": "merges existing settings with the patch and upserts",
+          "path": "SettingsService > updateAISettingsDetailed > merges existing settings with the patch and upserts",
+          "occurrence": 0,
+          "line": 187,
+          "direct": true
+        },
+        {
+          "title": "handles a first-time write with no prior row",
+          "path": "SettingsService > updateAISettingsDetailed > handles a first-time write with no prior row",
+          "occurrence": 0,
+          "line": 209,
+          "direct": true
+        },
+        {
+          "title": "falls back to an empty settings object when the upserted row.settings is null",
+          "path": "SettingsService > updateAISettingsDetailed > falls back to an empty settings object when the upserted row.settings is null",
+          "occurrence": 0,
+          "line": 222,
+          "direct": true
+        },
+        {
+          "title": "should upsert AI settings with defaults for missing fields",
+          "path": "SettingsService > upsertAISettings > should upsert AI settings with defaults for missing fields",
+          "occurrence": 0,
+          "line": 240,
+          "direct": true
+        },
+        {
+          "title": "should return default number when no settings found",
+          "path": "SettingsService > getNextAdmissionNumber > should return default number when no settings found",
+          "occurrence": 0,
+          "line": 272,
+          "direct": true
+        },
+        {
+          "title": "should format admission number with prefix, padding and suffix",
+          "path": "SettingsService > getNextAdmissionNumber > should format admission number with prefix, padding and suffix",
+          "occurrence": 0,
+          "line": 283,
+          "direct": true
+        },
+        {
+          "title": "claims the number with a SINGLE atomic INSERT ... ON CONFLICT ... RETURNING (no read-modify-write)",
+          "path": "SettingsService > getNextAdmissionNumber > claims the number with a SINGLE atomic INSERT ... ON CONFLICT ... RETURNING (no read-modify-write)",
+          "occurrence": 0,
+          "line": 299,
+          "direct": true
+        },
+        {
+          "title": "hands concurrent callers DISTINCT numbers (no duplicate admissions)",
+          "path": "SettingsService > getNextAdmissionNumber > hands concurrent callers DISTINCT numbers (no duplicate admissions)",
+          "occurrence": 0,
+          "line": 332,
+          "direct": true
+        },
+        {
+          "title": "redacts the api_key and exposes is_configured=true",
+          "path": "SettingsService > findSmsSettings > redacts the api_key and exposes is_configured=true",
+          "occurrence": 0,
+          "line": 358,
+          "direct": true
+        },
+        {
+          "title": "reports is_configured=false when no api_key stored",
+          "path": "SettingsService > findSmsSettings > reports is_configured=false when no api_key stored",
+          "occurrence": 0,
+          "line": 378,
+          "direct": true
+        },
+        {
+          "title": "should return null when no SMS settings configured",
+          "path": "SettingsService > findSmsSettings > should return null when no SMS settings configured",
+          "occurrence": 0,
+          "line": 388,
+          "direct": true
+        },
+        {
+          "title": "encrypts the api_key on create and returns a redacted view",
+          "path": "SettingsService > upsertSmsSettings > encrypts the api_key on create and returns a redacted view",
+          "occurrence": 0,
+          "line": 398,
+          "direct": true
+        },
+        {
+          "title": "preserves an existing secret when api_key is omitted on update",
+          "path": "SettingsService > upsertSmsSettings > preserves an existing secret when api_key is omitted on update",
+          "occurrence": 0,
+          "line": 432,
+          "direct": true
+        },
+        {
+          "title": "should return all tenants ordered by name",
+          "path": "SettingsService > findAllTenants > should return all tenants ordered by name",
+          "occurrence": 0,
+          "line": 456,
+          "direct": true
+        },
+        {
+          "title": "should return all country presets ordered by name",
+          "path": "SettingsService > findAllCountries > should return all country presets ordered by name",
+          "occurrence": 0,
+          "line": 485,
+          "direct": true
+        },
+        {
+          "title": "redacts the api_key and exposes is_configured",
+          "path": "SettingsService > findWhatsappSettings > redacts the api_key and exposes is_configured",
+          "occurrence": 0,
+          "line": 505,
+          "direct": true
+        },
+        {
+          "title": "creates WhatsApp settings (no secret -> not configured)",
+          "path": "SettingsService > upsertWhatsappSettings > creates WhatsApp settings (no secret -> not configured)",
+          "occurrence": 0,
+          "line": 518,
+          "direct": true
+        },
+        {
+          "title": "encrypts the api_key on update and returns redacted",
+          "path": "SettingsService > upsertWhatsappSettings > encrypts the api_key on update and returns redacted",
+          "occurrence": 0,
+          "line": 537,
+          "direct": true
+        },
+        {
+          "title": "should return settings for tenant",
+          "path": "SettingsService > findAdmissionNumberSettings > should return settings for tenant",
+          "occurrence": 0,
+          "line": 564,
+          "direct": true
+        },
+        {
+          "title": "should upsert with defaults",
+          "path": "SettingsService > upsertAdmissionNumberSettings > should upsert with defaults",
+          "occurrence": 0,
+          "line": 574,
+          "direct": true
+        },
+        {
+          "title": "should return security audit logs",
+          "path": "SettingsService > findSecurityAuditLogs > should return security audit logs",
+          "occurrence": 0,
+          "line": 587,
+          "direct": true
+        },
+        {
+          "title": "should return audit logs",
+          "path": "SettingsService > findAuditLogs > should return audit logs",
+          "occurrence": 0,
+          "line": 597,
+          "direct": true
+        },
+        {
+          "title": "should return academic years for tenant",
+          "path": "SettingsService > findAcademicYears > should return academic years for tenant",
+          "occurrence": 0,
+          "line": 606,
+          "direct": true
+        },
+        {
+          "title": "should use false for is_enabled and empty objects for settings/usage_limits when not provided",
+          "path": "SettingsService > upsertAISettings — defaults > should use false for is_enabled and empty objects for settings/usage_limits when not provided",
+          "occurrence": 0,
+          "line": 619,
+          "direct": true
+        },
+        {
+          "title": "seeds+claims (0001) via the atomic statement when no settings exist",
+          "path": "SettingsService > getNextAdmissionNumber — null setting fields > seeds+claims (0001) via the atomic statement when no settings exist",
+          "occurrence": 0,
+          "line": 640,
+          "direct": true
+        },
+        {
+          "title": "should use defaults when current_number, padding, prefix, suffix are null",
+          "path": "SettingsService > getNextAdmissionNumber — null setting fields > should use defaults when current_number, padding, prefix, suffix are null",
+          "occurrence": 0,
+          "line": 654,
+          "direct": true
+        },
+        {
+          "title": "should format with prefix and suffix",
+          "path": "SettingsService > getNextAdmissionNumber — null setting fields > should format with prefix and suffix",
+          "occurrence": 0,
+          "line": 669,
+          "direct": true
+        },
+        {
+          "title": "should use default limit of 100",
+          "path": "SettingsService > findSecurityAuditLogs — default limit > should use default limit of 100",
+          "occurrence": 0,
+          "line": 688,
+          "direct": true
+        },
+        {
+          "title": "should clamp an oversized security-log limit down to 100",
+          "path": "SettingsService > audit-log limit clamping (R9-16) > should clamp an oversized security-log limit down to 100",
+          "occurrence": 0,
+          "line": 703,
+          "direct": true
+        },
+        {
+          "title": "should clamp an oversized audit-log limit down to 100",
+          "path": "SettingsService > audit-log limit clamping (R9-16) > should clamp an oversized audit-log limit down to 100",
+          "occurrence": 0,
+          "line": 713,
+          "direct": true
+        },
+        {
+          "title": "should fall back to the default for a non-positive limit",
+          "path": "SettingsService > audit-log limit clamping (R9-16) > should fall back to the default for a non-positive limit",
+          "occurrence": 0,
+          "line": 723,
+          "direct": true
+        },
+        {
+          "title": "should honor a valid in-range limit",
+          "path": "SettingsService > audit-log limit clamping (R9-16) > should honor a valid in-range limit",
+          "occurrence": 0,
+          "line": 733,
+          "direct": true
+        },
+        {
+          "title": "applies tenant and audit filters before pagination",
+          "path": "SettingsService > audit-log limit clamping (R9-16) > applies tenant and audit filters before pagination",
+          "occurrence": 0,
+          "line": 743,
+          "direct": true
+        },
+        {
+          "title": "should update existing SMS settings",
+          "path": "SettingsService > upsertSmsSettings — update existing > should update existing SMS settings",
+          "occurrence": 0,
+          "line": 784,
+          "direct": true
+        },
+        {
+          "title": "should handle missing optional fields when updating",
+          "path": "SettingsService > upsertSmsSettings — update existing > should handle missing optional fields when updating",
+          "occurrence": 0,
+          "line": 801,
+          "direct": true
+        },
+        {
+          "title": "should create new SMS settings when none exist",
+          "path": "SettingsService > upsertSmsSettings — update existing > should create new SMS settings when none exist",
+          "occurrence": 0,
+          "line": 814,
+          "direct": true
+        },
+        {
+          "title": "should update existing WhatsApp settings with all fields",
+          "path": "SettingsService > upsertWhatsappSettings — update existing > should update existing WhatsApp settings with all fields",
+          "occurrence": 0,
+          "line": 837,
+          "direct": true
+        },
+        {
+          "title": "should update without optional fields",
+          "path": "SettingsService > upsertWhatsappSettings — update existing > should update without optional fields",
+          "occurrence": 0,
+          "line": 867,
+          "direct": true
+        },
+        {
+          "title": "should create new WhatsApp settings when none exist",
+          "path": "SettingsService > upsertWhatsappSettings — update existing > should create new WhatsApp settings when none exist",
+          "occurrence": 0,
+          "line": 880,
+          "direct": true
+        },
+        {
+          "title": "should add featureKey to where clause when provided",
+          "path": "SettingsService > findAISettings — with featureKey > should add featureKey to where clause when provided",
+          "occurrence": 0,
+          "line": 906,
+          "direct": true
+        },
+        {
+          "title": "should not add featureKey when not provided",
+          "path": "SettingsService > findAISettings — with featureKey > should not add featureKey when not provided",
+          "occurrence": 0,
+          "line": 918,
+          "direct": true
+        },
+        {
+          "title": "findAISettings — empty tenantId",
+          "path": "SettingsService > findAISettings — empty tenantId",
+          "occurrence": 0,
+          "line": 1025,
+          "direct": true
+        },
+        {
+          "title": "upsertAISettings — empty tenantId",
+          "path": "SettingsService > upsertAISettings — empty tenantId",
+          "occurrence": 0,
+          "line": 1029,
+          "direct": true
+        },
+        {
+          "title": "getNextAdmissionNumber — empty tenantId",
+          "path": "SettingsService > getNextAdmissionNumber — empty tenantId",
+          "occurrence": 0,
+          "line": 1035,
+          "direct": true
+        },
+        {
+          "title": "findSmsSettings — empty tenantId",
+          "path": "SettingsService > findSmsSettings — empty tenantId",
+          "occurrence": 0,
+          "line": 1041,
+          "direct": true
+        },
+        {
+          "title": "upsertSmsSettings — empty tenantId",
+          "path": "SettingsService > upsertSmsSettings — empty tenantId",
+          "occurrence": 0,
+          "line": 1045,
+          "direct": true
+        },
+        {
+          "title": "findAllTenants — no args",
+          "path": "SettingsService > findAllTenants — no args",
+          "occurrence": 0,
+          "line": 1051,
+          "direct": true
+        },
+        {
+          "title": "findAllCountries — no args",
+          "path": "SettingsService > findAllCountries — no args",
+          "occurrence": 0,
+          "line": 1063,
+          "direct": true
+        },
+        {
+          "title": "findWhatsappSettings — empty tenantId",
+          "path": "SettingsService > findWhatsappSettings — empty tenantId",
+          "occurrence": 0,
+          "line": 1077,
+          "direct": true
+        },
+        {
+          "title": "upsertWhatsappSettings — empty tenantId",
+          "path": "SettingsService > upsertWhatsappSettings — empty tenantId",
+          "occurrence": 0,
+          "line": 1083,
+          "direct": true
+        },
+        {
+          "title": "findAdmissionNumberSettings — empty tenantId",
+          "path": "SettingsService > findAdmissionNumberSettings — empty tenantId",
+          "occurrence": 0,
+          "line": 1089,
+          "direct": true
+        },
+        {
+          "title": "upsertAdmissionNumberSettings — empty tenantId",
+          "path": "SettingsService > upsertAdmissionNumberSettings — empty tenantId",
+          "occurrence": 0,
+          "line": 1095,
+          "direct": true
+        },
+        {
+          "title": "findSecurityAuditLogs — empty tenantId",
+          "path": "SettingsService > findSecurityAuditLogs — empty tenantId",
+          "occurrence": 0,
+          "line": 1101,
+          "direct": true
+        },
+        {
+          "title": "findAuditLogs — empty tenantId",
+          "path": "SettingsService > findAuditLogs — empty tenantId",
+          "occurrence": 0,
+          "line": 1107,
+          "direct": true
+        },
+        {
+          "title": "findAcademicYears — empty tenantId",
+          "path": "SettingsService > findAcademicYears — empty tenantId",
+          "occurrence": 0,
+          "line": 1111,
+          "direct": true
+        },
+        {
+          "title": "constructor handles missing config (L6 arm1)",
+          "path": "SettingsService > branch coverage — fallback arms > constructor handles missing config (L6 arm1)",
+          "occurrence": 0,
+          "line": 1117,
+          "direct": true
+        }
+      ],
+      "after": [
+        {
+          "title": "should return AI settings for a tenant",
+          "path": "SettingsService > findAISettings > should return AI settings for a tenant",
+          "occurrence": 0,
+          "line": 115,
+          "direct": true
+        },
+        {
+          "title": "should filter by feature key when provided",
+          "path": "SettingsService > findAISettings > should filter by feature key when provided",
+          "occurrence": 0,
+          "line": 129,
+          "direct": true
+        },
+        {
+          "title": "returns null when no detailed row exists",
+          "path": "SettingsService > findAISettingsDetailed > returns null when no detailed row exists",
+          "occurrence": 0,
+          "line": 143,
+          "direct": true
+        },
+        {
+          "title": "flattens the settings JSON onto the row",
+          "path": "SettingsService > findAISettingsDetailed > flattens the settings JSON onto the row",
+          "occurrence": 0,
+          "line": 159,
+          "direct": true
+        },
+        {
+          "title": "falls back to an empty settings object when row.settings is null",
+          "path": "SettingsService > findAISettingsDetailed > falls back to an empty settings object when row.settings is null",
+          "occurrence": 0,
+          "line": 172,
+          "direct": true
+        },
+        {
+          "title": "merges existing settings with the patch and upserts",
+          "path": "SettingsService > updateAISettingsDetailed > merges existing settings with the patch and upserts",
+          "occurrence": 0,
+          "line": 187,
+          "direct": true
+        },
+        {
+          "title": "handles a first-time write with no prior row",
+          "path": "SettingsService > updateAISettingsDetailed > handles a first-time write with no prior row",
+          "occurrence": 0,
+          "line": 209,
+          "direct": true
+        },
+        {
+          "title": "falls back to an empty settings object when the upserted row.settings is null",
+          "path": "SettingsService > updateAISettingsDetailed > falls back to an empty settings object when the upserted row.settings is null",
+          "occurrence": 0,
+          "line": 222,
+          "direct": true
+        },
+        {
+          "title": "should upsert AI settings with defaults for missing fields",
+          "path": "SettingsService > upsertAISettings > should upsert AI settings with defaults for missing fields",
+          "occurrence": 0,
+          "line": 240,
+          "direct": true
+        },
+        {
+          "title": "should return default number when no settings found",
+          "path": "SettingsService > getNextAdmissionNumber > should return default number when no settings found",
+          "occurrence": 0,
+          "line": 272,
+          "direct": true
+        },
+        {
+          "title": "should format admission number with prefix, padding and suffix",
+          "path": "SettingsService > getNextAdmissionNumber > should format admission number with prefix, padding and suffix",
+          "occurrence": 0,
+          "line": 283,
+          "direct": true
+        },
+        {
+          "title": "claims the number with a SINGLE atomic INSERT ... ON CONFLICT ... RETURNING (no read-modify-write)",
+          "path": "SettingsService > getNextAdmissionNumber > claims the number with a SINGLE atomic INSERT ... ON CONFLICT ... RETURNING (no read-modify-write)",
+          "occurrence": 0,
+          "line": 299,
+          "direct": true
+        },
+        {
+          "title": "hands concurrent callers DISTINCT numbers (no duplicate admissions)",
+          "path": "SettingsService > getNextAdmissionNumber > hands concurrent callers DISTINCT numbers (no duplicate admissions)",
+          "occurrence": 0,
+          "line": 332,
+          "direct": true
+        },
+        {
+          "title": "redacts the api_key and exposes is_configured=true",
+          "path": "SettingsService > findSmsSettings > redacts the api_key and exposes is_configured=true",
+          "occurrence": 0,
+          "line": 358,
+          "direct": true
+        },
+        {
+          "title": "reports is_configured=false when no api_key stored",
+          "path": "SettingsService > findSmsSettings > reports is_configured=false when no api_key stored",
+          "occurrence": 0,
+          "line": 378,
+          "direct": true
+        },
+        {
+          "title": "should return null when no SMS settings configured",
+          "path": "SettingsService > findSmsSettings > should return null when no SMS settings configured",
+          "occurrence": 0,
+          "line": 388,
+          "direct": true
+        },
+        {
+          "title": "encrypts the api_key on create and returns a redacted view",
+          "path": "SettingsService > upsertSmsSettings > encrypts the api_key on create and returns a redacted view",
+          "occurrence": 0,
+          "line": 398,
+          "direct": true
+        },
+        {
+          "title": "preserves an existing secret when api_key is omitted on update",
+          "path": "SettingsService > upsertSmsSettings > preserves an existing secret when api_key is omitted on update",
+          "occurrence": 0,
+          "line": 432,
+          "direct": true
+        },
+        {
+          "title": "should return all tenants ordered by name",
+          "path": "SettingsService > findAllTenants > should return all tenants ordered by name",
+          "occurrence": 0,
+          "line": 456,
+          "direct": true
+        },
+        {
+          "title": "should return all country presets ordered by name",
+          "path": "SettingsService > findAllCountries > should return all country presets ordered by name",
+          "occurrence": 0,
+          "line": 485,
+          "direct": true
+        },
+        {
+          "title": "redacts the api_key and exposes is_configured",
+          "path": "SettingsService > findWhatsappSettings > redacts the api_key and exposes is_configured",
+          "occurrence": 0,
+          "line": 505,
+          "direct": true
+        },
+        {
+          "title": "creates WhatsApp settings (no secret -> not configured)",
+          "path": "SettingsService > upsertWhatsappSettings > creates WhatsApp settings (no secret -> not configured)",
+          "occurrence": 0,
+          "line": 518,
+          "direct": true
+        },
+        {
+          "title": "encrypts the api_key on update and returns redacted",
+          "path": "SettingsService > upsertWhatsappSettings > encrypts the api_key on update and returns redacted",
+          "occurrence": 0,
+          "line": 537,
+          "direct": true
+        },
+        {
+          "title": "should return settings for tenant",
+          "path": "SettingsService > findAdmissionNumberSettings > should return settings for tenant",
+          "occurrence": 0,
+          "line": 564,
+          "direct": true
+        },
+        {
+          "title": "should upsert with defaults",
+          "path": "SettingsService > upsertAdmissionNumberSettings > should upsert with defaults",
+          "occurrence": 0,
+          "line": 574,
+          "direct": true
+        },
+        {
+          "title": "should return security audit logs",
+          "path": "SettingsService > findSecurityAuditLogs > should return security audit logs",
+          "occurrence": 0,
+          "line": 587,
+          "direct": true
+        },
+        {
+          "title": "should return audit logs",
+          "path": "SettingsService > findAuditLogs > should return audit logs",
+          "occurrence": 0,
+          "line": 597,
+          "direct": true
+        },
+        {
+          "title": "should return academic years for tenant",
+          "path": "SettingsService > findAcademicYears > should return academic years for tenant",
+          "occurrence": 0,
+          "line": 606,
+          "direct": true
+        },
+        {
+          "title": "should use false for is_enabled and empty objects for settings/usage_limits when not provided",
+          "path": "SettingsService > upsertAISettings — defaults > should use false for is_enabled and empty objects for settings/usage_limits when not provided",
+          "occurrence": 0,
+          "line": 619,
+          "direct": true
+        },
+        {
+          "title": "seeds+claims (0001) via the atomic statement when no settings exist",
+          "path": "SettingsService > getNextAdmissionNumber — null setting fields > seeds+claims (0001) via the atomic statement when no settings exist",
+          "occurrence": 0,
+          "line": 640,
+          "direct": true
+        },
+        {
+          "title": "should use defaults when current_number, padding, prefix, suffix are null",
+          "path": "SettingsService > getNextAdmissionNumber — null setting fields > should use defaults when current_number, padding, prefix, suffix are null",
+          "occurrence": 0,
+          "line": 654,
+          "direct": true
+        },
+        {
+          "title": "should format with prefix and suffix",
+          "path": "SettingsService > getNextAdmissionNumber — null setting fields > should format with prefix and suffix",
+          "occurrence": 0,
+          "line": 669,
+          "direct": true
+        },
+        {
+          "title": "should use default limit of 100",
+          "path": "SettingsService > findSecurityAuditLogs — default limit > should use default limit of 100",
+          "occurrence": 0,
+          "line": 688,
+          "direct": true
+        },
+        {
+          "title": "should clamp an oversized security-log limit down to 100",
+          "path": "SettingsService > audit-log limit clamping (R9-16) > should clamp an oversized security-log limit down to 100",
+          "occurrence": 0,
+          "line": 703,
+          "direct": true
+        },
+        {
+          "title": "should clamp an oversized audit-log limit down to 100",
+          "path": "SettingsService > audit-log limit clamping (R9-16) > should clamp an oversized audit-log limit down to 100",
+          "occurrence": 0,
+          "line": 713,
+          "direct": true
+        },
+        {
+          "title": "should fall back to the default for a non-positive limit",
+          "path": "SettingsService > audit-log limit clamping (R9-16) > should fall back to the default for a non-positive limit",
+          "occurrence": 0,
+          "line": 723,
+          "direct": true
+        },
+        {
+          "title": "should honor a valid in-range limit",
+          "path": "SettingsService > audit-log limit clamping (R9-16) > should honor a valid in-range limit",
+          "occurrence": 0,
+          "line": 733,
+          "direct": true
+        },
+        {
+          "title": "applies tenant and audit filters before pagination",
+          "path": "SettingsService > audit-log limit clamping (R9-16) > applies tenant and audit filters before pagination",
+          "occurrence": 0,
+          "line": 743,
+          "direct": true
+        },
+        {
+          "title": "should update existing SMS settings",
+          "path": "SettingsService > upsertSmsSettings — update existing > should update existing SMS settings",
+          "occurrence": 0,
+          "line": 784,
+          "direct": true
+        },
+        {
+          "title": "should handle missing optional fields when updating",
+          "path": "SettingsService > upsertSmsSettings — update existing > should handle missing optional fields when updating",
+          "occurrence": 0,
+          "line": 801,
+          "direct": true
+        },
+        {
+          "title": "should create new SMS settings when none exist",
+          "path": "SettingsService > upsertSmsSettings — update existing > should create new SMS settings when none exist",
+          "occurrence": 0,
+          "line": 814,
+          "direct": true
+        },
+        {
+          "title": "should update existing WhatsApp settings with all fields",
+          "path": "SettingsService > upsertWhatsappSettings — update existing > should update existing WhatsApp settings with all fields",
+          "occurrence": 0,
+          "line": 837,
+          "direct": true
+        },
+        {
+          "title": "should update without optional fields",
+          "path": "SettingsService > upsertWhatsappSettings — update existing > should update without optional fields",
+          "occurrence": 0,
+          "line": 867,
+          "direct": true
+        },
+        {
+          "title": "should create new WhatsApp settings when none exist",
+          "path": "SettingsService > upsertWhatsappSettings — update existing > should create new WhatsApp settings when none exist",
+          "occurrence": 0,
+          "line": 880,
+          "direct": true
+        },
+        {
+          "title": "should add featureKey to where clause when provided",
+          "path": "SettingsService > findAISettings — with featureKey > should add featureKey to where clause when provided",
+          "occurrence": 0,
+          "line": 906,
+          "direct": true
+        },
+        {
+          "title": "should not add featureKey when not provided",
+          "path": "SettingsService > findAISettings — with featureKey > should not add featureKey when not provided",
+          "occurrence": 0,
+          "line": 918,
+          "direct": true
+        },
+        {
+          "title": "findAISettings — empty tenantId",
+          "path": "SettingsService > findAISettings — empty tenantId",
+          "occurrence": 0,
+          "line": 1025,
+          "direct": true
+        },
+        {
+          "title": "upsertAISettings — empty tenantId",
+          "path": "SettingsService > upsertAISettings — empty tenantId",
+          "occurrence": 0,
+          "line": 1029,
+          "direct": true
+        },
+        {
+          "title": "getNextAdmissionNumber — empty tenantId",
+          "path": "SettingsService > getNextAdmissionNumber — empty tenantId",
+          "occurrence": 0,
+          "line": 1035,
+          "direct": true
+        },
+        {
+          "title": "findSmsSettings — empty tenantId",
+          "path": "SettingsService > findSmsSettings — empty tenantId",
+          "occurrence": 0,
+          "line": 1041,
+          "direct": true
+        },
+        {
+          "title": "upsertSmsSettings — empty tenantId",
+          "path": "SettingsService > upsertSmsSettings — empty tenantId",
+          "occurrence": 0,
+          "line": 1045,
+          "direct": true
+        },
+        {
+          "title": "findAllTenants — no args",
+          "path": "SettingsService > findAllTenants — no args",
+          "occurrence": 0,
+          "line": 1051,
+          "direct": true
+        },
+        {
+          "title": "findAllCountries — no args",
+          "path": "SettingsService > findAllCountries — no args",
+          "occurrence": 0,
+          "line": 1063,
+          "direct": true
+        },
+        {
+          "title": "findWhatsappSettings — empty tenantId",
+          "path": "SettingsService > findWhatsappSettings — empty tenantId",
+          "occurrence": 0,
+          "line": 1077,
+          "direct": true
+        },
+        {
+          "title": "upsertWhatsappSettings — empty tenantId",
+          "path": "SettingsService > upsertWhatsappSettings — empty tenantId",
+          "occurrence": 0,
+          "line": 1083,
+          "direct": true
+        },
+        {
+          "title": "findAdmissionNumberSettings — empty tenantId",
+          "path": "SettingsService > findAdmissionNumberSettings — empty tenantId",
+          "occurrence": 0,
+          "line": 1089,
+          "direct": true
+        },
+        {
+          "title": "upsertAdmissionNumberSettings — empty tenantId",
+          "path": "SettingsService > upsertAdmissionNumberSettings — empty tenantId",
+          "occurrence": 0,
+          "line": 1095,
+          "direct": true
+        },
+        {
+          "title": "findSecurityAuditLogs — empty tenantId",
+          "path": "SettingsService > findSecurityAuditLogs — empty tenantId",
+          "occurrence": 0,
+          "line": 1101,
+          "direct": true
+        },
+        {
+          "title": "findAuditLogs — empty tenantId",
+          "path": "SettingsService > findAuditLogs — empty tenantId",
+          "occurrence": 0,
+          "line": 1107,
+          "direct": true
+        },
+        {
+          "title": "findAcademicYears — empty tenantId",
+          "path": "SettingsService > findAcademicYears — empty tenantId",
+          "occurrence": 0,
+          "line": 1111,
+          "direct": true
+        },
+        {
+          "title": "constructor handles missing config (L6 arm1)",
+          "path": "SettingsService > branch coverage — fallback arms > constructor handles missing config (L6 arm1)",
+          "occurrence": 0,
+          "line": 1117,
+          "direct": true
+        }
+      ],
+      "rewritten": 14,
+      "dispositions": [
+        {
+          "title": "should be defined",
+          "path": "SettingsService > should be defined",
+          "occurrence": 0,
+          "line": 114,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/settings/settings.service.spec.ts",
+            "title": "should return AI settings for a tenant",
+            "path": "SettingsService > findAISettings > should return AI settings for a tenant",
+            "line": 115
+          },
+          "reason": "The construction-only check is superseded by a tenant-scoped AI settings read asserting the returned list length and tenant predicate."
         }
       ]
     }

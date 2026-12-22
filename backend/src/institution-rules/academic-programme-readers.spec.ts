@@ -159,6 +159,21 @@ describe('STRUCT-PROG-003 readers use the version in force', () => {
     );
     expect(other.items).toEqual([]);
   });
+
+  it('pages the drafts without repeating or losing one', async () => {
+    const ids = [1, 2, 3].map((n) => `00000000-0000-4000-8000-00000000000${n}`);
+    const db = programmeDb({
+      academic_programme_drafts: ids.map((id) => content(id)),
+    });
+    const first = await listProgrammeDrafts(db.prisma, scopeA, { limit: 2 });
+    expect(first.items.map((d) => d.id)).toEqual(ids.slice(0, 2));
+    const rest = await listProgrammeDrafts(db.prisma, scopeA, {
+      limit: 2,
+      cursor: first.next_cursor!,
+    });
+    expect(rest.items.map((d) => d.id)).toEqual(ids.slice(2));
+    expect(rest.next_cursor).toBeNull();
+  });
 });
 
 describe('STRUCT-PROG-004 lookup for a new tertiary programme version', () => {

@@ -1,5 +1,6 @@
 /**
- * ADR-007 A8 draft A: executable requirements, NOT release authority.
+ * ADR-007 A8: pending-school support was considered and not adopted.
+ * Provision -> activate -> administrator first sign-in (2026-12-22 decision).
  * Real snapshot builder, catalogue, decorated handlers and HTTP completion;
  * durable reads and BFF provenance are controlled doubles. No served HTTP,
  * signed-profile selection, provider ceremony or production claim is made.
@@ -185,41 +186,18 @@ beforeAll(async () => {
   }
 });
 
-it.failing.each(['pending', 'restricted'])(
-  'A8-A %s status resolves and reaches selection, while the SAME snapshot cannot do business',
+it.each(['pending', 'restricted'])(
+  '%s status and business both refuse at identity before selection on the SAME snapshot',
   async (lifecycle) => {
     const live = await snapshot(lifecycle);
+    await refuses(status, live);
     await refuses(business, live);
-    const probe = complete(status, live);
-    await expect(probe.result).resolves.toMatchObject({
-      operation_id: 'backend:GET /api/v1/auth/web-session/status',
-    });
-    expect(probe.reasons).toEqual([]);
-    expect(probe.selected).toHaveBeenCalledWith(
-      'backend:GET /api/v1/auth/web-session/status',
-      false,
-      expect.objectContaining({
-        identity: expect.objectContaining({
-          scope: {
-            kind: 'SCHOOL',
-            tenant_id: TENANT,
-            leaf_school_id: SCHOOL,
-          },
-        }),
-      }),
-    );
   },
 );
 
-it.failing.each(mfa)(
-  'A8-A pending MFA bootstrap $path reaches selection',
-  async (route) => {
-    const probe = complete(route, await snapshot('pending'));
-    await expect(probe.result).resolves.toBeDefined();
-    expect(probe.reasons).toEqual([]);
-    expect(probe.selected).toHaveBeenCalledTimes(1);
-  },
-);
+it.each(mfa)('pending does NOT gain MFA bootstrap $path', async (route) => {
+  await refuses(route, await snapshot('pending'));
+});
 
 it.each(['pending', 'restricted'])(
   'business remains refused at identity for %s',
@@ -259,9 +237,33 @@ it('an unproved BFF channel does not gain support identity', async () => {
 it.each([status, business])(
   'active positive control reaches selection: $path',
   async (route) => {
-    const probe = complete(route, await snapshot('active'));
+    const live = await snapshot('active');
+    expect(live).toMatchObject({
+      userActive: true,
+      tenantActive: true,
+      tenantId: TENANT,
+      leafSchoolId: SCHOOL,
+      tenantState: { found: true, status: 'active', inactive: false },
+    });
+    const probe = complete(route, live);
     await expect(probe.result).resolves.toBeDefined();
+    await expect(probe.result).resolves.toMatchObject({
+      operation_id: `backend:${route.method} ${route.path}`,
+    });
     expect(probe.selected).toHaveBeenCalledTimes(1);
     expect(probe.reasons).toEqual([]);
+    expect(probe.selected).toHaveBeenCalledWith(
+      `backend:${route.method} ${route.path}`,
+      false,
+      expect.objectContaining({
+        identity: expect.objectContaining({
+          scope: {
+            kind: 'SCHOOL',
+            tenant_id: TENANT,
+            leaf_school_id: SCHOOL,
+          },
+        }),
+      }),
+    );
   },
 );

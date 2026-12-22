@@ -42,6 +42,7 @@ export function mockPrisma() {
     academic_levels: model(),
     academic_subject_versions: model(),
     jurisdiction_profiles: model(),
+    jurisdiction_profile_publications: model(),
     locale_policy_effect_intents: model(),
     privacy_rights_cases: model(),
     privacy_rights_case_requests: model(),

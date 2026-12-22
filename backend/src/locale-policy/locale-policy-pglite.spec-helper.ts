@@ -100,7 +100,6 @@ export async function startLifecycleDatabase() {
         id: organizationId,
         tenant_id: tenantId,
         type: 'school',
-        slug: `o-${organizationId}`,
       });
       await pool.query('SET session_replication_role = DEFAULT');
       return { tenantId, organizationId };

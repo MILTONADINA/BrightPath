@@ -136,6 +136,27 @@ export const LOCALE_POLICY_OPERATIONS = [
     idempotency: 'NONE',
     admitted: false,
   },
+  {
+    id: 'LOCALE_JURISDICTION_DRAFT',
+    requirement: 'BP-RIGHTS-INTAKE-001',
+    capability: null,
+    idempotency: 'ZERO_OR_ONE',
+    admitted: false,
+  },
+  {
+    id: 'LOCALE_JURISDICTION_PUBLISH',
+    requirement: 'BP-RIGHTS-INTAKE-001',
+    capability: null,
+    idempotency: 'ZERO_OR_ONE',
+    admitted: false,
+  },
+  {
+    id: 'LOCALE_JURISDICTION_VERSION_READ',
+    requirement: 'BP-RIGHTS-INTAKE-001',
+    capability: null,
+    idempotency: 'NONE',
+    admitted: false,
+  },
 ] as const satisfies readonly LocalePolicyOperation[];
 
 export type LocalePolicyOperationId =

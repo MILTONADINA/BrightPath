@@ -3,11 +3,13 @@ import type {
   LocalePolicyJurisdictionDto,
   LocalePolicyVariantDto,
 } from './dto/locale-policy.dto';
+import { withheldProfileIds } from '../locale-policy/locale-policy-jurisdiction-lifecycle.helper';
 import { withheldVariantIds } from '../locale-policy/locale-policy-variant-lifecycle.helper';
 
 type Db = Pick<
   Prisma.TransactionClient,
   | 'jurisdiction_profiles'
+  | 'jurisdiction_profile_publications'
   | 'institution_schema_variants'
   | 'institution_schema_variant_publications'
 >;
@@ -27,11 +29,18 @@ export interface JurisdictionProfile {
 }
 
 export async function resolveJurisdiction(
-  db: Pick<Db, 'jurisdiction_profiles'>,
+  db: Pick<Db, 'jurisdiction_profiles' | 'jurisdiction_profile_publications'>,
   tenantId: string,
 ): Promise<JurisdictionProfile | null> {
+  // LC-004: a profile published ahead of its date, or already superseded, is not
+  // in force. A tenant with no publication record is read as before.
+  const withheld = await withheldProfileIds(db, tenantId, new Date());
   const row = await db.jurisdiction_profiles.findFirst({
-    where: { tenant_id: tenantId, approved_by_decision: { not: null } },
+    where: {
+      tenant_id: tenantId,
+      approved_by_decision: { not: null },
+      ...(withheld.length ? { id: { notIn: withheld } } : {}),
+    },
     orderBy: { created_at: 'desc' },
     select: {
       country_code: true,

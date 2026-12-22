@@ -61,6 +61,7 @@ type Args = {
 
 export function memoryDb(uniques: Record<string, string[][]> = {}) {
   const tables = new Map<string, Row[]>();
+  let clock = 0;
   const rowsOf = (name: string): Row[] => {
     if (!tables.has(name)) tables.set(name, []);
     return tables.get(name) as Row[];
@@ -106,7 +107,13 @@ export function memoryDb(uniques: Record<string, string[][]> = {}) {
       findFirst: first,
       findUnique: first,
       create: ({ data }: Args): Promise<Row> => {
-        const row: Row = { id: randomUUID(), created_at: new Date(), ...data };
+        // Strictly increasing, as the database's: ties would hide "newest row".
+        clock = Math.max(Date.now(), clock + 1);
+        const row: Row = {
+          id: randomUUID(),
+          created_at: new Date(clock),
+          ...data,
+        };
         if (violates(name, row))
           return Promise.reject(
             new Prisma.PrismaClientKnownRequestError('unique', {

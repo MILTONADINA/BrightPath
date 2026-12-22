@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import { PrismaModule } from '../prisma/prisma.module';
 import { LocalePolicyAdmissionGuard } from './locale-policy-admission.guard';
+import { LocalePolicyJurisdictionLifecycleController } from './locale-policy-jurisdiction-lifecycle.controller';
+import { LocalePolicyJurisdictionLifecycleService } from './locale-policy-jurisdiction-lifecycle.service';
 import {
   CONTROL_PLANE_AUTHORITY,
   NoControlPlaneAuthority,
@@ -17,12 +19,16 @@ import { LocalePolicyVariantLifecycleService } from './locale-policy-variant-lif
  */
 @Module({
   imports: [PrismaModule],
-  controllers: [LocalePolicyVariantLifecycleController],
+  controllers: [
+    LocalePolicyVariantLifecycleController,
+    LocalePolicyJurisdictionLifecycleController,
+  ],
   providers: [
     LocalePolicyAdmissionGuard,
     PlatformOperatorGrantGuard,
     { provide: CONTROL_PLANE_AUTHORITY, useClass: NoControlPlaneAuthority },
     LocalePolicyVariantLifecycleService,
+    LocalePolicyJurisdictionLifecycleService,
   ],
 })
 export class LocalePolicyLifecycleModule {}

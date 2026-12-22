@@ -1,0 +1,122 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import type {
+  LocalePolicyApproveJurisdictionDto,
+  LocalePolicyDraftJurisdictionDto,
+  LocalePolicyJurisdictionPageQueryDto,
+} from './dto/locale-policy-jurisdiction-lifecycle.dto';
+import {
+  CONTROL_PLANE_AUTHORITY,
+  type ControlPlaneAuthorityPort,
+} from './locale-policy-authority.ports';
+import { runWithControlIntent } from './locale-policy-control-intent.helper';
+import {
+  insertJurisdictionDraft,
+  jurisdictionDraftView,
+  jurisdictionPublicationView,
+  publishJurisdictionDraft,
+} from './locale-policy-jurisdiction-lifecycle.helper';
+import {
+  keysetArgs,
+  mapLifecycleRace,
+  recordPage,
+} from './locale-policy-lifecycle.helper';
+import { LifecycleRefusalException } from './locale-policy-lifecycle.refusal';
+
+const FAMILY = 'jurisdiction_profiles';
+
+/**
+ * J127: the lifecycle of jurisdiction_profiles (platform control-plane data
+ * about one tenant). One operator drafts, a different one publishes.
+ */
+@Injectable()
+export class LocalePolicyJurisdictionLifecycleService {
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(CONTROL_PLANE_AUTHORITY)
+    private readonly authority: ControlPlaneAuthorityPort,
+  ) {}
+
+  async draft(actorId: string, dto: LocalePolicyDraftJurisdictionDto) {
+    this.require(await this.authority.mayDraft(FAMILY, actorId));
+    return mapLifecycleRace(
+      () =>
+        this.prisma.$transaction((tx) =>
+          runWithControlIntent(
+            tx,
+            {
+              actorId,
+              operation: 'LOCALE_JURISDICTION_DRAFT',
+              targetId: dto.tenant_id,
+              body: dto,
+            },
+            () => insertJurisdictionDraft(tx, actorId, dto),
+          ),
+        ),
+      'LOCALE.LIFECYCLE.STALE_BASE',
+    );
+  }
+
+  async publish(
+    actorId: string,
+    draftId: string,
+    dto: LocalePolicyApproveJurisdictionDto,
+  ) {
+    this.require(await this.authority.mayApprove(FAMILY, actorId));
+    return mapLifecycleRace(
+      () =>
+        this.prisma.$transaction((tx) =>
+          runWithControlIntent(
+            tx,
+            {
+              actorId,
+              operation: 'LOCALE_JURISDICTION_PUBLISH',
+              targetId: draftId,
+              body: dto,
+            },
+            () =>
+              publishJurisdictionDraft(tx, actorId, {
+                draftId,
+                tenantId: dto.tenant_id,
+                decisionRef: dto.decision_ref,
+              }),
+          ),
+        ),
+      'LOCALE.LIFECYCLE.STALE_BASE',
+    );
+  }
+
+  async listDrafts(
+    actorId: string,
+    query: LocalePolicyJurisdictionPageQueryDto,
+  ) {
+    await this.requireReader(actorId);
+    const rows = await this.prisma.jurisdiction_profile_drafts.findMany(
+      keysetArgs({ tenant_id: query.tenant_id }, query),
+    );
+    return recordPage(rows, query.limit, jurisdictionDraftView);
+  }
+
+  async listPublished(
+    actorId: string,
+    query: LocalePolicyJurisdictionPageQueryDto,
+  ) {
+    await this.requireReader(actorId);
+    const rows = await this.prisma.jurisdiction_profile_publications.findMany(
+      keysetArgs({ tenant_id: query.tenant_id }, query),
+    );
+    return recordPage(rows, query.limit, jurisdictionPublicationView);
+  }
+
+  private async requireReader(actorId: string): Promise<void> {
+    this.require(
+      (await this.authority.mayDraft(FAMILY, actorId)) ||
+        (await this.authority.mayApprove(FAMILY, actorId)),
+    );
+  }
+
+  private require(allowed: boolean): void {
+    if (!allowed)
+      throw new LifecycleRefusalException('LOCALE.CONTROL.NOT_AUTHORIZED');
+  }
+}

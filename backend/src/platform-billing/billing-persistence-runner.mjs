@@ -313,6 +313,11 @@ try {
     db.exec("UPDATE public.billing_term_calendars SET version='changed'"),
     /BILLING_IMMUTABLE/,
   );
+  // Disposable database only: proves the browser refusal below depends on the revoke.
+  if (input.mutation === 'browser_grant')
+    await db.exec(
+      'GRANT SELECT ON public.platform_billing_periods TO authenticated',
+    );
   await db.exec('SET ROLE authenticated');
   await assert.rejects(
     db.query('SELECT * FROM public.platform_billing_periods'),

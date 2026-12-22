@@ -3,10 +3,10 @@
   "base": "6743a871c1499c1cf7385fac111bff9083cc9f2e",
   "launch": "e0d561a051",
   "files_done": [
-    "backend/src/alumni/alumni.controller.spec.ts"
+    "backend/src/alumni/alumni.controller.spec.ts",
+    "backend/src/owner/owner.controller.spec.ts"
   ],
   "files_left": [
-    "backend/src/owner/owner.controller.spec.ts",
     "backend/src/analytics/advanced-analytics.service.spec.ts",
     "backend/src/students/students.service.spec.ts",
     "backend/src/export/export.service.spec.ts",
@@ -26,9 +26,9 @@
     "backend/src/transport/transport-routes.controller.spec.ts",
     "backend/src/library/library-fines.controller.spec.ts"
   ],
-  "folded": 7,
+  "folded": 17,
   "renamed": 0,
-  "deleted_with_reason": 6,
+  "deleted_with_reason": 7,
   "deleted_without_reason": 0,
   "restored": {
     "count": 0,
@@ -40,11 +40,17 @@
     "held": 0,
     "samples": []
   },
-  "commits": [],
+  "commits": [
+    "e19f0bf570"
+  ],
   "tests": [
     {
       "command": "nice -n 10 pnpm --filter backend exec jest src/alumni/alumni.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-1.json",
       "last_line": "Tests:       38 passed, 38 total"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/owner/owner.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-2.json",
+      "last_line": "Tests:       69 passed, 69 total"
     }
   ],
   "follow_ups": [],
@@ -867,6 +873,1127 @@
           "reason": "The same absent-user handler call is in the explicit handler matrix and asserts ForbiddenException, exact message and no service/index read."
         }
       ]
+    },
+    {
+      "file": "backend/src/owner/owner.controller.spec.ts",
+      "before": [
+        {
+          "title": "should be defined",
+          "path": "OwnerController > should be defined",
+          "occurrence": 0,
+          "line": 53,
+          "direct": true
+        },
+        {
+          "title": "should return organizations scoped by tenant",
+          "path": "OwnerController > findOrganizations > should return organizations scoped by tenant",
+          "occurrence": 0,
+          "line": 77,
+          "direct": true
+        },
+        {
+          "title": "should return a single organization by ID scoped to tenant",
+          "path": "OwnerController > findOrganization > should return a single organization by ID scoped to tenant",
+          "occurrence": 0,
+          "line": 92,
+          "direct": true
+        },
+        {
+          "title": "should update organization scoped to tenant",
+          "path": "OwnerController > updateOrganization > should update organization scoped to tenant",
+          "occurrence": 0,
+          "line": 110,
+          "direct": true
+        },
+        {
+          "title": "should refuse with 403 when the tenant is missing",
+          "path": "OwnerController > updateOrganization > should refuse with 403 when the tenant is missing",
+          "occurrence": 0,
+          "line": 130,
+          "direct": true
+        },
+        {
+          "title": "should return schools for an organization scoped to tenant",
+          "path": "OwnerController > findOrganizationSchools > should return schools for an organization scoped to tenant",
+          "occurrence": 0,
+          "line": 146,
+          "direct": true
+        },
+        {
+          "title": "should create school under an organization",
+          "path": "OwnerController > createSchool > should create school under an organization",
+          "occurrence": 0,
+          "line": 165,
+          "direct": true
+        },
+        {
+          "title": "reconciles the stable create identity in the caller tenant",
+          "path": "OwnerController > findSchoolProvisioning > reconciles the stable create identity in the caller tenant",
+          "occurrence": 0,
+          "line": 189,
+          "direct": true
+        },
+        {
+          "title": "should return available principals",
+          "path": "OwnerController > getAvailablePrincipals > should return available principals",
+          "occurrence": 0,
+          "line": 213,
+          "direct": true
+        },
+        {
+          "title": "should return network stats",
+          "path": "OwnerController > getNetworkStats > should return network stats",
+          "occurrence": 0,
+          "line": 235,
+          "direct": true
+        },
+        {
+          "title": "should return subscription details",
+          "path": "OwnerController > getNetworkSubscription > should return subscription details",
+          "occurrence": 0,
+          "line": 250,
+          "direct": true
+        },
+        {
+          "title": "should pass date range when both start and end provided",
+          "path": "OwnerController > getAggregatedMetrics > should pass date range when both start and end provided",
+          "occurrence": 0,
+          "line": 265,
+          "direct": true
+        },
+        {
+          "title": "should pass undefined dateRange when start/end are not both present",
+          "path": "OwnerController > getAggregatedMetrics > should pass undefined dateRange when start/end are not both present",
+          "occurrence": 0,
+          "line": 285,
+          "direct": true
+        },
+        {
+          "title": "should search schools with query",
+          "path": "OwnerController > findSchoolsDirectory > should search schools with query",
+          "occurrence": 0,
+          "line": 303,
+          "direct": true
+        },
+        {
+          "title": "should return schools with principals",
+          "path": "OwnerController > getSchoolsWithPrincipals > should return schools with principals",
+          "occurrence": 0,
+          "line": 317,
+          "direct": true
+        },
+        {
+          "title": "should find school by ID",
+          "path": "OwnerController > findSchool > should find school by ID",
+          "occurrence": 0,
+          "line": 331,
+          "direct": true
+        },
+        {
+          "title": "should update school",
+          "path": "OwnerController > updateSchool > should update school",
+          "occurrence": 0,
+          "line": 346,
+          "direct": true
+        },
+        {
+          "title": "should delete school",
+          "path": "OwnerController > deleteSchool > should delete school",
+          "occurrence": 0,
+          "line": 364,
+          "direct": true
+        },
+        {
+          "title": "should assign principal to school",
+          "path": "OwnerController > assignPrincipal > should assign principal to school",
+          "occurrence": 0,
+          "line": 378,
+          "direct": true
+        },
+        {
+          "title": "should invite principal to school",
+          "path": "OwnerController > invitePrincipal > should invite principal to school",
+          "occurrence": 0,
+          "line": 396,
+          "direct": true
+        },
+        {
+          "title": "should return institutions for tenant",
+          "path": "OwnerController > getInstitutions > should return institutions for tenant",
+          "occurrence": 0,
+          "line": 423,
+          "direct": true
+        },
+        {
+          "title": "should create institution",
+          "path": "OwnerController > createInstitution > should create institution",
+          "occurrence": 0,
+          "line": 437,
+          "direct": true
+        },
+        {
+          "title": "should use sub for userId",
+          "path": "OwnerController > getOwnerContext > should use sub for userId",
+          "occurrence": 0,
+          "line": 455,
+          "direct": true
+        },
+        {
+          "title": "should fallback to userId when sub is missing",
+          "path": "OwnerController > getOwnerContext > should fallback to userId when sub is missing",
+          "occurrence": 0,
+          "line": 468,
+          "direct": true
+        },
+        {
+          "title": "should pass an undefined tenant so the service can use the profile tenant",
+          "path": "OwnerController > getOwnerContext > should pass an undefined tenant so the service can use the profile tenant",
+          "occurrence": 0,
+          "line": 483,
+          "direct": true
+        },
+        {
+          "title": "should reject with 401 when both sub and userId are missing",
+          "path": "OwnerController > getOwnerContext > should reject with 401 when both sub and userId are missing",
+          "occurrence": 0,
+          "line": 496,
+          "direct": true
+        },
+        {
+          "title": "should return dashboard schools with search",
+          "path": "OwnerController > getDashboardSchools > should return dashboard schools with search",
+          "occurrence": 0,
+          "line": 511,
+          "direct": true
+        },
+        {
+          "title": "should return dashboard metrics",
+          "path": "OwnerController > getDashboardMetrics > should return dashboard metrics",
+          "occurrence": 0,
+          "line": 528,
+          "direct": true
+        },
+        {
+          "title": "should pass date range",
+          "path": "OwnerController > getAggregatedReport > should pass date range",
+          "occurrence": 0,
+          "line": 545,
+          "direct": true
+        },
+        {
+          "title": "should pass undefined dateRange without both params",
+          "path": "OwnerController > getAggregatedReport > should pass undefined dateRange without both params",
+          "occurrence": 0,
+          "line": 568,
+          "direct": true
+        },
+        {
+          "title": "should reject a malformed start date with 400",
+          "path": "OwnerController > getAggregatedReport > should reject a malformed start date with 400",
+          "occurrence": 0,
+          "line": 584,
+          "direct": true
+        },
+        {
+          "title": "should return comparison analytics",
+          "path": "OwnerController > getSchoolComparison > should return comparison analytics",
+          "occurrence": 0,
+          "line": 600,
+          "direct": true
+        },
+        {
+          "title": "%s preserves the advertised ORG_ADMIN workflow",
+          "path": "OwnerController > getSchoolComparison > %s preserves the advertised ORG_ADMIN workflow",
+          "occurrence": 0,
+          "line": 623,
+          "direct": false
+        },
+        {
+          "title": "should return shared resources",
+          "path": "OwnerController > getSharedResources > should return shared resources",
+          "occurrence": 0,
+          "line": 636,
+          "direct": true
+        },
+        {
+          "title": "refuses with 403 when the JWT has no tenant_id",
+          "path": "OwnerController > branch: findOrganizations with no tenant_id > refuses with 403 when the JWT has no tenant_id",
+          "occurrence": 0,
+          "line": 655,
+          "direct": true
+        },
+        {
+          "title": "refuses with 403 when the JWT has no tenant_id",
+          "path": "OwnerController > branch: getNetworkStats with no tenant_id > refuses with 403 when the JWT has no tenant_id",
+          "occurrence": 0,
+          "line": 665,
+          "direct": true
+        },
+        {
+          "title": "should use sub when present",
+          "path": "OwnerController > branch coverage — getOwnerContext sub/userId chain > should use sub when present",
+          "occurrence": 0,
+          "line": 675,
+          "direct": true
+        },
+        {
+          "title": "should use userId when sub is undefined",
+          "path": "OwnerController > branch coverage — getOwnerContext sub/userId chain > should use userId when sub is undefined",
+          "occurrence": 0,
+          "line": 684,
+          "direct": true
+        },
+        {
+          "title": "should reject with 401 when both sub and userId are missing",
+          "path": "OwnerController > branch coverage — getOwnerContext sub/userId chain > should reject with 401 when both sub and userId are missing",
+          "occurrence": 0,
+          "line": 697,
+          "direct": true
+        },
+        {
+          "title": "findOrganizations null",
+          "path": "OwnerController > findOrganizations null",
+          "occurrence": 0,
+          "line": 707,
+          "direct": true
+        },
+        {
+          "title": "findOrganization null",
+          "path": "OwnerController > findOrganization null",
+          "occurrence": 0,
+          "line": 712,
+          "direct": true
+        },
+        {
+          "title": "findOrganizationSchools null",
+          "path": "OwnerController > findOrganizationSchools null",
+          "occurrence": 0,
+          "line": 717,
+          "direct": true
+        },
+        {
+          "title": "createSchool null",
+          "path": "OwnerController > createSchool null",
+          "occurrence": 0,
+          "line": 725,
+          "direct": true
+        },
+        {
+          "title": "getAvailablePrincipals null",
+          "path": "OwnerController > getAvailablePrincipals null",
+          "occurrence": 0,
+          "line": 734,
+          "direct": true
+        },
+        {
+          "title": "getNetworkStats null",
+          "path": "OwnerController > getNetworkStats null",
+          "occurrence": 0,
+          "line": 742,
+          "direct": true
+        },
+        {
+          "title": "getNetworkSubscription null",
+          "path": "OwnerController > getNetworkSubscription null",
+          "occurrence": 0,
+          "line": 747,
+          "direct": true
+        },
+        {
+          "title": "getAggregatedMetrics null",
+          "path": "OwnerController > getAggregatedMetrics null",
+          "occurrence": 0,
+          "line": 752,
+          "direct": true
+        },
+        {
+          "title": "getOwnerContext null",
+          "path": "OwnerController > getOwnerContext null",
+          "occurrence": 0,
+          "line": 761,
+          "direct": true
+        },
+        {
+          "title": "getOwnerContext user-empty",
+          "path": "OwnerController > getOwnerContext user-empty",
+          "occurrence": 0,
+          "line": 766,
+          "direct": true
+        },
+        {
+          "title": "exercises every controller method with no tenant_id",
+          "path": "OwnerController > OwnerSchoolsController — missing tenant is refused > exercises every controller method with no tenant_id",
+          "occurrence": 0,
+          "line": 811,
+          "direct": true
+        }
+      ],
+      "launch": [
+        {
+          "title": "should return organizations scoped by tenant",
+          "path": "OwnerController > findOrganizations > should return organizations scoped by tenant",
+          "occurrence": 0,
+          "line": 75,
+          "direct": true
+        },
+        {
+          "title": "should return a single organization by ID scoped to tenant",
+          "path": "OwnerController > findOrganization > should return a single organization by ID scoped to tenant",
+          "occurrence": 0,
+          "line": 90,
+          "direct": true
+        },
+        {
+          "title": "should update organization scoped to tenant",
+          "path": "OwnerController > updateOrganization > should update organization scoped to tenant",
+          "occurrence": 0,
+          "line": 108,
+          "direct": true
+        },
+        {
+          "title": "should refuse with 403 when the tenant is missing",
+          "path": "OwnerController > updateOrganization > should refuse with 403 when the tenant is missing",
+          "occurrence": 0,
+          "line": 128,
+          "direct": true
+        },
+        {
+          "title": "should return schools for an organization scoped to tenant",
+          "path": "OwnerController > findOrganizationSchools > should return schools for an organization scoped to tenant",
+          "occurrence": 0,
+          "line": 144,
+          "direct": true
+        },
+        {
+          "title": "should create school under an organization",
+          "path": "OwnerController > createSchool > should create school under an organization",
+          "occurrence": 0,
+          "line": 163,
+          "direct": true
+        },
+        {
+          "title": "reconciles the stable create identity in the caller tenant",
+          "path": "OwnerController > findSchoolProvisioning > reconciles the stable create identity in the caller tenant",
+          "occurrence": 0,
+          "line": 187,
+          "direct": true
+        },
+        {
+          "title": "should return available principals",
+          "path": "OwnerController > getAvailablePrincipals > should return available principals",
+          "occurrence": 0,
+          "line": 211,
+          "direct": true
+        },
+        {
+          "title": "should return network stats",
+          "path": "OwnerController > getNetworkStats > should return network stats",
+          "occurrence": 0,
+          "line": 233,
+          "direct": true
+        },
+        {
+          "title": "should return subscription details",
+          "path": "OwnerController > getNetworkSubscription > should return subscription details",
+          "occurrence": 0,
+          "line": 248,
+          "direct": true
+        },
+        {
+          "title": "should pass date range when both start and end provided",
+          "path": "OwnerController > getAggregatedMetrics > should pass date range when both start and end provided",
+          "occurrence": 0,
+          "line": 263,
+          "direct": true
+        },
+        {
+          "title": "should pass undefined dateRange when start/end are not both present",
+          "path": "OwnerController > getAggregatedMetrics > should pass undefined dateRange when start/end are not both present",
+          "occurrence": 0,
+          "line": 283,
+          "direct": true
+        },
+        {
+          "title": "should search schools with query",
+          "path": "OwnerController > findSchoolsDirectory > should search schools with query",
+          "occurrence": 0,
+          "line": 301,
+          "direct": true
+        },
+        {
+          "title": "should return schools with principals",
+          "path": "OwnerController > getSchoolsWithPrincipals > should return schools with principals",
+          "occurrence": 0,
+          "line": 315,
+          "direct": true
+        },
+        {
+          "title": "should find school by ID",
+          "path": "OwnerController > findSchool > should find school by ID",
+          "occurrence": 0,
+          "line": 329,
+          "direct": true
+        },
+        {
+          "title": "should update school",
+          "path": "OwnerController > updateSchool > should update school",
+          "occurrence": 0,
+          "line": 344,
+          "direct": true
+        },
+        {
+          "title": "should delete school",
+          "path": "OwnerController > deleteSchool > should delete school",
+          "occurrence": 0,
+          "line": 362,
+          "direct": true
+        },
+        {
+          "title": "should assign principal to school",
+          "path": "OwnerController > assignPrincipal > should assign principal to school",
+          "occurrence": 0,
+          "line": 376,
+          "direct": true
+        },
+        {
+          "title": "should invite principal to school",
+          "path": "OwnerController > invitePrincipal > should invite principal to school",
+          "occurrence": 0,
+          "line": 394,
+          "direct": true
+        },
+        {
+          "title": "should return institutions for tenant",
+          "path": "OwnerController > getInstitutions > should return institutions for tenant",
+          "occurrence": 0,
+          "line": 421,
+          "direct": true
+        },
+        {
+          "title": "should create institution",
+          "path": "OwnerController > createInstitution > should create institution",
+          "occurrence": 0,
+          "line": 435,
+          "direct": true
+        },
+        {
+          "title": "should use sub for userId",
+          "path": "OwnerController > getOwnerContext > should use sub for userId",
+          "occurrence": 0,
+          "line": 453,
+          "direct": true
+        },
+        {
+          "title": "should fallback to userId when sub is missing",
+          "path": "OwnerController > getOwnerContext > should fallback to userId when sub is missing",
+          "occurrence": 0,
+          "line": 466,
+          "direct": true
+        },
+        {
+          "title": "should pass an undefined tenant so the service can use the profile tenant",
+          "path": "OwnerController > getOwnerContext > should pass an undefined tenant so the service can use the profile tenant",
+          "occurrence": 0,
+          "line": 481,
+          "direct": true
+        },
+        {
+          "title": "should reject with 401 when both sub and userId are missing",
+          "path": "OwnerController > getOwnerContext > should reject with 401 when both sub and userId are missing",
+          "occurrence": 0,
+          "line": 494,
+          "direct": true
+        },
+        {
+          "title": "should return dashboard schools with search",
+          "path": "OwnerController > getDashboardSchools > should return dashboard schools with search",
+          "occurrence": 0,
+          "line": 509,
+          "direct": true
+        },
+        {
+          "title": "should return dashboard metrics",
+          "path": "OwnerController > getDashboardMetrics > should return dashboard metrics",
+          "occurrence": 0,
+          "line": 526,
+          "direct": true
+        },
+        {
+          "title": "should pass date range",
+          "path": "OwnerController > getAggregatedReport > should pass date range",
+          "occurrence": 0,
+          "line": 543,
+          "direct": true
+        },
+        {
+          "title": "should pass undefined dateRange without both params",
+          "path": "OwnerController > getAggregatedReport > should pass undefined dateRange without both params",
+          "occurrence": 0,
+          "line": 566,
+          "direct": true
+        },
+        {
+          "title": "should reject a malformed start date with 400",
+          "path": "OwnerController > getAggregatedReport > should reject a malformed start date with 400",
+          "occurrence": 0,
+          "line": 582,
+          "direct": true
+        },
+        {
+          "title": "should return comparison analytics",
+          "path": "OwnerController > getSchoolComparison > should return comparison analytics",
+          "occurrence": 0,
+          "line": 598,
+          "direct": true
+        },
+        {
+          "title": "%s preserves the advertised ORG_ADMIN workflow",
+          "path": "OwnerController > getSchoolComparison > %s preserves the advertised ORG_ADMIN workflow",
+          "occurrence": 0,
+          "line": 621,
+          "direct": false
+        },
+        {
+          "title": "should return shared resources",
+          "path": "OwnerController > getSharedResources > should return shared resources",
+          "occurrence": 0,
+          "line": 634,
+          "direct": true
+        },
+        {
+          "title": "refuses with 403 when the JWT has no tenant_id",
+          "path": "OwnerController > branch: findOrganizations with no tenant_id > refuses with 403 when the JWT has no tenant_id",
+          "occurrence": 0,
+          "line": 653,
+          "direct": true
+        },
+        {
+          "title": "refuses with 403 when the JWT has no tenant_id",
+          "path": "OwnerController > branch: getNetworkStats with no tenant_id > refuses with 403 when the JWT has no tenant_id",
+          "occurrence": 0,
+          "line": 663,
+          "direct": true
+        },
+        {
+          "title": "should use sub when present",
+          "path": "OwnerController > branch coverage — getOwnerContext sub/userId chain > should use sub when present",
+          "occurrence": 0,
+          "line": 673,
+          "direct": true
+        },
+        {
+          "title": "should use userId when sub is undefined",
+          "path": "OwnerController > branch coverage — getOwnerContext sub/userId chain > should use userId when sub is undefined",
+          "occurrence": 0,
+          "line": 682,
+          "direct": true
+        },
+        {
+          "title": "should reject with 401 when both sub and userId are missing",
+          "path": "OwnerController > branch coverage — getOwnerContext sub/userId chain > should reject with 401 when both sub and userId are missing",
+          "occurrence": 0,
+          "line": 695,
+          "direct": true
+        },
+        {
+          "title": "%s is refused and never reaches the service",
+          "path": "OwnerController > request with %s > %s is refused and never reaches the service",
+          "occurrence": 0,
+          "line": 815,
+          "direct": false
+        },
+        {
+          "title": "%s is refused with 401 when the tenant is present but the actor is not",
+          "path": "OwnerController > %s is refused with 401 when the tenant is present but the actor is not",
+          "occurrence": 0,
+          "line": 827,
+          "direct": false
+        },
+        {
+          "title": "exercises every controller method with no tenant_id",
+          "path": "OwnerController > OwnerSchoolsController — missing tenant is refused > exercises every controller method with no tenant_id",
+          "occurrence": 0,
+          "line": 885,
+          "direct": true
+        }
+      ],
+      "after": [
+        {
+          "title": "should return organizations scoped by tenant",
+          "path": "OwnerController > findOrganizations > should return organizations scoped by tenant",
+          "occurrence": 0,
+          "line": 75,
+          "direct": true
+        },
+        {
+          "title": "should return a single organization by ID scoped to tenant",
+          "path": "OwnerController > findOrganization > should return a single organization by ID scoped to tenant",
+          "occurrence": 0,
+          "line": 90,
+          "direct": true
+        },
+        {
+          "title": "should update organization scoped to tenant",
+          "path": "OwnerController > updateOrganization > should update organization scoped to tenant",
+          "occurrence": 0,
+          "line": 108,
+          "direct": true
+        },
+        {
+          "title": "should refuse with 403 when the tenant is missing",
+          "path": "OwnerController > updateOrganization > should refuse with 403 when the tenant is missing",
+          "occurrence": 0,
+          "line": 128,
+          "direct": true
+        },
+        {
+          "title": "should return schools for an organization scoped to tenant",
+          "path": "OwnerController > findOrganizationSchools > should return schools for an organization scoped to tenant",
+          "occurrence": 0,
+          "line": 144,
+          "direct": true
+        },
+        {
+          "title": "should create school under an organization",
+          "path": "OwnerController > createSchool > should create school under an organization",
+          "occurrence": 0,
+          "line": 163,
+          "direct": true
+        },
+        {
+          "title": "reconciles the stable create identity in the caller tenant",
+          "path": "OwnerController > findSchoolProvisioning > reconciles the stable create identity in the caller tenant",
+          "occurrence": 0,
+          "line": 187,
+          "direct": true
+        },
+        {
+          "title": "should return available principals",
+          "path": "OwnerController > getAvailablePrincipals > should return available principals",
+          "occurrence": 0,
+          "line": 211,
+          "direct": true
+        },
+        {
+          "title": "should return network stats",
+          "path": "OwnerController > getNetworkStats > should return network stats",
+          "occurrence": 0,
+          "line": 233,
+          "direct": true
+        },
+        {
+          "title": "should return subscription details",
+          "path": "OwnerController > getNetworkSubscription > should return subscription details",
+          "occurrence": 0,
+          "line": 248,
+          "direct": true
+        },
+        {
+          "title": "should pass date range when both start and end provided",
+          "path": "OwnerController > getAggregatedMetrics > should pass date range when both start and end provided",
+          "occurrence": 0,
+          "line": 263,
+          "direct": true
+        },
+        {
+          "title": "should pass undefined dateRange when start/end are not both present",
+          "path": "OwnerController > getAggregatedMetrics > should pass undefined dateRange when start/end are not both present",
+          "occurrence": 0,
+          "line": 283,
+          "direct": true
+        },
+        {
+          "title": "should search schools with query",
+          "path": "OwnerController > findSchoolsDirectory > should search schools with query",
+          "occurrence": 0,
+          "line": 301,
+          "direct": true
+        },
+        {
+          "title": "should return schools with principals",
+          "path": "OwnerController > getSchoolsWithPrincipals > should return schools with principals",
+          "occurrence": 0,
+          "line": 315,
+          "direct": true
+        },
+        {
+          "title": "should find school by ID",
+          "path": "OwnerController > findSchool > should find school by ID",
+          "occurrence": 0,
+          "line": 329,
+          "direct": true
+        },
+        {
+          "title": "should update school",
+          "path": "OwnerController > updateSchool > should update school",
+          "occurrence": 0,
+          "line": 344,
+          "direct": true
+        },
+        {
+          "title": "should delete school",
+          "path": "OwnerController > deleteSchool > should delete school",
+          "occurrence": 0,
+          "line": 362,
+          "direct": true
+        },
+        {
+          "title": "should assign principal to school",
+          "path": "OwnerController > assignPrincipal > should assign principal to school",
+          "occurrence": 0,
+          "line": 376,
+          "direct": true
+        },
+        {
+          "title": "should invite principal to school",
+          "path": "OwnerController > invitePrincipal > should invite principal to school",
+          "occurrence": 0,
+          "line": 394,
+          "direct": true
+        },
+        {
+          "title": "should return institutions for tenant",
+          "path": "OwnerController > getInstitutions > should return institutions for tenant",
+          "occurrence": 0,
+          "line": 421,
+          "direct": true
+        },
+        {
+          "title": "should create institution",
+          "path": "OwnerController > createInstitution > should create institution",
+          "occurrence": 0,
+          "line": 435,
+          "direct": true
+        },
+        {
+          "title": "should use sub for userId",
+          "path": "OwnerController > getOwnerContext > should use sub for userId",
+          "occurrence": 0,
+          "line": 453,
+          "direct": true
+        },
+        {
+          "title": "should fallback to userId when sub is missing",
+          "path": "OwnerController > getOwnerContext > should fallback to userId when sub is missing",
+          "occurrence": 0,
+          "line": 466,
+          "direct": true
+        },
+        {
+          "title": "should pass an undefined tenant so the service can use the profile tenant",
+          "path": "OwnerController > getOwnerContext > should pass an undefined tenant so the service can use the profile tenant",
+          "occurrence": 0,
+          "line": 481,
+          "direct": true
+        },
+        {
+          "title": "should reject with 401 when both sub and userId are missing",
+          "path": "OwnerController > getOwnerContext > should reject with 401 when both sub and userId are missing",
+          "occurrence": 0,
+          "line": 494,
+          "direct": true
+        },
+        {
+          "title": "should return dashboard schools with search",
+          "path": "OwnerController > getDashboardSchools > should return dashboard schools with search",
+          "occurrence": 0,
+          "line": 509,
+          "direct": true
+        },
+        {
+          "title": "should return dashboard metrics",
+          "path": "OwnerController > getDashboardMetrics > should return dashboard metrics",
+          "occurrence": 0,
+          "line": 526,
+          "direct": true
+        },
+        {
+          "title": "should pass date range",
+          "path": "OwnerController > getAggregatedReport > should pass date range",
+          "occurrence": 0,
+          "line": 543,
+          "direct": true
+        },
+        {
+          "title": "should pass undefined dateRange without both params",
+          "path": "OwnerController > getAggregatedReport > should pass undefined dateRange without both params",
+          "occurrence": 0,
+          "line": 566,
+          "direct": true
+        },
+        {
+          "title": "should reject a malformed start date with 400",
+          "path": "OwnerController > getAggregatedReport > should reject a malformed start date with 400",
+          "occurrence": 0,
+          "line": 582,
+          "direct": true
+        },
+        {
+          "title": "should return comparison analytics",
+          "path": "OwnerController > getSchoolComparison > should return comparison analytics",
+          "occurrence": 0,
+          "line": 598,
+          "direct": true
+        },
+        {
+          "title": "%s preserves the advertised ORG_ADMIN workflow",
+          "path": "OwnerController > getSchoolComparison > %s preserves the advertised ORG_ADMIN workflow",
+          "occurrence": 0,
+          "line": 621,
+          "direct": false
+        },
+        {
+          "title": "should return shared resources",
+          "path": "OwnerController > getSharedResources > should return shared resources",
+          "occurrence": 0,
+          "line": 634,
+          "direct": true
+        },
+        {
+          "title": "refuses with 403 when the JWT has no tenant_id",
+          "path": "OwnerController > branch: findOrganizations with no tenant_id > refuses with 403 when the JWT has no tenant_id",
+          "occurrence": 0,
+          "line": 653,
+          "direct": true
+        },
+        {
+          "title": "refuses with 403 when the JWT has no tenant_id",
+          "path": "OwnerController > branch: getNetworkStats with no tenant_id > refuses with 403 when the JWT has no tenant_id",
+          "occurrence": 0,
+          "line": 663,
+          "direct": true
+        },
+        {
+          "title": "should use sub when present",
+          "path": "OwnerController > branch coverage — getOwnerContext sub/userId chain > should use sub when present",
+          "occurrence": 0,
+          "line": 673,
+          "direct": true
+        },
+        {
+          "title": "should use userId when sub is undefined",
+          "path": "OwnerController > branch coverage — getOwnerContext sub/userId chain > should use userId when sub is undefined",
+          "occurrence": 0,
+          "line": 682,
+          "direct": true
+        },
+        {
+          "title": "should reject with 401 when both sub and userId are missing",
+          "path": "OwnerController > branch coverage — getOwnerContext sub/userId chain > should reject with 401 when both sub and userId are missing",
+          "occurrence": 0,
+          "line": 695,
+          "direct": true
+        },
+        {
+          "title": "%s is refused and never reaches the service",
+          "path": "OwnerController > request with %s > %s is refused and never reaches the service",
+          "occurrence": 0,
+          "line": 815,
+          "direct": false
+        },
+        {
+          "title": "%s is refused with 401 when the tenant is present but the actor is not",
+          "path": "OwnerController > %s is refused with 401 when the tenant is present but the actor is not",
+          "occurrence": 0,
+          "line": 827,
+          "direct": false
+        },
+        {
+          "title": "exercises every controller method with no tenant_id",
+          "path": "OwnerController > OwnerSchoolsController — missing tenant is refused > exercises every controller method with no tenant_id",
+          "occurrence": 0,
+          "line": 885,
+          "direct": true
+        }
+      ],
+      "rewritten": 0,
+      "dispositions": [
+        {
+          "title": "should be defined",
+          "path": "OwnerController > should be defined",
+          "occurrence": 0,
+          "line": 53,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/owner/owner.controller.spec.ts",
+            "title": "should return organizations scoped by tenant",
+            "path": "OwnerController > findOrganizations > should return organizations scoped by tenant",
+            "line": 75
+          },
+          "reason": "Construction-only presence check is superseded by an actual organization read with exact tenant and actor arguments and returned organizations."
+        },
+        {
+          "title": "findOrganizations null",
+          "path": "OwnerController > findOrganizations null",
+          "occurrence": 0,
+          "line": 707,
+          "direct": true,
+          "classification": "FOLDED",
+          "target": {
+            "file": "backend/src/owner/owner.controller.spec.ts",
+            "title": "%s is refused and never reaches the service",
+            "path": "OwnerController > request with %s > %s is refused and never reaches the service",
+            "line": 815,
+            "runtime_title": "OwnerController request with user absent findOrganizations is refused and never reaches the service",
+            "row": "findOrganizations / user absent"
+          },
+          "reason": "The same request identity shape and handler are enumerated in CLAIMLESS × identityRoutes. The promise must reject with the handler-specific ForbiddenException/UnauthorizedException and its exact delegate must not run."
+        },
+        {
+          "title": "findOrganization null",
+          "path": "OwnerController > findOrganization null",
+          "occurrence": 0,
+          "line": 712,
+          "direct": true,
+          "classification": "FOLDED",
+          "target": {
+            "file": "backend/src/owner/owner.controller.spec.ts",
+            "title": "%s is refused and never reaches the service",
+            "path": "OwnerController > request with %s > %s is refused and never reaches the service",
+            "line": 815,
+            "runtime_title": "OwnerController request with user absent findOrganization is refused and never reaches the service",
+            "row": "findOrganization / user absent"
+          },
+          "reason": "The same request identity shape and handler are enumerated in CLAIMLESS × identityRoutes. The promise must reject with the handler-specific ForbiddenException/UnauthorizedException and its exact delegate must not run."
+        },
+        {
+          "title": "findOrganizationSchools null",
+          "path": "OwnerController > findOrganizationSchools null",
+          "occurrence": 0,
+          "line": 717,
+          "direct": true,
+          "classification": "FOLDED",
+          "target": {
+            "file": "backend/src/owner/owner.controller.spec.ts",
+            "title": "%s is refused and never reaches the service",
+            "path": "OwnerController > request with %s > %s is refused and never reaches the service",
+            "line": 815,
+            "runtime_title": "OwnerController request with user absent findOrganizationSchools is refused and never reaches the service",
+            "row": "findOrganizationSchools / user absent"
+          },
+          "reason": "The same request identity shape and handler are enumerated in CLAIMLESS × identityRoutes. The promise must reject with the handler-specific ForbiddenException/UnauthorizedException and its exact delegate must not run."
+        },
+        {
+          "title": "createSchool null",
+          "path": "OwnerController > createSchool null",
+          "occurrence": 0,
+          "line": 725,
+          "direct": true,
+          "classification": "FOLDED",
+          "target": {
+            "file": "backend/src/owner/owner.controller.spec.ts",
+            "title": "%s is refused and never reaches the service",
+            "path": "OwnerController > request with %s > %s is refused and never reaches the service",
+            "line": 815,
+            "runtime_title": "OwnerController request with user absent createSchool is refused and never reaches the service",
+            "row": "createSchool / user absent"
+          },
+          "reason": "The same request identity shape and handler are enumerated in CLAIMLESS × identityRoutes. The promise must reject with the handler-specific ForbiddenException/UnauthorizedException and its exact delegate must not run."
+        },
+        {
+          "title": "getAvailablePrincipals null",
+          "path": "OwnerController > getAvailablePrincipals null",
+          "occurrence": 0,
+          "line": 734,
+          "direct": true,
+          "classification": "FOLDED",
+          "target": {
+            "file": "backend/src/owner/owner.controller.spec.ts",
+            "title": "%s is refused and never reaches the service",
+            "path": "OwnerController > request with %s > %s is refused and never reaches the service",
+            "line": 815,
+            "runtime_title": "OwnerController request with user absent getAvailablePrincipals is refused and never reaches the service",
+            "row": "getAvailablePrincipals / user absent"
+          },
+          "reason": "The same request identity shape and handler are enumerated in CLAIMLESS × identityRoutes. The promise must reject with the handler-specific ForbiddenException/UnauthorizedException and its exact delegate must not run."
+        },
+        {
+          "title": "getNetworkStats null",
+          "path": "OwnerController > getNetworkStats null",
+          "occurrence": 0,
+          "line": 742,
+          "direct": true,
+          "classification": "FOLDED",
+          "target": {
+            "file": "backend/src/owner/owner.controller.spec.ts",
+            "title": "%s is refused and never reaches the service",
+            "path": "OwnerController > request with %s > %s is refused and never reaches the service",
+            "line": 815,
+            "runtime_title": "OwnerController request with user absent getNetworkStats is refused and never reaches the service",
+            "row": "getNetworkStats / user absent"
+          },
+          "reason": "The same request identity shape and handler are enumerated in CLAIMLESS × identityRoutes. The promise must reject with the handler-specific ForbiddenException/UnauthorizedException and its exact delegate must not run."
+        },
+        {
+          "title": "getNetworkSubscription null",
+          "path": "OwnerController > getNetworkSubscription null",
+          "occurrence": 0,
+          "line": 747,
+          "direct": true,
+          "classification": "FOLDED",
+          "target": {
+            "file": "backend/src/owner/owner.controller.spec.ts",
+            "title": "%s is refused and never reaches the service",
+            "path": "OwnerController > request with %s > %s is refused and never reaches the service",
+            "line": 815,
+            "runtime_title": "OwnerController request with user absent getNetworkSubscription is refused and never reaches the service",
+            "row": "getNetworkSubscription / user absent"
+          },
+          "reason": "The same request identity shape and handler are enumerated in CLAIMLESS × identityRoutes. The promise must reject with the handler-specific ForbiddenException/UnauthorizedException and its exact delegate must not run."
+        },
+        {
+          "title": "getAggregatedMetrics null",
+          "path": "OwnerController > getAggregatedMetrics null",
+          "occurrence": 0,
+          "line": 752,
+          "direct": true,
+          "classification": "FOLDED",
+          "target": {
+            "file": "backend/src/owner/owner.controller.spec.ts",
+            "title": "%s is refused and never reaches the service",
+            "path": "OwnerController > request with %s > %s is refused and never reaches the service",
+            "line": 815,
+            "runtime_title": "OwnerController request with user absent getAggregatedMetrics is refused and never reaches the service",
+            "row": "getAggregatedMetrics / user absent"
+          },
+          "reason": "The same request identity shape and handler are enumerated in CLAIMLESS × identityRoutes. The promise must reject with the handler-specific ForbiddenException/UnauthorizedException and its exact delegate must not run."
+        },
+        {
+          "title": "getOwnerContext null",
+          "path": "OwnerController > getOwnerContext null",
+          "occurrence": 0,
+          "line": 761,
+          "direct": true,
+          "classification": "FOLDED",
+          "target": {
+            "file": "backend/src/owner/owner.controller.spec.ts",
+            "title": "%s is refused and never reaches the service",
+            "path": "OwnerController > request with %s > %s is refused and never reaches the service",
+            "line": 815,
+            "runtime_title": "OwnerController request with user absent getOwnerContext is refused and never reaches the service",
+            "row": "getOwnerContext / user absent"
+          },
+          "reason": "The same request identity shape and handler are enumerated in CLAIMLESS × identityRoutes. The promise must reject with the handler-specific ForbiddenException/UnauthorizedException and its exact delegate must not run."
+        },
+        {
+          "title": "getOwnerContext user-empty",
+          "path": "OwnerController > getOwnerContext user-empty",
+          "occurrence": 0,
+          "line": 766,
+          "direct": true,
+          "classification": "FOLDED",
+          "target": {
+            "file": "backend/src/owner/owner.controller.spec.ts",
+            "title": "%s is refused and never reaches the service",
+            "path": "OwnerController > request with %s > %s is refused and never reaches the service",
+            "line": 815,
+            "runtime_title": "OwnerController request with user empty getOwnerContext is refused and never reaches the service",
+            "row": "getOwnerContext / user empty"
+          },
+          "reason": "The same request identity shape and handler are enumerated in CLAIMLESS × identityRoutes. The promise must reject with the handler-specific ForbiddenException/UnauthorizedException and its exact delegate must not run."
+        }
+      ]
     }
   ],
   "lessons": [
@@ -877,5 +2004,6 @@
       "class_check": "Scratch runner refuses paths outside /Users/milton/.hermes/cache/scratch.",
       "proof": "Explicit scratch path and runner path assertion."
     }
-  ]
+  ],
+  "_written": true
 }

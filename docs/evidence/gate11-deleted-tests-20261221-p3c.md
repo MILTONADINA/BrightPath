@@ -1,10 +1,10 @@
 # Gate [11] deleted declarations — p3c
 
-Status: PARTIAL. Reviewed 1 of 20 assigned files. No gate-pass, release or code-convergence claim.
+Status: PARTIAL. Reviewed 2 of 20 assigned files. No gate-pass, release or code-convergence claim.
 
 Audit base: 6743a871c1499c1cf7385fac111bff9083cc9f2e. Launch: e0d561a051. The supplied p3c order overrides older partition lists.
 
-FOLDED 7; RENAMED 0; DELETED WITH REASON 6; DELETED WITHOUT REASON 0; restored scenarios 0.
+FOLDED 17; RENAMED 0; DELETED WITH REASON 7; DELETED WITHOUT REASON 0; restored scenarios 0.
 
 The JSON inventories every declaration at base, launch and reviewed head. Rewrite counts compare retained callback text; they are not behavior-equivalence counts. Identity folds preserve the handler, exact request identity shape and refusal before delegation, not irrelevant placeholder DTO/id values. Deleted presence tests are justified only by named behavioral or route-verb assertions. No test count is a coverage proof.
 
@@ -39,18 +39,45 @@ Declarations base / launch / after: 35 / 25 / 25; rewritten retained callbacks: 
 - Base :419 AlumniController > getStats null (occurrence 0): FOLDED. The same absent-user handler call is in the explicit handler matrix and asserts ForbiddenException, exact message and no service/index read.
   Current backend/src/alumni/alumni.controller.spec.ts:424: AlumniController missing or falsy identity is refused before any read or write getStats — user absent → ForbiddenException(Tenant context required).
 
+### backend/src/owner/owner.controller.spec.ts
+Declarations base / launch / after: 50 / 41 / 41; rewritten retained callbacks: 0.
+- Base :53 OwnerController > should be defined (occurrence 0): DELETED WITH REASON. Construction-only presence check is superseded by an actual organization read with exact tenant and actor arguments and returned organizations.
+  Current backend/src/owner/owner.controller.spec.ts:75: OwnerController > findOrganizations > should return organizations scoped by tenant.
+- Base :707 OwnerController > findOrganizations null (occurrence 0): FOLDED. The same request identity shape and handler are enumerated in CLAIMLESS × identityRoutes. The promise must reject with the handler-specific ForbiddenException/UnauthorizedException and its exact delegate must not run.
+  Current backend/src/owner/owner.controller.spec.ts:815: OwnerController request with user absent findOrganizations is refused and never reaches the service.
+- Base :712 OwnerController > findOrganization null (occurrence 0): FOLDED. The same request identity shape and handler are enumerated in CLAIMLESS × identityRoutes. The promise must reject with the handler-specific ForbiddenException/UnauthorizedException and its exact delegate must not run.
+  Current backend/src/owner/owner.controller.spec.ts:815: OwnerController request with user absent findOrganization is refused and never reaches the service.
+- Base :717 OwnerController > findOrganizationSchools null (occurrence 0): FOLDED. The same request identity shape and handler are enumerated in CLAIMLESS × identityRoutes. The promise must reject with the handler-specific ForbiddenException/UnauthorizedException and its exact delegate must not run.
+  Current backend/src/owner/owner.controller.spec.ts:815: OwnerController request with user absent findOrganizationSchools is refused and never reaches the service.
+- Base :725 OwnerController > createSchool null (occurrence 0): FOLDED. The same request identity shape and handler are enumerated in CLAIMLESS × identityRoutes. The promise must reject with the handler-specific ForbiddenException/UnauthorizedException and its exact delegate must not run.
+  Current backend/src/owner/owner.controller.spec.ts:815: OwnerController request with user absent createSchool is refused and never reaches the service.
+- Base :734 OwnerController > getAvailablePrincipals null (occurrence 0): FOLDED. The same request identity shape and handler are enumerated in CLAIMLESS × identityRoutes. The promise must reject with the handler-specific ForbiddenException/UnauthorizedException and its exact delegate must not run.
+  Current backend/src/owner/owner.controller.spec.ts:815: OwnerController request with user absent getAvailablePrincipals is refused and never reaches the service.
+- Base :742 OwnerController > getNetworkStats null (occurrence 0): FOLDED. The same request identity shape and handler are enumerated in CLAIMLESS × identityRoutes. The promise must reject with the handler-specific ForbiddenException/UnauthorizedException and its exact delegate must not run.
+  Current backend/src/owner/owner.controller.spec.ts:815: OwnerController request with user absent getNetworkStats is refused and never reaches the service.
+- Base :747 OwnerController > getNetworkSubscription null (occurrence 0): FOLDED. The same request identity shape and handler are enumerated in CLAIMLESS × identityRoutes. The promise must reject with the handler-specific ForbiddenException/UnauthorizedException and its exact delegate must not run.
+  Current backend/src/owner/owner.controller.spec.ts:815: OwnerController request with user absent getNetworkSubscription is refused and never reaches the service.
+- Base :752 OwnerController > getAggregatedMetrics null (occurrence 0): FOLDED. The same request identity shape and handler are enumerated in CLAIMLESS × identityRoutes. The promise must reject with the handler-specific ForbiddenException/UnauthorizedException and its exact delegate must not run.
+  Current backend/src/owner/owner.controller.spec.ts:815: OwnerController request with user absent getAggregatedMetrics is refused and never reaches the service.
+- Base :761 OwnerController > getOwnerContext null (occurrence 0): FOLDED. The same request identity shape and handler are enumerated in CLAIMLESS × identityRoutes. The promise must reject with the handler-specific ForbiddenException/UnauthorizedException and its exact delegate must not run.
+  Current backend/src/owner/owner.controller.spec.ts:815: OwnerController request with user absent getOwnerContext is refused and never reaches the service.
+- Base :766 OwnerController > getOwnerContext user-empty (occurrence 0): FOLDED. The same request identity shape and handler are enumerated in CLAIMLESS × identityRoutes. The promise must reject with the handler-specific ForbiddenException/UnauthorizedException and its exact delegate must not run.
+  Current backend/src/owner/owner.controller.spec.ts:815: OwnerController request with user empty getOwnerContext is refused and never reaches the service.
+
 ## Verification
 Detector count after: None (ceiling 175; floor unchanged).
 
     nice -n 10 pnpm --filter backend exec jest src/alumni/alumni.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-1.json
     Tests:       38 passed, 38 total
 
+    nice -n 10 pnpm --filter backend exec jest src/owner/owner.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-2.json
+    Tests:       69 passed, 69 total
+
 ## Folded mutation sample
 First twenty FOLDED declarations, in the supplied p3c file order then original declaration line; repeated folds that reference the same runtime row are retained as declaration mappings, not independent runtime scenarios.
 Held: 0/20.
 
 ## Files left
-backend/src/owner/owner.controller.spec.ts
 backend/src/analytics/advanced-analytics.service.spec.ts
 backend/src/students/students.service.spec.ts
 backend/src/export/export.service.spec.ts

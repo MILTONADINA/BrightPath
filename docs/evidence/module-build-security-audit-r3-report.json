@@ -19,6 +19,7 @@
   "d322f6a984 feat(security-audit): say when a school has named no approver (FR-027, feature 55 FR-018); red 3 of 3, green with 141 passing across six specs",
   "6a6dd377bf docs(evidence): R3 spec map, per-item status and owner to-do for security operations and audit",
   "68c38e005f fix(security-audit): published evidence links are append-only; denial facts name the right operation and class",
+  "b099f55f3b docs(evidence): R3 report from final-head mutation results, with inherited reds proven on base",
   "(plus the evidence commit that carries this file)"
  ],
  "migrations": [
@@ -2436,7 +2437,7 @@
   "spec_check": "\"features\": 2, \"problems\": 0",
   "release_catalogue": "failures=2 (academic-publication, asset stores), identical on base. Its unmapped count (3066, unmapped_new=0) is also identical on base, so it does not see the 12 new routes; the G5.5 census (+12 non-catalogued, answered 404) is the evidence they are refused.",
   "other_census_reds": "release-catalogue-rows-views row 41 and list-paging attendance routes: identical on base",
-  "commit_messages": "seven commits used -m instead of a message file (not amended)."
+  "commit_messages": "six commits used -m instead of a message file (not amended)."
  },
  "lessons": [
   "runTestsByPath needs a src/ path | 121 first mutants were all invalid | harness | treat a missing summary line as INVALID | second run 119 killed",

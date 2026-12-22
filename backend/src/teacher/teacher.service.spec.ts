@@ -2417,10 +2417,14 @@ describe('TeacherService', () => {
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
   it('getTimetable — branch edge cases', async () => {
-    mockPrismaService.staff.findFirst.mockResolvedValueOnce(null);
+    mockPrismaService.staff.findFirst.mockClear();
     await expect(
       Reflect.apply(service.getTimetable, service, []),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({
+      name: 'ForbiddenException',
+      message: 'Tenant context required',
+    });
+    expect(mockPrismaService.staff.findFirst).not.toHaveBeenCalled();
     expect(mockPrismaService.timetable_entries.findMany).not.toHaveBeenCalled();
   });
 
@@ -2432,35 +2436,38 @@ describe('TeacherService', () => {
   });
 
   it('getMyClasses — branch edge cases', async () => {
-    mockPrismaService.staff.findFirst.mockResolvedValueOnce(null);
+    mockPrismaService.staff.findFirst.mockClear();
     await expect(
       Reflect.apply(service.getMyClasses, service, []),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({
+      name: 'ForbiddenException',
+      message: 'Tenant context required',
+    });
+    expect(mockPrismaService.staff.findFirst).not.toHaveBeenCalled();
     expect(mockPrismaService.timetable_entries.findMany).not.toHaveBeenCalled();
   });
 
   it('getClassRoster — branch edge cases', async () => {
-    mockPrismaService.student_enrollments.findMany.mockResolvedValueOnce([]);
+    mockPrismaService.student_enrollments.findMany.mockClear();
     await expect(
       Reflect.apply(service.getClassRoster, service, []),
-    ).resolves.toEqual([]);
-    expect(mockPrismaService.student_enrollments.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          deleted_at: null,
-          class_section_id: undefined,
-          tenant_id: undefined,
-          status: { in: ['active', 'enrolled'] },
-        },
-      }),
-    );
+    ).rejects.toMatchObject({
+      name: 'ForbiddenException',
+      message: 'Tenant context required',
+    });
+    expect(
+      mockPrismaService.student_enrollments.findMany,
+    ).not.toHaveBeenCalled();
   });
 
   it('getTeacherCourses — branch edge cases', async () => {
-    mockPrismaService.staff.findFirst.mockResolvedValueOnce(null);
     await expect(
       Reflect.apply(service.getTeacherCourses, service, []),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({
+      name: 'ForbiddenException',
+      message: 'Tenant context required',
+    });
+    expect(mockPrismaService.staff.findFirst).not.toHaveBeenCalled();
     expect(mockPrismaService.timetable_entries.findMany).not.toHaveBeenCalled();
   });
 
@@ -2482,10 +2489,13 @@ describe('TeacherService', () => {
   });
 
   it('getAnalyticsPerformance — branch edge cases', async () => {
-    mockPrismaService.staff.findFirst.mockResolvedValueOnce(null);
     await expect(
       Reflect.apply(service.getAnalyticsPerformance, service, []),
-    ).rejects.toThrow(NotFoundException);
+    ).rejects.toMatchObject({
+      name: 'ForbiddenException',
+      message: 'Tenant context required',
+    });
+    expect(mockPrismaService.staff.findFirst).not.toHaveBeenCalled();
     expect(mockPrismaService.grades.groupBy).not.toHaveBeenCalled();
   });
 

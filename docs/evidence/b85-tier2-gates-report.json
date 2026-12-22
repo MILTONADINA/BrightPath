@@ -1,0 +1,110 @@
+{
+  "verdict": "DONE",
+  "branch": "fix/b85-tier2-gates-20261222",
+  "sections": {
+    "68": {
+      "cause": "Two sentences in the portal unsaved-input evidence used a drawing-API word outside the senses the reference-name scan allows. They are a test-environment limit, not a product reference.",
+      "introduced_by": "b4a6961921 (the lessons .md line) and 82f4455a0c (the report .json line), portal unsaved-input round",
+      "kind": "real gate defect in tracked evidence text",
+      "changed": [
+        "docs/evidence/portal-unsaved-a11y-lessons-20261221.md:66 (reworded)",
+        "docs/evidence/portal-unsaved-a11y-report-20261222-r2.json:1026 (reworded)"
+      ],
+      "passing_line": "PASS: no third-party source text in 1515 tracked Markdown files (floor 200); no reference names in tracked text or paths; test file: pass 19, fail 0; selftest PASS (23 fixtures)"
+    },
+    "77": {
+      "cause": "GHSA-wp8c-jm64-5g84 in parse5 8.0.1 (vulnerable >=7.0.0 <8.1.1), path apps/portal > jsdom 27.4.0 > parse5 (dev dependency only; also reached through the vitest peers).",
+      "introduced_by": "no batch commit: the advisory was published against a version already locked (advisory record created 2026-11-19, updated 2026-12-21)",
+      "kind": "new upstream advisory",
+      "changed": [
+        "pnpm-lock.yaml only: parse5 8.0.1 -> 8.1.1 (MIT, inside jsdom's ^8.0.0 range), its dependency entities 8.1.0 -> 9.0.0 (BSD-2-Clause, node >=20.19.0)"
+      ],
+      "first_attempt": "0056a14d70 also added a pnpm.overrides entry in package.json; that turned check-override-runtime-compat red (pnpm-workspace.yaml differs for the new key, a file outside this lane). 07ae55199d removed the override and kept the lockfile resolution. After it: 'PASS: exact override maps/locks, all active direct imports, and 9 representative consumer smokes'.",
+      "passing_line": "frozen install: 'Done in 1m 8.7s' (exit 0); full audit after the final lockfile: 'supply-chain-exceptions: PASS exceptions=0 evidence=1'; lockfile floors: pass 3, fail 0. With the same resolved versions before the override was removed: --prod audit PASS, five gate [77] test files pass 29 fail 0, portal smoke grade-review-forms Tests 8 passed (8).",
+      "note": "pnpm audit --json itself still exits 1 on moderate advisories, below the gate's HIGH threshold."
+    },
+    "65": {
+      "cause": "Twelve reviewed agent declarations changed (nine .claude/agents/*.md, three .codex/agents/*.toml) without the inventory being refreshed. The provenance error then tripped the precondition 'no provenance error' inside every planted-hostile test (test file lines 46 and 130), so the semantic assertions were never reached. The guards did not stop rejecting: they pass once provenance is current.",
+      "introduced_by": "1e808f46c8 and 7451417442 (2026-12-21)",
+      "kind": "stale file after an intended change",
+      "review_of_the_change": "Diff read by this builder: no name or tools line, MCP, hook or settings change; prose was corrected or narrowed (two auditors became report-only, one Codex agent gained an authorization condition on destructive probes). This is not an independent review.",
+      "changed": [
+        "docs/security/agent-runner-permissions.json (13 lines: sourceCommit and 12 sha256 values)"
+      ],
+      "inventory_diff": [
+        "sourceCommit de33b580d58b329716ca4d22c73091e5d06ab05f -> 0056a14d7032f755a8ffcda904baf0d06c4e4875",
+        ".claude/agents/code-quality-auditor.md 61856122bb7a -> f0d0928c022c",
+        ".claude/agents/edge-function-auditor.md 0f236eaeacf0 -> a21e1761a6b7",
+        ".claude/agents/flutter-native-auditor.md 66b97a554018 -> 617ab592d83b",
+        ".claude/agents/frontend-surface-auditor.md e6bd2a7e5c6b -> 65411e787193",
+        ".claude/agents/observability-gaps-auditor.md 2d1470a27163 -> b990d0e87686",
+        ".claude/agents/pentest-operator.md b7681d4b636d -> 71fb6cfcc425",
+        ".claude/agents/prisma-schema-verifier.md 33a31d30b215 -> 6948460fb89a",
+        ".claude/agents/rls-migration-reviewer.md 28030e5e0009 -> 66ee47816aba",
+        ".claude/agents/security-auditor.md 246d0c626a7e -> ca141e6e9026",
+        ".codex/agents/docs-reconciler.toml 9f801e61c866 -> 137afe15e57e",
+        ".codex/agents/pentest-operator.toml d9d67e103d32 -> 93f03158af97",
+        ".codex/agents/recon-cartographer.toml 3c9b7c7ceb7d -> a464f6baa4eb"
+      ],
+      "generator": "node scripts/ci/refresh-runner-permission-hashes.mjs --write (the checker itself has no write mode)",
+      "cautions": [
+        "docs/security/AGENT_RUNNER_REVIEW.md:26-27 states that a source change requires a new review, not just a new digest. This refresh records digests; the gate going green does not mean the twelve edits were independently reviewed.",
+        "sourceCommit is 0056a14d70, a commit of this fix branch. A cherry-pick or squash would leave it pointing at a commit not in the history; a merge keeps it."
+      ],
+      "rest_of_section": "Batch log: runner-placement 54/54, Chromium 16/16, runner tools 7/7, governance 34/34. The two governance CLI commands after the inventory floor were run here: 'PASS: governance bootstrap source, unfiltered job, and required context'.",
+      "passing_line": "PASS: agent/runner inventory (42 sources, 28 agents, 2 MCP declarations, 4 runners); inventory and playwright-install test files: 36 dots, no failure, exit 0"
+    }
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "INV-VERIFY-050, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "test": "scripts/agent-runner-permissions.test.mjs :: reviewed repository inventory is current, without claiming launch approval",
+      "red": "tests 20, pass 9, fail 11",
+      "green": "36 dots (20 of this file, 16 playwright-install), exit 0",
+      "code": "docs/security/agent-runner-permissions.json"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "INV-STRUCT-011, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "test": "scripts/check-third-party-source-text.test.mjs :: CLI: the selftest passes and the whole tracked tree is clean",
+      "red": "FAIL: 2 third-party source text, study or reference-name finding(s) in 1515 Markdown files (INV-STRUCT-011)",
+      "green": "tests 19, pass 19, fail 0",
+      "code": "docs/evidence/portal-unsaved-a11y-lessons-20261221.md"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "INV-SEC-067, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "test": "scripts/check-supply-chain-exceptions.mjs --pnpm-audit <full audit> --threshold HIGH",
+      "red": "supply-chain-exceptions: FAIL FINDING_ABOVE_THRESHOLD pnpm-audit:GHSA-wp8c-jm64-5g84 (batch fast-check log)",
+      "green": "supply-chain-exceptions: PASS exceptions=0 evidence=1",
+      "code": "pnpm-lock.yaml"
+    }
+  ],
+  "commits": [
+    "5c2504d6d2 [68]",
+    "0056a14d70 [77]",
+    "ab88cbd3aa [65]",
+    "11417660ac report",
+    "07ae55199d [77] override removed",
+    "plus the commit that updates this report"
+  ],
+  "other_checks": [
+    "node scripts/security-inventories.mjs --check: security inventories: current"
+  ],
+  "owner_decisions_needed": [
+    "CTO: accept or arrange an independent review of the twelve changed agent declarations before relying on the refreshed inventory."
+  ],
+  "not_done": [
+    "Independent review of the twelve changed agent declarations: the inventory refresh records their digests and does not replace that review.",
+    "No canonical battery, Docker run, whole-gate run or verification-gatekeeper review (excluded by the job's rules); no closure is claimed.",
+    "docs/security/AGENT_RUNNER_REVIEW.md is stale and was left unchanged because no section's repair needs it: it says there is no auto-refresh switch (scripts/ci/refresh-runner-permission-hashes.mjs exists), and its MCP and hook-path findings predate the current declarations.",
+    "LESSONS lines were not appended to the shared agent-lessons.jsonl: this task allows file changes only in its checkout."
+  ],
+  "LESSONS": [
+    "A new pnpm override turned a second gate red | dropped the override, kept the in-range lockfile resolution | overrides must be mirrored in pnpm-workspace.yaml and nothing says so where they are added (package.json pnpm.overrides) | run node scripts/check-override-runtime-compat.mjs after any override or lockfile change | red: 'pnpm-workspace.yaml overrides differs'; green: PASS exact override maps/locks",
+    "Agent declaration edits landed without an inventory refresh | refreshed digests | nothing checks this at commit time (.husky/pre-commit) | proposed: run node scripts/check-agent-runner-permissions.mjs from .husky/pre-commit when .claude/agents or .codex/agents is staged (out of lane, not added) | gate [65] red: fail 11; green: PASS 42 sources",
+    "Evidence prose tripped the reference-name scan | reworded two sentences | builders commit evidence without running the scan | proposed: run node scripts/check-third-party-source-text.mjs before committing any evidence file (out of lane, not added) | red: 2 findings; green: PASS 1515 files",
+    "Brief named a checker write mode that does not exist | used the repository's refresh script | brief template | a brief's recipe should name an existing script path | checker accepts only --root and --inventory (check-agent-runner-permissions.mjs:196)"
+  ]
+}

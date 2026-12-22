@@ -1023,7 +1023,7 @@
     "Mutation restoration and fixture-error repairs require a restored run; expected failures are recorded separately, not misreported as product failures.",
     "The final async wrappers align synchronous UI callbacks with LeaveAction Promise<void>. Earlier family runs preceded that return-contract-only alignment; final existing regressions, all-file ESLint and the single canonical typecheck ran afterwards.",
     "Provisioning accessibility is route-body scope with DashboardLayout replaced. Invitation aliases forward to the real identity acceptance page; their target state battery is shared, not independently reimplemented.",
-    "Axe WCAG A/AA runs do not prove rendered contrast, native prompts, screen-reader speech, adverse-network behaviour or release readiness. jsdom can warn that canvas getContext is not implemented; no axe rule was disabled.",
+    "Axe WCAG A/AA runs do not prove rendered contrast, native prompts, screen-reader speech, adverse-network behaviour or release readiness. jsdom can warn that its drawing context is not implemented; no axe rule was disabled.",
     "Roster tests can emit the existing NO_I18NEXT_INSTANCE warning and exercise the declared English fallback, not translated-locale behaviour.",
     "No floor, threshold, baseline, ratchet, generated contract, migration or assertion was removed or weakened."
   ],

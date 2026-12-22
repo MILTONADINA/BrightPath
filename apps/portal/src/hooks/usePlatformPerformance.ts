@@ -1,4 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { API_OPERATIONS } from "@brightpath/shared/api";
+import { backendApi } from "@/lib/api/backendApi";
 
 export interface PerformanceMetric {
   endpoint: string;
@@ -55,5 +57,20 @@ export function usePlatformPerformance() {
   return useQuery<PlatformPerformance>({
     queryKey: ["platform-performance"],
     queryFn: async () => EMPTY_PERFORMANCE,
+  });
+}
+
+/** FR-019: the one measured value the backend publishes for this screen; null means unmeasured. */
+export function usePlatformDatabaseSize() {
+  return useQuery({
+    queryKey: ["platform-database-size"],
+    retry: false,
+    queryFn: async () => {
+      const operation = API_OPERATIONS.AnalyticsPlatformMetricsController_fetchPerformanceMetrics;
+      const { data } = await backendApi.get<{ databaseSize: string }>(
+        operation.path.replace(/^\/api\/v1/, "")
+      );
+      return data.databaseSize === "unknown" ? null : data.databaseSize;
+    },
   });
 }

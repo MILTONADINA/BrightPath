@@ -54,13 +54,14 @@ afterEach(() => {
 describe('affected screens: real MUI, axe and keyboard', () => {
   it('J056 telemetry unavailable has no fabricated metrics or dead request; keyboard can leave the screen', async () => {
     const user = userEvent.setup();
+    api.get.mockResolvedValue({ data: { databaseSize: '12 MB' } });
     const { container } = mount(<><PerformanceMetricsDashboard /><button>Leave metrics</button></>);
-    await screen.findByText('Telemetry unavailable');
+    await screen.findByText('12 MB');
     expect(screen.getByText(/telemetry is not available/i)).toBeVisible();
     expect(screen.queryByText('Avg Latency')).not.toBeInTheDocument();
     await user.tab();
     expect(screen.getByRole('button', { name: 'Leave metrics' })).toHaveFocus();
-    expect(api.get).not.toHaveBeenCalled();
+    expect(api.get).toHaveBeenCalledExactlyOnceWith('/analytics/performance/metrics');
     expect((await axe(container)).violations).toEqual([]);
   });
 

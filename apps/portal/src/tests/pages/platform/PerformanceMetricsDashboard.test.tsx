@@ -1,12 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { PlatformPerformance } from '@/hooks/usePlatformPerformance';
 
 type Wire = PlatformPerformance;
-const state: { data: Wire | undefined; error: Error | null; isLoading: boolean } = { data: undefined, error: null, isLoading: false };
-vi.mock('@/hooks/usePlatformPerformance', () => ({ usePlatformPerformance: () => state }));
+const state: { data: Wire | undefined; error: Error | null; isLoading: boolean; refetch: () => void } = { data: undefined, error: null, isLoading: false, refetch: vi.fn() };
+vi.mock('@/hooks/usePlatformPerformance', () => ({
+  usePlatformPerformance: () => state,
+  // The database-size read has its own tests (bindings-1/database-size).
+  usePlatformDatabaseSize: () => ({ data: null, isPending: false, error: null, refetch: vi.fn() }),
+}));
 
 const api = vi.hoisted(() => ({
   get: vi.fn<(path: string) => Promise<{ data: Wire }>>(),
@@ -97,6 +102,16 @@ describe('PerformanceMetricsDashboard', () => {
     renderPage();
     expect(await screen.findByText('Failed to load')).toBeInTheDocument();
     expect(screen.queryByText('Telemetry unavailable')).toBeNull();
+  });
+
+  it('PB-01 retries a failed load with a keyboard-operable control', async () => {
+    state.error = httpError(500);
+    state.refetch = vi.fn();
+    renderPage();
+    const retry = await screen.findByRole('button', { name: /retry|try again/i });
+    retry.focus();
+    await userEvent.setup().keyboard('{Enter}');
+    expect(state.refetch).toHaveBeenCalledOnce();
   });
 
   it('shows the headline latency, request, error-rate and uptime metrics', async () => {

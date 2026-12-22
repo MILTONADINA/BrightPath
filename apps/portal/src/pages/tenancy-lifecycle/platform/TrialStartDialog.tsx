@@ -51,7 +51,7 @@ export default function TrialStartDialog({ open, tenantId, tenantName, onClose, 
   const draft = { offer, confirmation };
   const markSaved = useUnsavedDraft(draft, saving);
   const leave = useGuardedLeave();
-  const close = () => { if (!saving) void leave(onClose); };
+  const close = () => { if (!saving) void leave(async () => onClose()); };
 
   useEffect(() => {
     if (!open) return;

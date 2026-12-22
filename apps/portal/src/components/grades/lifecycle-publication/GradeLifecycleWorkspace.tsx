@@ -63,7 +63,7 @@ export function GradeLifecycleWorkspace({ assessmentId, appealStageEnabled, lear
     <Box data-testid="grade-lifecycle-workspace">
       <Tabs
         value={activeTab}
-        onChange={(_, v: TabKey) => { void leave(() => setTab(v)); }}
+        onChange={(_, v: TabKey) => { void leave(async () => setTab(v)); }}
         aria-label="Grade publication lifecycle"
         sx={{ mb: 2 }}
       >
@@ -94,7 +94,7 @@ export function GradeLifecycleWorkspace({ assessmentId, appealStageEnabled, lear
             <Button
               variant="outlined"
               disabled={!lookupValid}
-              onClick={() => { void leave(() => setLearnerId(learnerInput.trim())); }}
+              onClick={() => { void leave(async () => setLearnerId(learnerInput.trim())); }}
             >
               Show history
             </Button>

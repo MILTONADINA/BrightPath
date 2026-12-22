@@ -77,7 +77,7 @@ export default function TenantRestrictionDialog({
   const draft = { kind, effective, reason, confirmation };
   const markSaved = useUnsavedDraft(draft, saving);
   const leave = useGuardedLeave();
-  const close = () => { if (!saving) void leave(onClose); };
+  const close = () => { if (!saving) void leave(async () => onClose()); };
   // LB-06-F08: restrict and lift need a fresh PLATFORM_TENANT_LIFECYCLE step-up.
   const { runWithStepUp } = useStepUp();
 

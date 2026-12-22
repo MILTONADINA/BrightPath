@@ -201,7 +201,7 @@ export default function RosterBatchPage() {
                   </Button>
                 )}
                 {!busy && summary.state !== 'processing' && (
-                  <Button variant="outlined" onClick={() => { void leave(startNew); }} sx={targetSx}>
+                  <Button variant="outlined" onClick={() => { void leave(async () => startNew()); }} sx={targetSx}>
                     {t('startNew')}
                     {nextDraft.length > 0 ? ` (${nextDraft.length})` : ''}
                   </Button>
@@ -216,7 +216,7 @@ export default function RosterBatchPage() {
                 select
                 label={t('periodLabel')}
                 value={periodId}
-                onChange={(e) => { const next = e.target.value; void leave(() => setPeriodId(next)); }}
+                onChange={(e) => { const next = e.target.value; void leave(async () => setPeriodId(next)); }}
                 disabled={busy}
                 helperText={periodId ? undefined : t('periodRequired')}
                 sx={{ maxInlineSize: 360, '& .MuiInputBase-root': targetSx }}

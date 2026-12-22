@@ -63,7 +63,7 @@ export function RosterBatchSupersedeDialog({ batchId, item, online, t, onClose, 
   const draft = { kind, reason, outcome };
   const markSaved = useUnsavedDraft(draft, busy);
   const leave = useGuardedLeave();
-  const close = () => { if (!busy) void leave(onClose); };
+  const close = () => { if (!busy) void leave(async () => onClose()); };
 
   useEffect(() => {
     intent.current = item ? newLearnerBatchIntentId() : null;

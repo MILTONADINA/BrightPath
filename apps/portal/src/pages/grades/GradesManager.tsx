@@ -45,7 +45,7 @@ export default function GradesManager() {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Grades Manager" description="View and manage student grades" />
-      <Tabs value={tab} onChange={(_, value: ManagerTab) => { void leave(() => setTab(value)); }} aria-label="Grades manager sections">
+      <Tabs value={tab} onChange={(_, value: ManagerTab) => { void leave(async () => setTab(value)); }} aria-label="Grades manager sections">
         <Tab value="assessments" label="Assessments" id="grades-tab-assessments" aria-controls="grades-panel-assessments" />
         <Tab value="scale" label="Grading scale" id="grades-tab-scale" aria-controls="grades-panel-scale" />
         <Tab value="gpa" label="GPA rule and projections" id="grades-tab-gpa" aria-controls="grades-panel-gpa" />
@@ -146,7 +146,7 @@ function AssessmentsOverview() {
                     <TableCell sx={{ textAlign: 'center' }}>{a.weight}%</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[a.status] || "outline"}>{a.status}</Badge></TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
-                      <Button size="small" variant={lifecycleAssessmentId === a.id ? "contained" : "outlined"} onClick={() => { void leave(() => setLifecycleAssessmentId(a.id)); }} aria-label={`Manage publication for ${a.name}`}>
+                      <Button size="small" variant={lifecycleAssessmentId === a.id ? "contained" : "outlined"} onClick={() => { void leave(async () => setLifecycleAssessmentId(a.id)); }} aria-label={`Manage publication for ${a.name}`}>
                         Manage
                       </Button>
                     </TableCell>

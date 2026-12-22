@@ -66,7 +66,7 @@ export default function TenantCancellationDialog({
   const draft = { subscriptionId, policyVersion, effective, reason, confirmation };
   const markSaved = useUnsavedDraft(draft, saving);
   const leave = useGuardedLeave();
-  const close = () => { if (!saving) void leave(onClose); };
+  const close = () => { if (!saving) void leave(async () => onClose()); };
 
   useEffect(() => {
     if (!open) return;

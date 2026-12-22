@@ -68,7 +68,7 @@ export default function AssessmentDefinitionChangeDialog({
   const online = useOnlineStatus();
   const markSaved = useUnsavedDraft(values, saving);
   const leave = useGuardedLeave();
-  const close = () => { if (!saving) void leave(onClose); };
+  const close = () => { if (!saving) void leave(async () => onClose()); };
   const n = definition.version;
 
   const review = () => {
@@ -119,7 +119,7 @@ export default function AssessmentDefinitionChangeDialog({
   const startAgain = () => {
     setConflict(null);
     setIntentId(newIntentId());
-    void leave(onReload);
+    void leave(async () => onReload());
   };
 
   return (

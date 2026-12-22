@@ -84,7 +84,7 @@ export function GpaRuleEditor() {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {!online && <OnlineOnlyNotice />}
       {inForce && (
-        <Alert severity="info" action={<Button color="inherit" size="small" onClick={() => { void leave(() => replaceTreatments(() => ({ ...inForce.treatments }))); }}>Start from this version</Button>}>
+        <Alert severity="info" action={<Button color="inherit" size="small" onClick={() => { void leave(async () => replaceTreatments(() => ({ ...inForce.treatments }))); }}>Start from this version</Button>}>
           GPA rule version {inForce.version_no} is in force. Versions are append-only; saving creates the next version.
         </Alert>
       )}

@@ -92,7 +92,7 @@ export function GradingScaleEditor() {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {!online && <OnlineOnlyNotice />}
       {inForce ? (
-        <Alert severity="info" action={<Button color="inherit" size="small" onClick={() => { void leave(() => setDraft(draftFromSpec(inForce.spec))); }}>Start from this version</Button>}>
+        <Alert severity="info" action={<Button color="inherit" size="small" onClick={() => { void leave(async () => setDraft(draftFromSpec(inForce.spec))); }}>Start from this version</Button>}>
           Version {inForce.version_no} is in force: {inForce.spec.bands.length} bands over
           {' '}{inForce.spec.input_unit}, {inForce.spec.rounding
             ? `rounded half up to ${inForce.spec.rounding.places} places before banding`

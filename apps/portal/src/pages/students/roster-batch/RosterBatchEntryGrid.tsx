@@ -90,7 +90,7 @@ export function RosterBatchEntryGrid({ rows, onRowsChange, cohorts, disabled, t,
         >
           {t('addRow')}
         </Button>
-        <Button color="inherit" onClick={() => { void leave(() => onRowsChange([])); }} disabled={disabled || rows.length === 0} sx={targetSx}>
+        <Button color="inherit" onClick={() => { void leave(async () => onRowsChange([])); }} disabled={disabled || rows.length === 0} sx={targetSx}>
           {t('clearRows')}
         </Button>
         <Typography variant="body2" color="text.secondary" sx={{ alignSelf: 'center', marginInlineStart: 'auto' }} aria-live="polite">
@@ -182,7 +182,7 @@ export function RosterBatchEntryGrid({ rows, onRowsChange, cohorts, disabled, t,
                       <TableCell>
                         <IconButton
                           aria-label={t('removeRow', { row: n })}
-                          onClick={() => { void leave(() => onRowsChange(rows.filter((r) => r.key !== row.key))); }}
+                          onClick={() => { void leave(async () => onRowsChange(rows.filter((r) => r.key !== row.key))); }}
                           disabled={disabled}
                           sx={targetSx}
                         >

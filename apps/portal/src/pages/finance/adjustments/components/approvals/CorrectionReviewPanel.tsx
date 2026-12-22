@@ -110,7 +110,7 @@ export function CorrectionReviewPanel(props: {
           onDecide={props.onDecide}
         />
       ) : null}
-      <Button variant="text" onClick={() => { void leave(props.onBack); }} sx={{ mt: 2, minHeight: 48 }}>
+      <Button variant="text" onClick={() => { void leave(async () => props.onBack()); }} sx={{ mt: 2, minHeight: 48 }}>
         Back to the list
       </Button>
     </Box>

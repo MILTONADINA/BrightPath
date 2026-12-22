@@ -65,7 +65,7 @@ export default function SubscriptionActivationDialog({
   const draft = { offer, evidence, confirmation };
   const markSaved = useUnsavedDraft(draft, saving);
   const leave = useGuardedLeave();
-  const close = () => { if (!saving) void leave(onClose); };
+  const close = () => { if (!saving) void leave(async () => onClose()); };
   // LB-06-F08: activation needs a fresh PLATFORM_TENANT_LIFECYCLE step-up.
   const { runWithStepUp } = useStepUp();
 

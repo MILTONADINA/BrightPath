@@ -210,7 +210,7 @@ export function ProvisioningStatusPanel() {
           busy={busy !== null}
           onRetry={() => sent && void send(sent)}
           onRefresh={() => void readStatus(currentIntent)}
-          onStartNew={() => { void leave(() => { startNew(); markSaved(EMPTY_PROVISIONING_FORM); }); }}
+          onStartNew={() => { void leave(async () => { startNew(); markSaved(EMPTY_PROVISIONING_FORM); }); }}
         />
       ) : (
         !busy && !failure && <Typography variant="body2">{T.empty}</Typography>
@@ -230,7 +230,7 @@ export function ProvisioningStatusPanel() {
           variant="outlined"
           onClick={() => {
             if (JSON.stringify(values) === JSON.stringify(EMPTY_PROVISIONING_FORM)) lookUp();
-            else void leave(lookUp);
+            else void leave(async () => lookUp());
           }}
           disabled={busy !== null || !isOnline || !UUID_PATTERN.test(lookup.trim())}
           sx={{ minHeight: 56 }}

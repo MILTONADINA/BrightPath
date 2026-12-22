@@ -3,6 +3,8 @@ import {
   Controller,
   HttpCode,
   HttpStatus,
+  Inject,
+  Optional,
   Param,
   Post,
   Req,
@@ -38,6 +40,11 @@ import {
   submitEventFeedback,
 } from './alumni-event-feedback.helper';
 import {
+  ALUMNI_POLICY_PORTS,
+  type AlumniPolicyPorts,
+  REFUSED_ALUMNI_POLICY_PORTS,
+} from './governed-policies/governed-policy.ports';
+import {
   AlumniEventOpsEventParamDto,
   AlumniEventOpsFeedbackDto,
 } from './dto/alumni-event-operations.dto';
@@ -71,6 +78,9 @@ export class AlumniEventFeedbackController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    @Optional()
+    @Inject(ALUMNI_POLICY_PORTS)
+    private readonly policyPorts: AlumniPolicyPorts = REFUSED_ALUMNI_POLICY_PORTS,
   ) {}
 
   @Post(':id/feedback')
@@ -101,7 +111,11 @@ export class AlumniEventFeedbackController {
     @Req() req: RoleScopedRequest,
   ): Promise<AlumniEventOpsFeedbackReceiptResponseDto> {
     return submitEventFeedback(
-      { prisma: this.prisma, audit: this.audit },
+      {
+        prisma: this.prisma,
+        audit: this.audit,
+        policyPorts: this.policyPorts,
+      },
       {
         tenantId: requireTenantId(req.user?.tenant_id),
         organizationId: body.organization_id,

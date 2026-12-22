@@ -35,6 +35,10 @@ import {
   publishCommunityLink,
   readCommunitySpace,
 } from './alumni-community-link.helper';
+import {
+  ADMITTED_PORTS,
+  quietReceipt,
+} from './governed-policies/governed-policy.spec-helper';
 
 const T = '00000000-0000-4000-8000-000000000001';
 const ORG = '00000000-0000-4000-8000-0000000000a1';
@@ -54,7 +58,7 @@ const MODELS = [
   'alumni_job_reports',
   'alumni_job_handoffs',
   'alumni_purpose_consents',
-  'alumni_quiet_hours_policies',
+  'alumni_governed_policy_receipts',
   'alumni_cost_owner_approvals',
   'alumni_newsletters',
   'alumni_newsletter_items',
@@ -119,7 +123,12 @@ function setup(portOverrides: Partial<AlumniJobsCommunityPorts> = {}) {
     prisma,
     audit,
     ports,
-    deps: { prisma, audit, ports } as unknown as AlumniJcDeps,
+    deps: {
+      prisma,
+      audit,
+      ports,
+      policyPorts: ADMITTED_PORTS,
+    } as unknown as AlumniJcDeps,
   };
 }
 
@@ -415,12 +424,7 @@ describe('feature 47 requirement rows: newsletters and consent', () => {
     withdrawn_at: null,
     ...over,
   });
-  const quiet = {
-    timezone: 'UTC',
-    start_minute: 22 * 60,
-    end_minute: 6 * 60,
-    effective_from: new Date('2026-01-01'),
-  };
+  const quiet = quietReceipt(22 * 60, 6 * 60);
   const job = { tenantId: T, organizationId: ORG, approverUserId: MOD };
 
   function arrange(
@@ -437,7 +441,7 @@ describe('feature 47 requirement rows: newsletters and consent', () => {
     s.prisma.alumni_newsletters.findFirst.mockResolvedValue({
       status: extra.status ?? 'APPROVED',
     });
-    s.prisma.alumni_quiet_hours_policies.findFirst.mockResolvedValue(quiet);
+    s.prisma.alumni_governed_policy_receipts.findFirst.mockResolvedValue(quiet);
     return s;
   }
   const droppedReason = (s: ReturnType<typeof setup>) =>

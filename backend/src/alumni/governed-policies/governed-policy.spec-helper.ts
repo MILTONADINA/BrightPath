@@ -55,7 +55,8 @@ function matches(row: Row, where: Row): boolean {
 export function fixture() {
   const receipts: Row[] = [],
     quiet: Row[] = [],
-    grants: Row[] = [];
+    grants: Row[] = [],
+    responses: Row[] = [];
   const school = {
     tenant_id: ACTOR.tenantId,
     organization_id: ACTOR.organizationId,
@@ -75,7 +76,13 @@ export function fixture() {
   const model = (rows: Row[]) => ({
     findFirst: jest.fn(({ where, orderBy }: { where: Row; orderBy?: Row }) => {
       const found = rows.filter((r) => matches(r, where));
-      if (orderBy)
+      if (orderBy?.effective_from)
+        found.sort(
+          (a, b) =>
+            new Date(String(b.effective_from)).getTime() -
+            new Date(String(a.effective_from)).getTime(),
+        );
+      else if (orderBy)
         found.sort((a, b) => Number(b.version_no) - Number(a.version_no));
       return Promise.resolve(found[0] ?? null);
     }),
@@ -94,13 +101,19 @@ export function fixture() {
     Promise<unknown>,
     [(tx: object) => Promise<unknown>]
   > = jest.fn(async (work: (tx: object) => Promise<unknown>) => {
-    const before = [receipts.length, quiet.length, grants.length];
+    const before = [
+      receipts.length,
+      quiet.length,
+      grants.length,
+      responses.length,
+    ];
     try {
       return await work(db);
     } catch (error) {
       receipts.splice(before[0]);
       quiet.splice(before[1]);
       grants.splice(before[2]);
+      responses.splice(before[3]);
       throw error;
     }
   });
@@ -108,6 +121,7 @@ export function fixture() {
     alumni_governed_policy_receipts: model(receipts),
     alumni_quiet_hours_policies: model(quiet),
     alumni_event_feedback_grants: model(grants),
+    alumni_event_feedback_responses: model(responses),
     alumni_identity_bindings: {
       findFirst: jest.fn(({ where }: { where: Row }) =>
         Promise.resolve(bindings.find((r) => matches(r, where)) ?? null),
@@ -139,7 +153,61 @@ export function fixture() {
     ),
   );
   const deps: PolicyDeps = { prisma, audit, ports };
-  return { deps, db, audit, ports, receipts, quiet, grants, bindings };
+  return {
+    deps,
+    db,
+    audit,
+    ports,
+    receipts,
+    quiet,
+    grants,
+    responses,
+    bindings,
+  };
+}
+
+/** Stands for signed admission in consumer tests; production defaults refuse. */
+export const ADMITTED_PORTS = {
+  admitted: () => Promise.resolve(true),
+  canPreparePolicy: () => Promise.resolve(true),
+  isNamedApprover: () => Promise.resolve(true),
+};
+
+/** The governed receipt behind each grant row a consumer test seeds. */
+export function grantReceipts(grants: ReadonlyArray<Row>) {
+  return {
+    findFirst: jest.fn(({ where }: { where: { stream: string } }) => {
+      const [, eventId, participantId] = where.stream.split(':');
+      const grant = grants.find(
+        (g) => g.event_id === eventId && g.participant_id === participantId,
+      );
+      return Promise.resolve(
+        grant
+          ? {
+              operation: 'FEEDBACK_GRANT',
+              target_id: grant.id,
+              created_at: grant.granted_at,
+            }
+          : null,
+      );
+    }),
+  };
+}
+
+/** A published quiet-hours version as current() reads it. */
+export function quietReceipt(startMinute: number, endMinute: number) {
+  return {
+    id: 'quiet-receipt',
+    target_id: 'quiet-row',
+    version_no: 1,
+    payload: {
+      timezone: 'Africa/Nairobi',
+      startMinute,
+      endMinute,
+      effectiveFrom: '2026-01-01T00:00:00.000Z',
+      effectiveUntil: null,
+    },
+  };
 }
 
 export function raceError(code: string) {

@@ -104,12 +104,14 @@ export class AlumniFeedbackGrantsService {
   /** The same lock covers the final grant read AND response write in the supplied callback. */
   async withCurrentGrant<T>(
     actor: PolicyActor,
-    input: { eventId: string; participantId: string; audience: string },
+    input: { eventId: string; participantId: string; audience?: string },
     work: (
       tx: Prisma.TransactionClient,
       grant: alumni_event_feedback_grants,
     ) => Promise<T>,
     now = new Date(),
+    refuseMissing: () => Promise<never> = () =>
+      deny(this.deps, actor, 'ALUMNI_FEEDBACK_GRANT_MISSING'),
   ) {
     await admitted(this.deps, actor, 'alumni.event.feedback.grant.use');
     await requireParticipant(
@@ -141,7 +143,9 @@ export class AlumniFeedbackGrantsService {
             event_id: input.eventId,
             participant_id: input.participantId,
             purpose: 'EVENT_FEEDBACK',
-            audience: input.audience,
+            ...(input.audience === undefined
+              ? {}
+              : { audience: input.audience }),
             granted_at: { lte: now },
             withdrawn_at: null,
           },
@@ -158,7 +162,7 @@ export class AlumniFeedbackGrantsService {
           'code' in response &&
           response.code === 'ALUMNI_FEEDBACK_GRANT_MISSING'
         )
-          return deny(this.deps, actor, 'ALUMNI_FEEDBACK_GRANT_MISSING');
+          return refuseMissing();
       }
       throw error;
     });

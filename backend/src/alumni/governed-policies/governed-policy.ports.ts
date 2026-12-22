@@ -24,6 +24,9 @@ export const REFUSED_ALUMNI_POLICY_PORTS: AlumniPolicyPorts = {
   isNamedApprover: () => Promise.resolve(false),
 };
 
+/** Injection token for the consumers. Unbound means the refusing ports above. */
+export const ALUMNI_POLICY_PORTS = Symbol('ALUMNI_POLICY_PORTS');
+
 export interface PolicyDeps {
   prisma: PrismaClient;
   audit: Pick<AuditService, 'logAwait'>;

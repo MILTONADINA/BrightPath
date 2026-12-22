@@ -1,7 +1,15 @@
 {
-  "verdict_line": "PARTIAL. Safe to join. OUT-OF-LANE: backend/src/approver-grants/approver-families.ts lacks eight nomination families, so those approver steps keep refusing; catalogue, census, openapi, DTO authority baseline and crypto inventory belong to the wiring owner.",
+  "verdict_line": "PARTIAL. Safe to join. OUT-OF-LANE: backend/src/approver-grants/approver-families.ts lacks eight nomination families, and the exit and erasure adapters are not yet updated. DECISION FOR THE OWNER: organizationId and school_id were added to a shared redaction allowlist so the invite prompts keep the school id; the fallback is to leave those four codes unregistered.",
   "verdict": "PARTIAL",
-  "head": "5fe9dc8e8a is the last source commit; the commit that adds this report and the owner list follows it",
+  "head": "5fe9dc8e8a is the last source commit; docs commits with this report and the owner list follow it",
+  "merge_commits": {
+    "approver-grants": "c22faff64e",
+    "tvet": "5bd0c4f3d0",
+    "alumni-policies": "eb9f82652c",
+    "alumni-outcomes": "ab91bbbb96"
+  },
+  "history_note": "37e4711c53 and 0d0d6b3e7a carry two red tests in alumni lifecycle-acceptance.spec.ts, fixed in 5fe9dc8e8a; join the branch at its head",
+  "tvet_family_mapping_basis": "UNCONFIRMED: competency_rule_versions to tvet.competency_rules and competency_outcome_invalidations to tvet.evidence_invalidation rest on the name match and docs/evidence/approver-grants-20261222.md:48 citing the two families for the TVET decisions. It decides who may approve; please confirm.",
   "branches": [
     {
       "branch": "bld-approver-grants",
@@ -43,7 +51,7 @@
         "other_owners_still_refusing": ["admitted", "canPreparePolicy", "actingOrganizationId"]
       },
       "error_codes_added": "19 ALUMNI_* codes, emitted unchanged and bound by alias to ALUMNI.* entries",
-      "casts_removed": "every cast it added, the 4 'as unknown as' included",
+      "casts_removed": "its added call-site casts, the 4 'as unknown as' included, now go through asDouble (see cast_note)",
       "branch_note": "done: controller order proved by an HTTP route test (400 before, 403 from the new handler after); the app has its ALUMNI_POLICY_PORTS provider. The dispatch worker got its own refusing token, because the approver binding is request-scoped and would have made the worker request-scoped"
     },
     {
@@ -54,13 +62,16 @@
       "ports_bound": {},
       "ports_refusing": ["NAMED_EVIDENCE_APPROVER (no family for METRIC_VALUES, GEOGRAPHY, JOURNEY, WIRE_PREREQUISITE)", "EVIDENCE_RELEASE_ADMISSION", "EVIDENCE_RECEIPT_READER"],
       "error_codes_added": "17 ALUMNI.EVIDENCE.* and ALUMNI.WIRE.PREREQUISITE_INVALID",
-      "casts_removed": "every cast it added",
+      "casts_removed": "its added call-site casts now go through asDouble (see cast_note)",
       "branch_note": "done: alumni-contributions.controller.spec.ts now watches the transaction client, and was seen to fail"
     }
   ],
   "standing_answers_applied": ["A2", "A6"],
+  "cast_note": "The casts moved behind one generic adapter, asDouble, in common/testing/prisma-double.spec-helper.ts (same narrowing as the existing asPrisma); this removes them from the specs, it does not add type checking. 58 of the 62 added lines were 'as never', a form the brief's list does not name.",
+  "release_refusal_in_the_app_graph": "release-operation-disabled.census.G5.5 compiles the real AppModule: its second test passed 'expect(wrong).toEqual([])' (every non-catalogued binding, the new ones included, answers 404 in production) and failed only at the count pin after it. So the app graph compiles with the wave's providers.",
+  "coverage_of_new_source_files": "the two bindings and error-contract-wave-c1-rows.ts: 100% statements, branches, functions, lines (three wiring specs, 86 passed). Whole-module coverage was not measured.",
   "behaviour_changes": [
-    "The four invite-an-approver codes now keep only their prompt keys on the wire. organizationId and school_id joined the caller-scoped detail keys in error-contract.redaction.ts so the school id still arrives as before; only those four rows allowlist them (test). Please review: this is a redaction allowlist.",
+    "The four invite-an-approver codes now keep only their prompt keys on the wire. organizationId and school_id joined the caller-scoped detail keys in error-contract.redaction.ts; only those four rows allowlist them (test). organizationId was needed by a merged test; school_id only to keep the wire the same as before. It lets a school id through a shared security filter: review, or choose the fallback of leaving those four codes unregistered.",
     "All other wave codes now carry their own message_key and registered=true; retry and client transition are unchanged from the unregistered binding.",
     "PolicyDecisionDto.expectedVersion and TvetPlacementRecordRequestDto.base_version now have a maximum of 2147483647."
   ],
@@ -197,15 +208,16 @@
     { "check": "release-operation-disabled.census.G5.5.spec.ts (3 tests)", "cause": "16 new compiled bindings: 3257 against the pin 3241", "red_on_batch_head": "no by construction (the bindings are the wave's); not run on the batch head" },
     { "check": "dto-invariants.spec.ts FR-004 (1 test)", "cause": "organization_id on four new DTOs is not in the authority baseline", "red_on_batch_head": "no by construction; not run there" },
     { "check": "openapi-projected-response.spec.ts FR-008 (1 test)", "cause": "openapi.json not regenerated", "red_on_batch_head": "no by construction; not run there" },
-    { "check": "generate-operation-catalogue.mjs --check", "cause": "STALE: backend/operation-catalogue.json does not match source", "red_on_batch_head": "not run there" },
-    { "check": "security-inventories.mjs --check", "cause": "crypto-inventory.json kept at the batch head", "red_on_batch_head": "not run there" }
+    { "check": "generate-operation-catalogue.mjs --check", "cause": "STALE: backend/operation-catalogue.json does not match source", "red_on_batch_head": "no by construction (routes newly registered); not run there" },
+    { "check": "security-inventories.mjs --check", "cause": "crypto-inventory.json kept at the batch head while approver-grants adds a randomUUID site", "red_on_batch_head": "no by construction; not run there" }
   ],
   "owner_list_file": "docs/evidence/b86-wave-c1-owner-list.json",
   "not_done": [
     "Eight nomination families and their bindings",
     "Passing the writing transaction to the approver ports",
     "real-PostgreSQL regression: merge path",
-    "Canonical Docker backend run and /verify (no Docker for builders); coverage not measured",
+    "Canonical Docker backend run and /verify (no Docker for builders); whole-module coverage not measured",
+    "The exit, erasure and grant-transition adapter changes approver-grants asks for (backend/src/auth and backend/src/gdpr, outside the lane)",
     "Full ci-local-gates and the semgrep ratchet: not run",
     "lint: run on the files the wiring changed, not on the merged branches' other files",
     "agent-lessons.jsonl not appended (outside the only writable path); lines below"

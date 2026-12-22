@@ -85,11 +85,38 @@
   "inventories": [
     "docs/security/inventories/crypto-inventory.json: kept at the batch head; regenerate with node scripts/security-inventories.mjs --write (adds backend/src/approver-grants/approver-grants-lifecycle.helper.ts, one csprng-uuid)"
   ],
+  "checks_red_until_the_owner_acts": [
+    "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts (compiled binding pins)",
+    "backend/src/common/validation/dto-invariants.spec.ts, FR-004 authority fields",
+    "backend/src/common/validation/openapi-projected-response.spec.ts, FR-008",
+    "node scripts/generate-operation-catalogue.mjs --check",
+    "node scripts/security-inventories.mjs --check"
+  ],
   "regenerate_and_measure_once": [
     "backend/operation-catalogue.json and the release catalogue entries",
-    "G5.5 census counts (16 new compiled bindings) and the G3.4 whole-chain census pin",
-    "backend/openapi.json and the generated TypeScript and Dart clients (two new @Max bounds included)",
+    "G5.5 census pins and the G3.4 whole-chain census pin, plus any FR-007 pins",
+    "backend/openapi.json, the generated TypeScript and Dart clients, the shared projection and the Supabase types",
+    "wire-contract inventory",
     "DTO authority-field baseline: review organization_id on AlumniWirePrerequisiteDraftDto, AlumniWirePrerequisitePublishDto, TvetGovernedDecisionDto and TvetGovernedQueryDto",
     "crypto inventory"
-  ]
+  ],
+  "handed_over_by_the_merged_reports": {
+    "approver_grants_activation_blockers": [
+      "backend/src/auth/principal-exit-fence.helper.ts still updates a nomination row in place; the append-only migration is now in this wave, so an exit of a named approver is refused by the database (approver-grants-r3-report.json, adapters)",
+      "backend/src/gdpr/gdpr-canonical-membership.helper.ts does the same for erasure (same report)",
+      "backend/src/auth/principal-grant-transitions.service.ts would meet the append-only guard on a nomination id and surface a database error (same report, not_done)",
+      "no HTTP route issues a nomination, so every bound family answers false in a running system"
+    ],
+    "migration_paperwork": [
+      "migration review declaration and restore note for the wave's migrations",
+      "persistence proofs under docs/evidence run in no gate; they belong under supabase/migrations/tests/"
+    ],
+    "screens": "none of the wave's journeys has a portal or app screen",
+    "open_decisions": [
+      "TVET: see picks_for_the_owner in module-build-tvet-r6-report.json (once a school publishes a placement record, unpublished legacy rows leave its list) and the decision list in module-build-tvet-r5-report.json",
+      "alumni policies: see decisions_needed in the r3 and r4 reports (cost ceiling enforcement, self-revocation of a cost approval, postponing correction of quiet hours, open-ended legacy disclosure rows)",
+      "alumni outcomes: see picks_for_the_owner in module-build-alumni-outcomes-r4-report.json (shared capability for draft and publish; a published wire version cannot be withdrawn)",
+      "approver grants: owner_or_counsel_only in approver-grants-r3-report.json (self-resignation; erasure requested by a named approver)"
+    ]
+  }
 }

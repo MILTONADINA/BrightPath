@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 import { NoSubjectCatalogueApprovers } from './subject-catalogue.ports';
 import { SubjectCatalogueService } from './subject-catalogue.service';
@@ -337,6 +338,41 @@ describe('STRUCT-SUBJ-003 core-subject reader', () => {
     expect(await core(db, SCHOOL_B)).toEqual(['ENG']);
     await publishOne(db.service, { is_core: false, base_version: 1 }, 'k3');
     expect(await core(db, SCHOOL_A)).toEqual([]);
+  });
+
+  it('reads every page of publications, not only the first', async () => {
+    const version = (i: number) => ({
+      id: `v${String(i).padStart(3, '0')}`,
+      tenant_id: T1,
+      organization_id: SCHOOL_A,
+      subject_code: `C${i}`,
+      is_core: true,
+      version_no: 1,
+    });
+    const db = setup({
+      subject_catalogue_versions: Array.from({ length: 201 }, (_, i) =>
+        version(i),
+      ),
+    });
+    expect(await core(db, SCHOOL_A)).toHaveLength(201);
+  });
+
+  it('answers a concurrent writer with a stable conflict, and hides nothing else', async () => {
+    const { service, prisma } = setup();
+    const create = prisma.subject_catalogue_drafts.create as jest.Mock;
+    create.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError('duplicate', {
+        code: 'P2002',
+        clientVersion: 'test',
+      }),
+    );
+    expect(await code(service.draft(drafter, draftDto(), 'k'))).toBe(
+      '409 SUBJECT_CATALOGUE_CHANGED_CONCURRENTLY',
+    );
+    create.mockRejectedValueOnce(new Error('store down'));
+    await expect(service.draft(drafter, draftDto(), 'k')).rejects.toThrow(
+      'store down',
+    );
   });
 
   it('ignores a publication of another tenant for the same school id', async () => {

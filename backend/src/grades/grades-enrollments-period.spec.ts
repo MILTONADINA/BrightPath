@@ -232,6 +232,20 @@ describe('STRUCT-TERM-001 listing by another scope', () => {
   });
 });
 
+describe('STRUCT-TERM-001 a learner with no school', () => {
+  it('binds nothing', async () => {
+    const { service, enrolments, prisma } = setup();
+    jest
+      .spyOn(prisma.students, 'findFirst')
+      .mockResolvedValue({ id: 's1', organization_id: '' });
+    await service.createEnrollment('u1', 's1', {
+      courseId: 'c1',
+      termId: CURRENT,
+    });
+    expect(enrolments[0].academic_period_version_id).toBeNull();
+  });
+});
+
 describe('STRUCT-TERM-002 the binding is permanent', () => {
   it('returns the same row for a replay under the same version', async () => {
     const { service, enrolments } = setup();

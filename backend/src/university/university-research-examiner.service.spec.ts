@@ -1,3 +1,4 @@
+import { governedResearchFixture } from './university-governance-readers.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { validate } from 'class-validator';
@@ -70,6 +71,7 @@ describe('FR-012 / FR-013 examiner appointment (UniversityResearchExaminerServic
 
   const mockPrisma = {
     research_projects: { findFirst: jest.fn() },
+    ...governedResearchFixture(),
     research_capability_grants: { findMany: jest.fn() },
     examiner_appointments: { findFirst: jest.fn() },
     ...auditFactsFake(),
@@ -90,6 +92,7 @@ describe('FR-012 / FR-013 examiner appointment (UniversityResearchExaminerServic
     mockPrisma.research_projects.findFirst.mockResolvedValue(project);
     mockPrisma.research_capability_grants.findMany.mockResolvedValue([
       {
+        id: 'capability-fixture',
         organization_id: ORG,
         valid_from: new Date('2020-01-01T00:00:00Z'),
         valid_to: null,

@@ -1,3 +1,4 @@
+import { governedResearchFixture } from './university-governance-readers.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import 'reflect-metadata';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -74,6 +75,7 @@ describe('FR-020 / FR-021 / US-77.12 capstone (status route and presentation wri
   const mockPrisma = {
     ...mockTx,
     research_projects: { findFirst: jest.fn() },
+    ...governedResearchFixture(),
     research_capability_grants: { findMany: jest.fn() },
     research_defence_records: {
       count: jest.fn(),
@@ -123,6 +125,7 @@ describe('FR-020 / FR-021 / US-77.12 capstone (status route and presentation wri
     mockPrisma.research_panel_members.findFirst.mockResolvedValue(null);
     mockPrisma.research_capability_grants.findMany.mockResolvedValue([
       {
+        id: 'capability-fixture',
         organization_id: ORG,
         valid_from: new Date('2020-01-01T00:00:00Z'),
         valid_to: null,

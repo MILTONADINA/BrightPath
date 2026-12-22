@@ -1,3 +1,4 @@
+import { governedResearchFixture } from './university-governance-readers.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import 'reflect-metadata';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -68,6 +69,7 @@ describe('FR-023 school-local calendar (UniversityResearchCalendarService)', () 
   const mockPrisma = {
     research_projects: { findFirst: jest.fn() },
     staff: { findFirst: jest.fn() },
+    ...governedResearchFixture(),
     research_panel_members: { findFirst: jest.fn() },
     organizations: { findFirst: jest.fn() },
     research_school_time_policies: { findFirst: jest.fn() },

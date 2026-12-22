@@ -1,3 +1,4 @@
+import { governedResearchFixture } from './university-governance-readers.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { validate } from 'class-validator';
@@ -79,6 +80,7 @@ describe('FR-004 / FR-018 / US-77.2 supervisor assignment (UniversityResearchSup
 
   const mockPrisma = {
     research_projects: { findFirst: jest.fn() },
+    ...governedResearchFixture(),
     research_capability_grants: { findMany: jest.fn() },
     supervisor_assignments: { findFirst: jest.fn() },
     ...auditFactsFake(),
@@ -99,6 +101,7 @@ describe('FR-004 / FR-018 / US-77.2 supervisor assignment (UniversityResearchSup
     mockPrisma.research_projects.findFirst.mockResolvedValue(project);
     mockPrisma.research_capability_grants.findMany.mockResolvedValue([
       {
+        id: 'capability-fixture',
         organization_id: ORG,
         valid_from: new Date('2020-01-01T00:00:00Z'),
         valid_to: null,

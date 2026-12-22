@@ -1,3 +1,4 @@
+import { governedResearchFixture } from './university-governance-readers.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 // BPB-RESEARCH-SUPERVISION row proof - one executable test per spec row
 // FR-016..FR-023 (BP-BLUEPRINT-0604-001 .. 0609-001, 0595-001, 0600-001).
@@ -337,9 +338,11 @@ describe('research supervision row proof FR-016..FR-023', () => {
             },
           }),
         },
+        ...governedResearchFixture(),
         research_capability_grants: {
           findMany: jest.fn().mockResolvedValue([
             {
+              id: 'capability-fixture',
               organization_id: ORG,
               valid_from: new Date('2020-01-01T00:00:00Z'),
               valid_to: null,

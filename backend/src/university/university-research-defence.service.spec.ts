@@ -1,3 +1,4 @@
+import { governedResearchFixture } from './university-governance-readers.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { validate } from 'class-validator';
@@ -103,6 +104,7 @@ function defenceRow(overrides: Record<string, unknown> = {}) {
 function grants() {
   return [
     {
+      id: 'capability-fixture',
       organization_id: ORG,
       valid_from: new Date('2020-01-01T00:00:00Z'),
       valid_to: null,
@@ -125,6 +127,7 @@ describe('FR-014 / US-77.7 defence and decision', () => {
 
   const mockPrisma = {
     research_projects: { findFirst: jest.fn() },
+    ...governedResearchFixture(),
     research_capability_grants: { findMany: jest.fn() },
     research_defence_records: { findFirst: jest.fn() },
     research_examination_decisions: { findFirst: jest.fn() },

@@ -20567,13 +20567,32 @@ model progression_policy_versions {
   programme_type    String
   status            String
   effective_from    DateTime @db.Date
+  effective_to      DateTime? @db.Date
   rule_ref          String
+  notice_ref        String?
+  appeal_ref        String?
   required_evidence Json     @default("[]")
   approved_by       String?  @db.Uuid
   created_at        DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, id], map: "progression_policy_versions_scope_key")
   @@unique([tenant_id, organization_id, version], map: "progression_policy_versions_version_key")
+  @@schema("public")
+}
+
+/// Durable snapshots of progression policy producer intents; no client access.
+model progression_policy_intents {
+  id              String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String @db.Uuid
+  organization_id String @db.Uuid
+  actor_id        String @db.Uuid
+  intent_id       String @db.Uuid
+  operation       String
+  request_digest  String
+  result          Json
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "progression_policy_intents_scope_intent_key")
   @@schema("public")
 }
 

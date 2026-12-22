@@ -16,6 +16,7 @@ const scope = {
 describe('membership transition gaps', () => {
   it('treats a non-array evidence list as empty', async () => {
     const tx = {
+      $executeRaw: jest.fn().mockResolvedValue(0),
       progression_policy_versions: {
         findFirst: jest.fn().mockResolvedValue({
           id: 'p1',

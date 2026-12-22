@@ -1,0 +1,542 @@
+import { Test } from '@nestjs/testing';
+import { randomUUID } from 'node:crypto';
+import { PrismaService } from '../prisma/prisma.service';
+import { ErrorCode } from '../common/errors/error-codes';
+import { ProgressionPolicyVersionsService } from './progression-policy-versions.service';
+import {
+  POLICY_APPROVE,
+  POLICY_NAME_APPROVER,
+  type ProgressionPolicyDraft,
+} from './progression-policy-contract';
+import { buildLearnerMembershipWorld } from './testing/learner-membership-world';
+import { loadPolicyInForce } from './learner-membership-transition.helper';
+import { approveProgressionPolicy } from './progression-policy-publication.helper';
+
+async function fixture() {
+  const world = buildLearnerMembershipWorld();
+  world.prisma.tables.progression_policy_versions = [];
+  const actor = {
+    tenantId: world.ids.tenant,
+    organizationId: world.ids.school,
+    actorId: world.ids.decider,
+  };
+  const issuer = { ...actor, actorId: world.ids.reviewer };
+  world.prisma.seed('organizations', {
+    id: actor.organizationId,
+    tenant_id: actor.tenantId,
+    type: 'school',
+    is_active: true,
+    archived_at: null,
+  });
+  world.prisma.seed('profiles', {
+    id: actor.actorId,
+    tenant_id: actor.tenantId,
+    organization_id: actor.organizationId,
+  });
+  world.prisma.seed('access_grants', {
+    tenant_id: actor.tenantId,
+    organization_id: actor.organizationId,
+    principal_id: issuer.actorId,
+    scope_kind: 'SCHOOL',
+    role: null,
+    operations: [POLICY_NAME_APPROVER],
+    status: 'ACTIVE',
+    effective_from: new Date('2020-01-01'),
+    effective_to: null,
+    granted_by: 'school-namer',
+  });
+  const module = await Test.createTestingModule({
+    providers: [
+      ProgressionPolicyVersionsService,
+      { provide: PrismaService, useValue: world.prisma },
+    ],
+  }).compile();
+  const service = module.get(ProgressionPolicyVersionsService);
+  const db = module.get(PrismaService);
+  const name = () =>
+    service.nameApprover(issuer, {
+      principal_id: actor.actorId,
+      intent_id: randomUUID(),
+      effective_from: new Date('2020-01-01'),
+      effective_to: new Date('2040-01-01'),
+    });
+  const draftInput = (
+    over: Partial<ProgressionPolicyDraft> = {},
+  ): ProgressionPolicyDraft => ({
+    intent_id: randomUUID(),
+    effective_from: '2026-01-01',
+    effective_to: null,
+    rule_ref: 'school/progression/rules-v1',
+    required_evidence: ['final_results'],
+    notice_ref: 'school/notice-v1',
+    appeal_ref: 'school/appeal-v1',
+    ...over,
+  });
+  const draft = async (over: Partial<ProgressionPolicyDraft> = {}) => {
+    const result = await service.draft(actor, draftInput(over));
+    if (
+      !result ||
+      typeof result !== 'object' ||
+      Array.isArray(result) ||
+      typeof result.id !== 'string'
+    )
+      throw new Error('Missing draft id');
+    return result.id;
+  };
+  return { world, actor, issuer, service, db, name, draftInput, draft };
+}
+
+describe('J165 governed progression policy publisher', () => {
+  it('publishes and supersedes using a separately school-issued grant, retaining snapshots and exact decisions', async () => {
+    const f = await fixture();
+    await f.name();
+    const v1 = await f.draft();
+    const approval = {
+      intent_id: randomUUID(),
+      draft_id: v1,
+      base_version_id: null,
+    };
+    const published = await f.service.approve(f.actor, approval);
+    const learner = f.world.addLearner();
+    const decision = await f.world.decisions.record(
+      f.actor.tenantId,
+      f.actor.actorId,
+      f.world.decisionDto(learner.learnerId, { policy_version_id: v1 }),
+    );
+    const v2 = await f.draft({ effective_from: '2027-06-01' });
+    await f.service.approve(f.actor, {
+      intent_id: randomUUID(),
+      draft_id: v2,
+      base_version_id: v1,
+    });
+    expect(f.world.prisma.rows('progression_policy_versions')).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: v1,
+          status: 'superseded',
+          effective_to: new Date('2027-06-01'),
+        }),
+        expect.objectContaining({ id: v2, status: 'approved' }),
+      ]),
+    );
+    expect(f.world.prisma.rows('progression_decisions')[0]).toMatchObject({
+      id: decision.id,
+      policy_version_id: v1,
+    });
+    expect(await f.service.approve(f.actor, approval)).toEqual(published);
+    await expect(
+      f.db.$transaction((tx) =>
+        loadPolicyInForce(tx, f.actor, v1, new Date('2027-05-31')),
+      ),
+    ).resolves.toMatchObject({ id: v1 });
+    await expect(
+      f.db.$transaction((tx) =>
+        loadPolicyInForce(tx, f.actor, v1, new Date('2027-06-01')),
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.PROGRESSION_POLICY_NOT_CURRENT });
+    expect(f.world.audits('progression.policy.approved')).toHaveLength(2);
+    expect(f.world.prisma.rows('learner_memberships')).toHaveLength(2);
+  });
+
+  it('grant check: refuses no grant, sibling school, self-issued grants, revoked grants and role-only authority', async () => {
+    const f = await fixture();
+    await expect(
+      f.service.draft(f.actor, f.draftInput()),
+    ).rejects.toMatchObject({
+      code: ErrorCode.PROGRESSION_CAPABILITY_NOT_GRANTED,
+    });
+    await f.name();
+    const grantId = f.world.prisma
+      .rows('access_grants')
+      .find(
+        (g) =>
+          Array.isArray(g.operations) && g.operations.includes(POLICY_APPROVE),
+      )!.id;
+    for (const patch of [
+      { organization_id: f.world.ids.sibling },
+      { granted_by: f.actor.actorId },
+      { role: 'school_administrator' },
+      { parent_grant_id: null },
+      { effective_to: new Date('2000-01-01') },
+    ]) {
+      const grant = f.world.prisma
+        .rows('access_grants')
+        .find((g) => g.id === grantId)!;
+      const original = { ...grant };
+      Object.assign(grant, patch);
+      await expect(
+        f.service.draft(f.actor, f.draftInput()),
+      ).rejects.toMatchObject({
+        code: ErrorCode.PROGRESSION_CAPABILITY_NOT_GRANTED,
+      });
+      Object.assign(
+        f.world.prisma.rows('access_grants').find((g) => g.id === grantId)!,
+        original,
+      );
+      await expect(f.service.list(f.actor)).resolves.toMatchObject({
+        data: [],
+      });
+    }
+    f.world.prisma.seed('access_grant_revocations', {
+      tenant_id: f.actor.tenantId,
+      organization_id: f.actor.organizationId,
+      grant_id: grantId,
+    });
+    await expect(
+      f.service.draft(f.actor, f.draftInput()),
+    ).rejects.toMatchObject({
+      code: ErrorCode.PROGRESSION_CAPABILITY_NOT_GRANTED,
+    });
+    expect(f.world.prisma.rows('progression_policy_versions')).toHaveLength(0);
+  });
+
+  it('school naming path refuses self-grant and unnamed issuers and replays one grant', async () => {
+    const f = await fixture();
+    const input = {
+      principal_id: f.actor.actorId,
+      intent_id: randomUUID(),
+      effective_from: new Date('2020-01-01'),
+      effective_to: new Date('2040-01-01'),
+    };
+    const id = await f.service.nameApprover(f.issuer, input);
+    expect(await f.service.nameApprover(f.issuer, input)).toBe(id);
+    await expect(
+      f.service.nameApprover(f.issuer, {
+        ...input,
+        principal_id: f.issuer.actorId,
+      }),
+    ).rejects.toMatchObject({
+      code: ErrorCode.PROGRESSION_CAPABILITY_NOT_GRANTED,
+    });
+    await expect(
+      f.service.nameApprover(f.actor, {
+        ...input,
+        principal_id: f.issuer.actorId,
+      }),
+    ).rejects.toMatchObject({
+      code: ErrorCode.PROGRESSION_CAPABILITY_NOT_GRANTED,
+    });
+    expect(f.world.audits('progression.policy.approver.issued')).toHaveLength(
+      1,
+    );
+  });
+
+  it('rejects stale base, reused intent and invalid school terms without partial supersession', async () => {
+    const f = await fixture();
+    await f.name();
+    const first = await f.draft();
+    await f.service.approve(f.actor, {
+      intent_id: randomUUID(),
+      draft_id: first,
+      base_version_id: null,
+    });
+    const next = await f.draft({ effective_from: '2027-01-01' });
+    await expect(
+      f.service.approve(f.actor, {
+        intent_id: randomUUID(),
+        draft_id: next,
+        base_version_id: null,
+      }),
+    ).rejects.toMatchObject({ code: ErrorCode.PROGRESSION_POLICY_NOT_CURRENT });
+    const body = f.draftInput();
+    await f.service.draft(f.actor, body);
+    await expect(
+      f.service.draft(f.actor, { ...body, rule_ref: 'other-rule' }),
+    ).rejects.toMatchObject({
+      code: ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
+    });
+    await expect(
+      f.service.draft(f.actor, f.draftInput({ appeal_ref: '' })),
+    ).rejects.toThrow('School policy facts');
+    expect(f.world.prisma.rows('progression_policy_versions')[0].status).toBe(
+      'approved',
+    );
+  });
+
+  it('interval rule: rejects a policy intersecting retained historical intervals and rolls back', async () => {
+    const f = await fixture();
+    await f.name();
+    f.world.prisma.seed('progression_policy_versions', {
+      tenant_id: f.actor.tenantId,
+      organization_id: f.actor.organizationId,
+      version: 1,
+      status: 'superseded',
+      effective_from: new Date('2026-01-01'),
+      effective_to: new Date('2027-01-01'),
+    });
+    const draft = await f.draft({
+      effective_from: '2026-06-01',
+      effective_to: '2027-06-01',
+    });
+    await expect(
+      f.service.approve(f.actor, {
+        intent_id: randomUUID(),
+        draft_id: draft,
+        base_version_id: null,
+      }),
+    ).rejects.toThrow('intervals overlap');
+    expect(f.world.prisma.rows('progression_policy_versions')[1].status).toBe(
+      'draft',
+    );
+    expect(f.world.audits('progression.policy.approved')).toHaveLength(0);
+  });
+
+  it('batch revalidation: visibly fails the stale policy item, completes the other and replays completed outcomes', async () => {
+    const f = await fixture();
+    await f.name();
+    const v1 = await f.draft();
+    await f.service.approve(f.actor, {
+      intent_id: randomUUID(),
+      draft_id: v1,
+      base_version_id: null,
+    });
+    const a = f.world.addLearner();
+    const old = await f.world.decisions.record(
+      f.actor.tenantId,
+      f.actor.actorId,
+      f.world.decisionDto(a.learnerId, {
+        policy_version_id: v1,
+        apply_mode: 'batch',
+      }),
+    );
+    const v2 = await f.draft({ effective_from: '2027-01-01' });
+    await f.service.approve(f.actor, {
+      intent_id: randomUUID(),
+      draft_id: v2,
+      base_version_id: v1,
+    });
+    const b = f.world.addLearner();
+    const fresh = await f.world.decisions.record(
+      f.actor.tenantId,
+      f.actor.actorId,
+      f.world.decisionDto(b.learnerId, {
+        policy_version_id: v2,
+        apply_mode: 'batch',
+      }),
+    );
+    const body = {
+      intent_id: randomUUID(),
+      items: [old, fresh].map((d) => ({
+        decision_id: d.id,
+        item_intent_id: randomUUID(),
+      })),
+    };
+    const result = await f.world.batches.create(
+      f.actor.tenantId,
+      f.actor.actorId,
+      body,
+    );
+    expect(result.status).toBe('completed_with_failures');
+    expect(result.items.map((i) => [i.outcome, i.outcome_reason])).toEqual([
+      ['failed', 'stale_policy'],
+      ['succeeded', null],
+    ]);
+    expect(f.world.prisma.rows('progression_decisions')[0]).toMatchObject({
+      id: old.id,
+      policy_version_id: v1,
+      status: 'approved',
+    });
+    expect(f.world.activeMemberships(a.learnerId)[0].id).toBe(a.membershipId);
+    expect(
+      await f.world.batches.create(f.actor.tenantId, f.actor.actorId, body),
+    ).toEqual(result);
+  });
+
+  it('batch rechecks missing or contested policy evidence instead of treating approval as a substitute', async () => {
+    const f = await fixture();
+    await f.name();
+    const policyId = await f.draft();
+    await f.service.approve(f.actor, {
+      intent_id: randomUUID(),
+      draft_id: policyId,
+      base_version_id: null,
+    });
+    const items = [];
+    for (const evidence of [
+      null,
+      [null, {}, { key: 'final_results', state: 'contested' }],
+    ]) {
+      const learner = f.world.addLearner();
+      const decision = await f.world.decisions.record(
+        f.actor.tenantId,
+        f.actor.actorId,
+        f.world.decisionDto(learner.learnerId, {
+          policy_version_id: policyId,
+          apply_mode: 'batch',
+        }),
+      );
+      const row = f.world.prisma
+        .rows('progression_decisions')
+        .find((d) => d.id === decision.id)!;
+      row.evidence_components = evidence;
+      items.push({ decision_id: decision.id, item_intent_id: randomUUID() });
+    }
+    const result = await f.world.batches.create(
+      f.actor.tenantId,
+      f.actor.actorId,
+      { intent_id: randomUUID(), items },
+    );
+    expect(result.items.map((item) => item.outcome_reason)).toEqual([
+      'evidence_incomplete',
+      'evidence_incomplete',
+    ]);
+    expect(result.counts.failed).toBe(2);
+    expect(f.world.prisma.rows('learner_memberships')).toHaveLength(2);
+  });
+
+  it('paginates school policy versions and rejects invalid bounds', async () => {
+    const f = await fixture();
+    await f.name();
+    await f.draft();
+    await f.draft();
+    const first = await f.service.list(f.actor, 1);
+    expect(first.data).toHaveLength(1);
+    expect(first.has_more).toBe(true);
+    expect(await f.service.list(f.actor, 100, 1)).toMatchObject({
+      has_more: false,
+    });
+    expect((await f.service.list(f.actor)).data).toHaveLength(2);
+    for (const [limit, after] of [
+      [0, 0],
+      [101, 0],
+      [1.5, 0],
+      [1, -1],
+      [1, 0.5],
+    ]) {
+      await expect(f.service.list(f.actor, limit, after)).rejects.toThrow(
+        'Invalid policy page',
+      );
+    }
+  });
+
+  it('rejects missing, already-approved, premature and unscoped drafts', async () => {
+    const f = await fixture();
+    await f.name();
+    await expect(
+      f.service.approve(f.actor, {
+        intent_id: randomUUID(),
+        draft_id: randomUUID(),
+        base_version_id: null,
+      }),
+    ).rejects.toMatchObject({ code: ErrorCode.PROGRESSION_RESOURCE_NOT_FOUND });
+    const first = await f.draft();
+    await f.service.approve(f.actor, {
+      intent_id: randomUUID(),
+      draft_id: first,
+      base_version_id: null,
+    });
+    await expect(
+      f.service.approve(f.actor, {
+        intent_id: randomUUID(),
+        draft_id: first,
+        base_version_id: null,
+      }),
+    ).rejects.toMatchObject({ code: ErrorCode.PROGRESSION_POLICY_NOT_CURRENT });
+    const earlier = await f.draft({ effective_from: '2025-01-01' });
+    await expect(
+      f.service.approve(f.actor, {
+        intent_id: randomUUID(),
+        draft_id: earlier,
+        base_version_id: first,
+      }),
+    ).rejects.toMatchObject({ code: ErrorCode.PROGRESSION_POLICY_NOT_CURRENT });
+    await expect(
+      f.service.draft({ ...f.actor, tenantId: randomUUID() }, f.draftInput()),
+    ).rejects.toThrow('Not found');
+  });
+
+  it('fails closed if a draft compare-and-set loses', async () => {
+    const f = await fixture();
+    const txModule = await Test.createTestingModule({
+      providers: [
+        {
+          provide: PrismaService,
+          useValue: {
+            progression_policy_versions: {
+              findFirst: jest
+                .fn()
+                .mockResolvedValueOnce({
+                  id: 'draft-1',
+                  version: 1,
+                  status: 'draft',
+                  notice_ref: 'notice',
+                  appeal_ref: 'appeal',
+                  effective_from: new Date('2026-01-01'),
+                  effective_to: null,
+                })
+                .mockResolvedValue(null),
+              updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+            },
+          },
+        },
+      ],
+    }).compile();
+    await expect(
+      approveProgressionPolicy(txModule.get(PrismaService), f.actor, {
+        intent_id: randomUUID(),
+        draft_id: 'draft-1',
+        base_version_id: null,
+      }),
+    ).rejects.toMatchObject({ code: ErrorCode.PROGRESSION_POLICY_NOT_CURRENT });
+  });
+
+  it('requires complete grant provenance and valid naming intent, grantee and window', async () => {
+    const f = await fixture();
+    await f.name();
+    const originalEvents = f.world.prisma.tables.access_grant_events;
+    f.world.prisma.tables.access_grant_events = [];
+    await expect(f.draft()).rejects.toMatchObject({
+      code: ErrorCode.PROGRESSION_CAPABILITY_NOT_GRANTED,
+    });
+    f.world.prisma.tables.access_grant_events = originalEvents;
+    const parent = f.world.prisma.rows('access_grants')[0];
+    parent.operations = ['another-operation'];
+    await expect(f.draft()).rejects.toMatchObject({
+      code: ErrorCode.PROGRESSION_CAPABILITY_NOT_GRANTED,
+    });
+    f.world.prisma.rows('access_grants')[0].operations = [POLICY_NAME_APPROVER];
+    const input = {
+      principal_id: f.actor.actorId,
+      intent_id: randomUUID(),
+      effective_from: new Date('2020-01-01'),
+      effective_to: new Date('2040-01-01'),
+    };
+    await f.service.nameApprover(f.issuer, input);
+    await expect(
+      f.service.nameApprover(f.issuer, {
+        ...input,
+        effective_to: new Date('2039-01-01'),
+      }),
+    ).rejects.toMatchObject({
+      code: ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
+    });
+    await expect(
+      f.service.nameApprover(f.issuer, {
+        ...input,
+        intent_id: randomUUID(),
+        principal_id: randomUUID(),
+      }),
+    ).rejects.toMatchObject({
+      code: ErrorCode.PROGRESSION_CAPABILITY_NOT_GRANTED,
+    });
+    await expect(
+      f.service.nameApprover(f.issuer, {
+        ...input,
+        effective_to: input.effective_from,
+      }),
+    ).rejects.toMatchObject({
+      code: ErrorCode.PROGRESSION_CAPABILITY_NOT_GRANTED,
+    });
+  });
+
+  it('rolls back version, audit and intent together on audit failure', async () => {
+    const f = await fixture();
+    await f.name();
+    f.world.prisma.beforeCreate = (table) => {
+      if (table === 'audit_logs') throw new Error('audit unavailable');
+    };
+    await expect(f.draft()).rejects.toThrow('audit unavailable');
+    expect(f.world.prisma.rows('progression_policy_versions')).toHaveLength(0);
+    expect(f.world.prisma.rows('progression_policy_intents')).toHaveLength(0);
+  });
+});

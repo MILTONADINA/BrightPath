@@ -519,3 +519,71 @@ it('the real release guard refuses every panel and qualification handler before 
     else process.env.NODE_ENV = previous;
   }
 });
+
+it("another tenant's row under the same school id is never returned by an exact or current read", async () => {
+  const f = await harness();
+  for (const family of [
+    'university.research_capabilities',
+    'university.research_panels',
+    `${FAMILY}.read`,
+  ])
+    f.db.nominate(family);
+  const foreign = {
+    tenant_id: ids.foreign,
+    organization_id: ids.school,
+    family: FAMILY,
+    programme_id: ids.programme,
+    version: 9,
+    codes: ['foreign'],
+    effective_from: new Date('2029-01-01T00:00:00Z'),
+    effective_to: new Date('2031-01-01T00:00:00Z'),
+  };
+  const id = 'a0000000-0000-4000-8000-000000000001';
+  f.db.tables.research_governance_decisions = [
+    {
+      id,
+      tenant_id: ids.foreign,
+      organization_id: ids.school,
+      subject_user_id: subject,
+      resource_id: id,
+      action: 'issue',
+      valid_from: foreign.effective_from,
+      valid_to: foreign.effective_to,
+    },
+  ];
+  f.db.tables.university_qualification_policies = [{ id, ...foreign }];
+  f.db.tables.university_qualification_facts = [{ id, ...foreign }];
+  const programme = {
+    organization_id: ids.school,
+    programme_id: ids.programme,
+  };
+  for (const [path, query] of [
+    [`${PANELS}/versions/${id}`, { organization_id: ids.school }],
+    [
+      `${PANELS}/current`,
+      { organization_id: ids.school, resource_id: id, action: 'issue' },
+    ],
+    [`${QUALIFICATIONS}/policies/versions/${id}`, programme],
+    [`${QUALIFICATIONS}/policies/current`, programme],
+    [`${QUALIFICATIONS}/facts/versions/${id}`, programme],
+  ] as const) {
+    const response = await request(server())
+      .get(path)
+      .set('x-test-actor', ids.publisher)
+      .query(query);
+    expect([path, response.status]).toEqual([path, 404]);
+  }
+  // Same resource id in both tenants, the foreign row first: the own row wins.
+  const own = 'a0000000-0000-4000-8000-000000000002';
+  f.db.tables.research_governance_decisions.push({
+    ...f.db.tables.research_governance_decisions[0],
+    id: own,
+    tenant_id: ids.tenant,
+  });
+  const current = await request(server())
+    .get(`${PANELS}/current`)
+    .set('x-test-actor', ids.publisher)
+    .query({ organization_id: ids.school, resource_id: id, action: 'issue' })
+    .expect(200);
+  expect(current.body.id).toBe(own);
+});

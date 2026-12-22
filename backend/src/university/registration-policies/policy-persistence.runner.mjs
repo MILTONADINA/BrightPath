@@ -109,7 +109,8 @@ try {
     },
   });
   const nominations = new ApproverGrantsService(prisma);
-  const nominationAt = new Date();
+  // The issuer refuses a start earlier than the database time after its lock.
+  const nominationAt = new Date(Date.now() + 5000);
   let nomination = 0;
   for (const principal of [editor, publisher]) {
     await prisma.user_roles.create({ data: {
@@ -122,10 +123,14 @@ try {
           intentId: `20000000-0000-4000-8000-${String(++nomination).padStart(12, '0')}`,
           reason: 'School names an independent policy approver',
           effectiveFrom: nominationAt, effectiveTo: new Date('2099-02-01Z'),
-        }, nominationAt,
+        },
       );
     }
   }
+  // Publication is decided on the database clock: wait until the window opens.
+  await new Promise((done) =>
+    setTimeout(done, Math.max(0, nominationAt.getTime() - Date.now()) + 250),
+  );
   assert.equal(await prisma.access_grants.count({ where: { tenant_id: tenant, organization_id: school, role: null } }), 12);
   assert.equal(await prisma.access_grant_events.count({ where: { tenant_id: tenant, organization_id: school, kind: 'ISSUED' } }), 12);
   console.log('PASS approver handoff: 12 real issuer nominations with finite windows and reasoned append-only events');

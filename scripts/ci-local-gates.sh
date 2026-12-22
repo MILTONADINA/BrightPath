@@ -1482,6 +1482,7 @@ hr; echo "[28] Canonical backend verification receipt is fail-closed and current
 (cd backend && npx jest --runTestsByPath \
   src/lms/lms-lifecycle-wiring.spec.ts \
   src/lms/lms-completion-reader-wiring.spec.ts \
+  src/lms/lms-completion-override-order.spec.ts \
   src/lms/evidence/lms-evidence-approver-handoff.spec.ts \
   src/approver-grants/approver-grants-transaction.spec.ts \
   src/lms/lms-approver-revocation-race.spec.ts \

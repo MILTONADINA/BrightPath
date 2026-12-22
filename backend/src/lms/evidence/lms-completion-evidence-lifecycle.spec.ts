@@ -64,6 +64,21 @@ describe('J186 authoritative completion evidence', () => {
     });
   });
 
+  it('FR-014.a stamps the record with the server time after the school-locked approver check', async () => {
+    const f = fixture();
+    let lockedAt = 0;
+    f.authority.isNamedApprover.mockImplementation(() => {
+      lockedAt = Date.now();
+      return Promise.resolve(true);
+    });
+    await new LmsCompletionEvidenceLifecycleService(f.writer, {
+      resolve: () => Promise.resolve(outcome),
+    }).record(actor, request);
+    const stamped = Number(f.tables.lms_completion_evidence[0].created_at);
+    expect(lockedAt).toBeGreaterThan(0);
+    expect(stamped).toBeGreaterThanOrEqual(lockedAt);
+  });
+
   it('refuses missing institution criterion rather than treating browser progress as authoritative', async () => {
     const f = fixture();
     await expect(

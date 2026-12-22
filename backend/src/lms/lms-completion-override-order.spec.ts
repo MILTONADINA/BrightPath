@@ -94,7 +94,12 @@ describe('FR-014 order of completion, revocation and override events', () => {
     const dto = f.body(1);
     await f.service.override(actorOf(teacher), course, dto);
     await expect(f.unlocked()).resolves.toBe(true);
-    f.evidence(2, 'revoked', FUTURE);
+    // Move the pair into the past: a second write now would postdate both.
+    const minutesAgo = (n: number) => new Date(Date.now() - n * 60 * 1000);
+    Object.assign(f.db.tables.lms_unlock_overrides[0], {
+      created_at: minutesAgo(60),
+    });
+    f.evidence(2, 'revoked', minutesAgo(30));
     await expect(f.unlocked()).resolves.toBe(false);
     await f.service.override(actorOf(teacher), course, dto);
     await expect(f.unlocked()).resolves.toBe(false);

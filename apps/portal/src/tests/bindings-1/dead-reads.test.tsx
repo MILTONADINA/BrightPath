@@ -1,6 +1,6 @@
 /** Calls found by this round that had no published operation behind them. */
 import { createElement, type ReactNode } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, type UseQueryResult } from '@tanstack/react-query';
 import { cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -51,7 +51,7 @@ function expectNoTransport() {
 }
 
 describe('reads and writes with no published operation refuse without transport', () => {
-  it.each([
+  it.each<[string, () => UseQueryResult<unknown, Error>]>([
     ['rule version', () => useCompetencyRuleVersion('school-1', 'rule-1')],
     ['accommodations', () => useCompetencyAccommodations('school-1', 'learner-1', 'version-1')],
   ])(

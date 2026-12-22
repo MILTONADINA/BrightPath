@@ -13,6 +13,7 @@ vi.mock('@/lib/api/backendApi', async () => {
   const { createAuthenticatedApiClient } = await import('@brightpath/shared/api');
   const backendApi = createAuthenticatedApiClient({
     baseURL: '/api/v1',
+    timeout: 30_000,
     cookieSession: {
       getCsrfToken: async () => null,
       refreshSession: async () => false,

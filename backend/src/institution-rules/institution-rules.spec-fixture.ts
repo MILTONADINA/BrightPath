@@ -186,6 +186,10 @@ export function buildRules() {
       },
     },
   };
+  // STRUCT-PROG-003: no programme of this fixture has a published version.
+  client.academic_programme_versions = {
+    findFirst: () => Promise.resolve(null),
+  };
   client.$transaction = async (fn: (tx: unknown) => Promise<unknown>) => {
     const snapshot = Object.fromEntries(
       Object.entries(tables).map(([k, v]) => [k, [...v]]),

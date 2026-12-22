@@ -1,10 +1,10 @@
 # Gate [11] deleted-test ledger — continuation p3b
 
-Status: PARTIAL. 16 of 20 supplied files reviewed in order. Audit base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch e0d561a051. No floor, gate-pass, canonical coverage or release claim.
+Status: PARTIAL. 17 of 20 supplied files reviewed in order. Audit base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch e0d561a051. No floor, gate-pass, canonical coverage or release claim.
 
 Counts are AST declarations, including loop-generated declarations once, not expanded runtime cases. Retained matching uses full describe/test path plus occurrence, then unique same/extended title, following the earlier probe. Every unmatched declaration receives a manual disposition. Absence of a fictitious method at the audit base is not described as a product retirement. DTO/id differences in refusal rows are disclosed rather than presented as byte-identical calls.
 
-Totals: FOLDED 23; RENAMED 8; DELETED WITH REASON 50; DELETED WITHOUT REASON 9; restored declarations 9. Detector after: None.
+Totals: FOLDED 23; RENAMED 9; DELETED WITH REASON 51; DELETED WITHOUT REASON 9; restored declarations 9. Detector after: None.
 
 ## 1. backend/src/finance/payments.service.spec.ts
 
@@ -356,6 +356,17 @@ Base → launch → after declarations: 312 → 311 → 311; retained unchanged/
   DELETED WITH REASON. Construction-only presence is subsumed by an actual pre-primary read with exact actor/student delegation.
   Current backend/src/institution/institution.controller.spec.ts:183: InstitutionController > getPrePrimaryAssessments > should call service with user sub and optional studentId.
 
+## 17. backend/src/onboarding/onboarding.service.spec.ts
+
+Base → launch → after declarations: 39 → 38 → 38; retained unchanged/changed 34/3.
+
+- Base :123 OnboardingService > should be defined (occurrence 0)
+  DELETED WITH REASON. Construction-only presence is subsumed by the actual invitation creation result, persisted data and email delegation.
+  Current backend/src/onboarding/onboarding.service.spec.ts:162: OnboardingService > createInvitation > should create an invitation and send email.
+- Base :568 OnboardingService > getOnboardingStatus edge case > should return null for nonexistent user (occurrence 0)
+  RENAMED. Retitled the same edge-case block and replaced its presence-only assertion with a real ghost-user status read. It asserts empty data, total/hasMore and exact user_id scope; the old block never exercised nonexistent-user behavior.
+  Current backend/src/onboarding/onboarding.service.spec.ts:564: OnboardingService > getOnboardingStatus edge case > returns an empty page, read only for that user, when the user has no onboarding state (formerly: should return null for nonexistent user).
+
 ## Verification
 
 Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/finance/payments.service.spec.ts" "--maxWorkers=2" "--colors=false"
@@ -481,6 +492,10 @@ Tests:       8 passed, 8 total
 Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/institution/institution.controller.spec.ts" "--maxWorkers=2" "--colors=false"
 Exit 0; Ran all test suites within paths "src/institution/institution.controller.spec.ts".
 Tests:       311 passed, 311 total
+
+Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/onboarding/onboarding.service.spec.ts" "--maxWorkers=2" "--colors=false"
+Exit 0; Ran all test suites within paths "src/onboarding/onboarding.service.spec.ts".
+Tests:       39 passed, 39 total
 
 Command: pnpm --filter backend exec eslint src/finance/invoices.service.spec.ts --max-warnings=0 && printf 'G11_ESLINT invoices.service.spec.ts PASS\n'
 Exit 0; G11_ESLINT invoices.service.spec.ts PASS
@@ -863,7 +878,6 @@ First twenty FOLDED declarations in supplied file order, then original declarati
 
 ## Files left
 
-- backend/src/onboarding/onboarding.service.spec.ts
 - backend/src/search/search.controller.spec.ts
 - backend/src/teacher/teacher.controller.spec.ts
 - backend/src/tvet/tvet.controller.spec.ts

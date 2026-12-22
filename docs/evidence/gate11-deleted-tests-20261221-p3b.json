@@ -18,17 +18,17 @@
     "backend/src/auth/roles.controller.spec.ts",
     "backend/src/calendar/calendar.controller.spec.ts",
     "backend/src/feature-flags/feature-flag.guard.spec.ts",
-    "backend/src/institution/institution.controller.spec.ts"
+    "backend/src/institution/institution.controller.spec.ts",
+    "backend/src/onboarding/onboarding.service.spec.ts"
   ],
   "files_left": [
-    "backend/src/onboarding/onboarding.service.spec.ts",
     "backend/src/search/search.controller.spec.ts",
     "backend/src/teacher/teacher.controller.spec.ts",
     "backend/src/tvet/tvet.controller.spec.ts"
   ],
   "folded": 23,
-  "renamed": 8,
-  "deleted_with_reason": 50,
+  "renamed": 9,
+  "deleted_with_reason": 51,
   "deleted_without_reason": 9,
   "restored": {
     "count": 9,
@@ -345,6 +345,18 @@
         "Ran all test suites within paths \"src/institution/institution.controller.spec.ts\"."
       ],
       "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-15.log"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/onboarding/onboarding.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/onboarding/onboarding.service.spec.ts\".",
+      "summary": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       39 passed, 39 total",
+        "Time:        2.619 s",
+        "Ran all test suites within paths \"src/onboarding/onboarding.service.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-16.log"
     }
   ],
   "checks": [
@@ -22315,6 +22327,869 @@
             "line": 183,
             "direct": true,
             "file": "backend/src/institution/institution.controller.spec.ts"
+          }
+        }
+      ]
+    },
+    {
+      "rank": 17,
+      "file": "backend/src/onboarding/onboarding.service.spec.ts",
+      "status": "DONE",
+      "base_declarations": 39,
+      "launch_declarations": 38,
+      "after_declarations": 38,
+      "retained_unchanged": 34,
+      "retained_changed": 3,
+      "declarations_at_base": [
+        {
+          "title": "should be defined",
+          "path": "OnboardingService > should be defined",
+          "occurrence": 0,
+          "line": 123,
+          "direct": true
+        },
+        {
+          "title": "issues a fixed 72-hour expiry and persists only the token digest",
+          "path": "OnboardingService > createInvitation > issues a fixed 72-hour expiry and persists only the token digest",
+          "occurrence": 0,
+          "line": 128,
+          "direct": true
+        },
+        {
+          "title": "should create an invitation and send email",
+          "path": "OnboardingService > createInvitation > should create an invitation and send email",
+          "occurrence": 0,
+          "line": 166,
+          "direct": true
+        },
+        {
+          "title": "uses the inviter profile legacy school binding when canonical organization is absent",
+          "path": "OnboardingService > createInvitation > uses the inviter profile legacy school binding when canonical organization is absent",
+          "occurrence": 0,
+          "line": 220,
+          "direct": true
+        },
+        {
+          "title": "fails closed when an organization-bound inviter has no organization assignment",
+          "path": "OnboardingService > createInvitation > fails closed when an organization-bound inviter has no organization assignment",
+          "occurrence": 0,
+          "line": 251,
+          "direct": true
+        },
+        {
+          "title": "fails closed when the inviter organization is outside the JWT tenant",
+          "path": "OnboardingService > createInvitation > fails closed when the inviter organization is outside the JWT tenant",
+          "occurrence": 0,
+          "line": 271,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when role is missing",
+          "path": "OnboardingService > createInvitation > should throw BadRequestException when role is missing",
+          "occurrence": 0,
+          "line": 295,
+          "direct": true
+        },
+        {
+          "title": "rejects a username-only invitation before persistence",
+          "path": "OnboardingService > createInvitation > rejects a username-only invitation before persistence",
+          "occurrence": 0,
+          "line": 304,
+          "direct": true
+        },
+        {
+          "title": "never returns or emails an untyped caller-supplied password",
+          "path": "OnboardingService > createInvitation > never returns or emails an untyped caller-supplied password",
+          "occurrence": 0,
+          "line": 319,
+          "direct": true
+        },
+        {
+          "title": "throws BadRequest when email is missing",
+          "path": "OnboardingService > createInvitation > throws BadRequest when email is missing",
+          "occurrence": 0,
+          "line": 341,
+          "direct": true
+        },
+        {
+          "title": "dedupes pending invitations by normalized email",
+          "path": "OnboardingService > createInvitation > dedupes pending invitations by normalized email",
+          "occurrence": 0,
+          "line": 349,
+          "direct": true
+        },
+        {
+          "title": "should throw ConflictException when invitation already exists",
+          "path": "OnboardingService > createInvitation > should throw ConflictException when invitation already exists",
+          "occurrence": 0,
+          "line": 377,
+          "direct": true
+        },
+        {
+          "title": "should normalise email to lowercase",
+          "path": "OnboardingService > createInvitation > should normalise email to lowercase",
+          "occurrence": 0,
+          "line": 392,
+          "direct": true
+        },
+        {
+          "title": "should create a verification code and return success",
+          "path": "OnboardingService > sendOtp > should create a verification code and return success",
+          "occurrence": 0,
+          "line": 413,
+          "direct": true
+        },
+        {
+          "title": "should return failure when OTP creation throws",
+          "path": "OnboardingService > sendOtp > should return failure when OTP creation throws",
+          "occurrence": 0,
+          "line": 431,
+          "direct": true
+        },
+        {
+          "title": "should return success when code matches and is not expired",
+          "path": "OnboardingService > verifyOtp > should return success when code matches and is not expired",
+          "occurrence": 0,
+          "line": 444,
+          "direct": true
+        },
+        {
+          "title": "should return failure when verification ID does not exist",
+          "path": "OnboardingService > verifyOtp > should return failure when verification ID does not exist",
+          "occurrence": 0,
+          "line": 468,
+          "direct": true
+        },
+        {
+          "title": "should return failure when code is expired",
+          "path": "OnboardingService > verifyOtp > should return failure when code is expired",
+          "occurrence": 0,
+          "line": 482,
+          "direct": true
+        },
+        {
+          "title": "should return failure when code does not match",
+          "path": "OnboardingService > verifyOtp > should return failure when code does not match",
+          "occurrence": 0,
+          "line": 503,
+          "direct": true
+        },
+        {
+          "title": "should return success immediately for already-verified codes",
+          "path": "OnboardingService > verifyOtp > should return success immediately for already-verified codes",
+          "occurrence": 0,
+          "line": 524,
+          "direct": true
+        },
+        {
+          "title": "should return incomplete onboarding state when found",
+          "path": "OnboardingService > getIncompleteState > should return incomplete onboarding state when found",
+          "occurrence": 0,
+          "line": 545,
+          "direct": true
+        },
+        {
+          "title": "should return null when no incomplete state found",
+          "path": "OnboardingService > getIncompleteState > should return null when no incomplete state found",
+          "occurrence": 0,
+          "line": 558,
+          "direct": true
+        },
+        {
+          "title": "should return null for nonexistent user",
+          "path": "OnboardingService > getOnboardingStatus edge case > should return null for nonexistent user",
+          "occurrence": 0,
+          "line": 568,
+          "direct": true
+        },
+        {
+          "title": "uses email even when an untyped legacy caller includes channel",
+          "path": "OnboardingService > createInvitation email delivery > uses email even when an untyped legacy caller includes channel",
+          "occurrence": 0,
+          "line": 574,
+          "direct": true
+        },
+        {
+          "title": "should derive username from display_name when provided",
+          "path": "OnboardingService > createInvitation with display_name (L74 arm=0) > should derive username from display_name when provided",
+          "occurrence": 0,
+          "line": 601,
+          "direct": true
+        },
+        {
+          "title": "should fallback to default URL when FRONTEND_URL is not set",
+          "path": "OnboardingService > createInvitation with FRONTEND_URL null (L92 arm=1) > should fallback to default URL when FRONTEND_URL is not set",
+          "occurrence": 0,
+          "line": 619,
+          "direct": true
+        },
+        {
+          "title": "should fallback to BrightPath when SCHOOL_NAME is not set",
+          "path": "OnboardingService > createInvitation with SCHOOL_NAME null (L134 arm=1) > should fallback to BrightPath when SCHOOL_NAME is not set",
+          "occurrence": 0,
+          "line": 637,
+          "direct": true
+        },
+        {
+          "title": "fails closed without creating an undeliverable challenge",
+          "path": "OnboardingService > sendOtp with phone number > fails closed without creating an undeliverable challenge",
+          "occurrence": 0,
+          "line": 655,
+          "direct": true
+        },
+        {
+          "title": "delegates to otpService.getOnboardingState",
+          "path": "OnboardingService > getOnboardingState facade > delegates to otpService.getOnboardingState",
+          "occurrence": 0,
+          "line": 674,
+          "direct": true
+        },
+        {
+          "title": "rejects an ADMIN inviter minting an owner invitation (escalation)",
+          "path": "OnboardingService > createInvitation role ceiling (R18-11) > rejects an ADMIN inviter minting an owner invitation (escalation)",
+          "occurrence": 0,
+          "line": 696,
+          "direct": true
+        },
+        {
+          "title": "rejects an ADMIN inviter minting a platform_admin invitation",
+          "path": "OnboardingService > createInvitation role ceiling (R18-11) > rejects an ADMIN inviter minting a platform_admin invitation",
+          "occurrence": 0,
+          "line": 714,
+          "direct": true
+        },
+        {
+          "title": "rejects a %s invitation even when the actor is a platform admin",
+          "path": "OnboardingService > createInvitation role ceiling (R18-11) > rejects a %s invitation even when the actor is a platform admin",
+          "occurrence": 0,
+          "line": 727,
+          "direct": false
+        },
+        {
+          "title": "rejects a staff role that this profile-only flow cannot provision",
+          "path": "OnboardingService > createInvitation role ceiling (R18-11) > rejects a staff role that this profile-only flow cannot provision",
+          "occurrence": 0,
+          "line": 748,
+          "direct": true
+        },
+        {
+          "title": "allows a PLATFORM_ADMIN inviter minting an owner invitation",
+          "path": "OnboardingService > createInvitation role ceiling (R18-11) > allows a PLATFORM_ADMIN inviter minting an owner invitation",
+          "occurrence": 0,
+          "line": 766,
+          "direct": true
+        },
+        {
+          "title": "allows an OWNER inviter minting an org_admin (governance) invitation",
+          "path": "OnboardingService > createInvitation role ceiling (R18-11) > allows an OWNER inviter minting an org_admin (governance) invitation",
+          "occurrence": 0,
+          "line": 790,
+          "direct": true
+        },
+        {
+          "title": "persists the school_owner alias as the canonical owner role",
+          "path": "OnboardingService > createInvitation role ceiling (R18-11) > persists the school_owner alias as the canonical owner role",
+          "occurrence": 0,
+          "line": 803,
+          "direct": true
+        },
+        {
+          "title": "rejects an unknown role with BadRequest",
+          "path": "OnboardingService > createInvitation role ceiling (R18-11) > rejects an unknown role with BadRequest",
+          "occurrence": 0,
+          "line": 821,
+          "direct": true
+        },
+        {
+          "title": "rejects an inviter with no recognised role (fail closed)",
+          "path": "OnboardingService > createInvitation role ceiling (R18-11) > rejects an inviter with no recognised role (fail closed)",
+          "occurrence": 0,
+          "line": 834,
+          "direct": true
+        },
+        {
+          "title": "resolves inviter roles scoped to the caller and tenant",
+          "path": "OnboardingService > createInvitation role ceiling (R18-11) > resolves inviter roles scoped to the caller and tenant",
+          "occurrence": 0,
+          "line": 845,
+          "direct": true
+        }
+      ],
+      "declarations_at_launch": [
+        {
+          "title": "issues a fixed 72-hour expiry and persists only the token digest",
+          "path": "OnboardingService > createInvitation > issues a fixed 72-hour expiry and persists only the token digest",
+          "occurrence": 0,
+          "line": 124,
+          "direct": true
+        },
+        {
+          "title": "should create an invitation and send email",
+          "path": "OnboardingService > createInvitation > should create an invitation and send email",
+          "occurrence": 0,
+          "line": 162,
+          "direct": true
+        },
+        {
+          "title": "uses the inviter profile legacy school binding when canonical organization is absent",
+          "path": "OnboardingService > createInvitation > uses the inviter profile legacy school binding when canonical organization is absent",
+          "occurrence": 0,
+          "line": 216,
+          "direct": true
+        },
+        {
+          "title": "fails closed when an organization-bound inviter has no organization assignment",
+          "path": "OnboardingService > createInvitation > fails closed when an organization-bound inviter has no organization assignment",
+          "occurrence": 0,
+          "line": 247,
+          "direct": true
+        },
+        {
+          "title": "fails closed when the inviter organization is outside the JWT tenant",
+          "path": "OnboardingService > createInvitation > fails closed when the inviter organization is outside the JWT tenant",
+          "occurrence": 0,
+          "line": 267,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when role is missing",
+          "path": "OnboardingService > createInvitation > should throw BadRequestException when role is missing",
+          "occurrence": 0,
+          "line": 291,
+          "direct": true
+        },
+        {
+          "title": "rejects a username-only invitation before persistence",
+          "path": "OnboardingService > createInvitation > rejects a username-only invitation before persistence",
+          "occurrence": 0,
+          "line": 300,
+          "direct": true
+        },
+        {
+          "title": "never returns or emails an untyped caller-supplied password",
+          "path": "OnboardingService > createInvitation > never returns or emails an untyped caller-supplied password",
+          "occurrence": 0,
+          "line": 315,
+          "direct": true
+        },
+        {
+          "title": "throws BadRequest when email is missing",
+          "path": "OnboardingService > createInvitation > throws BadRequest when email is missing",
+          "occurrence": 0,
+          "line": 337,
+          "direct": true
+        },
+        {
+          "title": "dedupes pending invitations by normalized email",
+          "path": "OnboardingService > createInvitation > dedupes pending invitations by normalized email",
+          "occurrence": 0,
+          "line": 345,
+          "direct": true
+        },
+        {
+          "title": "should throw ConflictException when invitation already exists",
+          "path": "OnboardingService > createInvitation > should throw ConflictException when invitation already exists",
+          "occurrence": 0,
+          "line": 373,
+          "direct": true
+        },
+        {
+          "title": "should normalise email to lowercase",
+          "path": "OnboardingService > createInvitation > should normalise email to lowercase",
+          "occurrence": 0,
+          "line": 388,
+          "direct": true
+        },
+        {
+          "title": "should create a verification code and return success",
+          "path": "OnboardingService > sendOtp > should create a verification code and return success",
+          "occurrence": 0,
+          "line": 409,
+          "direct": true
+        },
+        {
+          "title": "should return failure when OTP creation throws",
+          "path": "OnboardingService > sendOtp > should return failure when OTP creation throws",
+          "occurrence": 0,
+          "line": 427,
+          "direct": true
+        },
+        {
+          "title": "should return success when code matches and is not expired",
+          "path": "OnboardingService > verifyOtp > should return success when code matches and is not expired",
+          "occurrence": 0,
+          "line": 440,
+          "direct": true
+        },
+        {
+          "title": "should return failure when verification ID does not exist",
+          "path": "OnboardingService > verifyOtp > should return failure when verification ID does not exist",
+          "occurrence": 0,
+          "line": 464,
+          "direct": true
+        },
+        {
+          "title": "should return failure when code is expired",
+          "path": "OnboardingService > verifyOtp > should return failure when code is expired",
+          "occurrence": 0,
+          "line": 478,
+          "direct": true
+        },
+        {
+          "title": "should return failure when code does not match",
+          "path": "OnboardingService > verifyOtp > should return failure when code does not match",
+          "occurrence": 0,
+          "line": 499,
+          "direct": true
+        },
+        {
+          "title": "should return success immediately for already-verified codes",
+          "path": "OnboardingService > verifyOtp > should return success immediately for already-verified codes",
+          "occurrence": 0,
+          "line": 520,
+          "direct": true
+        },
+        {
+          "title": "should return incomplete onboarding state when found",
+          "path": "OnboardingService > getIncompleteState > should return incomplete onboarding state when found",
+          "occurrence": 0,
+          "line": 541,
+          "direct": true
+        },
+        {
+          "title": "should return null when no incomplete state found",
+          "path": "OnboardingService > getIncompleteState > should return null when no incomplete state found",
+          "occurrence": 0,
+          "line": 554,
+          "direct": true
+        },
+        {
+          "title": "returns an empty page, read only for that user, when the user has no onboarding state (formerly: should return null for nonexistent user)",
+          "path": "OnboardingService > getOnboardingStatus edge case > returns an empty page, read only for that user, when the user has no onboarding state (formerly: should return null for nonexistent user)",
+          "occurrence": 0,
+          "line": 564,
+          "direct": true
+        },
+        {
+          "title": "uses email even when an untyped legacy caller includes channel",
+          "path": "OnboardingService > createInvitation email delivery > uses email even when an untyped legacy caller includes channel",
+          "occurrence": 0,
+          "line": 577,
+          "direct": true
+        },
+        {
+          "title": "should derive username from display_name when provided",
+          "path": "OnboardingService > createInvitation with display_name (L74 arm=0) > should derive username from display_name when provided",
+          "occurrence": 0,
+          "line": 604,
+          "direct": true
+        },
+        {
+          "title": "should fallback to default URL when FRONTEND_URL is not set",
+          "path": "OnboardingService > createInvitation with FRONTEND_URL null (L92 arm=1) > should fallback to default URL when FRONTEND_URL is not set",
+          "occurrence": 0,
+          "line": 640,
+          "direct": true
+        },
+        {
+          "title": "should fallback to BrightPath when SCHOOL_NAME is not set",
+          "path": "OnboardingService > createInvitation with SCHOOL_NAME null (L134 arm=1) > should fallback to BrightPath when SCHOOL_NAME is not set",
+          "occurrence": 0,
+          "line": 661,
+          "direct": true
+        },
+        {
+          "title": "fails closed without creating an undeliverable challenge",
+          "path": "OnboardingService > sendOtp with phone number > fails closed without creating an undeliverable challenge",
+          "occurrence": 0,
+          "line": 682,
+          "direct": true
+        },
+        {
+          "title": "delegates to otpService.getOnboardingState",
+          "path": "OnboardingService > getOnboardingState facade > delegates to otpService.getOnboardingState",
+          "occurrence": 0,
+          "line": 701,
+          "direct": true
+        },
+        {
+          "title": "rejects an ADMIN inviter minting an owner invitation (escalation)",
+          "path": "OnboardingService > createInvitation role ceiling (R18-11) > rejects an ADMIN inviter minting an owner invitation (escalation)",
+          "occurrence": 0,
+          "line": 723,
+          "direct": true
+        },
+        {
+          "title": "rejects an ADMIN inviter minting a platform_admin invitation",
+          "path": "OnboardingService > createInvitation role ceiling (R18-11) > rejects an ADMIN inviter minting a platform_admin invitation",
+          "occurrence": 0,
+          "line": 741,
+          "direct": true
+        },
+        {
+          "title": "rejects a %s invitation even when the actor is a platform admin",
+          "path": "OnboardingService > createInvitation role ceiling (R18-11) > rejects a %s invitation even when the actor is a platform admin",
+          "occurrence": 0,
+          "line": 754,
+          "direct": false
+        },
+        {
+          "title": "rejects a staff role that this profile-only flow cannot provision",
+          "path": "OnboardingService > createInvitation role ceiling (R18-11) > rejects a staff role that this profile-only flow cannot provision",
+          "occurrence": 0,
+          "line": 775,
+          "direct": true
+        },
+        {
+          "title": "allows a PLATFORM_ADMIN inviter minting an owner invitation",
+          "path": "OnboardingService > createInvitation role ceiling (R18-11) > allows a PLATFORM_ADMIN inviter minting an owner invitation",
+          "occurrence": 0,
+          "line": 793,
+          "direct": true
+        },
+        {
+          "title": "allows an OWNER inviter minting an org_admin (governance) invitation",
+          "path": "OnboardingService > createInvitation role ceiling (R18-11) > allows an OWNER inviter minting an org_admin (governance) invitation",
+          "occurrence": 0,
+          "line": 817,
+          "direct": true
+        },
+        {
+          "title": "persists the school_owner alias as the canonical owner role",
+          "path": "OnboardingService > createInvitation role ceiling (R18-11) > persists the school_owner alias as the canonical owner role",
+          "occurrence": 0,
+          "line": 830,
+          "direct": true
+        },
+        {
+          "title": "rejects an unknown role with BadRequest",
+          "path": "OnboardingService > createInvitation role ceiling (R18-11) > rejects an unknown role with BadRequest",
+          "occurrence": 0,
+          "line": 848,
+          "direct": true
+        },
+        {
+          "title": "rejects an inviter with no recognised role (fail closed)",
+          "path": "OnboardingService > createInvitation role ceiling (R18-11) > rejects an inviter with no recognised role (fail closed)",
+          "occurrence": 0,
+          "line": 861,
+          "direct": true
+        },
+        {
+          "title": "resolves inviter roles scoped to the caller and tenant",
+          "path": "OnboardingService > createInvitation role ceiling (R18-11) > resolves inviter roles scoped to the caller and tenant",
+          "occurrence": 0,
+          "line": 872,
+          "direct": true
+        }
+      ],
+      "declarations_after": [
+        {
+          "title": "issues a fixed 72-hour expiry and persists only the token digest",
+          "path": "OnboardingService > createInvitation > issues a fixed 72-hour expiry and persists only the token digest",
+          "occurrence": 0,
+          "line": 124,
+          "direct": true
+        },
+        {
+          "title": "should create an invitation and send email",
+          "path": "OnboardingService > createInvitation > should create an invitation and send email",
+          "occurrence": 0,
+          "line": 162,
+          "direct": true
+        },
+        {
+          "title": "uses the inviter profile legacy school binding when canonical organization is absent",
+          "path": "OnboardingService > createInvitation > uses the inviter profile legacy school binding when canonical organization is absent",
+          "occurrence": 0,
+          "line": 216,
+          "direct": true
+        },
+        {
+          "title": "fails closed when an organization-bound inviter has no organization assignment",
+          "path": "OnboardingService > createInvitation > fails closed when an organization-bound inviter has no organization assignment",
+          "occurrence": 0,
+          "line": 247,
+          "direct": true
+        },
+        {
+          "title": "fails closed when the inviter organization is outside the JWT tenant",
+          "path": "OnboardingService > createInvitation > fails closed when the inviter organization is outside the JWT tenant",
+          "occurrence": 0,
+          "line": 267,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when role is missing",
+          "path": "OnboardingService > createInvitation > should throw BadRequestException when role is missing",
+          "occurrence": 0,
+          "line": 291,
+          "direct": true
+        },
+        {
+          "title": "rejects a username-only invitation before persistence",
+          "path": "OnboardingService > createInvitation > rejects a username-only invitation before persistence",
+          "occurrence": 0,
+          "line": 300,
+          "direct": true
+        },
+        {
+          "title": "never returns or emails an untyped caller-supplied password",
+          "path": "OnboardingService > createInvitation > never returns or emails an untyped caller-supplied password",
+          "occurrence": 0,
+          "line": 315,
+          "direct": true
+        },
+        {
+          "title": "throws BadRequest when email is missing",
+          "path": "OnboardingService > createInvitation > throws BadRequest when email is missing",
+          "occurrence": 0,
+          "line": 337,
+          "direct": true
+        },
+        {
+          "title": "dedupes pending invitations by normalized email",
+          "path": "OnboardingService > createInvitation > dedupes pending invitations by normalized email",
+          "occurrence": 0,
+          "line": 345,
+          "direct": true
+        },
+        {
+          "title": "should throw ConflictException when invitation already exists",
+          "path": "OnboardingService > createInvitation > should throw ConflictException when invitation already exists",
+          "occurrence": 0,
+          "line": 373,
+          "direct": true
+        },
+        {
+          "title": "should normalise email to lowercase",
+          "path": "OnboardingService > createInvitation > should normalise email to lowercase",
+          "occurrence": 0,
+          "line": 388,
+          "direct": true
+        },
+        {
+          "title": "should create a verification code and return success",
+          "path": "OnboardingService > sendOtp > should create a verification code and return success",
+          "occurrence": 0,
+          "line": 409,
+          "direct": true
+        },
+        {
+          "title": "should return failure when OTP creation throws",
+          "path": "OnboardingService > sendOtp > should return failure when OTP creation throws",
+          "occurrence": 0,
+          "line": 427,
+          "direct": true
+        },
+        {
+          "title": "should return success when code matches and is not expired",
+          "path": "OnboardingService > verifyOtp > should return success when code matches and is not expired",
+          "occurrence": 0,
+          "line": 440,
+          "direct": true
+        },
+        {
+          "title": "should return failure when verification ID does not exist",
+          "path": "OnboardingService > verifyOtp > should return failure when verification ID does not exist",
+          "occurrence": 0,
+          "line": 464,
+          "direct": true
+        },
+        {
+          "title": "should return failure when code is expired",
+          "path": "OnboardingService > verifyOtp > should return failure when code is expired",
+          "occurrence": 0,
+          "line": 478,
+          "direct": true
+        },
+        {
+          "title": "should return failure when code does not match",
+          "path": "OnboardingService > verifyOtp > should return failure when code does not match",
+          "occurrence": 0,
+          "line": 499,
+          "direct": true
+        },
+        {
+          "title": "should return success immediately for already-verified codes",
+          "path": "OnboardingService > verifyOtp > should return success immediately for already-verified codes",
+          "occurrence": 0,
+          "line": 520,
+          "direct": true
+        },
+        {
+          "title": "should return incomplete onboarding state when found",
+          "path": "OnboardingService > getIncompleteState > should return incomplete onboarding state when found",
+          "occurrence": 0,
+          "line": 541,
+          "direct": true
+        },
+        {
+          "title": "should return null when no incomplete state found",
+          "path": "OnboardingService > getIncompleteState > should return null when no incomplete state found",
+          "occurrence": 0,
+          "line": 554,
+          "direct": true
+        },
+        {
+          "title": "returns an empty page, read only for that user, when the user has no onboarding state (formerly: should return null for nonexistent user)",
+          "path": "OnboardingService > getOnboardingStatus edge case > returns an empty page, read only for that user, when the user has no onboarding state (formerly: should return null for nonexistent user)",
+          "occurrence": 0,
+          "line": 564,
+          "direct": true
+        },
+        {
+          "title": "uses email even when an untyped legacy caller includes channel",
+          "path": "OnboardingService > createInvitation email delivery > uses email even when an untyped legacy caller includes channel",
+          "occurrence": 0,
+          "line": 577,
+          "direct": true
+        },
+        {
+          "title": "should derive username from display_name when provided",
+          "path": "OnboardingService > createInvitation with display_name (L74 arm=0) > should derive username from display_name when provided",
+          "occurrence": 0,
+          "line": 604,
+          "direct": true
+        },
+        {
+          "title": "should fallback to default URL when FRONTEND_URL is not set",
+          "path": "OnboardingService > createInvitation with FRONTEND_URL null (L92 arm=1) > should fallback to default URL when FRONTEND_URL is not set",
+          "occurrence": 0,
+          "line": 640,
+          "direct": true
+        },
+        {
+          "title": "should fallback to BrightPath when SCHOOL_NAME is not set",
+          "path": "OnboardingService > createInvitation with SCHOOL_NAME null (L134 arm=1) > should fallback to BrightPath when SCHOOL_NAME is not set",
+          "occurrence": 0,
+          "line": 661,
+          "direct": true
+        },
+        {
+          "title": "fails closed without creating an undeliverable challenge",
+          "path": "OnboardingService > sendOtp with phone number > fails closed without creating an undeliverable challenge",
+          "occurrence": 0,
+          "line": 682,
+          "direct": true
+        },
+        {
+          "title": "delegates to otpService.getOnboardingState",
+          "path": "OnboardingService > getOnboardingState facade > delegates to otpService.getOnboardingState",
+          "occurrence": 0,
+          "line": 701,
+          "direct": true
+        },
+        {
+          "title": "rejects an ADMIN inviter minting an owner invitation (escalation)",
+          "path": "OnboardingService > createInvitation role ceiling (R18-11) > rejects an ADMIN inviter minting an owner invitation (escalation)",
+          "occurrence": 0,
+          "line": 723,
+          "direct": true
+        },
+        {
+          "title": "rejects an ADMIN inviter minting a platform_admin invitation",
+          "path": "OnboardingService > createInvitation role ceiling (R18-11) > rejects an ADMIN inviter minting a platform_admin invitation",
+          "occurrence": 0,
+          "line": 741,
+          "direct": true
+        },
+        {
+          "title": "rejects a %s invitation even when the actor is a platform admin",
+          "path": "OnboardingService > createInvitation role ceiling (R18-11) > rejects a %s invitation even when the actor is a platform admin",
+          "occurrence": 0,
+          "line": 754,
+          "direct": false
+        },
+        {
+          "title": "rejects a staff role that this profile-only flow cannot provision",
+          "path": "OnboardingService > createInvitation role ceiling (R18-11) > rejects a staff role that this profile-only flow cannot provision",
+          "occurrence": 0,
+          "line": 775,
+          "direct": true
+        },
+        {
+          "title": "allows a PLATFORM_ADMIN inviter minting an owner invitation",
+          "path": "OnboardingService > createInvitation role ceiling (R18-11) > allows a PLATFORM_ADMIN inviter minting an owner invitation",
+          "occurrence": 0,
+          "line": 793,
+          "direct": true
+        },
+        {
+          "title": "allows an OWNER inviter minting an org_admin (governance) invitation",
+          "path": "OnboardingService > createInvitation role ceiling (R18-11) > allows an OWNER inviter minting an org_admin (governance) invitation",
+          "occurrence": 0,
+          "line": 817,
+          "direct": true
+        },
+        {
+          "title": "persists the school_owner alias as the canonical owner role",
+          "path": "OnboardingService > createInvitation role ceiling (R18-11) > persists the school_owner alias as the canonical owner role",
+          "occurrence": 0,
+          "line": 830,
+          "direct": true
+        },
+        {
+          "title": "rejects an unknown role with BadRequest",
+          "path": "OnboardingService > createInvitation role ceiling (R18-11) > rejects an unknown role with BadRequest",
+          "occurrence": 0,
+          "line": 848,
+          "direct": true
+        },
+        {
+          "title": "rejects an inviter with no recognised role (fail closed)",
+          "path": "OnboardingService > createInvitation role ceiling (R18-11) > rejects an inviter with no recognised role (fail closed)",
+          "occurrence": 0,
+          "line": 861,
+          "direct": true
+        },
+        {
+          "title": "resolves inviter roles scoped to the caller and tenant",
+          "path": "OnboardingService > createInvitation role ceiling (R18-11) > resolves inviter roles scoped to the caller and tenant",
+          "occurrence": 0,
+          "line": 872,
+          "direct": true
+        }
+      ],
+      "removed": [
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "should create an invitation and send email",
+          "reason": "Construction-only presence is subsumed by the actual invitation creation result, persisted data and email delegation.",
+          "old": {
+            "title": "should be defined",
+            "path": "OnboardingService > should be defined",
+            "occurrence": 0,
+            "line": 123,
+            "direct": true
+          },
+          "target": {
+            "title": "should create an invitation and send email",
+            "path": "OnboardingService > createInvitation > should create an invitation and send email",
+            "occurrence": 0,
+            "line": 162,
+            "direct": true,
+            "file": "backend/src/onboarding/onboarding.service.spec.ts"
+          }
+        },
+        {
+          "category": "RENAMED",
+          "target_title": "returns an empty page, read only for that user, when the user has no onboarding state (formerly: should return null for nonexistent user)",
+          "reason": "Retitled the same edge-case block and replaced its presence-only assertion with a real ghost-user status read. It asserts empty data, total/hasMore and exact user_id scope; the old block never exercised nonexistent-user behavior.",
+          "old": {
+            "title": "should return null for nonexistent user",
+            "path": "OnboardingService > getOnboardingStatus edge case > should return null for nonexistent user",
+            "occurrence": 0,
+            "line": 568,
+            "direct": true
+          },
+          "target": {
+            "title": "returns an empty page, read only for that user, when the user has no onboarding state (formerly: should return null for nonexistent user)",
+            "path": "OnboardingService > getOnboardingStatus edge case > returns an empty page, read only for that user, when the user has no onboarding state (formerly: should return null for nonexistent user)",
+            "occurrence": 0,
+            "line": 564,
+            "direct": true,
+            "file": "backend/src/onboarding/onboarding.service.spec.ts"
           }
         }
       ]

@@ -8,6 +8,8 @@
  * loading, empty, error, denied, offline ("Online required").
  */
 import { useEffect, useRef, useState } from 'react';
+import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
+import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -61,6 +63,10 @@ export function ProvisioningStatusPanel() {
   const [failure, setFailure] = useState<LifecycleFailure | null>(null);
   /** Request last sent; Retry resends exactly this. Null after a look-up (details unknown). */
   const [sent, setSent] = useState<ProvisionTenantRequest | null>(null);
+  const submittedValues = useRef(values);
+  const markSaved = useUnsavedDraft(values, busy === 'sending');
+  const markLookupSaved = useUnsavedDraft(lookup, busy === 'loading');
+  const leave = useGuardedLeave();
   const intent = useRef<IntentSlot | null>(null);
   /** Intent adopted from a look-up; the next send with re-entered details resumes it. */
   const adopted = useRef<string | null>(null);
@@ -87,7 +93,9 @@ export function ProvisioningStatusPanel() {
       // Provisioning needs a step-up bound to this exact request (ADR-007
       // Amendment 4 point 7): the dialog sends the request's own digests.
       const binding = await provisioningStepUpBinding(request);
-      setResult(await runWithStepUp('PLATFORM_TENANT_LIFECYCLE', () => provisionTenant(request), binding));
+      const receipt = await runWithStepUp('PLATFORM_TENANT_LIFECYCLE', () => provisionTenant(request), binding);
+      setResult(receipt);
+      if (receipt.state === 'COMMITTED') markSaved(submittedValues.current);
     } catch (error) {
       fail(error);
     } finally {
@@ -96,6 +104,7 @@ export function ProvisioningStatusPanel() {
   };
 
   const submitForm = () => {
+    submittedValues.current = values;
     const digest = JSON.stringify(requestFrom(values, ''));
     // An abandoned intent cannot be resumed; any further send needs a new one.
     if (result?.state === 'ABANDONED') {
@@ -119,7 +128,10 @@ export function ProvisioningStatusPanel() {
     setBusy('loading');
     setFailure(null);
     try {
-      setResult(await getProvisioningIntent(intentId));
+      const receipt = await getProvisioningIntent(intentId);
+      setResult(receipt);
+      markLookupSaved(lookup);
+      if (receipt.state === 'COMMITTED' && sent?.intent_id === intentId) markSaved(submittedValues.current);
     } catch (error) {
       setResult(null);
       fail(error);
@@ -198,7 +210,7 @@ export function ProvisioningStatusPanel() {
           busy={busy !== null}
           onRetry={() => sent && void send(sent)}
           onRefresh={() => void readStatus(currentIntent)}
-          onStartNew={startNew}
+          onStartNew={() => { void leave(() => { startNew(); markSaved(EMPTY_PROVISIONING_FORM); }); }}
         />
       ) : (
         !busy && !failure && <Typography variant="body2">{T.empty}</Typography>
@@ -216,7 +228,10 @@ export function ProvisioningStatusPanel() {
         />
         <Button
           variant="outlined"
-          onClick={lookUp}
+          onClick={() => {
+            if (JSON.stringify(values) === JSON.stringify(EMPTY_PROVISIONING_FORM)) lookUp();
+            else void leave(lookUp);
+          }}
           disabled={busy !== null || !isOnline || !UUID_PATTERN.test(lookup.trim())}
           sx={{ minHeight: 56 }}
         >

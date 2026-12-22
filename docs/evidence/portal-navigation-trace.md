@@ -7,6 +7,12 @@ counted. `components/AppSidebar.tsx` is imported only by its test; the mounted s
 which draws the useRoleNavigation entries. A "teacher entry" is every entry of the teaching block of useRoleNavigation, the
 `// Teacher` block of the two sidebars, and each bottom-bar entry a teacher is offered.
 
+Release-build rule: a teaching entry (`/teacher/*`, `/grades/class-entry`) is gated for everyone; a shared entry only in the
+menu of someone whose role rows are all teacher. "Release build" below is the teacher's view. A call counts as the screen's
+own, including the capability read (`GET /me/capabilities`), as in `docs/security/inventories/portal-release-calls.json`; the
+shared session transport does not. No declared operation is a deny-only catalogue entry. To regenerate the declarations run
+`node apps/portal/src/tests/portal-navigation/generate-declarations.mjs`.
+
 | Entry | Drawn by | Screen | Operations (uncatalogued) | Release build |
 | --- | --- | --- | --- | --- |
 | `/teacher/home` | useRoleNavigation | `pages/teacher/TeacherHome.tsx` | 10 (10) | hidden |

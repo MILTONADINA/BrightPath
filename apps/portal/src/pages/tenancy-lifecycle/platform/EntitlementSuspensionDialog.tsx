@@ -6,6 +6,8 @@
  * Nothing is removed. The server enforces the grant and step-up.
  */
 import { useEffect, useState, type FormEvent } from 'react';
+import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
+import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -62,18 +64,24 @@ export default function EntitlementSuspensionDialog({
   const [intentId, setIntentId] = useState(newIntentId);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const draft = { subscriptionId, keysRaw, mapVersion, effective, reason, confirmation };
+  const markSaved = useUnsavedDraft(draft, saving);
+  const leave = useGuardedLeave();
+  const close = () => { if (!saving) void leave(onClose); };
 
   useEffect(() => {
     if (!open) return;
     setSubscriptionId(initialSubscription ?? '');
     setKeysRaw('');
     setMapVersion('');
-    setEffective(nowLocalInput());
+    const initialEffective = nowLocalInput();
+    setEffective(initialEffective);
+    markSaved({ subscriptionId: initialSubscription ?? '', keysRaw: '', mapVersion: '', effective: initialEffective, reason: '', confirmation: '' });
     setReason('');
     setConfirmation('');
     setError(null);
     setIntentId(newIntentId());
-  }, [open, mode, initialSubscription]);
+  }, [open, mode, initialSubscription, markSaved]);
 
   const effectiveIso = localInputToIso(effective);
   const keys = parseEntitlementKeys(keysRaw);
@@ -108,6 +116,7 @@ export default function EntitlementSuspensionDialog({
               { effective_at: effectiveIso, reason: reason.trim() },
               intentId,
             );
+      markSaved(draft);
       onDone(result);
     } catch (err) {
       setError(mutationErrorMessage(err));
@@ -123,7 +132,7 @@ export default function EntitlementSuspensionDialog({
       : 'From the effective time, the suspended operations work again. A lift before the suspension starts cancels it.';
 
   return (
-    <Dialog open={open} onClose={saving ? undefined : onClose} aria-labelledby="entitlement-suspension-title" fullWidth maxWidth="sm">
+    <Dialog open={open} onClose={close} aria-labelledby="entitlement-suspension-title" fullWidth maxWidth="sm">
       <form onSubmit={(event) => { void handleSubmit(event); }} noValidate>
         <DialogTitle id="entitlement-suspension-title">{title}</DialogTitle>
         <DialogContent>
@@ -208,7 +217,7 @@ export default function EntitlementSuspensionDialog({
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button onClick={close} disabled={saving}>Cancel</Button>
           <Button
             type="submit"
             variant="contained"

@@ -182,10 +182,9 @@ export async function saveCustomReport(_report: ReportDefinition): Promise<Repor
 }
 
 export async function deleteCustomReport(_reportId: string): Promise<void> {
-  // No custom_reports table exists: GET /platform/custom-reports intentionally
-  // returns []. A DELETE would 404, so this is a no-op until a custom_reports
-  // table + CRUD endpoints are introduced (BLOCKED migration in the
-  // org_billing API-drift sweep).
+  // No custom_reports table or DELETE operation exists; resolving would report
+  // a deletion that did not happen.
+  throw new Error('Deleting a custom report is not available. No published operation deletes a definition.');
 }
 
 // ============================================================================

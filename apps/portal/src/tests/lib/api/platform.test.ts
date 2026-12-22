@@ -741,11 +741,9 @@ describe('Platform API', () => {
   });
 
   describe('deleteCustomReport', () => {
-    it('should be a no-op (no custom_reports table / DELETE route exists)', async () => {
-      // GET /platform/custom-reports intentionally returns []; there is no
-      // custom_reports table or DELETE endpoint, so deleteCustomReport is a
-      // documented no-op that must NOT issue any HTTP call.
-      await deleteCustomReport('r1');
+    it('PB-06 refuses instead of reporting a deletion that did not happen', async () => {
+      // No custom_reports table or DELETE operation exists.
+      await expect(deleteCustomReport('r1')).rejects.toThrow('Deleting a custom report is not available');
       expect(mockDelete).not.toHaveBeenCalled();
     });
   });

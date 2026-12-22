@@ -1,10 +1,11 @@
 {
  "verdict": "PARTIAL",
- "first_line": "OUT-OF-LANE: backend/src/finance/subscription-mpesa-provider.helper.ts:164 and subscription-stripe-provider.helper.ts:33 take a number-typed amount; 2 of the 7 Semgrep findings (mpesa-sandbox-subscription.ts:117, stripe-sandbox-subscription.ts:183) cannot be cleared in lane without an allow comment or a respelling that only dodges the pattern",
- "cto_decision_needed": "Pick one: (a) the two finance callees also accept exact text; (b) platform-payment-separation.spec.ts admits the reviewed stripe-currency-amount.helper (covers Stripe only; M-Pesa sends whole shillings and has no helper); (c) authorise a justified: comment at the two bounded sites, as subscription-mpesa-payment.service.ts:115 does",
+ "first_line": "OUT-OF-LANE: backend/src/finance/subscription-mpesa-provider.helper.ts:164 and subscription-stripe-provider.helper.ts:33 take a number-typed amount; 2 of the 7 Semgrep findings (mpesa-sandbox-subscription.ts:117, stripe-sandbox-subscription.ts:183) cannot be cleared in lane without an allow comment or a respelling that only dodges the pattern; ALSO OUT-OF-LANE/CTO: migration review reports INDEX_MISSING on platform_payment_quotes (tenant_id), and preflight-g3-4.helper.mjs:357 pins 307 tables against 316",
+ "cto_decision_needed": "Pick one: (a) the two finance callees also accept exact text; (b) platform-payment-separation.spec.ts admits the reviewed stripe-currency-amount.helper (covers Stripe only; M-Pesa sends whole shillings and has no helper); (c) authorise a justified: comment at the two bounded sites, as subscription-mpesa-payment.service.ts:115 does. Also authorise an additive (tenant_id) index on platform_payment_quotes in block 20261222223 (migration review INDEX_MISSING).",
  "commits": [
   "a591c238e8 code, tests, clause, migration, database proof",
-  "the commit that carries this report"
+  "3243ba6062 first report",
+  "the commit that carries this correction (clause falsifiers, report labels)"
  ],
  "built": [
   {
@@ -83,15 +84,18 @@
   "eslint": "backend src/platform-payments exit 0",
   "tsc": "tsc -p src/platform-payments/tsconfig.check.json exit 0",
   "spec_traceability": "557 clauses, 109 gates, exit PASS",
-  "tenancy": "PASS: 114 current / 114 recorded identities",
+  "tenancy": "exit 0; last line: tenancy invariants: 436 findings (TENANCY-001=430, TENANCY-002=6); 114 current / 114 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 310 triaged BASELINE; 9287 tenant-scoped calls scanned",
   "jest_mount_scope": "PASS 7083 specs",
   "migration_rls": "PASS: 740 migrations, 0 baselined violations",
   "grant_before_rls": "PASS",
-  "migration_review": "RED (inherited, files unchanged this round): INDEX_MISSING platform_payment_quotes (tenant_id); RESTORE_PATH_MISSING in 20261222191000 and 20261222203000",
-  "g3_4": "RED (same without the new migration): census.tables 316 != 307 in preflight-g3-4.helper.mjs:357",
-  "semgrep_other": "inherited, files unchanged this round: 2 brightpath-portal-export-owner findings in the BackupRestore specs",
+  "migration_review": "RED on this branch's own tables, not inherited: INDEX_MISSING platform_payment_quotes (tenant_id), a schema change needing the CTO; RESTORE_PATH_MISSING in 20261222191000 and 20261222203000 (regeneration owner)",
+  "g3_4": "RED on head and with this round's migration removed (census.tables 316 != 307, preflight-g3-4.helper.mjs:357); base not run. The pin is hand-moved",
+  "semgrep_other": "2 brightpath-portal-export-owner findings in the BackupRestore specs: last changed by 4fd4b0f218, an ancestor of the first platform-payments commit, so not from this branch",
   "security_inventories": "RED: egress and crypto stale (reported by rounds 6 and 7)",
-  "not_run": "real PostgreSQL regression (needs Docker); canonical backend run; verification-gatekeeper (no closure is claimed)"
+  "not_run": "real PostgreSQL regression (needs Docker); canonical backend run; verification-gatekeeper (no closure is claimed)",
+  "god_files": "PASS: 8231 source files scanned with four per-tree floors (the adapter is 202 lines; only *.service.ts and controllers are capped)",
+  "chain_tests": "pglite-whole-chain-replay.test.mjs 5 pass 0 fail; r93_migrations.test.mjs 18 pass 0 fail",
+  "rls_enforcement": "only the uncollected PGlite script docs/evidence/platform-payments-r8-database.mjs proves the policies"
  },
  "ports": [
   "unchanged"
@@ -108,15 +112,21 @@
  "generators_to_rerun": [
   "restore notes for the platform payment migrations",
   "migration review declarations",
-  "security inventories (egress, crypto): node scripts/security-inventories.mjs --write",
-  "G3.4 census table pin"
+  "security inventories (egress, crypto): node scripts/security-inventories.mjs --write"
  ],
  "follow_ups": [
-  "An additive index on platform_payment_quotes(tenant_id, ...) is needed for migration review; not added, a schema change outside AC3 needs the CTO",
-  "Real PostgreSQL regression for the new migration"
+  "Real PostgreSQL regression for the new migration",
+  "A collected test for the RLS policies"
  ],
  "lessons": [
   "brief assumed the Semgrep rule has an accepted conversion for a number-typed provider field; it has none besides justified: | left 2 sites red and reported | .claude/semgrep/brightpath-invariants.yml brightpath-no-ieee-money-conversion names no helper | give the rule one reviewed wire-integer helper with stay-quiet and flagged fixtures in scripts/check-semgrep-money-patterns.mjs (proposed, out of lane) | scoped scan still reports the 2 sites",
-  "database proof could not load the spec-helper (jest is not defined) | moved the faulty-pool double to a jest-free spec-helper | platform-payment.spec-helper.ts calls jest.fn at module level | none added | R8 AC4 PASS after the move"
+  "database proof could not load the spec-helper (jest is not defined) | moved the faulty-pool double to a jest-free spec-helper | platform-payment.spec-helper.ts calls jest.fn at module level | none added | R8 AC4 PASS after the move",
+  "G3.4 table census pin is stale on this branch | reported | preflight-g3-4.helper.mjs:357 pins 307 and no earlier round ran G3.4 | run node --test supabase/migrations/tests/preflight_g3_4_*.test.mjs in any job that adds a table | 316 !== 307",
+  "a tenant table shipped without a tenant_id index | reported | 20261222191000 and no earlier round ran check-migration-review | run node scripts/check-migration-review.mjs in any job that adds a table | INDEX_MISSING line",
+  "lessons not appended to agent-lessons.jsonl | kept here | the launch message limits writes to the checkout | none | n/a"
+ ],
+ "out_of_lane": [
+  "supabase/migrations/tests/preflight-g3-4.helper.mjs:357 table census pin (hand-moved)",
+  "the two finance provider helpers (first_line)"
  ]
 }

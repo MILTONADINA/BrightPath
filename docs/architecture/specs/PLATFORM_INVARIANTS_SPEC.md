@@ -2034,7 +2034,11 @@ paid for a reference the server did not receive in its own initiation reply; an
 unclear result shown as paid or failed; a replayed or uncorrelated callback
 adding a journal line; a lost-reply recovery refused because the journal returned
 the same fields in another order; a reused settling event id surfacing as a raw
-database error or leaving no journal fact; a held provider success lost.
+database error or leaving no journal fact; a held provider success lost; a
+string, fraction or unsafe integer matching the stored amount; a card callback
+older or newer than the limit by one millisecond being accepted; a client role
+reading or writing a platform payment table; a pool without the driver's `code`
+or `constraint` still passing the reused-settlement check.
 
 **Why:** the Daraja callback is unsigned and its status query carries no amount,
 so trusting the delivery would let anyone who holds the callback URL open a
@@ -2044,8 +2048,10 @@ school.
 `backend/src/platform-payments/mpesa-platform-callback.spec.ts`,
 `backend/src/platform-payments/platform-payment-adapters.spec.ts`,
 `backend/src/platform-payments/platform-payment-verification.spec.ts`,
-`backend/src/platform-payments/stripe-platform-recovery.spec.ts` and
-`backend/src/platform-payments/platform-payment-postgres.spec.ts`.
+`backend/src/platform-payments/stripe-platform-recovery.spec.ts`,
+`backend/src/platform-payments/platform-payment-minor-units.spec.ts` and
+`backend/src/platform-payments/platform-payment-postgres.spec.ts`. No collected
+test enforces the row-level security sentence yet.
 
 ### INV-MONEY-063 — Cancellation and invoice projections MUST include net ledger allocations
 

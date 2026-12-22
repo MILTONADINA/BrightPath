@@ -83,10 +83,11 @@ describe('INV-VERIFY-240 enabled-screen source census', () => {
   it('resolves every enabled screen to its actual file, symbol and mounted route', async () => {
     const files = [...new Set(PORTAL_ENABLED_SCREENS.map((entry) => entry.file))];
     for (const file of files) {
-      const source = readFileSync(resolve(root, file), 'utf8');
+      // The declared file is the route module that is imported and matched below.
+      expect(Object.keys(modules), file).toContain(`../routes/${file.split('/').pop()}`);
+      expect(file).toBe(`apps/portal/src/routes/${file.split('/').pop()}`);
       const routes = await declaredRoutes(file);
       for (const entry of PORTAL_ENABLED_SCREENS.filter((screen) => screen.file === file)) {
-        expect(source, entry.route).toContain(entry.symbol);
         const matches = matchRoutes(routes, concrete(entry.route));
         expect(matches, entry.route).not.toBeNull();
         expect(matches?.some(({ route }) => screenNames(route.element).includes(entry.symbol)), entry.route).toBe(true);

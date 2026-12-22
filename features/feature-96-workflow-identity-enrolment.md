@@ -62,6 +62,19 @@
 - **FR-010** (`BP-INVITATION-REVOKE-001`): Audit and notice for revocation MUST record invitation id, actor, school, intended-grant id, time and reason class only; they MUST NOT contain the invitee address, display name or token, and logs MUST redact the same.
 - **FR-011** (`BP-INVITATION-REVOKE-001`): Revocation MUST re-check the actor's current authority and delegation ceiling (the school administrator may revoke only grants they may themselves issue; never an administrator or operator invitation) and MUST be rate-limited and idempotent by `intent_id`.
 - **FR-012** (`BP-INVITATION-REVOKE-001`): Staff-only scope: guardian and student invitations are not in release 1 (`BP-GUARDIAN-LINK-001` disabled); the revoke operation MUST refuse any invitation whose class is not enabled in the active profile.
+- **FR-013** (`BP-ENROLMENT-CREATE-001`): The portal single-learner enrolment action MUST send one request to the published `POST /enrolment-memberships` operation with exactly the DTO fields (the signed-in person's school, learner, published cohort version, start date, authorized prerequisite record, intent id), the intent id also sent as `Idempotency-Key`; the backend behaviour is owned by Feature 31 FR-021..FR-023.
+- **FR-014** (`BP-ENROLMENT-CREATE-001`): The portal prerequisite authorization MUST send one request to the published `POST /enrolment-prerequisites` operation with exactly the DTO fields (school, learner, kind matching `^[A-Z][A-Z0-9_]{0,63}$`, intent id), the intent id also sent as `Idempotency-Key`; the backend behaviour is owned by Feature 31 FR-021. A successful authorization hands the returned record id and learner to the enrolment action.
+
+**Portal screen behaviour for FR-013 and FR-014.**
+
+- The projection key is `BP-ENROLMENT-CREATE-001`. While the capability projection loads the screen shows loading; when it is unavailable or does not admit the operation, or the server answers `RELEASE.OPERATION.DISABLED` or a release-authority code, the screen shows "not available". Neither the loading nor the not-admitted state makes a request. The server authorizes every request.
+- The school is the signed-in person's current school; the screen has no school or tenant field. With no current school it says so and makes no request.
+- Learner and class choices come from the published learner list and cohort list operations only. Each has a loading, empty and error state; when a list cannot be read the screen shows the refusal and accepts the record id typed by hand (those reads need other capabilities).
+- No request path is written by hand: each comes from the generated operation table of `@brightpath/shared/api`.
+- A write disables its control while pending, is refused offline, and changes nothing on screen before the server answers. A refusal is shown in plain words with its server code.
+- An unknown outcome (no answer, 408, 429, 5xx, a generic in-progress conflict) keeps the intent id, so sending again cannot act twice. A definite refusal takes a new intent id on the next send, because the server holds a refused key as indeterminate. `IDEMPOTENCY_OUTCOME_INDETERMINATE` keeps the key and offers an explicit "start a new request" action.
+- Every control has an accessible name, headings run in order (page, then panel), the flow works by keyboard, and a field error is tied to its field.
+- Not published by the server today, so typed by hand: the list of authorized prerequisite records and the published policy's kinds.
 
 ### Global acceptance contract (register cells, `BP-GLOBAL-AC-001`..`013`)
 

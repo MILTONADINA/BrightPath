@@ -133,8 +133,19 @@ import { UniversityDashboardService } from './university-dashboard.service';
 import { UniversityRegistrarDashboardService } from './university-registrar-dashboard.service';
 import { UniversityStructurePagesService } from './university-structure-pages.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { UniversityLifecyclesModule } from './university-lifecycles.module';
+import { UniversityResearchPoliciesController } from './university-research-policies.controller';
+import { UniversityRegistrationPoliciesController } from './university-registration-policies.controller';
+import { UniversityResearchDecisionsController } from './university-research-decisions.controller';
+import { UniversityQualificationPoliciesController } from './university-qualification-policies.controller';
+import { UniversityQualificationFactsController } from './university-qualification-facts.controller';
 
 const UNIVERSITY_CONTROLLERS = [
+  UniversityResearchPoliciesController,
+  UniversityRegistrationPoliciesController,
+  UniversityResearchDecisionsController,
+  UniversityQualificationPoliciesController,
+  UniversityQualificationFactsController,
   UniversityController,
   UniversityFacultyController,
   UniversityFacultyDirectoryController,
@@ -191,7 +202,7 @@ const UNIVERSITY_CONTROLLERS = [
 ];
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, UniversityLifecyclesModule],
   controllers: [...UNIVERSITY_CONTROLLERS],
   providers: [
     UniversityService,

@@ -15,6 +15,7 @@ import { TertiaryRegistrationTransitionController } from './tertiary-registratio
 import { TertiaryRegistrationSeatController } from './tertiary-registration-seat.controller';
 import { UniversityRegistrationTransitionService } from './university-registration-transition.service';
 import { universityTestRequest } from './university-test-context.spec-helper';
+import { publishedLedgerTable } from './university-tertiary-prisma.spec-helper';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 import type { WiredTransitionKind } from './university-registration-transition-write.helper';
 import { loadConsequenceOf } from './university-registration-transition-checks.helper';
@@ -112,6 +113,9 @@ function buildPrisma(state: State) {
         state.semesters.find((s) => matches(s, where)) ?? null,
     },
     students: readTable(() => state.students),
+    tertiary_policy_facts: publishedLedgerTable(() => ({
+      tertiary_registration_policies: state.policies,
+    })),
     tertiary_registration_policies: readTable(() => state.policies),
     tertiary_course_versions: readTable(() => state.courseVersions),
     tertiary_achievement_evidence: readTable(() => state.evidence),

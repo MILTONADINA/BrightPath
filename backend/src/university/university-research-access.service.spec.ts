@@ -1,3 +1,4 @@
+import { governedResearchFixture } from './university-governance-readers.spec-helper';
 import 'reflect-metadata';
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
@@ -36,6 +37,7 @@ describe('FR-022 relationship-based research access (UniversityResearchAccessSer
   const mockPrisma = {
     research_projects: { findFirst: jest.fn() },
     staff: { findFirst: jest.fn() },
+    ...governedResearchFixture(),
     research_panel_members: { findFirst: jest.fn() },
   };
 

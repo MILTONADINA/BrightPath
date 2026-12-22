@@ -12,10 +12,12 @@ import {
   type CapstoneRule,
   type CapstoneStep,
 } from './research-capstone.helper';
+import { publicationInForce } from './examination-policies/published-policy.helper';
 
 type CapstoneDb = Pick<
   PrismaService,
   | 'capstone_rules'
+  | 'research_policy_events'
   | 'research_proposal_versions'
   | 'supervisor_assignments'
   | 'research_progress_records'
@@ -52,21 +54,39 @@ function isAuthority(value: string): value is CapstoneAuthority {
   return (CAPSTONE_AUTHORITIES as readonly string[]).includes(value);
 }
 
-/** The capstone rule in force for the project's programme, or null when none is current. */
-export async function loadCapstoneRule(
-  db: Pick<PrismaService, 'capstone_rules'>,
+type RuleDb = Pick<PrismaService, 'capstone_rules' | 'research_policy_events'>;
+
+/** True for the published statement that the programme has no capstone. */
+function isNonCapstone(payload: unknown): boolean {
+  return (
+    typeof payload === 'object' &&
+    payload !== null &&
+    'classification' in payload &&
+    payload.classification === 'non_capstone'
+  );
+}
+
+/** What the institution's publication in force says about the programme. */
+async function capstoneClassification(
+  db: RuleDb,
   project: ResearchProjectInScope,
   now: Date,
-): Promise<LoadedCapstoneRule | null> {
+): Promise<LoadedCapstoneRule | 'non_capstone' | null> {
+  const publication = await publicationInForce(
+    db,
+    project,
+    'capstone_rules',
+    now,
+  );
+  if (!publication) return null;
+  if (isNonCapstone(publication.payload)) return 'non_capstone';
   const row = await db.capstone_rules.findFirst({
     where: {
       tenant_id: project.tenantId,
       organization_id: project.organizationId,
       programme_id: project.programId,
-      valid_from: { lte: now },
-      OR: [{ valid_to: null }, { valid_to: { gt: now } }],
+      id: publication.id,
     },
-    orderBy: { version: 'desc' },
   });
   if (!row) return null;
   const examiner = EXAMINER_REQUIREMENTS.find(
@@ -82,6 +102,16 @@ export async function loadCapstoneRule(
     },
     awardIncludesAssessment: row.award_includes_assessment,
   };
+}
+
+/** The capstone rule in force for the project's programme, or null when it has none. */
+export async function loadCapstoneRule(
+  db: RuleDb,
+  project: ResearchProjectInScope,
+  now: Date,
+): Promise<LoadedCapstoneRule | null> {
+  const classification = await capstoneClassification(db, project, now);
+  return classification === 'non_capstone' ? null : classification;
 }
 
 /**
@@ -151,32 +181,24 @@ export async function loadHeldCapstoneAuthorities(
 }
 
 /**
- * Gate for the presentation (the defence record write). A programme with no capstone
- * rule row at all is not a capstone programme and is not gated. A programme whose
- * rule rows exist but none is current, or whose current rule is undecided, refuses
- * (never a default). A missing required authority or a pending predecessor refuses.
+ * Gate for the presentation (the defence record write). Only a published
+ * non-capstone classification passes without a rule. No publication in force,
+ * or a published rule that is undecided, refuses (never a default). A missing
+ * required authority or a pending predecessor refuses.
  */
 export async function capstonePresentationGate(
   db: CapstoneDb,
   project: ResearchProjectInScope,
   now: Date,
 ): Promise<CapstoneGate> {
-  const loaded = await loadCapstoneRule(db, project, now);
+  const loaded = await capstoneClassification(db, project, now);
+  if (loaded === 'non_capstone') return { ok: true };
   if (!loaded) {
-    const any = await db.capstone_rules.count({
-      where: {
-        tenant_id: project.tenantId,
-        organization_id: project.organizationId,
-        programme_id: project.programId,
-      },
-    });
-    return any === 0
-      ? { ok: true }
-      : {
-          ok: false,
-          code: CAPSTONE_CODES.RULE_NOT_CONFIGURED,
-          missing: [],
-        };
+    return {
+      ok: false,
+      code: CAPSTONE_CODES.RULE_NOT_CONFIGURED,
+      missing: [],
+    };
   }
   const held = await loadHeldCapstoneAuthorities(db, project, now);
   const activity = evaluateCapstoneActivity(loaded.rule, held);

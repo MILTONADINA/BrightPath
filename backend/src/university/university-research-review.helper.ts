@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { CreateResearchReviewDto } from './dto/university-research-review.dto';
+import { governanceResourceEnded } from './panels/research-governance-read.helper';
 
 /** The review as a reader may see it: internal notes are never part of any view. */
 export interface ResearchReviewView {
@@ -91,7 +92,7 @@ export function reviewDenial(
  * The panel authority row in force for this staff member on this project at
  * the current instant, or null. Only rows inside the caller's school match.
  */
-export function findLivePanelRow(
+export async function findLivePanelRow(
   prisma: PrismaService,
   tenantId: string,
   organizationId: string,
@@ -99,17 +100,36 @@ export function findLivePanelRow(
   staffId: string,
 ) {
   const now = new Date();
-  return prisma.research_panel_members.findFirst({
-    where: {
-      tenant_id: tenantId,
-      organization_id: organizationId,
-      project_id: projectId,
-      staff_id: staffId,
-      valid_from: { lte: now },
-      OR: [{ valid_to: null }, { valid_to: { gt: now } }],
-    },
-    select: { id: true },
-  });
+  let after: string | undefined;
+  for (let count = 0; count < 100; count++) {
+    const row = await prisma.research_panel_members.findFirst({
+      where: {
+        ...(after ? { id: { gt: after } } : {}),
+        tenant_id: tenantId,
+        organization_id: organizationId,
+        project_id: projectId,
+        staff_id: staffId,
+        valid_from: { lte: now },
+        OR: [{ valid_to: null }, { valid_to: { gt: now } }],
+      },
+      orderBy: { id: 'asc' },
+      select: { id: true },
+    });
+    if (!row) return null;
+    if (
+      !(await governanceResourceEnded(
+        prisma,
+        tenantId,
+        organizationId,
+        row.id,
+        now,
+      ))
+    )
+      return row;
+    after = row.id;
+  }
+  // An incomplete authority scan is unavailable, never an inferred grant.
+  return null;
 }
 
 export function intentConflict(): DomainException {

@@ -162,6 +162,7 @@ export class UniversityOfferingPublicationService {
       dto,
       loaded.load,
       verdict.effectiveCapacity,
+      today,
     );
     return this.resultOf(tx, row, 'published');
   }

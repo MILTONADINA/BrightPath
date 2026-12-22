@@ -1,3 +1,7 @@
+import {
+  governedResearchFixture,
+  publishedResearchPolicies,
+} from './university-governance-readers.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { validate } from 'class-validator';
@@ -56,6 +60,7 @@ function dto(
 
 function grant() {
   return {
+    id: 'capability-fixture',
     organization_id: ORG,
     valid_from: new Date('2020-01-01T00:00:00Z'),
     valid_to: null,
@@ -72,6 +77,7 @@ describe('FR-016 / US-77.9 research result (UniversityResearchResultService)', (
     research_proposal_versions: { findFirst: jest.fn(), count: jest.fn() },
     ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
+    ...publishedResearchPolicies(),
     capstone_rules: { findFirst: jest.fn() },
     supervisor_assignments: { count: jest.fn() },
     research_progress_records: { count: jest.fn() },
@@ -81,6 +87,7 @@ describe('FR-016 / US-77.9 research result (UniversityResearchResultService)', (
 
   const mockPrisma = {
     research_projects: { findFirst: jest.fn() },
+    ...governedResearchFixture(),
     research_capability_grants: { findMany: jest.fn() },
     research_results: { findFirst: jest.fn() },
     ...auditFactsFake(),

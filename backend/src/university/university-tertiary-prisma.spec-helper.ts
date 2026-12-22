@@ -25,6 +25,7 @@ function cmp(a: unknown, b: unknown): number {
 export function matches(row: Row, where: Row = {}): boolean {
   return Object.entries(where).every(([key, cond]) => {
     if (key === 'OR') return (cond as Row[]).some((c) => matches(row, c));
+    if (key === 'AND') return (cond as Row[]).every((c) => matches(row, c));
     const value = row[key];
     if (cond === null) return value == null;
     if (cond instanceof Date) return value instanceof Date && +value === +cond;
@@ -49,7 +50,51 @@ function sorted(rows: Row[], orderBy?: Record<string, 'asc' | 'desc'>): Row[] {
   );
 }
 
+/** Readers take a policy only through the publication ledger. A fixture that
+ * gives no ledger means: each of its policy rows was published through it, as
+ * projectPublishedPolicy does (projection version = ledger revision). A spec
+ * that needs drafts or withdrawals sets `tertiary_policy_facts` itself.
+ */
+const PROJECTIONS: Record<string, string> = {
+  tertiary_workload_rule_versions: 'workload',
+  tertiary_section_policies: 'section',
+  tertiary_browse_policies: 'browse',
+  tertiary_waitlist_policies: 'waitlist',
+  tertiary_registration_policies: 'registration',
+  tertiary_late_transition_policies: 'late_transition',
+};
+
+function publishedLedger(tables: Tables): Row[] {
+  return Object.entries(PROJECTIONS).flatMap(([name, family]) =>
+    (tables[name] ?? []).map((row) => ({
+      id: `fact-${family}-${String(row.version)}`,
+      tenant_id: row.tenant_id,
+      organization_id: row.organization_id,
+      family,
+      programme_key: row.programme_key ?? '',
+      revision: row.version,
+      kind: 'published',
+      effective_from: row.effective_from ?? new Date(0),
+      effective_to: new Date('9999-12-31T00:00:00Z'),
+    })),
+  );
+}
+
+/** The same ledger for a spec that builds its own transaction double. */
+export function publishedLedgerTable(tables: () => Tables) {
+  return {
+    findFirst: ({ where }: { where: Row }) =>
+      sorted(
+        publishedLedger(tables()).filter((r) => matches(r, where)),
+        { revision: 'desc' },
+      )[0] ?? null,
+  };
+}
+
 export function buildTertiaryPrisma(tables: Tables, counter = { n: 0 }) {
+  const rows = (name: string) =>
+    tables[name] ??
+    (name === 'tertiary_policy_facts' ? publishedLedger(tables) : []);
   const model = (name: string) => ({
     findFirst: ({
       where,
@@ -62,7 +107,7 @@ export function buildTertiaryPrisma(tables: Tables, counter = { n: 0 }) {
     } = {}) => {
       const hit =
         sorted(
-          (tables[name] ?? []).filter((r) => matches(r, where)),
+          rows(name).filter((r) => matches(r, where)),
           orderBy,
         )[0] ?? null;
       if (hit && include?.tertiary_course_reservations) {

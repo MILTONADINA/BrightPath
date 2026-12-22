@@ -1,3 +1,4 @@
+import { governedResearchFixture } from './university-governance-readers.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
@@ -66,6 +67,7 @@ describe('FR-003 immutable proposal versions (UniversityResearchProposalVersionS
   const mockPrisma = {
     research_projects: { findFirst: jest.fn() },
     staff: { findFirst: jest.fn() },
+    ...governedResearchFixture(),
     research_panel_members: { findFirst: jest.fn() },
     research_proposal_versions: { findFirst: jest.fn(), findMany: jest.fn() },
     $transaction: jest.fn(),

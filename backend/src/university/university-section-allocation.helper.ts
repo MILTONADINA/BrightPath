@@ -16,6 +16,7 @@ import type {
   SectionPlacementMode,
 } from '../academic/tertiary-registration.helper';
 import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
+import { publishedVersion } from './registration-policies/policy-read.helper';
 
 /** Maps each allocateSection refusal to its coded HTTP error. */
 export const SECTION_ALLOCATION_REFUSALS: Record<
@@ -74,13 +75,15 @@ export async function placementFacts(
       message: 'The offering has no publication in this school',
     });
   }
+  const version = await publishedVersion(
+    tx,
+    leaf,
+    'section',
+    today,
+    publication.programme_key,
+  );
   const policy = await tx.tertiary_section_policies.findFirst({
-    where: {
-      ...leaf,
-      programme_key: publication.programme_key,
-      effective_from: { lte: today },
-    },
-    orderBy: { version: 'desc' },
+    where: { ...leaf, programme_key: publication.programme_key, version },
   });
   if (!policy) {
     throw new UnprocessableEntityException({

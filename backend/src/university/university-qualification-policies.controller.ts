@@ -1,0 +1,99 @@
+import { ProjectResponseOnto } from '../common/validation/response-projection';
+import { ApiTertiaryReadOk } from './university-tertiary-http.helper';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Roles } from '../auth/roles.decorator';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { UniversityQualificationsService } from './qualifications/university-qualifications.service';
+import { UniversityQualificationReadsService } from './qualifications/university-qualification-reads.service';
+import {
+  QualificationParamsDto,
+  QualificationPolicyView,
+  QualificationPolicyWriteDto,
+  QualificationProgrammeQueryDto,
+  QualificationVersionParamsDto,
+} from './dto/university-governance.dto';
+import { ApiUniversityLifecycleSuccess } from './university-lifecycle.docs';
+import { GOVERNANCE_ROUTE_ROLES } from './university-governance-roles';
+import { lifecycleActor } from './university-lifecycle-http.helper';
+import { qualificationPolicyView } from './university-governance-http.helper';
+
+@ApiTags('University qualification policies')
+@ApiBearerAuth('supabase-jwt')
+@Controller('university/governance/qualifications/:family/policies')
+@UseGuards(SupabaseGuard, RolesGuard)
+@Roles(...GOVERNANCE_ROUTE_ROLES)
+export class UniversityQualificationPoliciesController {
+  constructor(
+    private readonly service: UniversityQualificationsService,
+    private readonly reads: UniversityQualificationReadsService,
+  ) {}
+
+  @Post()
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Publish an immutable qualification code list' })
+  @ProjectResponseOnto(QualificationPolicyView)
+  @ApiUniversityLifecycleSuccess('Published policy', QualificationPolicyView)
+  async publish(
+    @Param() params: QualificationParamsDto,
+    @Body() dto: QualificationPolicyWriteDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    const { organization_id, ...input } = dto;
+    return qualificationPolicyView(
+      await this.service.publishPolicy(lifecycleActor(req), organization_id, {
+        ...input,
+        family: params.family,
+        supersedes_id: input.supersedes_id ?? null,
+      }),
+    );
+  }
+  @Get('current')
+  @ApiOperation({ summary: 'Read the policy for a new evaluation' })
+  @ProjectResponseOnto(QualificationPolicyView)
+  @ApiTertiaryReadOk(QualificationPolicyView, 'Current policy', 422)
+  async current(
+    @Param() params: QualificationParamsDto,
+    @Query() dto: QualificationProgrammeQueryDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return qualificationPolicyView(
+      await this.reads.currentPolicy(
+        lifecycleActor(req),
+        dto.organization_id,
+        params.family,
+        dto.programme_id,
+      ),
+    );
+  }
+  @Get('versions/:id')
+  @ApiOperation({ summary: 'Read one exact immutable policy version' })
+  @ProjectResponseOnto(QualificationPolicyView)
+  @ApiTertiaryReadOk(QualificationPolicyView, 'Exact policy', 422)
+  async version(
+    @Param() params: QualificationVersionParamsDto,
+    @Query() dto: QualificationProgrammeQueryDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return qualificationPolicyView(
+      await this.reads.policyVersion(
+        lifecycleActor(req),
+        dto.organization_id,
+        params.family,
+        dto.programme_id,
+        params.id,
+      ),
+    );
+  }
+}

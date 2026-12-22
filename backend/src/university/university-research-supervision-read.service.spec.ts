@@ -1,3 +1,4 @@
+import { governedResearchFixture } from './university-governance-readers.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
@@ -57,6 +58,7 @@ describe('FR-018 / FR-022 / US-77.2 supervision read (UniversityResearchSupervis
 
   const mockPrisma = {
     research_projects: { findFirst: jest.fn(), findMany: jest.fn() },
+    ...governedResearchFixture(),
     research_capability_grants: { findMany: jest.fn() },
     staff: { findFirst: jest.fn(), findMany: jest.fn() },
     supervision_rules: { findFirst: jest.fn() },
@@ -116,10 +118,17 @@ describe('FR-018 / FR-022 / US-77.2 supervision read (UniversityResearchSupervis
             tenant_id: TENANT,
             organization_id: ORG,
             programme_id: PROGRAMME,
+            id: 'publication-1',
           }),
-          orderBy: { version: 'desc' },
         }),
       );
+    });
+
+    it('reports RULE_MISSING when the rule has no publication in force', async () => {
+      mockPrisma.research_policy_events.findFirst.mockResolvedValueOnce(null);
+      const view = await service.capacity(CONTEXT, PROJECT, {});
+      expect(view.state).toBe('RULE_MISSING');
+      expect(mockPrisma.supervision_rules.findFirst).not.toHaveBeenCalled();
     });
 
     it('reports RULE_MISSING with no capacity number when no current rule exists (no default)', async () => {
@@ -201,6 +210,7 @@ describe('FR-018 / FR-022 / US-77.2 supervision read (UniversityResearchSupervis
     it('admits a chair gauge only through a current assign grant in the school', async () => {
       mockPrisma.research_capability_grants.findMany.mockResolvedValue([
         {
+          id: 'capability-fixture',
           organization_id: ORG,
           valid_from: new Date('2020-01-01T00:00:00Z'),
           valid_to: null,

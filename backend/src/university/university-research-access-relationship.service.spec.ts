@@ -1,3 +1,4 @@
+import { governedResearchFixture } from './university-governance-readers.spec-helper';
 import 'reflect-metadata';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../prisma/prisma.service';
@@ -34,6 +35,7 @@ describe('research-access.helper:RESEARCH_RELATIONSHIP_KINDS', () => {
   const mockPrisma = {
     research_projects: { findFirst: jest.fn() },
     staff: { findFirst: jest.fn() },
+    ...governedResearchFixture(),
     research_panel_members: { findFirst: jest.fn() },
   };
 

@@ -5,6 +5,7 @@ import { loadProjectForCaller } from './university-research-project-scope.helper
 import { isLatestAppointedExaminer } from './university-research-examiner-authority.helper';
 import { evaluateDefenceDecision } from './research-examination.helper';
 import { decisionDigest } from './university-research-defence.helper';
+import { publishedResearchPolicies } from './university-governance-readers.spec-helper';
 
 jest.mock('./university-research-project-scope.helper', () => ({
   loadProjectForCaller: jest.fn(),
@@ -44,6 +45,7 @@ function setup() {
     research_defence_records: {
       findFirst: jest.fn().mockResolvedValue(record),
     },
+    ...publishedResearchPolicies(),
     decision_vocabularies: {
       findFirst: jest
         .fn()
@@ -119,6 +121,19 @@ describe('UniversityResearchDecisionService.issue', () => {
     await expect(svc.issue(ctx, 'p1', dto)).rejects.toMatchObject({
       code: expect.stringContaining('INTENT'),
     });
+  });
+
+  it('gives the verdict no vocabulary when the recorded one was never published', async () => {
+    const { tx, svc } = setup();
+    tx.research_policy_events.findFirst.mockResolvedValue(null);
+    tx.research_examination_decisions.create.mockResolvedValue({
+      id: 'd3',
+      created_at: new Date(),
+    });
+    await svc.issue(ctx, 'p1', dto);
+    expect(evaluateDefenceDecision).toHaveBeenCalledWith(
+      expect.objectContaining({ vocabulary: null }),
+    );
   });
 
   it('writes a trimmed decision under the project lock with an audit row', async () => {

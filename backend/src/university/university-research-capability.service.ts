@@ -4,6 +4,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { RESEARCH_CAPABILITY_IDS } from '../common/capabilities/research-supervision.capabilities';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
+import { governanceResourceEnded } from './panels/research-governance-read.helper';
 import {
   isCapabilityGrantCurrent,
   type ResearchCapability,
@@ -39,9 +40,20 @@ export class UniversityResearchCapabilityService {
       take: 100,
     });
     const nowMs = Date.now();
-    return grants.some((grant) =>
-      isCapabilityGrantCurrent(grant, organizationId, nowMs),
-    );
+    for (const grant of grants) {
+      if (
+        isCapabilityGrantCurrent(grant, organizationId, nowMs) &&
+        !(await governanceResourceEnded(
+          this.prisma,
+          tenantId,
+          organizationId,
+          grant.id,
+          new Date(nowMs),
+        ))
+      )
+        return true;
+    }
+    return false;
   }
 
   async requireCapability(

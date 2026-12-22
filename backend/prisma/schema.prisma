@@ -29523,6 +29523,32 @@ model system_email_budgets {
   @@schema("public")
 }
 
+model research_policy_events {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  programme_id    String    @db.Uuid
+  family          String
+  revision        Int
+  transition      String
+  previous_id     String?   @db.Uuid
+  draft_id        String?   @db.Uuid
+  actor_id        String    @db.Uuid
+  reason          String
+  evidence        Json
+  payload         Json
+  request         Json
+  valid_from      DateTime  @db.Timestamptz(6)
+  valid_to        DateTime? @db.Timestamptz(6)
+  intent_id       String    @db.Uuid
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, programme_id, family, id], map: "research_policy_events_scope")
+  @@unique([tenant_id, organization_id, programme_id, family, revision], map: "research_policy_events_revision")
+  @@unique([tenant_id, organization_id, programme_id, family, intent_id], map: "research_policy_events_intent")
+  @@schema("public")
+}
+
 model webhook_deliveries_legacy {
   id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id     String    @db.Uuid
@@ -29539,5 +29565,118 @@ model webhook_deliveries_legacy {
 
   @@index([endpoint_id], map: "idx_webhook_deliveries_legacy_endpoint")
   @@index([tenant_id], map: "idx_webhook_deliveries_legacy_tenant_id")
+  @@schema("public")
+}
+
+/// Append-only A2/A3 research governance decisions; ending never rewrites a grant.
+model research_governance_decisions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  subject_user_id String   @db.Uuid
+  actor_id        String   @db.Uuid
+  approver_grant_id String  @db.Uuid
+  action          String
+  project_id      String?  @db.Uuid
+  capability      String?
+  resource_id     String   @db.Uuid
+  supersedes_id   String?  @unique @db.Uuid
+  reason          String
+  evidence        String
+  provenance      String
+  valid_from      DateTime @db.Timestamptz(6)
+  valid_to        DateTime @db.Timestamptz(6)
+  intent_id       String   @db.Uuid
+  request_content String
+  recorded_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@unique([id, tenant_id, organization_id])
+  @@index([tenant_id, organization_id, resource_id])
+  @@schema("public")
+}
+
+/// Institution-authored immutable policy drafts and independently reviewed decisions.
+/// Partial unique head and append-only triggers are migration-owned.
+model tertiary_policy_facts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  family          String   @db.VarChar(32)
+  programme_key   String   @db.VarChar(64)
+  revision        Int
+  kind            String   @db.VarChar(16)
+  base_id         String?  @db.Uuid
+  draft_id        String?  @db.Uuid
+  actor_id        String   @db.Uuid
+  reason          String   @db.VarChar(500)
+  evidence        String[]
+  effective_from  DateTime @db.Timestamptz(6)
+  effective_to    DateTime @db.Timestamptz(6)
+  values          Json
+  intent_id       String   @db.VarChar(128)
+  request         Json
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "tertiary_policy_facts_intent_key")
+  @@unique([tenant_id, organization_id, family, programme_key, revision], map: "tertiary_policy_facts_revision_key")
+  @@schema("public")
+}
+
+/// Institution-published qualification vocabulary. Immutable; no legacy row import.
+model university_qualification_policies {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  family          String
+  programme_id    String   @db.Uuid
+  version         Int
+  supersedes_id   String?  @db.Uuid
+  codes           String[]
+  effective_from  DateTime @db.Timestamptz(6)
+  effective_to    DateTime @db.Timestamptz(6)
+  reason          String
+  evidence        Json
+  actor_id        String   @db.Uuid
+  intent_id       String   @db.VarChar(128)
+  request         String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, family, programme_id, version], map: "uq_qualification_policy_version")
+  @@unique([tenant_id, organization_id, intent_id], map: "uq_qualification_policy_intent")
+  @@unique([tenant_id, organization_id, family, programme_id, id], map: "uq_qualification_policy_scope")
+  @@schema("public")
+}
+
+/// Append-only governed facts; existing legacy tables are not rewritten.
+model university_qualification_facts {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  family            String
+  programme_id      String   @db.Uuid
+  subject_id        String   @db.Uuid
+  subject_person_id String   @db.Uuid
+  criterion         String
+  purpose           String
+  related_person_id String?  @db.Uuid
+  version           Int
+  supersedes_id     String?  @db.Uuid
+  policy_id         String   @db.Uuid
+  declaration_id    String?  @db.Uuid
+  state             String
+  effective_from    DateTime @db.Timestamptz(6)
+  effective_to      DateTime @db.Timestamptz(6)
+  reason            String
+  evidence          Json
+  details           Json
+  actor_id          String   @db.Uuid
+  intent_id         String   @db.VarChar(128)
+  request           String
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, family, programme_id, subject_id, criterion, purpose, related_person_id, version], map: "uq_qualification_fact_version")
+  @@unique([tenant_id, organization_id, intent_id], map: "uq_qualification_fact_intent")
+  @@unique([tenant_id, organization_id, id], map: "uq_qualification_fact_scope")
   @@schema("public")
 }

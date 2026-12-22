@@ -1,3 +1,4 @@
+import { governedResearchFixture } from './university-governance-readers.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -35,6 +36,7 @@ describe('FR-010 UniversityResearchGrantsService.createGrant', () => {
     research_projects: { findFirst: jest.fn() },
     staff: { findFirst: jest.fn() },
     research_data_grants: { findFirst: jest.fn(), findMany: jest.fn() },
+    ...governedResearchFixture(),
     research_capability_grants: { findMany: jest.fn() },
     user_roles: { findFirst: jest.fn() },
     ...auditFactsFake(),
@@ -43,6 +45,7 @@ describe('FR-010 UniversityResearchGrantsService.createGrant', () => {
   };
   /** The configured research.grant.issue authority, in the project's school. */
   const issuerGrant = {
+    id: 'capability-fixture',
     organization_id: ORG,
     valid_from: new Date(0),
     valid_to: null,

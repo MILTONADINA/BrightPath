@@ -8,6 +8,7 @@ import type {
   DraftRefusal,
 } from '../academic/tertiary-registration.helper';
 import type { CreateCourseDraftVersionDto } from './dto/tertiary-course-draft.dto';
+import { publishedVersion } from './registration-policies/policy-read.helper';
 
 export interface CourseVersionRow {
   course_key: string;
@@ -131,9 +132,9 @@ export async function assertLoadKindsPublished(
   leaf: { tenant_id: string; organization_id: string },
   loadUnits: Record<string, number>,
 ): Promise<void> {
+  const version = await publishedVersion(tx, leaf, 'registration', new Date());
   const policy = await tx.tertiary_registration_policies.findFirst({
-    where: { ...leaf, effective_from: { lte: new Date() } },
-    orderBy: { version: 'desc' },
+    where: { ...leaf, version },
   });
   if (!policy) {
     throw new UnprocessableEntityException({

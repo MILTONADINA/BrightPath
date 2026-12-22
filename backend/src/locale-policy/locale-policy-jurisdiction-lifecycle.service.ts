@@ -12,6 +12,8 @@ import {
 import { runWithControlIntent } from './locale-policy-control-intent.helper';
 import {
   insertJurisdictionDraft,
+  readJurisdictionDraft,
+  readJurisdictionPublication,
   jurisdictionDraftView,
   jurisdictionPublicationView,
   publishJurisdictionDraft,
@@ -50,7 +52,10 @@ export class LocalePolicyJurisdictionLifecycleService {
               targetId: dto.tenant_id,
               body: dto,
             },
-            () => insertJurisdictionDraft(tx, actorId, dto),
+            {
+              create: () => insertJurisdictionDraft(tx, actorId, dto),
+              read: (id) => readJurisdictionDraft(tx, id, dto.tenant_id),
+            },
           ),
         ),
       'LOCALE.LIFECYCLE.STALE_BASE',
@@ -74,12 +79,15 @@ export class LocalePolicyJurisdictionLifecycleService {
               targetId: draftId,
               body: dto,
             },
-            () =>
-              publishJurisdictionDraft(tx, actorId, {
-                draftId,
-                tenantId: dto.tenant_id,
-                decisionRef: dto.decision_ref,
-              }),
+            {
+              create: () =>
+                publishJurisdictionDraft(tx, actorId, {
+                  draftId,
+                  tenantId: dto.tenant_id,
+                  decisionRef: dto.decision_ref,
+                }),
+              read: (id) => readJurisdictionPublication(tx, id, dto.tenant_id),
+            },
           ),
         ),
       'LOCALE.LIFECYCLE.STALE_BASE',

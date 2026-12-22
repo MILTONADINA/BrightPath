@@ -9,7 +9,7 @@ import {
   Query,
   Request,
 } from '@nestjs/common';
-import { ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import {
   LocalePolicyIntentDto,
   LocalePolicySchoolQueryDto,
@@ -43,7 +43,7 @@ export class LocalePolicyLegalHoldController {
 
   @Post('drafts')
   @LocalePolicyWrite('PRIVACY_HOLD_DRAFT', 'Draft a legal hold')
-  @ApiCreatedResponse({ type: LocalePolicyLegalHoldDraftDto })
+  @ProjectedResponse(LocalePolicyLegalHoldDraftDto, { created: true })
   draft(
     @Request() req: LocalePolicyRequest,
     @Body() dto: LocalePolicyDraftLegalHoldDto,
@@ -58,7 +58,7 @@ export class LocalePolicyLegalHoldController {
     'PRIVACY_HOLD_PUBLISH',
     'Place a drafted hold (a named approver, never the drafter)',
   )
-  @ApiCreatedResponse({ type: LocalePolicyLegalHoldDto })
+  @ProjectedResponse(LocalePolicyLegalHoldDto, { created: true })
   publish(
     @Request() req: LocalePolicyRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -76,7 +76,7 @@ export class LocalePolicyLegalHoldController {
     'PRIVACY_HOLD_LIFT',
     'Lift a hold (a named approver who did not place it)',
   )
-  @ApiCreatedResponse({ type: LocalePolicyLegalHoldDto })
+  @ProjectedResponse(LocalePolicyLegalHoldDto, { created: true })
   lift(
     @Request() req: LocalePolicyRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -91,7 +91,7 @@ export class LocalePolicyLegalHoldController {
 
   @Get('drafts')
   @LocalePolicyRead('PRIVACY_HOLD_READ', 'List hold drafts (max 100)')
-  @ApiOkResponse({ type: LocalePolicyLegalHoldDraftPageDto })
+  @ProjectedResponse(LocalePolicyLegalHoldDraftPageDto)
   drafts(
     @Request() req: LocalePolicyRequest,
     @Query() query: LocalePolicyLegalHoldPageQueryDto,
@@ -101,7 +101,7 @@ export class LocalePolicyLegalHoldController {
 
   @Get()
   @LocalePolicyRead('PRIVACY_HOLD_READ', 'List legal holds (max 100)')
-  @ApiOkResponse({ type: LocalePolicyLegalHoldPageDto })
+  @ProjectedResponse(LocalePolicyLegalHoldPageDto)
   list(
     @Request() req: LocalePolicyRequest,
     @Query() query: LocalePolicyLegalHoldPageQueryDto,

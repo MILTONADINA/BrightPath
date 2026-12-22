@@ -179,3 +179,28 @@ export async function publishJurisdictionDraft(
   });
   return jurisdictionPublicationView(publication);
 }
+
+/** The record an earlier attempt of the same intent made (replay). */
+export async function readJurisdictionDraft(
+  tx: Tx,
+  id: string,
+  tenantId: string,
+) {
+  const row = await tx.jurisdiction_profile_drafts.findFirst({
+    where: { id, tenant_id: tenantId },
+  });
+  if (!row) throw localePolicyNotFound();
+  return jurisdictionDraftView(row);
+}
+
+export async function readJurisdictionPublication(
+  tx: Tx,
+  id: string,
+  tenantId: string,
+) {
+  const row = await tx.jurisdiction_profile_publications.findFirst({
+    where: { id, tenant_id: tenantId },
+  });
+  if (!row) throw localePolicyNotFound();
+  return jurisdictionPublicationView(row);
+}

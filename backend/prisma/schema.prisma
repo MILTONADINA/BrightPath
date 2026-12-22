@@ -13806,7 +13806,7 @@ model locale_policy_control_intents {
   operation     String
   intent_id     String   @db.VarChar(128)
   effect_digest String   @db.VarChar(64)
-  response      Json
+  record_id     String   @db.Uuid
   created_at    DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([actor_id, operation, intent_id], map: "locale_policy_control_intents_key")
@@ -13904,6 +13904,7 @@ model privacy_legal_hold_publications {
   published_by    String   @db.Uuid
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 
+  @@index([tenant_id, organization_id], map: "idx_privacy_legal_hold_publications_scope")
   @@schema("public")
 }
 
@@ -13920,6 +13921,7 @@ model privacy_legal_hold_lifts {
   replaced_by_hold_id String?  @db.Uuid
   created_at          DateTime @default(now()) @db.Timestamptz(6)
 
+  @@index([tenant_id, organization_id], map: "idx_privacy_legal_hold_lifts_scope")
   @@schema("public")
 }
 

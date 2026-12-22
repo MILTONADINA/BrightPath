@@ -9,7 +9,7 @@ import {
   Query,
   Request,
 } from '@nestjs/common';
-import { ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { requireActorId } from '../common/require-actor-id';
 import {
   LocalePolicyApproveJurisdictionDto,
@@ -44,7 +44,7 @@ export class LocalePolicyJurisdictionLifecycleController {
     'LOCALE_JURISDICTION_DRAFT',
     'Draft a jurisdiction profile for one tenant',
   )
-  @ApiCreatedResponse({ type: LocalePolicyJurisdictionDraftDto })
+  @ProjectedResponse(LocalePolicyJurisdictionDraftDto, { created: true })
   draft(
     @Request() req: LocalePolicyRequest,
     @Body() dto: LocalePolicyDraftJurisdictionDto,
@@ -59,7 +59,7 @@ export class LocalePolicyJurisdictionLifecycleController {
     'LOCALE_JURISDICTION_PUBLISH',
     'Publish a draft made by a different operator',
   )
-  @ApiCreatedResponse({ type: LocalePolicyJurisdictionPublicationDto })
+  @ProjectedResponse(LocalePolicyJurisdictionPublicationDto, { created: true })
   publish(
     @Request() req: LocalePolicyRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -75,7 +75,7 @@ export class LocalePolicyJurisdictionLifecycleController {
     'LOCALE_JURISDICTION_VERSION_READ',
     "List one tenant's drafts (max 100)",
   )
-  @ApiOkResponse({ type: LocalePolicyJurisdictionDraftPageDto })
+  @ProjectedResponse(LocalePolicyJurisdictionDraftPageDto)
   drafts(
     @Request() req: LocalePolicyRequest,
     @Query() query: LocalePolicyJurisdictionPageQueryDto,
@@ -88,7 +88,7 @@ export class LocalePolicyJurisdictionLifecycleController {
     'LOCALE_JURISDICTION_VERSION_READ',
     "List one tenant's publications (max 100)",
   )
-  @ApiOkResponse({ type: LocalePolicyJurisdictionPublicationPageDto })
+  @ProjectedResponse(LocalePolicyJurisdictionPublicationPageDto)
   published(
     @Request() req: LocalePolicyRequest,
     @Query() query: LocalePolicyJurisdictionPageQueryDto,

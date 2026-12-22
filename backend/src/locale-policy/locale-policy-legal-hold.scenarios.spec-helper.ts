@@ -4,10 +4,10 @@ import { activeHold, executeItem } from './locale-policy-erasure.helper';
 import { LocalePolicyLegalHoldService } from './locale-policy-legal-hold.service';
 
 /** STAFF drafts; FIRST and SECOND were named by every school; UNNAMED was not. */
-export const STAFF = randomUUID();
-export const FIRST = randomUUID();
-export const SECOND = randomUUID();
-export const UNNAMED = randomUUID();
+export const STAFF: string = randomUUID();
+export const FIRST: string = randomUUID();
+export const SECOND: string = randomUUID();
+export const UNNAMED: string = randomUUID();
 
 export const approvers: NamedApproverPort = {
   isNamedApprover: (_school, family, person) =>

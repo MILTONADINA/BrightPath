@@ -18,6 +18,8 @@ import {
 import { LifecycleRefusalException } from './locale-policy-lifecycle.refusal';
 import {
   insertVariantDraft,
+  readVariantDraft,
+  readVariantPublication,
   publishVariantDraft,
   variantDraftView,
   variantPublicationView,
@@ -50,7 +52,10 @@ export class LocalePolicyVariantLifecycleService {
               targetId: null,
               body: dto,
             },
-            () => insertVariantDraft(tx, actorId, dto),
+            {
+              create: () => insertVariantDraft(tx, actorId, dto),
+              read: (id) => readVariantDraft(tx, id),
+            },
           ),
         ),
       'LOCALE.LIFECYCLE.STALE_BASE',
@@ -74,7 +79,11 @@ export class LocalePolicyVariantLifecycleService {
               targetId: draftId,
               body: dto,
             },
-            () => publishVariantDraft(tx, actorId, draftId, dto.decision_ref),
+            {
+              create: () =>
+                publishVariantDraft(tx, actorId, draftId, dto.decision_ref),
+              read: (id) => readVariantPublication(tx, id),
+            },
           ),
         ),
       'LOCALE.LIFECYCLE.STALE_BASE',

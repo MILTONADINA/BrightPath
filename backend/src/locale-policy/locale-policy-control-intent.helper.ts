@@ -14,14 +14,17 @@ export interface ControlIntent {
 
 /**
  * ZERO_OR_ONE for writes that have no school (LC-006): the effect runs at most
- * once per (actor, operation, intent). The same body replays the stored
- * response; another body under the same intent is refused before any write.
- * Must run inside the effect's transaction.
+ * once per (actor, operation, intent). The same body replays the record it
+ * made, read back from its append-only row; another body under the same intent
+ * is refused before any write. Must run inside the effect's transaction.
  */
-export async function runWithControlIntent<T extends object>(
-  tx: Pick<Tx, 'locale_policy_control_intents'>,
+export async function runWithControlIntent<T extends { id: string }>(
+  tx: Pick<Tx, 'locale_policy_control_intents' | 'control_plane_audit_facts'>,
   intent: ControlIntent,
-  effect: () => Promise<T>,
+  record: {
+    create: () => Promise<T>;
+    read: (id: string) => Promise<T>;
+  },
 ): Promise<T> {
   const key = {
     actor_id: intent.actorId,
@@ -33,20 +36,26 @@ export async function runWithControlIntent<T extends object>(
   });
   const stored = await tx.locale_policy_control_intents.findFirst({
     where: key,
-    select: { effect_digest: true, response: true },
+    select: { effect_digest: true, record_id: true },
   });
   if (stored) {
     if (stored.effect_digest !== digest)
       throw new LocalePolicyRefusalException('IDEMPOTENCY_KEY_REUSED');
-    return stored.response as unknown as T;
+    return record.read(stored.record_id);
   }
-  const response = await effect();
-  await tx.locale_policy_control_intents.create({
+  const made = await record.create();
+  // FR-004: the audit fact commits or rolls back with its effect; ids only.
+  await tx.control_plane_audit_facts.create({
     data: {
-      ...key,
-      effect_digest: digest,
-      response: JSON.parse(JSON.stringify(response)) as Prisma.InputJsonObject,
+      action: intent.operation,
+      resource_type: 'locale_policy_record',
+      resource_id: made.id,
+      outcome_code: 'APPLIED',
+      actor_id: intent.actorId,
     },
   });
-  return response;
+  await tx.locale_policy_control_intents.create({
+    data: { ...key, effect_digest: digest, record_id: made.id },
+  });
+  return made;
 }

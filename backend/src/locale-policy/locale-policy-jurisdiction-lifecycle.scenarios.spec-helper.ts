@@ -147,6 +147,18 @@ export function jurisdictionScenarios(
     ).rejects.toMatchObject({ status: 404 });
   });
 
+  it('[AC5] a replayed publication returns the same record', async () => {
+    const tenant = await seedTenant();
+    const draft = await service().draft(DRAFTER, draftDto(tenant));
+    const once = approve(tenant);
+    const published = await service().publish(APPROVER, draft.id, once);
+    await expect(service().publish(APPROVER, draft.id, once)).resolves.toEqual(
+      published,
+    );
+    const list = await service().listPublished(DRAFTER, { tenant_id: tenant });
+    expect(list.data).toHaveLength(1);
+  });
+
   it('[AC5] a replayed write is applied once and lists paginate', async () => {
     const tenant = await seedTenant();
     const dto = draftDto(tenant);

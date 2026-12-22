@@ -12,6 +12,11 @@
 -- institution_schema_variant_drafts, and the triggers
 -- trg_locale_schema_variants_append_only and trg_locale_schema_variants_no_truncate.
 -- Published variant rows stay.
+--
+-- Scope classes (closed, no tenant_id, server-derived scope):
+--   institution_schema_variant_drafts  PLATFORM_CATALOGUE  owner: platform operations (feature 24)
+--   institution_schema_variant_publications  PLATFORM_CATALOGUE  owner: platform operations (feature 24)
+--   locale_policy_control_intents  CONTROL_PLANE  owner: platform operations (feature 24)
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS public.institution_schema_variant_drafts (
@@ -63,7 +68,7 @@ CREATE TABLE IF NOT EXISTS public.locale_policy_control_intents (
   operation     text NOT NULL,
   intent_id     varchar(128) NOT NULL,
   effect_digest varchar(64) NOT NULL,
-  response      jsonb NOT NULL,
+  record_id     uuid NOT NULL,
   created_at    timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT locale_policy_control_intents_key UNIQUE (actor_id, operation, intent_id)
 );

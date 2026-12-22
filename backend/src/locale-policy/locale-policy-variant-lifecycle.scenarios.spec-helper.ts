@@ -5,9 +5,9 @@ import { admittedVariant } from './locale-policy-level-structure.helper';
 import { LocalePolicyVariantLifecycleService } from './locale-policy-variant-lifecycle.service';
 
 /** Two operators who may draft and approve, and one person nobody named. */
-export const DRAFTER = randomUUID();
-export const APPROVER = randomUUID();
-export const NOBODY = randomUUID();
+export const DRAFTER: string = randomUUID();
+export const APPROVER: string = randomUUID();
+export const NOBODY: string = randomUUID();
 
 export const operators: ControlPlaneAuthorityPort = {
   mayDraft: (_family, id) => Promise.resolve([DRAFTER, APPROVER].includes(id)),
@@ -19,6 +19,12 @@ const intent = () => `intent-${randomUUID()}`;
 const PAST = '2026-01-01T00:00:00.000Z';
 const LATER = '2026-02-01T00:00:00.000Z';
 const FUTURE = '2999-01-01T00:00:00.000Z';
+
+type AuditStore = {
+  control_plane_audit_facts: {
+    findMany(args: { where: { resource_id: string } }): Promise<unknown[]>;
+  };
+};
 
 export function variantScenarios(db: () => never): void {
   const service = () =>
@@ -158,6 +164,25 @@ export function variantScenarios(db: () => never): void {
     ).resolves.toEqual(published);
     const drafts = await service().listDrafts(DRAFTER, { limit: 100 });
     expect(drafts.data.filter((d) => d.code === dto.code)).toHaveLength(1);
+  });
+
+  it('[AC2] every write records one control-plane audit fact; a replay records none', async () => {
+    const dto = draftDto();
+    const draft = await service().draft(DRAFTER, dto);
+    await service().draft(DRAFTER, dto);
+    const approve = publishDto();
+    const published = await service().publish(APPROVER, draft.id, approve);
+    await service().publish(APPROVER, draft.id, approve);
+    const facts = (id: string) =>
+      (db() as AuditStore).control_plane_audit_facts.findMany({
+        where: { resource_id: id },
+      });
+    await expect(facts(draft.id)).resolves.toMatchObject([
+      { action: 'LOCALE_VARIANT_DRAFT', actor_id: DRAFTER },
+    ]);
+    await expect(facts(published.id)).resolves.toMatchObject([
+      { action: 'LOCALE_VARIANT_PUBLISH', actor_id: APPROVER },
+    ]);
   });
 
   it('[AC5] lists are keyset-paginated and declare completeness', async () => {

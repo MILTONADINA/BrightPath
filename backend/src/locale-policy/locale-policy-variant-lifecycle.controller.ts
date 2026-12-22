@@ -9,7 +9,7 @@ import {
   Query,
   Request,
 } from '@nestjs/common';
-import { ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { requireActorId } from '../common/require-actor-id';
 import {
   LocalePolicyApproveDraftDto,
@@ -41,7 +41,7 @@ export class LocalePolicyVariantLifecycleController {
 
   @Post('drafts')
   @LocalePolicyWrite('LOCALE_VARIANT_DRAFT', 'Draft a schema variant version')
-  @ApiCreatedResponse({ type: LocalePolicySchemaVariantDraftDto })
+  @ProjectedResponse(LocalePolicySchemaVariantDraftDto, { created: true })
   draft(
     @Request() req: LocalePolicyRequest,
     @Body() dto: LocalePolicyDraftSchemaVariantDto,
@@ -56,7 +56,7 @@ export class LocalePolicyVariantLifecycleController {
     'LOCALE_VARIANT_PUBLISH',
     'Publish a draft made by a different operator',
   )
-  @ApiCreatedResponse({ type: LocalePolicySchemaVariantPublicationDto })
+  @ProjectedResponse(LocalePolicySchemaVariantPublicationDto, { created: true })
   publish(
     @Request() req: LocalePolicyRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -69,7 +69,7 @@ export class LocalePolicyVariantLifecycleController {
 
   @Get('drafts')
   @LocalePolicyRead('LOCALE_VARIANT_VERSION_READ', 'List drafts (max 100)')
-  @ApiOkResponse({ type: LocalePolicySchemaVariantDraftPageDto })
+  @ProjectedResponse(LocalePolicySchemaVariantDraftPageDto)
   drafts(
     @Request() req: LocalePolicyRequest,
     @Query() query: LocalePolicyRecordPageQueryDto,
@@ -82,7 +82,7 @@ export class LocalePolicyVariantLifecycleController {
     'LOCALE_VARIANT_VERSION_READ',
     'List publications (max 100)',
   )
-  @ApiOkResponse({ type: LocalePolicySchemaVariantPublicationPageDto })
+  @ProjectedResponse(LocalePolicySchemaVariantPublicationPageDto)
   published(
     @Request() req: LocalePolicyRequest,
     @Query() query: LocalePolicyRecordPageQueryDto,

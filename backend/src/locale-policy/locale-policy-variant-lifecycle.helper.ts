@@ -206,3 +206,20 @@ export async function publishVariantDraft(
   });
   return variantPublicationView(publication);
 }
+
+/** The record an earlier attempt of the same intent made (replay). */
+export async function readVariantDraft(tx: Tx, id: string) {
+  const row = await tx.institution_schema_variant_drafts.findFirst({
+    where: { id },
+  });
+  if (!row) throw localePolicyNotFound();
+  return variantDraftView(row);
+}
+
+export async function readVariantPublication(tx: Tx, id: string) {
+  const row = await tx.institution_schema_variant_publications.findFirst({
+    where: { id },
+  });
+  if (!row) throw localePolicyNotFound();
+  return variantPublicationView(row);
+}

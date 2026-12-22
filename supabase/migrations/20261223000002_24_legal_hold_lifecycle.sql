@@ -78,6 +78,11 @@ CREATE TABLE IF NOT EXISTS public.privacy_legal_hold_lifts (
   CONSTRAINT privacy_legal_hold_lifts_separation_check CHECK (lifted_by <> placed_by)
 );
 
+CREATE INDEX IF NOT EXISTS idx_privacy_legal_hold_publications_scope
+  ON public.privacy_legal_hold_publications (tenant_id, organization_id);
+CREATE INDEX IF NOT EXISTS idx_privacy_legal_hold_lifts_scope
+  ON public.privacy_legal_hold_lifts (tenant_id, organization_id);
+
 -- LC-001: append-only in the database. privacy_legal_holds keeps its own row
 -- guard (20261110124451); only its TRUNCATE was open.
 DROP TRIGGER IF EXISTS trg_locale_legal_hold_drafts_append_only ON public.privacy_legal_hold_drafts;

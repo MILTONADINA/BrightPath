@@ -94,7 +94,7 @@ const report = join(tmpdir(), `j117-jest-${process.pid}.json`);
 
 function jest(spec, name) {
   writeFileSync(report, '');
-  const run = spawnSync('pnpm', ['exec', 'jest', spec.replace('backend/', ''), '-t', escape(name), '--json', `--outputFile=${report}`], { cwd: join(root, 'backend'), encoding: 'utf8' });
+  const run = spawnSync('pnpm', ['exec', 'jest', spec.replace('backend/', ''), '--maxWorkers=2', '-t', escape(name), '--json', `--outputFile=${report}`], { cwd: join(root, 'backend'), encoding: 'utf8' });
   const result = JSON.parse(readFileSync(report, 'utf8'));
   const failed = result.testResults.flatMap((suite) => suite.assertionResults).filter((test) => test.status === 'failed');
   const loadError = result.numRuntimeErrorTestSuites > 0 || result.testResults.some((suite) => suite.assertionResults.length === 0);

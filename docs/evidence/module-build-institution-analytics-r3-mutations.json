@@ -117,6 +117,15 @@
   "green": "13 passed, 0 failed (restored)"
  },
  {
+  "id": "raw-count-only",
+  "code": "backend/src/analytics/participation-definition-lifecycle.helper.ts",
+  "spec": "backend/src/analytics/participation-definition-lifecycle.spec.ts",
+  "name": "keeps the existing raw-count-only contract",
+  "killed": true,
+  "red": "3 failed: Error: expect(received).toThrow() Received function did not throw",
+  "green": "3 passed, 0 failed (restored)"
+ },
+ {
   "id": "draft-changed-replay",
   "code": "backend/src/analytics/participation-definition-prisma.store.ts",
   "spec": "backend/src/analytics/participation-definition-prisma.store.spec.ts",
@@ -169,6 +178,15 @@
   "killed": true,
   "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definitionId\": \"draft-1\", \"versionNo\": 1}",
   "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "receipt-changed",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-prisma.store.spec.ts",
+  "name": "refuses changed publication intent semantics",
+  "killed": true,
+  "red": "5 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definitionId\": \"draft-1\", \"versionNo\": 1}",
+  "green": "5 passed, 0 failed (restored)"
  },
  {
   "id": "publish-replay",
@@ -396,6 +414,60 @@
   "green": "1 passed, 0 failed (restored)"
  },
  {
+  "id": "tenant:write-draft",
+  "code": "backend/src/analytics/participation-definition-persistence.helper.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "another tenant does not replay the home draft intent",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 0",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "tenant:write-definition",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "rows held by another tenant do not set the home version number or base",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 0",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "tenant:write-receipt",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "rows held by another tenant do not set the home version number or base",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 0",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "school:write-draft",
+  "code": "backend/src/analytics/participation-definition-persistence.helper.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "another school does not replay the home draft intent",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 0",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "school:write-definition",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "rows held by another school do not set the home version number or base",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 0",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "school:write-receipt",
+  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
+  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
+  "name": "rows held by another school do not set the home version number or base",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 0",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
   "id": "tenant:draft-audit",
   "code": "backend/src/analytics/participation-definition-prisma.store.ts",
   "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
@@ -430,24 +502,6 @@
   "killed": true,
   "red": "1 failed: Error: expect(jest.fn()).toHaveBeenCalledWith(...expected) - Expected + Received",
   "green": "1 passed, 0 failed (restored)"
- },
- {
-  "id": "raw-count-only",
-  "code": "backend/src/analytics/participation-definition-lifecycle.helper.ts",
-  "spec": "backend/src/analytics/participation-definition-lifecycle.spec.ts",
-  "name": "keeps the existing raw-count-only contract",
-  "killed": true,
-  "red": "3 failed: Error: expect(received).toThrow() Received function did not throw",
-  "green": "3 passed, 0 failed (restored)"
- },
- {
-  "id": "receipt-changed",
-  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
-  "spec": "backend/src/analytics/participation-definition-prisma.store.spec.ts",
-  "name": "refuses changed publication intent semantics",
-  "killed": true,
-  "red": "5 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definitionId\": \"draft-1\", \"versionNo\": 1}",
-  "green": "5 passed, 0 failed (restored)"
  },
  {
   "id": "db:history",
@@ -511,59 +565,5 @@
   "killed": true,
   "red": "AssertionError [ERR_ASSERTION]: direct client roles must hold no table privilege",
   "green": "probe pass 1, fail 0 (no mutant)"
- },
- {
-  "id": "tenant:write-draft",
-  "code": "backend/src/analytics/participation-definition-persistence.helper.ts",
-  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
-  "name": "another tenant does not replay the home draft intent",
-  "killed": true,
-  "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 0",
-  "green": "1 passed, 0 failed (restored)"
- },
- {
-  "id": "tenant:write-definition",
-  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
-  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
-  "name": "rows held by another tenant do not set the home version number or base",
-  "killed": true,
-  "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 0",
-  "green": "1 passed, 0 failed (restored)"
- },
- {
-  "id": "tenant:write-receipt",
-  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
-  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
-  "name": "rows held by another tenant do not set the home version number or base",
-  "killed": true,
-  "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 0",
-  "green": "1 passed, 0 failed (restored)"
- },
- {
-  "id": "school:write-draft",
-  "code": "backend/src/analytics/participation-definition-persistence.helper.ts",
-  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
-  "name": "another school does not replay the home draft intent",
-  "killed": true,
-  "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 0",
-  "green": "1 passed, 0 failed (restored)"
- },
- {
-  "id": "school:write-definition",
-  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
-  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
-  "name": "rows held by another school do not set the home version number or base",
-  "killed": true,
-  "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 0",
-  "green": "1 passed, 0 failed (restored)"
- },
- {
-  "id": "school:write-receipt",
-  "code": "backend/src/analytics/participation-definition-prisma.store.ts",
-  "spec": "backend/src/analytics/participation-definition-scope.spec.ts",
-  "name": "rows held by another school do not set the home version number or base",
-  "killed": true,
-  "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 0",
-  "green": "1 passed, 0 failed (restored)"
  }
 ]

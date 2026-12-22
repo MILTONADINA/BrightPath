@@ -253,9 +253,13 @@ module selector. The skip count here is Jest's `-t` filtering, not source skips:
   prohibited by this task's pre-flight constraint. The CTO must run
   `bash scripts/run-r124-finance-postgres-regression.sh` before assembly closure.
 
-## Round 3 (spec-first evidence for what is built)
+## Round 3 (spec-first evidence, then the unbuilt parts)
 
-No product code changed. Owning clauses, the numbered criteria C1-C24 (tagged
+Later in the round the scope widened to building: delivery routes with a
+server-held policy draft (FR-045, FR-046; criteria C26-C29b), refusal of signed
+file addresses in queued records (feature-57 FR-031; C30) and the two refusal
+routes (C31). C25 covers the stored failure fields. Product code therefore
+changed; the JSON report is the current account. Owning clauses, the numbered criteria C1-C24 (tagged
 with the brief's AC1-AC5), their mapped tests, red and green lines, defects and
 what is not built are in `module-build-sync-offline-r3-report.json`.
 

@@ -10,6 +10,28 @@
     "docs/security/inventories/portal-release-calls.json and .md: stale after this branch's line changes (--check-fresh says STALE_INVENTORY); no gate runs that mode; for the regeneration owner"
   ],
   "branch": "feature/portal-bindings-1-20261222",
+  "jobs": [
+    {"id": "J056", "outcome": "not available (telemetry); database size bound"}, {"id": "J058", "outcome": "not available"},
+    {"id": "J060", "outcome": "not available"}, {"id": "J062", "outcome": "not available"}, {"id": "J064", "outcome": "not available"},
+    {"id": "J067", "outcome": "not available"}, {"id": "J069", "outcome": "not available"}, {"id": "J071", "outcome": "not available"},
+    {"id": "J073", "outcome": "not available"}, {"id": "J075", "outcome": "fixed call"}, {"id": "J077", "outcome": "not available"},
+    {"id": "J079", "outcome": "not available"}, {"id": "J081", "outcome": "not available"}
+  ],
+  "routes_needed": [],
+  "enabled_screens_needed": [
+    "AttemptHistory and AwardDecisionHistory: replace 'could not be loaded' with 'not available'",
+    "CompetencyAssessmentDialog: say the accommodation list is not available",
+    "useMessageSend / MessageComposer: show not available before any recipient read; stop the bulk insert",
+    "usePDFGeneration / BulkReportGenerator: say not available and do not offer the export",
+    "FeatureFlagsManager: h2 card headings",
+    "CustomReportBuilder: retry on load error; 401 and 403 wording"
+  ],
+  "follow_ups": [
+    "scripts/check-portal-release-calls.mjs cannot resolve a path built from API_OPERATIONS (reports ':dynamic'); teach it, then move portal calls to generated paths through one shared helper. featureFlags.getAll is already unresolved for this reason (round 1)",
+    "regenerate docs/security/inventories/portal-release-calls.*",
+    "inherited: scripts/profile-r2-per-id-traceability.test.mjs fails 2 of 3 (CHECK DRIFT); git diff a8ab815ae7 -- docs/product docs/audit scripts is empty",
+    "integration_settings provider keys 'airtel' and 'mtn': used by finance gateway config, stored key UNCONFIRMED"
+  ],
   "base_of_round": "cdc562dc0d",
   "commits": [
     "ce11ab5c68 docs(features): own the portal not-available behaviours",
@@ -23,6 +45,8 @@
     "d449d3260c refactor(portal): every owned call takes its generated operation path",
     "0bcc08a72a fix(portal): name the performance loading indicator",
     "b7ec1c44e3 test(portal): fix two type errors",
+    "0cbffabcf7 docs(evidence): second version of this report",
+    "6064a3eb40 fix(portal): reverse d449d3260c so the release census can read the paths; reuse the metrics wrapper",
     "(this report)"
   ],
   "standing_answers_applied": ["A5 (deferred reads and the PDFs stay not available)", "A6 (no catalogue or profile edit)"],
@@ -41,12 +65,8 @@
     {"item": "J079", "screen": "none calls the timetable export", "status": "FULLY CODED (function level)", "missing": "hook toast wording", "outside_lanes": "yes"},
     {"item": "J081", "screen": "none (no caller)", "status": "FULLY CODED (function level)", "missing": "", "outside_lanes": ""}
   ],
-  "owners_must_add": {
-    "routes": [],
-    "enabled_screens": [],
-    "operations_for_release_catalogue": ["AnalyticsPlatformMetricsController_fetchPerformanceMetrics, if the performance screen is enabled in a profile (INV-AUTHZ-169)"],
-    "shared_client": ["one operationPath helper in apps/portal/src/lib/api to replace the same two-line 'at' helper now repeated in eight lane files"]
-  },
+  "operations_for_release_catalogue": ["AnalyticsPlatformMetricsController_fetchPerformanceMetrics, if the performance screen is enabled in a profile (INV-AUTHZ-169)"],
+  "generated_paths": "NOT MET: calls keep literal paths, each held to a published generated operation by the census test; see follow_ups",
   "backend_operations_needed": [
     "The thirteen rows of docs/evidence/portal-bindings-1-r2-20261222.json still stand (J075 is bound)",
     "read of a competency rule version by id",
@@ -72,7 +92,7 @@
     {"criterion": "PB-12", "clause": "FR-020, features/feature-89-tertiary-timetable.md", "test": "unavailable :: J079", "red": "new Blob() mutant: promise resolved \"Blob\" instead of rejecting", "green": "Tests 72 passed (72)", "code": "lib/pdf/pdf-generator/academic.ts (hook toast out of lane)"},
     {"criterion": "PB-13", "clause": "INV-TRUTH-001, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md; the selection rule itself is the owner's and is not written", "test": "unavailable :: J081", "red": "{valid: true} mutant: promise resolved \"{ valid: true }\" instead of rejecting", "green": "Tests 72 passed (72)", "code": "lib/subjects.ts"},
     {"criterion": "PB-14", "clause": "INV-CONTRACT-004, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md (null means not configured, as the published operation states)", "test": "bindings-1/provider-status.test.ts", "red": "refusing version: promise rejected instead of resolving; swallowing mutant: 401/403 resolved \"false\" instead of rejecting", "green": "Tests 12 passed (12)", "code": "lib/api/communication/integrations-and-workflows.ts"},
-    {"criterion": "PB-15", "clause": "INV-AUTHZ-169, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md", "test": "bindings-1/operations-census.test.ts", "red": "before conversion: expected [ ...(72) ] to deeply equal [] (hand-written path)", "green": "Tests 2 passed (2)", "code": "the lane source files; request paths compared before and after, no difference"},
+    {"criterion": "PB-15", "clause": "INV-AUTHZ-169, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md", "test": "bindings-1/operations-census.test.ts", "red": "before fcbd52df44: expected [ ...(9) ] to deeply equal []", "green": "Tests 2 passed (2)", "code": "the lane source files (literal paths)"},
     {"criterion": "PB-16", "clause": "FR-019, features/feature-83-security-privacy-telemetry.md", "test": "bindings-1/database-size.test.tsx", "red": "before code: all six not ok (e.g. Unable to find an element with the text: 42 MB)", "green": "ok 1-6", "code": "hooks/usePlatformPerformance.ts; pages/platform/PerformanceMetricsDashboard.tsx"},
     {"criterion": "AC1", "clause": "PB-01..PB-16", "test": "as listed", "red": "as listed", "green": "Tests 72 passed (72)", "code": "features/*.md: new requirements in 05, 09, 52, 63, 83 (two), 88, 89, 90, 91, 93; existing 31 and invariants"},
     {"criterion": "AC2", "clause": "PB-01..PB-16", "test": "each row names file and test", "red": "as listed", "green": "Tests 72 passed (72)", "code": "apps/portal/src/tests/"},
@@ -81,7 +101,7 @@
     {"criterion": "AC5", "clause": "FR-015 feature-93", "test": "feature-flags-transport :: no bearer or caller-selected tenant", "red": "tenant_id mutant: deep-equal failed (it passed before the test recorded query params)", "green": "Tests 1 passed (1)", "code": "No store or query family built (no backend or supabase change); server isolation is not claimed"}
   ],
   "call_table": {
-    "method": "every call in the lane files takes a generated operation id; the census test holds it",
+    "method": "every call in the lane files is matched by method and path to a published generated operation; the census test holds it",
     "earlier_rounds_removed_or_unavailable": [
       "J056 GET /platform/performance: absent; GET /analytics/performance/metrics serves database size only, now bound",
       "J058 GET /tvet/students/{}/units/{}/attempts: absent (POST only)",
@@ -129,7 +149,9 @@
     "lib: analytics-api 74, communication 77, platform 74, sessions 77, tertiary 19, subjects 18, featureFlags 15; dashboard page 8",
     "competency component tests fr-006 8, fr-007 8, fr-012 6, fr-013 8",
     "portal typecheck ratchet, run once: 2 errors in two test files of this branch (baseline 0); both fixed. Not rerun in full (one run allowed); a narrow tsc over the two files reports neither error, only one in src/lib/auth/sent-as-principal.ts caused by the narrow file set",
-    "eslint --max-warnings=0 on changed files: no output"
+    "eslint --max-warnings=0 on changed files: no output",
+    "after 6064a3eb40: census 2 passed, database-size 6 passed, screens-a11y 4 passed; release-call counts back to the pre-round figures (UNCATALOGUED=4448, failures=5069); narrow tsc over the later changed files shows only missing-node-types and ambient artefacts of the narrow set (the same kind in the untouched verify-contract test)",
+    "check-spec-traceability: PASS; check-masterpiece-lifecycle: PASS (both before the last three wording edits in features 89, 90, 91)"
   ],
   "not_done": [
     "Full portal type check not repeated after b7ec1c44e3",
@@ -137,6 +159,7 @@
     "readNotAvailable attaches status 404 to a client-side refusal so competencyReadUnavailable keeps its wording; the real fix is in the classifier (out of lane)"
   ],
   "LESSONS": [
+    "Paths built from API_OPERATIONS blinded the release-call census | reversed d449d3260c | the checker resolves literals only | run check-portal-release-calls after changing how calls are written | ':dynamic' rows with the conversion, baseline counts after reversing it",
     "A census matching literal paths only retired two working parameterised reads | restored | path comparison ignored {param} | calls now name an operation id | 72 unresolved before, 0 after",
     "beforeEach returned a mock, which vitest ran as teardown | block body | arrow shorthand on mockReset | the run shows it at once | 4 failed, then 12 passed",
     "A commit was issued in the same batch as a failing test run | follow-up commit | parallel tool calls do not gate on results | run, read, then commit | later commits issued after reading the result",

@@ -3031,7 +3031,7 @@ describe('NotificationService', () => {
 
       expect(outcome).toBe('failed');
       expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
-        where: { id: 'n-err' },
+        where: { id: 'n-err', tenant_id: 't1' },
         data: {
           status: 'failed',
           sent_at: null,
@@ -3648,7 +3648,7 @@ describe('NotificationService', () => {
       ).resolves.toBe('failed');
       expect(mockPrismaService.notifications.create).toHaveBeenCalledTimes(1);
       expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
-        where: { id: 'n1' },
+        where: { id: 'n1', tenant_id: 'tn1' },
         data: {
           status: 'failed',
           sent_at: null,

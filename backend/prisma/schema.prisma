@@ -29556,23 +29556,6 @@ model self_signup_policies {
   confirm_address              Int
   confirm_mailbox              Int
   confirm_global               Int
-/// Practice founder candidate; CONTROL_PLANE versioned, immutable policy data.
-model school_signup_policy_versions {
-  version                Int      @id
-  effective_from         DateTime @db.Timestamptz(6)
-  max_schools_per_person  Int
-  max_schools_per_email   Int
-  duplicate_name_action  String
-  created_at             DateTime @default(now()) @db.Timestamptz(6)
-/// PLATFORM_CATALOGUE; append-only SQL publication functions own all writes.
-model platform_price_list_versions {
-  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  version      Int      @unique
-  effective_at DateTime @unique @db.Timestamptz(6)
-  published_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
-  published_by String
-  tax          Json?
-  payload      Json
 
   @@schema("public")
 }
@@ -29593,15 +29576,6 @@ model self_signup_registrations {
   attempts           Int       @default(0)
   verified_at        DateTime? @db.Timestamptz(6)
   created_at         DateTime  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
-/// PLATFORM_CATALOGUE; country-to-region mapping is published, never edited.
-model platform_region_map_versions {
-  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  version      Int      @unique
-  effective_at DateTime @unique @db.Timestamptz(6)
-  published_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
-  published_by String
-  tax          Json?
-  payload      Json
 
   @@schema("public")
 }
@@ -29615,6 +29589,21 @@ model self_signup_budgets {
   count           Int
 
   @@id([action, dimension, subject_digest, window_start])
+  @@schema("public")
+}
+
+/// Practice founder candidate; CONTROL_PLANE versioned, immutable policy data.
+model school_signup_policy_versions {
+  version                Int      @id
+  effective_from         DateTime @db.Timestamptz(6)
+  max_schools_per_person  Int
+  max_schools_per_email   Int
+  duplicate_name_action  String
+  created_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
 /// CONTROL_PLANE: independently authorized operator decision, not applicant input.
 model school_signup_operator_decisions {
   id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -29663,6 +29652,9 @@ model school_signup_commits {
   @@unique([founder_subject, idempotency_key])
   @@index([verified_email], map: "school_signup_commits_email")
   @@index([country_code, normalized_name], map: "school_signup_commits_duplicate")
+  @@schema("public")
+}
+
 /// Practice candidate only; tenant_trials owns the canonical trial window.
 model school_trial_lifecycle {
   tenant_id    String @id @db.Uuid
@@ -29709,6 +29701,35 @@ model school_trial_reminders {
   channel    String
 
   @@id([tenant_id, school_id, kind, period_end, point])
+  @@schema("public")
+}
+
+/// PLATFORM_CATALOGUE; append-only SQL publication functions own all writes.
+model platform_price_list_versions {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  version      Int      @unique
+  effective_at DateTime @unique @db.Timestamptz(6)
+  published_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  published_by String
+  tax          Json?
+  payload      Json
+
+  @@schema("public")
+}
+
+/// PLATFORM_CATALOGUE; country-to-region mapping is published, never edited.
+model platform_region_map_versions {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  version      Int      @unique
+  effective_at DateTime @unique @db.Timestamptz(6)
+  published_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  published_by String
+  tax          Json?
+  payload      Json
+
+  @@schema("public")
+}
+
 /// PLATFORM_CATALOGUE; trial activation remains owned by BP-SAAS-TRIAL-001.
 model platform_trial_term_versions {
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

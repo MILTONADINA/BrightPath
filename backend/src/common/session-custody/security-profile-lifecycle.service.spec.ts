@@ -108,13 +108,13 @@ describe('feature 33 FR-019 security profile version lifecycle', () => {
   it('AC2 refuses people no port names, for every operation', async () => {
     const closed = build(REFUSING_PLATFORM_OPERATORS);
     for (const work of [
-      closed.service.draft('drafter', content(1)),
-      closed.approve(2, intent(9)),
-      closed.service.listDrafts('approver', PROFILE, {}),
-      closed.service.listVersions('approver', PROFILE, {}),
-      closed.service.inForce(undefined),
+      () => closed.service.draft('drafter', content(1)),
+      () => closed.approve(2, intent(9)),
+      () => closed.service.listDrafts('approver', PROFILE, {}),
+      () => closed.service.listVersions('approver', PROFILE, {}),
+      () => closed.service.inForce(undefined),
     ]) {
-      expect(await refusalOf(work)).toMatchObject({
+      expect(await refusalOf(work())).toMatchObject({
         code: 'SECURITY.VERSION.OPERATOR_REQUIRED',
         status: 403,
       });
@@ -270,6 +270,21 @@ describe('feature 33 FR-019 security profile version lifecycle', () => {
       details: { errors: ['unknown_parameter:made.up'] },
     });
     expect(db.rows('security_profile_version_drafts')).toHaveLength(0);
+  });
+
+  it('refuses to approve a stored draft that no longer parses', async () => {
+    const { db, approve } = build();
+    const stored = db.seed('security_profile_version_drafts', {
+      profile_id: PROFILE,
+      parameters: { entries: 'none' },
+      evidence_max_age_seconds: 60,
+      base_version: 0,
+      drafted_by: 'drafter',
+    });
+    expect(await refusalOf(approve(2, stored.id as string))).toMatchObject({
+      code: 'SECURITY.VERSION.INVALID',
+    });
+    expect(db.rows('security_profile_versions')).toHaveLength(0);
   });
 
   it('refuses stale, repeated and unknown publications; a replay applies once', async () => {

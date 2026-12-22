@@ -132,12 +132,12 @@ describe('feature 33 FR-016/FR-017 visitor entry procedure lifecycle', () => {
   it('AC2 refuses a draft without the capability and reads for a stranger', async () => {
     const { db, service } = build([]);
     for (const work of [
-      service.draft(APPROVER, content(1)),
-      service.listDrafts(APPROVER, {}),
-      service.listVersions(APPROVER, {}),
-      service.inForce(APPROVER),
+      () => service.draft(APPROVER, content(1)),
+      () => service.listDrafts(APPROVER, {}),
+      () => service.listVersions(APPROVER, {}),
+      () => service.inForce(APPROVER),
     ]) {
-      expect(await refusalOf(work)).toMatchObject({
+      expect(await refusalOf(work())).toMatchObject({
         code: 'SECURITY.CAPABILITY.REQUIRED',
         status: 403,
       });

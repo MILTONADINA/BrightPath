@@ -164,13 +164,13 @@ describe('feature 33 FR-020 redirect allowlist lifecycle', () => {
     expect(db.rows('redirect_allowlist_version_publications')).toHaveLength(0);
     const closed = build(REFUSING_PLATFORM_OPERATORS);
     for (const work of [
-      closed.service.draft('drafter', content(1, [])),
-      closed.approve(2, intent(9)),
-      closed.service.listDrafts('approver', 'portal', {}),
-      closed.service.listVersions('approver', 'portal', {}),
-      closed.service.inForce('approver', 'portal'),
+      () => closed.service.draft('drafter', content(1, [])),
+      () => closed.approve(2, intent(9)),
+      () => closed.service.listDrafts('approver', 'portal', {}),
+      () => closed.service.listVersions('approver', 'portal', {}),
+      () => closed.service.inForce('approver', 'portal'),
     ]) {
-      expect(await refusalOf(work)).toMatchObject({
+      expect(await refusalOf(work())).toMatchObject({
         code: 'SECURITY.VERSION.OPERATOR_REQUIRED',
       });
     }

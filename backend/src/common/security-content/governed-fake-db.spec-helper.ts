@@ -83,7 +83,7 @@ export class GovernedFakeDb {
     const root = {
       $transaction: async <T>(work: (tx: unknown) => Promise<T>) => {
         const before = Object.entries(this.tables).map(
-          ([name, rows]) => [name, [...rows]] as const,
+          ([name, rows]): [string, Row[]] => [name, [...rows]],
         );
         try {
           return await work(this.client);

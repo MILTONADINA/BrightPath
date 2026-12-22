@@ -1,5 +1,7 @@
 # Boarding / transport / staff builder — PARTIAL
 
+The original round-1 receipt is retained below as history. The continuation sections at the end own the round-2 result: internal J122/J123/J164 producers are implemented; public transport/shared bindings and the real-PostgreSQL gate are not complete.
+
 OUT-OF-LANE: backend/operation-catalogue.json needs canonical source refresh for four existing guarded bindings; backend/src/common/errors/error-codes.ts and error-contract.registry.ts need the two refusal-code registrations; apps/portal/src/hooks/useCatering.ts, src/lib/api/catering.ts, src/hooks/useBoarding/stats-tertiary.ts and src/lib/api/boarding/exeats.ts need explicit unavailable UI/transport handling. Shared catalogue, generated contracts, baselines and client files were not edited.
 
 ## Completion boundary
@@ -252,3 +254,64 @@ Files: boarding-placement-assignments.service.ts and its spec; boarding-placemen
 Ports: boarding.placement.assignments through the same refusing AssignmentApproverPort. Pending catalogue operations: placement assignment issue/correct/revoke. Registration: BoardingPlacementAssignmentsService and the reviewed public transport binding are owned by the shared module/contract lane, as are refusal registry and portal handling. No HTTP route, DTO or generated file was added or activated. Real-PostgreSQL verification remains deferred under the explicit no-Docker restriction; no canonical release claim.
 
 LESSONS: file-tool extracted text omits the trailing newline | append exactly one newline when copying a new TypeScript file | authoring copy path, not ESLint rule | ESLint caught both missing terminators | first lint failed with two Insert-newline errors; repaired lint passed. No lint rule or baseline changed.
+
+## Continuation round 2 — J164 and final disposition
+
+J123 commit: a2628ceb79. J164 implements the internal effective-dated HR assignment issue/correct/revoke lifecycle. It reuses the same A2 refusing port, comparing the actor to the scoped employment staff USER id (not the unrelated staff-record id). It locks the exact tenant/school employment, validates PostgreSQL DATE inputs without truncation, checks employment bounds and scheduled/effected exits, reconciles the target to an existing scoped upstream relationship, appends provenance and predecessor lineage, refuses overlaps/stale predecessors, and reuses writeEmploymentAudit in the same serializable transaction. Correcting a target appends the new target and an ending for the prior row; it does not edit history or create an academic assignment. Revocation remains possible after employment or the upstream target ends. Existing employment reads remain historical projections, not new effective-assignment authorizers; the owner-held employment-read contract was not extended.
+
+Target reconciliation: `department` references an existing departments id through the person's staff_departments membership (joined/left interval and both staff/department scope checked); `class` references an existing classes id whose class_teacher_id already names this staff record in this school; `subject` references an existing subject_assignments id for this user's scoped class and an active same-tenant subject. These are structural upstream adapters, not employment-created academic grants. No `job`/position source was traced; `job` and every unknown kind explicitly refuse HR_ASSIGNMENT_TARGET_NOT_AVAILABLE, rather than treating a UUID as evidence or inventing an authority. A new job-position source needs its own approved lifecycle; it is not the scheduler job_queue or an alumni job posting. No existing aliases/rows were mapped.
+
+Files: backend/src/staff/hr-staff-assignments.service.ts, hr-staff-assignment-target.helper.ts, hr-staff-assignments.service.spec.ts and hr-staff-assignments.spec-helper.ts; additive Prisma fields/ending model; new 20261222201002_hr_staff_assignment_lifecycle.sql; docs/evidence/module-build-boarding-people-hr-row-proof.mjs. Requirements: feature-17 FR-010/FR-013/FR-016; pattern employment-relationships-version.helper.ts:42/:60 and employment-relationships.helper.ts:89 (the existing atomic writer). New decision records enforce existing invariants; no new invariant, policy value, package or generated contract was introduced.
+
+- Mutation: removed the active-employment check and ran `nice -n 10 pnpm --filter backend exec jest src/staff/hr-staff-assignments.service.spec.ts --maxWorkers=3`: `Tests:       1 failed, 18 passed, 19 total`. Restored the exact check.
+- Additional failing-first correction proof: a changed-target correction initially returned ASSIGNMENT_VERSION_CONFLICT; the same focused command produced `Tests:       1 failed, 19 passed, 20 total`. Fixed the predecessor lookup to keep employment/scope immutable while allowing an approved replacement target; revoke still checks the exact prior target. Both the new target and its prior version are now asserted in the real row proof and final module run.
+- `nice -n 10 node docs/evidence/module-build-boarding-people-hr-row-proof.mjs`: `WHOLE_CHAIN replayed=738 failures=0`; `J164 REAL_PRISMA_PGLITE assignments=5 endings=3 audits=6 grants=0 targets=department,class,subject target-correction=appended exit=bounded history=retained RLS=closed`. The proof also asserts unchanged upstream link counts, real generated Prisma replay, scheduled-exit rejection, exact-boundary acceptance, retained original rows, immutable-row/ending guards and direct-role refusal.
+- Final selected-source/spec strict tsc, with J122's strict options and the four new staff files: `PASS: J164 final targeted strict TypeScript`.
+- ESLint on those same files: `PASS: J164 final changed backend files ESLint`. The prior all-changed-file sweep also returned `PASS: final changed backend ESLint files=16`; boarding source has not changed since that sweep.
+- Final tenancy check: `selftest OK: 38 probe and ratchet cases hold`; `tenancy invariants: 436 findings (TENANCY-001=430, TENANCY-002=6); 114 current / 114 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 310 triaged BASELINE; 9315 tenant-scoped calls scanned`.
+- Final mount check: `PASS: 7076 backend jest specs read only inside backend/ (INV-VERIFY-097)`. Registered-script-test inputs are unchanged from the earlier `ℹ pass 15`, `ℹ fail 0` run; no scripts test was added.
+- `git diff --numstat 9fd0b61b30 -- backend/prisma/schema.prisma`: `73\t0\tbackend/prisma/schema.prisma` (73 additive lines, zero removed). Every migration added in this round has the 20261222201 prefix; no pre-existing migration was edited.
+
+### Final identical-selector coverage comparison
+
+The baseline command above and this final command have identical selectors and measurement options; only output paths differ. No threshold, baseline, exclusion or Jest config was edited. The empty CLI coverageThreshold follows the brief's diagnostic recipe, not a canonical gate claim.
+
+    nice -n 10 pnpm --filter backend exec jest src/boarding src/staff --maxWorkers=3 --testRegex='.*\.(spec\.ts|repo-contract\.test\.ts)$' --testPathIgnorePatterns='\.integration\.spec\.ts$' --coverage --coverageDirectory="$TMPDIR/boarding-people-r2-final2" --coverageReporters=json --coverageReporters=text-summary --collectCoverageFrom='boarding/**/*.ts' --collectCoverageFrom='staff/**/*.ts' --collectCoverageFrom='!**/*.spec.ts' --collectCoverageFrom='!**/*.spec-helper.ts' --collectCoverageFrom='!**/*.d.ts' --coverageThreshold='{}'
+
+Actual output (retained at /Users/milton/.hermes/cache/scratch/boarding-people-r2-final2.log):
+
+    Statements   : 98.91% ( 11398/11523 )
+    Branches     : 87.7% ( 5172/5897 )
+    Functions    : 99.44% ( 1627/1636 )
+    Lines        : 99.3% ( 10571/10645 )
+    Test Suites: 350 passed, 350 total
+    Tests:       2781 passed, 2781 total
+    Ran all test suites matching src/boarding|src/staff.
+
+Coverage JSON aggregation (same base and final selectors):
+
+    base boarding statements=2984/3004 percent=99.33422
+    base staff statements=8213/8318 percent=98.73768
+    final boarding statements=3108/3128 percent=99.36061
+    final staff statements=8290/8395 percent=98.74926
+    assignment-approver.port.ts uncovered statements=[] functions=[]
+    assignment-lifecycle.helper.ts uncovered statements=[] functions=[]
+    boarding-placement-assignments.service.ts uncovered statements=[] functions=[]
+    boarding-welfare-assignments.service.ts uncovered statements=[] functions=[]
+    hr-staff-assignment-target.helper.ts uncovered statements=[] functions=[]
+    hr-staff-assignments.service.ts uncovered statements=[] functions=[]
+
+An earlier final measurement passed 2780 tests before the additional changed-target acceptance was added. After its failing-first proof and fix, the complete identical selector was rerun to the 2781-test result above. The final new-source uncovered statement/function lists are empty. No integration-only coverage is substituted for them. This is not the canonical whole-backend receipt or a production build/typecheck; those remain with the authorized verification lane.
+
+### Required handoff fields
+
+- verdict: PARTIAL. Internal J122/J123/J164 producers, persistence and mutation/restoration proofs are delivered. No new HTTP/controller/DTO/OpenAPI/SDK/screen path is delivered or activated; those paths must not be represented as built.
+- jobs_built: J122 internal welfare lifecycle (23 focused cases); J123 internal placement/occupancy lifecycle (23 focused cases); J164 internal HR relationship lifecycle (20 focused cases, including target correction), with full-schema/real-Prisma probes for all three. The full touched-module selector passes 2781 cases.
+- rows_not_built: J088/J104 tertiary accommodation producer and money scope; J090 lawful dietary projection/clinical source reconciliation; J102 custody/consent authority issuer; J167 payroll payee lifecycle — retain the predecessor's owner/counsel refusals. J172 optional capture enabling remains intentionally not authorized. J122/J123 public HTTP/controller/client bindings are incomplete; J164 public HTTP/controller/client binding and untraced job-position targets are incomplete. Existing rows/aliases are never imported, moved, rewritten or deleted.
+- ports: AssignmentApproverPort.isNamedApprover(schoolOrInstitutionId, family, personId), default RefusingAssignmentApprover. Families: boarding.welfare.assignments, boarding.placement.assignments, employment.assignments. Shared bld-approver-grants-1222 supplies the tenant-bound, current school nomination binding/issuer; no role fallback is authorized.
+- catalogue_entries_needed: shared owner must approve and bind issue/correct/revoke operations for each of the three families (proposed audit-aligned vocabulary boarding.welfare.assignment.*, boarding.placement.assignment.*, employment.assignment.*), with their public DTO/HTTP contracts and generated clients. The four pre-existing owner-boundary catalogue refreshes listed in round 1 remain with that owner. Nothing here claims a canonical operation-id reservation or profile admission.
+- module_registration_needed: reviewed factory/provider and HTTP bindings in backend/src/boarding/boarding.module.ts and backend/src/staff/staff.module.ts, supplying the real shared approver port to BoardingWelfareAssignmentsService, BoardingPlacementAssignmentsService and HrStaffAssignmentsService. No shared registration list was edited.
+- migrations: supabase/migrations/20261222201000_boarding_welfare_assignment_lifecycle.sql; supabase/migrations/20261222201001_boarding_placement_assignment_lifecycle.sql; supabase/migrations/20261222201002_hr_staff_assignment_lifecycle.sql. The shared migration owner regenerates review declarations/restore notes. PGlite replay is isolated and passed; no hosted or shared-stack migration was applied.
+- follow_ups: shared error-code registry/error contract for ASSIGNMENT_NAMED_APPROVER_REQUIRED, ASSIGNMENT_SELF_APPROVAL_REFUSED, ASSIGNMENT_DECISION_INVALID, ASSIGNMENT_VERSION_CONFLICT, HR_ASSIGNMENT_DATE_REQUIRED and HR_ASSIGNMENT_TARGET_NOT_AVAILABLE; portal loading/empty/error/refusal and invite/named-approver prompts; public operation contracts/generated TS/Dart consumers; inventory regeneration; full canonical verification/build; real PostgreSQL regression in a lane authorized to run Docker. The current job explicitly prohibits Docker, so the Docker-starting run-r124-finance-postgres-regression.sh was not run and has no PASS claim.
+
+LESSONS: correction initially required the old target to equal its replacement | restrict predecessor employment/scope, not the newly approved target on CORRECT | hr-staff-assignments.service.ts predecessor lookup | new cross-target correction acceptance plus real Prisma retained-history assertion | focused test failed once, final 2781-test selector and the revised five-assignment row proof passed. Subjects have no organization_id | scope the subject through its canonical class and tenant-owned active subject | schema.prisma subjects definition and target helper | exact query assertions plus real generated Prisma subject-link probe | target adapters passed strict tsc and whole-chain persistence; no invented field remains.

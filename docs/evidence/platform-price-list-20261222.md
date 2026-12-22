@@ -201,6 +201,58 @@ Long coverage JSON lines were truncated by the file reader | parsed the complete
 
 Advertised and actual TMPDIR differed | moved this job's coverage output into the approved scratch path | terminal environment returned /var/folders/... despite the advertised scratch directory | inspect TMPDIR before future artifacts and use explicit approved scratch paths | TERMINAL_TMPDIR command and COVERAGE_ARTIFACT readback marker in this session
 
+## Round 2 (spec first): clauses, acceptance criteria and mutation proofs
+
+Clause owner: `features/feature-36-tenancy-lifecycle.md`. Round 1 cited FR-008/009 only "conceptually", and they do not state immutability, exact arithmetic, next-period effect or tenant and school predication, so FR-025..FR-030 were written there under `BP-SAAS-CATALOG-001` (that file is outside the original lane; the round 2 brief orders the clause into the owning spec). Related existing clauses: FR-008/009 (approved versioned offer, absence reads "unavailable"), feature 93 FR-008 (a price change does not alter a created term), INV-MONEY-002 (no float money), INV-TENANCY-030 (new tables: RLS, scoped index, restore note, append-only history).
+
+Each criterion names its test and mutant. `P` = `docs/evidence/platform-price-list-persistence.test.mjs` (mutants run by `docs/evidence/platform-price-list-mutations.mjs`, which edits no file: the change is made in the disposable in-memory database, so no committed migration is edited). `J` = `backend/src/platform-pricing/platform-pricing.service.spec.ts` (mutants are one temporary source edit each, reversed). The red and green lines are in `platform-price-list-r2-report.json`.
+
+| # | Clause | Criterion | Test (file) | Mutants |
+|---|---|---|---|---|
+| PL-01 | FR-025 | Versions, publication facts and accepted quotes refuse UPDATE, DELETE, TRUNCATE | published versions cannot be edited, deleted or truncated by operators (P) | immutable, immutable_quotes, immutable_audit, truncate |
+| PL-02 | FR-025 | Publication and its audit fact commit together or not at all | publication is audited atomically and rejects invalid or retroactive versions (P) | audit |
+| PL-03 | FR-025 | Effective time is not past | invalid publication payloads and past effective dates are refused (P) | future |
+| PL-04 | FR-025 | Effective time is later than the previous version's | a version effective no later than the previous one is refused (P) | monotonic |
+| PL-05 | FR-025 | Only the closed payload shapes publish | invalid publication payloads and past effective dates are refused (P) | validation |
+| PL-06 | FR-025 | Trial terms and region map are read from data | public portal and marketing reads carry trial terms, tax and no publisher identity; region map covers all countries and areas without a wildcard (P) | trial, regions |
+| PL-07 | FR-026 | Publisher authority is checked before database access | denies all scoped reads, acceptance and publication before database access (J) | publisher authority swallowed |
+| PL-08 | FR-026 | A publication carries a bounded actor | a publication without a named actor is refused (P) | actor |
+| PL-09 | FR-026 | The public read exposes no publisher | public portal and marketing reads carry trial terms, tax and no publisher identity (P) | identity |
+| PL-10 | FR-027 | An unmapped country is unavailable, never a default region | an unmapped country is unavailable, never a default region (P) | default_region |
+| PL-11 | FR-027 | No effective trial terms reads as unavailable | missing trial terms make the quote unavailable (P) | no_trial_terms |
+| PL-12 | FR-027 | A database without exactly one document is an error | transports parameters exactly and requires one canonical document (J) | refusal removed |
+| PL-13 | FR-028 | Exact minor units with the period minimum | seeded regional prices and all minimum boundaries; exact cents and integer-only count inputs never round money (P) | minimum, rounding |
+| PL-14 | FR-028 | Count is whole, non-negative, bounded | exact cents ...; a negative student count is refused; a student count above the bound is refused (P) | fraction, negative, oversize |
+| PL-15 | FR-028 | The quoted period instant does not depend on the connection timezone | seeded regional prices and all minimum boundaries (P) | timezone |
+| PL-16 | FR-029 | A new version applies only from a period starting at or after it | new versions affect the next billing period, never a period already begun (P) | version |
+| PL-17 | FR-029 | Acceptance recomputes and refuses a different quote | forged acceptance, changed quantity, and swapped tenant-school are refused (P) | reconfirm |
+| PL-18 | FR-029 | A window that does not end after it starts is refused | a billing window that does not end after it starts is refused (P) | period_window |
+| PL-19 | FR-029 | Exact replay returns the accepted quote | accepted quotes are exact, immutable, replay-safe and scoped through a real transport (P) | replay |
+| PL-20 | FR-029 | A replay by another actor or with another window end is refused | a replay by another actor is refused; a replay with another window end is refused (P) | conflict_actor, conflict_end |
+| PL-21 | FR-029 | The version chosen for the public read follows the server clock | uses the server clock for both public surfaces and quote previews, without caching (J) | clock replaced in publicPrices |
+| PL-22 | FR-030 | The accepted-quote read predicates tenant and school | accepted quote reads are scoped by tenant and by school (P) | read_tenant, read_school |
+| PL-23 | FR-030 | The accepted-quote write predicates tenant and school | a sibling school acceptance writes its own row and never returns another school; a row filed under another tenant for the same school is neither returned nor reused (P) | write_school, write_tenant |
+| PL-24 | FR-030 | A school outside the tenant is refused and nothing is written | a school outside the tenant is refused and nothing is written (P) | scope |
+| PL-25 | FR-030 | A refused authority stops school quote, acceptance and accepted read before the database | denies all scoped reads, acceptance and publication before database access (J) | authority swallowed, once per method |
+| PL-26 | FR-030 | School scope comes from the authority, not the requested id | uses only authoritative school, active-enrolment count and billing-window fields (J) | requested id passed, once per method |
+| PL-27 | FR-030 | Browser roles have no table access, RLS denies them, the backend role has no direct DML | browser privileges and independent RLS deny every new table and function (P) | rls, privileges, service_dml |
+| PL-28 | FR-030 | Only the backend role executes the callable pricing functions | only the backend role may execute the pricing functions (P) | exec_browser, exec_public |
+
+The platform version and publication tables are platform catalogue class: they have no tenant, so tenant isolation applies to `platform_accepted_quotes` only. No Prisma query was built.
+
+Refusals the branch did not build, so nothing tests them: "no approver named" (no approval step or approver port exists in this lane) and "release runtime" (no route or module registration exists to refuse).
+
+Owner or counsel decisions, listed and not written:
+
+- Who holds the publisher authority (which operator grant and elevation). Until a binding exists, nothing can publish through the service.
+- The tax rate and any tax rule.
+- The trial SMS allowance (seeded 0).
+- Whether seeded version 1 (prices and the 30-day trial) is an approved offer under FR-008 and FR-012. It is seeded by a migration as a practice candidate; no route serves it.
+
+The persistence proof now holds 26 tests (round 1 text above says 12); a gate that registers it should use 26 as its floor. No product source changed in round 2 and no product defect was found. `platform_accepted_quotes` has no composite key tying `school_id` to `tenant_id`; only the acceptance function enforces that pairing (the backend role has no direct insert).
+
+Not proven here: serialisation of two concurrent publications (the advisory lock) and concurrent acceptance, which need multi-connection PostgreSQL.
+
 ## Machine-readable handoff
 
 {

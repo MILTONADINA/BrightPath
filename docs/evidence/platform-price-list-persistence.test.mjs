@@ -24,7 +24,7 @@ const tables = [
   'platform_pricing_publications',
   'platform_accepted_quotes',
 ];
-let db, publicData, scope, otherScope;
+let db, publicData, scope, otherScope, leafScope, siblingScope;
 const queryDocument = async (sql, values = []) => (await db.query(sql, values)).rows[0].document;
 const quote = (country, count, at = start) =>
   queryDocument('SELECT public.platform_pricing_quote($1,$2::numeric,$3) AS document', [
@@ -74,6 +74,40 @@ async function fixture() {
     periodStartsAt: start,
     periodEndsAt: end,
   };
+}
+// ADR-006 group tenant: one group root and two leaf schools, so a school
+// predicate can be tested while the tenant stays the same.
+async function siblingSchools() {
+  const tenantId = randomUUID(),
+    rootId = randomUUID();
+  await db.query(
+    "INSERT INTO public.tenants(id,name,type,slug,country_code) VALUES ($1,'Pricing group','school_group',$1::uuid::text,'KE')",
+    [tenantId]
+  );
+  const schoolIds = await db.transaction(async (tx) => {
+    await tx.query(
+      "INSERT INTO public.organizations(id,tenant_id,name,type) VALUES ($1,$2,'Pricing group','group')",
+      [rootId, tenantId]
+    );
+    const ids = [];
+    for (const name of ['First leaf', 'Second leaf']) {
+      const organizationId = randomUUID();
+      await tx.query(
+        "INSERT INTO public.organizations(id,tenant_id,parent_organization_id,name,type) VALUES ($1,$2,$3,$4,'school')",
+        [organizationId, tenantId, rootId, name]
+      );
+      ids.push(
+        (
+          await tx.query(
+            'INSERT INTO public.schools(tenant_id,organization_id,name) VALUES ($1,$2,$3) RETURNING id',
+            [tenantId, organizationId, name]
+          )
+        ).rows[0].id
+      );
+    }
+    return ids;
+  });
+  return schoolIds.map((schoolId) => ({ tenantId, schoolId }));
 }
 function service(calls = []) {
   const pool = {
@@ -126,6 +160,9 @@ before(async () => {
   ]);
   scope = await fixture();
   otherScope = await fixture();
+  [leafScope, siblingScope] = await siblingSchools();
+  assert.equal(siblingScope.tenantId, leafScope.tenantId);
+  assert.notEqual(siblingScope.schoolId, leafScope.schoolId);
   const mutation = process.env.PRICING_MUTATION;
   if (mutation) {
     const changes = {
@@ -170,6 +207,82 @@ before(async () => {
         'IF false THEN',
       ],
       validation: ['platform_pricing_valid_payload(text,jsonb)', 'RETURN false;', 'RETURN true;'],
+      negative: ['platform_pricing_quote(text,numeric,timestamptz)', 'students < 0 OR ', ''],
+      oversize: [
+        'platform_pricing_quote(text,numeric,timestamptz)',
+        'OR students > 2147483647 ',
+        '',
+      ],
+      default_region: [
+        'platform_pricing_quote(text,numeric,timestamptz)',
+        "region := catalogue->'region_map'->'countries'->>country;",
+        "region := coalesce(catalogue->'region_map'->'countries'->>country,'WORLD');",
+      ],
+      no_trial_terms: [
+        'platform_pricing_quote(text,numeric,timestamptz)',
+        "OR catalogue->'trial_terms' = 'null'::jsonb",
+        '',
+      ],
+      identity: [
+        'platform_pricing_public_prices(timestamptz)',
+        "'tax',tax,'prices',payload",
+        "'tax',tax,'prices',payload,'published_by',published_by",
+      ],
+      actor: [
+        'platform_pricing_publish(text,timestamptz,jsonb,text)',
+        'OR actor IS NULL OR length(actor) NOT BETWEEN 1 AND 200',
+        '',
+      ],
+      monotonic: [
+        'platform_pricing_publish(text,timestamptz,jsonb,text)',
+        'effective <= last_effective',
+        'false',
+      ],
+      period_window: [
+        'platform_pricing_accept(uuid,uuid,text,numeric,timestamptz,timestamptz,jsonb,text)',
+        'period_end <= period_start',
+        'false',
+      ],
+      conflict_actor: [
+        'platform_pricing_accept(uuid,uuid,text,numeric,timestamptz,timestamptz,jsonb,text)',
+        'OR stored.accepted_by IS DISTINCT FROM actor',
+        '',
+      ],
+      conflict_end: [
+        'platform_pricing_accept(uuid,uuid,text,numeric,timestamptz,timestamptz,jsonb,text)',
+        'OR stored.period_ends_at <> period_end\n',
+        '\n',
+      ],
+      read_tenant: [
+        'platform_pricing_accepted(uuid,uuid,timestamptz)',
+        'q.tenant_id = tenant AND ',
+        '',
+      ],
+      read_school: [
+        'platform_pricing_accepted(uuid,uuid,timestamptz)',
+        'AND q.school_id = school ',
+        '',
+      ],
+      write_tenant: [
+        'platform_pricing_accept(uuid,uuid,text,numeric,timestamptz,timestamptz,jsonb,text)',
+        'WHERE tenant_id = tenant AND school_id = school AND',
+        'WHERE school_id = school AND',
+      ],
+      write_school: [
+        'platform_pricing_accept(uuid,uuid,text,numeric,timestamptz,timestamptz,jsonb,text)',
+        'WHERE tenant_id = tenant AND school_id = school AND',
+        'WHERE tenant_id = tenant AND',
+      ],
+    };
+    const sqlSwitches = {
+      immutable_quotes: 'DROP TRIGGER pricing_no_rewrite ON public.platform_accepted_quotes',
+      immutable_audit: 'DROP TRIGGER pricing_no_rewrite ON public.platform_pricing_publications',
+      truncate: 'DROP TRIGGER pricing_no_truncate ON public.platform_accepted_quotes',
+      service_dml: 'GRANT INSERT ON public.platform_price_list_versions TO service_role',
+      exec_browser:
+        'GRANT EXECUTE ON FUNCTION public.platform_pricing_publish(text,timestamptz,jsonb,text) TO authenticated',
+      exec_public:
+        'GRANT EXECUTE ON FUNCTION public.platform_pricing_accept(uuid,uuid,text,numeric,timestamptz,timestamptz,jsonb,text) TO PUBLIC',
     };
     if (mutation === 'timezone')
       await db.exec(
@@ -193,6 +306,7 @@ before(async () => {
       await db.exec('ALTER TABLE public.platform_price_list_versions DISABLE ROW LEVEL SECURITY');
     else if (mutation === 'privileges')
       await db.exec('GRANT INSERT ON public.platform_price_list_versions TO anon');
+    else if (sqlSwitches[mutation]) await db.exec(sqlSwitches[mutation]);
     else {
       const [signature, from, to] = changes[mutation] ?? [];
       assert.ok(signature, `unknown mutation ${mutation}`);
@@ -541,3 +655,178 @@ test('browser privileges and independent RLS deny every new table and function',
       assert.equal(allowed, false);
     }
   }));
+
+// Round 2 (FR-025..FR-030). These tests use their own billing period and roll
+// back, so each behaves the same alone and in the whole file.
+const later = new Date('2031-01-01T00:00:00Z');
+const laterEnd = new Date('2031-05-01T00:00:00Z');
+const acceptRaw = async (school, expected, { actor = 'actor-1', endsAt = laterEnd } = {}) =>
+  queryDocument(
+    'SELECT public.platform_pricing_accept($1,$2,$3,$4::numeric,$5,$6,$7::jsonb,$8) AS document',
+    [school.tenantId, school.schoolId, 'KE', '76', later, endsAt, JSON.stringify(expected), actor]
+  );
+const readRaw = (tenantId, schoolId) =>
+  queryDocument('SELECT public.platform_pricing_accepted($1,$2,$3) AS document', [
+    tenantId,
+    schoolId,
+    later,
+  ]);
+const acceptedCount = async () =>
+  (await db.query('SELECT count(*)::int AS n FROM public.platform_accepted_quotes')).rows[0].n;
+
+test('accepted quote reads are scoped by tenant and by school', async () =>
+  isolated(async () => {
+    const accepted = await acceptRaw(leafScope, await quote('KE', '76', later));
+    assert.deepEqual(await readRaw(leafScope.tenantId, leafScope.schoolId), accepted);
+    assert.equal(await readRaw(otherScope.tenantId, leafScope.schoolId), null);
+    assert.equal(await readRaw(leafScope.tenantId, siblingScope.schoolId), null);
+    assert.equal(await readRaw(otherScope.tenantId, otherScope.schoolId), null);
+  }));
+
+test('a sibling school acceptance writes its own row and never returns another school', async () =>
+  isolated(async () => {
+    const expected = await quote('KE', '76', later);
+    const before = await acceptedCount();
+    const first = await acceptRaw(leafScope, expected);
+    const second = await acceptRaw(siblingScope, expected);
+    assert.equal(second.school_id, siblingScope.schoolId);
+    assert.notEqual(second.id, first.id);
+    assert.equal(await acceptedCount(), before + 2);
+    assert.deepEqual(await readRaw(leafScope.tenantId, leafScope.schoolId), first);
+  }));
+
+test('a row filed under another tenant for the same school is neither returned nor reused', async () =>
+  isolated(async () => {
+    const expected = await quote('KE', '76', later);
+    await db.query(
+      "INSERT INTO public.platform_accepted_quotes(tenant_id,school_id,period_starts_at,period_ends_at,accepted_by,quote) VALUES ($1,$2,$3,$4,'foreign-actor',$5::jsonb)",
+      [otherScope.tenantId, scope.schoolId, later, laterEnd, JSON.stringify(expected)]
+    );
+    const accepted = await acceptRaw(scope, expected);
+    assert.equal(accepted.tenant_id, scope.tenantId);
+    assert.equal(accepted.accepted_by, 'actor-1');
+  }));
+
+test('a school outside the tenant is refused and nothing is written', async () =>
+  isolated(async () => {
+    const expected = await quote('KE', '76', later);
+    const before = await acceptedCount();
+    await db.exec('SAVEPOINT foreign_school');
+    await assert.rejects(
+      acceptRaw({ tenantId: otherScope.tenantId, schoolId: scope.schoolId }, expected),
+      /scope denied/
+    );
+    await db.exec('ROLLBACK TO foreign_school');
+    assert.equal(await acceptedCount(), before);
+  }));
+
+async function refusedKeepingTransaction(run, pattern) {
+  await db.exec('SAVEPOINT refusal');
+  await assert.rejects(run(), pattern);
+  await db.exec('ROLLBACK TO refusal');
+}
+
+test('a replay by another actor is refused', async () =>
+  isolated(async () => {
+    const expected = await quote('KE', '76', later);
+    await acceptRaw(scope, expected);
+    await refusedKeepingTransaction(
+      () => acceptRaw(scope, expected, { actor: 'actor-2' }),
+      /Accepted pricing conflict/
+    );
+  }));
+
+test('a replay with another window end is refused', async () =>
+  isolated(async () => {
+    const expected = await quote('KE', '76', later);
+    await acceptRaw(scope, expected);
+    await refusedKeepingTransaction(
+      () => acceptRaw(scope, expected, { endsAt: new Date('2031-06-01T00:00:00Z') }),
+      /Accepted pricing conflict/
+    );
+  }));
+
+test('a billing window that does not end after it starts is refused', async () =>
+  isolated(async () => {
+    const expected = await quote('KE', '76', later);
+    await refusedKeepingTransaction(
+      () => acceptRaw(scope, expected, { endsAt: later }),
+      /Invalid pricing period/
+    );
+  }));
+
+test('an unmapped country is unavailable, never a default region', async () => {
+  await assert.rejects(quote('ZZ', '100'), /Pricing unavailable/);
+});
+
+test('missing trial terms make the quote unavailable', async () =>
+  isolated(async () => {
+    await db.exec(
+      'DROP TRIGGER pricing_no_rewrite ON public.platform_trial_term_versions; DELETE FROM public.platform_trial_term_versions'
+    );
+    await assert.rejects(quote('KE', '76'), /Pricing unavailable/);
+  }));
+
+test('a negative student count is refused', async () => {
+  await assert.rejects(quote('UG', '-1'), /Invalid pricing input/);
+});
+
+test('a student count above the bound is refused', async () => {
+  await assert.rejects(quote('UG', '2147483648'), /Invalid pricing input/);
+});
+
+test('a publication without a named actor is refused', async () =>
+  isolated(async () => {
+    for (const actor of ['', null, 'a'.repeat(201)])
+      await refusedKeepingTransaction(
+        () =>
+          queryDocument('SELECT public.platform_pricing_publish($1,$2,$3::jsonb,$4) AS document', [
+            'trial_terms',
+            new Date('2099-01-01T00:00:00Z'),
+            '{"length_days":30,"sms_allowance":0}',
+            actor,
+          ]),
+        /Invalid pricing publication/
+      );
+  }));
+
+test('a version effective no later than the previous one is refused', async () =>
+  isolated(async () => {
+    const terms = { length_days: 30, sms_allowance: 0 };
+    await publish('trial_terms', terms, new Date('2100-01-01T00:00:00Z'));
+    for (const at of ['2099-01-01T00:00:00Z', '2100-01-01T00:00:00Z'])
+      await refusedKeepingTransaction(
+        () => publish('trial_terms', terms, new Date(at)),
+        /effective dates must increase/
+      );
+  }));
+
+test('only the backend role may execute the pricing functions', async () => {
+  const callable = [
+    'platform_pricing_publish(text,timestamptz,jsonb,text)',
+    'platform_pricing_public_prices(timestamptz)',
+    'platform_pricing_quote(text,numeric,timestamptz)',
+    'platform_pricing_accept(uuid,uuid,text,numeric,timestamptz,timestamptz,jsonb,text)',
+    'platform_pricing_accepted(uuid,uuid,timestamptz)',
+  ];
+  const internal = [
+    'platform_pricing_valid_payload(text,jsonb)',
+    'platform_pricing_immutable()',
+    'platform_pricing_publication_audit()',
+  ];
+  for (const role of ['anon', 'authenticated', 'service_role']) {
+    for (const signature of [...callable, ...internal]) {
+      const { allowed } = (
+        await db.query("SELECT has_function_privilege($1,$2,'EXECUTE') AS allowed", [
+          role,
+          `public.${signature}`,
+        ])
+      ).rows[0];
+      assert.equal(
+        allowed,
+        role === 'service_role' && callable.includes(signature),
+        `${role} ${signature}`
+      );
+    }
+  }
+});

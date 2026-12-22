@@ -5,6 +5,7 @@ import { findScheduledJobTenantId } from './platform-audit-tenant.helper';
 import { listSecurityAuditPage } from './platform-security-audit-pagination.helper';
 import { authoritativeAuditLogSql } from '../audit/audit-read-scope.helper';
 import { PlatformReleaseReadinessReader } from './platform-release-readiness.helper';
+import { readProviderAuthAudit } from './provider-auth-audit-reader.helper';
 
 @Injectable()
 export class PlatformAuditJobsService {
@@ -22,12 +23,7 @@ export class PlatformAuditJobsService {
   // ===== AUDIT LOGS =====
 
   async getAuditLogs(limit = 100) {
-    // FR-012 (feature 78): interactive audit reads page at 100 or fewer.
-    const safeLimit = Math.min(Math.max(1, Number(limit) || 100), 100);
-    return this.prisma.audit_log_entries.findMany({
-      orderBy: { created_at: 'desc' },
-      take: safeLimit,
-    });
+    return readProviderAuthAudit(this.prisma.audit_log_entries, limit);
   }
 
   async getSecurityAuditLogs(limit = 100, after?: string) {

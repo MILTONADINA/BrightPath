@@ -109,6 +109,10 @@ async function main() {
     for (const table of ['security_round_assignment_revocations', 'operation_evidence_publications']) {
       for (const sql of [`UPDATE public.${table} SET tenant_id = tenant_id`, `DELETE FROM public.${table}`, `TRUNCATE public.${table}`]) await assert.rejects(db.exec(sql), /append only/);
     }
+    for (const table of ['security_round_assignment_revocations', 'operation_evidence_publications']) {
+      const access = (await db.query("SELECT c.relrowsecurity AS rls, has_table_privilege('anon', c.oid, 'SELECT') AS anon, has_table_privilege('authenticated', c.oid, 'SELECT') AS authenticated FROM pg_class c WHERE c.oid = $1::regclass", [`public.${table}`])).rows[0];
+      assert.deepEqual(access, { rls: true, anon: false, authenticated: false }, table);
+    }
     await db.exec('SET ROLE authenticated');
     for (const table of ['security_round_assignment_revocations', 'operation_evidence_publications']) await assert.rejects(db.query(`SELECT * FROM public.${table}`), /permission denied/);
     await db.exec('RESET ROLE');

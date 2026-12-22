@@ -29541,3 +29541,30 @@ model webhook_deliveries_legacy {
   @@index([tenant_id], map: "idx_webhook_deliveries_legacy_tenant_id")
   @@schema("public")
 }
+
+/// Immutable LMS governance versions; legacy projection rows are never adopted.
+model lms_governance_versions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  family          String
+  version_no      Int
+  intent_id       String
+  source_ref      String
+  actor_id        String   @db.Uuid
+  subject_id      String   @db.Uuid
+  reason          String
+  profile_version String
+  artifact_ref    String
+  provenance      String
+  state           String
+  effective_from  DateTime @db.Timestamptz(6)
+  effective_to    DateTime @db.Timestamptz(6)
+  values          Json
+  operation_id    String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, family, version_no], map: "lms_governance_version_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "lms_governance_intent_key")
+  @@schema("public")
+}

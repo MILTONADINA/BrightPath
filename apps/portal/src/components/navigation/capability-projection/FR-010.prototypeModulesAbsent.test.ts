@@ -128,6 +128,9 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/settings/locale-policy/subjects', 'BP-ACADEMIC-SUBJECT-001'],
       ['/academic/cohort-versions', 'BP-ACADEMIC-COHORT-001'],
       ['/academic/staff-assignments', 'BP-ACADEMIC-ASSIGNMENT-001'],
+      // Reviewed A3: ConfiguredSessionMark opens POST /attendance/configured-sessions,
+      // attendance-configured-session.controller.ts:57 @SchoolCapability('BP-ATTENDANCE-SESSION-001').
+      ['/teacher/attendance/configured', 'BP-ATTENDANCE-SESSION-001'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

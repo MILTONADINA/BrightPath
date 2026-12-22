@@ -117,4 +117,11 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/settings/locale-policy/subjects': 'BP-ACADEMIC-SUBJECT-001',
   '/academic/cohort-versions': 'BP-ACADEMIC-COHORT-001',
   '/academic/staff-assignments': 'BP-ACADEMIC-ASSIGNMENT-001',
+  // List A teacher entry: ConfiguredSessionMark -> useConfiguredMarking ->
+  // openConfiguredSession calls POST /attendance/configured-sessions,
+  // @SchoolCapability('BP-ATTENDANCE-SESSION-001') in
+  // backend/src/attendance/attendance-configured-session.controller.ts:57.
+  // Append to preserve existing grant homes. The legacy teacher attendance,
+  // assessment and grade-entry screens do not call these first-school handlers.
+  '/teacher/attendance/configured': 'BP-ATTENDANCE-SESSION-001',
 });

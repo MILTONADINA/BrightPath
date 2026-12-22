@@ -7,7 +7,7 @@
     "OUT-OF-LANE: register DutyConflictsModule and export openapi.json (src/common/validation/openapi-projected-response.spec.ts is red until then); 8 catalogue entries; 3 control-plane table registrations; G3.4 pins"
   ],
   "items": {
-    "J168": "NOT FULLY CODED. Issue and reinstatement are checked in both orders (in lane). Still blocking: backend/src/auth/role-grants/role-grant-issue.helper.ts (role path not checked against published rules), backend/src/app.module.ts (module unregistered), release catalogue, control-plane registries, authority ports unbound, no portal screen."
+    "J168": "NOT FULLY CODED. Issue and reinstatement are checked in both orders (in lane). Still blocking: backend/src/common/validation/authority-field-denylist.ts (four declarations; two suites red on this branch without them), backend/src/auth/role-grants/role-grant-issue.helper.ts (role path not checked against published rules), backend/src/app.module.ts (module unregistered), release catalogue, control-plane registries, authority ports unbound, no portal screen."
   },
   "spec_map": [
     {
@@ -31,7 +31,7 @@
       "clause": "FR-019",
       "test": "duty-held.role-path.spec.ts :: J168 r2 AC3 *",
       "red": "mutant (held duties dropped): 'refuses a published pair the constant list allows' resolved instead of rejected; mutant (revocation filter dropped): 'allows the second role after the first is revoked' rejected instead of resolved",
-      "green": "Tests: 3 passed, 3 total",
+      "green": "Tests: 4 passed, 4 total (includes each ROLE_DUTY_CONFLICTS pair, published, ops derived from ROLE_CAPABILITIES)",
       "code": "duty-conflicts/duty-grant-check.helper.ts assertGrantKeepsDutiesApart"
     },
     {
@@ -59,7 +59,9 @@
     "d64f68bcef AC4",
     "9c843d5e9d base_version bound and coverage",
     "6b2ff6f920 cast removed from the role-path spec",
-    "(this report)"
+    "c1cb0a8813 first report",
+    "6e26a97679 remaining double casts removed; constant role pairs tested",
+    "(this corrected report)"
   ],
   "proposed_invariant_clause": "Every write that gives a person a duty (issue, reinstatement, role grant) MUST apply the duty rules in force to everything that person holds where the duty will apply, in either order of issue, with checks for one person serialised.",
   "other_owners": {
@@ -110,7 +112,9 @@
   ],
   "rows_not_built": ["existing conflicting grants are not found or changed (A5)"],
   "checks": {
-    "backend tsc (whole project)": "exit 0 at 9c843d5e9d; the later commit only moves a cast into a parameter in one spec (not re-run)",
+    "backend tsc (whole project)": "exit 0 at 6e26a97679 (last code commit); also exit 0 earlier at 9c843d5e9d",
+    "after the cast removal": "duty-held role-path 4, scope 7, issue 10, reinstate 7 and duty-rules.controller 25 passed, one file per command",
+    "folder-wide jest runs": "ran before the last three spec-only commits; not repeated",
     "jest src/auth src/common/graph-principal": "Test Suites: 1 failed, 445 passed, 446 total; Tests: 1 failed, 5239 passed, 5240 total (the FR-004 authority spec)",
     "jest src/common/validation": "red: dto-invariants FR-004 authority and openapi-projected-response; the base_version bound red is fixed",
     "coverage of changed source (same run)": "store, issue helper, held-grants 100%; grant check 96.42% lines (line 92), then covered by the added role-path test. Module coverage against the base was not compared",
@@ -122,5 +126,10 @@
     "not run": "scripts/run-r124-finance-postgres-regression.sh (needs Docker, forbidden); the advisory lock is proven on PGlite only, not under two real concurrent connections; no independent verifier"
   },
   "refused": "A git grep naming supabase/migrations and supabase/functions was refused by guard-dangerous-bash (hosted Supabase rule). Not retried there; only backend/src was searched for access_grants writers.",
-  "lessons": "four lines appended to roadmap/agent-lessons.jsonl at 12:45 CST (agent 'duty conflicts r2')"
+  "lessons": [
+    "git grep -E with \\b matched nothing and missed five access_grants.create sites | reran without it | git grep on macOS | a sweep pattern must first find a known hit | role-grant-issue.helper.ts:95 absent with \\b, listed without",
+    "a read-only grep naming supabase/ paths was refused as hosted access | searched backend/src only | .claude/hooks/guard-dangerous-bash.mjs hosted-Supabase rule | hook test with a local git grep over supabase/migrations (hooks owner) | the denial text",
+    "round-1 DTOs red in api-dto-errors-fr-004 and dto-invariants | base_version bounded, declarations reported | brief's DTO suite list omits src/common/validation and the FR-004 spec | add both to the list | 3 reds before, authority and openapi reds after",
+    "two predicate mutants survived the first scope tests | fixtures strengthened | fixtures never reached the guarded branch | one mutant per predicate before commit | both mutants fail now"
+  ]
 }

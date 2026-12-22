@@ -220,6 +220,78 @@ try {
   await works('school removal cascade', `DELETE FROM public.organizations WHERE id = '${school2}'`);
   const gone = await db.query('SELECT id FROM public.lms_discussion_policy_versions WHERE organization_id = $1', [school2]);
   assert.equal(gone.rows.length, 0);
+
+  // The governed record lifecycles through real Prisma SQL (FR-013.a, .b, FR-002.a).
+  await db.exec('SET session_replication_role = replica');
+  await seed('users', { id: author, email: 'drafter@example.invalid' }); // the audit actor
+  await db.exec('SET session_replication_role = origin');
+  const { LmsGovernedRecordsService } = require('./governed-records/lms-governed-records.service');
+  const { quizProofKindsInForce } = require('./governed-records/lms-governed-in-force.helper');
+  const { LmsDiscussionRetentionService } = require('./lms-discussion-retention.service');
+  const { LmsDiscussionTransitionEngine } = require('./lms-discussion-transition.engine');
+  const redacted = [];
+  const contributions = {
+    findContribution: async (_tx, _tenant, _schools, found) => ({ id: found, authorId: id(230) }),
+    redactContribution: async (_tx, _tenant, _school, found) => redacted.push(found) > 0,
+  };
+  const records = new LmsGovernedRecordsService(
+    prisma,
+    { requireNamedApprover: async () => {}, isCurrentStaff: async () => true },
+    contributions,
+  );
+  const drafter = { tenantId: tenant, schoolId: school, personId: author };
+  const publisher = { ...drafter, personId: approver };
+  let intent = 0;
+  const publish = async (family, action, payload, baseVersion = 0) => {
+    const draft = await records.draft(drafter, family, {
+      intentId: `intent-${++intent}`, baseVersion, action, reason: 'Review', evidenceRef: 'evidence-1', payload,
+    });
+    return records.publish(publisher, family, draft.id, { intentId: `publish-${intent}` });
+  };
+  const held = id(231), free = id(232);
+  await publish('discussion-holds', 'place', { contributionId: held, holdRef: 'case-1' });
+  const plan = await publish('discussion-retention', 'approve', {
+    planKey: id(233), policyRef: 'policy-v1',
+    items: [{ kind: 'contribution', contributionId: held }, { kind: 'contribution', contributionId: free }],
+  });
+  const stored = await db.query('SELECT record_ref FROM public.lms_governed_records WHERE id = $1', [plan.id]);
+  const executor = new LmsDiscussionRetentionService(new LmsDiscussionTransitionEngine(prisma), contributions);
+  const run = await executor.execute(
+    { tenantId: tenant, actorId: approver, organizationIds: [school] },
+    stored.rows[0].record_ref,
+    { intent_id: id(234) },
+  );
+  assert.deepEqual([run.completed, run.excepted, redacted], [1, 1, [free]]);
+  console.log('LMS_GOVERNED_WRITES purge completed=1 excepted=hold');
+  await publish('discussion-holds', 'release', { contributionId: held, holdRef: 'case-1' }, 1);
+  const released = await db.query('SELECT count(*)::int AS n FROM public.lms_discussion_holds WHERE released_at IS NOT NULL');
+  assert.equal(released.rows[0].n, 1);
+  console.log('LMS_GOVERNED_WRITES hold released');
+  const proof = { profileId: 'profile-1', proofKind: 'anti_replay', receiptRef: 'receipt-1' };
+  await publish('offline-quiz-proofs', 'record', proof);
+  assert.deepEqual(await quizProofKindsInForce(prisma, tenant, school, 'profile-1'), ['anti_replay']);
+  await publish('offline-quiz-proofs', 'withdraw', proof, 1);
+  await publish('offline-quiz-proofs', 'record', { ...proof, receiptRef: 'receipt-2' }, 2);
+  console.log('LMS_GOVERNED_WRITES proof recorded withdrawn recorded');
+  for (const [table, privilege] of [
+    ['lms_governed_records', 'INSERT'], ['lms_discussion_holds', 'UPDATE'],
+    ['lms_discussion_retention_plans', 'INSERT'], ['lms_discussion_retention_plan_items', 'INSERT'],
+    ['lms_offline_quiz_proofs', 'INSERT'],
+  ]) {
+    const can = await db.query(`SELECT has_table_privilege('service_role', $1, $2) AS ok`, [`public.${table}`, privilege]);
+    assert.equal(can.rows[0].ok, true, `service_role ${privilege} ${table}`);
+  }
+  const denied = await db.query(`SELECT has_table_privilege('service_role', 'public.lms_governed_records', 'UPDATE') AS ok`);
+  assert.equal(denied.rows[0].ok, false);
+  console.log('LMS_GOVERNED_WRITES service_role grants');
+  for (const [name, statement] of [
+    ['governed record rewrite', `UPDATE public.lms_governed_records SET reason = 'other'`],
+    ['governed record removal', `DELETE FROM public.lms_governed_records`],
+    ['governed record truncate', `TRUNCATE public.lms_governed_records`],
+  ]) {
+    await assert.rejects(db.exec(statement), appendOnly, `${name} was not refused`);
+    console.log(`LMS_CUSTODY_HELD ${name}`);
+  }
 } finally {
   await prisma.$disconnect();
   await pool.end();

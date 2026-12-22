@@ -29646,3 +29646,34 @@ model lms_accommodation_decisions {
   @@unique([tenant_id, organization_id, intent_id], map: "lms_accommodation_decision_intent_key")
   @@schema("public")
 }
+
+/// Features 67 and 69: append-only drafts and publications of discussion holds,
+/// retention plans and offline quiz proofs (migration 20261222235100).
+model lms_governed_records {
+  operation_id    String
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  family          String
+  chain_id        String
+  version_no      Int
+  stage           String
+  action          String
+  payload         Json
+  reason          String
+  evidence_ref    String
+  intent_id       String
+  request         String
+  drafter_id      String    @db.Uuid
+  publisher_id    String?   @db.Uuid
+  draft_id        String?   @db.Uuid
+  record_ref      String?   @db.Uuid
+  effective_from  DateTime  @default(now()) @db.Timestamptz(6)
+  effective_until DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "lms_governed_records_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "lms_governed_records_scope_key")
+  @@index([tenant_id, organization_id, record_ref], map: "lms_governed_records_record_idx")
+  @@schema("public")
+}

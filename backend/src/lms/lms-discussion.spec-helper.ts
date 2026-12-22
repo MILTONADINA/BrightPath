@@ -98,6 +98,16 @@ export class MemoryDb {
     lms_unlock_overrides: [],
     courses: [],
     course_units: [],
+    lms_governed_records: [],
+  };
+
+  /** Runs once when the school lock is requested: a commit made during the wait. */
+  whileWaiting: () => void = () => {};
+
+  private lock = () => {
+    this.whileWaiting();
+    this.whileWaiting = () => {};
+    return Promise.resolve(1);
   };
 
   model(name: string) {
@@ -145,7 +155,8 @@ export class MemoryDb {
 
   tx(): LmsTx {
     const handler: ProxyHandler<object> = {
-      get: (_t, prop: string) => this.model(prop),
+      get: (_t, prop: string) =>
+        prop === '$executeRaw' ? this.lock : this.model(prop),
     };
     return new Proxy({}, handler) as unknown as LmsTx;
   }

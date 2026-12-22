@@ -19,8 +19,14 @@ import type { ReleaseDisableStateService } from '../release-control/release-disa
 import { LmsAccessGrantsModule } from './access-grants/lms-access-grants.module';
 import { LmsEvidenceModule } from './evidence/lms-evidence.module';
 import { LmsGovernanceModule } from './governance/lms-governance.module';
+import { LmsGovernedRecordsModule } from './governed-records/lms-governed-records.module';
 
-const routes = [LmsGovernanceModule, LmsAccessGrantsModule, LmsEvidenceModule]
+const routes = [
+  LmsGovernanceModule,
+  LmsAccessGrantsModule,
+  LmsEvidenceModule,
+  LmsGovernedRecordsModule,
+]
   .flatMap(
     (module) =>
       Reflect.getMetadata(MODULE_METADATA.CONTROLLERS, module) as Type[],
@@ -65,8 +71,8 @@ afterAll(() => {
   process.env.NODE_ENV = previous;
 });
 
-it('release sentinel census: covers all 28 lifecycle routes', () => {
-  expect(routes).toHaveLength(28);
+it('release sentinel census: covers all 36 lifecycle routes', () => {
+  expect(routes).toHaveLength(36);
 });
 
 it.each(routes)(

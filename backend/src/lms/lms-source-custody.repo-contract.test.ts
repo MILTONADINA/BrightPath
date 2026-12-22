@@ -33,5 +33,13 @@ it('retains referenced LMS sources and refuses a revoked grant through real Pris
     'school removal cascade',
   ])
     expect(output).toContain(`LMS_CUSTODY_ALLOWS ${allowed}`);
+  for (const proof of [
+    'purge completed=1 excepted=hold',
+    'hold released',
+    'proof recorded withdrawn recorded',
+    'service_role grants',
+  ])
+    expect(output).toContain(`LMS_GOVERNED_WRITES ${proof}`);
+  expect(output).toContain('LMS_CUSTODY_HELD governed record rewrite');
   process.stdout.write(output);
 }, 310_000);

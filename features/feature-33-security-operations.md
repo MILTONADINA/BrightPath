@@ -87,6 +87,10 @@
 - **FR-020** (BP-SECURITY-ROUND-001): After a revocation the officer's new observation, repeated observation and round read MUST refuse with `SYNC.PRELOAD.SCOPE_REVOKED` and the assignment list MUST omit it; an observation write re-checks revocation under the same lock as the revocation; earlier observations are kept.
 - **FR-021** (BP-SECURITY-VISITOR-ENTRY-001, BP-SECURITY-INCIDENT-001): Until the school and counsel have supplied the lawful identity and retention matrix (LB-08), publishing an entry procedure MUST refuse with `SECURITY_ENTRY_PROCEDURE_LAWFUL_POLICY_NOT_AVAILABLE` and publishing a retention policy with `SECURITY_RETENTION_POLICY_OWNER_DECISION_REQUIRED`, writing nothing.
 - **FR-022** (BP-SECURITY-OPERATION-PRIVACY-001): A refused lifecycle or round-assignment authority MUST be logged, and the log line MUST NOT carry a person, tenant, school or record identifier or any command content.
+- **FR-023** (BP-FACILITY-WORK-ORDER-001, BP-SECURITY-ROUND-001): The database MUST refuse update, delete and truncate of work-order type publications, safety decisions and round assignments, and update or delete of the audit receipts of a publication, safety decision, assignment issue and revocation, which replay relies on. The only exceptions: rows removed with their tenant or school, the audited retention purge of receipts, and clearing a receipt's user reference when that user account is deleted.
+- **FR-024** (BP-FACILITY-WORK-ORDER-001): The assignee or completer of a work order MUST NOT record its safety decision (`SECURITY_LIFECYCLE_SELF_DECISION`); nobody certifies their own work.
+- **FR-025** (BP-FACILITY-WORK-ORDER-001, BP-SECURITY-ROUND-001, BP-SECURITY-VISITOR-ENTRY-001, BP-SECURITY-INCIDENT-001): Every governed lifecycle operation above MUST be reachable only through an authenticated, capability-gated NestJS route with a validated DTO that takes no tenant, school, actor or time from the caller; its lists are keyset pages of at most 100 rows of the caller's own tenant and school; the routes are registered with the security family's controllers, so a release-restricted runtime has none of them.
+- **FR-026** (BP-SECURITY-OPERATION-PRIVACY-001): A refused lifecycle or round-assignment authority on a route MUST also leave a denied audit receipt holding the operation only, with no target identifier and no command content.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
@@ -546,7 +550,7 @@ These exact paths are this feature's `implementation_paths` in `features/anchors
 - [ ] visitor over-collection migration rehearsed (quarantine, restore) with no value in receipts
 - [ ] outage and manual-procedure panel verified on native and portal with a copy gate that forbids any completion language (FR-008, FR-009)
 - [ ] every operation is in the ADR-007 catalogue as disabled-by-default and absent from OpenAPI discovery under FIRST_SCHOOL_PORTAL_V1
-- [ ] all 22 functional requirements (FR-001..FR-022) and all Success Criteria (SC-001..SC-005) satisfied
+- [ ] all 26 functional requirements (FR-001..FR-026) and all Success Criteria (SC-001..SC-005) satisfied
 - [ ] Test Coverage Map complete: 5 requirement/criterion rows x 5 graph tasks = 25 anchors, none renamed
 
 ---

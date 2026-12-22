@@ -130,6 +130,23 @@ async function main() {
     const audit = await db.query("SELECT changes FROM public.audit_logs WHERE action IN ('facility.workorder_type.publish', 'facility.workorder.safety.record')");
     assert.equal(audit.rows.length, 5);
     assert.ok(audit.rows.every((row) => row.changes.authority_reference === 'school-appointment-1'));
+    for (const table of ['facility_work_order_types', 'facility_work_order_safety_decisions', 'security_round_assignments']) {
+      await db.query("INSERT INTO public.security_round_assignments (tenant_id, organization_id, round_id, officer_id, window_start, window_end, required_checkpoints, completion_rule) VALUES ($1, $2, gen_random_uuid(), $3, now(), now() + interval '1 hour', ARRAY['Gate'], '{}') ON CONFLICT DO NOTHING", [actor.tenantId, actor.schoolId, actor.userId]);
+      for (const sql of [`UPDATE public.${table} SET tenant_id = tenant_id`, `DELETE FROM public.${table}`, `TRUNCATE public.${table} CASCADE`]) await assert.rejects(db.exec(sql), /append only/, sql);
+    }
+    const receipt = "action = 'facility.workorder_type.publish'";
+    await assert.rejects(db.exec(`UPDATE public.audit_logs SET changes = '{}' WHERE ${receipt}`), /append only/, 'receipt update');
+    await assert.rejects(db.exec(`DELETE FROM public.audit_logs WHERE ${receipt}`), /append only/, 'receipt delete');
+    await assert.rejects(db.exec(`UPDATE public.audit_logs SET user_id = NULL WHERE ${receipt}`), /append only/, 'receipt user cleared while the account exists');
+    // The exceptions: the audited purge, and removal with the tenant. Rolled back.
+    await db.exec('BEGIN');
+    await db.exec("SELECT set_config('brightpath.audit_purge', 'on', true)");
+    assert.ok((await db.query(`DELETE FROM public.audit_logs WHERE ${receipt}`)).affectedRows > 0);
+    await db.exec('ROLLBACK');
+    await db.exec('BEGIN');
+    await db.query('DELETE FROM public.organizations WHERE id = $1', [actor.schoolId]);
+    for (const table of ['facility_work_order_types', 'facility_work_order_safety_decisions', 'security_round_assignments']) assert.equal(await count(table), 0, `cascade ${table}`);
+    await db.exec('ROLLBACK');
     await db.exec('SET ROLE authenticated');
     await assert.rejects(db.query('SELECT * FROM public.facility_work_order_types'), /permission denied/);
     await assert.rejects(db.query('SELECT * FROM public.facility_work_order_safety_decisions'), /permission denied/);

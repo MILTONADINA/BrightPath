@@ -143,7 +143,8 @@ export class ProcurementGovernanceService {
       limit + 1,
       decodeCreatedAtCursor(query.after),
     );
-    return toCursorPage(rows, limit, total);
+    const page = toCursorPage(rows, limit, total);
+    return { ...page, pagination: 'LIVE_KEYSET' as const };
   }
 }
 

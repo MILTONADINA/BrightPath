@@ -4,6 +4,8 @@ import { FinancePageMetaDto } from './finance-page-response.dto';
 /** Feature 19 FR-031/FR-032/FR-035: the response allow-lists. */
 const freeObject = { type: 'object', additionalProperties: true } as const;
 const nullableText = { type: String, nullable: true } as const;
+/** INV-VERIFY-202: each draft page reads the live rows by keyset. */
+const livePaging = { enum: ['LIVE_KEYSET'] };
 
 export class GovernedProcurementDraftResponseDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
@@ -31,6 +33,7 @@ export class GovernedProcurementDraftPageResponseDto {
   @ApiProperty({ type: [GovernedProcurementDraftResponseDto] })
   data!: GovernedProcurementDraftResponseDto[];
   @ApiProperty({ type: FinancePageMetaDto }) meta!: FinancePageMetaDto;
+  @ApiProperty(livePaging) pagination!: 'LIVE_KEYSET';
 }
 
 export class FinanceGovernanceDraftResponseDto {
@@ -64,4 +67,5 @@ export class FinanceGovernanceDraftPageResponseDto {
   @ApiProperty({ type: [FinanceGovernanceDraftResponseDto] })
   data!: FinanceGovernanceDraftResponseDto[];
   @ApiProperty({ type: FinancePageMetaDto }) meta!: FinancePageMetaDto;
+  @ApiProperty(livePaging) pagination!: 'LIVE_KEYSET';
 }

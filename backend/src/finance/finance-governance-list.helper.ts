@@ -55,5 +55,6 @@ export async function listGovernanceDrafts(
       ${cursor ? afterCursor(tenantId, cursor) : Prisma.empty}
       ORDER BY d.created_at DESC, d.id DESC LIMIT ${limit + 1}`),
   ]);
-  return toCursorPage(rows, limit, total[0]?.total ?? 0);
+  const page = toCursorPage(rows, limit, total[0]?.total ?? 0);
+  return { ...page, pagination: 'LIVE_KEYSET' as const };
 }

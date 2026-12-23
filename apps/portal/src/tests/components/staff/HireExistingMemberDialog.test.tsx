@@ -63,6 +63,17 @@ describe('HireExistingMemberDialog', () => {
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['STAFF.RECORD.OTHER_SCHOOL', /already a staff member of this institution.*transfer/i],
+    ['STAFF.HIRE.NOT_AVAILABLE', /cannot be hired here\. Contact support/i],
+  ])('[D17-HIRE-006 D17-HIRE-007] words the refusal %s', async (code, words) => {
+    api.hireExistingMember.mockRejectedValue({ response: { data: { error: { code } } } });
+    open();
+    fireEvent.click(await screen.findByRole('radio', { name: 'Musa Member' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create staff record' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(words);
+  });
+
   it('[D17-HIRE-002] loads the next page and says when there is nobody to record', async () => {
     api.fetchStaffCandidates.mockResolvedValueOnce({ items: [], nextCursor: null });
     open();

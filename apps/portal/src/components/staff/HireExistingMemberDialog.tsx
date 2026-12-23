@@ -21,6 +21,10 @@ import { fetchStaffCandidates, hireExistingMember } from '@/lib/api/staff/hire';
 const REFUSALS: Record<string, string> = {
   'AUTH.MFA.REQUIRED': 'Confirm your identity, then try again.',
   'STAFF.RECORD.ALREADY_EXISTS': 'This person already has a staff record.',
+  'STAFF.RECORD.OTHER_SCHOOL':
+    'This person is already a staff member of this institution and is moved by a transfer.',
+  'STAFF.HIRE.NOT_AVAILABLE': 'This account cannot be hired here. Contact support.',
+  'STAFF.HIRE.SELF_REFUSED': 'Another administrator of the school records your staff record.',
   'QUOTA.STAFF_LIMIT': 'The staff limit of this subscription is reached.',
   NOT_FOUND: 'This person is no longer a staff member of this school.',
 };

@@ -110,7 +110,9 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
 // bindings (three grade writes, three enrolment prerequisite writes, six
 // attendance reads).
 // Composed measurement: the quarantine effect adds one school-scoped route.
-const CATALOGUED_TENANT_ROUTES = 119;
+// Wave c2 adds 29 TENANT_SCHOOL_RESOURCE bindings (measured: 119 -> 148). Their deciders are not
+// yet pinned: the partition test below stays red until they are reviewed.
+const CATALOGUED_TENANT_ROUTES = 148;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');

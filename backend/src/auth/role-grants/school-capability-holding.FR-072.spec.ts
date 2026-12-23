@@ -1,14 +1,38 @@
 /**
  * Feature 30 FR-072 / AS-SC1 to AS-SC3: the one reader of a school capability.
  * The double applies the filters the reader sends (an unknown operator fails),
- * and each refusing case differs from an admitted one in a single fact.
+ * and each refusing case differs from an admitted one in a single fact. The
+ * catalogue is replaced: the shipped one is empty.
  */
 import { Logger } from '@nestjs/common';
 import { asTx } from '../../common/testing/prisma-double.spec-helper';
 import {
   holdsCapability,
+  isStaffMemberOfSchool,
   requireSchoolCapability,
 } from './school-capability-holding.helper';
+
+/** A capability no role holds, so only a grant naming it can give it. */
+const NAMED = 'research.ethics.approve';
+/** A capability of the teacher's closed list. */
+const BY_ROLE = 'BP-ATTENDANCE-CAPTURE-001';
+const SECOND_FACTOR = 'tertiary.award.record';
+const UNLISTED = 'school.named_approver.university.research_ethics';
+
+jest.mock('./school-capability.catalogue', () => {
+  const listed = {
+    'research.ethics.approve': { spec: 'test', mfa: 'NONE' },
+    'research.result.issue': { spec: 'test', mfa: 'NONE' },
+    'BP-ATTENDANCE-CAPTURE-001': { spec: 'test', mfa: 'NONE' },
+    'BP-GRADE-PUBLISH-001': { spec: 'test', mfa: 'NONE' },
+    'tertiary.award.record': { spec: 'test', mfa: 'REQUIRED' },
+  };
+  return {
+    SCHOOL_CAPABILITIES: listed,
+    isSchoolCapability: (id: string) =>
+      Object.prototype.hasOwnProperty.call(listed, id),
+  };
+});
 
 type Row = Record<string, unknown>;
 
@@ -18,6 +42,7 @@ const operators: Record<string, (value: unknown, bound: unknown) => boolean> = {
   isEmpty: (value, bound) => ((value as unknown[]).length === 0) === bound,
   lte: (value, bound) => (value as Date) <= (bound as Date),
   gt: (value, bound) => value !== null && (value as Date) > (bound as Date),
+  is: (value, bound) => value !== null && matches(value as Row, bound as Row),
 };
 
 function matches(row: Row, where: Row): boolean {
@@ -27,6 +52,7 @@ function matches(row: Row, where: Row): boolean {
       return (condition as Row[]).every((part) => matches(row, part));
     if (key === 'OR')
       return (condition as Row[]).some((part) => matches(row, part));
+    if (key === 'NOT') return !matches(row, condition as Row);
     const value = row[key] ?? null;
     if (condition === null || typeof condition !== 'object')
       return value === condition;
@@ -58,11 +84,6 @@ const PERSON = 'person-1';
 const NOW = new Date('2026-12-23T12:00:00Z');
 const at = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
 
-/** A capability no role holds, so only a grant naming it can give it. */
-const NAMED = 'research.ethics.approve';
-/** A capability of the teacher's closed list. */
-const BY_ROLE = 'BP-ATTENDANCE-CAPTURE-001';
-
 const grant = (overrides: Row = {}): Row => ({
   id: 'grant-1',
   tenant_id: TENANT,
@@ -72,6 +93,7 @@ const grant = (overrides: Row = {}): Row => ({
   role: null,
   operations: [NAMED],
   purposes: [],
+  delegable: false,
   mfa_condition: 'NONE',
   status: 'ACTIVE',
   effective_from: at(-60),
@@ -80,18 +102,33 @@ const grant = (overrides: Row = {}): Row => ({
 });
 const roleGrant = (overrides: Row = {}) =>
   grant({ role: 'teacher', operations: [], ...overrides });
+/** The staff role grant that makes the person a member of the school. */
+const staffGrant = (overrides: Row = {}) =>
+  roleGrant({ id: 'member-1', role: 'finance_preparer', ...overrides });
+
+const group = (overrides: Row = {}) => ({
+  tenant_id: TENANT,
+  type: 'group',
+  parent_organization_id: null,
+  is_active: true,
+  ...overrides,
+});
 
 interface World {
+  /** Grant rows beside the membership grant. */
   grants?: Row[];
+  staff?: Row[];
   revocations?: Row[];
   profile?: Row;
   school?: Row;
-  membership?: Row;
 }
 
 function store(world: World = {}) {
   const tables = {
-    access_grants: table(world.grants ?? [grant()]),
+    access_grants: table([
+      ...(world.staff ?? [staffGrant()]),
+      ...(world.grants ?? [grant()]),
+    ]),
     access_grant_revocations: table(world.revocations ?? []),
     profiles: table([
       {
@@ -109,16 +146,10 @@ function store(world: World = {}) {
         type: 'school',
         is_active: true,
         archived_at: null,
+        schools: { tenant_id: TENANT, is_active: true },
+        parent_organization_id: null,
+        organizations: null,
         ...world.school,
-      },
-    ]),
-    user_roles: table([
-      {
-        id: 'membership-1',
-        tenant_id: TENANT,
-        organization_id: SCHOOL,
-        user_id: PERSON,
-        ...world.membership,
       },
     ]),
   };
@@ -140,14 +171,17 @@ const held = (
     secondFactorVerified,
   );
 
+const member = (world: World) =>
+  isStaffMemberOfSchool(TENANT, SCHOOL, PERSON, NOW, store(world).tx);
+
 const STEP_UP = { code: 'SECURITY.STEP_UP.REQUIRED' };
 
-describe('FR-072 the one reader of a school capability', () => {
-  beforeAll(() => {
-    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-  });
-  afterAll(() => jest.restoreAllMocks());
+beforeAll(() => {
+  jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+});
+afterAll(() => jest.restoreAllMocks());
 
+describe('FR-072 the one reader of a school capability', () => {
   it('AS-SC1 a live grant naming the capability is held', async () => {
     await expect(held()).resolves.toBe(true);
   });
@@ -157,11 +191,18 @@ describe('FR-072 the one reader of a school capability', () => {
   });
 
   it('AS-SC1 an administrator of the school with no named grant is refused', async () => {
-    const administrator = roleGrant({
-      role: 'school_administrator',
-      operations: ['BP-GRANT-ISSUE-001'],
-    });
-    await expect(held({ grants: [administrator] })).resolves.toBe(false);
+    const staff = [
+      staffGrant({
+        role: 'school_administrator',
+        operations: ['BP-GRANT-ISSUE-001'],
+      }),
+    ];
+    await expect(held({ staff, grants: [] })).resolves.toBe(false);
+  });
+
+  it('AS-SC2 catalogue: an unlisted id is not answered, however granted', async () => {
+    const grants = [grant({ operations: [UNLISTED] })];
+    await expect(held({ grants }, UNLISTED)).resolves.toBe(false);
   });
 
   it('AS-SC2 tenant: a grant of another tenant is not held', async () => {
@@ -186,6 +227,11 @@ describe('FR-072 the one reader of a school capability', () => {
 
   it('AS-SC2 capability: the operation copy of a role row is not read', async () => {
     const grants = [roleGrant({ operations: [NAMED] })];
+    await expect(held({ grants })).resolves.toBe(false);
+  });
+
+  it('AS-SC2 delegable: a row a delegable holder issued is not held', async () => {
+    const grants = [grant({ delegable: true })];
     await expect(held({ grants })).resolves.toBe(false);
   });
 
@@ -223,23 +269,40 @@ describe('FR-072 the one reader of a school capability', () => {
   });
 
   it.each([
-    ['only of a sibling school', { organization_id: 'school-2' }],
-    ['of no school', { organization_id: null }],
-    ['of another tenant', { tenant_id: 'tenant-b' }],
-  ])(
-    'AS-SC2 membership: a holder a member %s holds nothing',
-    async (_case, membership) => {
-      await expect(held({ membership })).resolves.toBe(false);
-    },
-  );
-
-  it.each([
     ['a group', { type: 'group' }],
+    ['not of type school', { type: 'department' }],
     ['deactivated', { is_active: false }],
     ['archived', { archived_at: at(-1) }],
     ['of another tenant', { tenant_id: 'tenant-b' }],
-  ])('AS-SC2 leaf: a school that is %s answers no', async (_case, school) => {
+    ['without a school record', { schools: null }],
+    [
+      'with an inactive school record',
+      { schools: { tenant_id: TENANT, is_active: false } },
+    ],
+    [
+      'under an inactive group',
+      {
+        parent_organization_id: 'group-1',
+        organizations: group({ is_active: false }),
+      },
+    ],
+    [
+      'under a parent that is not a group',
+      {
+        parent_organization_id: 'school-9',
+        organizations: group({ type: 'school' }),
+      },
+    ],
+  ])('AS-SC2 school test: a school %s answers no', async (_case, school) => {
     await expect(held({ school })).resolves.toBe(false);
+  });
+
+  it('AS-SC1 a school under an active root group answers', async () => {
+    const school = {
+      parent_organization_id: 'group-1',
+      organizations: group(),
+    };
+    await expect(held({ school })).resolves.toBe(true);
   });
 
   it('AS-SC2 purpose: a grant limited to purposes is not held', async () => {
@@ -247,10 +310,18 @@ describe('FR-072 the one reader of a school capability', () => {
     await expect(held({ grants })).resolves.toBe(false);
   });
 
-  it('AS-SC3 second factor: without it the reader demands step-up', async () => {
+  it('AS-SC3 second factor: a row that requires it demands step-up', async () => {
     const grants = [grant({ mfa_condition: 'REQUIRED' })];
     await expect(held({ grants })).rejects.toMatchObject(STEP_UP);
     await expect(held({ grants }, NAMED, true)).resolves.toBe(true);
+  });
+
+  it('AS-SC3 second factor: the catalogue requires it whatever the row says', async () => {
+    const grants = [grant({ operations: [SECOND_FACTOR] })];
+    await expect(held({ grants }, SECOND_FACTOR)).rejects.toMatchObject(
+      STEP_UP,
+    );
+    await expect(held({ grants }, SECOND_FACTOR, true)).resolves.toBe(true);
   });
 
   it('AS-SC3 second factor: a row that needs none admits beside one that does', async () => {
@@ -307,16 +378,79 @@ describe('FR-072 the one reader of a school capability', () => {
   });
 });
 
-describe('FR-072 the route form of the reader', () => {
-  beforeAll(() => {
-    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+describe('FR-072 staff membership of a school', () => {
+  it('a live staff role grant and no label row is membership', async () => {
+    await expect(member({})).resolves.toBe(true);
   });
-  afterAll(() => jest.restoreAllMocks());
 
+  it.each([
+    'school_administrator',
+    'teacher',
+    'finance_preparer',
+    'finance_approver',
+  ])('the %s role grant is membership', async (role) => {
+    await expect(member({ staff: [staffGrant({ role })] })).resolves.toBe(true);
+  });
+
+  it.each([
+    ['no grant at all, whatever label rows exist', []],
+    ['only a guardian role', [staffGrant({ role: 'parent' })]],
+    ['only a learner role', [staffGrant({ role: 'student' })]],
+    ['only a named grant', [grant()]],
+    [
+      'a staff role at a sibling school',
+      [staffGrant({ organization_id: 'school-2' })],
+    ],
+    [
+      'a staff role in another tenant',
+      [staffGrant({ tenant_id: 'tenant-b' })],
+    ],
+    ['an ended staff role', [staffGrant({ effective_to: NOW })]],
+    ['a staff role not yet started', [staffGrant({ effective_from: at(1) })]],
+    ['a superseded staff role', [staffGrant({ status: 'SUPERSEDED' })]],
+  ])('%s is not membership', async (_case, staff) => {
+    const world = { staff, grants: [] };
+    await expect(member(world)).resolves.toBe(false);
+  });
+
+  it('a revoked staff role ends membership and the named grant stops', async () => {
+    const revocations = [{ tenant_id: TENANT, grant_id: 'member-1' }];
+    await expect(member({ revocations })).resolves.toBe(false);
+    await expect(held({ revocations })).resolves.toBe(false);
+  });
+
+  it('an ended staff role ends membership and the named grant stops', async () => {
+    const staff = [staffGrant({ effective_to: at(-1) })];
+    await expect(held({ staff })).resolves.toBe(false);
+  });
+});
+
+describe('FR-072 the shipped catalogue', () => {
+  const shipped = jest.requireActual<
+    typeof import('./school-capability.catalogue')
+  >('./school-capability.catalogue');
+
+  it.each([
+    UNLISTED,
+    'constructor',
+    '__proto__',
+    'toString',
+    'hasOwnProperty',
+  ])('does not list %s', (id) => {
+    expect(shipped.isSchoolCapability(id)).toBe(false);
+  });
+});
+
+describe('FR-072 the route form of the reader', () => {
   const request = (user: object) => ({
     user: { sub: PERSON, tenant_id: TENANT, ...user },
   });
-  const current = () => store({ grants: [grant({ effective_from: at(-1e6) })] });
+  const since = { effective_from: at(-1e6) };
+  const current = (overrides: Row = {}) =>
+    store({
+      staff: [staffGrant(since)],
+      grants: [grant({ ...since, ...overrides })],
+    });
 
   it('AS-SC3 reads for the real actor of the request and admits them', async () => {
     const world = current();
@@ -349,13 +483,12 @@ describe('FR-072 the route form of the reader', () => {
   );
 
   it('AS-SC3 a person who does not hold it is refused', async () => {
-    const world = current();
     await expect(
       requireSchoolCapability(
         request({ sub: 'person-2' }),
         SCHOOL,
         NAMED,
-        world.tx,
+        current().tx,
       ),
     ).rejects.toMatchObject({
       response: { code: 'OPERATION.NOT_PERMITTED' },
@@ -363,9 +496,7 @@ describe('FR-072 the route form of the reader', () => {
   });
 
   it('AS-SC3 a second-factor row is admitted only with the factor', async () => {
-    const world = store({
-      grants: [grant({ mfa_condition: 'REQUIRED', effective_from: at(-1e6) })],
-    });
+    const world = current({ mfa_condition: 'REQUIRED' });
     await expect(
       requireSchoolCapability(request({}), SCHOOL, NAMED, world.tx),
     ).rejects.toMatchObject(STEP_UP);

@@ -59,6 +59,7 @@ export async function listPolicyVersions(
     return {
       data: page.map((row) => policySnapshot(row)),
       next_cursor: more ? page[page.length - 1].version : null,
+      pagination: 'LIVE_KEYSET' as const,
       complete: !more,
     };
   });

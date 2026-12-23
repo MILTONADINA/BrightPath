@@ -132,8 +132,9 @@ it('release-restricted school shell reads return only the authenticated subject 
       ],
     }),
   );
-  const granted = jest.fn((_tenantId: string, _userId: string) =>
-    Promise.resolve(new Set(['BP-GRADE-PUBLISH-001'])),
+  const granted = jest.fn(
+    (..._asked: Parameters<LiveUxOperationGrants['grantedOperations']>) =>
+      Promise.resolve(new Set(['BP-GRADE-PUBLISH-001'])),
   );
   const touched = () =>
     query.mock.calls.length +
@@ -307,10 +308,12 @@ it('release-restricted school shell reads return only the authenticated subject 
         items: [{ operation_id: 'BP-GRADE-PUBLISH-001' }],
       });
       expect(published).toHaveBeenLastCalledWith(profile.tenant_id);
+      // No acting school was chosen by these sessions.
       expect(granted).toHaveBeenLastCalledWith(
         profile.tenant_id,
         profile.id,
         'portal',
+        null,
       );
     }
     // No label, no grant: their own profile, and an empty capability list read
@@ -339,9 +342,7 @@ it('release-restricted school shell reads return only the authenticated subject 
       prisma,
       profileReader.get(ReleaseAuthorityProfileReader),
     );
-    granted.mockImplementation((tenantId, userId) =>
-      live.grantedOperations(tenantId, userId, 'portal'),
-    );
+    granted.mockImplementation((...asked) => live.grantedOperations(...asked));
     const signIn = (subject: typeof bare, actorSub?: string) => {
       current = snapshot(subject.id);
       bff = bffFixture({
@@ -389,7 +390,12 @@ it('release-restricted school shell reads return only the authenticated subject 
     );
     const targets = await read('/api/v1/me/capabilities').expect(200);
     expect(targets.body.items).toEqual([]);
-    expect(granted).toHaveBeenLastCalledWith('tenant-a', bare.id, 'portal');
+    expect(granted).toHaveBeenLastCalledWith(
+      'tenant-a',
+      bare.id,
+      'portal',
+      null,
+    );
 
     current = snapshot('user-b', {
       tenantId: 'tenant-b',

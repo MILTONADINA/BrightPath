@@ -261,6 +261,8 @@ describe('FR-012 (a)(b) approval by a second school-named person', () => {
       200,
       [expect.objectContaining({ id, status: 'draft' })],
     ]);
+    // INV-VERIFY-202: the list states that it pages live rows by cursor.
+    expect(listed.body.pagination).toBe('LIVE_KEYSET');
     const read = await f.get('approver', `${BASE}/${id}`);
     expect([read.status, read.body.id]).toEqual([200, id]);
     const own = await f.approve('namedOnly', id);

@@ -1,4 +1,8 @@
-import { Logger, type INestApplication } from '@nestjs/common';
+import {
+  Logger,
+  ServiceUnavailableException,
+  type INestApplication,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Test } from '@nestjs/testing';
@@ -7,6 +11,11 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import request from 'supertest';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
+import {
+  buildGateIndex,
+  decideCatalogueGate,
+} from '../release-catalogue/release-catalogue-gate.helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { ReleaseOperationGuard } from '../common/guards/release-operation.guard';
@@ -112,6 +121,8 @@ function planted(binding: string): CatalogueEntry {
 
 const disabled = { code: ErrorCode.RELEASE_OPERATION_DISABLED };
 
+const admissionGuard = () => new ReleaseAdmissionGuard(new Reflector());
+
 describe('progression policy routes stay refused in a release runtime', () => {
   it('has exactly these four routes', () => {
     const [controller] = moduleControllers(ProgressionPolicyModule);
@@ -128,27 +139,42 @@ describe('progression policy routes stay refused in a release runtime', () => {
     'release guard refuses %s with the compiled catalogue, and would admit a planted entry',
     async (name) => {
       const { binding, context } = route(name);
-      const compiled = await releaseGuard(RELEASE_CATALOGUE_ENTRIES);
-      await expect(compiled.canActivate(context)).rejects.toMatchObject(
-        disabled,
+      // The route has a pending-registration row, so no manifest admits it and
+      // the release admission guard refuses.
+      expect(() => admissionGuard().canActivate(context)).toThrow(
+        ServiceUnavailableException,
       );
-      const withPlanted = await releaseGuard([
-        ...RELEASE_CATALOGUE_ENTRIES,
-        planted(binding),
-      ]);
-      await expect(withPlanted.canActivate(context)).resolves.toBe(true);
+      expect(
+        decideCatalogueGate({
+          binding,
+          index: buildGateIndex(RELEASE_CATALOGUE_ENTRIES),
+          admitted: new Set(),
+        }),
+      ).toMatchObject({ allow: false, code: disabled.code });
+      // The operation guard alone refuses only a route with no row at all.
+      const without = RELEASE_CATALOGUE_ENTRIES.filter(
+        (entry) => entry.binding !== binding,
+      );
+      await expect(
+        (await releaseGuard(without)).canActivate(context),
+      ).rejects.toMatchObject(disabled);
+      await expect(
+        (await releaseGuard([...without, planted(binding)])).canActivate(
+          context,
+        ),
+      ).resolves.toBe(true);
     },
   );
 
   it.each(ROUTES)(
     'release guard still refuses %s with the wave fragment added',
-    async (name) => {
+    (name) => {
       const { context } = route(name);
-      const guard = await releaseGuard([
-        ...RELEASE_CATALOGUE_ENTRIES,
-        ...fragment(),
-      ]);
-      await expect(guard.canActivate(context)).rejects.toMatchObject(disabled);
+      // The wave fragment still adds no row of its own.
+      expect(fragment()).toEqual([]);
+      expect(() => admissionGuard().canActivate(context)).toThrow(
+        ServiceUnavailableException,
+      );
     },
   );
 

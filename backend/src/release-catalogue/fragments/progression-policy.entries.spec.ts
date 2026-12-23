@@ -3,11 +3,7 @@
  * one disabled row per policy route, refused by the real admission guards of a
  * release-restricted runtime, an unknown environment marker included.
  */
-import {
-  ValidationPipe,
-  type ExecutionContext,
-  type INestApplication,
-} from '@nestjs/common';
+import { ValidationPipe, type INestApplication } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
@@ -173,7 +169,7 @@ describe('the progression policy catalogue rows (PENDING REGISTRATION)', () => {
     const written = () =>
       policy.world.prisma.rows('progression_policy_versions');
 
-    it('admits the named person outside a restricted runtime', async () => {
+    it('would admit the named person outside a restricted runtime once enabled', async () => {
       const response = await draft();
       expect([response.status, response.body.status]).toEqual([201, 'draft']);
       expect(written()).toHaveLength(1);
@@ -186,7 +182,18 @@ describe('the progression policy catalogue rows (PENDING REGISTRATION)', () => {
     ])(
       'refuses the same request in %s and writes nothing',
       async (_, value) => {
-        environment = jest.replaceProperty(process.env, 'NODE_ENV', value);
+        if (value === undefined) {
+          // Assigning undefined would store the text "undefined"; remove it.
+          const saved = process.env.NODE_ENV;
+          delete process.env.NODE_ENV;
+          environment = {
+            restore: () => {
+              process.env.NODE_ENV = saved;
+            },
+          };
+          expect('NODE_ENV' in process.env).toBe(false);
+        } else
+          environment = jest.replaceProperty(process.env, 'NODE_ENV', value);
         const response = await draft();
         expect(response.status).toBeGreaterThanOrEqual(400);
         expect(

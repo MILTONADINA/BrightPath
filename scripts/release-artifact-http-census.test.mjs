@@ -123,9 +123,14 @@ assert.ok(
 // entry ed8da46331) and POST /api/v1/assets/stores/lots/quarantine-expired
 // asset.stock.lot.quarantine_expired (86ec3c0dc9). Nothing else moved: non-catalogued 2756 -> 2751;
 // typed 151 -> 158; probes and generic sync unchanged.
-const NON_CATALOGUED_BINDINGS = 2751;
+// 2026-12-23, measured at integration 3. Typed 158 -> 171: approver naming +3,
+// operator drafts +3 and the grant-only teacher's assessment read +1 (integration
+// 2), own profile and capability reads +2, progression policy rows +4 (pending
+// registration). Non-catalogued 2751 -> 2748: the assessment read and the two
+// shell reads are now typed.
+const NON_CATALOGUED_BINDINGS = 2748;
 const GENERIC_SYNC_BINDINGS = 5;
-const TYPED_CATALOGUE_BINDINGS = 158;
+const TYPED_CATALOGUE_BINDINGS = 171;
 const PROBE_BINDINGS = 2;
 
 /** Placeholder environment (scripts/check-openapi-freshness.mjs), production. */

@@ -143,6 +143,10 @@ export class ProgressionPolicyViewDto {
 }
 
 export class ProgressionPolicyPageDto {
+  /** INV-VERIFY-202: cursor paged by version number over live rows. */
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+
   @ApiProperty({ type: [ProgressionPolicyViewDto], maxItems: 100 })
   data!: ProgressionPolicyViewDto[];
   @ApiProperty({ nullable: true, type: Number })

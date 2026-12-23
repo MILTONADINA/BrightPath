@@ -111,6 +111,12 @@ PROVISIONAL (CTO ruling 2026-12-23): this file was silent on named school capabi
 - **AS-UX9a-1**: The holder of a named grant sees its id for that school; with the session at a sibling school, no grant, or an administrator without a named grant, it is absent; an ended or revoked grant is absent at the next call; the empty catalogue answers none.
 - **AS-UX9a-2**: A release runtime answers a named id only through its row's requirement in the school's profile; an impersonated session is answered none.
 
+### Pending-registration ids in the projection (FR-009d, PROVISIONAL)
+
+PROVISIONAL, ledger BM-126; the owner confirms before main.
+
+- **FR-009d (pending registration)**: A requirement id that is PENDING REGISTRATION (no register row yet) MUST be answered by `GET /me/capabilities`, on a runtime that is not release-restricted and has resolved a signed staging manifest, to exactly the people its route guard admits, decided by the same function the guard uses, only for the school the session acts in, on the portal surface, and never to an impersonated session. A release-restricted runtime answers nothing. Today there is one: `BP-EMPLOYMENT-HIRE-001` (feature 17 D17-HIRE-001, ledger BM-070). Hiring is admitted by the school administrator's live role grant, and the spec is silent on who holds that act: the supervisor's rule for a spec-silent act inside one school is a grantable capability and never a role default, so the question is with the supervisor and the guard is unchanged until it answers.
+
 ### The platform operator on a staging stack (FR-009b, PROVISIONAL)
 
 PROVISIONAL (ledger BM-072): without it a bootstrap operator opens none of its own screens on a staging stack, and no school can be provisioned there.

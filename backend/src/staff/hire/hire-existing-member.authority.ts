@@ -5,6 +5,7 @@ import {
   Injectable,
   Logger,
 } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { readSnapshot } from '../../auth-ceremonies/authorization-snapshot.helper';
 import {
   isLiveOperatorProfile,
@@ -26,8 +27,11 @@ export interface HiringScope {
   actorId: string;
 }
 
-type HiringClient = RoleGrantClient &
-  Pick<PrismaService, 'organizations' | 'profiles'>;
+export type HiringClient = RoleGrantClient &
+  Pick<Prisma.TransactionClient, 'organizations' | 'profiles'>;
+
+/** The one statement of who is admitted to hire: this role grant at that school. */
+export const HIRING_ROLES = ['school_administrator'] as const;
 
 const refused = () => {
   new Logger('StaffHire').warn('staff_hire_denied_total');
@@ -36,12 +40,13 @@ const refused = () => {
 
 /**
  * D17-HIRE-001: the actor holds a live school administrator role grant at this
- * active school of the tenant. A role label is never read.
+ * active school of the tenant. A role label is never read. The guard and the
+ * staging publication (feature 41 FR-009d) both ask this.
  */
-export async function requireHiringAdministrator(
+export async function holdsHiringAuthority(
   client: HiringClient,
   scope: HiringScope,
-): Promise<void> {
+): Promise<boolean> {
   const school = await client.organizations.findFirst({
     where: {
       id: scope.organizationId,
@@ -56,15 +61,22 @@ export async function requireHiringAdministrator(
     where: { id: scope.actorId, tenant_id: scope.tenantId },
     select: { status: true, archived_at: true },
   });
-  if (!school || !isLiveOperatorProfile(actor)) throw refused();
+  if (!school || !isLiveOperatorProfile(actor)) return false;
   const grants = await liveSchoolRoleGrants(client, {
     tenantId: scope.tenantId,
     organizationId: scope.organizationId,
     principalId: scope.actorId,
-    roles: ['school_administrator'],
+    roles: HIRING_ROLES,
     now: new Date(),
   });
-  if (grants.length === 0) throw refused();
+  return grants.length > 0;
+}
+
+export async function requireHiringAdministrator(
+  client: HiringClient,
+  scope: HiringScope,
+): Promise<void> {
+  if (!(await holdsHiringAuthority(client, scope))) throw refused();
 }
 
 export type HiringRequest = {

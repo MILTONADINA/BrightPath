@@ -65,6 +65,8 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
       releaseState: 'ADMITTED',
       published: [
         { operationId: 'BP-ATTENDANCE-POLICY-001', surfaces: ['portal'] },
+        // FR-009d: the pending hire id, vocabulary only; grants decide it.
+        { operationId: 'BP-EMPLOYMENT-HIRE-001', surfaces: ['portal'] },
         { operationId: 'BP-GRADE-PUBLISH-001', surfaces: ['portal'] },
       ],
     });

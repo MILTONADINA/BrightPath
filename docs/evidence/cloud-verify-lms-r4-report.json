@@ -1,0 +1,619 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: a case-only change of id defeats the self-override check (F1) and the access self-approval check (F4), round 4 left a spec that fails about one run in four (F2), an unseen revocation is still undone (F3) and two base specs stay rewritten (F5).",
+  "job_status": "DONE",
+  "reviewed": {
+    "head": "32f381f90708c4381ce89988ae303be8b48a2e71",
+    "round": "7a9f4a9c86..32f381f907",
+    "branch_base": "a8ab815ae7"
+  },
+  "exposure_today": "Nothing is enabled: the unlocking routes, the access ceremonies and the evidence writers all refuse by default. F1, F3 and F4 become reachable when those are bound.",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "blocking": true,
+      "title": "A learner who holds the override capability can lift their own revocation",
+      "file_line": [
+        "backend/src/lms/lms-unlocking-override.service.ts:43",
+        "backend/src/lms/lms-discussion-policy.helper.ts:87"
+      ],
+      "failing_scenario": "The learner sends their own id as learner_id in upper case. The self check is a case-sensitive string compare; @IsUUID accepts upper case, the global validation pipe keeps it, and PostgreSQL matches the uuid. The row is written with actor_id = learner_id and the module unlocks. Latent today: the enablement guard and the capability source both refuse.",
+      "evidence": "probe A_SELF_OVERRIDE {lockedBefore:true, lowercaseOwnId:refused SEPARATION_OF_DUTIES, pipeKeptUppercase:true, uppercaseOwnId:ok, storedActorEqualsLearner:true, unlockedAfter:true}",
+      "smallest_repair": "Compare canonical ids (lower-case both sides, best done once for every person id in the DTOs) and add the upper-case case to \"the learner cannot override their own revocation\". Suggested, not run."
+    },
+    {
+      "id": "F2",
+      "severity": "HIGH",
+      "blocking": true,
+      "title": "Round 4 made a pre-existing unlocking spec fail at random",
+      "file_line": [
+        "backend/src/lms/lms-discussion.spec-helper.ts:114",
+        "backend/src/lms/material-progress.service.spec.ts:297"
+      ],
+      "failing_scenario": "The fake database clock added this round returns the real time, while every other fake row uses a strictly increasing clock. Two overrides written in the same millisecond tie on created_at, the order falls to the random id, and the \"relocked\" assertion fails.",
+      "evidence": "25 runs of the spec on the head: 18 passed, 7 failed (service.spec.ts:297). With databaseNow = () => new Date(clock++): 25 of 25 passed.",
+      "smallest_repair": "Use the increasing fake clock for databaseNow (verified as above, then reverted). The product also breaks a same-instant tie between two overrides by random id (backend/src/lms/lms-unlocking-state.service.ts:92)."
+    },
+    {
+      "id": "F3",
+      "severity": "MEDIUM",
+      "blocking": true,
+      "title": "An override undoes a revocation its author never saw",
+      "file_line": [
+        "backend/src/lms/lms-completion-override.helper.ts:30",
+        "features/feature-67-lms-discussion-unlocking.md:93"
+      ],
+      "failing_scenario": "The author sees version 1 as latest, a revocation (version 2) commits, then the override naming version 1 is written and the module unlocks. The server cannot tell this from a considered correction. The same happens when a request that never committed is retried after a newer revocation.",
+      "evidence": "probe B_UNSEEN_REVOCATION {authorSaw:1, latestAtWrite:2, locked:true, override:written, unlockedAfter:true}",
+      "smallest_repair": "Completion overrides carry seen_evidence_version; under the school lock compare it with the latest evidence_version for that learner and module and refuse (409) when it differs. The field joins the request digest through the existing {courseId, ...dto}, so no column or migration is needed (the builder report says one is); the OpenAPI document and clients need regeneration. Not implemented or run."
+    },
+    {
+      "id": "F4",
+      "severity": "HIGH",
+      "blocking": true,
+      "title": "A named approver can approve their own access decision (guardian, accommodation, policy)",
+      "file_line": [
+        "backend/src/lms/access-grants/access-governance.ts:54",
+        "backend/src/lms/access-grants/lms-access.controller.ts:62"
+      ],
+      "failing_scenario": "The approver puts their own id, in upper case, in requestedBy (or in a subject id the DTO carries). The self check is case-sensitive and the drafter lookup matches anyway. Latent today: REFUSE_ACCESS_ADMISSION (access-governance.ts:33) refuses every operation. Code from the joined access part, on this branch since base a8ab815ae7.",
+      "evidence": "probe I_ACCESS_SELF_APPROVAL {lowercaseOwnId:refused LMS.ACCESS.SELF_APPROVAL_DENIED, uppercaseOwnId:passed}",
+      "smallest_repair": "Same canonical-id comparison as F1."
+    },
+    {
+      "id": "F5",
+      "severity": "MEDIUM",
+      "blocking": true,
+      "title": "Two pre-existing specs stay rewritten to fit the round 1 veto; one unlock assertion now proves nothing",
+      "file_line": [
+        "backend/src/lms/material-progress.controller.spec.ts:234",
+        "backend/src/lms/material-progress.service.spec.ts:269"
+      ],
+      "failing_scenario": "The base asserted an override naming version 1 unlocks. Both specs now add a fresh complete version 3 and name it, so the module unlocks with or without the override. The round 4 report says the two rewritten base specs assert version 1 again; it restored two other specs and not these.",
+      "evidence": "Mutant \"completion overrides never apply\": the controller spec still passes. Base assertions plus only earlier created_at/revoked_at on the revocation fixtures plus the increasing clock: 11 of 11 passed in each of 10 runs.",
+      "smallest_repair": "Restore the base assertions with dated fixtures, as was done for the other two specs."
+    },
+    {
+      "id": "F6",
+      "severity": "MEDIUM",
+      "blocking": false,
+      "title": "No test fails when the learner predicate is removed from the override read",
+      "file_line": [
+        "backend/src/lms/lms-unlocking-state.service.ts:89"
+      ],
+      "failing_scenario": "Dropping learner_id from the OR branch applies every learner's completion override to every learner. The product line is correct today and is unchanged from the base.",
+      "evidence": "Mutant survived: src/lms + src/common/graph-lms, 2031 of 2031 passed (flaky file excluded).",
+      "smallest_repair": "One test: learner X has an override, learner Y with the same revoked evidence stays locked."
+    },
+    {
+      "id": "F7",
+      "severity": "MEDIUM",
+      "blocking": false,
+      "title": "A person can name themselves approver at service level",
+      "file_line": [
+        "backend/src/approver-grants/approver-grants-store.helper.ts:167",
+        "backend/src/approver-grants/approver-grants-lifecycle.helper.ts:189"
+      ],
+      "failing_scenario": "personId equal to the caller's id in another letter case passes APPROVER_SELF_NAMING. No HTTP route calls the issuer today (only tests).",
+      "evidence": "probe J_APPROVER_SELF_NAMING {lowercaseOwnId:refused, uppercaseOwnId:passed}. The revoke check at :189 compares a stored id and is not affected by input case.",
+      "smallest_repair": "Canonicalise personId before the comparison, before any route is added."
+    },
+    {
+      "id": "F8",
+      "severity": "MEDIUM",
+      "blocking": false,
+      "title": "The second person in an access decision is only asserted by the caller",
+      "file_line": [
+        "backend/src/lms/access-grants/lms-access.controller.ts:62"
+      ],
+      "failing_scenario": "requestedBy is any live profile the approver chooses; no draft record shows that person asked for anything, so one person can complete the two-person step alone by naming a colleague.",
+      "evidence": "Code reading; the controller takes dto.requestedBy and checks only that the person is live.",
+      "smallest_repair": "Owner decision: require a stored draft by the requester, as the governed records do (backend/src/lms/governed-records/lms-governed-records.service.ts)."
+    },
+    {
+      "id": "F9",
+      "severity": "LOW",
+      "blocking": false,
+      "title": "\"In effect strictly before\" has no test at the boundary",
+      "file_line": [
+        "backend/src/lms/lms-completion-override.helper.ts:30"
+      ],
+      "failing_scenario": "Changing revoked_at < madeAt to <= passes everything.",
+      "evidence": "Mutant survived: 2039 of 2039 passed. Direct helper probe: the unmutated code keeps the module locked on a tie.",
+      "smallest_repair": "Add one row to the it.each with revoked_at equal to the override time and created_at earlier."
+    },
+    {
+      "id": "F10",
+      "severity": "LOW",
+      "blocking": false,
+      "title": "No test has a published object-sourced material, so the file_url custody clause is untested",
+      "file_line": [
+        "supabase/migrations/20261222235000_lms_published_source_custody.sql:23"
+      ],
+      "failing_scenario": "Removing \"NEW.file_url IS NOT DISTINCT FROM OLD.file_url\" lets the stored file of a published material be swapped; the custody test still passes because its \"object swap\" also changes source_kind.",
+      "evidence": "Mutant survived: lms-source-custody.repo-contract.test.ts 1 of 1 passed. Dropping the whole trigger is caught.",
+      "smallest_repair": "Seed one published object material and assert a file_url-only rewrite is refused."
+    },
+    {
+      "id": "F11",
+      "severity": "LOW",
+      "blocking": false,
+      "title": "An override naming a revoked version ignores a later authoritative completion",
+      "file_line": [
+        "backend/src/lms/lms-completion-override.helper.ts:33",
+        "features/feature-67-lms-discussion-unlocking.md:93"
+      ],
+      "failing_scenario": "Override names revoked version 2; a new completion, version 3, is recorded; the module stays locked. FR-014.a reads as \"the named version counts when not revoked ... otherwise the override is ignored and the latest version decides\". Fail-closed.",
+      "evidence": "probe E_TWO_OVERRIDES {afterO3namingRevokedV2:false, afterNewCompletionV3_withO3stillSelectingRevokedV2:false}",
+      "smallest_repair": "Either refuse an override that names a revoked version, or say in FR-014.a that it pins the lock."
+    },
+    {
+      "id": "F12",
+      "severity": "LOW",
+      "blocking": false,
+      "title": "The evidence writer's own self-approval check is case-sensitive too",
+      "file_line": [
+        "backend/src/lms/evidence/lms-evidence-write.helper.ts:97"
+      ],
+      "failing_scenario": "preparedBy in upper case passes it. Each lifecycle then compares preparedBy exactly with the retained source, which refuses a canonical source; a source that echoes the command would be written. No real source is bound.",
+      "evidence": "probe K_EVIDENCE_PREPARED_BY {lowercaseSelf:refused, uppercaseSelfAgainstCanonicalSource:refused OUTCOME_NOT_AVAILABLE, uppercaseSelfAgainstEchoingSource:written}",
+      "smallest_repair": "Same canonical-id comparison as F1."
+    },
+    {
+      "id": "F13",
+      "severity": "LOW",
+      "blocking": false,
+      "title": "INHERITED: a prerequisite override naming a graph version outside the newest 500 removes every edge",
+      "file_line": [
+        "backend/src/lms/lms-unlocking-state.service.ts:81",
+        "backend/src/lms/lms-unlocking-state.service.ts:109"
+      ],
+      "failing_scenario": "graphs is capped at 500 with no completeness check, and a version not found gives an empty edge list, so the module unlocks although every version requires the edge. Same logic at base a8ab815ae7.",
+      "evidence": "probe G_GRAPH_VERSION_NOT_LOADED {versions:501, unlockedBefore:false, unlockedAfterPinningV1:true}",
+      "smallest_repair": "Read the pinned versions by number, and refuse when a pinned version is not found."
+    },
+    {
+      "id": "F14",
+      "severity": "LOW",
+      "blocking": false,
+      "title": "INHERITED: a prerequisite override pins a module to an old graph for good, and the override holder may be a gated learner",
+      "file_line": [
+        "backend/src/lms/lms-unlocking-state.service.ts:117"
+      ],
+      "failing_scenario": "A later saved graph version that adds a requirement is ignored for the pinned module. A learner holding the capability can pin an edge-less version to lift their own gate (the self check covers completion overrides only).",
+      "evidence": "probe H_PREREQUISITE_PIN {unlockedBefore:false, selfPrerequisiteOverride:written, unlockedAfter:true, unlockedAfterNewerGraphV3:true}",
+      "smallest_repair": "Owner decision: expire a pin when a newer graph version is saved; say whether a gated learner may record a prerequisite override."
+    }
+  ],
+  "criteria": {
+    "AC1": {
+      "result": "FAIL",
+      "answer": "FR-014.a permits one thing FR-014 forbids under the stricter reading: an override undoing a revocation its author never saw (F3).",
+      "detail": "Correcting a revocation the author saw and judged wrong is within FR-014: a revocation is recorded as a completion-evidence version, and the approved text says an erroneous completion version MUST be correctable. The anchor assertion (graph-lms-discussion-unlocking-policy-helper.spec.ts:414-420) checks only that the pure function honours an accepted version 1 while version 2 is revoked; it says nothing about order, time or authority, so it does not require undoing an unseen revocation. \"a known revocation MUST NOT unlock\" is a rule about what the platform knows when it decides access, and only the correction sentence excepts it. Anchor file unchanged from a8ab815ae7 (git diff prints 0 lines); 16 of 16 pass."
+    },
+    "AC2": {
+      "result": "PASS with F9",
+      "events_table": "15 rows; each maps to a test in lms-completion-override-order.spec.ts (two names come from it.each); 17 of 17 passed.",
+      "own_orderings": {
+        "equal record time": "locked",
+        "equal effective time": "locked (no test: F9)",
+        "revocation in effect in the future": "helper keeps it locked; the writer refuses it (LMS_EVIDENCE_INPUT_INVALID)",
+        "two overrides around one revocation": "unlocked, locked after revocation, unlocked by the second; a third naming the revoked version locks and stays locked after a new completion (F11)",
+        "replayed override intent after a newer revocation": "same receipt, one row, stays locked; another capability holder replaying the same body gets the same receipt",
+        "two overrides at the same instant": "the one with the higher random id decides (F2)"
+      }
+    },
+    "AC3": {
+      "result": "REPRODUCED",
+      "covered_by_the_sentence": "Yes under the stricter reading the builder was given: nothing in the text requires undoing a revocation the author never saw.",
+      "repair": "F3"
+    },
+    "AC4": {
+      "result": "FAIL",
+      "concurrent_capability_revoke": "capability.has takes no transaction (backend/src/lms/lms-discussion-capability.service.ts:14; called at lms-unlocking-override.service.ts:48). A revoker that takes lockSchoolGrants is serialised behind the override; one that does not can commit between the check and the insert and the row is still written. Today has() always returns false, so nothing is written. A future database-backed source reading outside the interactive transaction would also need a second pool connection while one is held.",
+      "learner_cannot_override_own_revocation": "FALSE for a differently-cased id (F1).",
+      "other_school": "PASS: LMS.DISCUSSION.NOT_FOUND out of scope, capability refusal in scope without a grant, 0 rows (probe F)."
+    },
+    "AC5": {
+      "result": "PASS",
+      "detail": "Statement order on the real chain: both the approver check used by the completion writer and the override writer run pg_advisory_xact_lock on access-role-grants:<tenant>:<school> and then clock_timestamp() (probe L). Removing the lock on the completion side fails 16 tests; removing or moving it on the override side fails a named test. git grep finds exactly two application inserts (lms-completion-evidence-lifecycle.service.ts, lms-unlocking-override.service.ts); no SQL, edge function, script or deploy path inserts either table. The builder persistence runner stubs the authority, so its completion side took no lock. revoked_at is the outcome source time, not the database clock; because the rule needs both times before the override it can only make the rule stricter."
+    },
+    "AC6": {
+      "result": "FAIL",
+      "published_material_source_append_only": "PASS with F10; custody and persistence repo-contract tests 2 of 2 on 740 replayed migrations. course_id is not protected: a probe moved a published material to another course in the database (allowed). No application writer found doing this.",
+      "refuse_by_default": "PASS: lms.discussion_holds, lms.discussion_retention and lms.offline_quiz_proofs are absent from APPROVER_FAMILIES, so the issuer throws APPROVER_FAMILY_UNKNOWN (backend/src/approver-grants/approver-families.ts).",
+      "read_committed_writers_serialise": "PASS by mutation: removing the school lock fails named tests (access, retention, governed records). Two-session contention not run.",
+      "base_specs_rewritten": "FAIL: F5. The other modified base specs change constructors, lock/clock fakes, recorded-proof fixtures and record times only."
+    },
+    "AC7": {
+      "result": "PASS with notes",
+      "files": "git diff --name-status a8ab815ae7..HEAD: 135 files. Product and test code under backend/src/approver-grants and backend/src/lms; backend/prisma/schema.prisma; 5 new migrations 20261222161000, 162000, 171000, 235000, 235100; scripts/ci-local-gates.sh; features/feature-66, 67, 69; docs/evidence/approver-grants-*, lms-wiring-*, module-build-lms-*.",
+      "outside_round4_lanes": "features/feature-67 (declared, asked for by its AC2); comment-only restore notes in migrations 20261222161000 and 162000 (asked for by its AC5; 0 non-comment lines changed). Over the whole branch also features/feature-66 and 69 (commits 78bff1b6, ea9edffa) and the part builders' migrations and evidence files.",
+      "casts_suppressions_skips": "0 added lines in backend, scripts, apps, packages or supabase match as any, as unknown as, as never, eslint-disable, ts-ignore, ts-expect-error, ts-nocheck, .skip/.only/.todo, for both the round and the branch.",
+      "weakened_assertions": "F5",
+      "pins_baselines_floors": "none changed; the gate 28 hunk adds a jest command and moves no floor.",
+      "size_caps": "no changed *.service.ts over 200 lines."
+    },
+    "AC8": {
+      "result": "FAIL",
+      "detail": "See refusal_mutants: every guard round 4 added fails a named test except the effective-time boundary (F9); two further relied-on guards have no failing test (F6, F10). No mutant was invalid."
+    },
+    "AC9": {
+      "result": "DONE",
+      "detail": "See doubts."
+    }
+  },
+  "refusal_mutants": [
+    {
+      "mutant": "veto_off",
+      "file": "backend/src/lms/lms-completion-override.helper.ts",
+      "status": "KILLED",
+      "tests": "Tests:       8 failed, 74 passed, 82 total",
+      "first_failing": "FR-014 order of completion, revocation and override events \u203a a revocation recorded after it but in effect before is not undone by the override"
+    },
+    {
+      "mutant": "record_time_ignored",
+      "file": "backend/src/lms/lms-completion-override.helper.ts",
+      "status": "KILLED",
+      "tests": "Tests:       3 failed, 79 passed, 82 total",
+      "first_failing": "FR-014 order of completion, revocation and override events \u203a a revocation recorded after it but in effect before is not undone by the override"
+    },
+    {
+      "mutant": "effective_time_ignored",
+      "file": "backend/src/lms/lms-completion-override.helper.ts",
+      "status": "KILLED",
+      "tests": "Tests:       1 failed, 81 passed, 82 total",
+      "first_failing": "FR-014 order of completion, revocation and override events \u203a a revocation recorded before it but in effect after is not undone by the override"
+    },
+    {
+      "mutant": "tie_on_record_time_allowed",
+      "file": "backend/src/lms/lms-completion-override.helper.ts",
+      "status": "KILLED",
+      "tests": "Tests:       1 failed, 81 passed, 82 total",
+      "first_failing": "FR-014 order of completion, revocation and override events \u203a a revocation stamped at the same instant as the override, or carrying no record time, is not undone"
+    },
+    {
+      "mutant": "tie_on_effective_time_allowed",
+      "file": "backend/src/lms/lms-completion-override.helper.ts",
+      "status": "SURVIVED",
+      "tests": "Tests:       82 passed, 82 total",
+      "first_failing": null
+    },
+    {
+      "mutant": "earlier_override_revived",
+      "file": "backend/src/lms/lms-completion-override.helper.ts",
+      "status": "KILLED",
+      "tests": "Tests:       1 failed, 81 passed, 82 total",
+      "first_failing": "FR-014 order of completion, revocation and override events \u203a only the latest override decides: a later one spent by a revocation leaves nothing in force"
+    },
+    {
+      "mutant": "capability_reread_ignored",
+      "file": "backend/src/lms/lms-unlocking-override.service.ts",
+      "status": "KILLED",
+      "tests": "Tests:       1 failed, 81 passed, 82 total",
+      "first_failing": "FR-014 order of completion, revocation and override events \u203a authority lost by the time the record is written: nothing is written"
+    },
+    {
+      "mutant": "self_override_allowed",
+      "file": "backend/src/lms/lms-unlocking-override.service.ts",
+      "status": "KILLED",
+      "tests": "Tests:       1 failed, 81 passed, 82 total",
+      "first_failing": "FR-014 order of completion, revocation and override events \u203a the learner cannot override their own revocation"
+    },
+    {
+      "mutant": "override_school_lock_removed",
+      "file": "backend/src/lms/lms-unlocking-override.service.ts",
+      "status": "KILLED",
+      "tests": "Tests:       1 failed, 81 passed, 82 total",
+      "first_failing": "FR-014 order of completion, revocation and override events \u203a stamps the override with the database clock read after the school lock, whatever the body carries"
+    },
+    {
+      "mutant": "override_clock_before_lock",
+      "file": "backend/src/lms/lms-unlocking-override.service.ts",
+      "status": "KILLED",
+      "tests": "Tests:       1 failed, 81 passed, 82 total",
+      "first_failing": "FR-014 order of completion, revocation and override events \u203a stamps the override with the database clock read after the school lock, whatever the body carries"
+    },
+    {
+      "mutant": "override_db_stamp_removed",
+      "file": "backend/src/lms/lms-unlocking-override.service.ts",
+      "status": "KILLED",
+      "tests": "Tests:       1 failed, 81 passed, 82 total",
+      "first_failing": "FR-014 order of completion, revocation and override events \u203a stamps the override with the database clock read after the school lock, whatever the body carries"
+    },
+    {
+      "mutant": "replay_check_removed",
+      "file": "backend/src/lms/lms-unlocking-override.service.ts",
+      "status": "KILLED",
+      "tests": "Tests:       3 failed, 79 passed, 82 total",
+      "first_failing": "FR-014 order of completion, revocation and override events \u203a override then revocation: the revocation wins and a replayed intent does not revive the override"
+    },
+    {
+      "mutant": "replay_digest_check_removed",
+      "file": "backend/src/lms/lms-unlocking-override.service.ts",
+      "status": "KILLED",
+      "tests": "Tests:       1 failed, 81 passed, 82 total",
+      "first_failing": "LmsUnlockingOverrideService.override \u203a refuses a reused intent with a different request"
+    },
+    {
+      "mutant": "named_evidence_version_unchecked",
+      "file": "backend/src/lms/lms-unlocking-override.service.ts",
+      "status": "KILLED",
+      "tests": "Tests:       2 failed, 80 passed, 82 total",
+      "first_failing": "FR-014 order of completion, revocation and override events \u203a override naming a different version: a missing one is refused and a revoked one stays locked"
+    },
+    {
+      "mutant": "named_graph_version_unchecked",
+      "file": "backend/src/lms/lms-unlocking-override.service.ts",
+      "status": "KILLED",
+      "tests": "Tests:       1 failed, 81 passed, 82 total",
+      "first_failing": "LmsUnlockingOverrideService.override \u203a refuses a prerequisite override naming a learner or a missing graph version"
+    },
+    {
+      "mutant": "overrides_cap_refusal_removed",
+      "file": "backend/src/lms/lms-unlocking-state.service.ts",
+      "status": "KILLED",
+      "tests": "Tests:       1 failed, 81 passed, 82 total",
+      "first_failing": "FR-014 order of completion, revocation and override events \u203a refuses an unlock read that could have cut off a newer override"
+    },
+    {
+      "mutant": "evidence_cap_refusal_removed",
+      "file": "backend/src/lms/lms-unlocking-state.service.ts",
+      "status": "KILLED",
+      "tests": "Tests:       1 failed, 81 passed, 82 total",
+      "first_failing": "LMS current completion lifecycle readers \u203a fails closed when a capped history could have omitted a superseding revocation"
+    },
+    {
+      "mutant": "edge_content_unchecked",
+      "file": "backend/src/lms/lms-unlocking-state.service.ts",
+      "status": "KILLED",
+      "tests": "Tests:       1 failed, 81 passed, 82 total",
+      "first_failing": "FR-014 order of completion, revocation and override events \u203a refuses, and unlocks nothing, when a stored edge set is unreadable"
+    },
+    {
+      "mutant": "edge_nonarray_unchecked",
+      "file": "backend/src/lms/lms-unlocking-state.service.ts",
+      "status": "KILLED",
+      "tests": "Tests:       1 failed, 81 passed, 82 total",
+      "first_failing": "FR-014 order of completion, revocation and override events \u203a refuses, and unlocks nothing, when a stored edge set is unreadable"
+    },
+    {
+      "mutant": "other_learner_override_read",
+      "file": "backend/src/lms/lms-unlocking-state.service.ts",
+      "status": "SURVIVED",
+      "tests": "Tests:       82 passed, 82 total",
+      "first_failing": null
+    },
+    {
+      "mutant": "state_school_predicate_removed",
+      "file": "backend/src/lms/lms-unlocking-state.service.ts",
+      "status": "KILLED",
+      "tests": "Tests:       1 failed, 81 passed, 82 total",
+      "first_failing": "LMS current completion lifecycle readers \u203a does not apply foreign or unrelated revocation { organization_id: '00000000-0000-4000-8000-0000000000a2' }"
+    },
+    {
+      "mutant": "completion_db_stamp_removed",
+      "file": "backend/src/lms/evidence/lms-completion-evidence-lifecycle.service.ts",
+      "status": "KILLED",
+      "tests": "Tests:       1 failed, 17 passed, 18 total",
+      "first_failing": "J186 authoritative completion evidence \u203a FR-014.a stamps the record with the database clock read after the school-locked approver check"
+    },
+    {
+      "mutant": "completion_self_record_allowed",
+      "file": "backend/src/lms/evidence/lms-completion-evidence-lifecycle.service.ts",
+      "status": "KILLED",
+      "tests": "Tests:       2 failed, 16 passed, 18 total",
+      "first_failing": "J186 authoritative completion evidence \u203a requires scoped live course_offerings, no self-decision"
+    },
+    {
+      "mutant": "completion_side_school_lock_removed",
+      "file": "backend/src/approver-grants/named-approver.service.ts",
+      "status": "KILLED",
+      "tests": "Tests:       16 failed, 38 passed, 54 total",
+      "first_failing": "LMS joined lifecycle registration and real approver bindings \u203a binding mutation sentinel: completion uses the same tenant-bound transaction"
+    },
+    {
+      "mutant": "access_school_lock_removed",
+      "file": "backend/src/lms/access-grants/access-governance.ts",
+      "status": "KILLED",
+      "tests": "Tests:       9 failed, 86 passed, 95 total",
+      "first_failing": "reread sentinel accommodation \u203a refuses when the drafter changes while the write waits"
+    },
+    {
+      "mutant": "access_self_approval_removed",
+      "file": "backend/src/lms/access-grants/access-governance.ts",
+      "status": "KILLED",
+      "tests": "Tests:       1 failed, 94 passed, 95 total",
+      "first_failing": "shared fail-closed boundaries \u203a refuses self-approval and self-subject across ceremonies"
+    },
+    {
+      "mutant": "retention_school_lock_removed",
+      "file": "backend/src/lms/lms-discussion-retention.service.ts",
+      "status": "KILLED",
+      "tests": "Tests:       1 failed, 38 passed, 39 total",
+      "first_failing": "retention executor and the version in force \u203a hold sentinel: takes the school lock before reading holds, and a hold placed during the wait wins"
+    },
+    {
+      "mutant": "retention_superseded_plan_allowed",
+      "file": "backend/src/lms/lms-discussion-retention.service.ts",
+      "status": "KILLED",
+      "tests": "Tests:       1 failed, 38 passed, 39 total",
+      "first_failing": "retention executor and the version in force \u203a supersede sentinel: refuses a withdrawn, superseded or expired plan and removes nothing"
+    },
+    {
+      "mutant": "quiz_in_force_filter_removed",
+      "file": "backend/src/lms/lms-offline-quiz.service.ts",
+      "status": "KILLED",
+      "tests": "Tests:       1 failed, 38 passed, 39 total",
+      "first_failing": "BPB-LMS-OFFLINE-EXPERIENCE rows US-69.2 and FR-002 (quiz service) \u203a FR-002.a: a stored proof counts only while the record in force says recorded"
+    },
+    {
+      "mutant": "governed_self_publish_allowed",
+      "file": "backend/src/lms/governed-records/lms-governed-records.service.ts",
+      "status": "KILLED",
+      "tests": "Tests:       1 failed, 38 passed, 39 total",
+      "first_failing": "who may draft and publish \u203a refuses the drafter as publisher and the author of the contribution"
+    },
+    {
+      "mutant": "governed_own_contribution_publish_allowed",
+      "file": "backend/src/lms/governed-records/lms-governed-projections.helper.ts",
+      "status": "KILLED",
+      "tests": "Tests:       2 failed, 37 passed, 39 total",
+      "first_failing": "governed retention plans \u203a refuses the publisher for a plan over their own contribution"
+    },
+    {
+      "mutant": "governed_school_lock_removed",
+      "file": "backend/src/lms/governed-records/lms-governed-records.store.ts",
+      "status": "KILLED",
+      "tests": "Tests:       1 failed, 38 passed, 39 total",
+      "first_failing": "who may draft and publish \u203a lock sentinel: takes the school lock before any read of a draft or a publication"
+    },
+    {
+      "mutant": "tie_on_effective_time_allowed, full suite",
+      "status": "SURVIVED",
+      "tests": "2039 passed, 2039 total"
+    },
+    {
+      "mutant": "other_learner_override_read, full suite without material-progress.service.spec",
+      "status": "SURVIVED",
+      "tests": "2031 passed, 2031 total"
+    },
+    {
+      "mutant": "custody_file_url_clause_removed",
+      "status": "SURVIVED",
+      "tests": "1 passed, 1 total"
+    },
+    {
+      "mutant": "custody_material_trigger_removed",
+      "status": "KILLED",
+      "tests": "1 failed, 1 total",
+      "first_failing": "published material source rewrite was not refused"
+    }
+  ],
+  "doubts": [
+    {
+      "doubt": "Self checks compare raw strings",
+      "result": "CONFIRMED: F1, F4, F7, F12"
+    },
+    {
+      "doubt": "The new real-time fake clock makes ordering tests depend on timing",
+      "result": "CONFIRMED: F2; 8 other unlocking specs passed 66 of 66 in each of 10 runs"
+    },
+    {
+      "doubt": "A graph read capped at 500 versions can unlock",
+      "result": "CONFIRMED, inherited: F13"
+    },
+    {
+      "doubt": "A prerequisite override outlives later graphs and has no self check",
+      "result": "CONFIRMED, inherited: F14"
+    },
+    {
+      "doubt": "An override naming a revoked version behaves as FR-014.a says",
+      "result": "It does not: F11"
+    },
+    {
+      "doubt": "Base specs restored as the report claims",
+      "result": "Only two of four: F5"
+    },
+    {
+      "doubt": "Custody covers every way to change a published material",
+      "result": "file_url untested (F10); course_id can be changed in the database (AC6 note)"
+    },
+    {
+      "doubt": "Builder: coverage fell and the cause is unverified",
+      "result": "jest src/lms here: 175 suites, 1804 tests, statements 98.00% (8350/8520), branches 87.67%; no changed statement or function uncovered for the round or the branch. Base not measured, so no comparison."
+    },
+    {
+      "doubt": "Builder: type check only passed on a rerun",
+      "result": "Whole backend tsc --noEmit --incremental false exit 0; eslint on the round's changed backend files exit 0."
+    },
+    {
+      "doubt": "Builder: no two-session lock contention was run",
+      "result": "Still not run (in-process PostgreSQL is one session)."
+    }
+  ],
+  "commands": [
+    {
+      "command": "CI=true timeout 600 pnpm install --frozen-lockfile --prefer-offline",
+      "last_line": "Done in 1m 27.9s"
+    },
+    {
+      "command": "jest src/lms/lms-completion-override-order.spec.ts",
+      "last_line": "Tests: 17 passed, 17 total"
+    },
+    {
+      "command": "jest src/common/graph-lms-discussion-unlocking-policy-helper.spec.ts",
+      "last_line": "Tests: 16 passed, 16 total"
+    },
+    {
+      "command": "jest src/lms --coverage (module only, thresholds off)",
+      "last_line": "Test Suites: 175 passed, 175 total; Tests: 1804 passed, 1804 total"
+    },
+    {
+      "command": "jest -c jest.repo-contract.config.js (custody + evidence persistence)",
+      "last_line": "Tests: 2 passed, 2 total"
+    },
+    {
+      "command": "node <scratch>/probe.cjs (cwd backend)",
+      "last_line": "REPLAY migrations=740 failures=0, then lines A to L quoted in findings"
+    },
+    {
+      "command": "tsc --noEmit --incremental false (8 GB)",
+      "last_line": "exit 0"
+    },
+    {
+      "command": "eslint <round changed backend .ts files>",
+      "last_line": "eslint-exit=0"
+    },
+    {
+      "command": "node scripts/check-tenancy-invariants.mjs",
+      "last_line": "114 current / 114 recorded identities"
+    },
+    {
+      "command": "node scripts/check-backend-jest-mount-scope.mjs",
+      "last_line": "PASS: 7094 backend jest specs read only inside backend/"
+    },
+    {
+      "command": "node scripts/check-migration-review.mjs",
+      "last_line": "PASS: migration review - 959 reviewed tables, 0 baselined findings"
+    },
+    {
+      "command": "node scripts/check-migration-rls.mjs",
+      "last_line": "PASS"
+    },
+    {
+      "command": "node scripts/check-migration-order.mjs --base a8ab815ae7",
+      "last_line": "check-migration-order: PASS"
+    },
+    {
+      "command": "node scripts/check-spec-traceability.mjs",
+      "last_line": "PASS"
+    },
+    {
+      "command": "git status --porcelain before committing",
+      "last_line": "only docs/evidence/cloud-verify-lms-r4-report.json"
+    }
+  ],
+  "could_not_check": [
+    "Two-session lock contention, and a capability revoked between check and insert on two real connections.",
+    "A release runtime with any of these operations admitted: none is, and none was admitted here.",
+    "Coverage of the branch base with the same selector."
+  ],
+  "not_done": [
+    "Docker, the canonical backend verification and the real-PostgreSQL regression scripts (cloud box).",
+    "Staging, devices, mem-guard.py, the RAG index, the Mac reviews/ file (replaced by this report).",
+    "The suggested repairs for F1, F3 to F14 were not implemented; only the F2 repair was tried and reverted.",
+    "The builder's reported red checks (k14, semgrep ratchet, workflow guards, G5.5 census) were not rerun."
+  ],
+  "changed_assertions": [],
+  "owner_must_add": [],
+  "process_notes": [
+    "No product file, test or check is changed on this branch. Mutants and probe edits were applied one at a time and restored; the tree was checked clean after each.",
+    "The repository guard hook refused git checkout -B; the branch was created with git switch -c, which the hook's own comment names.",
+    "pnpm install ran the prepare script, which set core.hooksPath=.husky in this container."
+  ],
+  "commits": [
+    "the commit that adds this report"
+  ]
+}

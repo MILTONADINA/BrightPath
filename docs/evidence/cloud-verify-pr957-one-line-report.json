@@ -1,0 +1,88 @@
+{
+  "verdict": "SAFE",
+  "verdict_line": "ACCEPT: SAFE to merge. The one line is a correct test declaration that opens and closes no screen. PR 957 still needs a rejoin with dev e686d7eb19 (one conflict in a generated inventory), and finding F1 (not caused by the line) should be read first.",
+  "head": "0ac73d7ef99ea06c509dadeb8df099b90343e715",
+  "parent": "ff712528183380dd42c6142a6846922c54b7fd34",
+  "accepted_head": "f16c7d02a69c (ACCEPT named in the brief)",
+  "dev_head_compared": "e686d7eb190cc8599f5221ef47436c226555529b",
+  "criteria": [
+    {
+      "id": "C1",
+      "criterion": "Only one hand-written product line was added after the ACCEPT.",
+      "result": "HOLDS",
+      "evidence": "First-parent after f16c7d02a6: three joins with dev, two crypto-inventory regenerations, then this one-line commit. git show --remerge-diff: 3c608ac768 none; a1102f07bc portal-release-calls.json/.md and features/feature-41-ux-journeys.md; 4b254969dd portal-release-calls.json. No join hand-edited product code. The joins did bring dev work, see F1."
+    },
+    {
+      "id": "C2",
+      "criterion": "A null entry in operations adds no requirement.",
+      "result": "HOLDS",
+      "evidence": "teacherEntries.ts:44-53 opensOn reads operations[name] only for names listed in opens; teacherEntries.ts:128 gateDecidesAccess uses only opens.length. teacherEntries.ts is the only production reader of a declaration's operations. UxJourneysCapabilitiesController_project (GET /api/v1/me/capabilities) is not in opens for /grades/manager."
+    },
+    {
+      "id": "C3",
+      "criterion": "No screen opens or closes because of the line.",
+      "result": "HOLDS",
+      "evidence": "/grades/manager opens on AssessmentsReadController_findAll, whose requirement is null, so a release build refuses it before and after the line; non-release builds skip the gate. opening-operations.test.ts:52 (25/25) asserts that with every catalogued requirement admitted only /grades/class-entry and /dashboard open."
+    },
+    {
+      "id": "C4",
+      "criterion": "Other screens that read the projection declare it the same way.",
+      "result": "HOLDS",
+      "evidence": "Seven declarations, all null: teacherDeclarations.shared.ts:25, :64 (this line), :101; records.ts:48, :87; settings.ts:66; teaching.ts:78. The declarations test checks each requirement against the release catalogue. The position of the new line matches the sorted order the generator writes (by reading; the generator was not run)."
+    },
+    {
+      "id": "C5",
+      "criterion": "The line is needed: the declarations test is red without it.",
+      "result": "HOLDS",
+      "evidence": "At ff71252818: 1 failed, 20 passed (21); '/grades/manager ... called but not declared: UxJourneysCapabilitiesController_project'. At 0ac73d7ef9: 21 passed."
+    },
+    {
+      "id": "C6",
+      "criterion": "Declarations, surfaces and GradesManager 52 of 52; type check 0.",
+      "result": "HOLDS",
+      "evidence": "teacherEntries.declarations.test.ts 'Tests 21 passed (21)'; teacherEntries.surfaces.test.tsx 'Tests 27 passed (27)'; GradesManager.test.tsx 'Tests 4 passed (4)'; also wave-e/opening-operations.test.ts 'Tests 25 passed (25)' (named in the changed file's header). pnpm --filter @brightpath/portal typecheck: 'portal typecheck: 0 errors (baseline 0, syntax-class 0)', 'PASS'."
+    }
+  ],
+  "six_point_bar": {
+    "item": "teacherDeclarations.shared.ts:64",
+    "result": "Not assessed: the line adds no screen, backend binding, capability id, stored record, menu entry or record-producing act, so none of the six points is shown or changed by it."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "caused_by_the_line": false,
+      "severity": "follow-up, not a merge blocker on present evidence",
+      "title": "The join puts dev's 'Published grades' tab (J006, FR-019-AC-004) behind wave E's gate, which never opens /grades/manager in a release build.",
+      "detail": "J006 (5e6bf7b353, on dev) is not in the accepted head f16c7d02a6. It added a tab on /grades/manager for holders of BP-GRADE-PUBLISH-001; that read is why this line exists. Dev's route has no TeacherEntryGate (shared.routes.tsx:216); the PR head's does (:219). In a release build the gate refuses every person, including a BP-GRADE-PUBLISH-001 holder (TeacherEntryGate.tsx:38,66). J006's routed test runs in test mode, where the gate passes through, so it does not show this. Why it is not a blocker: in a release-restricted runtime the tab cannot list grades on dev either, because its assessment chooser calls GET /api/v1/assessments (GradesTable.tsx:127), which is uncatalogued and refused by release-operation.guard.ts:100-107 (BM-017, noted in J006's own commit message). The visible change there is tabs whose reads are refused becoming one 'Not available' panel.",
+      "evidence_limit": "Shown by reading the code and by opening-operations.test.ts:52. Not exercised through the routed screen in a release-mode build."
+    },
+    {
+      "id": "F2",
+      "caused_by_the_line": false,
+      "severity": "join step",
+      "title": "PR 957 cannot be merged as it stands.",
+      "detail": "GitHub reports mergeable=false (dirty) against dev. git merge-tree against e686d7eb19 shows one content conflict: docs/security/inventories/crypto-inventory.json (generated; regenerate at the join, do not hand-merge). portal-release-calls.json and reachable_files.json merge automatically. Since the last join (c2d77b06ce) dev changed nothing under apps/portal; it did change the release catalogue, openapi.json and packages/shared (school capability grant routes)."
+    }
+  ],
+  "follow_ups": [
+    "When BM-017 catalogues GET /api/v1/assessments, re-check that a person admitted BP-GRADE-PUBLISH-001 also passes the /grades/manager gate; if not, FR-019-AC-004 fails for them.",
+    "The /grades/manager opening rationale is out of date: teacherEntries.types.ts:5 says opens lists the operations without which the screen shows nothing, and generate-declarations.mjs:51 says gradesError replaces the page. It now replaces only the Assessments tab (GradesManager.tsx:61,89); the other tabs render without that read."
+  ],
+  "owner_questions": [
+    {
+      "question": "Should /grades/manager stay gated on the assessments read now that it also carries the published grade list?",
+      "default_taken": "Leave the gate as it is (admits nobody new). This session changes no product code."
+    }
+  ],
+  "checks": {
+    "unbounded_queries": "PASS: 8334 backend files, 1719 findMany calls, zero unbounded",
+    "god_files": "PASS: 8307 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "The brief's 388 of 389 and 389 of 389 were not reproduced: it does not name that test set, and the owner order limits this session to the spec tests.",
+    "Sections [36], [43], [44] and the required-check scripts were not run: they are the builder's or joiner's step.",
+    "The merged tree with dev e686d7eb19 was not built or tested; only the textual merge was checked.",
+    "No release-mode run of the routed /grades/manager screen (see F1).",
+    "The advisor review tool was rate-limited, so this report had no second review."
+  ]
+}

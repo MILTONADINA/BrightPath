@@ -87,13 +87,14 @@ export class SchoolRecordLifecycle<Input extends SchoolRecordDraftInput> {
     const replayed = await this.replayDraft(actor, input.intent_id, digest);
     if (replayed) return replayed;
 
-    if (await this.rules.existingRow(this.prisma, scope, input))
-      throw refuse('EXISTING_ROW_UNRECONCILED');
+    // SR-005: references are proven inside the school before any old row answers.
     const { subjectUserId, fields } = await this.rules.check(
       this.prisma,
       scope,
       input,
     );
+    if (await this.rules.existingRow(this.prisma, scope, input))
+      throw refuse('EXISTING_ROW_UNRECONCILED');
     if (subjectUserId === actor.userId) throw refuse('SELF_ASSIGNMENT');
 
     const series = {

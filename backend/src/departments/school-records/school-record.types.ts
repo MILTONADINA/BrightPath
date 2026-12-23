@@ -105,7 +105,10 @@ export interface SchoolRecordRules<Input extends SchoolRecordDraftInput> {
   family: SchoolRecordFamily;
   /** Built from canonical (lower-case) ids only. */
   key(input: Input, scope: SchoolRecordScope): string;
-  /** SR-005: true when an existing, unversioned row already holds this key. */
+  /**
+   * SR-005: true when an existing, unversioned row already holds this key. Asked
+   * only after `check`, and never answers for a row of another school.
+   */
   existingRow(
     prisma: PrismaService,
     scope: SchoolRecordScope,

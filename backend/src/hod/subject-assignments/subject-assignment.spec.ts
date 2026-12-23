@@ -20,13 +20,13 @@ describe('feature-62 governed staff subject assignment', () => {
         "school_record_versions: family organization_id tenant_id x1",
         "school_record_versions: intent_id tenant_id x14",
         "schools: organization_id tenant_id x11",
-        "staff: deleted_at id organization_id tenant_id x13",
+        "staff: deleted_at id organization_id tenant_id x14",
         "staff: deleted_at id tenant_id x3",
         "staff: deleted_at organization_id tenant_id user_id x14",
-        "staff_subject_assignments: academic_year_id class_id staff_id subject_id tenant_id x14",
+        "staff_subject_assignments: academic_year_id class_id staff_id subject_id tenant_id x9",
         "staff_subject_assignments: staff_id tenant_id x3",
         "subjects: department_id id tenant_id x1",
-        "subjects: id tenant_id x15",
+        "subjects: id tenant_id x16",
       ]
     `);
   });

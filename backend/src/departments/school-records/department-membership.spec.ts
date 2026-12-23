@@ -21,7 +21,7 @@ describe('feature-62 governed department membership', () => {
       [
         "assessments: is_published subjects tenant_id x3",
         "department_delegations: OR department_id is_active tenant_id x3",
-        "departments: id organization_id tenant_id x28",
+        "departments: id organization_id tenant_id x29",
         "grades: deleted_at marks_obtained max_marks percentage subjects tenant_id x3",
         "grades: deleted_at marks_obtained max_marks subjects tenant_id x3",
         "grades: deleted_at subjects tenant_id verified_at x3",
@@ -37,12 +37,12 @@ describe('feature-62 governed department membership', () => {
         "schools: organization_id tenant_id x21",
         "staff: OR deleted_at organization_id tenant_id user_id x3",
         "staff: deleted_at department tenant_id x3",
-        "staff: deleted_at id organization_id tenant_id x18",
+        "staff: deleted_at id organization_id tenant_id x19",
         "staff: deleted_at id tenant_id user_id x1",
         "staff: deleted_at id tenant_id x5",
         "staff: deleted_at organization_id tenant_id user_id x22",
         "staff_departments: department_id left_at tenant_id x3",
-        "staff_departments: department_id staff_id tenant_id x19",
+        "staff_departments: department_id staff_id tenant_id x16",
         "staff_departments: staff_id tenant_id x5",
         "subjects: department_id is_active tenant_id x3",
       ]

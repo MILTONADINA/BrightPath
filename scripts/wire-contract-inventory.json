@@ -3,10 +3,10 @@
     "fields": 484,
     "decimal": 199,
     "date": 285,
-    "mappedFields": 34,
-    "mappings": 37,
-    "unmapped": 450,
-    "handlersWithResponseDto": 852
+    "mappedFields": 36,
+    "mappings": 41,
+    "unmapped": 448,
+    "handlersWithResponseDto": 866
   },
   "mapped": [
     {
@@ -188,6 +188,26 @@
       "decimalScale": 2
     },
     {
+      "model": "hostel_allocations",
+      "field": "check_in_date",
+      "kind": "Date",
+      "dto": "HostelAllocationViewDto",
+      "property": "check_in_date",
+      "dtoFile": "backend/src/tertiary-accommodation/dto/tertiary-accommodation-response.dto.ts",
+      "projected": true,
+      "handler": "backend/src/tertiary-accommodation/tertiary-hostel-allocations.controller.ts:52"
+    },
+    {
+      "model": "hostel_allocations",
+      "field": "check_out_date",
+      "kind": "Date",
+      "dto": "HostelAllocationViewDto",
+      "property": "check_out_date",
+      "dtoFile": "backend/src/tertiary-accommodation/dto/tertiary-accommodation-response.dto.ts",
+      "projected": true,
+      "handler": "backend/src/tertiary-accommodation/tertiary-hostel-allocations.controller.ts:52"
+    },
+    {
       "model": "invoices",
       "field": "balance",
       "kind": "Decimal",
@@ -202,11 +222,32 @@
       "model": "invoices",
       "field": "due_date",
       "kind": "Date",
+      "dto": "AccommodationChargeViewDto",
+      "property": "due_date",
+      "dtoFile": "backend/src/tertiary-accommodation/dto/tertiary-accommodation-response.dto.ts",
+      "projected": true,
+      "handler": "backend/src/tertiary-accommodation/tertiary-accommodation-charge.controller.ts:52"
+    },
+    {
+      "model": "invoices",
+      "field": "due_date",
+      "kind": "Date",
       "dto": "StudentOutstandingInvoiceResponseDto",
       "property": "due_date",
       "dtoFile": "backend/src/finance/dto/student-outstanding-invoice-response.dto.ts",
       "projected": false,
       "handler": "backend/src/finance/finance-student-unpaid-invoices.controller.ts:48"
+    },
+    {
+      "model": "invoices",
+      "field": "total_amount",
+      "kind": "Decimal",
+      "dto": "AccommodationChargeViewDto",
+      "property": "total_amount",
+      "dtoFile": "backend/src/tertiary-accommodation/dto/tertiary-accommodation-response.dto.ts",
+      "projected": true,
+      "handler": "backend/src/tertiary-accommodation/tertiary-accommodation-charge.controller.ts:52",
+      "decimalScale": 2
     },
     {
       "model": "invoices",
@@ -1528,20 +1569,6 @@
       "table": "hostel_allocations",
       "field": "amount_paid",
       "kind": "Decimal",
-      "serializer": "backend/src/boarding/mess-bill-payment-state.ts:69"
-    },
-    {
-      "model": "hostel_allocations",
-      "table": "hostel_allocations",
-      "field": "check_in_date",
-      "kind": "Date",
-      "serializer": "backend/src/boarding/mess-bill-payment-state.ts:69"
-    },
-    {
-      "model": "hostel_allocations",
-      "table": "hostel_allocations",
-      "field": "check_out_date",
-      "kind": "Date",
       "serializer": "backend/src/boarding/mess-bill-payment-state.ts:69"
     },
     {

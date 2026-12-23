@@ -1,6 +1,6 @@
 {
   "inventoryFloor": 484,
-  "mappedFloor": 34,
+  "mappedFloor": 36,
   "unmapped": [
     "academic_assignment_versions.effective_from",
     "academic_assignment_versions.effective_to",
@@ -164,8 +164,6 @@
     "hod_assignments.start_date",
     "hostel_allocations.amount_due",
     "hostel_allocations.amount_paid",
-    "hostel_allocations.check_in_date",
-    "hostel_allocations.check_out_date",
     "house_points.awarded_date",
     "hr_employment_versions.effective_from",
     "hr_employment_versions.effective_to",

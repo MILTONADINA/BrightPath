@@ -4,6 +4,7 @@
 import 'dart:async';
 
 import 'package:brightpath/core/offline/pull/dataset_descriptor.dart';
+import 'package:brightpath/core/offline/pull/lease_holder.dart';
 import 'package:brightpath/core/offline/pull/pull_client.dart';
 import 'package:brightpath/core/offline/pull/pull_projection.dart';
 import 'package:brightpath/core/offline/pull/pull_stores.dart';
@@ -131,7 +132,7 @@ void main() {
       await revocationSeenByAPull();
       held.answer(preloadBody(['late']));
 
-      expect(await held.outcome, 'SYNC.PRELOAD.SCOPE_REVOKED');
+      expect(await held.outcome, _revoked);
       expect(await h.totalRows(), 0);
     },
   );
@@ -315,6 +316,153 @@ void main() {
       expect((await h.stored()).keys, ['students/old']);
       expect(await h.checkpoints.read(partition()), isNull);
       expect(await h.lockReason(), isNull);
+    },
+  );
+
+  final other = partition(school: 'school-2');
+
+  Future<void> leaveTheSchool() => switchActivePartition(
+        fence: h.fence,
+        next: other,
+        checkpoints: h.checkpoints,
+        descriptors: h.descriptors,
+        sink: h.sink,
+        transactions: h.transactions,
+      );
+
+  /// Starts a lease renewal of the preloaded copy and holds its answer.
+  Future<_Held<RenewOutcome>> heldRenewal() async {
+    final asked = Completer<void>();
+    final reply = Completer<Response<dynamic>>();
+    final outcome = LeaseHolder(
+      store: h.descriptors,
+      post: (path, {data, options}) {
+        asked.complete();
+        return reply.future;
+      },
+      fence: h.fence,
+      profileEnabled: true,
+      monotonic: FakeMonotonic(),
+    ).renew(partition());
+    await asked.future;
+    return _Held(outcome, reply);
+  }
+
+  // Every path that can carry a revocation, answered after the person moved to
+  // another school: (start the request, answer it, the reason recorded).
+  final late = <String, (Future<Future<void> Function()> Function(), String)>{
+    'a refused pull': (
+      () async {
+        final held = await _heldPull(h);
+        return () async {
+          held.fail(refusal('/sync', 403, _revoked));
+          await held.outcome;
+        };
+      },
+      _revoked,
+    ),
+    'a refused preload': (
+      () async {
+        final held = await _heldPreload(h);
+        return () async {
+          held.fail(refusal('/preload', 403, _revoked));
+          await held.outcome;
+        };
+      },
+      _revoked,
+    ),
+    'a preload page whose lease is revoked': (
+      () async {
+        final held = await _heldPreload(h);
+        return () async {
+          final body = preloadBody(['late']);
+          (body['data'] as Map)['dataset'] = descriptorJson(
+            leaseState: 'REVOKED',
+            observedAt: DateTime.utc(2026),
+          );
+          held.answer(body);
+          await held.outcome;
+        };
+      },
+      'LEASE_REVOKED',
+    ),
+    'a refused lease renewal': (
+      () async {
+        final held = await heldRenewal();
+        return () async {
+          held.fail(refusal('/renew', 403, _revoked));
+          await held.outcome;
+        };
+      },
+      _revoked,
+    ),
+    'a lease renewal that answers revoked': (
+      () async {
+        final held = await heldRenewal();
+        return () async {
+          final lease = descriptorJson(
+            leaseState: 'REVOKED',
+            observedAt: DateTime.utc(2026),
+          )['lease'] as Map<String, dynamic>;
+          held.answer({'success': true, 'data': lease});
+          await held.outcome;
+        };
+      },
+      'LEASE_REVOKED',
+    ),
+  };
+  for (final MapEntry(key: name, value: writer) in late.entries) {
+    final (start, reason) = writer;
+    test(
+      'BP-OFFLINE-PULL-001 FR-031 (AC-8): $name, arriving after a school '
+      'switch, locks the school it names',
+      () async {
+        await seed();
+        final arrive = await start();
+        await leaveTheSchool();
+        await arrive();
+
+        expect(await h.lockReason(), reason);
+        expect((await h.stored()).keys, ['students/old']);
+        expect(await h.lockReason(other), isNull);
+      },
+    );
+  }
+
+  test(
+    'BP-OFFLINE-PRELOAD-001: a preload page whose lease is revoked still locks '
+    'when another writer overtook it',
+    () async {
+      final held = await _heldPreload(h);
+      h.serve(_page('newer', 'c1.sig'));
+      expect(await h.pull(tables: ['students']), PullOutcome.applied);
+      final body = preloadBody(['late']);
+      (body['data'] as Map)['dataset'] = descriptorJson(
+        leaseState: 'REVOKED',
+        observedAt: DateTime.utc(2026),
+      );
+      held.answer(body);
+      await held.outcome;
+
+      expect(await h.lockReason(), 'LEASE_REVOKED');
+      expect((await h.stored()).keys, ['students/newer']);
+    },
+  );
+
+  test(
+    'BP-OFFLINE-PULL-001: a late revocation is found by a later reader even '
+    'when nothing was stored',
+    () async {
+      final held = await _heldPull(h);
+      await leaveTheSchool();
+      held.fail(refusal('/sync', 403, _revoked));
+      expect(await held.outcome, PullOutcome.fenced);
+
+      expect(await h.lockReason(), _revoked);
+      h.fence.activate(partition());
+      final requests = h.sent.length;
+      expect(await h.pull(tables: ['students']), PullOutcome.locked);
+      expect(h.sent.length, requests);
     },
   );
 

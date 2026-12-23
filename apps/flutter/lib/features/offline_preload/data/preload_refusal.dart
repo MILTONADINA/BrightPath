@@ -21,11 +21,9 @@ Future<String> applyPreloadRefusal({
   required CopyStamp sent,
 }) async {
   if (error.isConnectivity) return reasonFirstRunOffline;
-  if (!fence.isActive(partition, atGeneration: generation)) {
-    return reasonPartitionFenced;
-  }
+  final here = fence.isActive(partition, atGeneration: generation);
   final labelled = DatasetDescriptor.tryParse(error.details['dataset']);
-  if (labelled != null) {
+  if (here && labelled != null) {
     try {
       await runWhileActive(
         transactions: transactions,
@@ -45,9 +43,19 @@ Future<String> applyPreloadRefusal({
       // The copy moved on; the label describes one that is gone.
     }
   }
+  // A revocation names its copy: it applies whatever the session is on now.
   if (error.locks) {
     await descriptors.revoke(partition, error.code ?? 'ACCESS_REVOKED');
   }
+  if (!here) return reasonPartitionFenced;
   if (error.demandsFullResync) return reasonCopyChanged;
   return error.code ?? 'PRELOAD_FAILED';
+}
+
+/// Why the page itself says access is over, or null when its lease stands.
+String? endedLease(DatasetDescriptor? descriptor) {
+  final state = descriptor?.lease?.state;
+  return state == null || state == LeaseState.active
+      ? null
+      : 'LEASE_${state.name.toUpperCase()}';
 }

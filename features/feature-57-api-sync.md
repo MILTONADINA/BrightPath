@@ -120,7 +120,7 @@
 - **FR-028** (BP-OFFLINE-APPROVAL-DRAFT-001, BP-OFFLINE-CONFLICT-001, BP-OFFLINE-DOCUMENT-CUSTODY-001, BP-OFFLINE-FOREGROUND-RECOVERY-001, BP-OFFLINE-INTENT-001, BP-OFFLINE-JOURNEY-ADMISSION-001, BP-OFFLINE-PRELOAD-001, BP-OFFLINE-PULL-001, BP-OFFLINE-REPAIR-001, BP-OFFLINE-SEND-001, BP-OFFLINE-STATUS-UX-001, BP-OFFLINE-STORAGE-ARCHITECTURE-001, BP-OFFLINE-UNSUPPORTED-TRANSPORT-001, BP-OFFLINE-VERIFICATION-001): Every sync, preload, pull and conflict operation MUST predicate tenant, school leaf and resource explicitly because Prisma uses `service_role` and bypasses RLS; the principal and scope come from the verified session, never the body; DTOs are validated (strict, whitelisted) and `backend/openapi.json` plus both client projections are regenerated; lists are paginated (max 100) and effectful sends implement the durable idempotency contract.
 - **FR-029** (BP-OFFLINE-APPROVAL-DRAFT-001, BP-OFFLINE-CONFLICT-001, BP-OFFLINE-DOCUMENT-CUSTODY-001, BP-OFFLINE-FOREGROUND-RECOVERY-001, BP-OFFLINE-INTENT-001, BP-OFFLINE-JOURNEY-ADMISSION-001, BP-OFFLINE-PRELOAD-001, BP-OFFLINE-PULL-001, BP-OFFLINE-REPAIR-001, BP-OFFLINE-SEND-001, BP-OFFLINE-STATUS-UX-001, BP-OFFLINE-STORAGE-ARCHITECTURE-001, BP-OFFLINE-UNSUPPORTED-TRANSPORT-001, BP-OFFLINE-VERIFICATION-001): The portal is online-only in `FIRST_SCHOOL_PORTAL_V1` (LB-18): the generic portal offline queue (`apps/portal/src/lib/offline/queue-manager.ts`, `useOffline.ts`, `offline-replay.ts`) and the stale service worker MUST be disabled and purged before activation, every `BP-OFFLINE-*` row is disabled, and the server MUST refuse offline operations that the signed profile does not list.
 - **FR-030** (BP-OFFLINE-PULL-001, BP-OFFLINE-PRELOAD-001): A pulled or preloaded row MUST be stored only for an approved table, with only its approved columns, within approved row and byte bounds; with no approval nothing is stored and no pull is sent.
-- **FR-031** (BP-OFFLINE-PULL-001, BP-OFFLINE-PRELOAD-001): An answer to a pull or preload MUST apply only to the copy it was requested from: when lost authority is observed, the partition is locked or another writer commits after the request was sent, the answer MUST write no row, store no descriptor and move no cursor. A revocation is final for that copy: no answer requested before it may write rows or clear the lock after it. A late preload returns the partition's lock reason (`SYNC.PRELOAD.SCOPE_REVOKED` when none is stored), or `CURSOR_GAP` when only another writer changed the copy, and asks for no further page; a late pull reports the partition locked, or incomplete when only another writer changed the copy. A refusal is an answer too: a late full-resync demand is about the cursor of the copy that asked, so against a copy changed since it neither locks nor purges. Only a refusal for lost authority applies however late, while its partition is still the active one (FR-017 fences one that was switched away from). A lock a run's own page puts on its copy (a stale dataset) does not end the run. Added 2026-12-23: an independent verifier found that a preload answer arriving after a revocation wrote rows and cleared the lock, and the rule that fixed it had no clause.
+- **FR-031** (BP-OFFLINE-PULL-001, BP-OFFLINE-PRELOAD-001): An answer to a pull or preload MUST apply only to the copy it was requested from: when lost authority is observed, the partition is locked or another writer commits after the request was sent, the answer MUST write no row, store no descriptor and move no cursor. A revocation is final for that copy: no answer requested before it may write rows or clear the lock after it. A late preload returns the partition's lock reason (`SYNC.PRELOAD.SCOPE_REVOKED` when no lock is recorded any more), or `CURSOR_GAP` when only another writer changed the copy, and asks for no further page; a late pull reports the partition locked, or incomplete when only another writer changed the copy. A refusal is an answer too: a late full-resync demand is about the cursor of the copy that asked, so against a copy changed since it neither locks nor purges. Only lost authority applies however late and whatever the session is on now: a revocation names its copy, so that partition is locked, with or without anything stored, and a later reader of it finds the lock. The school is part of which copy it is: while a session is being re-established nothing is sent or written, and after a school change an answer asked under the old school writes nothing. A lock a run's own page puts on its copy (a stale dataset) does not end the run. Added 2026-12-23: an independent verifier found that a preload answer arriving after a revocation wrote rows and cleared the lock, and the rule that fixed it had no clause.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
@@ -884,6 +884,26 @@ BLUEPRINT.md offline chapters (candidates BP-CAND-0018, 0069, 0070, 0185, 0303, 
 *   **When** the pull is answered with a full-resync demand
 *   **Then** the newer rows and cursor stay and nothing is marked or locked
 *   **But** an answer refusing for lost authority locks the partition
+
+#### Scenario: A pull asked under one school writes nothing once the session is on another
+*Acceptance criteria:* FR-031-AC-7
+
+*Device tests: `pull_projection_refresh_test.dart`, titles "a pull asked under one school writes nothing once the session is on another", "nothing is sent or written while the session is being re-established" and "a pull asked before a same school refresh still applies after it".*
+
+*   **Given** a pull out for one school
+*   **When** the session is re-established on another school, or is still being re-established
+*   **Then** the answer writes no row and moves no cursor
+*   **But** after a refresh of the same school the answer applies
+
+#### Scenario: A revocation answered after a school switch locks the school it names
+*Acceptance criteria:* FR-031-AC-8
+
+*Device tests: `pull_projection_revocation_test.dart`, the "arriving after a school switch" titles (a pull, a refused preload, a revoked preload page, a refused and a revoked lease renewal) and "a late revocation is found by a later reader even when nothing was stored".*
+
+*   **Given** a request out for one school
+*   **When** the person switches school and the answer then says authority is lost
+*   **Then** the old school's partition is locked with that reason, even when nothing was stored
+*   **And** the new school's partition is untouched
 
 ---
 

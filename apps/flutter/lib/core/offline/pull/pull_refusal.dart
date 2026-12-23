@@ -23,10 +23,15 @@ Future<PullOutcome> applyPullRefusal({
   required PullPageSink sink,
 }) async {
   if (error.isConnectivity) return PullOutcome.offline;
-  // A foreign partition's answer never touches the new partition's state.
-  if (!fence.isActive(partition, atGeneration: generation)) {
-    return PullOutcome.fenced;
+  final here = fence.isActive(partition, atGeneration: generation);
+  // A revocation names its copy: it applies however late, whatever the session
+  // is on now, and touches that partition only.
+  if (error.locks) {
+    await descriptors.revoke(partition, error.code ?? 'ACCESS_REVOKED');
+    return here ? PullOutcome.locked : PullOutcome.fenced;
   }
+  // Any other answer of a partition that was left changes nothing.
+  if (!here) return PullOutcome.fenced;
   if (error.demandsFullResync) {
     try {
       // Rows behind a refused cursor may miss tombstones: purge this partition
@@ -53,10 +58,6 @@ Future<PullOutcome> applyPullRefusal({
           ? PullOutcome.locked
           : PullOutcome.incomplete;
     }
-  }
-  if (error.locks) {
-    await descriptors.revoke(partition, error.code ?? 'ACCESS_REVOKED');
-    return PullOutcome.locked;
   }
   return PullOutcome.incomplete;
 }

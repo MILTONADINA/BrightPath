@@ -142,25 +142,20 @@ class OfflinePreloadRepository {
           sent: sent,
         );
       }
-      if (!fence.isActive(partition, atGeneration: generation)) {
-        return reasonPartitionFenced;
-      }
       final body = unwrapSuccess(res.data);
       final d = DatasetDescriptor.tryParse(body?['dataset']);
+      if (!fence.isActive(partition, atGeneration: generation)) {
+        // A revocation names its copy, wherever the session is now.
+        final ended = endedLease(d);
+        if (ended != null) await descriptors.revoke(partition, ended);
+        return reasonPartitionFenced;
+      }
       final rows = body?['collections'];
       if (d == null || rows is! Map) return 'DESCRIPTOR_UNREADABLE';
       if (d.schemaVersion != journeyFor(partition.datasetId)?.schemaVersion) {
         return 'SCHEMA_INCOMPATIBLE';
       }
-      final pages = <String, List<Map<String, dynamic>>>{};
-      for (final name in _collections) {
-        final list = rows[name];
-        if (list is! List) continue;
-        pages[name] = list
-            .whereType<Map<dynamic, dynamic>>()
-            .map((r) => r.cast<String, dynamic>())
-            .toList();
-      }
+      final pages = preloadRows(rows, _collections);
       budget ??= PreloadByteBudget(d.maxBytes);
       rowBudget ??= PreloadRowBudget(d.maxRows);
       final String? overCapacity = !rowBudget.admit(pages)
@@ -185,6 +180,7 @@ class OfflinePreloadRepository {
         first: page == 1,
         pages: pages,
         observe: () => leases.observe(partition, d),
+        ended: endedLease(d),
       );
       if (unwritten != null) return unwritten;
       left = afterOwnWrite(sent);

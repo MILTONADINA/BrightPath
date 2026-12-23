@@ -5,6 +5,20 @@ import '../../../core/offline/pull/pull_page.dart';
 import '../../../core/offline/pull/pull_partition.dart';
 import '../../../core/offline/pull/pull_stores.dart';
 
+/// The rows of each preloaded collection, as maps.
+Map<String, List<Map<String, dynamic>>> preloadRows(
+  Map<dynamic, dynamic> collections,
+  List<String> names,
+) =>
+    {
+      for (final name in names)
+        if (collections[name] case final List<dynamic> list)
+          name: list
+              .whereType<Map<dynamic, dynamic>>()
+              .map((row) => row.cast<String, dynamic>())
+              .toList(),
+    };
+
 /// Writes one preload page, its rows and its descriptor, in one transaction
 /// under the same fence, ordering rule and bounds as a pulled page. [sent] is
 /// the copy as it was when the page was asked for. Returns null when committed,
@@ -20,7 +34,14 @@ Future<String?> commitPreloadPage({
   required bool first,
   required Map<String, List<Map<String, dynamic>>> pages,
   required Future<void> Function() observe,
+  String? ended,
 }) async {
+  // A page that says access is over is recorded even when it is not applied: a
+  // revocation names its copy, wherever the session or the copy is now.
+  Future<void> discarded() async {
+    if (ended != null) await descriptors.revoke(partition, ended);
+  }
+
   try {
     final committed = await runWhileActive(
       transactions: transactions,
@@ -43,8 +64,11 @@ Future<String?> commitPreloadPage({
         await descriptors.recordWrite(partition);
       },
     );
-    return committed ? null : reasonPartitionFenced;
+    if (committed) return null;
+    await discarded();
+    return reasonPartitionFenced;
   } on PullOvertaken catch (stale) {
+    await discarded();
     return stale.revokedReason ?? reasonCopyChanged;
   } on PullProjectionRefusal catch (refusal) {
     await descriptors.lock(partition, refusal.reason);

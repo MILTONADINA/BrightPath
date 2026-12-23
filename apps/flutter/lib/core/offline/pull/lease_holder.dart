@@ -138,15 +138,16 @@ class LeaseHolder {
       );
       _pendingIntent.remove(leaseId);
       final next = LeaseSummary.tryParse(unwrapSuccess(response.data));
-      if (!fence.isActive(partition, atGeneration: generation)) {
-        return RenewOutcome.disabled;
-      }
-      if (next == null) return RenewOutcome.failed;
-      final renewed = custody.renewed(next);
+      final here = fence.isActive(partition, atGeneration: generation);
+      final renewed = next == null ? null : custody.renewed(next);
+      // A revocation names its copy: it is recorded even if the person has
+      // since moved on. Anything else late changes nothing.
+      final ended = renewed?.lockReason;
+      if (ended != null) await store.revoke(partition, ended);
+      if (!here) return RenewOutcome.disabled;
+      if (renewed == null) return RenewOutcome.failed;
       await store.writeCustody(partition, renewed);
-      if (!renewed.isLocked) return RenewOutcome.renewed;
-      await store.revoke(partition, renewed.lockReason!);
-      return RenewOutcome.locked;
+      return ended == null ? RenewOutcome.renewed : RenewOutcome.locked;
     } on DioException catch (e) {
       final error = SyncApiError.fromDio(e);
       if (error.isConnectivity) return RenewOutcome.offline;
@@ -156,11 +157,11 @@ class LeaseHolder {
         return RenewOutcome.deferred;
       }
       _pendingIntent.remove(leaseId);
-      if (error.locks && fence.isActive(partition, atGeneration: generation)) {
-        await store.revoke(partition, error.code ?? 'LEASE_REVOKED');
-        return RenewOutcome.locked;
-      }
-      return RenewOutcome.failed;
+      if (!error.locks) return RenewOutcome.failed;
+      await store.revoke(partition, error.code ?? 'LEASE_REVOKED');
+      return fence.isActive(partition, atGeneration: generation)
+          ? RenewOutcome.locked
+          : RenewOutcome.failed;
     }
   }
 }

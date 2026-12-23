@@ -69,11 +69,32 @@ class DriftDatasetDescriptorStore implements DatasetDescriptorStore {
   Future<void> recordWrite(PullPartition partition) =>
       _count(partition, writes: 1);
 
+  /// The reason replaces a weaker lock. Where nothing was stored it leaves a
+  /// record with no descriptor, which reads as unavailable and locked.
   @override
   Future<void> revoke(PullPartition partition, String reason) =>
       _db.transaction(() async {
         await _count(partition, revocations: 1);
-        await lock(partition, reason);
+        final marked = await _db.customUpdate(
+          'UPDATE $_descriptors SET lock_reason = ? WHERE partition_key = ?',
+          variables: [
+            Variable.withString(reason),
+            Variable.withString(partition.key),
+          ],
+          updateKind: UpdateKind.update,
+        );
+        if (marked > 0) return;
+        await _db.customInsert(
+          'INSERT INTO $_descriptors (partition_key, principal_id, tenant_id, '
+          'school_id, dataset_id, schema_version, descriptor_json, '
+          'lock_reason, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          variables: [
+            ...ownerColumns(partition),
+            Variable.withString('{}'),
+            Variable.withString(reason),
+            Variable.withDateTime(_clock().toUtc()),
+          ],
+        );
       });
 
   @override

@@ -34,3 +34,7 @@ migrations, your report. List under `owner_decisions` the five rules as open for
 
 Commit the report: verdict, `spec_map`, `rounding_rule`, `owner_decisions`, `migrations`, `changed_assertions`, `commits`,
 `not_done`.
+
+## Update (CTO 2026-12-23 02:11)
+
+The five rules are NOT provisional any more. Mark each in the spec "decided by the CTO under the owner's delegation of 2026-12-23" instead of the PROVISIONAL words.

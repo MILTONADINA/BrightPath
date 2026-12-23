@@ -1,3 +1,4 @@
+import 'package:brightpath/core/capabilities/capability_providers.dart';
 import 'package:brightpath/features/notifications/domain/notification_feed.dart';
 import 'package:brightpath/features/notifications/providers/notification_feed_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,8 +9,10 @@ import 'notification_inbox_fake.dart';
 
 /// features/feature-09 NI-5 (AC4): an unbound phone says so and asks nothing.
 void main() {
-  test('the default binding is the unavailable feed', () {
-    final container = ProviderContainer();
+  test('with no session the binding is the unavailable feed', () {
+    final container = ProviderContainer(
+      overrides: [capabilityPrincipalProvider.overrideWithValue(null)],
+    );
     addTearDown(container.dispose);
     final feed = container.read(notificationFeedProvider);
     expect(feed, isA<UnavailableNotificationFeed>());

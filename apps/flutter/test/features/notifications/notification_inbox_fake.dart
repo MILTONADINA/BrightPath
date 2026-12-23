@@ -1,4 +1,6 @@
+import 'package:brightpath/core/capabilities/capability_providers.dart';
 import 'package:brightpath/features/notifications/domain/notification_feed.dart';
+import 'package:brightpath/l10n/app_localizations_generated/l10n/app_localizations_notifications.dart';
 import 'package:brightpath/features/notifications/providers/notification_feed_provider.dart';
 import 'package:brightpath/features/notifications/screens/notification_inbox_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -63,10 +65,15 @@ Widget inboxApp(
   double textScale = 1,
 }) =>
     ProviderScope(
+      // With no feed given, the app's own binding runs with no session.
       overrides: [
-        if (feed != null) notificationFeedProvider.overrideWithValue(feed),
+        if (feed != null)
+          notificationFeedProvider.overrideWithValue(feed)
+        else
+          capabilityPrincipalProvider.overrideWithValue(null),
       ],
       child: MaterialApp(
+        localizationsDelegates: const [NotificationsLocalizations.delegate],
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
               .copyWith(textScaler: TextScaler.linear(textScale)),

@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../domain/notification_destination.dart';
 import '../domain/notification_feed.dart';
 import '../providers/notification_inbox_controller.dart';
-import 'notification_inbox_copy.dart';
+import 'notification_inbox_l10n.dart';
 
 /// One notification: its text, its read state in words and, when unread, the
 /// action that records a receipt. Opening an unread row records one too.
@@ -24,10 +24,11 @@ class NotificationInboxRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final copy = context.inboxL10n;
     final destination = destinationFor(notification);
     final problem = switch (mark) {
-      MarkPhase.failed => NotificationInboxCopy.markFailed,
-      MarkPhase.offline => NotificationInboxCopy.markOffline,
+      MarkPhase.failed => copy.inboxMarkFailed,
+      MarkPhase.offline => copy.inboxMarkOffline,
       MarkPhase.pending || null => null,
     };
     final pending = mark == MarkPhase.pending;
@@ -37,7 +38,7 @@ class NotificationInboxRow extends StatelessWidget {
         MergeSemantics(
           child: Semantics(
             button: destination != null,
-            hint: destination != null ? NotificationInboxCopy.opens : null,
+            hint: destination != null ? copy.inboxOpens : null,
             child: InkWell(
               // NI-9: the receipt is requested, never awaited, so a slow or
               // failed mark cannot hold the screen the row leads to.
@@ -58,9 +59,7 @@ class NotificationInboxRow extends StatelessWidget {
                     ),
                     Text(notification.message),
                     Text(
-                      notification.read
-                          ? NotificationInboxCopy.read
-                          : NotificationInboxCopy.unread,
+                      notification.read ? copy.inboxRead : copy.inboxUnread,
                       style: theme.textTheme.labelLarge,
                     ),
                   ],
@@ -86,12 +85,10 @@ class NotificationInboxRow extends StatelessWidget {
             child: TextButton(
               onPressed: pending ? null : onMarkRead,
               child: Text(
-                pending
-                    ? NotificationInboxCopy.marking
-                    : NotificationInboxCopy.markRead,
+                pending ? copy.inboxMarking : copy.inboxMarkRead,
                 semanticsLabel: pending
-                    ? NotificationInboxCopy.marking
-                    : NotificationInboxCopy.markReadLabel(notification.title),
+                    ? copy.inboxMarking
+                    : copy.inboxMarkReadLabel(notification.title),
               ),
             ),
           ),

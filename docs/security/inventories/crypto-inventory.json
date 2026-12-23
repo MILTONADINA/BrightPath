@@ -19,7 +19,7 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 685,
+    "files": 686,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
@@ -27,7 +27,7 @@
       "kdf": 7,
       "key-storage": 3,
       "mac": 27,
-      "random": 505,
+      "random": 506,
       "signature": 17,
       "webcrypto": 49
     },
@@ -12120,6 +12120,22 @@
           "count": 1,
           "lines": [
             10
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/flutter/lib/features/notifications/data/generated_notification_feed.dart",
+      "surface": "flutter",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "uuid-v4",
+          "algorithm": "UUIDV4",
+          "count": 1,
+          "lines": [
+            63
           ]
         }
       ],

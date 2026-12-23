@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/view_state/view_state_panel.dart';
+import '../../../l10n/l10n_context.dart';
 import '../providers/notification_inbox_controller.dart';
-import 'notification_inbox_copy.dart';
+import 'notification_inbox_l10n.dart';
 import 'notification_inbox_row.dart';
 
 /// Renders the controller's phase. "No notifications" appears only for a
@@ -18,34 +19,37 @@ class NotificationInboxBody extends StatelessWidget {
   final void Function(String route) onOpen;
 
   @override
-  Widget build(BuildContext context) => switch (controller.phase) {
-        InboxPhase.loading => const NotificationInboxNotice(
-            icon: Icons.hourglass_top,
-            message: NotificationInboxCopy.loading,
-            busy: true,
-          ),
-        InboxPhase.offline => NotificationInboxNotice(
-            icon: Icons.cloud_off_outlined,
-            message: NotificationInboxCopy.offline,
-            onRetry: controller.reload,
-          ),
-        InboxPhase.refused => const NotificationInboxNotice(
-            icon: Icons.lock_outline,
-            message: NotificationInboxCopy.refused,
-          ),
-        InboxPhase.failed => NotificationInboxNotice(
-            icon: Icons.error_outline,
-            message: NotificationInboxCopy.failed,
-            onRetry: controller.reload,
-          ),
-        InboxPhase.ready =>
-          controller.items.isEmpty && controller.nextCursor == null
-              ? const NotificationInboxNotice(
-                  icon: Icons.inbox_outlined,
-                  message: NotificationInboxCopy.empty,
-                )
-              : _list(context),
-      };
+  Widget build(BuildContext context) {
+    final copy = context.inboxL10n;
+    return switch (controller.phase) {
+      InboxPhase.loading => NotificationInboxNotice(
+          icon: Icons.hourglass_top,
+          message: copy.inboxLoading,
+          busy: true,
+        ),
+      InboxPhase.offline => NotificationInboxNotice(
+          icon: Icons.cloud_off_outlined,
+          message: copy.inboxOffline,
+          onRetry: controller.reload,
+        ),
+      InboxPhase.refused => NotificationInboxNotice(
+          icon: Icons.lock_outline,
+          message: copy.inboxRefused,
+        ),
+      InboxPhase.failed => NotificationInboxNotice(
+          icon: Icons.error_outline,
+          message: copy.inboxFailed,
+          onRetry: controller.reload,
+        ),
+      InboxPhase.ready =>
+        controller.items.isEmpty && controller.nextCursor == null
+            ? NotificationInboxNotice(
+                icon: Icons.inbox_outlined,
+                message: copy.inboxEmpty,
+              )
+            : _list(context),
+    };
+  }
 
   Widget _list(BuildContext context) {
     final unread = controller.unread;
@@ -58,7 +62,7 @@ class NotificationInboxBody extends StatelessWidget {
               ? const SizedBox.shrink()
               : Padding(
                   padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 0),
-                  child: Text(NotificationInboxCopy.unreadCount(unread)),
+                  child: Text(context.inboxL10n.inboxUnreadCount(unread)),
                 );
         }
         if (index > items.length) return _footer(context);
@@ -75,6 +79,7 @@ class NotificationInboxBody extends StatelessWidget {
   }
 
   Widget _footer(BuildContext context) {
+    final copy = context.inboxL10n;
     if (controller.nextCursor == null) return const SizedBox.shrink();
     if (controller.more == MorePhase.loading) {
       return const Padding(
@@ -83,8 +88,8 @@ class NotificationInboxBody extends StatelessWidget {
       );
     }
     final problem = switch (controller.more) {
-      MorePhase.failed => NotificationInboxCopy.moreFailed,
-      MorePhase.offline => NotificationInboxCopy.moreOffline,
+      MorePhase.failed => copy.inboxMoreFailed,
+      MorePhase.offline => copy.inboxMoreOffline,
       MorePhase.idle || MorePhase.loading => null,
     };
     return Padding(
@@ -96,7 +101,7 @@ class NotificationInboxBody extends StatelessWidget {
           OutlinedButton(
             style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
             onPressed: controller.loadMore,
-            child: const Text(NotificationInboxCopy.loadMore),
+            child: Text(copy.inboxLoadMore),
           ),
         ],
       ),
@@ -128,7 +133,7 @@ class NotificationInboxNotice extends StatelessWidget {
           icon: icon,
           message: message,
           detail: detail,
-          actionLabel: NotificationInboxCopy.retry,
+          actionLabel: context.l10n.retry,
           onAction: onRetry,
           busy: busy,
         ),

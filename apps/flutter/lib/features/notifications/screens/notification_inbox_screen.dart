@@ -8,12 +8,10 @@ import '../domain/notification_feed.dart';
 import '../providers/notification_feed_provider.dart';
 import '../providers/notification_inbox_controller.dart';
 import '../widgets/notification_inbox_body.dart';
-import '../widgets/notification_inbox_copy.dart';
+import '../widgets/notification_inbox_l10n.dart';
 
-/// The caller's notification inbox (features/feature-09 NI-5 to NI-8).
-///
-/// Not mounted by this folder: the router owner adds the route under the
-/// existing admission boundary.
+/// The caller's notification inbox (features/feature-09 NI-5 to NI-10), served
+/// at `/notifications` behind the app's session redirect and admission.
 class NotificationInboxScreen extends ConsumerWidget {
   const NotificationInboxScreen({this.onOpen, super.key});
 
@@ -24,13 +22,14 @@ class NotificationInboxScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final feed = ref.watch(notificationFeedProvider);
     if (!feed.isAvailable) {
+      final copy = context.inboxL10n;
       return Scaffold(
-        appBar: AppBar(title: const Text(NotificationInboxCopy.title)),
-        body: const SafeArea(
+        appBar: AppBar(title: Text(copy.inboxTitle)),
+        body: SafeArea(
           child: NotificationInboxNotice(
             icon: Icons.do_not_disturb_on_outlined,
-            message: NotificationInboxCopy.unavailable,
-            detail: NotificationInboxCopy.unavailableDetail,
+            message: copy.inboxUnavailable,
+            detail: copy.inboxUnavailableDetail,
           ),
         ),
       );
@@ -75,12 +74,12 @@ class _InboxState extends State<_Inbox> {
         listenable: _controller,
         builder: (context, _) => Scaffold(
           appBar: AppBar(
-            title: const Text(NotificationInboxCopy.title),
+            title: Text(context.inboxL10n.inboxTitle),
             actions: [
               if (_controller.phase == InboxPhase.ready)
                 IconButton(
                   icon: const Icon(Icons.refresh),
-                  tooltip: NotificationInboxCopy.refresh,
+                  tooltip: context.inboxL10n.inboxRefresh,
                   onPressed: _controller.reload,
                 ),
             ],

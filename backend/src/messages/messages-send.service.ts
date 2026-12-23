@@ -88,33 +88,33 @@ export class MessagesSendService {
       senderId,
     );
 
-    let sent;
+    let message;
+    let suppressed: ReadonlySet<string> = new Set();
     try {
-      sent = await this.prisma.$transaction(async (tx) => {
+      message = await this.prisma.$transaction(async (tx) => {
         // FR-029: removal, restriction and block are re-decided with the insert.
-        const { inserted: msg, suppressed } = await insertUnderSendAuthority(
-          tx,
-          scope,
-          () =>
-            tx.conversation_messages.create({
-              data: {
-                tenant_id: tenantId,
-                conversation_id: dto.conversationId,
-                sender_id: senderId,
-                content,
-                message_type: dto.contentType || 'text',
-                reply_to_id: dto.replyToId || null,
-                attachments: attachments as Prisma.InputJsonValue,
-                // Real idempotency key (also mirrored in attachments). The DB
-                // partial-unique index on (conversation_id, sender_id,
-                // client_message_id) makes the ATOMIC guarantee the lookup above
-                // cannot: of two concurrent offline replays only one row
-                // persists, and the loser hits P2002, caught below.
-                client_message_id: dto.clientMessageId || null,
-              },
-              include: { users: true },
-            }),
+        const sent = await insertUnderSendAuthority(tx, scope, () =>
+          tx.conversation_messages.create({
+            data: {
+              tenant_id: tenantId,
+              conversation_id: dto.conversationId,
+              sender_id: senderId,
+              content,
+              message_type: dto.contentType || 'text',
+              reply_to_id: dto.replyToId || null,
+              attachments: attachments as Prisma.InputJsonValue,
+              // Real idempotency key (also mirrored in attachments). The DB
+              // partial-unique index on (conversation_id, sender_id,
+              // client_message_id) makes the ATOMIC guarantee the lookup above
+              // cannot: of two concurrent offline replays only one row
+              // persists, and the loser hits P2002, caught below.
+              client_message_id: dto.clientMessageId || null,
+            },
+            include: { users: true },
+          }),
         );
+        const msg = sent.inserted;
+        suppressed = sent.suppressed;
 
         // BP-FILE-ATTACH-001: one object links to this one message, or nothing commits.
         await linkMessageAttachment(tx, link, msg.id);
@@ -130,7 +130,7 @@ export class MessagesSendService {
           recipientIds: suppressed,
         });
 
-        return { message: msg, suppressed };
+        return msg;
       });
     } catch (e) {
       // A concurrent replay won the race; return its already-persisted row so
@@ -157,8 +157,6 @@ export class MessagesSendService {
       }
       throw e;
     }
-    const { message, suppressed } = sent;
-
     this.logger.log(
       `Message sent: ${message.id} in conversation ${dto.conversationId} by ${senderId}`,
     );

@@ -31,7 +31,6 @@ export async function upsertAttendanceEntriesInTransaction(
   actorId?: string,
 ) {
   if (data.length === 0) return [];
-  const studentIds = data.map((entry) => entry.student_id);
   const recordIds = [
     ...new Set(data.map((entry) => entry.attendance_record_id)),
   ];
@@ -45,18 +44,22 @@ export async function upsertAttendanceEntriesInTransaction(
   );
   const organizationIds = distinctLeaves(leaves);
   const leafOf = (recordId: string) => leafFor(leaves, recordId);
+  // Exactly the requested pairs, never registers x learners: (record, student)
+  // is unique, so data.length bounds the rows and no correction is left out.
   const existingEntries = await requireAppliedSchema(
     ...REGISTER_CORRECTIONS,
     () =>
       tx.attendance_entries.findMany({
         where: {
-          attendance_record_id: { in: recordIds },
-          student_id: { in: studentIds },
+          OR: data.map((entry) => ({
+            attendance_record_id: entry.attendance_record_id,
+            student_id: entry.student_id,
+          })),
           tenant_id: tenantId,
           organization_id: { in: organizationIds },
         },
         include: { attendance_entry_corrections: latestCorrection(tenantId) },
-        take: 500,
+        take: data.length,
       }),
   );
   const existingMap = new Map(

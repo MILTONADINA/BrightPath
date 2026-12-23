@@ -23,6 +23,7 @@ import {
   type ConductAuthorityTx,
   type ConductCeremonyKind,
 } from './conduct-authority-ceremony.helper';
+import { assertTargetSchool } from './conduct-authority-target.helper';
 
 /** J141: issue/renew append a new grant; withdrawal appends an exact denial fact. */
 @Injectable()
@@ -74,7 +75,7 @@ export class ConductPurposeGrantService {
       'purpose.renew',
       grantId,
       async (tx, digest, now) => {
-        const grant = await loadPurposeGrant(tx, actor, dto, grantId);
+        await assertTargetSchool(tx, actor, dto.organization_id);
         await authorizeConductCeremony(
           this.approver,
           tx,
@@ -83,6 +84,8 @@ export class ConductPurposeGrantService {
           'purpose.renew',
           now,
         );
+        // Read only after the decision (FR-022).
+        const grant = await loadPurposeGrant(tx, actor, dto, grantId);
         assertIndependent(actor, grant.principal_id);
         const prior = await replayConductCeremony(tx, actor, dto, digest);
         if (prior) return prior;
@@ -123,7 +126,7 @@ export class ConductPurposeGrantService {
       'purpose.withdraw',
       grantId,
       async (tx, digest, now) => {
-        const grant = await loadPurposeGrant(tx, actor, dto, grantId);
+        await assertTargetSchool(tx, actor, dto.organization_id);
         await authorizeConductCeremony(
           this.approver,
           tx,
@@ -132,6 +135,8 @@ export class ConductPurposeGrantService {
           'purpose.withdraw',
           now,
         );
+        // Read only after the decision (FR-022).
+        const grant = await loadPurposeGrant(tx, actor, dto, grantId);
         assertIndependent(actor, grant.principal_id);
         const prior = await replayConductCeremony(tx, actor, dto, digest);
         if (prior) return prior;

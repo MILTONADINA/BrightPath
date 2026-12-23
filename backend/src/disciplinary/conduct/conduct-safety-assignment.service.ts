@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NamedApproverService } from '../../approver-grants/named-approver.service';
@@ -17,6 +17,7 @@ import {
   versionConflict,
   type ConductCeremonyKind,
 } from './conduct-authority-ceremony.helper';
+import { loadAssignmentForDecider } from './conduct-authority-target.helper';
 
 /** J142: the unique appointment tuple stays live; every transition has a CAS and immutable receipt. */
 @Injectable()
@@ -96,22 +97,14 @@ export class ConductSafetyAssignmentService {
   ) {
     return this.conflictOnDuplicate(() =>
       this.prisma.$transaction(async (tx) => {
-        // Target lookup is scoped and carries no authority; all checks repeat under
-        // the same school lock used by canonical grant revocation before a write.
-        const row = await tx.conduct_safety_assignments.findFirst({
-          where: {
-            id,
-            tenant_id: actor.tenantId,
-            organization_id: dto.organization_id,
-          },
-        });
-        if (!row) throw new NotFoundException('Assignment not found');
-        if (
-          row.capability !== 'conduct_safety_authority' &&
-          row.capability !== 'conduct_retention_operator'
-        )
-          versionConflict();
-        const kind: ConductCeremonyKind = `${row.capability === 'conduct_safety_authority' ? 'safety' : 'retention'}.${action}`;
+        const { row, prefix } = await loadAssignmentForDecider(
+          this.approver,
+          tx,
+          actor,
+          dto.organization_id,
+          id,
+        );
+        const kind: ConductCeremonyKind = `${prefix}.${action}`;
         const digest = ceremonyDigest(actor, kind, id, dto);
         const now = new Date();
         await authorizeConductCeremony(

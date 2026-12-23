@@ -1,0 +1,96 @@
+{
+  "wave": "b86-wave-a2",
+  "note": "last_passing_line is the summary line of the latest run of that file in this round. Every operation below is refused in a release runtime.",
+  "items": [
+    {
+      "item": "J084",
+      "criterion": "A programme version is drafted, then published by a person the school named who is not the drafter, inside the writing transaction (feature 02 STRUCT-PROG-001..004).",
+      "status": "backend wired; catalogued disabled; portal and university writer owed",
+      "tests": [
+        { "file": "backend/src/institution-rules/academic-programme.service.spec.ts", "title": "creates the programme record under the drafted id, inventing nothing; never lets the drafter publish", "last_passing_line": "Tests: 17 passed, 17 total" },
+        { "file": "backend/src/institution-rules/academic-programme.wiring.spec.ts", "title": "admits the person the school named, inside the transaction, and refuses the drafter and an unnamed person", "last_passing_line": "Tests: 3 passed, 3 total" },
+        { "file": "backend/src/institution-rules/academic-programme-readers.spec.ts", "title": "takes neither the draft nor the newest version", "last_passing_line": "Tests: 14 passed, 14 total" },
+        { "file": "backend/src/institution-rules/academic-programme.controller.spec.ts", "title": "whole file (routes of STRUCT-PROG-001/002)", "last_passing_line": "Tests: 15 passed, 15 total" }
+      ]
+    },
+    {
+      "item": "J086",
+      "criterion": "Course enrolment identities mapped to the registration aggregate.",
+      "status": "not built: held for the owner or supervisor (mapping existing rows)",
+      "tests": []
+    },
+    {
+      "item": "J094",
+      "criterion": "An enrolment binds the academic-period version in force and returns it (STRUCT-TERM-001..003).",
+      "status": "partial: no second-person publish of period versions",
+      "tests": [
+        { "file": "backend/src/grades/grades-enrollments-period.spec.ts", "title": "binds the version in force to the enrolment; refuses while an active enrolment is bound to another version", "last_passing_line": "end-of-round sweep, not among its failed files: Test Suites: 10 failed, 1538 passed, 1548 total" }
+      ]
+    },
+    {
+      "item": "J115",
+      "criterion": "A school's core-subject designation is append-only and published by a person it named for academic.subject_catalogue, on the writing transaction (STRUCT-SUBJ-001..004).",
+      "status": "backend wired; catalogued disabled; family arrives with approver-grants round 4; portal owed",
+      "tests": [
+        { "file": "backend/src/billing/subject-catalogue.wiring.spec.ts", "title": "admits the person the school named, inside the transaction, and refuses the drafter and an unnamed person; publishes nothing when the nomination is withdrawn before the publication is written", "last_passing_line": "Tests: 3 passed, 3 total" },
+        { "file": "backend/src/billing/subject-catalogue.service.spec.ts", "title": "publishes version 1, supersedes with version 2 and leaves version 1 as it was", "last_passing_line": "Tests: 22 passed, 22 total" },
+        { "file": "backend/src/billing/subject-catalogue.controller.spec.ts", "title": "whole file (STRUCT-SUBJ-004 routes)", "last_passing_line": "Tests: 20 passed, 20 total" }
+      ]
+    },
+    {
+      "item": "J117",
+      "criterion": "A participation definition is published by a named second person; the database keeps it in its school and immutable once approved (feature 63 FR-013..FR-018, FR-020).",
+      "status": "backend wired; catalogued disabled; generated clients and portal owed",
+      "tests": [
+        { "file": "backend/src/analytics/participation-definition-db.repo-contract.test.ts", "title": "refuses another school definition as a correction base or as a publication; refuses an update, delete or truncate of an approved definition; leaves an unapproved definition editable and lets a removed tenant rows go", "last_passing_line": "Tests: 4 passed, 4 total" },
+        { "file": "backend/src/analytics/participation-definition.wiring.spec.ts", "title": "admits the person the school named, inside the transaction, and refuses the drafter; publishes nothing when the nomination is withdrawn before the transaction", "last_passing_line": "Test Suites: 2 passed; Tests: 33 passed, 33 total (with the controller spec)" },
+        { "file": "backend/src/analytics/participation-definition-lifecycle.spec.ts", "title": "binds the school, closed family and actor, and persists no approval in a draft", "last_passing_line": "Test Suites: 3 passed; Tests: 69 passed, 69 total (with the store and scope specs)" }
+      ]
+    },
+    {
+      "item": "J126",
+      "criterion": "Institution schema variants are drafted and published append-only by two platform operators (feature 24 LC-001, LC-002, LC-004).",
+      "status": "not fully coded: no control-plane authority grant source, so every write refuses; mounted and catalogued disabled; portal owed",
+      "tests": [
+        { "file": "backend/src/locale-policy/locale-policy-variant-lifecycle.spec.ts", "title": "[AC2] draft, publish and supersede: each published version is kept and only the head is in force", "last_passing_line": "Tests: 14 passed, 14 total" },
+        { "file": "backend/src/locale-policy/locale-policy-variant-lifecycle.repo-contract.test.ts", "title": "[AC2][AC6] the database refuses to update, delete or truncate a record", "last_passing_line": "Tests: 13 passed, 13 total" }
+      ]
+    },
+    {
+      "item": "J127",
+      "criterion": "Jurisdiction profiles are drafted and published append-only by two platform operators (feature 24 LC-001, LC-002, LC-004).",
+      "status": "not fully coded: same missing authority source as J126",
+      "tests": [
+        { "file": "backend/src/locale-policy/locale-policy-jurisdiction-lifecycle.spec.ts", "title": "[AC2] draft, publish and supersede: the reader follows the head", "last_passing_line": "Tests: 12 passed, 12 total" },
+        { "file": "backend/src/locale-policy/locale-policy-jurisdiction-lifecycle.repo-contract.test.ts", "title": "jurisdiction scenarios on the migration chain", "last_passing_line": "Tests: 11 passed, 11 total" }
+      ]
+    },
+    {
+      "item": "J128",
+      "criterion": "A legal hold is published and lifted by a person the school named for privacy.legal_hold, on the writing transaction (feature 24 LC-002, LC-005).",
+      "status": "wired and catalogued disabled; family arrives with approver-grants round 4; draft and read capability source, gdpr erasure reading holds and portal owed",
+      "tests": [
+        { "file": "backend/src/locale-policy/locale-policy-legal-hold.wiring.spec.ts", "title": "admits the person the school named to publish and to lift, and refuses the drafter, the placer and an unnamed person; places nothing / releases nothing when the nomination is withdrawn before the write", "last_passing_line": "Tests: 3 passed, 3 total" },
+        { "file": "backend/src/locale-policy/locale-policy-legal-hold.spec.ts", "title": "[AC2] a published hold is in force; a different named person lifts it as its own step", "last_passing_line": "Tests: 13 passed, 13 total" },
+        { "file": "backend/src/locale-policy/locale-policy-legal-hold.repo-contract.test.ts", "title": "[AC2][AC6] the database refuses to update, delete or truncate a record", "last_passing_line": "Tests: 11 passed, 11 total" }
+      ]
+    },
+    {
+      "item": "FR-019",
+      "criterion": "A tenant insight states its source, and an unmeasured rate is never stated as zero or as on track (feature 63 FR-019).",
+      "status": "backend coded; regenerated OpenAPI and the portal label owed",
+      "tests": [
+        { "file": "backend/src/analytics/insights-honesty.spec.ts", "title": "labels the placeholder UNAVAILABLE; reads rates with no records behind them as unmeasured", "last_passing_line": "end-of-round sweep, not among its failed files: Test Suites: 10 failed, 1538 passed, 1548 total" }
+      ]
+    },
+    {
+      "item": "wiring",
+      "criterion": "The wave's modules boot from one aggregate and every new operation has one disabled catalogue entry.",
+      "status": "connected",
+      "tests": [
+        { "file": "backend/src/wiring/wave-a2.wiring.module.spec.ts", "title": "boots and resolves every provider and controller of its modules; is mounted by the application module", "last_passing_line": "Tests: 3 passed, 3 total" },
+        { "file": "backend/src/release-catalogue/fragments/wave-a2.entries.spec.ts", "title": "holds exactly one entry for every operation of the wave; leaves every operation disabled: nothing admitted means refused", "last_passing_line": "Tests: 4 passed, 4 total" }
+      ]
+    }
+  ]
+}

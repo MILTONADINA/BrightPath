@@ -792,7 +792,7 @@
       "sources": [
         {
           "file": "apps/flutter/lib/features/offline_preload/data/offline_preload_repository.dart",
-          "line": 113,
+          "line": 122,
           "feature": "offline_preload",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
@@ -1525,7 +1525,7 @@
       "sources": [
         {
           "file": "apps/flutter/lib/core/offline/pull/lease_holder.dart",
-          "line": 132,
+          "line": 134,
           "feature": "core/offline",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
@@ -1542,7 +1542,7 @@
       "sources": [
         {
           "file": "apps/flutter/lib/core/offline/pull/pull_client.dart",
-          "line": 104,
+          "line": 108,
           "feature": "core/offline",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
@@ -1861,22 +1861,22 @@
     },
     {
       "file": "apps/flutter/lib/features/offline_preload/providers/offline_preload_providers.dart",
-      "line": 89,
+      "line": 126,
       "expression": "post(path)"
     },
     {
       "file": "apps/flutter/lib/features/offline_preload/providers/offline_preload_providers.dart",
-      "line": 101,
+      "line": 138,
       "expression": "get(path)"
     },
     {
       "file": "apps/flutter/lib/features/offline_preload/providers/offline_preload_providers.dart",
-      "line": 115,
+      "line": 152,
       "expression": "post(path)"
     },
     {
       "file": "apps/flutter/lib/features/offline_preload/providers/offline_preload_providers.dart",
-      "line": 129,
+      "line": 166,
       "expression": "get(path)"
     },
     {

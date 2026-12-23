@@ -381,6 +381,48 @@ it('FR-013 (database): a revoked grant, an ended status, another tenant or anoth
   await expect(erase(who)).resolves.toMatchObject({ success: true });
 });
 
+/**
+ * No second session fits this fixture, so the race is proven by the lock: a
+ * trigger on the completion write, the erasure's last statement, records which
+ * locks that transaction holds on the register. SHARE conflicts with the ROW
+ * EXCLUSIVE lock every insert takes, so no hold can commit before it ends.
+ */
+it('FR-013 (database): the erasure still holds a SHARE lock on the register when it records completion', async () => {
+  const who = await approvedLearner();
+  await db.prisma.$executeRaw`CREATE TABLE public.zz_held_locks (mode text)`;
+  await db.prisma.$executeRaw`
+    CREATE FUNCTION public.zz_record_locks() RETURNS trigger
+    LANGUAGE plpgsql AS $$
+    BEGIN
+      INSERT INTO public.zz_held_locks SELECT l.mode FROM pg_locks l
+        WHERE l.relation = 'public.privacy_legal_holds'::regclass
+          AND l.pid = pg_backend_pid() AND l.granted;
+      RETURN NEW;
+    END $$`;
+  await db.prisma.$executeRaw`
+    CREATE TRIGGER zz_record_locks BEFORE INSERT ON public.security_audit_events
+    FOR EACH ROW EXECUTE FUNCTION public.zz_record_locks()`;
+  try {
+    await expect(erase(who)).resolves.toMatchObject({ success: true });
+    const held = await db.prisma.$queryRaw<Array<{ mode: string }>>`
+      SELECT mode FROM public.zz_held_locks`;
+    expect(held.map((row) => row.mode)).toContain('ShareLock');
+  } finally {
+    await db.prisma.$executeRaw`
+      DROP TRIGGER zz_record_locks ON public.security_audit_events`;
+    await db.prisma.$executeRaw`DROP FUNCTION public.zz_record_locks()`;
+    await db.prisma.$executeRaw`DROP TABLE public.zz_held_locks`;
+  }
+  // The backend role may take that lock: it needs more than SELECT. This is
+  // the harness's copy of the platform grants, not a deployed database.
+  await expect(
+    db.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SET LOCAL ROLE service_role`;
+      await tx.$executeRaw`LOCK TABLE public.privacy_legal_holds IN SHARE MODE`;
+    }),
+  ).resolves.toBeUndefined();
+});
+
 it('AC4 (database): a register the database will not read refuses and nothing changes', async () => {
   const warn = jest
     .spyOn(Logger.prototype, 'warn')

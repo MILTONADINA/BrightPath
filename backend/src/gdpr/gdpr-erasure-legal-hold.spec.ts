@@ -182,7 +182,7 @@ function world() {
               : [{ id: SUBJECT }],
       ),
     ),
-    $executeRaw: jest.fn().mockResolvedValue(0),
+    $executeRaw: jest.fn((_sql: unknown) => Promise.resolve(0)),
   };
   // The root client has no register: the hold can only be read in the tx.
   const root = {
@@ -224,6 +224,15 @@ async function erase(w: ReturnType<typeof world>) {
     },
     CASE_ID,
   );
+}
+
+/** When the register lock ran, among all the transaction's statements. */
+function registerLockOrder(w: ReturnType<typeof world>) {
+  const { calls, invocationCallOrder } = w.tx.$executeRaw.mock;
+  const at = calls.findIndex(([sql]) =>
+    String(sql).includes('LOCK TABLE public.privacy_legal_holds IN SHARE MODE'),
+  );
+  return invocationCallOrder[at];
 }
 
 /** The refusal of one run: status and wire body, never a resolved value. */
@@ -550,6 +559,36 @@ describe('feature 83 FR-013: a legal hold wins over erasure', () => {
     });
     expectNothingErased(w);
     expect(warn).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(SECRET.ground);
+    warn.mockRestore();
+  });
+
+  it('locks the register against new holds before reading it', async () => {
+    const w = world();
+    await erase(w);
+
+    expect(registerLockOrder(w)).toBeLessThan(
+      w.register.findFirst.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('AC4 refuses as unreadable, reading nothing, when the register cannot be locked', async () => {
+    const warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    const w = world();
+    w.tx.$executeRaw.mockImplementation((sql) =>
+      String(sql).includes('LOCK TABLE')
+        ? Promise.reject(new Error(SECRET.ground))
+        : Promise.resolve(0),
+    );
+
+    await expect(refusal(w)).resolves.toEqual({
+      status: 503,
+      body: expect.objectContaining({ code: UNREADABLE }),
+    });
+    expectNothingErased(w);
+    expect(w.register.findFirst).not.toHaveBeenCalled();
     expect(JSON.stringify(warn.mock.calls)).not.toContain(SECRET.ground);
     warn.mockRestore();
   });

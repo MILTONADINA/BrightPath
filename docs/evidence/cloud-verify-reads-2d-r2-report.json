@@ -1,0 +1,94 @@
+{
+  "verdict": "FIX",
+  "head": "6f9664f48c3243cf1dd1647754778d8c727d4786",
+  "base_note": "Judged as pinned (feature/q-piece2d-assign-teacher-20261223). origin/dev is at e686d7eb19; this head merged dev only up to c2d77b06ce. The newer dev was not merged or judged.",
+  "reason": "Criterion 1 still holds: the four catalogued list reads have no `pagination` field, so INV-VERIFY-202 breaks once backend/openapi.json publishes them. In criterion 2 one narrow path shows a stale empty list after a failed or slow re-read. Criteria 3 and 4 pass. No tenant, school, sign-in or permission defect was found.",
+  "criteria": {
+    "1_catalogue_rows_pins_classifications": {
+      "result": "FIX (the earlier finding still holds)",
+      "file_line": [
+        "backend/src/timetable/dto/assign-teacher-options.dto.ts:51,58,65,72",
+        "backend/src/release-catalogue/release-catalogue.entries.ts:492 (teacherChoiceEntry) and :5640",
+        "backend/src/release-catalogue/release-catalogue-list-paging.census.spec.ts:137,:140,:155",
+        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:19826 (INV-VERIFY-202)"
+      ],
+      "fails": "No repair since 2f1efcff5a: the DTOs, helper, controller, catalogue rows and paging census are unchanged. None of the four page DTOs has `pagination`. The census passes 17 of 17 only because openapi.json holds only the write path, so censusOf returns null for the four reads (:137). Once published, each takes `after`, a paging parameter (:140), and lacks the required field (:155), which is NO_MODE. This is read from the code here; the earlier verifier reproduced it by regenerating.",
+      "holds": "The pin, classification and citation specs that this criterion names pass at this head (see tests). INV-AUTHZ-566, widened by the dev merge to cover catalogue rows, is green with the four rows citing BP-ACADEMIC-ASSIGNMENT-001.",
+      "repair": "Add a required `pagination` property with enum ['LIVE_KEYSET'] to the four page DTOs, return it from the four helper functions, update the exact page equality assertions in the route test, then regenerate openapi.json and operation-catalogue.json."
+    },
+    "2_portal_102f4b5ddb": {
+      "result": "FIX (one part fails; the other three pass)",
+      "no_typed_id": "PASS. The section has three selects and no text field; the write sends only ids taken from the reads (ClassSubjectTeachersSection.tsx:175-196, :122-130). The route test asserts no textbox in the section. The older cohort assignment form above it on the same page still asks for typed UUIDs (StaffAssignmentsPage.tsx, not changed by this commit).",
+      "failed_or_slow_read": "FIX. apps/portal/src/pages/academic/versions/ClassSubjectTeachersSection.tsx:144 renders 'No class subject has a teacher yet.' whenever assigned.data is an empty array, without looking at isError or isFetching. A save invalidates that query (:102). With a previously empty list, the screen then shows '... now teaches ...' beside 'No class subject has a teacher yet.' while the re-read is slow, and keeps both, plus the 'could not be read' notice, if the re-read fails, because TanStack Query keeps the old data. Read from the code; not reproduced. First-load failure, first-load slowness and offline are handled: no empty text and no success. No test covers any failed or slow read. Repair: show the empty text only when the query succeeded and is not fetching or failed, and add that test.",
+      "capability_ids_and_way_in": "PASS. The section asks no id of its own. The sidebar entry 'Teaching Assignments' (nav-bound-screens.ts:38) and the route are gated on BP-ACADEMIC-ASSIGNMENT-001 (navOperationBindings.ts:121), which is in the emittable id list (apps/portal/src/tests/support/capability-ids.generated.json:8). The route test admits a holder with roles [] through the real route guard.",
+      "still_teaches": "PASS. No text says a stored teacher still teaches. The table lists the stored name under 'Teacher' and the form says 'Assigning replaces <name>.'; 'now teaches' appears only after a successful save."
+    },
+    "3_test_only_6f9664f48c": {
+      "result": "PASS",
+      "file_line": "backend/src/timetable/assign-teacher-options.ACADEMIC-ASSIGNMENT.repo-contract.test.ts:131-160 and the provider fake",
+      "answer": "One test file. jsonwebtoken sign and decode are replaced by an HS256 signer built on node:crypto with the same header, claims, audience, issuer and 600 s life, and by a payload reader that does not verify, as decode did not. No assertion, guard, provider or double changed. 9 of 9 pass."
+    }
+  },
+  "read_helper_note": "Yes: test-only and loosens nothing. origin/feature/q-read-helper-20261223 is at f1bb7afd3f, one commit above 1b09e4a4b9. It changes only backend/src/enrolment-read/fee-run-admission.repo-contract.test.ts, with the same node:crypto signing swap as 6f9664f48c; no assertion, guard or double changed. Judged from the diff; that test was not run here.",
+  "findings": [
+    {
+      "severity": "HIGH",
+      "boundary": "none (function, not security)",
+      "title": "The screen offers teachers whom the save refuses",
+      "file_line": [
+        "backend/src/timetable/assign-teacher-options.helper.ts:185-215",
+        "backend/src/auth/role-grants/school-capability-holding.helper.ts:48-77",
+        "backend/src/timetable/timetable-teacher-assignment.helper.ts:31-39 and :58"
+      ],
+      "detail": "The teachers list is decided by live role grants only. The write still requires a staff row and answers 404 'Staff profile not found' without one. A grant-only teacher on the operator chain is therefore offered and then refused. The earlier report said this must be fixed before any screen ships; the screen is now at this head, and e984a801 (feature/assignment-by-grant-holder-20261223) is in neither this head nor dev. The refusal is shown to the user, so there is no false success. Read from the code; the route tests never post an offered grant-only choice to the real write."
+    }
+  ],
+  "follow_ups": [
+    "Join step: backend/openapi.json does not publish the four GET paths that apps/portal/src/lib/api/class-subject-teachers.ts:42 calls by hand, and docs/security/inventories/portal-release-calls.json reads them NOT-ENABLED. Regenerate after the criterion 1 repair.",
+    "Carried from the earlier report, not re-run: scripts/check-release-catalogue.mjs gives 4 UNRECOGNIZED_BINDING until operation-catalogue.json is regenerated.",
+    "When the assignments read fails, the form still enables 'Assign teacher' and drops the 'Assigning replaces <name>.' warning (ClassSubjectTeachersSection.tsx:118, :213), so a teacher can be replaced without notice.",
+    "Product copy rules: the load failure has no retry and does not use 'Could not load. Try again.' or the release wording, and it is role=status, not alert (ClassSubjectTeachersSection.tsx:137-141).",
+    "The assignments read checks no grant, staff row or account state, so the table can list a person whose staff grant was revoked. FR-047 says revoking the grant ends their teaching.",
+    "Bar point 6: besides the staff row, the class section (classes.controller.ts:31-35) and the subject (subjects-admin.controller.ts:46,:59) are created by RolesGuard routes that a grant-only chain cannot call."
+  ],
+  "bar_points": {
+    "backend_reads": {
+      "1_real_route": "holds",
+      "2_binding_admits_stored_holder": "holds",
+      "3_screen_capability_ids": "holds",
+      "4_stored_record_by_product_chain": "holds in shape (carried from the earlier report)",
+      "5_way_in": "holds",
+      "6_record_the_act_needs": "does not hold"
+    },
+    "portal_screen": {
+      "1_real_route": "holds (routed screen; network faked)",
+      "2_binding_admits_stored_holder": "holds (backend route test)",
+      "3_screen_capability_ids": "holds",
+      "4_stored_record_by_product_chain": "holds in shape (carried from the earlier report)",
+      "5_way_in": "holds",
+      "6_record_the_act_needs": "does not hold"
+    }
+  },
+  "tests": [
+    "backend: jest --config jest.repo-contract.config.js src/timetable/assign-teacher-options.ACADEMIC-ASSIGNMENT.repo-contract.test.ts -> Tests: 9 passed, 9 total",
+    "portal: vitest run src/tests/routes/FR-047.class-subject-teachers-route.test.tsx -> Tests 2 passed (2)",
+    "src/release-catalogue/release-catalogue-list-paging.census.spec.ts -> Tests: 17 passed, 17 total (vacuous for the four new reads)",
+    "src/release-catalogue/release-catalogue-fr-007.spec.ts -> Tests: 6 passed, 6 total",
+    "src/common/separation-of-duty.census.spec.ts -> Tests: 6 passed, 6 total",
+    "src/common/tenancy/G3.3.catalogue-scope-census.spec.ts -> Tests: 10 passed, 10 total",
+    "src/common/tenancy/G3.3.first-half-operations.spec.ts -> Tests: 188 passed, 188 total",
+    "src/common/guards/release-operation-disabled.census.G5.5.spec.ts -> Tests: 6 passed, 6 total",
+    "jest.repo-contract src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts -> Tests: 14 passed, 14 total"
+  ],
+  "checks": [
+    "unbounded-queries: PASS: 8337 backend files, 1724 findMany calls, zero unbounded (exit 0)",
+    "god-files: PASS: 8290 source files scanned with four per-tree floors (exit 0)"
+  ],
+  "not_done": [
+    "No scratch regeneration, mutant or probe was run (owner order: spec tests only). The criterion 1 and criterion 2 failures and the HIGH finding are read from the code.",
+    "The read helper's test at f1bb7afd3f was not run.",
+    "No type check: this verification changes no code.",
+    "Gate sections [36], [43], [44] and the required-check scripts were not run (builder and joiner step).",
+    "origin/dev e686d7eb19 was not merged or judged."
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: the new staff proof passes an impersonated session. Latent on dev today; it must refuse before role-refusal admission lands.",
+  "head": "9c973c89ec0472c8614cb864c6b849ebbb27a280",
+  "base_dev": "e686d7eb190cc8599f5221ef47436c226555529b",
+  "findings": [
+    {
+      "id": "H1",
+      "severity": "HIGH",
+      "kind": "sign-in / permission bypass (latent)",
+      "title": "An impersonated session passes both guards by the impersonated person's role grants",
+      "where": [
+        "backend/src/common/guards/parent-child.guard.ts:144-151",
+        "backend/src/grades/learner-grade-channel.guard.ts:58-60 and :64-77",
+        "backend/src/common/guards/zero-role-staff-proof.ts:40-49"
+      ],
+      "cause": "Both zero-role branches call zeroRoleStaffProof with user.sub and never look at actorSub or impersonationSessionId. Under impersonation sub is the IMPERSONATED person (supabase.strategy.ts:315-329; browser-support-elevation-context.helper.ts:57-66). isStaffMemberOfSchool cannot see impersonation: the sibling reader holdsCapability documents that the caller must refuse it first, and requestGrantPrincipalId (common/request-identity.ts:34-47) says reading grants by sub would lend the target's grants to the impersonator.",
+      "proof": "Temporary probe spec over the in-memory grant world, deleted afterwards. Request carrying actorSub and impersonationSessionId, userRoles [], target holding a teacher grant: ParentChildGuard named learner = true; ParentChildGuard no learner = true; LearnerGradeChannelClosedGuard named learner = true. requestGrantPrincipalId on the same request throws ForbiddenException. assertImpersonationRoleCeiling([admin], []) allows, so a person with no role label can be chosen as an impersonation target (auth/impersonation.service.ts:26-45).",
+      "reach_today": "Not reachable on dev at this head: RolesGuard runs first on all 64 routes and refuses the request (zero-label target, or snapshot subject mismatch on the native token path). It becomes reachable if role-refusal admission stands RolesGuard down without its own impersonation refusal. SchoolCapabilityGuard does refuse impersonation; nothing in these two guards requires that such a gate runs.",
+      "fix": "In both zero-role branches refuse when isImpersonatedRequest(request) is true, before the proof. Add one test per guard: an impersonated request whose target holds a role grant is refused. The LearnerGrade test should call that guard alone (see follow-up F1)."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "No-learner choice: staff at any school of the tenant passes, anyone else refused",
+      "result": "HOLDS at this head (no cross-school read), except H1",
+      "evidence": "zero-role-staff-proof.ts:50-69; see cross_school_read"
+    },
+    {
+      "criterion": "Learner-school proof covers every named learner",
+      "result": "HOLDS for string values; non-string values are dropped (follow-up F2)",
+      "evidence": "zero-role-staff-proof.ts:22-37 reads params.studentId, params.id, query.studentId, query.student_id, body.student_id, body.studentId; :71-85 requires every id to be a UUID, a live learner of the tenant, and staff at each distinct school. Probe: own param plus sibling query or body = ForbiddenException. No DTO or inline query on the 64 routes names a learner under another key."
+    },
+    {
+      "criterion": "An impersonated session never passes by the staff proof",
+      "result": "FAILS",
+      "evidence": "H1"
+    },
+    {
+      "criterion": "StudentSchoolScopeGuard is already closed for zero roles",
+      "result": "CONFIRMED for requests that name a student (all 9 of the 64 routes that use it)",
+      "evidence": "common/guards/school-scoped-resource.guards.ts:151-153 skips only for learner-only; :58-63 and :47-51 give NO_SCOPE when organizationScope is absent, so no row matches and the answer is 404. Grant-only teacher on certificates = 404, service not reached (spec test passes). A later admission that sets organizationScope would scope it to those schools. A request naming no id returns true at this guard (:122 onward); none of the 9 is such a route."
+    },
+    {
+      "criterion": "The three changed tests are corrections, not weakenings",
+      "result": "CONFIRMED",
+      "evidence": "parent-child.guard.spec.ts:447 and :573 asserted true for zero roles (the defect) and now assert ForbiddenException; the guardians-not-called assertion is kept. grades-student-pagination.integration.spec.ts:87-93 only records userRoles=['teacher'] in the RolesGuard stand-in, as the real gate does; its assertions are unchanged."
+    },
+    {
+      "criterion": "RolesGuard runs before these guards on every route; label holders unchanged",
+      "result": "CONFIRMED",
+      "evidence": "Runtime reflection over every controller: 64 routes, not 71. RolesGuard precedes on all 64; none is SkipRoles. auth/roles.guard.ts:220 refuses zero role rows. One route (attendance/projections/learners/:studentId/courses) declares an empty role list and so refuses everyone. The non-zero-role paths of both guards are unchanged in the diff."
+    },
+    {
+      "criterion": "One mutant of each guard, restored",
+      "result": "ParentChildGuard mutant killed; LearnerGradeChannelClosedGuard mutant SURVIVED",
+      "evidence": "ParentChildGuard 'length === 0' to '< 0': FR-009 spec 8 of 30 fail, parent-child.guard.spec 2 of 39 fail. Learner grade guard 'roles.length === 0' to '< 0': FR-009 30 of 30 pass; learner-grade-channel.F-1, learner-gpa-channel.FR-014 and fr-014.row-proof-20261204 59 of 59 pass. Both files restored; git status clean."
+    }
+  ],
+  "cross_school_read": {
+    "answer": "NO route of the 64 becomes a cross-school read at this head.",
+    "method": "47 routes always name a learner in the path. The other 17 were followed into handler and service (code reading; not run against a database).",
+    "routes": [
+      "POST /reports/report-card, POST /exams/practice-tests/results, POST /finance/payment-plans: the DTO requires studentId, so a request without it fails validation",
+      "GET /financial/invoices: zero roles is treated as a family caller (financial-child-scope.helper.ts:51-57), own or guardian children only",
+      "GET /grades/me/gpa: the caller's own learner record only",
+      "GET /grades: gradeReadScopeWhere refuses empty roles (grades-read-authorization.helper.ts:435)",
+      "GET and POST /institution/jss/career-interests: requireAuthorizedRows refuses (jss-career-interests.helper.ts)",
+      "GET club-memberships, POST clubs/join, POST clubs/leave: no role row, 403 (organization-scope.helper.ts:149)",
+      "GET practical-scores, activity-reports, kcpe-progress: learnerListScopeWhere refuses a caller with no role row",
+      "PATCH kcpe-progress and POST secondary/course-registrations without student_id: own learner record only, or refused",
+      "GET secondary/course-registrations without studentId: own learner record, else empty"
+    ],
+    "condition": "This holds because those services still decide from role labels or the caller's own identity. The BM-150 work must scope a grant holder to the granted schools, never to the tenant; an absent organizationScope reads as tenant-wide in invoiceOrganizationWhere and studentOrganizationWhere (finance-organization-scope.helper.ts:588, :662)."
+  },
+  "missing_sites": [
+    { "site": "common/guards/parent-child.guard.ts:384-388 validateParentChildAccess", "effect": "Returns for zero roles ('staff can access any student'). Same file as this change. Fails open." },
+    { "site": "tvet/tvet-attachments.helpers.ts:53-56 isStudentOnlyCaller, used at :114, :155 and the logbook services", "effect": "Zero roles is full staff access, and an absent organization scope adds no school predicate. Fails open if such a request is ever admitted." },
+    { "site": "exams/exams-learner-visibility.helper.ts:30 (exams.controller.ts:85, :146)", "effect": "Zero roles reads as staff visibility, drafts included." },
+    { "site": "files/files.service.ts:162-165 isNonStaff (used at :118)", "effect": "Zero roles skips the ownership check on a file read." },
+    { "site": "finance/payments-scope.util.ts:111-113 and :167-169", "effect": "Zero roles is 'no student restriction'. The gateway and payer callers refuse empty roles first; findPaymentsByInvoiceIds (payments-scoped-read.helper.ts:69) defaults userRoles to [] and does not itself refuse." },
+    { "site": "attendance/attendance-record-read.helper.ts:88-90 and attendance/attendance-stats.service.ts:44-46", "effect": "Zero roles takes the staff branch; it then refuses without a role row (closed today)." },
+    { "site": "grades/grades-route-caller.helper.ts:13-15 (grades-read.controller.ts:59, :93, :120)", "effect": "Zero roles is not learner-only; the services then refuse empty roles (closed today)." },
+    { "site": "communication/comm-send-permission.guard.ts:137", "effect": "Related shape: zero roles is never narrowed by the send matrix." },
+    { "site": "institution/require-student-id.util.ts:23-24 and institution-pre-primary-logs.controller.ts:70-71", "effect": "Same shape inline; probably meant by 'institution isParentOrStudentOnly users'. Closed downstream." }
+  ],
+  "six_points": {
+    "1_real_route": "HOLDS: FR-009 spec drives four real controllers over HTTP with services stubbed.",
+    "2_backend_admits_stored_holder": "DOES NOT HOLD for a route: the guard admits a stored access_grants holder, but RolesGuard refuses zero roles, so no route admits one yet.",
+    "3_capability_ids": "Not applicable: no screen.",
+    "4_stored_record_by_product_route": "NOT CHECKED: the spec seeds the teacher role grant directly.",
+    "5_way_in": "Not applicable: no screen.",
+    "6_record_producible": "Not applicable: refusal-only change."
+  },
+  "owner_questions": [
+    "THE ADMITTING CASE: the spec's admitting cases override RolesGuard (zero-role-fail-closed.FR-009.spec.ts:134-138), which the rules list as a FIX. This refusal-only piece cannot do otherwise while RolesGuard refuses zero roles on all 64 routes. Safest default: move nobody; require the real-chain admitting case in the piece that lands the admission. PROVISIONAL."
+  ],
+  "follow_ups": [
+    "F1: the learner grade guard's zero-role branch has no test that can fail (mutant survived). Every FR-009 grade route also runs ParentChildGuard, which refuses first or too. Test that guard alone or through GET /grades/me/gpa.",
+    "F2: a repeated query key makes studentId an array; studentIdsOf drops it and treats the request as naming no learner. Probe: zero-role teacher with a repeated sibling id = true, and a parent label with the same = true (the parent case predates this change). No data read found: DTO routes reject arrays and the inline string parameters receive 'a,b', which is not a UUID (code reading). Refuse a non-string learner value with 400 or 403.",
+    "F3: the spec's 'passes on a list that names no learner' is true of the guard only: with the real GradesService a grant-only teacher gets 403 from GET /grades.",
+    "F4: GET /financial/invoices answers a grant-only teacher with an empty page, not a refusal (INV-TRUTH-001) if admission lands without changing resolveParentScope."
+  ],
+  "checks": {
+    "spec_tests": "zero-role-fail-closed.FR-009 30/30; parent-child.guard 39/39; grades-student-pagination 1/1",
+    "backend_tsc": "exit 0",
+    "unbounded_queries": "PASS: 8345 backend files, 1721 findMany calls, zero unbounded",
+    "god_files": "PASS: 8289 source files scanned with four per-tree floors",
+    "gate_36": "PASS",
+    "gate_43": "PASS (0/0/0 unapplied)",
+    "gate_44": "PASS (behavioural proofs and cross-surface source proofs)"
+  },
+  "not_done": [
+    "The 55-file, 2520-test run was not repeated (owner order: spec tests only).",
+    "The red-first 13 of 30 was not reproduced.",
+    "Nothing was run against a real database.",
+    "Binding of a second object id (invoice, payment) to the named learner on path routes was not re-audited.",
+    "missing_sites comes from text searches for the role-test shapes; a differently written check could be missed."
+  ]
+}

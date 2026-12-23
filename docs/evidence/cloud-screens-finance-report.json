@@ -1,0 +1,170 @@
+{
+  "brief": "docs/evidence/cloud-tasks/lead-build-screens-finance.md",
+  "base": "b197fcd8c6384614a494c0d48f9e8d64579ac529",
+  "branch": "feature/cloud-screens-finance-20261222",
+  "verdict": "PARTIAL",
+  "items": {
+    "J076": {
+      "status": "CONNECTED where the release authority publishes BP-STATEMENT-VIEW-001 (see owner_must_add for a release build)",
+      "route": "GET /finance/payments/:id admitted by BP-STATEMENT-VIEW-001 from the role-grant store",
+      "screen": "/finance/payments/:paymentId (apps/portal/src/pages/finance/StaffPaymentStatusPage.tsx)",
+      "limit": "No grant-bound list screen links to a payment, so a grant-only person opens it by its address."
+    },
+    "J080": {
+      "status": "CONNECTED where the release authority publishes BP-STATEMENT-VIEW-001 (see owner_must_add for a release build)",
+      "route": "GET /finance/invoices/:id/pdf-data admitted by BP-STATEMENT-VIEW-001 from the role-grant store",
+      "screen": "/finance/invoices/:invoiceId/report (apps/portal/src/pages/finance/InvoiceReportPage.tsx), linked from the payment screen; prints what it read"
+    },
+    "J100": {
+      "status": "STOPPED, nothing built: see missing_bindings"
+    }
+  },
+  "spec_map": [
+    {
+      "criterion": "AC-SCREENS-J076-1",
+      "clause": "features/feature-19-finance-collection.md, Staff finance records admitted by the stored grant",
+      "test": "backend/src/finance/finance-payment-status.grants.postgres.integration.spec.ts",
+      "red": "Expected: 200 / Received: 403",
+      "green": "Tests:       4 passed, 4 total",
+      "code": "backend/src/finance/finance-payments.controller.ts, backend/src/finance/finance-staff-read.decorator.ts"
+    },
+    {
+      "criterion": "AC-SCREENS-J076-2",
+      "clause": "same",
+      "test": "backend/src/finance/finance-payment-status.grants.postgres.integration.spec.ts",
+      "red": "Expected: 403 / Received: 200 (role label); Expected: 404 / Received: 403 (sibling school)",
+      "green": "Tests:       4 passed, 4 total",
+      "code": "backend/src/finance/finance-payments.controller.ts"
+    },
+    {
+      "criterion": "AC-SCREENS-J076-3",
+      "clause": "same",
+      "test": "backend/src/finance/finance-payment-status.grants.postgres.integration.spec.ts",
+      "red": "none: this case passed before the change, the capability projection already emits a granted and published id",
+      "green": "Tests:       4 passed, 4 total",
+      "code": "no code change"
+    },
+    {
+      "criterion": "AC-SCREENS-J076-4",
+      "clause": "same",
+      "test": "apps/portal/src/tests/pages/finance/AC-SCREENS-J076-4.staff-payment-status.test.tsx",
+      "red": "Error: route /finance/payments/:paymentId is not in the finance route table",
+      "green": "Tests  4 passed (4)",
+      "code": "apps/portal/src/pages/finance/StaffPaymentStatusPage.tsx, routes/finance.routes.tsx, capability-projection/navOperationBindings.ts"
+    },
+    {
+      "criterion": "AC-SCREENS-J080-1",
+      "clause": "same",
+      "test": "backend/src/finance/finance-invoice-report.grants.postgres.integration.spec.ts",
+      "red": "Expected: 200 / Received: 403",
+      "green": "Tests:       3 passed, 3 total",
+      "code": "backend/src/finance/finance-invoice-ops.controller.ts"
+    },
+    {
+      "criterion": "AC-SCREENS-J080-2",
+      "clause": "same",
+      "test": "backend/src/finance/finance-invoice-report.grants.postgres.integration.spec.ts",
+      "red": "Expected: 403 / Received: 200 (role label); Expected: 200 / Received: 403 (sibling school, then an empty body)",
+      "green": "Tests:       3 passed, 3 total",
+      "code": "backend/src/finance/finance-invoice-ops.controller.ts"
+    },
+    {
+      "criterion": "AC-SCREENS-J080-3",
+      "clause": "same",
+      "test": "apps/portal/src/tests/pages/finance/AC-SCREENS-J080-3.invoice-report.test.tsx",
+      "red": "Error: route /finance/invoices/:invoiceId/report is not in the finance route table",
+      "green": "Tests  5 passed (5)",
+      "code": "apps/portal/src/pages/finance/InvoiceReportPage.tsx, RecordReadFailure.tsx, record-money-helper.ts, lib/api/financial/invoice-documents.ts"
+    }
+  ],
+  "how_the_database_tests_run": "They need SCREENS_POSTGRES_URL (also set as DATABASE_URL) naming a loopback database bp_job_screens_*, built from supabase/migrations/tests/fixtures/r124_finance_postgres_writer_bootstrap.sql and then every supabase/migrations/*.sql in byte order. Run here on a disposable local PostgreSQL 16 cluster. Without the variable only one admission case registers, and `pnpm --filter backend test` leaves *.integration.spec.ts out.",
+  "what_the_database_tests_seed_directly": [
+    "the school_administrator grant (operator provisioning writes it in the product)",
+    "the administrator's session re-authentication proof row",
+    "tenant, schools, people, one admin role label with no grant, students, invoices and payments",
+    "the finance_preparer grant that admits the caller is NOT seeded: it is written by POST /access/role-grants",
+    "the release projection {BP-STATEMENT-VIEW-001} stands for the signed staging manifest"
+  ],
+  "changed_assertions": [
+    {
+      "test": "apps/portal/src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts",
+      "old": "NAV_OPERATION_BINDINGS ends at '/platform-admin/administrator-invitations'",
+      "new": "also '/finance/payments/:paymentId' and '/finance/invoices/:invoiceId/report', both BP-STATEMENT-VIEW-001"
+    },
+    {
+      "test": "backend/src/finance/finance-invoice-ops.controller.spec.ts",
+      "old": "overrides SupabaseGuard and RolesGuard (harness only)",
+      "new": "also overrides SchoolCapabilityGuard; no assertion changed"
+    }
+  ],
+  "checks": {
+    "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0) / PASS",
+    "backend_tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8324 backend files, 1710 findMany calls, zero unbounded",
+    "god_files": "PASS: 8286 source files scanned with four per-tree floors",
+    "other_existing_specs_run": "the nine backend specs that construct the two changed controllers: the only failures were the invoice-ops harness above and a bursar case caused by also rebinding GET /finance/invoices/:id/payments, which was reverted because neither screen calls it",
+    "not_run": "lint, the canonical backend verification, gate sections, OpenAPI freshness, browser and Docker sections"
+  },
+  "missing_bindings": [
+    {
+      "item": "J100",
+      "binding": "backend/src/finance/finance-subscriptions.controller.ts:121-122 GET /finance/subscription-plans @Roles(...BILLING_ROLES)",
+      "why": "role-label gate; no grant path"
+    },
+    {
+      "item": "J100",
+      "binding": "backend/src/finance/finance-platform-writes.controller.ts:53-54 DELETE /finance/subscription-plans/:planId @Roles(PLATFORM_ADMIN)",
+      "why": "role-label gate; no grant path"
+    },
+    {
+      "item": "J100",
+      "binding": "backend/src/platform/platform-tenants.controller.ts:132-135 GET /platform/subscription-plans @Roles(PLATFORM_ADMIN)",
+      "why": "the replacement read is label-gated too, and openapi.json publishes no delete or retire on /platform/subscription-plans"
+    },
+    {
+      "item": "J100",
+      "binding": "backend/src/auth/role-grants/first-school-role.catalogue.ts:186 ROLE_CAPABILITIES.platform_operator",
+      "why": "no plan or price catalogue capability, so no holder can exist; the price-list lifecycle is not on dev"
+    },
+    {
+      "item": "J100",
+      "binding": "apps/portal/src/lib/api/financial/subscription-management.ts:49,106 and lib/api/platform/revenue.ts:253, screen /platform/subscription-plans",
+      "why": "the legacy callers, left unchanged"
+    },
+    {
+      "item": "J076 (payer side, not built)",
+      "binding": "backend/src/finance/finance-payer-payments.controller.ts:34,49 @Roles(...PAYMENT_ROUTE_ROLES)",
+      "why": "parent and student payment status and receipt stay role-label gated"
+    }
+  ],
+  "owner_questions": [
+    "PROVISIONAL: is BP-STATEMENT-VIEW-001 (finance_preparer, finance_approver) the capability for staff payment status and invoice report data?",
+    "PROVISIONAL: role labels no longer admit GET /finance/payments/:id and GET /finance/invoices/:id/pdf-data. A labelled admin, finance or bursar user with no grant now gets 403, including on the existing PDF generator screen (usePdf.ts reads pdf-data). Is that right, or must labels keep it until those users are granted?",
+    "PROVISIONAL: should the two screens join the release's enabled screens?"
+  ],
+  "design_choices": [
+    "Used two already published reads: no new route and no Swagger metadata change, so openapi.json and the clients were not regenerated (freshness check not run).",
+    "Grant binding follows the statement routes' pattern (SchoolCapabilityGuard). The shared capability grant reader is for module capabilities; this id is a list A role capability.",
+    "A new report screen calling one read, instead of binding the legacy /invoice/:id page, which also offers payment, void and reminder actions.",
+    "An invoice outside the caller's schools answers 200 with no body (FinanceInvoiceOpsService.getPdfData returns null); the screen shows it as not found. The service was not changed."
+  ],
+  "owner_must_add": [
+    "Regenerate backend/operation-catalogue.json (node scripts/generate-operation-catalogue.mjs): the guard names of the two routes changed. Not done: generated file.",
+    "For a release build: backend/src/release-catalogue/release-catalogue.entries.ts has no row for either read (see its note at about line 5322 on BP-STATEMENT-VIEW-001), and apps/portal/src/release/enabled-screens.ts does not list either screen. Nothing was admitted here.",
+    "Wire the two *.grants.postgres.integration.spec.ts files into a runner that supplies SCREENS_POSTGRES_URL, or they run no database case in CI."
+  ],
+  "not_done": [
+    "J100 (see missing_bindings).",
+    "The unused portal provider classes still call the unpublished /payments/status/{id} and report failed on a read error (lib/payments/PaymentProvider/{mpesa,airtel-money,mtn-momo}-provider.ts); no screen imports them, and the pending wave-e portal branch changes them.",
+    "lib/pdf/pdf-generator/invoice.ts:26 still reads the unpublished /reports/invoice-data/{id} and prints a placeholder paybill at line 84; no screen calls it, and wave e removes it.",
+    "No entry point from a list screen for a grant-only person.",
+    "The /verify battery was not run: it needs Docker, which the cloud rules forbid."
+  ],
+  "commits": [
+    "ca419710 J076: admit the staff payment-status reads by the stored finance grant",
+    "37b59152 J076: routed staff payment-status screen",
+    "1df2159a J080: routed invoice report data screen on the stored finance grant (also narrows ca419710 to the one payment read)",
+    "0e805cfc J076: use a pattern replace the portal type target supports",
+    "the last commit: this report (with a type annotation in the J076 backend test)"
+  ]
+}

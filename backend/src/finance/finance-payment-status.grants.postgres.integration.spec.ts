@@ -88,9 +88,9 @@ function registerPostgresProof(): void {
   it('AC-SCREENS-J076-3 emits BP-STATEMENT-VIEW-001 to the grant holder only', async () => {
     const held = await read(world.clerk, '/me/capabilities?surface=portal');
     expect(held.status).toBe(200);
-    expect(held.body.items.map((i: any) => i.operation_id)).toEqual([
-      'BP-STATEMENT-VIEW-001',
-    ]);
+    expect(
+      held.body.items.map((i: { operation_id: string }) => i.operation_id),
+    ).toEqual(['BP-STATEMENT-VIEW-001']);
     const none = await read(world.labelled, '/me/capabilities?surface=portal');
     expect(none.status).toBe(200);
     expect(none.body.items).toEqual([]);

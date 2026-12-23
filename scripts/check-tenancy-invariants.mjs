@@ -751,7 +751,7 @@ export const TRIAGE_CLASSES = Object.freeze([
 // hash re-measured from the merged triage file.
 // SEC-089: the erasure consent write now carries tenant and consent category, so its by-id
 // allowance row is removed (298 rows); every other identity, class and rationale is unchanged.
-export const TRIAGE_SIZE = 298;
+export const TRIAGE_SIZE = 296;
 // AUTH-004 (SEC-003): two invitation-acceptance citations move line numbers only; identities unchanged.
 // SEC-059: snapshot provider-liveness precheck moves one query citation only;
 // the combined 299 identities, classifications and scope rationales remain pinned.
@@ -762,7 +762,10 @@ export const TRIAGE_SIZE = 298;
 // the same 298 debt identities and classes remain, with no new allowance.
 // Statement grants (rows 41/43, integration round 4): one finance-students citation moves from line 30 to 35
 // when the statement-grant helper imports join; the same 298 identities, classes and rationales remain.
-export const TRIAGE_SHA256 = 'ee2fa096a937299c0002459b8dde68a2f46e95398a67dbb9fb4f35429e8c1b81';
+// Sign-up standing (INV-AUTHZ-563): the admissions outbox relay and the tertiary notice dispatch now
+// spread a filter that leaves out read-only schools. The probe reads a spread as unreadable, so both
+// rows went stale and are removed (298 to 296 rows). Both queries still sweep every other tenant.
+export const TRIAGE_SHA256 = '987600522a00bb91c6d6bfa43071ac42610aab488a8f0b99b8c4645fbd820411';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

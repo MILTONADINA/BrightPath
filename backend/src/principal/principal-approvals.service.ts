@@ -13,6 +13,8 @@ import {
 } from './principal-approval-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import {
   DENY_ALL_WORK_LEAVE_GRANTS,
   WORK_LEAVE_GRANTS,
@@ -166,6 +168,18 @@ export class PrincipalApprovalsService {
       scope.tenantId,
       scope.tenantWide ? null : scope.organizationIds,
     );
+  }
+
+  /** DLP-3b: expense rows carry no school key, so only a tenant-wide count exists. */
+  async expensesCountForUser(userId: string): Promise<{ count: number }> {
+    const scope = await this.callerScope(userId);
+    if (!scope.tenantWide) {
+      throw new DomainException(
+        ErrorCode.AUTH_CAPABILITY_DENIED,
+        'A tenant-wide approval scope is required to count expense claims.',
+      );
+    }
+    return this.expensesCount(scope.tenantId);
   }
 
   async leaveRequestsCountForUser(userId: string): Promise<{ count: number }> {

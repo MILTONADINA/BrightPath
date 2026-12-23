@@ -22,13 +22,14 @@ describe('AC5 the unavailable figures reach the wire as null', () => {
   let app: INestApplication;
   let server: Server;
   let tenantWide = false;
+  let schools = [{ organization_id: 'school-a' }];
   const prisma = {
     profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }) },
     user_roles: {
       findFirst: jest.fn(() =>
         Promise.resolve(tenantWide ? { id: 'role-1' } : null),
       ),
-      findMany: jest.fn().mockResolvedValue([{ organization_id: 'school-a' }]),
+      findMany: jest.fn(() => Promise.resolve(schools)),
     },
     assessments: { count: jest.fn().mockResolvedValue(0) },
     leave_requests: { count: jest.fn().mockResolvedValue(4) },
@@ -41,7 +42,7 @@ describe('AC5 the unavailable figures reach the wire as null', () => {
       providers: [
         PrincipalApprovalsService,
         { provide: PrismaService, useValue: prisma },
-        { provide: PrincipalService, useValue: {} },
+        PrincipalService,
         { provide: PrincipalHodService, useValue: {} },
         { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
         { provide: APP_INTERCEPTOR, useClass: LoggingInterceptor },
@@ -114,5 +115,34 @@ describe('AC5 the unavailable figures reach the wire as null', () => {
       expenses: 2,
       leaveRequests: 3,
     });
+  });
+
+  const getExpenses = () =>
+    request(server).get('/api/v1/principal/approvals/expenses/count');
+
+  it('DLP-3b refuses the single expense count to a school-scoped caller without reading it', async () => {
+    tenantWide = false;
+    prisma.$queryRaw.mockClear();
+    const response = await getExpenses();
+    expect(response.status).toBe(403);
+    expect(response.text).toContain('"code":"AUTH.CAPABILITY.DENIED"');
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+  });
+
+  it('DLP-3b refuses the single expense count to a caller with no approval scope', async () => {
+    tenantWide = false;
+    schools = [];
+    prisma.$queryRaw.mockClear();
+    const response = await getExpenses();
+    schools = [{ organization_id: 'school-a' }];
+    expect(response.status).toBe(403);
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+  });
+
+  it('DLP-3b answers the single expense count to a tenant-wide caller', async () => {
+    tenantWide = true;
+    const response = await getExpenses();
+    expect(response.status).toBe(200);
+    expect(response.body.data).toStrictEqual({ count: 5 });
   });
 });

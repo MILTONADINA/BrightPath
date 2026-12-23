@@ -97,7 +97,7 @@ export class PrincipalController {
     @Req() req: AuthedReq,
     @Query() _query: PrincipalApprovalCountQueryDto,
   ) {
-    return this.approvals.expensesCount(await this.tenant(req));
+    return this.approvals.expensesCountForUser(requireActorId(req.user?.sub));
   }
 
   @Get('approvals/leave-requests/count')

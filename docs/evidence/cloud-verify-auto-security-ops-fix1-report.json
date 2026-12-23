@@ -156,7 +156,7 @@
    "file": "backend/src/security-ops/security-incident-evidence.helper.ts",
    "line": 112,
    "severity": "low",
-   "what": "From reading, not run: an incident with a class, no pinned version and only policies created after it gets policy null, and graph-security-operations-policy-helper.ts:484 then never expires it; before the repair the newest policy applied. No product path was found that makes such a row."
+   "what": "From reading, not run: an incident with a class, no pinned version and only policies created after it gets policy null, and graph-security-operations-policy-helper.ts:484 then never expires it; before the repair the newest policy applied. No product path was found that makes such a row. The amended FR-018 states this case: \"with none, no period is applied\"."
   },
   {
    "file": "backend/src/common/security-content/redirect-allowlist-entries.helper.ts",
@@ -168,7 +168,7 @@
    "file": "docs/evidence/cloud-security-ops-fix1-report.json",
    "line": 0,
    "severity": "info",
-   "what": "Process: the repair brief covers F1-F13, the findings of the first commit of the verifier report (0b38c367). The completed report (1ff273b4, then c6c83331) holds F1-F16, so F14-F16 never reached a builder. The supervisor may choose to defer them; this verdict counts them because the verify brief names that report file as the listed findings."
+   "what": "Process: the repair brief covers F1-F13, the findings of the first commit of the verifier report (0b38c367). The completed report (1ff273b4, then c6c83331) holds F1-F16, so F14-F16 never reached a builder. The supervisor may choose to defer them; this verdict counts them because the verify brief names that report file as the listed findings. The repair brief says: \"The re-verify checks ONLY the findings listed above and runs the piece's own tests.\" Read that way (F1-F13 only), every finding passes, the regression run passes and there is no new blocking finding."
   }
  ],
  "regression": [
@@ -281,6 +281,11 @@
    "command": "git diff --stat b3f745e3dd c083abc6 -- scripts *baseline* *.json .github",
    "exit": 0,
    "last": "only docs/evidence/cloud-security-ops-fix1-report.json; no pin, baseline or floor moved. No cast, skip or suppression added."
+  },
+  {
+   "command": "git diff -U0 b3f745e3dd c083abc6 -- '*.spec.ts' '*.test.ts' features (every removed line read)",
+   "exit": 0,
+   "last": "Removed assertions are the origins-to-entries shape change and the redirect two-person test, replaced by the four-family one; one removed line is an import. No it() lost without a replacement. The three F4 cases moved from published to refused. FR-018, FR-019 and FR-020 edits admit no more than the old text."
   }
  ],
  "method_notes": [

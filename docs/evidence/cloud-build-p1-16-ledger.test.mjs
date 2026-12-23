@@ -280,6 +280,17 @@ test('NOT_PROVEN repair F11: each row without a proof records a command and its 
   }
 });
 
+test('NOT_PROVEN repair sweep: the builder report lists each row under its ledger closer', () => {
+  const listed = json('docs/evidence/cloud-build-p1-16-report.json').items['P1#16']
+    .missing_by_first_blocker;
+  const expected = {};
+  for (const item of map.items) {
+    const id = item.item.split('/')[1];
+    (expected[item.missing.closer] ??= []).push(`${id} ${item.missing.at}`);
+  }
+  assert.deepEqual(listed, expected);
+});
+
 test('a dropped, duplicated, promoted or mis-cited entry is refused', () => {
   const [item] = map.items;
   const [first, ...rest] = ledger;

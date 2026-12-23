@@ -1,0 +1,91 @@
+{
+  "verdict": "ACCEPT",
+  "head": "227c79089ef6cad11a38013cc1d0d11828484eb6",
+  "judged": "One point only: does the portal ever sum a missing section as 0 in the approval counts. The HIGH is closed. With the handlers at this head, no path found adds an uncounted section as 0 or shows 'All clear' for it.",
+  "scope_note": "git diff f419ea38..head (f419ea38 is the head the earlier verifier judged) changes four apps/portal files and two evidence reports, no backend file. The brief's file name carries 'held' but its body has no HELD mark and it was dispatched by name.",
+  "reasoning": [
+    "apps/portal/src/hooks/usePrincipalDashboard.ts:105-113: a total exists only when assessments, expenses and leaveRequests are all numbers and the read did not fail; otherwise pendingCount is null. A disabled or pending read is null too.",
+    "apps/portal/src/components/principal/PrincipalStatsGrid.tsx:112-121 (by code reading): null shows 'Unavailable' and 'Unable to load'; 'All clear' needs pendingCount === 0. A search of apps/portal/src production code found no other consumer of these counts: fetchPendingApprovals and usePendingApprovals have no production caller. useCommunicationTemplates.ts:35 uses the same 'pending-approvals' key prefix for a different read (keyed by tenant, not school); it does not read these counts.",
+    "apps/portal/src/lib/api/principal-portal/dashboard.ts:53-69: when the aggregate fails, the three single counts are read with Promise.all, so one rejection rejects the whole read. The '?? 0' there does not receive an uncounted section: a school-scoped caller gets 403 for expenses (principal-approvals.service.ts:173-181; tested by principal-approvals-counts.http.spec.ts 'DLP-3b refuses the single expense count to a school-scoped caller without reading it') and a caller with no leave authority gets 403 for leave (principal-leave-projection.helper.ts:53-58; tested by principal-approvals-sections.spec.ts 'the single leave count answers 403 without the grant'). Each handler otherwise answers a numeric count.",
+    "git apply -R --check docs/evidence/approval-counts-portal-f1.patch exits 0 at this head, so the patch's hunks are present. The earlier verifier reported its two new hook tests failing with the hook hunk reversed (expected +0 to be null; expected 6 to be null); that was not re-run here."
+  ],
+  "criteria": [
+    {
+      "criterion": "HIGH: the hook never totals a section that was not counted (the test the patch brought)",
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/hooks/usePrincipalDashboard.test.ts --no-coverage --maxWorkers=2",
+      "last_line": "Tests  15 passed (15)"
+    },
+    {
+      "criterion": "DLP-3a and DLP-3b: nulls reach the wire; the single expense count refuses a school-scoped caller",
+      "command": "pnpm --filter backend exec jest src/principal/principal-approvals-counts.http.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       6 passed, 6 total"
+    },
+    {
+      "criterion": "DLP-3a: uncounted sections are null; the single leave count refuses without the grant",
+      "command": "pnpm --filter backend exec jest src/principal/principal-approvals-sections.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       12 passed, 12 total"
+    },
+    {
+      "criterion": "Portal type check",
+      "command": "pnpm --filter @brightpath/portal typecheck",
+      "last_line": "portal typecheck: 0 errors (baseline 0, syntax-class 0) ... PASS"
+    }
+  ],
+  "check_lines": [
+    {
+      "command": "python3 scripts/code-quality-subgates.py unbounded-queries",
+      "exit": 1,
+      "last_line": "backend/src/institution/services/milestone-definitions/milestone-definition.readers.ts:23 (FAIL: 8 findMany sites, all under backend/; none in a file this piece changed)"
+    },
+    {
+      "command": "python3 scripts/code-quality-subgates.py god-files",
+      "exit": 0,
+      "last_line": "PASS: 8244 source files scanned with four per-tree floors"
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    {
+      "file": "backend/src/principal/principal.module.ts",
+      "line": 13,
+      "severity": "medium",
+      "what": "By code reading: the module binds no WORK_LEAVE_GRANTS source, so the deny-all default applies, leaveRequests is null for every caller, and the dashboard tile now reads 'Unavailable' for every principal. The assessments figure that was counted is shown nowhere on the tile. Safe. Binding a leave grant alone would not restore the tile for a school-scoped caller, whose expenses are null under DLP-3a: the tile needs per-section figures."
+    },
+    {
+      "file": "apps/portal/src/pages/principal/Approvals.tsx",
+      "line": 119,
+      "severity": "medium",
+      "what": "Pre-existing, unchanged here, does not read the approval counts. By code reading: the page the tile opens totals only assessments and leave and has no expense section, so it can read '0 pending items, All clear' while expense claims are pending."
+    },
+    {
+      "file": "apps/portal/src/lib/api/principal-portal/dashboard.ts",
+      "line": 66,
+      "severity": "low",
+      "what": "Lines 66-68 keep 'count ?? 0'. Only a 2xx JSON answer without a count (a contract breach) would reach it, and it would then be summed as zero."
+    },
+    {
+      "file": "apps/portal/src/hooks/usePrincipalDashboard.ts",
+      "line": 42,
+      "severity": "low",
+      "what": "By code reading: the query function still returns three literal zeros when there is no school_id. It is unreachable while 'enabled' (line 45) is false, and with no data the total is null, so nothing is shown as zero. Dead code that should not survive."
+    },
+    {
+      "file": "apps/portal/src/components/principal/PrincipalStatsGrid.tsx",
+      "line": 119,
+      "severity": "low",
+      "what": "By code reading: 'Unable to load' also shows while the approvals read is still pending and when a section is merely not available to the caller. It is not the standard copy, has no retry and is not announced."
+    },
+    {
+      "file": "backend/src/institution/services/milestone-definitions/milestone-definition.readers.ts",
+      "line": 23,
+      "severity": "low",
+      "what": "Outside this piece: the required unbounded-queries check exits 1 on 8 backend sites (listed in the builder's join_steps), so the join cannot pass it as is."
+    }
+  ],
+  "not_done": [
+    "The builder's failing lines were not reproduced: no code was reverted, no mutant or probe was run.",
+    "Only the four commands above and the two check scripts were run. No other suites, no browser check, no Docker, no PostgreSQL.",
+    "The earlier verifier's other findings were not rechecked (the brief limits this to the HIGH).",
+    "No product file, test or check was changed."
+  ]
+}

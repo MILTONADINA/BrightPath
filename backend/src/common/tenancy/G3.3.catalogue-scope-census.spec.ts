@@ -41,6 +41,7 @@ import {
 } from '../../auth/role-grants/first-school-role.catalogue';
 import { RoleGrantsController } from '../../auth/role-grants/role-grants.controller';
 import { ApproverNominationsController } from '../../approver-grants/approver-nominations.controller';
+import { SchoolCapabilityReadsController } from '../../school-capability-grants/school-capability-reads.controller';
 import { ApproverPathSchoolGuard } from '../../approver-grants/approver-path-school.guard';
 import { SchoolCapabilityGrantsController } from '../../school-capability-grants/school-capability-grants.controller';
 import { FinanceCollectionCapabilityGuard } from '../../finance-collection/finance-collection-capability.guard';
@@ -93,8 +94,8 @@ type Decider =
   // Path school guard, then the service's live school_administrator grant at
   // that school (assertNominationReader, nominationAuthority).
   | 'NominationIssuerAuthority'
-  // Path school guard, then the live school_administrator grant at that school
-  // re-read inside the grant transaction (capabilityIssuer).
+  // Path school guard, then the live school_administrator grant and staff
+  // membership at that school (capabilityIssuer, assertCapabilityReader).
   | 'CapabilityIssuerAuthority'
   | 'CommDispatchCapabilityGuard'; // exact per-request source, denies all until admitted
 // Merged-tree measurement: the original 89 tenant routes plus one dispatch
@@ -111,8 +112,9 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   LocalePolicyCapabilityGuard: 7,
   // The three approver naming routes (feature-30 FR-039).
   NominationIssuerAuthority: 3,
-  // School capability grant and withdrawal (feature-30 FR-086).
-  CapabilityIssuerAuthority: 2,
+  // School capability grant and withdrawal (FR-086) and the three lists of
+  // the named grant screen (FR-095 to FR-097).
+  CapabilityIssuerAuthority: 5,
   RoleGrantsController: 2,
   SchoolCapabilityGuard: 42,
   CommDispatchCapabilityGuard: 1,
@@ -124,8 +126,9 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
 // attendance reads).
 // Composed measurement: the quarantine effect adds one school-scoped route.
 // Approver naming adds its three school-path routes: 119 -> 122 (measured).
-// School capability grants add their two: 122 -> 124 (measured).
-const CATALOGUED_TENANT_ROUTES = 124;
+// School capability grants add their two: 122 -> 124 (measured); the three
+// named grant screen lists: 124 -> 127 (measured).
+const CATALOGUED_TENANT_ROUTES = 127;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');
@@ -169,6 +172,11 @@ function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'LegacyRefundDelegation';
   if (guards.includes(CommDispatchCapabilityGuard))
     return 'CommDispatchCapabilityGuard';
+  if (
+    r.controller === SchoolCapabilityReadsController &&
+    guards.includes(ApproverPathSchoolGuard)
+  )
+    return 'CapabilityIssuerAuthority';
   return 'NONE';
 }
 

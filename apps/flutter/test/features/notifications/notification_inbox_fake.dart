@@ -1,4 +1,4 @@
-import 'package:brightpath/core/capabilities/capability_providers.dart';
+import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/features/notifications/domain/notification_feed.dart';
 import 'package:brightpath/l10n/app_localizations_generated/l10n/app_localizations_notifications.dart';
 import 'package:brightpath/features/notifications/providers/notification_feed_provider.dart';
@@ -6,6 +6,8 @@ import 'package:brightpath/features/notifications/screens/notification_inbox_scr
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'notification_session_fixtures.dart';
 
 /// Test double for the port; each call is recorded before it is answered.
 class FakeFeed implements NotificationFeed {
@@ -70,7 +72,7 @@ Widget inboxApp(
         if (feed != null)
           notificationFeedProvider.overrideWithValue(feed)
         else
-          capabilityPrincipalProvider.overrideWithValue(null),
+          authProvider.overrideWith(() => TestSession(signedOut)),
       ],
       child: MaterialApp(
         localizationsDelegates: const [NotificationsLocalizations.delegate],

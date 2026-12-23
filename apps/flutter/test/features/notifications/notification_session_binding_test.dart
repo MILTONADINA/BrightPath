@@ -80,6 +80,25 @@ void main() {
     expect(read(c), isA<UnavailableNotificationFeed>());
   });
 
+  test('a token refresh passing through hydration keeps the instance', () {
+    final session = TestSession(signedIn('u1', 't1'));
+    final c = container(session, silent());
+    c.listen(notificationFeedProvider, (_, __) {});
+    final first = read(c);
+
+    // What hydrateSession publishes for the same user while it refetches.
+    session.session = signedIn('u1', 't1').copyWith(status: AuthStatus.unknown);
+    expect(read(c), same(first));
+    session.session = signedIn('u1', 't1');
+    expect(read(c), same(first));
+  });
+
+  test('a restored session still without its tenant stays unavailable', () {
+    final user = signedIn('u1', 't1').user;
+    final c = container(TestSession(AuthState(user: user)), silent());
+    expect(read(c), isA<UnavailableNotificationFeed>());
+  });
+
   testWidgets('an answer for the earlier tenant never shows', (tester) async {
     final fixture = wireFixture()['list']! as Map<String, Object?>;
     final slow = Completer<ResponseBody>();

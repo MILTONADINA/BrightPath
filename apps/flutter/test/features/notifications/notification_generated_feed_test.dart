@@ -104,9 +104,12 @@ void main() {
     expect(await feed.markRead('n1'), MarkReadOutcome.refused);
   });
 
+  // Whatever the app's transport classifier calls unavailable: nothing
+  // reached the server.
   for (final type in [
     DioExceptionType.connectionError,
     DioExceptionType.connectionTimeout,
+    DioExceptionType.badCertificate,
   ]) {
     test('${type.name} is offline', () async {
       final feed = failing(type);

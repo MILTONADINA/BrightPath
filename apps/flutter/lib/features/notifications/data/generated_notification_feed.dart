@@ -2,6 +2,8 @@ import 'package:brightpath_mobile_api/brightpath_mobile_api.dart';
 import 'package:dio/dio.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/security/transport_trust.dart';
+import '../../../core/security/transport_trust_interceptor.dart';
 import '../domain/notification_feed.dart';
 
 /// The inbox port over the generated mobile operations (feature 09 NI-5).
@@ -92,9 +94,9 @@ class GeneratedNotificationFeed implements NotificationFeed {
       );
 
   static _Failure _classify(DioException error) {
-    // Only a failure to connect: after that the request may have arrived.
-    if (error.type == DioExceptionType.connectionError ||
-        error.type == DioExceptionType.connectionTimeout) {
+    // The app's transport classifier: unavailable means nothing reached the
+    // server. After a send the request may have arrived.
+    if (transportTrustOf(error).outcome == TransportOutcome.unavailable) {
       return _Failure.offline;
     }
     final status = error.response?.statusCode;

@@ -550,7 +550,7 @@
       "sources": [
         {
           "file": "apps/flutter/lib/features/notifications/data/generated_notification_feed.dart",
-          "line": 26,
+          "line": 28,
           "feature": "notifications",
           "transport": "GENERATED",
           "operation": "notificationControllerGetNotifications"
@@ -567,7 +567,7 @@
       "sources": [
         {
           "file": "apps/flutter/lib/features/notifications/data/generated_notification_feed.dart",
-          "line": 50,
+          "line": 52,
           "feature": "notifications",
           "transport": "GENERATED",
           "operation": "notificationControllerGetUnreadCount"
@@ -1423,7 +1423,7 @@
       "sources": [
         {
           "file": "apps/flutter/lib/features/notifications/data/generated_notification_feed.dart",
-          "line": 61,
+          "line": 63,
           "feature": "notifications",
           "transport": "GENERATED",
           "operation": "notificationControllerMarkAsRead"

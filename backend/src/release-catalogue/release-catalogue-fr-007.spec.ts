@@ -278,6 +278,13 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/assets/stores/lots/quarantine-expired',
   // Views (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50-54): all NOT_MAPPED,
   // so no id is pinned; release-catalogue-rows-views.spec.ts pins the absence.
+  // Self sign-up adds six immutable identities; none is release admission.
+  'signup.intent.bootstrap': 'POST /api/v1/practice/signup/bootstrap',
+  'signup.intent.resume': 'GET /api/v1/practice/signup/resume',
+  'signup.person.register': 'POST /api/v1/practice/signup/register',
+  'signup.person.confirm': 'POST /api/v1/practice/signup/confirm',
+  'signup.school.open': 'POST /api/v1/practice/signup/school',
+  'signup.school-standing.read': 'GET /api/v1/practice/school-standing',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

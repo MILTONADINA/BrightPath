@@ -14,6 +14,7 @@ interface Observed {
   foreignQuote: string;
   foreignCharge: string;
   foreignPeriods: number;
+  periodChecks: string[];
   proRata: string;
   stored: unknown;
   probes: Record<string, string>;
@@ -77,6 +78,20 @@ describe('provisional billing rules on the complete migration chain', () => {
     expect(seen.foreignQuote).toBe('BILLING_PERIOD_NOT_FOUND');
     expect(seen.foreignCharge).toBe('BILLING_PROVIDER_REF_REUSED');
     expect(seen.foreignPeriods).toBe(0);
+  });
+  it('PBR-1: replaces exactly the whole-term amount check', () => {
+    const numbered = [...Array(14).keys()]
+      .map((n) => `snapshot_check${n || ''}`)
+      .filter((name) => name !== 'snapshot_check7');
+    expect(seen.periodChecks).toEqual(
+      [
+        'amount',
+        'check',
+        ...[1, 2, 3, 4, 5, 6].map((n) => `check${n}`),
+        'measured',
+        ...numbered,
+      ].sort(),
+    );
   });
   it('PBR-1: stores a pro-rata term period', () => {
     expect(seen.proRata).toBe('resolved');

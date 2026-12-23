@@ -7,20 +7,12 @@
 BEGIN;
 
 -- PBR-1: a trial that ends inside a term is billed pro rata, so the amount is
--- no longer always the whole-term amount. The unnamed check of
--- 20261222194000 is replaced by a named one that is as strict for every other
--- period and derives a pro-rata amount from its own day counts.
-DO $$
-DECLARE found text[];
-BEGIN
-  SELECT array_agg(conname::text) INTO found FROM pg_constraint
-  WHERE conrelid = 'public.platform_billing_periods'::regclass AND contype = 'c'
-    AND pg_get_constraintdef(oid) LIKE '%GREATEST%';
-  IF array_length(found, 1) IS DISTINCT FROM 1 THEN
-    RAISE EXCEPTION 'expected one billing amount constraint, found %', found;
-  END IF;
-  EXECUTE format('ALTER TABLE public.platform_billing_periods DROP CONSTRAINT %I', found[1]);
-END $$;
+-- no longer always the whole-term amount. The unnamed amount check of
+-- 20261222194000 (named snapshot_check7 by PostgreSQL) is replaced by a named
+-- one that is as strict for every other period and derives a pro-rata amount
+-- from its own day counts.
+ALTER TABLE public.platform_billing_periods
+  DROP CONSTRAINT platform_billing_periods_snapshot_check7;
 ALTER TABLE public.platform_billing_periods
   ADD CONSTRAINT platform_billing_periods_amount CHECK (COALESCE(
     CASE WHEN NOT snapshot ? 'proration' THEN
@@ -94,12 +86,14 @@ CREATE UNIQUE INDEX platform_billing_quote_charges_provider_ref
 CREATE INDEX platform_billing_quote_charges_scope
   ON public.platform_billing_quote_charges(tenant_id, school_id, quote_id);
 
-DO $$ DECLARE table_name text; BEGIN
-  FOREACH table_name IN ARRAY ARRAY['platform_billing_quotes','platform_billing_quote_charges'] LOOP
-    EXECUTE format('CREATE TRIGGER billing_period_no_mutation BEFORE UPDATE OR DELETE ON public.%I FOR EACH ROW EXECUTE FUNCTION public.bp_billing_period_append_only()', table_name);
-    EXECUTE format('CREATE TRIGGER billing_period_no_truncate BEFORE TRUNCATE ON public.%I FOR EACH STATEMENT EXECUTE FUNCTION public.bp_billing_period_append_only()', table_name);
-  END LOOP;
-END $$;
+CREATE TRIGGER billing_period_no_mutation BEFORE UPDATE OR DELETE ON public.platform_billing_quotes
+  FOR EACH ROW EXECUTE FUNCTION public.bp_billing_period_append_only();
+CREATE TRIGGER billing_period_no_truncate BEFORE TRUNCATE ON public.platform_billing_quotes
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_billing_period_append_only();
+CREATE TRIGGER billing_period_no_mutation BEFORE UPDATE OR DELETE ON public.platform_billing_quote_charges
+  FOR EACH ROW EXECUTE FUNCTION public.bp_billing_period_append_only();
+CREATE TRIGGER billing_period_no_truncate BEFORE TRUNCATE ON public.platform_billing_quote_charges
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_billing_period_append_only();
 ALTER TABLE public.platform_billing_quotes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.platform_billing_quote_charges ENABLE ROW LEVEL SECURITY;
 CREATE POLICY platform_billing_quotes_no_browser ON public.platform_billing_quotes

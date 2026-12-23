@@ -271,6 +271,15 @@ try {
     ),
   );
 
+  // The one replaced check, and no other, left the periods table.
+  out.periodChecks = (
+    await rows(
+      `SELECT conname FROM pg_constraint
+       WHERE conrelid='public.platform_billing_periods'::regclass AND contype='c'
+       ORDER BY conname COLLATE "C"`,
+    )
+  ).map((row) => row.conname.replace('platform_billing_periods_', ''));
+
   // PBR-1: the database accepts only an amount that follows from the day counts.
   learners = 100;
   const B = await school(2);

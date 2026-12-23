@@ -6,9 +6,15 @@
  * foreign id would reveal that the row exists and where it sorts. Before a
  * `findMany` with a caller cursor runs, the row is looked up under that query's
  * own `where`. When it is not there the answer is no rows, which is what Prisma
- * answers for an id that names no row.
+ * answers for an id that names no row, or a 400 for a list that asked to refuse
+ * an absent cursor because no rows would read as its end.
  */
-import { callerRowState, isCallerCursor } from './keyset-pagination.helper';
+import {
+  callerRefusesAbsent,
+  callerRowState,
+  invalidCursorError,
+  isCallerCursor,
+} from './keyset-pagination.helper';
 
 /** Row-state filters: a row may leave these between two pages of one list. */
 const LIFECYCLE_FIELDS = new Set(['deleted_at', 'is_active', 'status']);
@@ -79,7 +85,10 @@ function scopeDelegate(delegate: object): object {
         }
         const { where, cursor } = query;
         return locateCursorRow(target, where, cursor).then((found) => {
-          if (found === 'absent') return [];
+          if (found === 'absent') {
+            if (callerRefusesAbsent(cursor)) throw invalidCursorError();
+            return [];
+          }
           // `skip: 1` passes over the cursor row. A row that has left the
           // list is not there to pass over: skipping would drop an unseen one.
           const next =

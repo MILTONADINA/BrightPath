@@ -10,23 +10,41 @@ type CursorRow = { id: string; created_at: Date | string | null };
 
 const INVALID_CURSOR = 'Invalid pagination cursor';
 
+/** The 400 for a cursor that is malformed or cannot position its list. */
+export function invalidCursorError(): BadRequestException {
+  return new BadRequestException(INVALID_CURSOR);
+}
+
+/** What a list answers when the caller's cursor row is not in its scope. */
+type WhenAbsent = 'empty' | 'refuse';
+
+interface CallerMarks {
+  rowState: readonly string[];
+  whenAbsent: WhenAbsent;
+}
+
 /**
  * Cursors a caller named, and the Prisma `cursor` objects made from them
  * (API-PAGE-AC-002, keyset-cursor-scope.helper.ts), each with the
- * workflow-state columns its list named. Held by object identity:
+ * workflow-state columns its list named and its answer for an absent row.
+ * Held by object identity:
  * hand the `cursor` object on as it is, because a rebuilt copy is not checked.
  * A cursor the server builds from a row it has just read is not held here.
  */
-const callerSupplied = new WeakMap<object, readonly string[]>();
+const callerSupplied = new WeakMap<object, CallerMarks>();
 
-/** A cursor id a caller named, wherever it did not come through the codec. */
+/**
+ * A cursor id a caller named, wherever it did not come through the codec.
+ * A list that would read an empty answer as its end asks to `refuse` instead.
+ */
 export function callerCursor(
   id: string,
   inclusive?: true,
   rowState: readonly string[] = [],
+  whenAbsent: WhenAbsent = 'empty',
 ): CreatedAtCursor {
   const cursor: CreatedAtCursor = inclusive ? { id, inclusive } : { id };
-  callerSupplied.set(cursor, rowState);
+  callerSupplied.set(cursor, { rowState, whenAbsent });
   return cursor;
 }
 
@@ -39,7 +57,12 @@ export function isCallerCursor(cursor: unknown): cursor is object {
 
 /** The workflow-state columns named for a caller cursor's own list. */
 export function callerRowState(cursor: object): readonly string[] {
-  return callerSupplied.get(cursor) ?? [];
+  return callerSupplied.get(cursor)?.rowState ?? [];
+}
+
+/** True when the cursor's list refuses a row it cannot find in its scope. */
+export function callerRefusesAbsent(cursor: object): boolean {
+  return callerSupplied.get(cursor)?.whenAbsent === 'refuse';
 }
 
 export function encodeCreatedAtCursor(row: CursorRow): string {
@@ -111,8 +134,8 @@ export function createdAtCursorArgs(cursor: CreatedAtCursor | null): {
 } {
   if (!cursor) return {};
   const position = { id: cursor.id };
-  const rowState = callerSupplied.get(cursor);
-  if (rowState) callerSupplied.set(position, rowState);
+  const marks = callerSupplied.get(cursor);
+  if (marks) callerSupplied.set(position, marks);
   return { cursor: position, skip: cursor.inclusive ? 0 : 1 };
 }
 
@@ -126,9 +149,7 @@ export function callerCursorArgs(
   id?: string | null,
   rowState?: readonly string[],
 ): { cursor?: { id: string }; skip?: number } {
-  return createdAtCursorArgs(
-    id ? callerCursor(id, undefined, rowState) : null,
-  );
+  return createdAtCursorArgs(id ? callerCursor(id, undefined, rowState) : null);
 }
 
 /** The page returned when the caller has no tenant context (nothing to list). */

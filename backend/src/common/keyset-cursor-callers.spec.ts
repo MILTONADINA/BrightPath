@@ -2,6 +2,7 @@
 // shape, through the real list function. The Prisma double evaluates `where`,
 // positions a cursor as Prisma does and is wrapped as PrismaService wraps
 // itself; no database.
+import { BadRequestException } from '@nestjs/common';
 import { listModerationQueue } from '../alumni/alumni-job-moderation-queue.helper';
 import { tertiaryCursorArgs } from '../attendance/tertiary-attendance-decisions.helper';
 import {
@@ -234,10 +235,10 @@ describe('API-PAGE-AC-002: a list with its own cursor codec', () => {
           exclusive: true,
         }),
       );
-    expect(ids((await page(FOREIGN)).data)).toEqual(
-      ids((await page(UNKNOWN)).data),
-    );
-    expect(ids((await page(UNKNOWN)).data)).toEqual([]);
+    // Refused, not answered empty: empty would read as the end of the source.
+    const refused = new BadRequestException('Invalid pagination cursor');
+    await expect(page(FOREIGN)).rejects.toThrow(refused);
+    await expect(page(UNKNOWN)).rejects.toThrow(refused);
     expect(ids((await page(id(1))).data)).toEqual([id(2), id(3)]);
   });
 });

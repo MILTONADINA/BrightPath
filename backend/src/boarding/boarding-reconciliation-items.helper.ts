@@ -42,7 +42,8 @@ import {
  * each is keyset-paged by Prisma's id cursor inside Postgres, so the
  * timestamptz(6) boundary is resolved exactly (no millisecond truncation).
  * The cursor names the source and the first unseen row (or, when the scan
- * budget ends a page early, the last scanned row, exclusive).
+ * budget ends a page early, the last scanned row, exclusive). A cursor row the
+ * caller's source no longer holds is a 400: no rows would end that source.
  */
 
 type Db = Prisma.TransactionClient;
@@ -221,6 +222,7 @@ function callerPosition(position: ReconciliationPosition): Cursor {
       position.exclusive ? undefined : true,
       // A recorded return takes a leave off the overdue source.
       ['sign_in_time'],
+      'refuse',
     ),
   );
 }

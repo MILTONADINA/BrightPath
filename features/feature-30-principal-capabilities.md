@@ -93,6 +93,21 @@
 - **FR-017** (BP-GRANT-REVOKE-001): At effective exit, specified access MUST be revoked at the next protected boundary while authorized payslip access and indeterminate payroll recovery are preserved, and each asset, handover and retention work item MUST be reported separately under interruption.
 - **FR-018** (BP-GRANT-REVOKE-001): A revoked entitlement or relationship MUST remove the action; the direct URL, deep link, server read and offline replay MUST all deny it, and hidden navigation alone MUST NOT satisfy the criterion.
 
+#### School-named approvers
+
+Decision of 2026-12-22: each school, and each institution, names its own approvers; administrators and platform operators get no approval power automatically; nobody appoints themselves; nobody approves their own work. These clauses refine BP-GRANT-ISSUE-001 and BP-GRANT-REVOKE-001. "School" means the ADR-006 leaf school. They enable no operation and admit no release.
+
+- **FR-019** (BP-GRANT-ISSUE-001): The approver families MUST be one closed, additively extensible list; any other value, including a wildcard, a role label or a catalogued operation id, MUST be refused before any read or write.
+- **FR-020** (BP-GRANT-ISSUE-001, BP-GRANT-REVOKE-001): Only a current school administrator of that exact school, active, stepped-up and not impersonated, MUST be able to name or withdraw an approver, and MUST be re-checked under the school grant lock. No administrator or platform-operator label confers approval.
+- **FR-021** (BP-GRANT-ISSUE-001): Nobody MUST be able to name, or withdraw, their own nomination.
+- **FR-022** (BP-GRANT-ISSUE-001, BP-GRANT-REVOKE-001): A nominee MUST be an active person of the same tenant and a member of that school, both when named and at every approval check; a person who has left the school holds no approval from an earlier nomination.
+- **FR-023** (BP-GRANT-ISSUE-001): A nomination MUST carry a finite window that ends after it starts and does not start in the past, and every naming and withdrawal MUST carry a non-blank reason of at most 500 characters.
+- **FR-024** (BP-GRANT-ISSUE-001): There MUST be at most one live or scheduled nomination per person, family and school; a forbidden duty combination MUST be refused; a retried intent MUST return the first result and a changed request under the same intent MUST be refused.
+- **FR-025** (BP-GRANT-REVOKE-001): Nomination history MUST be append-only: a withdrawal appends a revocation, an event and an audit row together, a nomination is withdrawn once, and a correction supersedes a predecessor of the same person, family and school in one transaction. A scheduled exit and a data erasure MUST end a nomination through the same append path and MUST NOT update its row; ending an already ended nomination does nothing. The database MUST refuse a change or deletion of a nomination and a history without its actor and reason.
+- **FR-026** (BP-GRANT-ISSUE-001): The approval check MUST take the tenant from the authenticated request only, match the exact school, family and person inside the half-open window with no committed revocation (whatever its `revoked_at`), count no role-bearing, delegable or non-active grant, and refuse when the tenant is absent, the session is impersonated, the school or person is not active, or the lookup cannot be completed. The evaluation time MUST be the database clock; no consumer can supply it. When the consumer supplies its transaction, the check MUST take the school grant lock first and only then read the clock and the grants inside that transaction, and MUST refuse a transaction whose isolation level is not read committed. Naming and withdrawing take their time the same way.
+- **FR-027** (BP-GRANT-ISSUE-001): Where nobody who is still an active member of the school is named for the family, others' refusal MUST carry the stable code `APPROVER_NOT_NAMED_YET` and the prompt to invite and name an approver; where another usable approver is named, `APPROVER_NOT_NAMED`. A one-person school is refused at the approval step only.
+- **FR-028** (BP-GRANT-ISSUE-001): An approval of a piece of work MUST be refused when the approver is one of its authors (`APPROVER_OWN_WORK`) and when its authors are not known (`APPROVER_WORK_AUTHOR_UNKNOWN`). A module that approves work MUST use this check and supply every author from its own record, never from the caller's request body.
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
@@ -613,6 +628,76 @@ BLUEPRINT.md sections 2.3 (identity, principal, membership and relation), 4.5 (r
 
 ---
 
+### School-named approvers (FR-019 to FR-028)
+
+These scenarios have no register acceptance id yet; the register owner assigns them. Until then they are named by their requirement.
+
+#### Scenario: FR-019: only a listed approver family exists
+
+*   **Given** the closed list of approver families
+*   **When** a wildcard, a role label, a catalogued operation id or an unknown value is used as a family
+*   **Then** it is refused before any read or write
+
+#### Scenario: FR-020: only the school's own administrator names or withdraws
+
+*   **Given** a school administrator, a platform operator, an administrator of a sibling school and an administrator whose grant ended
+*   **When** each tries to name an approver for the school
+*   **Then** only the current, active, stepped-up, unimpersonated administrator of that exact school succeeds
+*   **And** neither an administrator nor an operator holds approval power without being named
+
+#### Scenario: FR-021: nobody names or withdraws themselves
+
+*   **Given** a school with one person who is its administrator
+*   **When** that person tries to name themself, or to withdraw their own nomination
+*   **Then** both are refused and no history row is written
+
+#### Scenario: FR-022: approval ends when the person leaves the school
+
+*   **Given** a named approver
+*   **When** they stop being an active member of that school
+*   **Then** every later approval check refuses them
+
+#### Scenario: FR-023: a nomination has a finite future window and a reason
+
+*   **Given** a school administrator naming another person
+*   **When** the window is unbounded, empty or starts in the past, or the reason is blank or longer than 500 characters
+*   **Then** it is refused with its stable code and nothing is written
+
+#### Scenario: FR-024: one live nomination, and a retried intent is stable
+
+*   **Given** a live or scheduled nomination
+*   **When** the same intent is retried, the intent is reused for a changed request, or a second or conflicting nomination is made
+*   **Then** the retry returns the first result and the others are refused
+
+#### Scenario: FR-025: history is append-only, including exit and erasure
+
+*   **Given** a nomination that a withdrawal, a scheduled exit or a data erasure ends
+*   **When** it is ended
+*   **Then** a revocation, an event and an audit row are appended and the nomination row is unchanged
+*   **And** ending it again does nothing
+*   **And** the database refuses an update or deletion of the row
+
+#### Scenario: FR-026: the check decides on the database clock, after the lock
+
+*   **Given** a consumer that checks inside its own read-committed transaction
+*   **When** a revocation commits, or the window ends, while the check waits for the school grant lock
+*   **Then** the check refuses
+*   **And** a consumer cannot supply an evaluation time, a root database client or a higher isolation level
+
+#### Scenario: FR-027: nobody usable is named
+
+*   **Given** the only person named for a family has left the school
+*   **When** another person's approval is checked
+*   **Then** the refusal is `APPROVER_NOT_NAMED_YET` with the prompt to invite and name an approver
+
+#### Scenario: FR-028: nobody approves their own work
+
+*   **Given** a named approver and a piece of work with known or unknown authors
+*   **When** the approver is one of the authors, or the authors are unknown
+*   **Then** the approval is refused with its stable code
+
+---
+
 ## Test Coverage Map
 
 One row per `ac_map` entry of every graph task; the same rows, in the same order, are in `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json`. D1 rows are specification traces; D2-D5 rows are executable. Anchors whose file is not in the task's declared write paths are listed under `new_paths` in the anchors file and in the open items of this feature. New files that do not exist in the repository today and are created by their owning task inside its declared write paths: `backend/src/common/graph-principal-capabilities-policy-helper.ts` and its `.spec.ts` (D2), `backend/src/common/graph-principal-capabilities-acceptance.spec.ts` (D5); the three portal tests under `apps/portal/src/tests/pages/principal/` (D4) are new and listed under `new_paths`.
@@ -709,6 +794,27 @@ One row per `ac_map` entry of every graph task; the same rows, in the same order
 | BP-BLUEPRINT-0220-R02-AC-001: Hire a staff member without creating roles | D5 | `BP-GRANT-REVOKE-001` | `BP-BLUEPRINT-0220-R02-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0220-R02-AC-001: Hire a staff member without creating roles` |
 | BP-BLUEPRINT-0243-R02-AC-001: At effective exit revoke specified access at next boundary | D5 | `BP-GRANT-REVOKE-001` | `BP-BLUEPRINT-0243-R02-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0243-R02-AC-001: At effective exit revoke specified access at next boundary` |
 | BP-BLUEPRINT-0360-R02-AC-001: A revoked entitlement or relationship removes the action and direct URL/deep-link/server | D5 | `BP-GRANT-REVOKE-001` | `BP-BLUEPRINT-0360-R02-AC-001` | `JEST-CASE backend/src/common/graph-principal-capabilities-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0360-R02-AC-001: A revoked entitlement or relationship removes the action and direct URL/deep-link/server` |
+
+### School-named approvers: rows not yet registered
+
+These rows are NOT in `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json` and are not part of the one-to-one table above; the anchors and registers owner adds acceptance ids and graph tasks. `NODE-CASE` files under `docs/evidence/` are run by hand with `node --test` and are in no gate.
+
+| Scenario | Requirement | Executable anchor |
+|---|---|---|
+| FR-019: only a listed approver family exists | FR-019 | `JEST-CASE backend/src/approver-grants/approver-grants.spec.ts::has a closed, unique, additive family vocabulary and refuses wildcard/unknown/prototype values` |
+| FR-020: only the school's own administrator names or withdraws | FR-020 | `JEST-CASE backend/src/approver-grants/approver-grants.spec.ts::only the current exact-school administrator may nominate: sibling` |
+| FR-021: nobody names or withdraws themselves | FR-021 | `JEST-CASE backend/src/approver-grants/approver-grants.spec.ts::a school with exactly one person cannot bootstrap by self naming` |
+| FR-022: approval ends when the person leaves the school | FR-022 | `JEST-CASE backend/src/approver-grants/approver-grants-refusals.spec.ts::refuses a named person with no membership` |
+| FR-023: a nomination has a finite future window and a reason | FR-023 | `JEST-CASE backend/src/approver-grants/approver-grants-refusals.spec.ts::refuses a window that ends at its start with its own code` |
+| FR-024: one live nomination, and a retried intent is stable | FR-024 | `JEST-CASE backend/src/approver-grants/approver-grants.spec.ts::refuses conflicting duties across families and duplicate/scheduled nominations` |
+| FR-025: history is append-only, including exit and erasure | FR-025 | `JEST-CASE backend/src/approver-grants/approver-grants-ending.spec.ts::appends revocation, event and audit for this school, scheduled nominations included, and changes no row` |
+| FR-025: the exit adapter against the real schema | FR-025 | `NODE-CASE docs/evidence/approver-grants-persistence.test.mjs::the exit adapter ends a nomination only through the appending path` |
+| FR-025: the erasure adapter against the real schema | FR-025 | `NODE-CASE docs/evidence/approver-grants-persistence.test.mjs::the erasure adapter ends a nomination only through the appending path` |
+| FR-026: the check decides on the database clock, after the lock | FR-026 | `JEST-CASE backend/src/approver-grants/approver-grants-clock.spec.ts::locks, then reads the clock, then reads the grants, all on the supplied transaction` |
+| FR-026: a revocation commits while the check waits | FR-026 | `NODE-CASE docs/evidence/approver-grants-lock-race.test.mjs::a revocation that commits while the check waits on the lock is seen` |
+| FR-027: nobody usable is named | FR-027 | `JEST-CASE backend/src/approver-grants/approver-grants-refusals.spec.ts::asks others to invite and name an approver when the only nominee has left the school` |
+| FR-027: the prompt reaches the screen | FR-027 | `JEST-CASE backend/src/approver-grants/approver-grants-wire.spec.ts::sends the not-named-yet code with the invite-and-name prompt through the production error filter` |
+| FR-028: nobody approves their own work | FR-028 | `JEST-CASE backend/src/approver-grants/approver-grants-refusals.spec.ts::refuses a named approver on work they authored, alone or with others` |
 
 ---
 

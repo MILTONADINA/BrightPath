@@ -12,6 +12,7 @@ import { AssetsService } from './assets.service';
 import { AssetCategoriesService } from './asset-categories.service';
 import { AssetsReadsService } from './assets-reads.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { expectNoPrismaCall } from '../academic/prisma-untouched.spec-helper';
 import { AssetCustodyService } from './asset-custody.service';
 import { AssetPolicyVersionsService } from './asset-policy-versions.service';
 import { valueAsset } from './asset-valuation.helper';
@@ -1687,6 +1688,19 @@ describe('AssetsService', () => {
         take: 201,
       });
     });
+  });
+
+  it('getStats — branch edge cases', async () => {
+    jest.clearAllMocks();
+    mockPrismaService.profiles.findUnique.mockResolvedValue(null);
+
+    await expect(
+      Reflect.apply(service.getStats, service, []),
+    ).rejects.toMatchObject({
+      name: 'BadRequestException',
+      message: 'User tenant not found',
+    });
+    expectNoPrismaCall(mockPrismaService);
   });
 });
 

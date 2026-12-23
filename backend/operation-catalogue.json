@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:6e06fbe58472c4bb2694848cf6923d75f1bcbec88937ae7c2379b94db419b8f6",
-  "count": 3324,
+  "digest": "sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf",
+  "count": 3326,
   "unclassified_count": 67,
   "operations": [
     {
@@ -1594,6 +1594,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/academic-publication/academic-publication-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/academic-publication/policy/current",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/academic-publication/policy/current",
+      "owning_module": "academic-publication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic-publication/academic-publication-policy.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/academic-publication/policy/template",
@@ -9315,7 +9329,7 @@
       "owning_module": "record-boundaries",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -9462,7 +9476,7 @@
       "owning_module": "finance",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "FinanceStudentStatementGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -9505,7 +9519,7 @@
       "owning_module": "finance",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "FinanceStudentStatementGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -17377,6 +17391,7 @@
       "owning_module": "settings",
       "auth_class": "supabase-session",
       "guards": [
+        "OrganizationTenantRootGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -27105,6 +27120,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/assets/asset-stock-counts.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/assets/stores/lots/quarantine-expired",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/assets/stores/lots/quarantine-expired",
+      "owning_module": "assets",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/assets/asset-stock-ledger.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/assets/stores/movements",

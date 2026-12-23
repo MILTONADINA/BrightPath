@@ -96,6 +96,7 @@ describe('SEC-050 primitive responses through the global HTTP envelope', () => {
   let server: Server;
   const findUnique = jest.fn().mockResolvedValue(null);
   const queryRaw = jest.fn().mockResolvedValue([{ current_number: 1 }]);
+  let tenantWide = true;
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
@@ -123,8 +124,8 @@ describe('SEC-050 primitive responses through the global HTTP envelope', () => {
           req.user = { sub: ACTOR_ID, userId: ACTOR_ID, tenant_id: TENANT_ID };
           req.authorizedRoles = [UserRole.ADMIN];
           req.organizationScope = {
-            tenantWide: false,
-            organizationIds: [SCHOOL_ID],
+            tenantWide,
+            organizationIds: tenantWide ? [] : [SCHOOL_ID],
           };
           return true;
         },
@@ -140,6 +141,11 @@ describe('SEC-050 primitive responses through the global HTTP envelope', () => {
 
   afterAll(async () => {
     await app?.close();
+  });
+
+  beforeEach(() => {
+    tenantWide = true;
+    jest.clearAllMocks();
   });
 
   it.each([
@@ -165,7 +171,7 @@ describe('SEC-050 primitive responses through the global HTTP envelope', () => {
     },
   );
 
-  it('the real admission-number route envelopes the real service string for a school-scoped ADMIN fixture', async () => {
+  it('the real admission-number route envelopes the real service string for a tenant-root ADMIN fixture', async () => {
     const response = await request(server).get(
       '/api/v1/settings/admission-numbers/next',
     );
@@ -180,6 +186,17 @@ describe('SEC-050 primitive responses through the global HTTP envelope', () => {
     });
     expect(queryRaw).toHaveBeenCalledTimes(1);
     expect(response.headers['cache-control']).toContain('no-store');
+  });
+
+  it('a school-scoped ADMIN cannot allocate the tenant-wide counter or reach its service', async () => {
+    tenantWide = false;
+    const response = await request(server).get(
+      '/api/v1/settings/admission-numbers/next',
+    );
+    expect(response.status).toBe(403);
+    expect(response.body).toMatchObject({ success: false, data: null });
+    expect(findUnique).not.toHaveBeenCalled();
+    expect(queryRaw).not.toHaveBeenCalled();
   });
 
   it('arrays keep count without inventing total', async () => {

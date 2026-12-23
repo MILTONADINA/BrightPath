@@ -275,6 +275,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic-publication/grades/submissions',
     tags: ['Academic Publication'],
   },
+  AcademicPublicationPolicyController_current: {
+    method: 'GET',
+    path: '/api/v1/academic-publication/policy/current',
+    tags: ['Academic Publication'],
+  },
   AcademicPublicationPolicyController_draft: {
     method: 'POST',
     path: '/api/v1/academic-publication/policy/drafts',

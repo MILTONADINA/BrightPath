@@ -6,7 +6,7 @@
     "mappedFields": 34,
     "mappings": 37,
     "unmapped": 450,
-    "handlersWithResponseDto": 848
+    "handlersWithResponseDto": 849
   },
   "mapped": [
     {
@@ -695,21 +695,21 @@
       "table": "asset_categories",
       "field": "depreciation_rate",
       "kind": "Decimal",
-      "serializer": "backend/src/assets/asset-categories.service.ts:101"
+      "serializer": "backend/src/assets/asset-categories.service.ts:104"
     },
     {
       "model": "asset_categories",
       "table": "asset_categories",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/assets/asset-categories.service.ts:101"
+      "serializer": "backend/src/assets/asset-categories.service.ts:104"
     },
     {
       "model": "asset_categories",
       "table": "asset_categories",
       "field": "effective_to",
       "kind": "Date",
-      "serializer": "backend/src/assets/asset-categories.service.ts:101"
+      "serializer": "backend/src/assets/asset-categories.service.ts:104"
     },
     {
       "model": "asset_class_policy_versions",
@@ -2977,14 +2977,14 @@
       "table": "student_course_enrollments",
       "field": "credits_earned",
       "kind": "Decimal",
-      "serializer": "backend/src/academic/enrollment-delete-guard.ts:120"
+      "serializer": "backend/src/academic/enrollment-delete-guard.ts:121"
     },
     {
       "model": "student_course_enrollments",
       "table": "student_course_enrollments",
       "field": "enrollment_date",
       "kind": "Date",
-      "serializer": "backend/src/academic/enrollment-delete-guard.ts:120"
+      "serializer": "backend/src/academic/enrollment-delete-guard.ts:121"
     },
     {
       "model": "student_enrollments",

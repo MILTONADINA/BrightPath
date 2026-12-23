@@ -8,6 +8,11 @@ import { Prisma } from '@prisma/client';
 import request = require('supertest');
 import { attachSnapshot } from '../auth-ceremonies/authorization-snapshot.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import {
+  grantStoreFake,
+  seedGrant,
+  table,
+} from '../auth/role-grants/role-grants.spec-helper';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
@@ -47,8 +52,31 @@ import {
 describe('SEC-045/046 ledger settlement against stale legacy invoice over HTTP', () => {
   let app: INestApplication;
   let store: ReturnType<typeof invoiceStore>;
+  let grants: ReturnType<typeof grantStoreFake>;
+  let students: ReturnType<typeof table>;
   beforeEach(async () => {
     store = invoiceStore();
+    grants = grantStoreFake();
+    grants.organizations.rows.push({
+      id: SCHOOL,
+      tenant_id: TENANT,
+      type: 'school',
+      is_active: true,
+    });
+    seedGrant(grants, {
+      role: 'finance_preparer',
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      principal_id: ACTOR,
+    });
+    students = table([{ ...store.invoice.students, deleted_at: null }], []);
+    Object.assign(store.prisma, {
+      access_grants: grants.access_grants,
+      access_grant_revocations: grants.access_grant_revocations,
+      organizations: grants.organizations,
+      schools: table([], []),
+      students,
+    });
     const module = await Test.createTestingModule({
       controllers: [
         FinanceInvoiceActionsController,
@@ -134,6 +162,42 @@ describe('SEC-045/046 ledger settlement against stale legacy invoice over HTTP',
       ],
     });
     expect(store.invoice.amount_paid.toFixed(2)).toBe('0.00');
+    expect(grants.access_grants.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: TENANT,
+          principal_id: ACTOR,
+          scope_kind: 'SCHOOL',
+        }),
+      }),
+    );
+    expect(students.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: STUDENT,
+        tenant_id: TENANT,
+        deleted_at: null,
+        organization_id: { in: [SCHOOL] },
+      },
+      select: { id: true },
+    });
+  });
+
+  it('refuses a statement without a live grant before reading the ledger', async () => {
+    grants.access_grants.rows.splice(0);
+    const res = await request(app.getHttpServer()).get(
+      `/finance/students/${STUDENT}/statement`,
+    );
+    expect(res.status).toBe(403);
+    expect(students.findFirst).not.toHaveBeenCalled();
+    expect(store.tx.$queryRaw).not.toHaveBeenCalled();
+  });
+
+  it('refuses a foreign statement learner before reading the ledger', async () => {
+    const res = await request(app.getHttpServer()).get(
+      '/finance/students/99999999-9999-4999-8999-999999999999/statement',
+    );
+    expect(res.status).toBe(404);
+    expect(store.tx.$queryRaw).not.toHaveBeenCalled();
   });
 
   it.each([

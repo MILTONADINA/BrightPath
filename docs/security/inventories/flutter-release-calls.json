@@ -6,7 +6,7 @@
   },
   "activation": "OWNER_SIGNED_ADR012_A2_REQUIRED; inventory is not release approval",
   "operation_count": 89,
-  "catalogued_count": 12,
+  "catalogued_count": 13,
   "operations": [
     {
       "binding": "DELETE /api/v1/notifications/device-token",
@@ -110,7 +110,7 @@
       "sources": [
         {
           "file": "apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart",
-          "line": 161,
+          "line": 165,
           "feature": "attendance",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
@@ -151,7 +151,7 @@
       "sources": [
         {
           "file": "apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart",
-          "line": 112,
+          "line": 115,
           "feature": "attendance",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
@@ -159,6 +159,13 @@
         {
           "file": "apps/flutter/lib/features/attendance/data/attendance_configured_session.dart",
           "line": 94,
+          "feature": "attendance",
+          "transport": "RAW_OR_DELEGATED",
+          "operation": null
+        },
+        {
+          "file": "apps/flutter/lib/features/attendance/screens/attendance_session_gate.dart",
+          "line": 32,
           "feature": "attendance",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
@@ -209,10 +216,10 @@
     {
       "binding": "GET /api/v1/auth/roles",
       "operation": "backend:GET /api/v1/auth/roles",
-      "catalogue_operation_id": null,
-      "catalogued": false,
-      "operation_class": null,
-      "verdict": "REFUSED_UNCATALOGUED",
+      "catalogue_operation_id": "identity.self.roles.read",
+      "catalogued": true,
+      "operation_class": "BUSINESS_HTTP",
+      "verdict": "REFUSED_NOT_INSTALLED_NATIVE",
       "sources": [
         {
           "file": "apps/flutter/lib/core/auth/auth_identity_fetcher.dart",
@@ -1085,7 +1092,7 @@
       "sources": [
         {
           "file": "apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart",
-          "line": 135,
+          "line": 139,
           "feature": "attendance",
           "transport": "RAW_OR_DELEGATED",
           "operation": null

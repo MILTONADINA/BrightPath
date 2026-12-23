@@ -1,0 +1,392 @@
+{
+  "verdict": "PARTIAL",
+  "commits": [
+    "HEAD"
+  ],
+  "commit_reference": "HEAD identifies this report's containing commit; the final worker report names its immutable hash.",
+  "per_point": [
+    {
+      "point": 1,
+      "result": "DONE",
+      "files": [
+        "backend/src/finance.controller.spec.ts:350",
+        "backend/src/finance.controller.spec.ts:1717"
+      ],
+      "detail": "Both mocks return the service data/meta page; assertions check the public snake_case envelope, row data, continuation/null cursor, generation, limit, prev_cursor and timestamp; original service argument assertions retained.",
+      "evidence_command": "nice -n 10 env NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules npx jest --maxWorkers=3 --runTestsByPath src/finance.controller.spec.ts",
+      "evidence_log_line": "Tests:       215 passed, 215 total"
+    },
+    {
+      "point": 2,
+      "result": "PARTIAL",
+      "detail": "Explicit stop condition triggered; native census/adapter unchanged. Portal own-read and revocation tests passed unchanged.",
+      "evidence_command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/b85-native-roles.GbE5oh/sweep.mjs",
+      "evidence_log_line": "NATIVE_DESIGN_BLOCKED: BUSINESS_HTTP unconditionally derives PROFILE_REQUIRED; no catalogue native-channel field exists; REFUSED_UNMODELLED_CLASS requires changing operation_class."
+    },
+    {
+      "point": 3,
+      "result": "DONE",
+      "detail": "All entries added since origin/dev enumerated; only roles is newly modelled outside the installed seven, while the three modelled attendance additions are already installed.",
+      "evidence_command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/b85-native-roles.GbE5oh/sweep.mjs",
+      "evidence_log_line": "SWEEP added_entries=19 census_operations=89 census_catalogued=13 census_modelled=8"
+    },
+    {
+      "point": 4,
+      "result": "PARTIAL",
+      "detail": "Changed finance file passed; both per-mock mutations failed and were restored; native actual-controller addition and mutation deferred at the explicit design stop."
+    }
+  ],
+  "test_lines": [
+    {
+      "label": "invoice file, restored after both mutations",
+      "command": "nice -n 10 env NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules npx jest --maxWorkers=3 --runTestsByPath src/finance.controller.spec.ts",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-fix-b85-native-roles-1222/backend",
+      "exit_code": 0,
+      "evidence_log_line": "Tests:       215 passed, 215 total"
+    },
+    {
+      "label": "unchanged portal own-read and operator revocation proofs",
+      "command": "nice -n 10 env NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules npx jest --maxWorkers=3 --runTestsByPath src/release-catalogue/catalogue-shell-own.http.spec.ts src/release-authority/first-school-platform-execution.spec.ts",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-fix-b85-native-roles-1222/backend",
+      "exit_code": 0,
+      "evidence_log_line": "Tests:       9 passed, 9 total"
+    },
+    {
+      "label": "inherited native failure, launch-base archive",
+      "command": "nice -n 10 env NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-fix-b85-native-roles-1222/node_modules/.pnpm/tslib@2.8.1/node_modules npx jest --maxWorkers=3 --runTestsByPath src/release-authority/native-bearer.http.spec.ts",
+      "cwd": "/Users/milton/.hermes/cache/scratch/b85-native-roles.GbE5oh/base/backend",
+      "exit_code": 1,
+      "evidence_log_line": "Tests:       4 failed, 731 passed, 735 total"
+    },
+    {
+      "label": "same inherited native failure, current checkout",
+      "command": "nice -n 10 env NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules npx jest --maxWorkers=3 --runTestsByPath src/release-authority/native-bearer.http.spec.ts",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-fix-b85-native-roles-1222/backend",
+      "exit_code": 1,
+      "evidence_log_line": "Tests:       4 failed, 731 passed, 735 total"
+    },
+    {
+      "label": "changed-file ESLint",
+      "command": "nice -n 10 env NODE_OPTIONS=--max-old-space-size=16384 npx eslint src/finance.controller.spec.ts --max-warnings=0 && printf 'PASS changed-file ESLint: src/finance.controller.spec.ts\\n'",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-fix-b85-native-roles-1222/backend",
+      "exit_code": 0,
+      "evidence_log_line": "PASS changed-file ESLint: src/finance.controller.spec.ts"
+    },
+    {
+      "label": "nonincremental backend typecheck; specs are excluded by tsconfig",
+      "command": "nice -n 10 env NODE_OPTIONS=--max-old-space-size=16384 npx tsc --noEmit --incremental false && printf 'PASS backend tsc --noEmit --incremental false\\n'",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-fix-b85-native-roles-1222/backend",
+      "exit_code": 0,
+      "evidence_log_line": "PASS backend tsc --noEmit --incremental false"
+    },
+    {
+      "label": "canonical backend mount scope",
+      "command": "nice -n 10 node scripts/check-backend-jest-mount-scope.mjs",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-fix-b85-native-roles-1222",
+      "exit_code": 0,
+      "evidence_log_line": "PASS: 7071 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    },
+    {
+      "label": "script test registration",
+      "command": "node --test scripts/script-tests-registered.test.mjs",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-fix-b85-native-roles-1222",
+      "exit_code": 0,
+      "evidence_log_line": "ℹ pass 15"
+    }
+  ],
+  "mutation_lines": [
+    {
+      "kind": "mutation",
+      "fix": "empty invoice page",
+      "mutation": "Temporarily replace only this mock page with the original bare array; retain all assertions.",
+      "command": "nice -n 10 env NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules npx jest --maxWorkers=3 --runTestsByPath src/finance.controller.spec.ts -t 'should call invoiceService.findAll with user sub and filters'",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-fix-b85-native-roles-1222/backend",
+      "expected_exit_code": 1,
+      "evidence_log_line": "Tests:       1 failed, 214 skipped, 215 total",
+      "wrapper_evidence_log_line": "INVOICE_EMPTY_PAGE_MUTATION exit=1 expected=1",
+      "failure": "TypeError: Cannot read properties of undefined (reading 'hasMore')",
+      "restored_command": "nice -n 10 env NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules npx jest --maxWorkers=3 --runTestsByPath src/finance.controller.spec.ts",
+      "restored_evidence_log_line": "Tests:       215 passed, 215 total"
+    },
+    {
+      "kind": "mutation",
+      "fix": "continuation invoice page",
+      "mutation": "Temporarily replace only this mock page with the original bare array; retain all assertions.",
+      "command": "nice -n 10 env NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules npx jest --maxWorkers=3 --runTestsByPath src/finance.controller.spec.ts -t 'findAllInvoices with all params'",
+      "cwd": "/Users/milton/Projects/BrightPath-runtime/work/w-fix-b85-native-roles-1222/backend",
+      "expected_exit_code": 1,
+      "evidence_log_line": "Tests:       1 failed, 214 skipped, 215 total",
+      "wrapper_evidence_log_line": "INVOICE_CONTINUATION_PAGE_MUTATION exit=1 expected=1",
+      "failure": "TypeError: Cannot read properties of undefined (reading 'hasMore')",
+      "restored_command": "nice -n 10 env NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules npx jest --maxWorkers=3 --runTestsByPath src/finance.controller.spec.ts",
+      "restored_evidence_log_line": "Tests:       215 passed, 215 total"
+    }
+  ],
+  "sweep": [
+    {
+      "catalogue_operation_id": "publication.policy.current.read",
+      "binding": "GET /api/v1/academic-publication/policy/current",
+      "native_census_verdict": "NOT_CALLED_BY_FLUTTER",
+      "modelled": false,
+      "disposition": "Not enumerated among shipped Flutter calls; not counted as modelled, no change.",
+      "evidence_command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/b85-native-roles.GbE5oh/sweep.mjs",
+      "evidence_log_line": "SWEEP publication.policy.current.read | GET /api/v1/academic-publication/policy/current | NOT_CALLED_BY_FLUTTER | modelled=false"
+    },
+    {
+      "catalogue_operation_id": "enrolment.prerequisite-policy.draft",
+      "binding": "POST /api/v1/enrolment-prerequisite-policies",
+      "native_census_verdict": "NOT_CALLED_BY_FLUTTER",
+      "modelled": false,
+      "disposition": "Not enumerated among shipped Flutter calls; not counted as modelled, no change.",
+      "evidence_command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/b85-native-roles.GbE5oh/sweep.mjs",
+      "evidence_log_line": "SWEEP enrolment.prerequisite-policy.draft | POST /api/v1/enrolment-prerequisite-policies | NOT_CALLED_BY_FLUTTER | modelled=false"
+    },
+    {
+      "catalogue_operation_id": "enrolment.prerequisite-policy.publish",
+      "binding": "POST /api/v1/enrolment-prerequisite-policies/:id/publish",
+      "native_census_verdict": "NOT_CALLED_BY_FLUTTER",
+      "modelled": false,
+      "disposition": "Not enumerated among shipped Flutter calls; not counted as modelled, no change.",
+      "evidence_command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/b85-native-roles.GbE5oh/sweep.mjs",
+      "evidence_log_line": "SWEEP enrolment.prerequisite-policy.publish | POST /api/v1/enrolment-prerequisite-policies/:id/publish | NOT_CALLED_BY_FLUTTER | modelled=false"
+    },
+    {
+      "catalogue_operation_id": "enrolment.prerequisite.authorize",
+      "binding": "POST /api/v1/enrolment-prerequisites",
+      "native_census_verdict": "NOT_CALLED_BY_FLUTTER",
+      "modelled": false,
+      "disposition": "Not enumerated among shipped Flutter calls; not counted as modelled, no change.",
+      "evidence_command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/b85-native-roles.GbE5oh/sweep.mjs",
+      "evidence_log_line": "SWEEP enrolment.prerequisite.authorize | POST /api/v1/enrolment-prerequisites | NOT_CALLED_BY_FLUTTER | modelled=false"
+    },
+    {
+      "catalogue_operation_id": "attendance.policy.list",
+      "binding": "GET /api/v1/attendance/policies",
+      "native_census_verdict": "NOT_CALLED_BY_FLUTTER",
+      "modelled": false,
+      "disposition": "Not enumerated among shipped Flutter calls; not counted as modelled, no change.",
+      "evidence_command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/b85-native-roles.GbE5oh/sweep.mjs",
+      "evidence_log_line": "SWEEP attendance.policy.list | GET /api/v1/attendance/policies | NOT_CALLED_BY_FLUTTER | modelled=false"
+    },
+    {
+      "catalogue_operation_id": "attendance.policy.current",
+      "binding": "GET /api/v1/attendance/policies/current",
+      "native_census_verdict": "PROFILE_REQUIRED",
+      "modelled": true,
+      "disposition": "Already in the closed native set; retain unchanged.",
+      "evidence_command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/b85-native-roles.GbE5oh/sweep.mjs",
+      "evidence_log_line": "SWEEP attendance.policy.current | GET /api/v1/attendance/policies/current | PROFILE_REQUIRED | modelled=true"
+    },
+    {
+      "catalogue_operation_id": "attendance.commit.read",
+      "binding": "GET /api/v1/attendance/configured-sessions/:id/commit",
+      "native_census_verdict": "PROFILE_REQUIRED",
+      "modelled": true,
+      "disposition": "Already in the closed native set; retain unchanged.",
+      "evidence_command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/b85-native-roles.GbE5oh/sweep.mjs",
+      "evidence_log_line": "SWEEP attendance.commit.read | GET /api/v1/attendance/configured-sessions/:id/commit | PROFILE_REQUIRED | modelled=true"
+    },
+    {
+      "catalogue_operation_id": "attendance.session.list",
+      "binding": "GET /api/v1/attendance/configured-sessions",
+      "native_census_verdict": "NOT_CALLED_BY_FLUTTER",
+      "modelled": false,
+      "disposition": "Not enumerated among shipped Flutter calls; not counted as modelled, no change.",
+      "evidence_command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/b85-native-roles.GbE5oh/sweep.mjs",
+      "evidence_log_line": "SWEEP attendance.session.list | GET /api/v1/attendance/configured-sessions | NOT_CALLED_BY_FLUTTER | modelled=false"
+    },
+    {
+      "catalogue_operation_id": "attendance.session.read",
+      "binding": "GET /api/v1/attendance/configured-sessions/:id",
+      "native_census_verdict": "NOT_CALLED_BY_FLUTTER",
+      "modelled": false,
+      "disposition": "Not enumerated among shipped Flutter calls; not counted as modelled, no change.",
+      "evidence_command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/b85-native-roles.GbE5oh/sweep.mjs",
+      "evidence_log_line": "SWEEP attendance.session.read | GET /api/v1/attendance/configured-sessions/:id | NOT_CALLED_BY_FLUTTER | modelled=false"
+    },
+    {
+      "catalogue_operation_id": "attendance.session.roster",
+      "binding": "GET /api/v1/attendance/configured-sessions/:id/roster",
+      "native_census_verdict": "PROFILE_REQUIRED",
+      "modelled": true,
+      "disposition": "Already in the closed native set; retain unchanged.",
+      "evidence_command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/b85-native-roles.GbE5oh/sweep.mjs",
+      "evidence_log_line": "SWEEP attendance.session.roster | GET /api/v1/attendance/configured-sessions/:id/roster | PROFILE_REQUIRED | modelled=true"
+    },
+    {
+      "catalogue_operation_id": "publication.grade.draft.save",
+      "binding": "PUT /api/v1/academic-publication/grades/drafts/:assessmentId/:learnerId",
+      "native_census_verdict": "NOT_CALLED_BY_FLUTTER",
+      "modelled": false,
+      "disposition": "Not enumerated among shipped Flutter calls; not counted as modelled, no change.",
+      "evidence_command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/b85-native-roles.GbE5oh/sweep.mjs",
+      "evidence_log_line": "SWEEP publication.grade.draft.save | PUT /api/v1/academic-publication/grades/drafts/:assessmentId/:learnerId | NOT_CALLED_BY_FLUTTER | modelled=false"
+    },
+    {
+      "catalogue_operation_id": "publication.grade.decide",
+      "binding": "POST /api/v1/academic-publication/grades/:versionId/decision",
+      "native_census_verdict": "NOT_CALLED_BY_FLUTTER",
+      "modelled": false,
+      "disposition": "Not enumerated among shipped Flutter calls; not counted as modelled, no change.",
+      "evidence_command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/b85-native-roles.GbE5oh/sweep.mjs",
+      "evidence_log_line": "SWEEP publication.grade.decide | POST /api/v1/academic-publication/grades/:versionId/decision | NOT_CALLED_BY_FLUTTER | modelled=false"
+    },
+    {
+      "catalogue_operation_id": "publication.grade.publish",
+      "binding": "POST /api/v1/academic-publication/grades/:versionId/publication",
+      "native_census_verdict": "NOT_CALLED_BY_FLUTTER",
+      "modelled": false,
+      "disposition": "Not enumerated among shipped Flutter calls; not counted as modelled, no change.",
+      "evidence_command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/b85-native-roles.GbE5oh/sweep.mjs",
+      "evidence_log_line": "SWEEP publication.grade.publish | POST /api/v1/academic-publication/grades/:versionId/publication | NOT_CALLED_BY_FLUTTER | modelled=false"
+    },
+    {
+      "catalogue_operation_id": "asset.stock.lot.quarantine_expired",
+      "binding": "POST /api/v1/assets/stores/lots/quarantine-expired",
+      "native_census_verdict": "NOT_CALLED_BY_FLUTTER",
+      "modelled": false,
+      "disposition": "Not enumerated among shipped Flutter calls; not counted as modelled, no change.",
+      "evidence_command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/b85-native-roles.GbE5oh/sweep.mjs",
+      "evidence_log_line": "SWEEP asset.stock.lot.quarantine_expired | POST /api/v1/assets/stores/lots/quarantine-expired | NOT_CALLED_BY_FLUTTER | modelled=false"
+    },
+    {
+      "catalogue_operation_id": "identity.self.roles.read",
+      "binding": "GET /api/v1/auth/roles",
+      "native_census_verdict": "PROFILE_REQUIRED",
+      "modelled": true,
+      "disposition": "BLOCKED: no truthful existing native-channel refusal verdict; no catalogue/adapter edit.",
+      "evidence_command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/b85-native-roles.GbE5oh/sweep.mjs",
+      "evidence_log_line": "SWEEP identity.self.roles.read | GET /api/v1/auth/roles | PROFILE_REQUIRED | modelled=true"
+    },
+    {
+      "catalogue_operation_id": "identity.self.password_status.read",
+      "binding": "GET /api/v1/users/me/password-status",
+      "native_census_verdict": "NOT_CALLED_BY_FLUTTER",
+      "modelled": false,
+      "disposition": "Not enumerated among shipped Flutter calls; not counted as modelled, no change.",
+      "evidence_command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/b85-native-roles.GbE5oh/sweep.mjs",
+      "evidence_log_line": "SWEEP identity.self.password_status.read | GET /api/v1/users/me/password-status | NOT_CALLED_BY_FLUTTER | modelled=false"
+    },
+    {
+      "catalogue_operation_id": "platform.tenant.restrict",
+      "binding": "POST /api/v1/platform/tenants/:tenantId/restrictions",
+      "native_census_verdict": "NOT_CALLED_BY_FLUTTER",
+      "modelled": false,
+      "disposition": "Not enumerated among shipped Flutter calls; not counted as modelled, no change.",
+      "evidence_command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/b85-native-roles.GbE5oh/sweep.mjs",
+      "evidence_log_line": "SWEEP platform.tenant.restrict | POST /api/v1/platform/tenants/:tenantId/restrictions | NOT_CALLED_BY_FLUTTER | modelled=false"
+    },
+    {
+      "catalogue_operation_id": "platform.tenant.restriction_lift",
+      "binding": "POST /api/v1/platform/tenants/:tenantId/restrictions/:restrictionId/lift",
+      "native_census_verdict": "NOT_CALLED_BY_FLUTTER",
+      "modelled": false,
+      "disposition": "Not enumerated among shipped Flutter calls; not counted as modelled, no change.",
+      "evidence_command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/b85-native-roles.GbE5oh/sweep.mjs",
+      "evidence_log_line": "SWEEP platform.tenant.restriction_lift | POST /api/v1/platform/tenants/:tenantId/restrictions/:restrictionId/lift | NOT_CALLED_BY_FLUTTER | modelled=false"
+    },
+    {
+      "catalogue_operation_id": "operations.signal.journey.read",
+      "binding": "GET /api/v1/ops/signals/:journey",
+      "native_census_verdict": "NOT_CALLED_BY_FLUTTER",
+      "modelled": false,
+      "disposition": "Not enumerated among shipped Flutter calls; not counted as modelled, no change.",
+      "evidence_command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/b85-native-roles.GbE5oh/sweep.mjs",
+      "evidence_log_line": "SWEEP operations.signal.journey.read | GET /api/v1/ops/signals/:journey | NOT_CALLED_BY_FLUTTER | modelled=false"
+    }
+  ],
+  "generators_to_rerun": [
+    {
+      "command": "cd backend && NODE_OPTIONS=--max-old-space-size=16384 npm run swagger:export",
+      "purpose": "Regeneration-owner carry-forward: inherited attendance paging DTO repair; no new API shape from these fixture-only edits.",
+      "outputs": [
+        "backend/openapi.json"
+      ]
+    },
+    {
+      "command": "node scripts/shared-ts-projection.mjs --write",
+      "purpose": "After canonical OpenAPI refresh.",
+      "outputs": [
+        "packages/shared/**"
+      ]
+    },
+    {
+      "command": "bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write",
+      "purpose": "After canonical OpenAPI refresh.",
+      "outputs": [
+        "packages/dart-sdk/lib/src/**"
+      ]
+    },
+    {
+      "command": "bash scripts/mobile-dart-sdk.sh --write",
+      "purpose": "After upstream projections.",
+      "outputs": [
+        "packages/dart-sdk/mobile/**"
+      ]
+    },
+    {
+      "command": "node scripts/check-flutter-release-calls.mjs --write",
+      "purpose": "ONLY AFTER reviewed native-census classifier design is implemented; running it now reproduces the eight-operation mismatch.",
+      "outputs": [
+        "docs/security/inventories/flutter-release-calls.json",
+        "docs/security/inventories/flutter-release-calls.md"
+      ]
+    },
+    {
+      "command": "cd backend && PRODUCTION_CENSUS_OUTPUT=<repo-root>/docs/security/inventories/production-mode-admission-census npx jest --maxWorkers=3 --runTestsByPath src/release-authority/production-mode-admission-census.spec.ts --updateSnapshot",
+      "purpose": "Regeneration-owner carry-forward: author canonical production admission census, not its vendored copy. Resolve placeholder to an absolute checkout path.",
+      "outputs": [
+        "docs/security/inventories/production-mode-admission-census.json",
+        "docs/security/inventories/production-mode-admission-census.md"
+      ]
+    },
+    {
+      "command": "node scripts/vendor-backend-jest-inputs.mjs --write",
+      "purpose": "Last: vendor canonical inputs verbatim after both census inventories are reviewed/refreshed.",
+      "outputs": [
+        "backend/test/fixtures/canonical-mount/**"
+      ]
+    }
+  ],
+  "pins_to_move": [
+    {
+      "name": "scripts/check-flutter-release-calls.test.mjs:72 report.catalogued_count",
+      "current": 12,
+      "measured_value": 13,
+      "command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/b85-native-roles.GbE5oh/sweep.mjs",
+      "evidence_log_line": "PIN report.catalogued_count current=12 measured=13",
+      "disposition": "Out-of-lane, inherited; retain roles membership even after refusal classification. Not changed."
+    },
+    {
+      "name": "scripts/check-flutter-release-calls.test.mjs:85 CLI stdout count assertion",
+      "current": "89 operations; 12 catalogued; 77 uncatalogued",
+      "measured_value": "89 operations; 13 catalogued; 76 uncatalogued",
+      "command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/b85-native-roles.GbE5oh/sweep.mjs",
+      "evidence_log_line": "PIN CLI_COUNTS measured=89 operations; 13 catalogued; 76 uncatalogued",
+      "disposition": "Out-of-lane, inherited; update alongside the reviewed classifier. Not changed."
+    }
+  ],
+  "pins_not_to_move": [
+    {
+      "name": "NATIVE_V1_OPERATION_IDS and native-bearer.http.spec.ts modelled length",
+      "required": 7,
+      "measured_installed": 7,
+      "measured_census_modelled": 8,
+      "evidence_command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/b85-native-roles.GbE5oh/sweep.mjs",
+      "evidence_log_line": "NATIVE_INSTALLED count=7 roles=false",
+      "detail": "Repair census classification, never move the exact-set pin to eight."
+    }
+  ],
+  "not_done": [
+    "Point 2: stop condition triggered. No census, catalogue entry, adapter or native test was edited. Four inherited native failures remain.",
+    "Smallest proposed design, not implemented: scripts/check-flutter-release-calls.mjs classifies catalogued BUSINESS_HTTP operations absent from the existing closed native installation as REFUSED_NOT_INSTALLED_NATIVE, before assigning PROFILE_REQUIRED. Derive from the installed set, not another exception list; preserve catalogue membership and all source rows. scripts/check-flutter-release-calls.test.mjs adds both-direction classification regressions and reviewed membership-count updates. No new CatalogueEntry field or native member is needed.",
+    "After that design review: update backend/src/release-authority/native-bearer.http.spec.ts with an actual AuthController HTTP refusal under a signed BEARER profile, valid scope and provider MFA proof; mutate the native refusal, restore and run the whole file. Do not relabel BUSINESS_HTTP as AUTHENTICATION_BFF or GENERIC_SYNC to force an existing verdict.",
+    "Owner-only generation listed in generators_to_rerun; no generated/vendored writes were made here.",
+    "Module/whole-backend coverage not run: only a root-level spec changed, no production executable source was added or modified, and the brief prohibits the whole backend suite. No coverage threshold, exclusion or configuration was overridden. Canonical whole-backend verification remains orchestrator-owned."
+  ],
+  "changed_files": [
+    "backend/src/finance.controller.spec.ts",
+    "docs/evidence/b85-native-roles-20261222.md",
+    "docs/evidence/b85-native-roles-20261222-report.json"
+  ]
+}

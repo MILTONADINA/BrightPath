@@ -1,0 +1,168 @@
+{
+  "verdict": "FIX",
+  "head": "08cd77d90c614c0711f8d75d6f7578a3187a6f9b",
+  "summary": "The four round 4 findings are closed on the paths they named, each with a test that fails without the repair. Point 2 fails: the role-grant writer compares the caller's school id as sent, so POST /api/v1/access/role-grants with organization_id in capitals issues a role beside a forbidden duty the person holds at that school. Lower case answers 409, capitals answer 201.",
+  "criteria": [
+    {
+      "point": "1a round 4 finding: letter case of person ids",
+      "result": "PASS",
+      "command": "jest approver-grants-ids.spec.ts approver-nominations.http.spec.ts with (a) personId taken as sent, (b) ids validated but not lower-cased; earlier verifier probe V4",
+      "last_line": "(a) Tests: 9 failed, 58 passed; (b) Tests: 5 failed, 62 passed; ok 5 - V4. The same class is still open in the role writer for school ids: see findings."
+    },
+    {
+      "point": "1b round 4 finding: duty held at TENANT scope",
+      "result": "PASS",
+      "command": "jest approver-grants-duty-rules.spec.ts with tenant-wide duties dropped from the nomination store and the held-duty check removed from issueGrantIn; earlier verifier probe V5",
+      "last_line": "Tests: 3 failed, 19 passed; ok 6 - V5. Removing only the store's tenant-wide read leaves 22 of 22 passing, because the second check covers it."
+    },
+    {
+      "point": "1c round 4 finding: undefined school",
+      "result": "PASS",
+      "command": "jest approver-grants-ids.spec.ts (and approver-grants-ending.spec.ts) with the school no longer required in the check, then in an ending; earlier verifier probe V1",
+      "last_line": "check: Tests: 1 failed, 25 passed; ending: Tests: 2 failed, 36 passed; ok 2 - V1"
+    },
+    {
+      "point": "1d round 4 finding: withdrawn nominations block the exit",
+      "result": "PASS",
+      "command": "jest principal-exit-fence.nomination.spec.ts with the fence back on the capped read; jest src/approver-grants with withdrawn rows counted against the lookup cap; earlier probes V2, V2b, V7; node --test docs/evidence/approver-grants-persistence.test.mjs",
+      "last_line": "fence: Tests: 3 failed, 4 passed; lookup: Tests: 3 failed, 285 passed; ok 3, ok 8, ok 9; persistence: pass 8, fail 0"
+    },
+    {
+      "point": "2 all four writers run the same held-duty check",
+      "result": "FAIL",
+      "command": "HTTP probe on PostgreSQL 16 with the whole migration chain: real RoleGrantsController, service, BrightPathValidationPipe and HttpExceptionFilter; SupabaseGuard and RecentReauthGuard stubbed",
+      "last_line": "school id lower case: 409 ACCESS.GRANT.DUTY_CONFLICT; same id in capitals: 201 ACTIVE (held: school nomination; live school grant; scheduled school grant)"
+    },
+    {
+      "point": "2 school lock then person lock",
+      "result": "PASS",
+      "command": "reading; each person lock removed in turn, node --test docs/evidence/approver-grants-person-lock.test.mjs",
+      "last_line": "issue: fail 2 (not ok 1, 2); role grant: fail 1 (not ok 6); reinstate: fail 2 (not ok 3, 4); check in a write: fail 1 (not ok 7). Naming and writeRoleGrant take both locks; issueGrantIn outside a naming and reinstate take the person lock only, so the brief's 'all four take the school lock' is not literally true. The person lock is what serialises the duty check."
+    },
+    {
+      "point": "2 a tenant-wide reinstatement reads duties at every school",
+      "result": "PASS",
+      "command": "jest principal-grant-transitions.service.nomination.spec.ts principal-grant-issue.person-duty.spec.ts with only tenant-wide rules read",
+      "last_line": "Tests: 10 failed, 20 passed (includes 'refuses a tenant-wide one beside a nomination at another school'); reinstatement check removed: 8 failed"
+    },
+    {
+      "point": "2 a duty-rule read past 200 pairs refuses",
+      "result": "PASS",
+      "command": "jest principal-grant.store.spec.ts principal-grant-issue.person-duty.spec.ts with the cap raised",
+      "last_line": "Tests: 3 failed, 23 passed"
+    },
+    {
+      "point": "2 the two-connection proof uses the real writers on real PostgreSQL",
+      "result": "PASS",
+      "command": "runuser -u postgres -- node --test docs/evidence/approver-grants-person-lock.test.mjs; also approver-grants-lock-race.test.mjs",
+      "last_line": "person lock: tests 7, pass 7, fail 0; school lock: tests 5, pass 5, fail 0. It passes lower-case ids only, so it does not see the finding."
+    },
+    {
+      "point": "3 regression of approver and grant-writer tests",
+      "result": "PASS, with one red that is green on dev",
+      "command": "pnpm exec jest src/approver-grants src/auth src/gdpr src/identity --maxWorkers=3",
+      "last_line": "Test Suites: 1 failed, 554 passed, 555 total; Tests: 1 failed, 6467 passed. The one red is auth/role-grants/role-grant-rebinding.spec.ts: red on the merge base too, green on dev. The brief's ACCEPT condition (only reds that are red on dev) is therefore not met literally; the cause is the branch's base, not this piece."
+    },
+    {
+      "point": "3 ratchet [36]",
+      "result": "PASS",
+      "command": "node scripts/check-portal-orphan-tests.mjs --selftest; node scripts/check-portal-orphan-tests.mjs apps/portal/src",
+      "last_line": "PASS: 627 Flutter test files — 0 orphans"
+    },
+    {
+      "point": "3 ratchet [43]",
+      "result": "PASS",
+      "command": "node scripts/check-applied-schema-deps.mjs --selftest; node scripts/check-applied-schema-deps.mjs",
+      "last_line": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8581 files / PASS"
+    },
+    {
+      "point": "3 ratchet [44]",
+      "result": "FAIL, inherited from the base",
+      "command": "node scripts/check-behavioural-proofs.mjs; node scripts/check-cross-surface-source-proofs.mjs; the second also on 6260fbb9 (merge base) and 44978dfb4c (dev)",
+      "last_line": "behavioural: PASS (exit 0). cross-surface: exit 1, last line 'flutter apps/flutter/test/features/attendance/attendance_session_chooser_test.dart: 1 > 0'; same five files on the merge base; dev exit 0. None of the five is touched by this branch."
+    },
+    {
+      "point": "4 a grant refused after a withdrawn nomination",
+      "result": "follow-up, not blocking",
+      "command": "reading principal-grant.store.ts:170 (findLiveGrantSet has no revocation filter)",
+      "last_line": "Refuses; never admits. Role grants carry only BP-* operations, so the unfiltered rows confer no grant-management authority. It does contradict the 'withdrawn ones excluded' wording of FR-035 and FR-038."
+    },
+    {
+      "point": "4 a long nomination history blocks new grants",
+      "result": "follow-up, not blocking",
+      "command": "reading principal-grant.store.ts (cap 200, complete=false) and principal-grant-issue.helper.ts",
+      "last_line": "Refuses; never admits. Confined to that person at that school. A school administrator can cause it for another person by naming and withdrawing about 200 times (availability)."
+    },
+    {
+      "point": "4 V8 a retried naming after the nominee left",
+      "result": "follow-up, not blocking",
+      "command": "earlier verifier probe",
+      "last_line": "not ok 10 - V8 (refuses instead of replaying; writes nothing)"
+    },
+    {
+      "point": "4 V9 an intent id reused at another school",
+      "result": "follow-up, not blocking",
+      "command": "earlier verifier probe",
+      "last_line": "not ok 11 - V9 (refused without the stable code; writes nothing)"
+    },
+    {
+      "point": "4 F8 guards with no failing test",
+      "result": "follow-up, not blocking",
+      "command": "round 4 report; not remeasured",
+      "last_line": "Test debt, no behaviour that admits was shown."
+    },
+    {
+      "point": "4 F9 database proofs are in no gate",
+      "result": "follow-up, not blocking",
+      "command": "reading; the three docs/evidence/approver-grants-*.test.mjs were run by hand here",
+      "last_line": "All three pass by hand; nothing runs them automatically."
+    },
+    {
+      "point": "5 the builder's ten inherited reds",
+      "result": "none of the ten is red on dev",
+      "command": "jest role-grant-rebinding, G3.3, production-mode-admission-census, native-bearer.http, v1-effect-fence.G2-6 on 08cd77d90c, on dev 44978dfb4c (second worktree) and on the merge base 6260fbb9",
+      "last_line": "head: 10 failed, 848 passed; merge base: the same 10; dev: 855 passed, 855 total"
+    }
+  ],
+  "dev_reds": [
+    { "test": "role-grant-rebinding > BP-GRANT-REBIND-RATCHET: label-gated list A controllers only shrink", "red_on_dev": "no", "red_on_merge_base": "yes" },
+    { "test": "G3.3 enumeration > every guard-decided first-half operation resolves to its real guard", "red_on_dev": "no", "red_on_merge_base": "yes" },
+    { "test": "G3.3 authority scenarios > finance.refund.request", "red_on_dev": "no", "red_on_merge_base": "yes" },
+    { "test": "production-mode admission census > INV-AUTHZ-341/342 operations omitted from the signed profile are refused", "red_on_dev": "no", "red_on_merge_base": "yes" },
+    { "test": "production-mode admission census > executes every catalogue entry/channel and matches the committed matrix", "red_on_dev": "no", "red_on_merge_base": "yes" },
+    { "test": "v1 native Bearer envelope > admits GET /api/v1/auth/roles with signed BEARER", "red_on_dev": "no", "red_on_merge_base": "yes" },
+    { "test": "v1 native Bearer envelope > pins exactly the source-censused modelled native operation set", "red_on_dev": "no", "red_on_merge_base": "yes" },
+    { "test": "v1 native Bearer envelope > refuses GET /api/v1/auth/roles without provider MFA proof", "red_on_dev": "no", "red_on_merge_base": "yes" },
+    { "test": "v1 native Bearer envelope > resolves GET /api/v1/auth/roles on its compiled controller", "red_on_dev": "no", "red_on_merge_base": "yes" },
+    { "test": "v1-effect-fence.G2-6 > PREFLIGHT G2.6 the V1 effectful route set is exactly the list A bindings", "red_on_dev": "no", "red_on_merge_base": "yes" },
+    { "test": "G6.3 two-tenant sibling school (suite does not load: NotFoundException 'Payment not found'; not one of the ten)", "red_on_dev": "no (41 of 41 pass)", "red_on_merge_base": "yes" }
+  ],
+  "findings": [
+    {
+      "kind": "sign-in-or-permission",
+      "file": "backend/src/auth/principal-grant-issue.helper.ts",
+      "line": 41,
+      "severity": "high (needs a recorded duty pair; no production code on this branch writes access_duty_conflicts, and the route itself is live and catalogued)",
+      "what": "assertNoHeldDutyConflict picks the duties held at a school with `duty.organization_id === school`. Database rows are lower case. writeRoleGrant (role-grants/role-grant-issue.helper.ts:105) passes the caller's organization_id as sent; the DTO accepts capitals and every query before this line compares uuids whatever their case. So with organization_id in capitals no duty held or scheduled at that school is compared, and the role is issued beside it. The writer also takes its school lock under a different key from the other writers (lockSchoolGrants builds it from the id as sent). The generic issue path is not affected: its ceiling check compares the school id strictly and refuses capitals (common/graph-principal-capabilities-policy-helper.ts:117).",
+      "repro": "As the school's administrator: record a pair between BP-FIN-CORRECTION-001:APPROVE and an operation the person holds at the school (a school nomination, or any live or scheduled school grant). POST /api/v1/access/role-grants {role: finance_approver, organization_id: <school>} answers 409 ACCESS.GRANT.DUTY_CONFLICT. The same body with organization_id.toUpperCase() and a new intent_id answers 201; the person now holds both.",
+      "what_still_protects": "Where the other duty is a nomination, isNamedApprover then answers false. Where neither duty is a nomination, nothing refuses either of them afterwards.",
+      "regression": "Not a regression from fe42af5a16, where the role writer compared no duty pairs. It is an incomplete repair of FR-038 ('a school role grant ... MUST be judged against every duty').",
+      "repair": "Bring organization_id (and tenant_id, principal_id) to one spelling at the start of issueRoleGrant/writeRoleGrant, before the grantor check, digest, locks and held-duty check; add a capitals test to role-grants.BP-GRANT-ISSUE-001.spec.ts. Confirmed cause: lower-casing `school` in the line 41 comparison alone turns both capital requests in the probe into 409."
+    }
+  ],
+  "follow_ups": [
+    "Generic issue, principal_id in capitals (by reading, not run, older than this round): grantKey (principal-grant-issue.helper.ts:126) hashes the id as sent, and the unique index includes grant_key, so an authorised delegator can create a second identical live grant; revoking one leaves the other.",
+    "Own id in capitals on the generic and role routes passes the string self-grant check and is stopped only by the access_grants_not_self_granted CHECK, which would surface as an error from the database rather than the stable code (by reading).",
+    "The four 'follow-up' lines of point 4, and V8, V9, F8, F9.",
+    "Two tenant-wide grants under a pair recorded only for a school where the person holds nothing are not judged against that pair (the builder lists it).",
+    "The branch is behind dev: bring dev in before promotion, then rerun the ten reds, G6.3 (25 of its 41 cases did not run here; the 16 grant and invitation cases pass when run by name) and ratchet [44]."
+  ],
+  "not_done": [
+    "Release admission guards, the real SupabaseGuard and the real RecentReauthGuard were not exercised in the HTTP probe.",
+    "Published duty rules (wave d) are not on this branch; recorded pairs stand in.",
+    "No trial merge with dev; behaviour after the join is untested.",
+    "Canonical Docker backend verification, the full backend suite, tsc, eslint and any hosted service: not run. The builder's tsc and eslint claims are unchecked (no product file changed here).",
+    "Command form: regression was run as folder-level jest commands, not one file per command; mutants were driven by a scratch Python script (one at a time, bytes restored, git status checked); some steps chained commands.",
+    "The probes are scratch files and are not on this branch (it holds only this report). The earlier verifier's probe file was copied into docs/evidence to run it and removed afterwards."
+  ]
+}

@@ -8,9 +8,9 @@
       "id": "F1",
       "severity": "high",
       "status": "closed",
-      "test": "policy-signer-db-guard.verifier.repo-contract.test.ts :: the database refuses eraseDrafterAndSign, rewriteDrafterAndSign, rewriteDrafterOnly, eraseDrafterOnly, recordDrafterAfterwards",
-      "failing_line": "Received: \"accepted\" (on the base, the verifier's test: Tests: 4 failed, 1 passed, 5 total)",
-      "passing_line": "Tests:       24 passed, 24 total",
+      "test": "policy-signer-db-guard.verifier.repo-contract.test.ts :: the database refuses eraseDrafterAndSign, rewriteDrafterAndSign, rewriteDrafterOnly, eraseDrafterOnly, recordDrafterAfterwards, eraseDrafterOfSignedRow, rewriteDrafterOfSignedRow; recordDrafterOnLegacySigned",
+      "failing_line": "Received: \"accepted\" (on the base, the verifier's test: Tests: 4 failed, 1 passed, 5 total); signed-row attempts with the immutable-drafter branch removed: Tests: 14 failed, 16 passed, 30 total",
+      "passing_line": "Tests:       30 passed, 30 total",
       "commit": "d3fef02b8deb2eac1b0b992d797cf0faa1925753",
       "why_left": ""
     },
@@ -20,7 +20,7 @@
       "status": "closed",
       "test": "policy-signer-db-guard.verifier.repo-contract.test.ts :: the database refuses signUnrecordedDraft, insertSignedUnrecorded, replaceUnrecordedSignature, replaceUnrecordedSigner, redateUnrecordedSignature",
       "failing_line": "Received: \"accepted\"",
-      "passing_line": "Tests:       24 passed, 24 total",
+      "passing_line": "Tests:       30 passed, 30 total",
       "commit": "d3fef02b8deb2eac1b0b992d797cf0faa1925753",
       "why_left": ""
     },
@@ -70,7 +70,7 @@
       "severity": "low",
       "status": "left",
       "test": "none",
-      "failing_line": "",
+      "failing_line": "verifier's line, not re-run here: registered ACADEMIC.POLICY.SELF_SIGN_FORBIDDEN: false; registered ACADEMIC.POLICY.DRAFTER_UNRECORDED: false",
       "passing_line": "",
       "commit": "",
       "why_left": "Registering the two codes changes backend/src/common/errors, which is outside the lane."
@@ -92,7 +92,7 @@
       "clause": "PPS-2, PPS-7, features/feature-01-academic-publication.md",
       "test": "policy-signer-db-guard.verifier.repo-contract.test.ts :: the database refuses eraseDrafterAndSign, rewriteDrafterAndSign",
       "red": "Received: \"accepted\"",
-      "green": "Tests:       24 passed, 24 total",
+      "green": "Tests:       30 passed, 30 total",
       "code": "supabase/migrations/20261223013001_publication_policy_drafter_guard.sql:31-35"
     },
     {
@@ -100,15 +100,15 @@
       "clause": "PPS-3, PPS-7, features/feature-01-academic-publication.md",
       "test": "policy-signer-db-guard.verifier.repo-contract.test.ts :: the database refuses signUnrecordedDraft, insertSignedUnrecorded",
       "red": "Received: \"accepted\"",
-      "green": "Tests:       24 passed, 24 total",
+      "green": "Tests:       30 passed, 30 total",
       "code": "supabase/migrations/20261223013001_publication_policy_drafter_guard.sql:39-43"
     },
     {
       "criterion": "AC5",
       "clause": "PPS-6, PPS-7, features/feature-01-academic-publication.md",
       "test": "policy-signer-db-guard.verifier.repo-contract.test.ts :: control: the database accepts supersedeLegacySigned, insertSignedBySecondPerson; policy-signer-persistence.repo-contract.test.ts :: PPS-6",
-      "red": "trigger mutated to treat every update as a signature change: control: the database accepts supersedeLegacySigned (1 failed, 23 passed, 24 total)",
-      "green": "Tests:       24 passed, 24 total; Tests:       5 passed, 5 total",
+      "red": "trigger mutated to treat every update as a signature change: control: the database accepts supersedeLegacySigned (1 failed, 29 passed, 30 total)",
+      "green": "Tests:       30 passed, 30 total; Tests:       5 passed, 5 total",
       "code": "supabase/migrations/20261223013001_publication_policy_drafter_guard.sql:36-37"
     },
     {
@@ -138,7 +138,9 @@
     "A data-only restore of legacy signed rows with triggers enabled is refused. The migration header records it.",
     "F3 uses maxConnections 10 and keeps the existing PPS-2 assertion where it was.",
     "The verifier's three files are kept under their own names. Attempts and test cases were added to the database pair; none of its five assertions changed.",
-    "F8 closed with tests although the verifier required no repair."
+    "F8 closed with tests although the verifier required no repair.",
+    "The verifier's probe .mjs itself was edited: replay now stops at the drafter migration, seeds a signed row with no drafter, then applies the rest; 'accepted' now also requires a row to be affected.",
+    "'a replay never reads a row outside the actor school' asserts the fake database's own error text ('academic_publication_policies not found'); PostgreSQL would raise a different error."
   ],
   "needs_decision": [],
   "changed_assertions": [],
@@ -189,9 +191,13 @@
     "ccc7ee577c6164d8d5c20da9a46d9c27ade67fbc",
     "d3fef02b8deb2eac1b0b992d797cf0faa1925753",
     "d1ab08814c54f0a9e5481f212cc42483ec5966f7",
-    "the commit that adds this report"
+    "7bbca85acee65edf89c973a63370306280db002d",
+    "3927680a392dab35727ea89a0795ab234100dc23",
+    "the commit that updates this report"
   ],
-  "migrations": ["supabase/migrations/20261223013001_publication_policy_drafter_guard.sql"],
+  "migrations": [
+    "supabase/migrations/20261223013001_publication_policy_drafter_guard.sql"
+  ],
   "checks": {
     "tsc --noEmit --incremental false (backend)": "exit 0",
     "eslint on the changed .ts files": "exit 0",

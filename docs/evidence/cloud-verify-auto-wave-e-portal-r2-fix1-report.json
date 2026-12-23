@@ -1,0 +1,117 @@
+{
+  "verdict": "ACCEPT",
+  "head": "e94dfa9a013c2c7c66954ffb51c3ba925e709fe1",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "PASS",
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/wave-e/route-gate.release.test.tsx --no-coverage --maxWorkers=2 ; repair removed: teacherEntries.ts entryAdmitted calls opensOn without declaration.alternatives. Second mutant: the alternatives entry deleted from teacherDeclarations.teaching.ts, run opening-operations.test.ts",
+      "last_line": "head: Tests 155 passed (155) | gate mutant: Tests 2 failed | 153 passed (155), both '... mounts for a teacher' | declaration mutant: Tests 1 failed | 24 passed (25). The teacher capability set is parsed from backend/src/auth/role-grants/first-school-role.catalogue.ts and the alternative from the @SchoolCapability list in attendance-policy.controller.ts."
+    },
+    {
+      "finding": "F2",
+      "result": "PASS",
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/pages/attendance/configured/J045.committed-record.test.tsx --no-coverage --maxWorkers=2 ; repair removed: learnerLabelOf no longer passed by CommittedRegister.tsx",
+      "last_line": "head: Tests 25 passed (25) | mutant: Tests 3 failed | 22 passed (25), the roster-label, correction-dialog and no-roster cases"
+    },
+    {
+      "finding": "F3",
+      "result": "PASS",
+      "command": "same J045 file ; repair removed, one mutant at a time: (a) onCorrected={readAgain}, (b) detailOf={history}",
+      "last_line": "(a) Tests 3 failed | 22 passed (25), re-read, failed-re-read and later-version cases | (b) Tests 3 failed | 22 passed (25), per-row history and re-read cases"
+    },
+    {
+      "finding": "F4",
+      "result": "PASS",
+      "command": "same J045 file ; repair removed: READ_CAPABILITIES reduced to BP-ATTENDANCE-CORRECT-001",
+      "last_line": "Tests 2 failed | 23 passed (25), both projection-capability read cases. attendance-commit-read.controller.ts accepts both capabilities."
+    },
+    {
+      "finding": "F5",
+      "result": "PASS",
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/pages/attendance/configured/J045.committed-record.admission.test.tsx --no-coverage --maxWorkers=2 ; original defect put back, one mutant at a time: the loading branch, then the unavailable branch, renders 'not available to you'",
+      "last_line": "head: Tests 3 passed (3) | loading mutant: Tests 1 failed | 2 passed (3) | unavailable mutant: Tests 2 failed | 1 passed (3)"
+    },
+    {
+      "finding": "F6",
+      "result": "PASS",
+      "command": "route-gate.release.test.tsx as F1 ; repair removed: the TeacherEntryGate.tsx effect returns before logUnauthorizedAccess",
+      "last_line": "Tests 12 failed | 143 passed (155), one per gated address. PASS is for the portal call, which now matches the route guards. In a release-restricted backend the POST is refused (see follow_ups), so no server audit row is shown to exist."
+    },
+    {
+      "finding": "F7",
+      "result": "PASS",
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/wave-e/route-gate.walk.test.ts --no-coverage --maxWorkers=2 ; repair removed: the added sentences deleted from docs/evidence/b86-wave-e-r2-report.json out_of_lane_needs",
+      "last_line": "head: Tests 5 passed (5) | mutant: Tests 1 failed | 4 passed (5), expected [ '/attendance/configured/mark', ... ] to deeply equal []"
+    }
+  ],
+  "findings": [],
+  "regression": {
+    "scope": "69 portal test files, one vitest process each, --maxWorkers=2: the 51 named by the repair report and b86-wave-e-r2-report.json, plus 18 specs beside changed files",
+    "result": "67 files pass; 2 are red and both are inherited",
+    "inherited_red": [
+      {
+        "file": "apps/portal/src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts",
+        "at_head": "1 failed | 6 passed (7)",
+        "at_8cb9c7b41c": "1 failed | 6 passed (7), same case name, /platform-admin/administrator-invitations"
+      },
+      {
+        "file": "apps/portal/src/tests/pages/communication/us-09.3-emergency-console.test.tsx",
+        "at_head": "4 failed | 5 passed (9)",
+        "at_8cb9c7b41c": "4 failed | 5 passed (9), same four case names"
+      }
+    ],
+    "changed_assertions": "One removed assertion in the repair diff, the declared J045 one ('makes no call on the projection capability alone'). It asserted the F4 defect; its replacement asserts one read and no correction button, and the no-capability refusal is still asserted in the same file.",
+    "integrity": "No cast, suppression, skip, only or todo in added portal lines. No baseline, floor, workflow, script or release catalogue file in the diff. portal-release-calls.json: compared without line numbers, the only difference is six import chains one hop shorter; --check-fresh exit 0 and its test 21/21. Typecheck ratchet PASS (0, baseline 0). eslint on changed portal files: 0 errors (1 warning: the .d.mts file is not covered by the config). Declaration generator re-run leaves the tree clean. check-spec-traceability PASS. features/check_specs.py exits 1 with identical output at 8cb9c7b41c and head. Changed non-test portal files are all under 300 lines."
+  },
+  "next_round": "Not applicable: the repair brief has no next round section.",
+  "follow_ups": [
+    {
+      "file": "backend/src/common/guards/release-operation.guard.ts",
+      "line": 100,
+      "severity": "medium",
+      "what": "SecurityEventsController_logEvent has no release-catalogue entry (release-catalogue.entries.ts), so a release-restricted runtime refuses POST /api/v1/security/events. The gate records refusals only in release builds, so the F6 record and the route guards' records reach no server audit until the route is catalogued; they stay in a browser retry queue with no size cap (apps/portal/src/lib/auth/securityAuditQueue.ts:33). Source read, not run against a release runtime. The builder lists this under owner_must_add; the fix is outside the portal lane."
+    },
+    {
+      "file": "apps/portal/src/components/navigation/capability-projection/TeacherEntryGate.tsx",
+      "line": 46,
+      "severity": "low",
+      "what": "The 'once per visit' part of the new FR-010 sentence has no test: with the effect's dependency array removed, route-gate.release.test.tsx still passes 155/155."
+    },
+    {
+      "file": "apps/portal/src/pages/attendance/correction/AttendanceMarkCorrection.tsx",
+      "line": 42,
+      "severity": "low",
+      "what": "Code reading, not probed: if a background register read brings a newer version of a mark while its dialog is open, the chosen status is reset to the server's status and base_version_no moves to the newer version. The dialog then shows the newer version, but the person's selection is replaced without a notice."
+    },
+    {
+      "file": "apps/portal/src/pages/attendance/configured/CommittedMarksCorrection.tsx",
+      "line": 30,
+      "severity": "low",
+      "what": "No screen mounts this component; only its own test imports it, so its 3 passing tests cover nothing the portal shows."
+    },
+    {
+      "file": "apps/portal/src/tests/wave-e/route-gate.walk.test.ts",
+      "line": 140,
+      "severity": "low",
+      "what": "The F7 test reads a dated evidence file (docs/evidence/b86-wave-e-r2-report.json) and counts any path token in its lines as 'named', so a later gate change means editing a past report, and an unrelated mention would satisfy it."
+    },
+    {
+      "file": "apps/portal/src/pages/students/learner-onboard/LearnerOnboardPage.tsx",
+      "line": 70,
+      "severity": "low",
+      "what": "Outside this piece, from the builder's sweep and confirmed by reading: a loading or failed projection renders the denied alert. Same at apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:108."
+    },
+    {
+      "file": "apps/portal/src/components/navigation/capability-projection/teacherDeclarations.teaching.ts",
+      "line": 80,
+      "severity": "low",
+      "what": "Disclosed by the builder, not verified: a school profile admitting BP-ATTENDANCE-PROJECTION-001 but not BP-ATTENDANCE-POLICY-001 would mount the screen while the release guard judges the policy read by POLICY; a school administrator without BP-ATTENDANCE-SESSION-001 can also still open the screen and cannot open a session. Presentation only; the server authorizes each call."
+    }
+  ],
+  "not_done": [
+    "No Docker, staging, hosted service, running backend or release runtime, device, browser or e2e run. The F6 server-side behaviour rests on source reading.",
+    "No whole portal suite and no backend tests; the repair changes no backend file.",
+    "semgrep is not installed here, so the semgrep ratchet was not evaluated."
+  ]
+}

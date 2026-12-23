@@ -860,17 +860,24 @@
     },
     {
       "claim": "The provisional table has no row for these acts.",
+      "note": "Its sections institution-model-rules and institution-model-tertiary do hold grantable rows, but they are tvet.*, university.* and tertiary.* acts of other modules (the rules reserve the tertiary family); none is an act of the routes listed in items.",
       "command": "git grep -n -o -i -E \"kcpe|pathway|prefect|homework|source.claim|outcome.approval|thank.you|institution_model\\.\" origin/docs/owner-grant-001-provisional-20261223 -- docs/product/owner-decisions/OWNER-GRANT-001-PROVISIONAL-20261223.md",
       "last_line": "origin/docs/owner-grant-001-provisional-20261223:docs/product/owner-decisions/OWNER-GRANT-001-PROVISIONAL-20261223.md:314:thank-you",
       "also": "The only two matches (lines 313, 314) are alumni.event.thanks.*, an alumni event act, not feature 62."
     },
     {
       "claim": "The operation catalogue ties no institution route to a requirement id.",
-      "command": "python3 (walk backend/operation-catalogue.json, print requirement fields of every /institution path)",
-      "last_line": "PUT /api/v1/organization/institutions/:id/policy None"
+      "command": "git grep -h -A9 \"\\\"id\\\": \\\"backend:POST /api/v1/institution-model/source-claims\\\"\" -- backend/operation-catalogue.json",
+      "last_line": "      ],",
+      "also": "The entry holds guards RolesGuard and SupabaseGuard and no requirement id field (one entry shown; a walk of every /institution path found no requirement id either)."
     }
   ],
   "candidates_rejected": [
+    {
+      "route": "POST /institution-model/thank-you-messages/:id/dispatch",
+      "candidate": "communication.dispatch (provisional table, named grant)",
+      "why": "The table ties it to feature 09:215, POST /communication/dispatches with its own DispatchDto. It is not the feature 62 thank-you dispatch."
+    },
     {
       "route": "POST /institution/secondary/subject-combinations",
       "candidate": "BP-ACADEMIC-SUBJECT-001 (school_administrator)",
@@ -897,14 +904,14 @@
     {
       "module": "first-school role catalogue",
       "token": "ROLE_CAPABILITIES",
-      "where": "backend/src/auth/role-grants/first-school-role.catalogue.ts (ROLE_CAPABILITIES)",
+      "where": "backend/src/auth/role-grants/first-school-role.catalogue.ts:183 (ROLE_CAPABILITIES)",
       "effect": "No capability id for any act of these routes."
     },
     {
-      "module": "shared capability reader (branch feature/shared-capability-grant-reader-20261223, b096d322bf, not on dev)",
-      "token": "SCHOOL_CAPABILITIES",
-      "where": "backend/src/auth/role-grants/school-capability.catalogue.ts:7-9 on that branch (Object.freeze({}))",
-      "effect": "Answers no for every id, and dev has no issue route for a named grant."
+      "module": "shared capability reader (branch feature/shared-capability-grant-reader-20261223, not on dev)",
+      "token": "holdsCapability / SCHOOL_CAPABILITIES",
+      "where": "backend/src/auth/role-grants/school-capability-holding.helper.ts on that branch",
+      "effect": "First: no grantable table row names these acts, so there is no id to ask it for. At b729ca2410 (the commit the rules name) it has no closed catalogue and would answer any id a named grant row holds, but no product route writes such a row for these acts. At the branch head b096d322bf it answers only ids in SCHOOL_CAPABILITIES, which is empty (school-capability.catalogue.ts:7-9). On the base, git grep -n \"access/schools\" over the controllers finds only the approver nomination route (approver-grants/approver-nominations.controller.ts:37), so no capability issue route exists."
     },
     {
       "module": "OrganizationInstitutionsModule (feature 62 setup routes, outside the named controllers)",
@@ -920,8 +927,9 @@
     "No school predicate: the subject-combination list reads the whole tenant and the create writes no organization_id (institution/services/secondary-prefect.service.ts:64-111). Outside this piece.",
     "jss_practical_assessments has no school column (backend/prisma/schema.prisma). Outside this piece.",
     "Routes that also admit STUDENT or PARENT need an own-right or relationship path beside any staff grant; a staff grant cannot carry them.",
-    "The institution-model routes have no level fence, but backend/release-catalogue-unmapped.baseline lists them, so a release-restricted runtime has no admitted manifest for them (backend/src/common/guards/release-admission.guard.ts:95-117). Read from source, not run."
+    "The institution-model routes have no level fence, but backend/release-catalogue-unmapped.baseline lists all 7 of them, so a release-restricted runtime has no admitted manifest for them (backend/src/common/guards/release-admission.guard.ts:95-117). Read from source, not run."
   ],
+  "scope": "Sibling controllers was read as backend/src/institution/ and backend/src/institution-model/. backend/src/institution-rules has no @Roles (git grep shows only the INSTITUTION_RULES_CAPABILITY_GRANTS guard), so it is not label-gated; its module binds no provider (institution-rules.module.ts:16-18). The organization/institutions setup routes are listed under missing_bindings only.",
   "changed_assertions": [],
   "design_choices": [
     {
@@ -946,12 +954,12 @@
   "owner_must_add": [
     "A capability id and holder for each institution-model act (record and replay source claims, record and read outcome approvals, message consent, queue and dispatch a thank-you). Feature 62 FR-011 keeps compose and dispatch distinct.",
     "A requirement owner and capability id for each level-route act (pre-primary, primary, junior secondary, secondary), with teacher acts separate from administrator acts.",
-    "The named-grant issue route and the filled SCHOOL_CAPABILITIES catalogue on dev.",
+    "A named-grant issue route (none on the base) and a filled SCHOOL_CAPABILITIES catalogue on dev.",
     "A signed release profile that admits a level before any /institution/<level> route can answer."
   ],
   "commits": [
     "d33e1d777da48438609ff13aadee7b5496fdf3a7 docs(spec): PROVISIONAL default for the institution route gates (item 44)",
-    "this report (the commit after d33e1d777d)"
+    "the report commits after d33e1d777d on this branch"
   ],
   "checks": {
     "unbounded-queries": "PASS: 8322 backend files, 1710 findMany calls, zero unbounded",

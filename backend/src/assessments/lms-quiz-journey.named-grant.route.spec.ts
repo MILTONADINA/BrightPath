@@ -17,7 +17,6 @@ import {
   grantTables,
   intent,
   namedGrant,
-  REFUSED_AT_THE_ROLE_GATE,
   refusals,
   type Signed,
   staffGrant,
@@ -134,8 +133,7 @@ describe('LMS quiz staff capabilities by named school grant (FR-003)', () => {
       const w = world(grants, revocations);
       app = await boot(w.prisma, signed);
       const res = await extend();
-      // A caller who is no member of the school never gets past the role gate.
-      expect(res.status).toBe(REFUSED_AT_THE_ROLE_GATE.has(_name) ? 403 : 404);
+      expect(res.status).toBe(404);
       expect(w.tx.lms_attempt_extensions.create).not.toHaveBeenCalled();
     },
   );

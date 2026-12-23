@@ -94,7 +94,8 @@ Work on FOUR findings only, by the ids of the verifier report:
   code and tests outside the lane are ALLOWED for these two, each in its own commit named in your report. Gate files,
   baselines, pins and invariant specs stay join steps.
 
-F1 and F2 are with the CTO: do not work on them, invent nothing for them, and report them as `left`, why: "with the CTO".
+F1 and F2 are ruled (CTO): FR-027, FR-029 and FR-038 keep their NOT_PROVEN titles in this piece. Do not work on them, invent no group
+rules, build no schema, and report both as `left`, why: "ruled: stays NOT_PROVEN in this piece".
 After this round whatever is still open goes to the CTO; there is no third round.
 
 ## Gate sections (supervisor O83: the merge bar)

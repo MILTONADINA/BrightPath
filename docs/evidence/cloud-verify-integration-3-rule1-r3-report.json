@@ -1,0 +1,90 @@
+{
+  "verdict": "ACCEPT",
+  "head": "bf95c1d5e71c00160976b66e94b28a3eabb3cf14",
+  "base_branch": "feature/q-integration-3-20261223",
+  "earlier_review_head": "6f3bcd10ec3e446caaaf4e8d472beec1b558a4ad",
+  "changed_since_earlier_review": "Progression product source: ProgressionPolicyPageDto gained pagination LIVE_KEYSET and listPolicyVersions returns it. No guard, catalogue row, enabled set or authorization file changed. The rest is specs, the regenerated backend/openapi.json, derived inventories and census pins.",
+  "rule1_review": {
+    "entry": "BP-PROGRESSION-POLICY-001",
+    "answer": "SAFE",
+    "reason": "Both missing fixes are in this head and green. All four routes stay refused in a restricted runtime, and no committed boot rule, list, profile or manifest admits one. SAFE is about the DISABLED rows only. It does not say the feature is finished (see six_point_bar) or that the generated files are fresh (see follow_ups, first item).",
+    "earlier_fixes": [
+      {
+        "name": "The list read's paging mode (INV-VERIFY-202)",
+        "result": "FIXED",
+        "evidence": "dto/progression-policy.dto.ts:147; progression-policy-read.helper.ts:62; openapi.json lists pagination as required; census 17 of 17; progression-policies.http.spec.ts asserts the value on the listed body."
+      },
+      {
+        "name": "The absent-marker case",
+        "result": "FIXED",
+        "evidence": "fragments/progression-policy.entries.spec.ts:188 deletes NODE_ENV, :194 asserts it is not present, and afterEach (:148) runs the restore. The admitting case at :172 is retitled 'would admit ... once enabled'. The three refusals are production, unknown value and absent."
+      }
+    ]
+  },
+  "criteria": [
+    {
+      "id": "a",
+      "asks": "Every one of the four routes is still refused in a restricted runtime, and by which guard",
+      "result": "HOLDS",
+      "applies_to": ["POST /api/v1/progression/policy-versions", "POST /api/v1/progression/policy-versions/:id/approve", "GET /api/v1/progression/policy-versions", "GET /api/v1/progression/policy-versions/:id"],
+      "evidence": "Read from code, the same for all four. (1) Global ReleaseAdmissionGuard (app.module.ts:429) goes to ReleaseAuthorityGate. The committed module says no real boot policy, receipt or key exists, so it answers 503 RELEASE_AUTHORITY_UNAVAILABLE. No handler carries a probe marker. (2) LearnerMembershipOperationGuard on the controller answers 404 RELEASE.OPERATION.DISABLED in every runtime: ENABLED_LEARNER_MEMBERSHIP_OPERATIONS is empty, and the factory throws 'no-owned-requirement' if one of the four is listed. (3) The global ReleaseOperationGuard no longer refuses them outside an emergency disable: each binding is now a compiled typed entry (not deny_only, BUSINESS_HTTP), so it defers.",
+      "limits": "No probe was run and no app was booted with the whole global chain. The entries spec drives only POST draft over HTTP with the real release guards. The other three rest on the code read above and on the feature-guard cases of progression-policies.release-gate.spec.ts."
+    },
+    {
+      "id": "b",
+      "asks": "Nothing is admitted that was refused before",
+      "result": "HOLDS for every committed configuration",
+      "evidence": "The four rows carry no boot_rule, boot_route_kind or dependencies, so decideCatalogueGate denies them with an empty admitted set. git grep for the four operation ids and the requirement id, outside the catalogue files, finds only test files and two docs/evidence notes. Nothing under docs/product, deploy or a release list names them.",
+      "limits": "One layer is gone, as INV-AUTHZ-566 describes: a future signed manifest naming these routes would now pass ReleaseOperationGuard. The feature guard would still refuse, because the enabled set cannot list them."
+    },
+    {
+      "id": "c",
+      "asks": "Wave n's release-gate assertions now expect the refusal at the ADMISSION guard",
+      "result": "TRUE, with a weaker proof than before",
+      "evidence": "The new assertion builds ReleaseAdmissionGuard with no admitter, evidence reader or gate. In a restricted runtime that refuses any route that is not marked disabled or a probe, so it is not specific to these four. The planted-admission pairing now runs ReleaseOperationGuard against the catalogue with the route's row removed. The route-specific proof that remains is the feature operation guard (unit cases and the built module), which is enough for the refusal."
+    },
+    {
+      "id": "d",
+      "asks": "The claimed test counts",
+      "result": "HOLDS",
+      "evidence": "See tests_run. All green, the census 17 of 17."
+    }
+  ],
+  "six_point_bar": {
+    "1_real_route_test": "partly: progression-policies.http.spec.ts and the entries spec drive the routes over HTTP with the compiled enabled set overridden",
+    "2_stored_holder_admitted_in_real_wiring": "does not hold: no committed runtime admits anyone (by design, FR-005); the admitting cases use grant-only holders but fill the enabled set",
+    "3_screen_capability_ids": "does not hold: no screen (not re-checked beyond a git grep of apps/ that found no caller)",
+    "4_admitting_record_written_by_a_product_chain": "not shown (unchanged from the earlier review; specs seed access_grants)",
+    "5_way_in": "does not hold: no screen",
+    "6_needed_record_producible": "does not hold: the draft an approval needs comes from a route that is refused in every runtime"
+  },
+  "findings": [],
+  "follow_ups": [
+    "CHECK BEFORE MERGE: the generated Dart SDK is stale. packages/dart-sdk/lib/src/model/progression_policy_page_dto.dart has no 'pagination' field, while backend/openapi.json now requires it and other LIVE_KEYSET page models carry it. backend/openapi.json changed in 377c5b704; no file under packages/ changed after 6f3bcd10e. 'bash packages/dart-sdk/tool/regenerate_contract_apis.sh --check' should fail (not run: no dart here). Run the generators in the CLAUDE.md order with --write.",
+    "progression-policies.release-gate.spec.ts: the title 'release guard refuses %s with the compiled catalogue' no longer says what happens, since ReleaseOperationGuard now lets these four through to ADR-007. Nothing asserts that it defers. Retitle, and drive the four routes through the global chain in a restricted runtime asserting 503.",
+    "features/feature-22-learner-membership.md still does not cite BP-PROGRESSION-POLICY-001 as pending registration (BM-111).",
+    "fragments/wave-n.entries.ts still says these routes have no entry and are UNMAPPED, and lists them in WAVE_N_ROUTES_WITHOUT_REGISTER_ROW. That is no longer true.",
+    "release-list-cites-registered-rows.repo-contract.test.ts: the 'entry a root can enable' case exempts pending rows, so it would not catch a root that reached one.",
+    "The draft, list and read rows carry the gate 'school-named-approver', but requirePolicyAuthor also admits a holder of the school-issued progression.policy.approve grant (carried from the earlier review, not re-read)."
+  ],
+  "tests_run": [
+    { "file": "release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts (jest.repo-contract.config.js)", "last_line": "Tests: 18 passed, 18 total" },
+    { "file": "release-catalogue/fragments/progression-policy.entries.spec.ts", "last_line": "Tests: 5 passed, 5 total" },
+    { "file": "release-catalogue/release-catalogue-list-paging.census.spec.ts", "last_line": "Tests: 17 passed, 17 total" },
+    { "file": "learner-membership/progression-policies.release-gate.spec.ts", "last_line": "Tests: 17 passed, 17 total" },
+    { "file": "learner-membership/FR-005.learner-membership-release-gate.spec.ts", "last_line": "Tests: 46 passed, 46 total" },
+    { "file": "learner-membership/progression-policies.http.spec.ts (added: it carries the paging assertion)", "last_line": "Tests: 15 passed, 15 total" }
+  ],
+  "check_lines": [
+    "PASS: 8391 backend files, 1724 findMany calls, zero unbounded",
+    "PASS: 8292 source files scanned with four per-tree floors"
+  ],
+  "owner_questions": [],
+  "not_done": [
+    "No type check and no generated-file freshness gate (no product file was changed here).",
+    "The pin changes in scripts/release-artifact-http-census.test.mjs (typed 158 to 171, non-catalogued 2751 to 2748) were not run.",
+    "The changed release-catalogue-us-39.3.spec.ts (deny-only rows: a count of 5 became 8 named rows) and catalogue-shell-own.http.spec.ts are outside this brief and were not run or judged.",
+    "'HTTP spec first' cannot be shown from history: commit 4124fd98c holds the spec line and the code together. The failing run was not reproduced.",
+    "No mutant or probe (owner order)."
+  ]
+}

@@ -840,6 +840,36 @@ describe('FR-031/FR-032 a version dated ahead does not freeze the record', () =>
   });
 });
 
+describe('FR-031 the contract refuses on its own', () => {
+  const refused = 'FINANCE.PROCUREMENT.INVALID';
+  const purchase = (over: Partial<ProcurementDraftInput>) => () =>
+    validateProcurementDraft(
+      input({
+        kind: 'PURCHASE_ORDER',
+        currency: 'KES',
+        content: order,
+        ...over,
+      }),
+    );
+
+  it.each<[string, Partial<ProcurementDraftInput>]>([
+    ['no content', { content: null }],
+    [
+      'a fractional quantity',
+      { content: { ...order, lines: [{ ...line, quantity: '1.5' }] } },
+    ],
+    ['an unknown record kind', { kind: 'INVOICE' as never }],
+    [
+      'a cancellation that names a currency',
+      { event_kind: 'WITHDRAW', record_id: 'record-1', content: undefined },
+    ],
+  ])('refuses %s', (_name, over) => {
+    expect(purchase(over)).toThrow(
+      expect.objectContaining({ response: { code: refused } }),
+    );
+  });
+});
+
 describe('FR-032 an order is money the finance ledger can hold', () => {
   const orderIn = (currency: string, unit_price: string) => () =>
     validateProcurementDraft(

@@ -136,6 +136,8 @@ try {
       await assert.rejects(()=>db.exec(sql),/append-only/);
     }
   }
+  const truncateGuards=(await db.query("SELECT c.relname FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid WHERE NOT t.tgisinternal AND (t.tgtype & 32) > 0 AND c.relname IN ('finance_governance_drafts','finance_governance_versions') ORDER BY c.relname")).rows.map((r)=>r.relname);
+  assert.deepEqual(truncateGuards,['finance_governance_drafts','finance_governance_versions']);
   // The database is the only defence against two concurrent publications.
   const columns='tenant_id,organization_id,family,subject_ref,version,draft_id,policy_version_id,supersedes_id,event_kind,content,effective_from,effective_to,created_by,reason,evidence_ref,provenance_ref,intent_id,request_digest'.split(',');
   const clone=(over)=>{

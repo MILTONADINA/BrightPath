@@ -273,6 +273,8 @@ try {
   for (const table of ['finance_procurement_drafts', 'finance_procurement_versions'])
     for (const sql of ['UPDATE ' + table + ' SET content=content', 'DELETE FROM ' + table, 'TRUNCATE ' + table + ' CASCADE'])
       await assert.rejects(() => db.exec(sql), /append-only/);
+  const truncateGuards=(await db.query("SELECT c.relname FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid WHERE NOT t.tgisinternal AND (t.tgtype & 32) > 0 AND c.relname IN ('finance_procurement_drafts','finance_procurement_versions') ORDER BY c.relname")).rows.map((r)=>r.relname);
+  assert.deepEqual(truncateGuards,['finance_procurement_drafts','finance_procurement_versions']);
   const security = (await db.query("SELECT relrowsecurity, has_table_privilege('authenticated', oid, 'SELECT') AS a, has_table_privilege('anon', oid, 'INSERT') AS b FROM pg_class WHERE relname IN ('finance_procurement_drafts','finance_procurement_versions')")).rows;
   assert.equal(security.length, 2);
   assert.ok(security.every((r) => r.relrowsecurity && !r.a && !r.b));

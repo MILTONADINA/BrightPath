@@ -158,6 +158,37 @@ describe('FR-031/FR-032/FR-035 governed finance routes', () => {
     );
   });
 
+  it('FR-031-AC-2 refuses a malformed line, id, date or reason before the service', async () => {
+    const drafts = '/finance/procurement/governed/drafts';
+    const line = orderBody.order.lines[0];
+    const withLines = (lines: unknown[]) => ({
+      ...orderBody,
+      order: { ...orderBody.order, lines },
+    });
+    for (const bad of [
+      withLines(Array.from({ length: 101 }, () => line)),
+      withLines([{ ...line, quantity: 'two' }]),
+      withLines([{ ...line, unit_price: '1.234' }]),
+      { ...supplierBody, intent_id: 'not-a-uuid' },
+    ])
+      await request(server()).post(drafts).send(bad).expect(400);
+    const body = { intent_id: ID, expected_previous_id: null, reason: 'ok' };
+    await request(server())
+      .post(`${drafts}/not-a-uuid/publish`)
+      .send(body)
+      .expect(400);
+    for (const bad of [
+      { ...body, effective_from: 'tomorrow' },
+      { ...body, reason: 'r'.repeat(501) },
+    ])
+      await request(server())
+        .post(`${drafts}/${ID}/publish`)
+        .send(bad)
+        .expect(400);
+    expect(procurement.draft).not.toHaveBeenCalled();
+    expect(procurement.publish).not.toHaveBeenCalled();
+  });
+
   it('FR-032 publishes by draft id with an explicit predecessor', async () => {
     const path = `/finance/procurement/governed/drafts/${ID}/publish`;
     const body = { intent_id: ID, expected_previous_id: null, reason: 'ok' };

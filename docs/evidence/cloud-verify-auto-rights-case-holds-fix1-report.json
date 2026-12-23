@@ -1,0 +1,102 @@
+{
+  "verdict": "ACCEPT",
+  "head": "efc2fbe46a57ae3ce77b128594a34e8947181ecc",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "PASS",
+      "command": "whole repair removed: git show bcfc2b2d:backend/src/privacy-rights/rights-case-legal-hold.helper.ts > (same path); pnpm --filter backend exec jest src/privacy-rights/rights-case-legal-hold.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 6 failed, 41 passed, 47 total (4 of the 6 are the 'AC1 a hold filed under another learner record' tests, 2 are F6); head: 47 passed. Real PostgreSQL 16 probe (temporary spec, real PrismaService and services, never committed), hold on a soft-deleted earlier record: head 'excepted=8 pending=TOMBSTONE' keyed on current and on profile id, completion EXCEPTED; base helper keyed on current 'excepted=0', completion DONE. The soft-deleted part of the finding is proved by this probe only; see follow_ups[0]."
+    },
+    {
+      "finding": "F2",
+      "result": "PASS",
+      "command": "one mutant, 'organizationId: row?.organization_id ?? null' -> 'organizationId: null'; pnpm --filter backend exec jest src/privacy-rights/rights-case-legal-hold.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 1 failed, 46 passed, 47 total ('completes an item despite the hold of another school')"
+    },
+    {
+      "finding": "F3",
+      "result": "PASS",
+      "command": "one mutant, completion case read 'where: { id: caseId }' (also 'where: { id: caseId, tenant_id: actor.tenantId }'); same jest command",
+      "last_line": "Tests: 1 failed, 46 passed, 47 total for each ('reads the case under the tenant and school of the caller')"
+    },
+    {
+      "finding": "F4",
+      "result": "PASS",
+      "command": "one mutant in rights-case-transition-helper.ts, register basis passed for ERASURE and ACCESS only; same jest command",
+      "last_line": "Tests: 4 failed, 43 passed, 47 total (CORRECTION, RESTRICTION, OBJECTION, PORTABILITY). The tests pin the current behaviour; whether it is intended stays owner decision D1."
+    },
+    {
+      "finding": "F5",
+      "result": "PASS",
+      "command": "one mutant, orderBy line removed (also: id tie-break removed); same jest command",
+      "last_line": "Tests: 2 failed, 45 passed, 47 total (tie-break removed: 1 failed, 46 passed). Passes on the listed mutant M22; the sort DIRECTION is still not pinned, see follow_ups[1]."
+    },
+    {
+      "finding": "F6",
+      "result": "PASS",
+      "command": "one mutant, log expression back to '(err as Error).name'; same jest command; git diff 584e3b74ee..HEAD -- backend searched for added 'as never|as Error|as any|as unknown|eslint-disable|@ts-ignore|.skip(|.only(|todo('",
+      "last_line": "Tests: 2 failed, 45 passed, 47 total (null and text rejection); search: no match"
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    {
+      "file": "backend/src/privacy-rights/rights-case-legal-hold.spec.ts",
+      "line": 138,
+      "severity": "medium",
+      "what": "The learner double has no deleted_at, so no committed test holds the property F1 is about. Adding 'deleted_at: null' to the second learner read (helper.ts:60) leaves 47/47 passing, while the PostgreSQL probe then shows 'excepted=0' keyed on current AND on profile id and completion DONE, i.e. the held person's data is plannable for destruction again. Head is correct. Give the double a deleted_at that it evaluates and mark the earlier record deleted."
+    },
+    {
+      "file": "backend/src/privacy-rights/rights-case-legal-hold.spec.ts",
+      "line": 114,
+      "severity": "low",
+      "what": "The register double reads the column names of orderBy and always sorts ascending. 'created_at: desc' (newest hold becomes the basis) and 'id: desc' both leave 47/47 passing, so the 'oldest row' pick is pinned only against a missing order, not a reversed one. Honour the direction in the double, or assert the orderBy passed. Head is correct; only which hold id is recorded depends on it."
+    },
+    {
+      "file": "backend/src/privacy-rights/rights-case-legal-hold.spec.ts",
+      "line": 412,
+      "severity": "low",
+      "what": "Dropping tenant_id from the first learner read (helper.ts:48) now leaves 47/47 passing; the earlier report had it killed on the base (M16). The new tenant-scoped second read hides the foreign row, so 'does not follow a learner record of another tenant' no longer exercises the first predicate. The predicate is present on head and register rows are read under tenant, so no boundary is crossed."
+    },
+    {
+      "file": "backend/src/gdpr/gdpr-erasure-case.guard.ts",
+      "line": 28,
+      "severity": "high (inherited, not introduced by this piece, outside the lane)",
+      "what": "assertApprovedErasureCase does not read the hold register. Reported by the earlier verifier (probe P1b) and carried in the repair report's owner_must_add; not re-executed here."
+    },
+    {
+      "file": "backend/src/locale-policy/locale-policy-erasure.helper.ts",
+      "line": 121,
+      "severity": "medium (inherited, outside the lane)",
+      "what": "activeHold matches the given subject_ref only, not the learner/profile alias set this repair uses. Read in the source; not executed."
+    },
+    {
+      "file": "docs/evidence/cloud-rights-case-holds-fix1-report.json",
+      "line": 0,
+      "severity": "owner decision",
+      "what": "D1 (register holds also except CORRECTION, RESTRICTION, OBJECTION), D2 (a failed register read at completion records EXCEPTED for good) and D3 (DONE reported under a later hold is receipted as a restriction) remain open. The repair report also says no application code writes privacy_legal_holds; not re-checked here."
+    }
+  ],
+  "regression": [
+    "Each of the 34 spec files under backend/src/privacy-rights, one jest command per file with --maxWorkers=2: files=34 tests=343 red_or_skipped=0 (includes the files the builder and repair reports name)",
+    "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "pnpm --filter backend exec eslint --max-warnings=0 on the two files the repair changed: exit 0",
+    "Repair diff: one removed test line, 'it.each([' retyped as 'it.each<[string, Setup, RightsStore]>(['; no removed assertion, skip or suppression found",
+    "git diff --name-only 584e3b74ee..HEAD: no baseline, floor, package, openapi, scripts or workflow path"
+  ],
+  "method_notes": [
+    "The repair brief has no 'next round' section, so check 3 has nothing to check.",
+    "Mutants were applied one at a time and restored to the exact HEAD bytes; git status --porcelain was empty before this report was written.",
+    "A repository hook refuses 'git checkout -b'; the branch was cut with 'git switch -c', which the hook's own comment names for branches.",
+    "PostgreSQL probe: 735 committed migrations replayed into a local loopback database bp_migration_verify_fix1; the replay library's bootstrap() requires PostgreSQL 17, so its two fixtures were loaded directly. Synthetic rows only."
+  ],
+  "not_done": [
+    "Canonical backend verification and the full local gate script (need Docker)",
+    "PostgreSQL 17 replay; staging or hosted checks",
+    "Whole-module coverage comparison",
+    "Concurrent hold publication between the register read and the item write: not executed",
+    "semgrep ratchet, security inventories, jest mount scope, tenancy invariants: not re-run",
+    "The stopped throwaway cluster is left in the container at /var/lib/postgresql/bp-verify-fix1"
+  ]
+}

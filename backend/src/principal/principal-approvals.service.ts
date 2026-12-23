@@ -21,14 +21,9 @@ import {
 import {
   pendingGovernedLeaveWhere,
   requirePrincipalLeaveScope,
+  resolvePrincipalLeaveAuthority,
 } from './principal-leave-projection.helper';
-
-/** Aggregated pending-approval counts surfaced on the principal dashboard. */
-export interface PendingApprovalsCounts {
-  assessments: number;
-  expenses: number;
-  leaveRequests: number;
-}
+import type { PrincipalApprovalCountsDto } from './dto/principal-approval-counts.dto';
 
 /**
  * Read-side service for the principal "pending approvals" widgets. Tenant id is
@@ -108,24 +103,28 @@ export class PrincipalApprovalsService {
     return { count };
   }
 
-  /** Combined counts used by the dashboard's single-call path. */
+  /**
+   * Combined counts used by the dashboard's single-call path. DLP-3a: a figure
+   * that is not counted is null. `'unavailable'` means no leave authority.
+   */
   async counts(
     tenantId: string,
     organizationIds?: readonly string[] | null,
-    leaveOrganizationIds = organizationIds,
-  ): Promise<PendingApprovalsCounts> {
+    leaveOrganizationIds:
+      readonly string[] | null | undefined | 'unavailable' = organizationIds,
+  ): Promise<PrincipalApprovalCountsDto> {
     if (!tenantId) return { assessments: 0, expenses: 0, leaveRequests: 0 };
     const [assessments, expenses, leaveRequests] = await Promise.all([
       this.assessmentsCount(tenantId, organizationIds),
-      organizationIds
-        ? Promise.resolve({ count: 0 })
-        : this.expensesCount(tenantId),
-      this.leaveRequestsCount(tenantId, leaveOrganizationIds),
+      organizationIds ? null : this.expensesCount(tenantId),
+      leaveOrganizationIds === 'unavailable'
+        ? null
+        : this.leaveRequestsCount(tenantId, leaveOrganizationIds),
     ]);
     return {
       assessments: assessments.count,
-      expenses: expenses.count,
-      leaveRequests: leaveRequests.count,
+      expenses: expenses?.count ?? null,
+      leaveRequests: leaveRequests?.count ?? null,
     };
   }
 
@@ -133,14 +132,14 @@ export class PrincipalApprovalsService {
     return requirePrincipalApprovalScope(this.prisma, userId);
   }
 
-  async countsForUser(userId: string): Promise<PendingApprovalsCounts> {
+  async countsForUser(userId: string): Promise<PrincipalApprovalCountsDto> {
     const scope = await this.callerScope(userId);
-    const leaveScope = await requirePrincipalLeaveScope(
+    const leave = await resolvePrincipalLeaveAuthority(
       this.prisma,
       this.leaveGrants,
       userId,
     );
-    if (scope.tenantId !== leaveScope.tenantId) {
+    if (scope.tenantId !== leave.tenantId) {
       Logger.warn(
         'Leave dashboard read denied: tenant changed',
         'PrincipalLeaveProjection',
@@ -153,7 +152,11 @@ export class PrincipalApprovalsService {
     return this.counts(
       scope.tenantId,
       scope.tenantWide ? null : scope.organizationIds,
-      leaveScope.tenantWide ? null : leaveScope.organizationIds,
+      !leave.scope
+        ? 'unavailable'
+        : leave.scope.tenantWide
+          ? null
+          : leave.scope.organizationIds,
     );
   }
 

@@ -34,7 +34,7 @@ describe('principal pending-approval counts follow the caller school scope', () 
     const { prisma, svc } = setup();
     await expect(svc.countsForUser('u1')).resolves.toEqual({
       assessments: 3,
-      expenses: 0,
+      expenses: null,
       leaveRequests: 2,
     });
     expect(prisma.$queryRaw).not.toHaveBeenCalled();

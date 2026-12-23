@@ -176,7 +176,7 @@ describe('PrincipalApprovalsService', () => {
 
       await expect(service.countsForUser('principal-a-tag')).resolves.toEqual({
         assessments: 2,
-        expenses: 0,
+        expenses: null,
         leaveRequests: 3,
       });
       expect(mockPrisma.assessments.count).toHaveBeenCalledWith({

@@ -5,6 +5,7 @@ import {
   IsArray,
   IsIn,
   IsInt,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -12,6 +13,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateNested,
 } from 'class-validator';
 import type { RedirectSurface } from './redirect-allowlist.helper';
 
@@ -29,20 +31,40 @@ export class RedirectPublicationDto {
   reason!: string;
 }
 
+export class RedirectEntryDto {
+  @ApiProperty({
+    maxLength: 255,
+    description: 'Exact origin: scheme, host and port',
+  })
+  @IsString()
+  @MaxLength(255)
+  origin!: string;
+
+  @ApiProperty({
+    maxLength: 500,
+    description: 'Exact path; it and the paths below it are admitted',
+  })
+  @IsString()
+  @Matches(/^\//)
+  @MaxLength(500)
+  path_prefix!: string;
+}
+
 export class RedirectVersionDraftDto extends RedirectPublicationDto {
   @ApiProperty({ enum: SURFACES })
   @IsIn(SURFACES)
   surface!: RedirectSurface;
 
   @ApiProperty({
-    type: [String],
-    description: 'The complete list of exact origins (scheme, host, port)',
+    type: [RedirectEntryDto],
+    description: 'The complete list of approved origin and path entries',
   })
   @IsArray()
   @ArrayMaxSize(100)
-  @IsString({ each: true })
-  @MaxLength(255, { each: true })
-  origins!: string[];
+  @IsObject({ each: true })
+  @ValidateNested({ each: true })
+  @Type(() => RedirectEntryDto)
+  entries!: RedirectEntryDto[];
 }
 
 export class RedirectSurfaceQueryDto {
@@ -70,6 +92,11 @@ export class RedirectDraftView {
   @ApiProperty() id!: string;
   @ApiProperty() surface!: string;
   @ApiProperty({ type: [String] }) origins!: string[];
+  @ApiProperty({
+    type: [String],
+    description: 'path_prefixes[i] of origins[i]',
+  })
+  path_prefixes!: string[];
   @ApiProperty() base_version!: number;
   @ApiProperty() reason!: string;
   @ApiProperty() drafted_by!: string;
@@ -99,7 +126,13 @@ export class RedirectVersionPage extends RedirectPageDto {
   @ApiProperty({ type: [RedirectVersionView] }) data!: RedirectVersionView[];
 }
 
+export class RedirectEntryView {
+  @ApiProperty() origin!: string;
+  @ApiProperty() path_prefix!: string;
+}
+
 export class RedirectInForceView {
   @ApiProperty() available!: boolean;
-  @ApiProperty({ type: [String], nullable: true }) origins!: string[] | null;
+  @ApiProperty({ type: [RedirectEntryView], nullable: true })
+  entries!: RedirectEntryView[] | null;
 }

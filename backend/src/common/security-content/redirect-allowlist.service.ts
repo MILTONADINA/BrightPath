@@ -32,19 +32,15 @@ export class RedirectAllowlistService {
   ) {}
 
   /**
-   * With a published version in force for the surface, its exact origins and
+   * With a published version in force for the surface, its exact entries and
    * nothing else (feature 33 FR-020); with none, the operator rows as before.
    */
   async entriesFor(
     surface: RedirectSurface,
     now: Date,
   ): Promise<RedirectAllowlistEntry[]> {
-    const origins = await this.published?.originsInForce(surface, now);
-    if (origins) {
-      return origins
-        .map((origin) => ({ surface, origin, pathPrefix: '/' }))
-        .filter(isWellFormedAllowlistEntry);
-    }
+    const published = await this.published?.entriesInForce(surface, now);
+    if (published) return published.filter(isWellFormedAllowlistEntry);
     const rows = await this.prisma.redirect_allowlist.findMany({
       where: {
         surface,

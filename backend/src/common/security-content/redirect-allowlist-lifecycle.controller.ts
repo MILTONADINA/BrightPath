@@ -44,7 +44,7 @@ export class RedirectAllowlistLifecycleController {
 
   @Post('drafts')
   @ProjectResponseOnto(RedirectDraftView)
-  @ApiOperation({ summary: 'Draft the list of exact origins of a surface' })
+  @ApiOperation({ summary: 'Draft the list of exact entries of a surface' })
   @ApiResponse({ status: 201, type: RedirectDraftView })
   @ApiResponse({ status: 403, description: 'Not a platform operator' })
   draft(@Body() dto: RedirectVersionDraftDto, @Request() req: ExpressRequest) {
@@ -88,7 +88,7 @@ export class RedirectAllowlistLifecycleController {
 
   @Get('in-force')
   @ProjectResponseOnto(RedirectInForceView)
-  @ApiOperation({ summary: 'The published origins the reader uses now' })
+  @ApiOperation({ summary: 'The published entries the reader uses now' })
   @ApiResponse({ status: 200, type: RedirectInForceView })
   inForce(
     @Query() query: RedirectSurfaceQueryDto,

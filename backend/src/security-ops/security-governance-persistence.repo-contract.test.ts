@@ -238,13 +238,22 @@ describe('feature 33 governed records on the whole migration chain', () => {
       intent_id: randomUUID(),
       reason: 'domain',
       surface: 'portal',
-      origins: ['https://a.example.org', 'http://localhost:8080'],
+      entries: [
+        { origin: 'https://a.example.org', path_prefix: '/reset' },
+        { origin: 'http://localhost:8080', path_prefix: '/' },
+      ],
     });
     expect(await reader.entriesFor('portal', later())).toEqual([]);
     await service.publish(approverId, draft.id, publication());
     expect(
-      (await reader.entriesFor('portal', later())).map((e) => e.origin),
-    ).toEqual(['http://localhost:8080', 'https://a.example.org']);
+      (await reader.entriesFor('portal', later())).map((e) => [
+        e.origin,
+        e.pathPrefix,
+      ]),
+    ).toEqual([
+      ['http://localhost:8080', '/'],
+      ['https://a.example.org', '/reset'],
+    ]);
     for (const origin of [
       'https://*.example.org',
       'https://a.example.org/path',
@@ -256,6 +265,45 @@ describe('feature 33 governed records on the whole migration chain', () => {
         ),
       ).toMatch(/origins_check/);
     }
+  });
+
+  it('refuses in the database an origin or path that is not exact', async () => {
+    const insert = (origins: string, paths: string) =>
+      refusal(
+        `INSERT INTO public.redirect_allowlist_version_drafts (surface,origins,path_prefixes,base_version,reason,drafted_by,intent_id,request_digest) VALUES ('api', ${origins}, ${paths}, 0, 'r', '${drafterId}', '${randomUUID()}', 'd')`,
+      );
+    for (const origin of [
+      `'https://a.example.org:443'`,
+      `'http://localhost:80'`,
+      `'https://a.example.org:0443'`,
+      `'https://127.1'`,
+      `'https://10.0.0.256'`,
+      `E'https://a.example.org\\nhttps://b.example.org'`,
+    ]) {
+      expect(await insert(`ARRAY[${origin}]`, `ARRAY['/']`)).toMatch(
+        /strict_origins_check/,
+      );
+    }
+    for (const paths of [
+      `ARRAY[]::text[]`,
+      `ARRAY['/', '/extra']`,
+      `ARRAY['reset']`,
+      `ARRAY['/a/../b']`,
+      `ARRAY['/a//b']`,
+      `ARRAY['/*']`,
+      `ARRAY['/a b']`,
+      `ARRAY[NULL]::text[]`,
+    ]) {
+      expect(await insert(`ARRAY['https://a.example.org']`, paths)).toMatch(
+        /paths_check/,
+      );
+    }
+    expect(
+      await insert(
+        `ARRAY['https://127.0.0.1', 'https://a.example.org:8443']`,
+        `ARRAY['/', '/reset-password']`,
+      ),
+    ).toBe('accepted');
   });
 
   it('refuses a publisher who is the drafter in the database too', async () => {

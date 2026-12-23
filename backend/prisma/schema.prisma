@@ -14496,6 +14496,7 @@ model redirect_allowlist_version_drafts {
   id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   surface        String   @db.VarChar(20)
   origins        String[]
+  path_prefixes  String[] @default([])
   base_version   Int
   reason         String   @db.VarChar(500)
   drafted_by     String   @db.Uuid

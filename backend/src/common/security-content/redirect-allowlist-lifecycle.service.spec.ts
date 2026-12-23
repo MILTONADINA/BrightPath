@@ -19,11 +19,14 @@ const operators: PlatformOperatorPort = {
   mayApprove: (_f, person) =>
     Promise.resolve(['approver', 'drafter'].includes(person)),
 };
+/** A whole origin is approved only by writing `/`. */
+const whole = (origins: string[]) =>
+  origins.map((origin) => ({ origin, path_prefix: '/' }));
 const content = (n: number, origins: string[], surface = 'portal') => ({
   intent_id: intent(n),
   reason: 'domain change',
   surface: surface as 'portal',
-  origins,
+  entries: whole(origins),
 });
 
 function build(port: PlatformOperatorPort = operators) {
@@ -72,7 +75,7 @@ describe('feature 33 FR-020 redirect allowlist lifecycle', () => {
     expect(await allowed('https://legacy.example.org/reset')).toBe(true);
     expect(await service.inForce('approver', 'portal')).toEqual({
       available: false,
-      origins: null,
+      entries: null,
     });
   });
 
@@ -91,7 +94,7 @@ describe('feature 33 FR-020 redirect allowlist lifecycle', () => {
     expect(await allowed('https://c.example.org/x')).toBe(false);
     expect(await service.inForce('drafter', 'portal')).toEqual({
       available: true,
-      origins: ['https://b.example.org'],
+      entries: whole(['https://b.example.org']),
     });
     expect((await service.inForce('drafter', 'api')).available).toBe(false);
     await publish(4, []);
@@ -139,6 +142,60 @@ describe('feature 33 FR-020 redirect allowlist lifecycle', () => {
       await refusalOf(service.draft('drafter', content(1, [origin]))),
     ).toMatchObject({ code: 'SECURITY.VERSION.INVALID', status: 422 });
     expect(db.rows('redirect_allowlist_version_drafts')).toHaveLength(0);
+  });
+
+  it.each([
+    '',
+    'reset',
+    '/a/../b',
+    '/a/./b',
+    '/a//b',
+    '/a/%2e%2e/b',
+    '/*',
+    '/a?x=1',
+    '/a#f',
+    '/a b',
+    '/a\\b',
+  ])('refuses the path %j (F1)', async (path_prefix) => {
+    const { db, service } = build();
+    const draft = {
+      ...content(1, []),
+      entries: [{ origin: 'https://a.example.org', path_prefix }],
+    };
+    expect(await refusalOf(service.draft('drafter', draft))).toMatchObject({
+      code: 'SECURITY.VERSION.INVALID',
+      status: 422,
+      details: { field: 'entries', count: 1 },
+    });
+    expect(db.rows('redirect_allowlist_version_drafts')).toHaveLength(0);
+  });
+
+  it('keeps each path with its own origin, once each (F1)', async () => {
+    const { service, approve, allowed } = build();
+    const draft = await service.draft('drafter', {
+      ...content(1, []),
+      entries: [
+        { origin: 'https://b.example.org', path_prefix: '/two' },
+        { origin: 'https://a.example.org', path_prefix: '/one' },
+        { origin: 'https://b.example.org', path_prefix: '/two' },
+      ],
+    });
+    expect([draft.origins, draft.path_prefixes]).toEqual([
+      ['https://a.example.org', 'https://b.example.org'],
+      ['/one', '/two'],
+    ]);
+    await approve(2, draft.id);
+    expect(await allowed('https://a.example.org/one')).toBe(true);
+    expect(await allowed('https://b.example.org/two')).toBe(true);
+    expect(await allowed('https://a.example.org/two')).toBe(false);
+    expect(await allowed('https://b.example.org/one')).toBe(false);
+    expect(await service.inForce('drafter', 'portal')).toEqual({
+      available: true,
+      entries: [
+        { origin: 'https://a.example.org', path_prefix: '/one' },
+        { origin: 'https://b.example.org', path_prefix: '/two' },
+      ],
+    });
   });
 
   it('admits exact origins with a port and a local http origin', async () => {
@@ -219,6 +276,68 @@ describe('feature 33 FR-020 redirect allowlist lifecycle', () => {
         ),
       ).toMatchObject({ code: 'SECURITY.VERSION.INVALID' });
     }
+  });
+
+  const stored = (
+    db: GovernedFakeDb,
+    origins: string[],
+    pathPrefixes: string[],
+  ) => {
+    const draft = db.seed('redirect_allowlist_version_drafts', {
+      surface: 'portal',
+      origins,
+      path_prefixes: pathPrefixes,
+    });
+    db.seed('redirect_allowlist_version_publications', {
+      draft_id: draft.id,
+      surface: 'portal',
+      version: 1,
+      published_at: new Date(0),
+    });
+  };
+
+  it('a published entry admits its path and below, never another path (F1)', async () => {
+    const { db, allowed } = build();
+    stored(db, ['https://portal.example.org'], ['/reset-password']);
+    expect(await allowed('https://portal.example.org/reset-password')).toBe(
+      true,
+    );
+    expect(await allowed('https://portal.example.org/reset-password/x')).toBe(
+      true,
+    );
+    for (const path of ['/any/other/path', '/reset-passwordx', '/']) {
+      expect(await allowed(`https://portal.example.org${path}`)).toBe(false);
+    }
+  });
+
+  it('a stored entry with no path admits nothing (F1)', async () => {
+    const { db, allowed } = build();
+    stored(db, ['https://portal.example.org'], []);
+    expect(await allowed('https://portal.example.org/')).toBe(false);
+    expect(await allowed('https://portal.example.org/reset-password')).toBe(
+      false,
+    );
+  });
+
+  it('the reader drops a stored origin that is not exact (F12)', async () => {
+    const { db, reader } = build();
+    stored(
+      db,
+      [
+        'https://a.example.org:443',
+        'https://127.1',
+        'https://b.example.org\nhttps://c.example.org',
+        'https://ok.example.org',
+      ],
+      ['/', '/', '/', '/'],
+    );
+    expect(await reader.entriesFor('portal', new Date())).toEqual([
+      {
+        surface: 'portal',
+        origin: 'https://ok.example.org',
+        pathPrefix: '/',
+      },
+    ]);
   });
 
   it('the reader module gives the service its published versions', async () => {

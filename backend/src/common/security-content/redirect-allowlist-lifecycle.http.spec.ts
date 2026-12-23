@@ -23,7 +23,7 @@ const body = {
   intent_id: INTENT,
   reason: 'domain change',
   surface: 'portal',
-  origins: ['https://a.example.org'],
+  entries: [{ origin: 'https://a.example.org', path_prefix: '/reset' }],
 };
 
 describe('feature 33 FR-020 redirect allowlist routes', () => {
@@ -96,13 +96,19 @@ describe('feature 33 FR-020 redirect allowlist routes', () => {
     const current = await http()
       .get(`${BASE}/in-force?surface=portal`)
       .expect(200);
-    expect(current.body).toEqual({ available: true, origins: body.origins });
+    expect(current.body).toEqual({ available: true, entries: body.entries });
   });
 
   it.each([
     { ...body, surface: 'intranet' },
-    { ...body, origins: 'https://a.example.org' },
-    { ...body, origins: [1] },
+    { ...body, entries: 'https://a.example.org' },
+    { ...body, entries: [1] },
+    { ...body, entries: ['https://a.example.org'] },
+    { ...body, entries: [null] },
+    { ...body, entries: [{ origin: 'https://a.example.org' }] },
+    { ...body, entries: [{ ...body.entries[0], path_prefix: 'reset' }] },
+    { ...body, entries: [{ ...body.entries[0], note: 'x' }] },
+    { ...body, origins: ['https://a.example.org'] },
     { ...body, intent_id: 'once' },
     { ...body, reason: ' ' },
     { ...body, approved_by: APPROVER },

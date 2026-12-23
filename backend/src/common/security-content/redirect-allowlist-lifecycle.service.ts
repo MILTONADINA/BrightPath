@@ -8,16 +8,16 @@ import {
   intentDigest,
   pageByField,
   requirePlatformOperator,
-  versionRefusal,
   type PageQuery,
   type PlatformOperatorPort,
 } from './governed-record.helper';
+import {
+  exactRedirectEntries,
+  type RedirectVersionEntry,
+} from './redirect-allowlist-entries.helper';
 import { publishRedirectVersion } from './redirect-allowlist-publish.helper';
 import { PublishedRedirectVersions } from './redirect-allowlist-published.service';
-import {
-  isWellFormedAllowlistEntry,
-  type RedirectSurface,
-} from './redirect-allowlist.helper';
+import type { RedirectSurface } from './redirect-allowlist.helper';
 
 const FAMILY = 'platform.redirect_allowlist';
 
@@ -25,13 +25,13 @@ export interface RedirectVersionDraftInput {
   intent_id: string;
   reason: string;
   surface: RedirectSurface;
-  origins: string[];
+  entries: RedirectVersionEntry[];
 }
 
 /**
  * Feature 33 FR-020: the lifecycle of the redirect allowlist versions
  * (platform control-plane, no tenant). Only an approved publication adds an
- * origin.
+ * entry.
  */
 @Injectable()
 export class RedirectAllowlistLifecycleService {
@@ -49,19 +49,11 @@ export class RedirectAllowlistLifecycleService {
       personId,
     );
     const { surface } = input;
-    const origins = [...new Set(input.origins)].sort();
-    // Exact scheme, host and port only: a pattern, path or prefix is refused.
-    const inexact = origins.filter(
-      (origin) =>
-        !isWellFormedAllowlistEntry({ surface, origin, pathPrefix: '/' }),
-    );
-    if (inexact.length > 0) {
-      throw versionRefusal('INVALID', 'Every entry must be an exact origin', {
-        field: 'origins',
-        count: inexact.length,
-      });
-    }
-    const content = { surface, origins, reason: input.reason };
+    const content = {
+      surface,
+      ...exactRedirectEntries(surface, input.entries),
+      reason: input.reason,
+    };
     const digest = intentDigest('redirect-allowlist.draft', {
       actor: drafter,
       content,
@@ -166,13 +158,18 @@ export class RedirectAllowlistLifecycleService {
     );
   }
 
-  /** The published origins the reader uses now, or not available. */
+  /** The published entries the reader uses now, or not available. */
   async inForce(personId: string | undefined, surface: RedirectSurface) {
     await this.requireReader(personId);
-    const origins = await new PublishedRedirectVersions(
+    const published = await new PublishedRedirectVersions(
       this.prisma,
-    ).originsInForce(surface, new Date());
-    return { available: origins !== null, origins };
+    ).entriesInForce(surface, new Date());
+    const entries =
+      published?.map((entry) => ({
+        origin: entry.origin,
+        path_prefix: entry.pathPrefix,
+      })) ?? null;
+    return { available: entries !== null, entries };
   }
 
   private async requireReader(personId: string | undefined): Promise<void> {

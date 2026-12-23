@@ -4,12 +4,7 @@
  * authentication is replaced. This file reads supabase/, so it is a
  * repo-contract test (gate [84]).
  */
-import {
-  ExecutionContext,
-  INestApplication,
-  Logger,
-  ValidationPipe,
-} from '@nestjs/common';
+import { ExecutionContext, INestApplication, Logger } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -153,13 +148,6 @@ beforeAll(async () => {
     })
     .compile();
   app = module.createNestApplication();
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
   await app.init();
 });
 

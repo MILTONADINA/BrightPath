@@ -10,7 +10,6 @@ import 'package:brightpath/core/auth/sync_session_fence.dart';
 import 'package:brightpath/core/database/app_database.dart' hide SyncOperation;
 import 'package:brightpath/core/offline/background_sync.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
-import 'package:brightpath/core/offline/sync_payloads_field_ops.dart';
 import 'package:brightpath/core/offline/sync_replay_actions.dart';
 import 'package:drift/native.dart';
 
@@ -260,17 +259,24 @@ void main() {
     expect(api.posts, isEmpty);
   });
 
-  test('runQueueFlush drains a persisted clinic create canonically', () async {
+  test('runQueueFlush drains a persisted chat message canonically', () async {
     final storage = FakeSecureStorage();
-    // Seed a pending clinic-visit op, then persist it.
+    // Seed a pending chat-message op, then persist it.
     final seed = isolatedSyncQueue(storage: storage);
     await seed.init();
     await seed.enqueue(
-      SyncFieldPayloads.clinicVisitOp(
-        visitId: 'v1',
-        studentId: 's1',
-        complaint: 'fever',
+      SyncOperation(
+        id: 'msg-1',
+        type: SyncOperationType.create,
+        table: 'messages',
+        entityId: 'conversation-1',
         tenantId: 'tenant-1',
+        userId: '',
+        data: const {
+          'conversationId': 'conversation-1',
+          'content': 'Ran out of chalk',
+          'clientMessageId': 'msg-1',
+        },
       ),
     );
 
@@ -281,8 +287,8 @@ void main() {
 
     final processed = await runQueueFlush(api: api, queue: queue);
 
+    expect(api.posts, ['/messages']);
     expect(processed, 1);
-    expect(api.posts, ['/clinic-visits']);
   });
 
   // R6-02 + R4-44: the background isolate replays a queued `file_uploads` op via

@@ -3,8 +3,9 @@ import type { RouteObject } from 'react-router-dom';
 import { portalRouteInBuild, routesInBuild } from '@/routes/release-profile-routes';
 import { filterNavigation } from '@/components/navigation/capability-projection/filterNavigation';
 import { PORTAL_ENABLED_SCREENS } from './enabled-screens';
+import { emittable } from '@/tests/support/capability-stand-in';
 
-const projection = { status: 'ready' as const, admitted: new Set(['BP-REPORT-VIEW-001']), fetchedAtMs: 100 };
+const projection = { status: 'ready' as const, admitted: emittable(['BP-REPORT-VIEW-001']), fetchedAtMs: 100 };
 
 describe('INV-SEC-300 enabled screens default closed', () => {
   it.each([

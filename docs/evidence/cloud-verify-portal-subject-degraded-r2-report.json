@@ -77,8 +77,8 @@
     "locale_screen_tests": "vitest run src/pages/settings/locale-policy/: Test Files  6 passed (6) / Tests  68 passed (68). src/tests/pages/settings/locale-policy/: Test Files  2 passed (2) / Tests  11 passed (11).",
     "spec_test_supersede": "vitest run src/tests/version-actions/portal-version-actions.test.tsx at f0685cbb93: Tests  1 failed | 30 passed (31). At 33b48c9293: Tests  31 passed (31).",
     "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0) ... PASS",
-    "unbounded_queries": "pending: run after the first push",
-    "god_files": "pending: run after the first push"
+    "unbounded_queries": "PASS: 8333 backend files, 1718 findMany calls, zero unbounded",
+    "god_files": "PASS: 8287 source files scanned with four per-tree floors"
   },
   "not_done": [
     "No browser or device run.",

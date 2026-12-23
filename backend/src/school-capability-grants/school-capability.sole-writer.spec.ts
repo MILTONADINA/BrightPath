@@ -61,6 +61,20 @@ describe('FR-081 no other writer makes a capability grant', () => {
     ]);
   });
 
+  it('grant rows are updated only by these files', () => {
+    expect(
+      filesWith(
+        /\baccess_grants\s*\.\s*(update|updateMany)\b|UPDATE\s+(public\.)?access_grants\b/i,
+      ),
+    ).toEqual([
+      // Revoke, reinstate and narrow. The generic routes refuse a grant with an
+      // operation the actor cannot delegate, and nobody delegates a capability.
+      'auth/principal-grant.store.ts',
+      // Erasure: ends rows, never opens or moves one.
+      'gdpr/gdpr-canonical-membership.helper.ts',
+    ]);
+  });
+
   it('the grant store is asked to create only by these files', () => {
     expect(filesWith(/\.createGrant\(/)).toEqual([
       // The approver-naming store, which the capability route writes through.

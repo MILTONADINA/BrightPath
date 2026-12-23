@@ -21,6 +21,7 @@ import { ROLE_CAPABILITIES } from '../auth/role-grants/first-school-role.catalog
 import { fenceGrants } from '../auth/principal-exit-fence.helper';
 import { PrincipalCapabilitiesService } from '../auth/principal-capabilities.service';
 import { UnconfiguredGrantNotifier } from '../auth/principal-grant-delivery.helper';
+import { PrincipalGrantTransitionsService } from '../auth/principal-grant-transitions.service';
 import { createPrismaGrantStore } from '../auth/principal-grant.store';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PurposeElevationVerifier } from '../auth/web-credentials/purpose-elevation.helper';
@@ -549,6 +550,82 @@ describe('FR-085 AS-CG3 an ended grant is gone and its history stays', () => {
     await expect(
       holds(w, w.a, READ, w.staff, new Date(Date.now() + 31 * DAY)),
     ).resolves.toBe(false);
+  });
+
+  it('a preserved payroll recovery grant answers no once staff leave', async () => {
+    const w = await asAdmin();
+    const made = await grant(w.a, w.staff, {
+      capability: 'payroll.recovery',
+    }).expect(201);
+    await prisma.$transaction((tx) =>
+      fenceGrants(
+        createPrismaGrantStore(tx),
+        {
+          id: randomUUID(),
+          tenant_id: w.tenantId,
+          organization_id: w.a,
+          principal_id: w.staff,
+          created_by: w.admin,
+        },
+        new Date(),
+      ),
+    );
+    // Feature 30 FR-017 preserves the row; it is not held while not staff.
+    await expect(
+      prisma.access_grants.findFirst({
+        where: { id: made.body.id, tenant_id: w.tenantId },
+        select: { status: true },
+      }),
+    ).resolves.toEqual({ status: 'ACTIVE' });
+    await expect(holds(w, w.a, 'payroll.recovery', w.staff)).resolves.toBe(
+      false,
+    );
+    await withdraw(w.a, made.body.id).expect(201);
+  });
+
+  it('no generic route acts on a capability grant', async () => {
+    const w = await asAdmin();
+    const made = await grant(w.a, w.staff).expect(201);
+    // An actor who may revoke delegable grants at this school.
+    const revoker = await person(w.tenantId, []);
+    await prisma.access_grants.create({
+      data: {
+        tenant_id: w.tenantId,
+        scope_kind: 'SCHOOL',
+        organization_id: w.a,
+        principal_id: revoker,
+        operations: ['access.grant.issue', 'access.grant.revoke'],
+        purposes: [],
+        forbidden_purposes: [],
+        delegable: true,
+        mfa_condition: 'NONE',
+        effective_from: new Date(Date.now() - DAY),
+        status: 'ACTIVE',
+        version: 1,
+        granted_by: randomUUID(),
+        intent_id: randomUUID(),
+        request_digest: sha(revoker),
+        grant_key: sha(`${revoker}:revoker`),
+      },
+    });
+    const generic = new PrincipalGrantTransitionsService(
+      new PrincipalCapabilitiesService(prisma, new UnconfiguredGrantNotifier()),
+    );
+    await expect(
+      generic.revoke(
+        {
+          tenantId: w.tenantId,
+          principalId: revoker,
+          mfaVerified: true,
+          impersonated: false,
+        },
+        made.body.id,
+        { intent_id: randomUUID(), expected_version: 1 },
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'ACCESS.GRANT.CEILING_EXCEEDED' },
+    });
+    await expect(holds(w, w.a, READ, w.staff)).resolves.toBe(true);
   });
 
   it('a scheduled exit ends the live and the scheduled grant', async () => {

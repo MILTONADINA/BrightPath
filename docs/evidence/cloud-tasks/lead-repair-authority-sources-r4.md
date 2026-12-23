@@ -72,3 +72,9 @@ Run EVERY section of `scripts/ci-local-gates.sh` that the piece's changed files 
 piece adds or changes a file under `backend/src`, that is at least the three ratchets [36] (every backend suite reaches
 product), [43] (every table is defined in a migration) and [44] (no source-only proof). List each section's last line in
 your report. A red the piece causes is a failure; add no baseline, allow or exception entry.
+
+## Done means registered (CTO 12-23, binding; supersedes any line leaving generated files to the joiner)
+
+This piece is NOT done until `node scripts/generate-operation-catalogue.mjs --check` passes on it: every controller is
+registered in a module, and where routes changed the operation catalogue is regenerated with that script (the OpenAPI file
+with `pnpm --filter backend swagger:export`), in their own commit. Put the last line of the check in your report.

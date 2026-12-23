@@ -12417,6 +12417,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/access/schools/{organizationId}/capabilities/{id}/withdrawals',
     tags: ['Access - School capability grants'],
   },
+  SchoolCapabilityReadsController_catalogue: {
+    method: 'GET',
+    path: '/api/v1/access/schools/{organizationId}/capabilities/catalogue',
+    tags: ['Access - School capability grants'],
+  },
+  SchoolCapabilityReadsController_grants: {
+    method: 'GET',
+    path: '/api/v1/access/schools/{organizationId}/capabilities/grants',
+    tags: ['Access - School capability grants'],
+  },
+  SchoolCapabilityReadsController_people: {
+    method: 'GET',
+    path: '/api/v1/access/schools/{organizationId}/capabilities/people',
+    tags: ['Access - School capability grants'],
+  },
   SchoolCreateController_create: {
     method: 'POST',
     path: '/api/v1/organization/schools',

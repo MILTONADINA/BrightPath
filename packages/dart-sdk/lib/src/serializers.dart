@@ -1045,6 +1045,10 @@ import 'package:brightpath_api/src/model/calculate_gpa_dto.dart';
 import 'package:brightpath_api/src/model/cancel_allocation_dto.dart';
 import 'package:brightpath_api/src/model/cancel_plan_dto.dart';
 import 'package:brightpath_api/src/model/cancel_session_dto.dart';
+import 'package:brightpath_api/src/model/capability_catalogue_item_dto.dart';
+import 'package:brightpath_api/src/model/capability_catalogue_page_dto.dart';
+import 'package:brightpath_api/src/model/capability_grantee_dto.dart';
+import 'package:brightpath_api/src/model/capability_grantee_page_dto.dart';
 import 'package:brightpath_api/src/model/capped_list_meta_dto.dart';
 import 'package:brightpath_api/src/model/case_assignment_dto.dart';
 import 'package:brightpath_api/src/model/case_note_page_dto.dart';
@@ -2898,6 +2902,8 @@ import 'package:brightpath_api/src/model/mpesa_initiate_dto.dart';
 import 'package:brightpath_api/src/model/mpesa_settings_dto.dart';
 import 'package:brightpath_api/src/model/mrr_analytics_response_dto.dart';
 import 'package:brightpath_api/src/model/name_approver_dto.dart';
+import 'package:brightpath_api/src/model/named_capability_grant_dto.dart';
+import 'package:brightpath_api/src/model/named_capability_grant_page_dto.dart';
 import 'package:brightpath_api/src/model/native_bind_dto.dart';
 import 'package:brightpath_api/src/model/native_bind_response_dto.dart';
 import 'package:brightpath_api/src/model/native_capture_lease_dto.dart';
@@ -3801,6 +3807,9 @@ import 'package:brightpath_api/src/model/schedule_event_dto.dart';
 import 'package:brightpath_api/src/model/school_archive_controller_archive201_response.dart';
 import 'package:brightpath_api/src/model/school_capability_grant_dto.dart';
 import 'package:brightpath_api/src/model/school_capability_grants_controller_grant201_response.dart';
+import 'package:brightpath_api/src/model/school_capability_reads_controller_catalogue200_response.dart';
+import 'package:brightpath_api/src/model/school_capability_reads_controller_grants200_response.dart';
+import 'package:brightpath_api/src/model/school_capability_reads_controller_people200_response.dart';
 import 'package:brightpath_api/src/model/school_create_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/school_move_controller_move201_response.dart';
 import 'package:brightpath_api/src/model/school_move_controller_topology200_response.dart';
@@ -6287,6 +6296,10 @@ part 'serializers.g.dart';
   CancelAllocationDto,
   CancelPlanDto,
   CancelSessionDto,
+  CapabilityCatalogueItemDto,
+  CapabilityCataloguePageDto,
+  CapabilityGranteeDto,
+  CapabilityGranteePageDto,
   CappedListMetaDto,
   CaseAssignmentDto,
   CaseNotePageDto,
@@ -8140,6 +8153,8 @@ part 'serializers.g.dart';
   MpesaSettingsDto,
   MrrAnalyticsResponseDto,
   NameApproverDto,
+  NamedCapabilityGrantDto,
+  NamedCapabilityGrantPageDto,
   NativeBindDto,
   NativeBindResponseDto,
   NativeCaptureLeaseDto,
@@ -9043,6 +9058,9 @@ part 'serializers.g.dart';
   SchoolArchiveControllerArchive201Response,
   SchoolCapabilityGrantDto,
   SchoolCapabilityGrantsControllerGrant201Response,
+  SchoolCapabilityReadsControllerCatalogue200Response,
+  SchoolCapabilityReadsControllerGrants200Response,
+  SchoolCapabilityReadsControllerPeople200Response,
   SchoolCreateControllerCreate201Response,
   SchoolMoveControllerMove201Response,
   SchoolMoveControllerTopology200Response,

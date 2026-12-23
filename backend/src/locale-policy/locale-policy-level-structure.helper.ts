@@ -147,6 +147,7 @@ export async function listStructures(
   limit: number,
   after?: string,
 ): Promise<{
+  pagination: 'LIVE_KEYSET';
   data: LocalePolicyLevelStructureDto[];
   meta: { nextCursor: string | null; complete: boolean };
 }> {
@@ -161,7 +162,11 @@ export async function listStructures(
     include: STRUCTURE_INCLUDE,
   });
   const page = toPage(rows, Math.min(limit, 100));
-  return { data: page.data.map(toStructureDto), meta: page.meta };
+  return {
+    pagination: 'LIVE_KEYSET',
+    data: page.data.map(toStructureDto),
+    meta: page.meta,
+  };
 }
 
 export async function getStructure(

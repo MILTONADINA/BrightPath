@@ -104,7 +104,7 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   FinanceAdjustmentsAdmissionGuard: 29,
   FinanceCollectionCapabilityGuard: 20,
   LegacyRefundDelegation: 1,
-  LocalePolicyCapabilityGuard: 7,
+  LocalePolicyCapabilityGuard: 12,
   // The three approver naming routes (feature-30 FR-039).
   NominationIssuerAuthority: 3,
   RoleGrantsController: 2,
@@ -118,7 +118,8 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
 // attendance reads).
 // Composed measurement: the quarantine effect adds one school-scoped route.
 // Approver naming adds its three school-path routes: 119 -> 122 (measured).
-const CATALOGUED_TENANT_ROUTES = 122;
+// Feature 24 LG-6 and LG-7 add five locale reads: 122 -> 127 (measured).
+const CATALOGUED_TENANT_ROUTES = 127;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');

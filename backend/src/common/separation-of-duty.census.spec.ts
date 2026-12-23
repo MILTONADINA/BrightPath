@@ -283,6 +283,12 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'academic.subject.supersede',
   'academic.subject.archive',
   'academic.subject.in_force',
+  // Feature 24 LG-6 and LG-7: effect-free reads, no second actor.
+  'academic.level_structure.list',
+  'academic.level_structure.read',
+  'academic.subject.list',
+  'academic.subject.read',
+  'academic.locale_policy.read',
   // BP-LEARNER-ONBOARD-001 names one school administrator, no second actor.
   'learner.onboard.create',
   'academic.cohort.publish',

@@ -138,12 +138,13 @@
   - *Link.* The room record is `facilities`, which timetable reservations already carry. A resource version MAY carry `facility_id`; the writer MUST refuse a facility that is not of the same tenant and school, and writes nothing. A superseding edit that omits `facility_id` keeps the current link; a link can be moved, never removed. Defining or linking a resource still reserves nothing.
   - *Booking.* A booking is a timetable reservation of kind `room` or `resource` whose `resource_id` is the linked facility, in the same tenant and school. Cohort and staff reservations are not bookings of a resource.
   - *Instant.* Every answer is bounded by the recorded instant of the resource change (`published_at` of the new version), never by the time of the request. A booking is listed only when, at that instant, it existed, was not released, had no withdrawal both recorded and effective, had not ended, and ran on or after the new version's `effective_from` in the timetable's own timezone. Past and released bookings are never listed. Bookings made after the change are outside the list by definition. Nothing is stored: the same change computes the same list again.
-  - *Changes that invalidate, and how each is judged* (compared with the version superseded):
+  - *What a booking is compared with.* Not the version superseded but the earlier version that governed the booking before this change: of the versions below the new one, the highest version number whose `effective_from` the booking runs on or after, in the timetable's own timezone. A version appended with a later `effective_from` governs nothing before that day, so it never hides what did. A booking that runs across such a day is compared with the versions governing both its first day and its end. Where no earlier version governed the date, the booking had no definition and is listed as a new link, never passed. A booking of a room other than the new one is listed only when a version governing it linked that room.
+  - *Changes that invalidate, and how each is judged*:
     - availability: the booking's whole school-local interval, margins included, does not fit the new weekday windows; a version that declares no window cannot be judged, so every booking is listed;
-    - capacity: a lower capacity lists every booking, because a booking records no headcount and needs revalidation rather than passing;
-    - kind: a changed `resource_kind` lists every booking, because a booking records no required kind;
+    - capacity: a capacity lower than the governing version's lists the booking, because a booking records no headcount and needs revalidation rather than passing;
+    - kind: a `resource_kind` other than the governing version's lists the booking, because a booking records no required kind;
     - safety assertion: any assertion of the new version lists every booking, as expired when its day is before the booked day and as unverified otherwise, because no assertion is ever verified. A removed assertion lists nothing, because it never satisfied a gate;
-    - facility link: a new or moved link lists every booking of the new facility and of the one left behind, because those bookings were not made against this definition;
+    - facility link: a booking whose governing version did not link the new facility (a new or moved link), whether it holds the new facility or the one left behind, is listed, because those bookings were not made against this definition;
     - status: only `published` and `superseded` exist and a superseding edit always publishes, so no status change can invalidate today. A withdraw or retire state must be specified here before it is added.
   - *Truth.* A resource with no facility link MUST NOT answer an empty list: it answers `NOT_DETERMINABLE` with the code `ACADEMIC_RESOURCE_FACILITY_NOT_LINKED` and no list. An empty list means a linked resource where the change invalidates nothing.
   - *Bound.* At most 100 bookings are returned, ordered by start; `has_more` says when there are more.
@@ -151,7 +152,7 @@
 
   Acceptance criteria:
   1. A facility of another tenant or school is refused with no write; an omitted `facility_id` on a superseding edit keeps the link.
-  2. Each invalidating change above lists the affected future, unreleased bookings with timetable version, slot and interval; a past or released booking and a cohort or staff reservation are never listed.
+  2. Each invalidating change above lists the affected future, unreleased bookings with timetable version, slot and interval; a past or released booking and a cohort or staff reservation are never listed. A booking is listed also when an intermediate version with a later `effective_from` already held the new capacity, kind or room.
   3. A change that invalidates nothing returns an empty list; an unlinked resource returns `NOT_DETERMINABLE` and no list.
   4. A replay of the same intent returns the same version and the same list, also after a later booking is made or a listed one is released.
   5. Another tenant's or another school's booking is never listed, and a list longer than 100 is bounded and says so.

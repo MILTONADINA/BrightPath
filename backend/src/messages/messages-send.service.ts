@@ -56,7 +56,6 @@ export class MessagesSendService {
             equals: dto.clientMessageId,
           },
         },
-        include: { users: true },
       });
 
       if (existing) {
@@ -109,7 +108,6 @@ export class MessagesSendService {
             // row persists — the loser hits P2002, caught below.
             client_message_id: dto.clientMessageId || null,
           },
-          include: { users: true },
         });
 
         // BP-FILE-ATTACH-001: one object links to this one message, or nothing commits.
@@ -143,7 +141,6 @@ export class MessagesSendService {
             tenant_id: tenantId,
             client_message_id: dto.clientMessageId,
           },
-          include: { users: true },
         });
         if (existing) {
           this.logger.debug(

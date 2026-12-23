@@ -1,0 +1,49 @@
+diff --git a/backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts b/backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts
+index d9dd2898..cb995f98 100644
+--- a/backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts
++++ b/backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts
+@@ -40,6 +40,7 @@ import {
+   type RoleCapability,
+ } from '../../auth/role-grants/first-school-role.catalogue';
+ import { RoleGrantsController } from '../../auth/role-grants/role-grants.controller';
++import { ConductAuthorityController } from '../../disciplinary/conduct/conduct-authority.controller';
+ import { FinanceCollectionCapabilityGuard } from '../../finance-collection/finance-collection-capability.guard';
+ import { FinanceAdjustmentsAdmissionGuard } from '../../finance-adjustments/finance-adjustments-admission.guard';
+ import { LocalePolicyCapabilityGuard } from '../../locale-policy/locale-policy-capability.guard';
+@@ -87,7 +88,10 @@ type Decider =
+   | 'AssetJourneyHandlerAdmission' // admission guard, then service's current admin role scope
+   | 'AssetCapabilityHandler' // resolveAssetCapability: school-scoped role rows for one named capability
+   | 'LegacyRefundDelegation' // LEGACY_REFUND_CAPABILITY grant-store source
+-  | 'CommDispatchCapabilityGuard'; // exact per-request source, denies all until admitted
++  | 'CommDispatchCapabilityGuard' // exact per-request source, denies all until admitted
++  // In-service: authorizeConductCeremony -> NamedApproverService.requireNamedApprover
++  // plus the actor's pinned school nomination row (feature 60 FR-022).
++  | 'ConductNamedApproverCeremony';
+ // Merged-tree measurement: the original 89 tenant routes plus one dispatch
+ // and 13 timetable routes; this suite verifies the entire decider partition.
+ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
+@@ -104,13 +108,14 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
+   SchoolCapabilityGuard: 42,
+   CommDispatchCapabilityGuard: 1,
+   TimetableCapabilityGuard: 13,
++  ConductNamedApproverCeremony: 3,
+ };
+ // asset.alert.list adds one TENANT_SCHOOL_RESOURCE read to the catalogue census.
+ // Draft #872 rebuild adds twelve SchoolCapabilityGuard TENANT_SCHOOL_RESOURCE
+ // bindings (three grade writes, three enrolment prerequisite writes, six
+ // attendance reads).
+ // Composed measurement: the quarantine effect adds one school-scoped route.
+-const CATALOGUED_TENANT_ROUTES = 119;
++const CATALOGUED_TENANT_ROUTES = 122;
+ 
+ const reflector = new Reflector();
+ const NOW = new Date('2026-11-28T12:00:00Z');
+@@ -144,6 +149,8 @@ function deciderOf(r: CompiledRoute): Decider | 'NONE' {
+     return 'LegacyRefundDelegation';
+   if (guards.includes(CommDispatchCapabilityGuard))
+     return 'CommDispatchCapabilityGuard';
++  if (r.controller === ConductAuthorityController)
++    return 'ConductNamedApproverCeremony';
+   return 'NONE';
+ }
+ 

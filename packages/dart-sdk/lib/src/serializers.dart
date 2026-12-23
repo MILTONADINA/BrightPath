@@ -609,6 +609,7 @@ import 'package:brightpath_api/src/model/appeal_leave_dto.dart';
 import 'package:brightpath_api/src/model/append_custody_dto.dart';
 import 'package:brightpath_api/src/model/application_intake_controller_submit202_response.dart';
 import 'package:brightpath_api/src/model/apply_credit_note_dto.dart';
+import 'package:brightpath_api/src/model/appoint_conduct_authority_dto.dart';
 import 'package:brightpath_api/src/model/appoint_examiner_dto.dart';
 import 'package:brightpath_api/src/model/appoint_prefect_dto.dart';
 import 'package:brightpath_api/src/model/approve_attachment_dto.dart';
@@ -1240,6 +1241,9 @@ import 'package:brightpath_api/src/model/conduct_appeal_controller_decide_appeal
 import 'package:brightpath_api/src/model/conduct_appeal_controller_file_appeal201_response.dart';
 import 'package:brightpath_api/src/model/conduct_appeal_decision_view.dart';
 import 'package:brightpath_api/src/model/conduct_appeal_projection_view.dart';
+import 'package:brightpath_api/src/model/conduct_authority_ceremony_dto.dart';
+import 'package:brightpath_api/src/model/conduct_authority_controller_issue_purpose201_response.dart';
+import 'package:brightpath_api/src/model/conduct_authority_receipt_dto.dart';
 import 'package:brightpath_api/src/model/conduct_case_fact_controller_list_facts200_response.dart';
 import 'package:brightpath_api/src/model/conduct_case_fact_controller_record_fact201_response.dart';
 import 'package:brightpath_api/src/model/conduct_case_fact_record_view.dart';
@@ -2408,6 +2412,7 @@ import 'package:brightpath_api/src/model/invoice_list_page_response_dto.dart';
 import 'package:brightpath_api/src/model/invoice_list_student_response_dto.dart';
 import 'package:brightpath_api/src/model/invoice_pdf_dto.dart';
 import 'package:brightpath_api/src/model/issue_clinical_referral_dto.dart';
+import 'package:brightpath_api/src/model/issue_conduct_purpose_dto.dart';
 import 'package:brightpath_api/src/model/issue_decision_dto.dart';
 import 'package:brightpath_api/src/model/issue_exam_slip_dto.dart';
 import 'package:brightpath_api/src/model/issue_offer_dto.dart';
@@ -3653,6 +3658,7 @@ import 'package:brightpath_api/src/model/release_operations_controller_list200_r
 import 'package:brightpath_api/src/model/release_operations_page_dto.dart';
 import 'package:brightpath_api/src/model/release_verification_failure_view.dart';
 import 'package:brightpath_api/src/model/rendered_template_dto.dart';
+import 'package:brightpath_api/src/model/renew_conduct_purpose_dto.dart';
 import 'package:brightpath_api/src/model/reorder_stops_dto.dart';
 import 'package:brightpath_api/src/model/repeat_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/replace_invigilator_dto.dart';
@@ -5847,6 +5853,7 @@ part 'serializers.g.dart';
   AppendCustodyDto,
   ApplicationIntakeControllerSubmit202Response,
   ApplyCreditNoteDto,
+  AppointConductAuthorityDto,
   AppointExaminerDto,
   AppointPrefectDto,
   ApproveAttachmentDto,
@@ -6478,6 +6485,9 @@ part 'serializers.g.dart';
   ConductAppealControllerFileAppeal201Response,
   ConductAppealDecisionView,
   ConductAppealProjectionView,
+  ConductAuthorityCeremonyDto,
+  ConductAuthorityControllerIssuePurpose201Response,
+  ConductAuthorityReceiptDto,
   ConductCaseFactControllerListFacts200Response,
   ConductCaseFactControllerRecordFact201Response,
   ConductCaseFactRecordView,
@@ -7646,6 +7656,7 @@ part 'serializers.g.dart';
   InvoiceListStudentResponseDto,
   InvoicePdfDto,
   IssueClinicalReferralDto,
+  IssueConductPurposeDto,
   IssueDecisionDto,
   IssueExamSlipDto,
   IssueOfferDto,
@@ -8891,6 +8902,7 @@ part 'serializers.g.dart';
   ReleaseOperationsPageDto,
   ReleaseVerificationFailureView,
   RenderedTemplateDto,
+  RenewConductPurposeDto,
   ReorderStopsDto,
   RepeatEnrollmentDto,
   ReplaceInvigilatorDto,

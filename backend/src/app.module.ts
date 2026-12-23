@@ -96,6 +96,7 @@ import { AlumniOutcomesModule } from './alumni-outcomes/alumni-outcomes.module';
 import { TertiaryModule } from './tertiary/tertiary.module';
 import { BoardingModule } from './boarding/boarding.module';
 import { DisciplinaryModule } from './disciplinary/disciplinary.module';
+import { WaveMWiringModule } from './wiring/wave-m.wiring.module';
 import { TvetModule } from './tvet/tvet.module';
 import { ActivitiesModule } from './activities/activities.module';
 import { CohortProfilesModule } from './cohort-profiles/cohort-profiles.module';
@@ -306,6 +307,7 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     TertiaryModule,
     BoardingModule,
     DisciplinaryModule,
+    WaveMWiringModule,
     TvetModule,
     ActivitiesModule,
     CohortProfilesModule,

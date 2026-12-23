@@ -1,0 +1,262 @@
+{
+  "verdict": "PARTIAL",
+  "branch": "feature/cloud-wave-m-20261222",
+  "base": "feature/b86-base-conduct-20261222 @ 7445a6ad",
+  "merges": "Both authorized --no-ff merges (origin/chore/b85-cloud-base-20261222, origin/feature/approver-grants-20261222 with 97bfc55314) answered 'Already up to date.': the base already holds them, so there is no merge commit and no conflict. backend/openapi.json and packages/** are the base's content, untouched and stale.",
+  "items": {
+    "J141": {
+      "status": "NOT CONNECTED",
+      "done": "code on the branch, aggregate module imported by AppModule, approver bound over all three steps, three unadmitted catalogue entries written, criteria map names the tests",
+      "missing": [
+        "No production caller names an approver: backend/src/approver-grants/approver-grants.module.ts:6-15 declares no controller and ApproverGrantsService has no consumer, so every step answers APPROVER_NOT_NAMED_YET until feature 30 exposes naming.",
+        "Catalogue disposition is written but not loaded: backend/src/release-catalogue/release-catalogue.entries.ts:21 allows type imports only (scripts/check-release-catalogue.mjs:107), so the joiner must merge backend/src/release-catalogue/fragments/wave-m.entries.ts into the list at release-catalogue.entries.ts:491 or teach the loader to read fragments.",
+        "Release-disabled by design at backend/src/disciplinary/conduct/conduct-authority.controller.ts:52; no production caller can reach publication.",
+        "release check after regeneration and `pnpm --filter backend build`: the routes are not in backend/operation-catalogue.json or backend/openapi.json (both stale on the base too).",
+        "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts:59 pins COMPILED_BINDINGS = 3241; the tree compiles 3247 (the six conduct routes), so 3 of its 6 tests fail here and on the untouched base."
+      ]
+    },
+    "J142": {
+      "status": "NOT CONNECTED",
+      "done": "code on the branch, aggregate module imported by AppModule, approver bound over appointment, revocation and reinstatement, criteria map names the tests",
+      "missing": [
+        "No production caller names an approver: backend/src/approver-grants/approver-grants.module.ts:6-15 declares no controller and ApproverGrantsService has no consumer, so every step answers APPROVER_NOT_NAMED_YET until feature 30 exposes naming.",
+        "No catalogue disposition: no register row describes the three safety-assignment routes (no row).",
+        "Release-disabled by design at backend/src/disciplinary/conduct/conduct-safety-assignment.controller.ts:50; no production caller can reach publication.",
+        "backend/src/disciplinary/conduct/conduct-authority-race.postgres.integration.spec.ts is registered with no runner (scripts/run-r124-finance-postgres-regression.sh).",
+        "release check after regeneration and `pnpm --filter backend build`: the routes are not in backend/operation-catalogue.json or backend/openapi.json (both stale on the base too).",
+        "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts:59 pins COMPILED_BINDINGS = 3241; the tree compiles 3247 (the six conduct routes), so 3 of its 6 tests fail here and on the untouched base."
+      ]
+    }
+  },
+  "spec_map": [
+    {
+      "criterion": "Work order 3: every issue, renewal, withdrawal, appointment and revocation (and reinstatement) admits only the school-named approver; without one only that step refuses with a stable code",
+      "clause": "feature-60 FR-022",
+      "test": "backend/src/disciplinary/conduct/conduct-authority-named-approver.spec.ts :: FR-022 %s",
+      "red": "Tests:       36 failed, 22 passed, 58 total",
+      "green": "Tests:       58 passed, 58 total",
+      "code": [
+        "backend/src/disciplinary/conduct/conduct-authority-ceremony.helper.ts",
+        "backend/src/disciplinary/conduct/conduct-purpose-grant.service.ts",
+        "backend/src/disciplinary/conduct/conduct-safety-assignment.service.ts",
+        "backend/src/disciplinary/disciplinary.module.ts"
+      ]
+    },
+    {
+      "criterion": "Nobody acts on themselves, however the identifier is spelled",
+      "clause": "feature-60 FR-022",
+      "test": "backend/src/disciplinary/conduct/conduct-authority-named-approver.spec.ts :: NO_SELF: ... spelled %s is refused",
+      "red": "mutation (drop the lower-casing): Tests: 2 failed, 54 skipped, 2 passed (404 instead of 403)",
+      "green": "Tests:       58 passed, 58 total",
+      "code": [
+        "backend/src/disciplinary/conduct/conduct-authority-ceremony.helper.ts"
+      ]
+    },
+    {
+      "criterion": "A named person who left the school is refused, and the request pins the actor's own nomination row",
+      "clause": "feature-60 FR-022",
+      "test": "backend/src/disciplinary/conduct/conduct-authority-named-approver.spec.ts :: refuses a named person who has left the school; pins the actor's own nomination row",
+      "red": "two mutations (remove requireNamedApprover; fall back to own[0]): each 'Received promise resolved instead of rejected'",
+      "green": "Tests:       58 passed, 58 total",
+      "code": [
+        "backend/src/disciplinary/conduct/conduct-authority-ceremony.helper.ts"
+      ]
+    },
+    {
+      "criterion": "The database event guard admits only a school-named nomination",
+      "clause": "feature-60 FR-022",
+      "test": "docs/evidence/b86-wave-m-named-approver.test.mjs",
+      "red": "# pass 1 # fail 9",
+      "green": "# pass 10 # fail 0",
+      "code": [
+        "supabase/migrations/20261223060600_conduct_named_approver_event_guard.sql"
+      ]
+    },
+    {
+      "criterion": "AC1: module code on the branch and every test file it brings passes",
+      "clause": "brief AC1",
+      "test": "lifecycle, named-approver, transport, postgres-admission, race, FR-008.case-list, conduct-disclosure.route, disciplinary-incidents.service, module-conduct-persistence.test.mjs, census G5.5",
+      "red": "OPEN: census G5.5 'Tests:       3 failed, 3 passed, 6 total' (identical on the untouched base; moving the pin to 3247 in a scratch copy gives 6 passed)",
+      "green": "96/96, 58/58, 7/7, 7/7, race 2/2 on a local PostgreSQL 16.16 with 738 migrations replayed, 7/7, 13/13, 21/21, # pass 5 # fail 0",
+      "code": [
+        "backend/src/disciplinary/conduct/conduct-authority-ceremony.helper.ts",
+        "backend/src/disciplinary/conduct/conduct-purpose-grant.service.ts",
+        "backend/src/disciplinary/conduct/conduct-safety-assignment.service.ts",
+        "backend/src/disciplinary/disciplinary.module.ts"
+      ]
+    },
+    {
+      "criterion": "AC2: the aggregate module compiles with its real providers and AppModule imports it",
+      "clause": "brief AC2",
+      "test": "backend/src/wiring/wave-m.wiring.module.spec.ts; backend/src/wiring/wave-m-registration.spec.ts",
+      "red": "registration before the module: Tests: 1 failed, 1 passed; compile with ApproverGrantsModule removed: Tests: 2 failed, 2 total",
+      "green": "Tests:       2 passed, 2 total (each file)",
+      "code": [
+        "backend/src/wiring/wave-m.wiring.module.ts",
+        "backend/src/app.module.ts"
+      ]
+    },
+    {
+      "criterion": "AC3: over HTTP on the built module the named person succeeds; the subject, an un-named person, a sibling school and another tenant are refused (nine ceremonies over six routes)",
+      "clause": "brief AC3; FR-022",
+      "test": "backend/src/wiring/wave-m-authority.http.spec.ts",
+      "red": "base production code: Tests: 27 failed, 18 passed, 45 total; self and tenant guards mutated: Tests: 18 failed, 27 passed, 45 total",
+      "green": "Tests:       45 passed, 45 total",
+      "code": [
+        "backend/src/disciplinary/conduct/conduct-authority-ceremony.helper.ts",
+        "backend/src/disciplinary/conduct/conduct-purpose-grant.service.ts",
+        "backend/src/disciplinary/conduct/conduct-safety-assignment.service.ts",
+        "backend/src/disciplinary/disciplinary.module.ts"
+      ]
+    },
+    {
+      "criterion": "AC4: every route of the wave is refused in a release-restricted runtime, before and after the fragment",
+      "clause": "brief AC4",
+      "test": "backend/src/wiring/wave-m-release.spec.ts",
+      "red": "planted boot-rule entry: Tests: 1 failed, 18 passed, 19 total (the refusal itself predates this branch)",
+      "green": "Tests:       19 passed, 19 total",
+      "code": [
+        "backend/src/disciplinary/conduct/conduct-authority.controller.ts",
+        "backend/src/disciplinary/conduct/conduct-safety-assignment.controller.ts"
+      ]
+    },
+    {
+      "criterion": "AC5: each fragment entry names a served route and a register row, has no boot_rule and is not admitted",
+      "clause": "brief AC5",
+      "test": "backend/src/wiring/wave-m-catalogue.repo-contract.test.ts",
+      "red": "Tests:       6 failed, 6 total",
+      "green": "Tests:       6 passed, 6 total",
+      "code": [
+        "backend/src/release-catalogue/fragments/wave-m.entries.ts"
+      ]
+    },
+    {
+      "criterion": "AC6: the criteria map names every item and only test files that exist",
+      "clause": "brief AC6",
+      "test": "backend/src/wiring/wave-m-criteria-map.repo-contract.test.ts",
+      "red": "Tests:       1 failed, 1 passed, 2 total",
+      "green": "Tests:       2 passed, 2 total",
+      "code": [
+        "docs/evidence/b86-wave-m-criteria-map.json"
+      ]
+    }
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts",
+      "old": "event authority_grant_id = MANDATE",
+      "new": "= nominationFor(kind)"
+    },
+    {
+      "file": "backend/src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts",
+      "old": "'refuses without a named grant' expects {status:403}",
+      "new": "{status:403, code:'APPROVER_NOT_NAMED_YET'}"
+    },
+    {
+      "file": "backend/src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts",
+      "old": "other-school, foreign-tenant and revoked cases change the first access_grants row / MANDATE",
+      "new": "change the pinned nomination of that family"
+    },
+    {
+      "file": "backend/src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts",
+      "old": "table rows 'purpose missing' (purposes: []) and 'policy veto' (forbidden_purposes)",
+      "new": "'another family's' operations and 'pre-nomination conduct.* operation' (nominations carry no purposes); added 'delegable' and 'ended'"
+    },
+    {
+      "file": "backend/src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts",
+      "old": "unknown mfa_condition expects 403",
+      "new": "own test expecting 409 APPROVER_GRANT_INVALID"
+    },
+    {
+      "file": "backend/src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts",
+      "old": "safety grant conduct.safety.appoint refused for retention with 403",
+      "new": "pinning the safety nomination answers CONDUCT.AUTHORITY.DENIED; a revoked retention nomination APPROVER_NOT_NAMED_YET"
+    },
+    {
+      "file": "backend/src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts",
+      "old": "racing and duplicate tests send dto(n)",
+      "new": "send {...w.input, intent_id}; same assertions"
+    },
+    {
+      "file": "backend/src/disciplinary/conduct/conduct-authority-transport.spec.ts",
+      "old": "safety lifecycle pins MANDATE; no approver provider",
+      "new": "pins the family nomination; provides NamedApproverService; same assertions"
+    },
+    {
+      "file": "backend/src/disciplinary/conduct/conduct-authority-race.postgres.integration.spec.ts",
+      "old": "seeds a conduct.<capability>.appoint mandate",
+      "new": "seeds the school nomination with its ISSUED event, profile and membership; same assertions"
+    },
+    {
+      "file": "docs/evidence/module-conduct-persistence.test.mjs",
+      "old": "seeds conduct.* mandates (outside the lane; it replays the changed event guard)",
+      "new": "seeds school nominations per family; no assertion changed"
+    }
+  ],
+  "commits": [
+    "1683c0e4 spec FR-022",
+    "d6ee6c07 approver binding and migration",
+    "b592e962 aggregate module",
+    "97705e3a HTTP spec",
+    "d2a50502 catalogue fragment and release specs",
+    "5d8be00f criteria map",
+    "a9ffee98 app.module connection only",
+    "40d514fe first report",
+    "dbd62b9f no casts in added spec lines",
+    "this report revision (the commit after dbd62b9f)"
+  ],
+  "design_choices": [
+    "The nomination replaces the old conduct.* operation mandate as the only authority instead of being added on top: nothing in the tree can issue a conduct.* mandate and the DTO already describes authority_grant_id as the school-named approver grant.",
+    "Two refusals the old mandate made no longer exist: a mandate bound to one signed policy version and one partition or capability (purposes), and the forbidden_purposes veto. A nomination carries neither. The request must still name the school's current policy version, and safety and retention stay separate families.",
+    "New additive migration 20261223060600 (CREATE OR REPLACE of the event guard, no table or row change, forward-recovery note) rather than editing 20261222106000. It must be applied with the code: old code and new guard reject each other, which has no effect while the routes are release-disabled.",
+    "The self-check compares identifiers without letter case; the base compared them exactly, so an upper-cased own id passed it."
+  ],
+  "owner_must_add": [
+    {
+      "command": "node scripts/check-openapi-freshness.mjs",
+      "last_line": "  generated:     \"/api/v1/disciplinary/conduct/purpose-grants\": {",
+      "action": "regenerate openapi.json, then packages/shared and packages/dart-sdk (their checks were not run)"
+    },
+    {
+      "command": "node scripts/generate-operation-catalogue.mjs --check",
+      "last_line": "STALE: backend/operation-catalogue.json does not match source",
+      "action": "regenerate"
+    },
+    {
+      "command": "node scripts/check-release-catalogue.mjs --inventory <regenerated catalogue> (passes on the stale committed one)",
+      "last_line": "release-catalogue: entries=176 failures=6 catalogue_unmapped_binding_total=3072 unmapped_new=6 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline)",
+      "action": "UNMAPPED_ROUTE for all six: load the fragment (three); the three safety-assignment routes need a register row or an owner-approved baseline entry"
+    },
+    {
+      "command": "pnpm --filter backend build",
+      "last_line": "missing: built route backend:POST /api/v1/disciplinary/conduct/safety-assignments/:id/revocations (ConductSafetyAssignmentController.revoke) is not in the catalogue",
+      "action": "nest build and artifact check pass; catalogue verification fails for six routes, as on the base; cleared by regeneration"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/common/guards/release-operation-disabled.census.G5.5.spec.ts",
+      "last_line": "Tests:       3 failed, 3 passed, 6 total",
+      "action": "move COMPILED_BINDINGS 3241 to 3247 (line 59); when the fragment is loaded, TYPED_CATALOGUE_BINDINGS (169) also rises by three"
+    },
+    {
+      "runner_line": "scripts/run-r124-finance-postgres-regression.sh: register src/disciplinary/conduct/conduct-authority-race.postgres.integration.spec.ts with floor 2 and CONDUCT_TEST_DATABASE_URL naming an owned local bp_job_conduct_* database"
+    },
+    {
+      "runner_line": "scripts/ci-local-gates.sh: node_test_floor 'wave m named-approver event guard' docs/evidence/b86-wave-m-named-approver.test.mjs 10 (no gate runs this proof of the new migration)"
+    },
+    {
+      "runner_line": "scripts/ci-local-gates.sh gate [84] already globs every *.repo-contract.test.ts, so the 8 new tests in src/wiring run there; raising its floor from 439 to 447 is optional and keeps them from being dropped silently"
+    }
+  ],
+  "picks_for_the_owner": [
+    "Safety and retention appointment, revocation and reinstatement: which register row, if any, describes them? BP-BLUEPRINT-0735-001 (protective measures) and 0743-RETENTION-001 (running a retention plan) were read and neither was chosen.",
+    "A school nomination carries no partition and no MFA condition. Should feature 30 let a school limit a conduct approver to some partitions, or require step-up for them?",
+    "Who exposes approver naming (feature 30) to schools? Until then every conduct authority step is refused."
+  ],
+  "not_done": [
+    "Items J141 and J142 are not connected (see items).",
+    "Canonical Docker backend verification, coverage floors and the full scripts/ci-local-gates.sh were not run.",
+    "Semgrep ratchet not run: semgrep is not installed in this container.",
+    "Nothing run on a shared runner, staging or a device.",
+    "The independent read-only verifier for this authorization change has not run."
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "verdict": "PARTIAL",
+  "branch": "feature/cloud-route-tests-j141-j142-20261222",
+  "base": "feature/cloud-wave-m-fix1-20261222 @ 99173a113b",
+  "summary": "J141 and J142 are both STOPPED under the brief's rule: on this base no product route writes the school nomination that is their only authority, so the source refuses everyone. The ruled patch is applied. The existing real-route spec passes, but it seeds the nomination, so it does not meet bar (d). No new test or product code was written.",
+  "items": {
+    "J141": {
+      "status": "NOT CONNECTED",
+      "bar": {
+        "a_real_route": "met by the existing backend/src/wiring/wave-m-authority.http.spec.ts (purpose.issue, purpose.renew, purpose.withdraw)",
+        "b_stored_holder_in_real_wiring": "not met: the holder is seeded by seedNomination (wave-m-authority.http.spec.ts:75), not written by the product",
+        "c_screen_capability_ids": "not applicable: no screen in this item",
+        "d_written_through_product_routes": "not met: see missing_bindings"
+      }
+    },
+    "J142": {
+      "status": "NOT CONNECTED",
+      "bar": {
+        "a_real_route": "met by the existing backend/src/wiring/wave-m-authority.http.spec.ts (safety.* and retention.* appoint, revoke, reinstate)",
+        "b_stored_holder_in_real_wiring": "not met: the holder is seeded by seedNomination (wave-m-authority.http.spec.ts:75), not written by the product",
+        "c_screen_capability_ids": "not applicable: no screen in this item",
+        "d_written_through_product_routes": "not met: see missing_bindings"
+      }
+    }
+  },
+  "missing_bindings": [
+    {
+      "items": ["J141", "J142"],
+      "module": "ApproverGrantsModule",
+      "token": "NamedApproverService (NAMED_APPROVER)",
+      "file_line": "backend/src/approver-grants/approver-grants.module.ts:6-15",
+      "detail": "The module declares no controller, and ApproverGrantsService.issue (backend/src/approver-grants/approver-grants.service.ts:19) has no caller. POST /access/grants cannot write it either: school.named_approver.* is not a catalogued principal operation (backend/src/auth/principal-capabilities.helper.ts:237-243). So every ceremony (conduct-authority-ceremony.helper.ts:81) refuses every person with APPROVER_NOT_NAMED_YET.",
+      "exists_elsewhere": "POST /access/schools/{organizationId}/approvers (ApproverNominationsController, ApproverGrantsHttpModule) is at e9752cc40c and on origin/feature/shared-capability-grant-reader-20261223 (b096d322bf). Neither this base nor that branch holds both the naming route and the wave m conduct routes."
+    }
+  ],
+  "to_check_after_the_join": [
+    "Every ceremony needs a current conduct policy version (conduct-authority-ceremony.helper.ts:114). Its route, POST /disciplinary/conduct-policy-versions (conduct-appeal.controller.ts:70), is decided by user_roles labels (RolesGuard, conduct-appeal.controller.ts:62). The nominee and the recipient membership check also reads user_roles (approver-grants-read.helper.ts:97-109). Invitation acceptance writes such a row (backend/src/onboarding/onboarding-invitation-acceptance.service.ts:164); whether an operator-provisioned school reaches all of these through product routes was not traced. If not, it is a second blocker under bar (d).",
+    "approver-grants at e9752cc40c differs from this base (read, store, lifecycle and check helpers). The conduct code was not compiled or run against it.",
+    "e9752cc40c renames migration 20261222171000_school_named_approver_grants.sql to 20261223121000, which then sorts after 20261223060600_conduct_named_approver_event_guard.sql. A replay in that order was not run.",
+    "Then change the route spec: mount ApproverGrantsHttpModule and replace seedNomination with a stepped-up school administrator's POST to the naming route, one successful write per item."
+  ],
+  "spec_map": [
+    {
+      "criterion": "Join step: the graph spec fake knows the grant withdrawals relation",
+      "clause": "brief: apply docs/evidence/b86-wave-m-graph-fake-joiner.patch first",
+      "test": "backend/src/common/graph-conduct-due-process-acceptance.spec.ts",
+      "red": "Tests:       3 failed, 13 passed, 16 total",
+      "green": "Tests:       16 passed, 16 total",
+      "code": "backend/src/common/graph-conduct-due-process-acceptance.spec.ts:71-78"
+    },
+    {
+      "criterion": "J141: one successful write through the real route (NOT MET under bar b and d)",
+      "clause": "features/feature-60-conduct-due-process.md FR-022",
+      "test": "backend/src/wiring/wave-m-authority.http.spec.ts :: purpose.* through the built wave m module > admits the school-named person and records that nomination",
+      "red": "none: an existing test on a seeded nomination; it passes with no change and so proves nothing for bar (d)",
+      "green": "Tests:       54 passed, 54 total (whole file, J141 and J142)",
+      "code": "backend/src/disciplinary/conduct/conduct-authority.controller.ts"
+    },
+    {
+      "criterion": "J142: one successful write through the real route (NOT MET under bar b and d)",
+      "clause": "features/feature-60-conduct-due-process.md FR-022",
+      "test": "backend/src/wiring/wave-m-authority.http.spec.ts :: safety.* and retention.* through the built wave m module > admits the school-named person and records that nomination",
+      "red": "none: same as J141",
+      "green": "Tests:       54 passed, 54 total (whole file, J141 and J142)",
+      "code": "backend/src/disciplinary/conduct/conduct-safety-assignment.controller.ts"
+    }
+  ],
+  "type_check": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+  "checks": {
+    "unbounded_queries": "PASS: 8292 backend files, 1697 findMany calls, zero unbounded",
+    "god_files": "PASS: 8237 source files scanned with four per-tree floors"
+  },
+  "design_choices": [
+    "The shared capability reader was not bound. FR-022 makes the school nomination the sole authority, and OWNER-GRANT-001 (provisional) keeps approver naming apart from capability grants.",
+    "The naming HTTP surface was not copied from another branch: it is feature 30's piece, and the brief says to stop the item and name the binding.",
+    "No route test was added that writes the nomination by calling ApproverGrantsService: no product route does that on this base, so under bar (d) it would prove nothing."
+  ],
+  "observations": [
+    "origin/feature/shared-capability-grant-reader-20261223 is at b096d322bf, one commit past the b729ca2410 the rules name.",
+    "Both conduct authority controllers stay @ReleaseOperationDisabled (line 52 and line 50); nothing was admitted or enabled."
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "551746da test(conduct): give the graph spec fake the grant withdrawals relation (ruled join step)",
+    "this report (the commit after 551746da)"
+  ],
+  "owner_must_add": [],
+  "owner_questions": [],
+  "not_done": [
+    "J141 and J142 are not connected.",
+    "No new route test: the successful write through product-written authority waits for the naming route on the same base.",
+    "Nothing run beyond the two spec files, the backend type check and the two check scripts."
+  ]
+}

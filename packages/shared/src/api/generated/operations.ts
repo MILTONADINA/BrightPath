@@ -3945,6 +3945,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/disciplinary/hearings/{id}/appeals',
     tags: ['Disciplinary'],
   },
+  ConductAuthorityController_issuePurpose: {
+    method: 'POST',
+    path: '/api/v1/disciplinary/conduct/purpose-grants',
+    tags: ['Disciplinary'],
+  },
+  ConductAuthorityController_renewPurpose: {
+    method: 'POST',
+    path: '/api/v1/disciplinary/conduct/purpose-grants/{id}/renewals',
+    tags: ['Disciplinary'],
+  },
+  ConductAuthorityController_withdrawPurpose: {
+    method: 'POST',
+    path: '/api/v1/disciplinary/conduct/purpose-grants/{id}/withdrawals',
+    tags: ['Disciplinary'],
+  },
   ConductCaseFactController_listFacts: {
     method: 'GET',
     path: '/api/v1/disciplinary/incidents/{id}/facts',
@@ -4063,6 +4078,21 @@ export const API_OPERATIONS = {
   ConductRetentionController_placeHold: {
     method: 'POST',
     path: '/api/v1/disciplinary/evidence/{id}/legal-holds',
+    tags: ['Disciplinary'],
+  },
+  ConductSafetyAssignmentController_appoint: {
+    method: 'POST',
+    path: '/api/v1/disciplinary/conduct/safety-assignments',
+    tags: ['Disciplinary'],
+  },
+  ConductSafetyAssignmentController_reinstate: {
+    method: 'POST',
+    path: '/api/v1/disciplinary/conduct/safety-assignments/{id}/reinstatements',
+    tags: ['Disciplinary'],
+  },
+  ConductSafetyAssignmentController_revoke: {
+    method: 'POST',
+    path: '/api/v1/disciplinary/conduct/safety-assignments/{id}/revocations',
     tags: ['Disciplinary'],
   },
   ConductWitnessStatementController_listWitnessStatements: {

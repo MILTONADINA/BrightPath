@@ -56,6 +56,8 @@ export class ConductCaseListService {
       this.prisma,
       tenantId,
       principalId,
+      scope.organizationIds,
+      now,
     );
     const leaves = grantedSchoolLeaves(
       grants,

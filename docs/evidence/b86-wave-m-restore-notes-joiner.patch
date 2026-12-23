@@ -1,0 +1,40 @@
+diff --git a/scripts/migration-review-declarations.json b/scripts/migration-review-declarations.json
+index bb7ecb32e2..423efe8d8c 100644
+--- a/scripts/migration-review-declarations.json
++++ b/scripts/migration-review-declarations.json
+@@ -645,7 +645,7 @@
+       "lines": [
+         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
+         "Reversal is a new migration that removes, in this order, the table conduct_purpose_grants, then the function conduct_purpose_grants_append_only().",
+-        "Revert first, newest first, the later migrations that depend on these objects (20261126235000_scoped_access_path_indexes).",
++        "Revert first, newest first, the later migrations that depend on these objects (20261223060600_conduct_named_approver_event_guard, 20261222106000_conduct_grant_withdrawal_and_transitions, 20261126235000_scoped_access_path_indexes).",
+         "Rows written to this table since apply are lost by the removal, so export them first if they must be kept."
+       ]
+     },
+@@ -737,7 +737,7 @@
+       "lines": [
+         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
+         "Reversal is a new migration that removes, in this order, the table conduct_safety_assignments.",
+-        "Revert first the later migrations that mention these objects (20261110124313_conduct_retention).",
++        "Revert first the later migrations that mention these objects (20261223060600_conduct_named_approver_event_guard, 20261222106000_conduct_grant_withdrawal_and_transitions, 20261110124313_conduct_retention).",
+         "Rows written to this table since apply are lost by the removal, so export them first if they must be kept."
+       ]
+     },
+@@ -746,7 +746,7 @@
+       "lines": [
+         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
+         "Reversal is a new migration that removes, in this order, the tables conduct_appeal_decisions, conduct_appeals, conduct_policy_versions, then the function conduct_appeal_records_append_only().",
+-        "Revert first, newest first, the later migrations that depend on these objects (20261126235000_scoped_access_path_indexes, 20261110124600_60_conduct_investigation_policy_version, 20261110124325_conduct_policy_allowed_outcomes, 20261110124313_conduct_retention, 20261110124300_conduct_appeal_restorations, 20261110124157_conduct_investigations, 20261110124147_conduct_conflict_checks, 20261110124132_conduct_allegation_decisions).",
++        "Revert first, newest first, the later migrations that depend on these objects (20261222106000_conduct_grant_withdrawal_and_transitions, 20261126235000_scoped_access_path_indexes, 20261110124600_60_conduct_investigation_policy_version, 20261110124325_conduct_policy_allowed_outcomes, 20261110124313_conduct_retention, 20261110124300_conduct_appeal_restorations, 20261110124157_conduct_investigations, 20261110124147_conduct_conflict_checks, 20261110124132_conduct_allegation_decisions).",
+         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
+       ]
+     },
+@@ -2234,7 +2234,7 @@
+       "lines": [
+         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
+         "Reversal is a new migration that removes, in this order, the tables access_exit_work_items, access_exit_fences, access_custom_roles, access_duty_conflicts, access_grant_deliveries, access_grant_events, access_grants, then the function access_grant_events_append_only().",
+-        "Revert first the later migrations that mention these objects (20261117200000_30_first_school_role_grants, 20261118120000_30_platform_grant_revocations, 20261118130000_30_grant_store_truncate_guard, 20261126235000_scoped_access_path_indexes, 20261208020000_profile_tenant_lifecycle_guard, 20261209110100_30_access_grants_release_owner_role, 20261209110300_30_release_owner_grant_revocation).",
++        "Revert first the later migrations that mention these objects (20261117200000_30_first_school_role_grants, 20261118120000_30_platform_grant_revocations, 20261118130000_30_grant_store_truncate_guard, 20261126235000_scoped_access_path_indexes, 20261208020000_profile_tenant_lifecycle_guard, 20261209110100_30_access_grants_release_owner_role, 20261209110300_30_release_owner_grant_revocation, 20261222106000_conduct_grant_withdrawal_and_transitions, 20261222171000_school_named_approver_grants, 20261223060600_conduct_named_approver_event_guard).",
+         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
+       ]
+     },

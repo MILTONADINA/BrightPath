@@ -1,9 +1,10 @@
 /**
  * Release-catalogue entries of the two FR-021 enrolment prerequisite reads.
  *
- * Both are DISABLED: a catalogue entry is identity and grants nothing. No
- * manifest, profile or entitlement list names either id, so a release runtime
- * refuses both.
+ * A catalogue entry is identity and grants nothing: a release runtime serves an
+ * id only when its signed authority names it. The requirement id is in
+ * LIST_A_OPERATION_IDS, so the hosted first-school build allowlist
+ * (backend/scripts/hosted-release-root.cjs) includes both handlers.
  *
  * The release-catalogue build check evaluates release-catalogue.entries.ts as
  * text and refuses a runtime import, so that file carries a literal copy of

@@ -189,6 +189,7 @@ import { AutomationWorkflowsModule } from './communication/automation-workflows.
 import { MiscModule } from './misc/misc.module';
 import { ImportModule } from './import/import.module';
 import { AcademicPublicationModule } from './academic-publication/academic-publication.module';
+import { WaveOWiringModule } from './wiring/wave-o.wiring.module';
 import { DomainPersistenceModule } from './domain-persistence/domain-persistence.module';
 import { ReleaseActivationModule } from './release-activation/release-activation.module';
 import { ReleaseAuthorityModule } from './release-authority/release-authority.module';
@@ -394,6 +395,7 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     AutomationWorkflowsModule,
     ImportModule,
     AcademicPublicationModule,
+    WaveOWiringModule,
     DomainPersistenceModule,
     // Feature 15: release activation state machine + versioned announcements.
     ReleaseActivationModule,

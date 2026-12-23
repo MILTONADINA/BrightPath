@@ -102,18 +102,23 @@ class SyncStatusBanner extends ConsumerWidget {
               .push(hasConflicts ? '/sync/conflicts' : '/sync/repair'),
         ),
         if (showBanner)
-          SyncFailureBannerView(
-            failedCount: syncState.failedCount,
-            profileUnavailableCount: syncState.profileUnavailableCount,
-            onRetry: () => retryFailedSyncOperations(ref),
-            onCopy: () => copyFailedSyncOperations(context, ref),
-            onDiscard: () => discardFailedSyncOperations(context, ref),
-            onDismiss: () {
-              ref.read(_bannerDismissedProvider.notifier).dismiss();
-            },
-            // The banner sits above the Navigator (MaterialApp.builder), so it
-            // navigates through the stable router instance.
-            onReview: () => ref.read(routerProvider).push(offlineAttentionPath),
+          // Above the Navigator there is no Overlay, and the Dismiss tooltip
+          // needs one.
+          Overlay.wrap(
+            child: SyncFailureBannerView(
+              failedCount: syncState.failedCount,
+              profileUnavailableCount: syncState.profileUnavailableCount,
+              onRetry: () => retryFailedSyncOperations(ref),
+              onCopy: () => copyFailedSyncOperations(context, ref),
+              onDiscard: () => discardFailedSyncOperations(context, ref),
+              onDismiss: () {
+                ref.read(_bannerDismissedProvider.notifier).dismiss();
+              },
+              // The banner sits above the Navigator (MaterialApp.builder), so
+              // it navigates through the stable router instance.
+              onReview: () =>
+                  ref.read(routerProvider).push(offlineAttentionPath),
+            ),
           ),
         IntentStatusPanel(
           padTop: !showBanner,

@@ -3,15 +3,15 @@
   "summary": "J077, J078 and J079 are NOT CONNECTED. No product code changed. Each read stops at THE BAR b and d: no stored holder that a product route writes can be admitted to it. Nothing was admitted, enabled or activated.",
   "base": "b197fcd8c6",
   "branch": "feature/cloud-screens-reports-20261222",
-  "head_before_this_report": "67be3280",
-  "items": [
+    "items": [
     {
       "item": "J077 report card data",
       "status": "NOT CONNECTED (stopped: no holder)",
       "missing_route": "GET /api/v1/reports/report-card-data/{studentId}/{termId} is not in backend/openapi.json and no controller declares it.",
       "portal_caller": "apps/portal/src/lib/pdf/pdf-generator/academic.ts:37",
       "screen": "Reports, Bulk tab: apps/portal/src/components/reports/BulkReportGenerator.tsx:24 on /reports (apps/portal/src/routes/shared.routes.tsx:118), through apps/portal/src/hooks/usePDFGeneration.ts:139",
-      "effect_today": "Found by reading the code, not by running it: generating a bulk report calls the unpublished path, so it cannot succeed."
+      "screen_gate": "/reports is bound to BP-REPORT-VIEW-001 (apps/portal/src/release/enabled-screens.ts:95). The Bulk tab is wrapped in FeatureGate custom_reports, which asks canUseFeature; that reads the role-label feature list (apps/portal/src/hooks/useCapabilities/useCapabilities.ts:78), so THE BAR c and d also fail for a grant-only administrator.",
+      "effect_today": "Found by reading the code, not by running it: the report card data call goes to an unpublished path, so bulk generation cannot succeed."
     },
     {
       "item": "J078 transcript data",
@@ -34,21 +34,21 @@
       "module": "record-boundaries report cards",
       "token": "record-boundaries.report-card.issue / .issue.read",
       "file": "backend/src/common/capabilities/record-boundaries.capabilities.ts:72",
-      "detail": "Lines 72-74 grant report card issue, reissue and issue read to no one. The first-school role catalogue (backend/src/auth/role-grants/first-school-role.catalogue.ts) has no report card operation and the provisional OWNER-GRANT-001 table lists no report card read. docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md:153 disables report card issue by default."
+      "detail": "Lines 72-74 grant report card issue, reissue and issue read to no one. Filling the table would still not meet THE BAR d: the routes use RolesGuard with those roles (backend/src/record-boundaries/report-cards/report-card-issues.controller.ts:58,66,84,104), which reads user_roles rows. features/feature-31-record-boundaries.md:73 names teacher, school administrator and enabled guardian as actors of issue, but no stored grant carries it; O-31-3 leaves report cards out of the window and FR-031 bars issuing a client-generated PDF. The first-school role catalogue (backend/src/auth/role-grants/first-school-role.catalogue.ts) has no report card operation and the provisional OWNER-GRANT-001 table lists no report card read. docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md:153 disables report card issue by default."
     },
     {
       "item": "J078",
       "module": "grades and students transcript reads",
-      "token": "none declared for a transcript data read",
+      "token": "no grant-source token: GradesModule binds none for transcript reads (backend/src/grades/grades.module.ts)",
       "file": "backend/src/grades/grades-reports.controller.ts:89",
-      "detail": "The existing transcript read is admitted by role label only (also backend/src/students/students-transcript.controller.ts). No first-school role and no provisional grant row holds a transcript read. features/feature-90-transcript-gpa.md:367 and FIRST_SCHOOL_PORTAL_V1.md:257 leave transcripts out."
+      "detail": "The existing transcript read is admitted by role label only (also backend/src/students/students-transcript.controller.ts, and the transcript issuance and retrieval controllers in backend/src/grades use RolesGuard too). No first-school role and no provisional grant row holds a transcript read. features/feature-90-transcript-gpa.md:367 and FIRST_SCHOOL_PORTAL_V1.md:257 leave transcripts out."
     },
     {
       "item": "J079",
       "module": "TimetableModule",
       "token": "TIMETABLE_CAPABILITY_GRANTS_TOKEN",
       "file": "backend/src/timetable/timetable.module.ts:71",
-      "detail": "Bound to TIMETABLE_CAPABILITY_GRANTS_DENY_ALL (backend/src/common/capabilities/timetable.capabilities.ts:67), so timetable.view refuses everyone. The provisional grant table lists no timetable capability. FIRST_SCHOOL_PORTAL_V1.md:155 defers BP-TIMETABLE-VIEW-001."
+      "detail": "Bound to TIMETABLE_CAPABILITY_GRANTS_DENY_ALL (backend/src/common/capabilities/timetable.capabilities.ts:67), so timetable.view refuses everyone. Filling the table would still not meet THE BAR d: the guard decides on role assignment rows (backend/src/timetable/timetable-capability.guard.ts:66). The provisional grant table lists no timetable capability. FIRST_SCHOOL_PORTAL_V1.md:155 defers BP-TIMETABLE-VIEW-001."
     }
   ],
   "why_published_routes_do_not_serve": [
@@ -59,12 +59,13 @@
   "changed_assertions": [],
   "commits": [
     "67be3280 docs(specs): mark J077-J079 report data reads PROVISIONAL with no holder",
-    "this report (the commit that adds this file)"
+    "fe3763bd docs(evidence): report J077-J079 stopped with no stored holder",
+    "a last commit that corrects the J077 note and this report"
   ],
   "owner_questions": [
     {
       "item": "J077",
-      "question": "Who may read one learner's report card data, under which capability, given report cards are disabled by default in the first release?",
+      "question": "Who may read one learner's report card data, under which capability, given report cards are disabled by default in the first release? For information: a school_administrator grant already admits the per-assessment published grade read through BP-GRADE-PUBLISH-001 (backend/src/auth/role-grants/role-grant-module-adapters.ts:63); that is not a report card and was not used.",
       "default_taken": "Nobody. No route built. Marked PROVISIONAL in features/feature-31-record-boundaries.md:348."
     },
     {
@@ -79,7 +80,7 @@
     }
   ],
   "design_choices": [
-    "The roadmap entries for J077-J079 are not in the repository or the briefs. They were read as the three unpublished 'data' reads in apps/portal/src/lib/pdf/pdf-generator/academic.ts, whose paths are named report-card-data, transcript-data and timetable-data. Please confirm this mapping.",
+    "The roadmap entries for J077-J079 are not in the repository or the briefs. They were read as the three unpublished 'data' reads in apps/portal/src/lib/pdf/pdf-generator/academic.ts, whose paths are named report-card-data, transcript-data and timetable-data. The finance brief's J080 'invoice report data' matches the fourth such call, /reports/invoice-data at apps/portal/src/lib/pdf/pdf-generator/invoice.ts:26. Please confirm this mapping.",
     "No route was built under BP-REPORT-VIEW-001 or a new capability: report card and timetable reads already have their own capabilities that refuse everyone, and serving the same data under another one would go round that fence.",
     "The shared capability grant reader was not bound: the provisional table marks no capability for these reads as grantable."
   ],

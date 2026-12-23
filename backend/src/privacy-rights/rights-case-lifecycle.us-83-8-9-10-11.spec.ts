@@ -26,10 +26,17 @@ function txMock(caseRow: Record<string, unknown> | null) {
     },
     rights_receipts: { create: jest.fn().mockResolvedValue({}) },
     correction_links: { create: jest.fn().mockResolvedValue({ id: 'l1' }) },
-    students: { findFirst: jest.fn().mockResolvedValue(null) },
+    students: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      findMany: jest.fn().mockResolvedValue([]),
+    },
     public_users: { findFirst: jest.fn().mockResolvedValue(null) },
     user_roles: { findFirst: jest.fn().mockResolvedValue(null) },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    privacy_legal_holds: { findFirst: jest.fn().mockResolvedValue(null) },
+    $transaction: jest.fn(
+      async (fn: (t: unknown) => unknown): Promise<unknown> => fn(tx),
+    ),
   };
   const prisma = {
     $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
@@ -43,6 +50,7 @@ const received = {
   case_type: 'ACCESS',
   version: 1,
   organization_id: null,
+  subject_ref: SUBJECT,
   decision: null,
 };
 

@@ -1,5 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { requireActorId } from '../common/require-actor-id';
+import { requireTenantId } from '../common/require-tenant-id';
 import { resolveTenantTimezone } from '../common/tenant-timezone.util';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { TeacherCaller } from './teacher-caller';
@@ -40,6 +42,9 @@ export class TeacherClassesService {
     userId: string,
     tenantId: string,
   ): Promise<string | null> {
+    // INV-TENANCY-001: Prisma drops an undefined filter; refuse before it.
+    requireTenantId(tenantId);
+    requireActorId(userId);
     const staff = await this.prisma.staff.findFirst({
       where: { user_id: userId, tenant_id: tenantId, deleted_at: null },
       select: { id: true },
@@ -48,6 +53,8 @@ export class TeacherClassesService {
   }
 
   async getStaffRecord(userId: string, tenantId: string) {
+    requireTenantId(tenantId);
+    requireActorId(userId);
     return this.prisma.staff.findFirst({
       where: { user_id: userId, tenant_id: tenantId, deleted_at: null },
       include: { profiles: { select: PROFILE_APPLIED_SELECT } },
@@ -118,18 +125,7 @@ export class TeacherClassesService {
   }
 
   async getClassRoster(classId: string, tenantId: string, c?: TeacherCaller) {
-    await assertCallerOwnsClass(this.prisma, classId, tenantId, c);
-    const enrollments = await this.prisma.student_enrollments.findMany({
-      where: {
-        deleted_at: null,
-        class_section_id: classId,
-        tenant_id: tenantId,
-        status: { in: ENROLLED_STATUSES },
-      },
-      // SECURITY: clamp embedded students to identity fields (no PII).
-      include: { students: { select: STUDENT_IDENTITY_SELECT } },
-      take: 100,
-    });
+    const enrollments = await this.getClassEnrollments(classId, tenantId, c);
     return enrollments.map((e) => ({
       id: e.id,
       student_id: e.student_id,
@@ -176,6 +172,7 @@ export class TeacherClassesService {
     tenantId: string,
     c?: TeacherCaller,
   ) {
+    requireTenantId(tenantId);
     await assertCallerOwnsClass(this.prisma, classId, tenantId, c);
     return this.prisma.student_enrollments.findMany({
       where: {

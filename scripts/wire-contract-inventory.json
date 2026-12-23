@@ -695,21 +695,21 @@
       "table": "asset_categories",
       "field": "depreciation_rate",
       "kind": "Decimal",
-      "serializer": "backend/src/assets/asset-categories.service.ts:101"
+      "serializer": "backend/src/assets/asset-categories.service.ts:104"
     },
     {
       "model": "asset_categories",
       "table": "asset_categories",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/assets/asset-categories.service.ts:101"
+      "serializer": "backend/src/assets/asset-categories.service.ts:104"
     },
     {
       "model": "asset_categories",
       "table": "asset_categories",
       "field": "effective_to",
       "kind": "Date",
-      "serializer": "backend/src/assets/asset-categories.service.ts:101"
+      "serializer": "backend/src/assets/asset-categories.service.ts:104"
     },
     {
       "model": "asset_class_policy_versions",

@@ -365,6 +365,91 @@ describe('BackupRestoreService — destructive-restore guards', () => {
     });
   });
 
+  // INV-TENANCY-001: the envelope's tenantId is only a cross-check. Without it
+  // every delete and every row must still carry the caller's tenant.
+  describe('envelope with no top-level tenantId', () => {
+    type Row = Record<string, unknown>;
+
+    /** Tables that behave like the database: an absent filter matches all. */
+    function seeded() {
+      const prisma = makePrisma();
+      const store: Record<string, Row[]> = {};
+      for (const table of RESTORABLE) {
+        store[table] = [
+          { id: `own-${table}`, tenant_id: 't1' },
+          { id: `foreign-${table}`, tenant_id: 'other' },
+        ];
+        prisma[table].deleteMany = jest.fn(({ where }: { where: Row }) => {
+          store[table] = store[table].filter(
+            (row) =>
+              !Object.entries(where ?? {}).every(([k, v]) => row[k] === v),
+          );
+          return Promise.resolve({ count: 1 });
+        });
+        prisma[table].createMany = jest.fn(({ data }: { data: Row[] }) => {
+          store[table].push(...data);
+          return Promise.resolve({ count: data.length });
+        });
+      }
+      return { prisma, store };
+    }
+
+    const noTenantId = (tables: Record<string, unknown[]>) => {
+      const { exportedAt, metadata } = envelope(tables);
+      return { exportedAt, metadata, tables } as BackupExportResult;
+    };
+
+    it('writes only the caller tenant and leaves every foreign row in place', async () => {
+      const { prisma, store } = seeded();
+      const service = await build(prisma);
+      const tables = Object.fromEntries(
+        RESTORABLE.map((t) => [t, [{ id: `new-${t}`, tenant_id: 'other' }]]),
+      );
+
+      await expect(
+        service.restoreData('t1', noTenantId(tables)),
+      ).resolves.toMatchObject({ success: true, totalRecords: 4 });
+
+      for (const table of RESTORABLE) {
+        expect(prisma[table].deleteMany.mock.calls).toEqual([
+          [{ where: { tenant_id: 't1' } }],
+        ]);
+        expect(store[table]).toEqual([
+          { id: `foreign-${table}`, tenant_id: 'other' },
+          { id: `new-${table}`, tenant_id: 't1' },
+        ]);
+      }
+    });
+
+    it('refuses a row that points at another tenant parent and writes nothing', async () => {
+      const { prisma, store } = seeded();
+      // The only academic year with this id belongs to another tenant.
+      prisma.academic_years.findMany = jest.fn(
+        ({ where }: { where: { tenant_id?: string } }) =>
+          Promise.resolve(
+            where.tenant_id === 't1' ? [] : [{ id: 'foreign-academic_years' }],
+          ),
+      );
+      const service = await build(prisma);
+
+      await expect(
+        service.restoreData(
+          't1',
+          noTenantId({
+            terms: [
+              { id: 'new-term', academic_year_id: 'foreign-academic_years' },
+            ],
+          }),
+        ),
+      ).rejects.toThrow(
+        'Restore rejected: a referenced academic_years record does not belong to your tenant',
+      );
+      expect(prisma.terms.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.terms.createMany).not.toHaveBeenCalled();
+      expect(store.terms).toHaveLength(2);
+    });
+  });
+
   // ── envelope validation (unchanged contract) ──
   describe('envelope validation', () => {
     it('rejects a cross-tenant backup', async () => {

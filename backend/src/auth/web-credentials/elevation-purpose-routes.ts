@@ -35,6 +35,11 @@ export const ELEVATION_PURPOSE_ROUTES: Readonly<
     name: 'ROLE_GRANT',
     withdraw: 'ROLE_GRANT',
   }),
+  // Feature 30 FR-086: granting or withdrawing a school capability.
+  SchoolCapabilityGrantsController: Object.freeze({
+    grant: 'ROLE_GRANT',
+    withdraw: 'ROLE_GRANT',
+  }),
   // Feature 21 FR-025: issuing or revoking an invitation widens or revokes
   // authority, so it needs the same fresh purpose-bound step-up as a grant.
   IdentityInvitationsController: Object.freeze({

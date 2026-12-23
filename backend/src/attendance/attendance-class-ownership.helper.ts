@@ -8,6 +8,7 @@ import {
   type ActorRoleRow,
 } from '../common/organization-scope.helper';
 import { normalizeRole } from '../auth/app-roles';
+import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { ATTENDANCE_WRITE_ROLES } from './attendance-access';
 import type { SchoolCapabilityGrant } from '../auth/role-grants/school-capability-grants.helper';
 import {
@@ -18,7 +19,7 @@ import {
 
 type AttendanceClassScopeReader = Pick<
   PrismaService,
-  'classes' | 'staff' | 'class_sections' | 'class_subjects'
+  'classes' | 'staff' | 'class_sections' | 'class_subjects' | 'tenants'
 >;
 
 /** Denial messages for a class the caller cannot see in their school scope. */
@@ -132,6 +133,9 @@ async function resolveAuthorizedAttendanceClassOrganizationFromRows(
     });
     if (assignedSections.length > 0) return assignedClass.organization_id;
   }
+  // Feature 31 FR-002: an assignment past its effective_to authorizes nothing
+  // (inclusive on the last day, the boundary of the shared assignment read).
+  const today = await startOfTenantLocalDay(prisma, tenantId);
   const teaches = await prisma.class_subjects.findFirst({
     // INV-TRUTH-004: traverse the section relation in SQL; resolving a capped
     // section-id list first could omit the teacher's actual subject assignment.
@@ -139,6 +143,7 @@ async function resolveAuthorizedAttendanceClassOrganizationFromRows(
       tenant_id: tenantId,
       teacher_id: userId,
       class_sections: { class_id: classId, tenant_id: tenantId },
+      OR: [{ effective_to: null }, { effective_to: { gte: today } }],
     },
     select: { id: true },
   });

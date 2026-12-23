@@ -50,6 +50,12 @@ describe('FR-003 licence seat grant and release carry intent_id (BP-LIBRARY-INTE
   const build = () => {
     const tx = {
       $queryRaw: jest.fn(async () => [{ id: LICENCE }]),
+      // A seat holder is a user of the licence school (INV-TENANCY-100).
+      profiles: {
+        findFirst: jest.fn(async ({ where }: { where: Where }) => ({
+          id: where.id,
+        })),
+      },
       library_licences: {
         findFirst: jest.fn(async ({ where }: { where: Where }) => {
           const row = licence();

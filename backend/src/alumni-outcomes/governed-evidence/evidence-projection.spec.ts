@@ -40,8 +40,9 @@ describe('J177 reproducible approved metric population, not editable totals', ()
     });
     expect(h.tx.alumni_evidence_publications.rows[0]).toMatchObject({
       state: 'AVAILABLE',
+      // The metric is the subject key, never a JSON id (feature 14 FR-008).
+      subject_key: r.metricId,
       projection: {
-        metric_id: r.metricId,
         numerator: 12,
         denominator: 36,
         nonresponse_count: 12,

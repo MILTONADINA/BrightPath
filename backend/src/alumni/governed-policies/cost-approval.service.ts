@@ -22,6 +22,7 @@ import {
   type CostRequestValues,
   type CostTarget,
 } from './cost-approval-helper';
+import { receiptValues } from './governed-policy-stored';
 import { costStream } from './cost-approval-read.helper';
 
 const FAMILY = 'alumni.cost_owner';
@@ -66,7 +67,7 @@ export class AlumniCostApprovalService {
       });
     if (!request) return deny(this.deps, actor, ErrorCode.RESOURCE_NOT_FOUND);
     await requireIndependentApprover(this.deps, actor, request, FAMILY);
-    const values = storedCostValues(request.payload);
+    const values = storedCostValues(receiptValues(request));
     return appendReceipt(
       this.deps,
       actor,

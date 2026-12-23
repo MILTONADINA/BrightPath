@@ -45,6 +45,23 @@ export interface JsonExtensionRegistration {
   migrationCases: string | null;
 }
 
+const WAVE_CASES =
+  'backend/src/common/domain-persistence-contract/wave-c1-json-extensions.spec.ts';
+
+function wave(
+  rows: readonly (readonly [string, string, string, string])[],
+): JsonExtensionRegistration[] {
+  return rows.map(([column, keys, validator, indexName]) => ({
+    column,
+    schemaVersion: 1,
+    keys: keys.split(' '),
+    queriedKeys: [],
+    validator,
+    indexName,
+    migrationCases: WAVE_CASES,
+  }));
+}
+
 /**
  * Versioned extension registry. Only entries the feature specs name are
  * listed. `tenant_config_versions.value` is the spec's validated extension
@@ -64,6 +81,34 @@ export const JSON_EXTENSION_REGISTRY: readonly JsonExtensionRegistration[] = [
     indexName: 'idx_tenant_config_versions_lookup',
     migrationCases: null,
   },
+  // Features 47, 49 and 91: each value list is the writer's declared keys. No
+  // key holds money and no query filters on a key; those are typed columns.
+  ...wave([
+    [
+      'alumni_governed_policy_receipts.payload',
+      'audience budgetReference channel effectiveFrom effectiveUntil endMinute eventId expiresAt minCohort mode participantId proposalId purpose requestId startMinute timezone',
+      'backend/src/alumni/governed-policies/governed-policy-stored.ts',
+      'alumni_policy_stream_version',
+    ],
+    [
+      'alumni_evidence_submissions.payload',
+      'account_ownership_ref callback_reconciliation_ref compliance_ref country_code fees_fx_ref refund_recovery_ref valid_until verified_at',
+      'backend/src/alumni-outcomes/governed-evidence/evidence-stored-shape.ts',
+      'alumni_evidence_submissions_author_key',
+    ],
+    [
+      'alumni_evidence_publications.projection',
+      'admitted_in_profile cache_max_age_seconds country_code denominator filter_key journey level mode nonresponse_count numerator regions surface',
+      'backend/src/alumni-outcomes/governed-evidence/evidence-stored-shape.ts',
+      'alumni_evidence_publications_version_key',
+    ],
+    [
+      'tvet_producer_submissions.payload',
+      'accreditorRef action attachmentId authorId baseVersion certificationRuleVersionId definition effectiveFrom effectiveUntil evidenceRef expectedRuleVersionId external intentId mappingEvidenceRef outcomeId partnerId programmeId qualificationId reason ruleKey ruleVersionId staffId unitKey withdrawn',
+      'backend/src/tvet/competency/tvet-producer-submission.types.ts',
+      'tvet_producer_submissions_scope_page',
+    ],
+  ]),
 ];
 
 export interface JsonBoundaryEvidence {

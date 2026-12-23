@@ -225,6 +225,8 @@ Migrations only; RLS enabled; `tenant_id` on tenant-scoped tables; control-plane
 
 Constraints: values never contain person identifiers; `completeness = COMPLETE` requires non-null denominator and nonresponse; cohort size check against `min_cohort`. Money columns use exact decimal minor units and a single currency per figure (BP-GLOBAL-AC-006); verify `@db.Decimal` string serialization and date column types on the correct models. Down-migrations drop only added objects.
 
+JSON extensions, version 1 (feature 14 FR-008): `alumni_evidence_submissions.payload` holds the entered values of a wire prerequisite draft, and `alumni_evidence_publications.projection` the disclosed values of one publication. Both are closed to their declared keys. A currency is a typed column, present on wire prerequisite rows only; a metric publication names its metric by `subject_key`, not by a key inside the JSON.
+
 ---
 
 ## Security, Privacy & Offline

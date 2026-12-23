@@ -16,7 +16,13 @@ CREATE TABLE public.alumni_governed_policy_receipts (
   reason text NOT NULL CHECK (length(trim(reason)) > 0),
   evidence_ref text NOT NULL CHECK (length(trim(evidence_ref)) > 0),
   provenance text NOT NULL CHECK (length(trim(provenance)) > 0),
-  payload jsonb NOT NULL CHECK (jsonb_typeof(payload) = 'object'),
+  -- Money is typed, never a payload key (feature 14 FR-008); effective_from is
+  -- the instant the in-force reads filter on.
+  payload jsonb NOT NULL CHECK (jsonb_typeof(payload) = 'object'
+    AND NOT (payload ? 'currency' OR payload ? 'amountMinor')),
+  amount_minor bigint CHECK (amount_minor > 0),
+  currency char(3) CHECK (currency ~ '^[A-Z]{3}$'),
+  effective_from timestamptz(6),
   intent_id text NOT NULL CHECK (length(trim(intent_id)) > 0),
   intent_digest text NOT NULL,
   created_at timestamptz(6) NOT NULL DEFAULT now(),

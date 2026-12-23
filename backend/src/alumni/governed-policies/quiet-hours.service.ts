@@ -107,7 +107,7 @@ export class AlumniQuietHoursService {
           ...scopeOf(actor),
           stream: 'quiet',
           operation: 'QUIET_PUBLISH',
-          payload: { path: ['effectiveFrom'], lte: now.toISOString() },
+          effective_from: { lte: now },
         },
         orderBy: { version_no: 'desc' },
       });

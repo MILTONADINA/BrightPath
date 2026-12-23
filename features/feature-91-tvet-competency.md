@@ -237,6 +237,8 @@ Route paths in this file are relative to the global `/api/v1` prefix (`backend/s
 `competency_accommodations` and `competency_award_decisions` (immutable): approvals and human decisions with `supersedes`.
 Migrations in `supabase/migrations/YYYYMMDDHHMMSS_*.sql`, expand-only first, RLS on, `tenant_id` on all, reversible; the default `overall_result = not_yet_competent` and the 0-hour defaults are removed in the contract step after backfill.
 
+JSON extension `tvet_producer_submissions.payload`, version 1 (feature 14 FR-008): the request as decoded, closed to the keys of its four families. No query filters on a key inside it and it holds no money.
+
 ---
 
 ## Security, Privacy & Offline

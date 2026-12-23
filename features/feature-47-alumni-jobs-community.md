@@ -218,6 +218,8 @@ Migration `supabase/migrations/YYYYMMDDHHMMSS_alumni_jobs_community.sql` (revers
 
 No forum or gallery tables are created by this feature; they appear only through the accepted moderated service and media grants.
 
+JSON extension `alumni_governed_policy_receipts.payload`, version 1 (feature 14 FR-008): the values of one policy receipt, closed to its declared keys. A cost amount (whole minor units) and its currency are typed columns, never payload keys, and are present exactly on a cost request or approval; the instant an in-force read filters on is a typed column.
+
 ---
 
 ## Security, Privacy & Offline

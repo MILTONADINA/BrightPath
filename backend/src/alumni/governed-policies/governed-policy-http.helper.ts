@@ -6,6 +6,7 @@ import type {
   PolicyFamily,
 } from './governed-policy.ports';
 import type { Receipt } from './governed-policy-helper';
+import { receiptValues } from './governed-policy-stored';
 import type {
   PolicyReceiptDto,
   PolicyReceiptPageDto,
@@ -39,6 +40,7 @@ export async function policyActorFrom(
 }
 
 export function receiptView(receipt: Receipt): PolicyReceiptDto {
+  const values = receiptValues(receipt);
   return {
     id: receipt.id,
     operation: receipt.operation,
@@ -46,10 +48,7 @@ export function receiptView(receipt: Receipt): PolicyReceiptDto {
     actorId: receipt.actor_id,
     subjectId: receipt.subject_id,
     targetId: receipt.target_id,
-    values:
-      receipt.payload && typeof receipt.payload === 'object'
-        ? receipt.payload
-        : {},
+    values: values && typeof values === 'object' ? values : {},
     reason: receipt.reason,
     evidenceRef: receipt.evidence_ref,
     provenance: receipt.provenance,

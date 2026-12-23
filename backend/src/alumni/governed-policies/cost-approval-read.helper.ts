@@ -24,7 +24,7 @@ export async function costApprovalInForce(
       organization_id: scope.organization_id,
       stream: costStream(purpose, channel),
       operation: { in: ['COST_APPROVE', 'COST_REVOKE'] },
-      payload: { path: ['effectiveFrom'], lte: now.toISOString() },
+      effective_from: { lte: now },
     },
     orderBy: { version_no: 'desc' },
   });

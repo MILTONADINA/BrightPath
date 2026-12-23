@@ -22,6 +22,7 @@ import {
   EVIDENCE,
   fixture,
 } from '../../alumni/governed-policies/governed-policy.spec-helper';
+import { storedReceiptColumns } from '../../alumni/governed-policies/governed-policy-stored';
 import {
   ALUMNI_POLICY_PORTS,
   type AlumniPolicyPorts,
@@ -133,7 +134,7 @@ export const proveAlumniPolicy: Prover = async (route) => {
         actor_id: author,
         subject_id: author,
         target_id: 'row-0',
-        payload: values,
+        ...storedReceiptColumns(values),
         reason: 'seed',
         evidence_ref: 'seed',
         provenance: 'seed',

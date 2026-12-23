@@ -3,6 +3,7 @@ import { Prisma, type alumni_governed_policy_receipts } from '@prisma/client';
 import { domainError, requestDigest } from '../alumni-domain-error.helper';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { withNaturalKeyLock } from '../../common/natural-key-lock.helper';
+import { storedReceiptColumns } from './governed-policy-stored';
 import type {
   PolicyActor,
   PolicyDeps,
@@ -221,6 +222,9 @@ export async function appendReceipt(
         if ((previous?.version_no ?? 0) !== input.expectedVersion)
           unavailable('ALUMNI_POLICY_VERSION_CONFLICT');
         const targetId = await work(tx, previous);
+        const columns =
+          storedReceiptColumns({ ...input.payload, ...stamp }) ??
+          unavailable('ALUMNI_POLICY_VALUES_INVALID');
         const row = await tx.alumni_governed_policy_receipts.create({
           data: {
             ...scope,
@@ -236,7 +240,7 @@ export async function appendReceipt(
             provenance: input.provenance,
             intent_id: input.intentId,
             intent_digest: digest,
-            payload: { ...input.payload, ...stamp },
+            ...columns,
           },
         });
         await deps.audit.logAwait(

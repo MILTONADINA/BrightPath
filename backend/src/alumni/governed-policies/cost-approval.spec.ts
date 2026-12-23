@@ -1,6 +1,7 @@
 import { ValidationPipe } from '@nestjs/common';
 import { costApprovalInForce } from './cost-approval-read.helper';
 import { AlumniCostApprovalService } from './cost-approval.service';
+import { receiptValues } from './governed-policy-stored';
 import { AlumniCostApprovalController } from './cost-approval.controller';
 import { CostApprovalRequestDto } from './cost-approval.dto';
 import { REFUSED_ALUMNI_POLICY_PORTS } from './governed-policy.ports';
@@ -113,7 +114,15 @@ it('AC2 J174 approves by a different named person with exact minor units, and ap
   });
   expect(done.receipt).toMatchObject({
     subject_id: ACTOR.userId,
-    payload: { amountMinor: '250000', currency: 'KES' },
+    amount_minor: BigInt(250000),
+    currency: 'KES',
+    effective_from: NOW,
+  });
+  // Feature 14 FR-008: the money is typed; the values still name it.
+  expect(JSON.stringify(done.receipt.payload)).not.toMatch(/amount|currency/i);
+  expect(receiptValues(done.receipt)).toMatchObject({
+    amountMinor: '250000',
+    currency: 'KES',
   });
 });
 

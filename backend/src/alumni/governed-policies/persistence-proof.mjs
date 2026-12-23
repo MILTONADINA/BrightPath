@@ -532,9 +532,16 @@ try {
     await assert.rejects(
       db.query(
         `INSERT INTO public.alumni_governed_policy_receipts
-         (tenant_id, organization_id, stream, version_no, operation, actor_id, subject_id, reason, evidence_ref, provenance, payload, intent_id, intent_digest)
-         VALUES ($1,$2,$4,1,$5,$3,$3,'r','e','p','{}',$4,'d')`,
-        [id(1), id(2), id(3), `self-${n}`, operation],
+         (tenant_id, organization_id, stream, version_no, operation, actor_id, subject_id, reason, evidence_ref, provenance, payload, intent_id, intent_digest, amount_minor, currency, effective_from)
+         VALUES ($1,$2,$4,1,$5,$3,$3,'r','e','p','{}',$4,'d',$6,$7,now())`,
+        [
+          id(1),
+          id(2),
+          id(3),
+          `self-${n}`,
+          operation,
+          ...(operation === 'COST_APPROVE' ? [1, 'GHS'] : [null, null]),
+        ],
       ),
       constraint,
     );

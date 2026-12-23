@@ -10,3 +10,13 @@ ALTER TABLE public.alumni_governed_policy_receipts
 ALTER TABLE public.alumni_governed_policy_receipts
   ADD CONSTRAINT alumni_policy_independent_cost_approver
   CHECK (operation <> 'COST_APPROVE' OR actor_id <> subject_id);
+-- A cost request or approval carries its money in the typed columns; no other
+-- receipt carries money. A dated decision names the instant it takes effect.
+ALTER TABLE public.alumni_governed_policy_receipts
+  ADD CONSTRAINT alumni_policy_cost_money
+  CHECK ((operation IN ('COST_REQUEST', 'COST_APPROVE')) = (amount_minor IS NOT NULL)
+    AND (amount_minor IS NULL) = (currency IS NULL));
+ALTER TABLE public.alumni_governed_policy_receipts
+  ADD CONSTRAINT alumni_policy_effective_instant
+  CHECK (operation NOT IN ('QUIET_PUBLISH', 'COST_APPROVE', 'COST_REVOKE')
+    OR effective_from IS NOT NULL);

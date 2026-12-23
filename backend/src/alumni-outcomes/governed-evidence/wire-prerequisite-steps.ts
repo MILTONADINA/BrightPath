@@ -66,9 +66,10 @@ function valuesOf(source: WirePrerequisiteValues): WirePrerequisiteValues {
   };
 }
 
-/** The stored draft, or null when the column does not hold one. */
+/** The stored draft, or null when the columns do not hold one. */
 function storedValues(
   payload: Prisma.JsonValue,
+  currency: string | null,
 ): WirePrerequisiteValues | null {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
     return null;
@@ -79,7 +80,7 @@ function storedValues(
   };
   const values = {
     country_code: text('country_code'),
-    currency: text('currency'),
+    currency: currency ?? '',
     account_ownership_ref: text('account_ownership_ref'),
     compliance_ref: text('compliance_ref'),
     fees_fx_ref: text('fees_fx_ref'),
@@ -122,6 +123,7 @@ export async function draftWirePrerequisite(
         'Use a supported currency, a past verification and a future expiry.',
     });
   }
+  const { currency, ...payload } = values;
   const supersedes = draft.supersedes_id ?? null;
   const digest = digestOf(values, {
     policy_version_ref: draft.policy_version_ref,
@@ -150,7 +152,8 @@ export async function draftWirePrerequisite(
       expires_at: until,
       reason: draft.reason,
       submitted_by: ctx.actorId,
-      payload: values,
+      payload,
+      currency,
     },
   });
   await auditAlumniOutcomes(
@@ -188,7 +191,7 @@ export async function publishWirePrerequisite(
   if (existing) {
     return { id, version: existing.version, replayed: true };
   }
-  const values = storedValues(draft.payload);
+  const values = storedValues(draft.payload, draft.currency);
   const meta = {
     policy_version_ref: draft.policy_version_ref,
     reason: draft.reason,
@@ -222,10 +225,8 @@ export async function publishWirePrerequisite(
       version,
       supersedes_publication_id: inForce?.id ?? null,
       state: 'AVAILABLE',
-      projection: {
-        country_code: values.country_code,
-        currency: values.currency,
-      },
+      projection: { country_code: values.country_code },
+      currency: values.currency,
       policy_version_ref: draft.policy_version_ref,
       snapshot_at: draft.snapshot_at,
       expires_at: draft.expires_at,
@@ -311,7 +312,7 @@ export async function listWirePrerequisites(
   return {
     data: page.map((row) => {
       const version = published.find((p) => p.submission_id === row.id);
-      const values = storedValues(row.payload);
+      const values = storedValues(row.payload, row.currency);
       return {
         id: row.id,
         ...values,

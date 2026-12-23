@@ -7,6 +7,7 @@
  * Online-only: nothing is queued.
  *
  * Calls (backend/openapi.json): GET /academic/cohorts and POST /academic/cohorts.
+ * The enrolment acts (BP-ENROLMENT-CREATE-001, FR-039) are their own section.
  */
 import { useState, type FormEvent } from 'react';
 import Alert from '@mui/material/Alert';
@@ -30,6 +31,7 @@ import {
 } from './AcademicVersionStates';
 import { useOnline } from './academic-version-helpers';
 import { CohortSupersedeAction } from './AcademicTransitionActions';
+import { CohortEnrolSection } from '../enrolment/CohortEnrolSection';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LEVEL_CODE = /^[A-Za-z0-9_-]{1,32}$/;
@@ -157,6 +159,7 @@ export default function CohortVersionsPage() {
           </Button>
         </Stack>
       </Box>
+      <CohortEnrolSection cohorts={rows} online={online} />
     </Box>
   );
 }

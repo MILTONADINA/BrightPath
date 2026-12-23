@@ -5,7 +5,7 @@
   "base_branch": "feature/cloud-wave-c2-r2-fix2-20261222",
   "base_head": "ffc7812e4c76c8c2ff5271417a0340d0a4590e0b",
   "branch": "feature/cloud-wave-c2-r2-fix2-joinfiles-20261222",
-  "judged_head": "6e7d842cbd4b1563525ae738128c297335888112 (the commit adding this report changes only this file)",
+  "judged_head": "4d23a26accc3c2696f4bf3ec5efebad01788134a (the commit adding this report changes only this file)",
   "catalogue_check": "node scripts/generate-operation-catalogue.mjs --check: sha256:cda5f768a72a4943f8305572851e142cac1b6884ab869f7c3e4a9ecc373f888a count=3355 unclassified=67 check",
   "findings_closed": [
     {
@@ -82,7 +82,7 @@
     },
     {
       "id": "F17 (separation of duty)",
-      "state": "23 entries unclassified; 6 read-only reads classified",
+      "state": "23 entries unclassified; 6 reads classified single-actor (4 say \"read-only\"; university.research_decisions.current and .version say \"read-only; the subject or a school-named approver\")",
       "why": "each two-actor row must cite specs that prove the duty rule: an attestation, not a measurement",
       "candidate_proofs_found_not_verified": [
         "boarding/boarding-welfare-assignments.service.spec.ts:125",
@@ -216,6 +216,7 @@
   ],
   "gates_on_head": {
     "run_here_pass": [
+      "eslint --max-warnings=0 and prettier --check on the six edited backend specs",
       "code-quality-subgates unbounded-queries: PASS: 8361 backend files, 1702 findMany calls, zero unbounded",
       "code-quality-subgates god-files: PASS: 8256 source files scanned with four per-tree floors",
       "backend tsc --noEmit: exit 0",
@@ -323,6 +324,14 @@
     {
       "sha": "6e7d842cbd",
       "subject": "chore(reachability): regenerate the reachable-file manifest for the wave sources (12678 to 12750 paths)"
+    },
+    {
+      "sha": "30995eb8df",
+      "subject": "docs(evidence): report the wave c2 round 2 generated files and pins (partial)"
+    },
+    {
+      "sha": "4d23a26acc",
+      "subject": "test(release): state the two research-decision read duty texts exactly in the separation-of-duty census"
     }
   ],
   "owner_must_add": [
@@ -334,7 +343,14 @@
     {
       "id": "Q1",
       "question": "23 university governance bindings are typed catalogue entries and BP-TERTIARY family admission refuses them in the built artifact. Which gives way: the typed entries, the family admission or the census?",
-      "default_taken": "They stay refused. The typed count pin moved (a count of compiled typed bindings); the test that says each typed binding is served stays red."
+      "default_taken": "They stay refused. The typed count pin moved (a count of compiled typed bindings); the test that says each typed binding is served stays red.",
+      "provisional": "Every pin keyed to the 205-entry catalogue is provisional until this is ruled: if the 23 entries give way, the artifact census, G5.5, FR-007, G3.4, G3.3, the portal release-call census and the admission matrix all move again.",
+      "matrix_is_not_serving_evidence": "The regenerated admission matrix records the 23 university bindings as BFF_SESSION / ADMITTED / CONFORMANT, but the built artifact answers them 404: that census harness does not run the family admission."
+    },
+    {
+      "id": "F12",
+      "question": "The base report asked for the owner replay before re-pinning ledger[60], [69] and [78]. Is the previous builder replay on 45472f5a enough?",
+      "default_taken": "Re-pinned, citing that replay; no mutant was run here (owner order). Revert commit c61d7a176f if not."
     },
     {
       "id": "Q3",
@@ -350,7 +366,6 @@
   "design_choices": [
     "Installed Dart 3.14.0 in the session scratchpad from storage.googleapis.com/dart-archive (sha256 90f7fd75fe21e16437778df882f280910d9bbd4809c90024f21de82435dded1d verified) and rsync by apt, so both Dart generators ran as written. Nothing was hand-edited.",
     "F9 writes comment blocks into 9 migrations that already exist on main and dev. Only comment lines changed; no file hash pin covers them; the declarations check would fail without it.",
-    "F12 revert_proof cites the previous builder replay on 45472f5a; no mutant was run here (owner order).",
     "Census scripts: the two settings are an addition the findings name, not a restore.",
     "Production census regenerated into docs/security/inventories with PRODUCTION_CENSUS_OUTPUT, then vendored by script.",
     "No wire-contract baseline row, exception entry or allow marker was added."

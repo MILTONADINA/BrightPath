@@ -213,10 +213,14 @@ it('comm-outbox budgets BOTH lease-recovery batches as well as the dispatch batc
     provider: 'test',
     send: jest.fn().mockRejectedValue(new Error('unexpected provider call')),
   };
+  // INV-AUTHZ-559: the school-standing double; no school is read-only here.
+  const standing = {
+    writeBlockedTenants: () => Promise.resolve([]),
+  };
   await subject(
     CommOutboxWorkerService,
     data,
-    { current: () => adapter },
+    { current: () => adapter, ...standing },
     async (worker) => {
       await worker.drain(50);
       expect(query).toHaveBeenCalledTimes(3);
@@ -317,16 +321,25 @@ it('tertiary-notice-dispatch combines at most twenty scope batches of one hundre
       ),
     },
   };
-  await subject(TertiaryNoticeDispatchService, data, {}, async (service) => {
-    jest.spyOn(service, 'dispatchScope').mockResolvedValue({
-      claimed: TERTIARY_DISPATCH_BATCH,
-      delivered: 0,
-      denied: TERTIARY_DISPATCH_BATCH,
-      denials: {},
-    });
-    const result = await service.dispatchDue();
-    expect(result).toMatchObject({ scopes: 20, claimed: 2000 });
-    expect(service.dispatchScope).toHaveBeenCalledTimes(20);
-    capacity('tertiary-notice-dispatch', result.claimed);
-  });
+  // INV-AUTHZ-559: the school-standing double; no school is read-only here.
+  const standing = {
+    writeBlockedTenants: () => Promise.resolve([]),
+  };
+  await subject(
+    TertiaryNoticeDispatchService,
+    data,
+    standing,
+    async (service) => {
+      jest.spyOn(service, 'dispatchScope').mockResolvedValue({
+        claimed: TERTIARY_DISPATCH_BATCH,
+        delivered: 0,
+        denied: TERTIARY_DISPATCH_BATCH,
+        denials: {},
+      });
+      const result = await service.dispatchDue();
+      expect(result).toMatchObject({ scopes: 20, claimed: 2000 });
+      expect(service.dispatchScope).toHaveBeenCalledTimes(20);
+      capacity('tertiary-notice-dispatch', result.claimed);
+    },
+  );
 });

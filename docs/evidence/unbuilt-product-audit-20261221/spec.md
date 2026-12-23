@@ -44,7 +44,9 @@ AC-8 needs Node and the installed workspace (the portal's TypeScript, through
 
 Limits: static source reading only. `reached: true` is an upper bound: an
 imported component that no parent renders still counts, so it proves neither a
-route nor a role can open the screen. `has_handler` means a catalogued route
+route nor a role can open the screen. A use through a computed name
+(`api[name]()`) is not followed, so search before deleting code a row calls
+unreached. `has_handler` means a catalogued route
 declaration, not an admitted or enabled operation. Portal source only, not
 Flutter. Transports are `backendApi`, `apiClient` and `api` calls with a literal
 or file-constant path, generated `API_OPERATIONS` references, and the reviewed

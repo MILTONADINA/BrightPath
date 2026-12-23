@@ -12,7 +12,11 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": false,
+   "dead_ends": [
+    "apps/portal/src/hooks/useRiskAnalytics.ts#useRiskAnalytics (not imported)"
+   ]
   },
   {
    "binding": "GET /api/v1/platform/feature-flags",
@@ -26,7 +30,8 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": true
   },
   {
    "binding": "GET /api/v1/auth/impersonation/logs",
@@ -45,7 +50,8 @@
      "at": "backend/src/auth/auth-impersonation.controller.ts:59",
      "quote": "@Get('impersonation/logs')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "binding": "GET /api/v1/auth/impersonation/stats",
@@ -64,7 +70,8 @@
      "at": "backend/src/auth/auth-impersonation.controller.ts:75",
      "quote": "@Get('impersonation/stats')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "binding": "POST /api/v1/security/login-attempts",
@@ -78,7 +85,11 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": false,
+   "dead_ends": [
+    "apps/portal/src/lib/api/sessions/mfa-and-devices.ts#logLoginAttempt"
+   ]
   },
   {
    "binding": "GET /api/v1/grades/mean-scores",
@@ -92,7 +103,8 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": true
   },
   {
    "binding": "POST /api/v1/grades/mean-scores/compute",
@@ -106,7 +118,8 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": true
   },
   {
    "binding": "GET /api/v1/grades/list",
@@ -120,7 +133,11 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": false,
+   "dead_ends": [
+    "apps/portal/src/pages/assessments/AssessmentsManagement.tsx#AssessmentsManagement (not imported)"
+   ]
   },
   {
    "binding": "GET /api/v1/grades/transcripts/requests",
@@ -134,7 +151,8 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": true
   },
   {
    "binding": "POST /api/v1/grades/transcripts/requests",
@@ -148,7 +166,11 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": false,
+   "dead_ends": [
+    "apps/portal/src/hooks/useCourseCredits.ts#useRequestTranscript"
+   ]
   },
   {
    "binding": "POST /api/v1/auth/web-session/support-elevation/start",
@@ -167,6 +189,10 @@
      "at": "backend/src/auth/browser-support-elevation.controller.ts:46",
      "quote": "@Post('start')"
     }
+   ],
+   "reached": false,
+   "dead_ends": [
+    "apps/portal/src/components/platform/ImpersonateUserDialog.tsx#ImpersonateUserDialog (not imported)"
    ]
   },
   {
@@ -186,6 +212,10 @@
      "at": "backend/src/auth/browser-support-elevation.controller.ts:75",
      "quote": "@Post('stop')"
     }
+   ],
+   "reached": false,
+   "dead_ends": [
+    "apps/portal/src/components/platform/SupportElevationBanner.helpers.ts#endSupportElevation (not imported)"
    ]
   },
   {
@@ -200,7 +230,8 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": true
   },
   {
    "binding": "GET /api/v1/tvet/accommodations",
@@ -214,7 +245,8 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": true
   },
   {
    "binding": "GET /api/v1/communication/capabilities",
@@ -241,7 +273,8 @@
      "at": "backend/src/integrations/integrations-management.controller.ts:65",
      "quote": "@Get('provider/:provider')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "binding": "GET /api/v1/integrations/provider/mtn",
@@ -260,7 +293,8 @@
      "at": "backend/src/integrations/integrations-management.controller.ts:65",
      "quote": "@Get('provider/:provider')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "binding": "POST /api/v1/communication/notifications/bulk",
@@ -274,7 +308,11 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": false,
+   "dead_ends": [
+    "apps/portal/src/components/communication/MessageComposer.tsx#MessageComposer (not imported)"
+   ]
   },
   {
    "binding": "GET /api/v1/integrations/provider/google_classroom",
@@ -293,6 +331,10 @@
      "at": "backend/src/integrations/integrations-management.controller.ts:65",
      "quote": "@Get('provider/:provider')"
     }
+   ],
+   "reached": false,
+   "dead_ends": [
+    "apps/portal/src/hooks/useIntegrations.ts#useGoogleClassroomIntegration"
    ]
   },
   {
@@ -307,7 +349,8 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": true
   },
   {
    "binding": "POST /api/v1/university/course-registrations",
@@ -321,7 +364,12 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": false,
+   "dead_ends": [
+    "apps/portal/src/hooks/queries/useTertiaryTVET.ts#useRegisterForCourse",
+    "apps/portal/src/hooks/useCourseCredits.ts#useEnrollInCourse"
+   ]
   },
   {
    "binding": "GET /api/v1/grades/transcript-readiness/official_transcript",
@@ -340,7 +388,8 @@
      "at": "backend/src/grades/transcript-readiness.controller.ts:30",
      "quote": "@Get(':operation')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "binding": "GET /api/v1/tvet/competency-rule-versions/:param",
@@ -354,7 +403,8 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": true
   },
   {
    "binding": "GET /api/v1/tvet/students/:param/units/:param/attempts",
@@ -368,7 +418,8 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": true
   },
   {
    "binding": "GET /api/v1/tvet/students/:param/awards/decisions",
@@ -382,7 +433,8 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": true
   },
   {
    "binding": "GET /api/v1/analytics/risk/scores/:param",
@@ -396,7 +448,11 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": false,
+   "dead_ends": [
+    "apps/portal/src/lib/api/analytics/risk-and-advanced.ts#fetchStudentRiskScore"
+   ]
   },
   {
    "binding": "PATCH /api/v1/grades/transcripts/requests/:param",
@@ -410,7 +466,11 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": false,
+   "dead_ends": [
+    "apps/portal/src/hooks/useCourseCredits.ts#useUpdateTranscriptStatus"
+   ]
   },
   {
    "binding": "GET /api/v1/hod/department/:param/analytics/mean-scores",
@@ -424,7 +484,11 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": false,
+   "dead_ends": [
+    "apps/portal/src/components/department-head/DepartmentAnalytics.tsx#DepartmentAnalytics (not imported)"
+   ]
   },
   {
    "binding": "POST /api/v1/platform/custom-reports/:param/run",
@@ -438,7 +502,8 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": true
   },
   {
    "binding": "GET /api/v1/storage/list",
@@ -452,7 +517,11 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": false,
+   "dead_ends": [
+    "apps/portal/src/lib/api/storage.ts#listFiles (not imported)"
+   ]
   },
   {
    "binding": "PATCH /api/v1/university/course-registrations/:param/grade",
@@ -466,7 +535,11 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": false,
+   "dead_ends": [
+    "apps/portal/src/hooks/queries/useTertiaryTVET.ts#useUpdateCourseGrade"
+   ]
   },
   {
    "binding": "GET /api/v1/university/transcripts/:param",
@@ -480,7 +553,11 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": false,
+   "dead_ends": [
+    "apps/portal/src/hooks/queries/useTertiaryTVET.ts#useTranscript"
+   ]
   },
   {
    "binding": "POST /api/v1/consents/bulk-check",
@@ -494,7 +571,11 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": false,
+   "dead_ends": [
+    "apps/portal/src/lib/consents/consentService.ts#bulkCheckConsent (not imported)"
+   ]
   },
   {
    "binding": "GET /api/v1/payments/status/:param",
@@ -518,7 +599,11 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": false,
+   "dead_ends": [
+    "apps/portal/src/lib/payments/PaymentProvider/payment-manager.ts#getStatus (not imported)"
+   ]
   },
   {
    "binding": "GET /api/v1/reports/report-card-data/:param/:param",
@@ -532,7 +617,8 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": true
   },
   {
    "binding": "GET /api/v1/reports/transcript-data/:param",
@@ -546,7 +632,8 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": true
   },
   {
    "binding": "GET /api/v1/reports/timetable-data/:param",
@@ -560,7 +647,8 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": true
   },
   {
    "binding": "GET /api/v1/reports/invoice-data/:param",
@@ -574,7 +662,8 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": true
   },
   {
    "binding": "POST /api/v1/students/:param/validate-option-group",
@@ -588,7 +677,11 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": false,
+   "dead_ends": [
+    "apps/portal/src/lib/subjects.ts#validateOptionGroupSelections"
+   ]
   },
   {
    "binding": "GET /api/v1/staff/:param/employment-transitions/current",
@@ -602,7 +695,8 @@
      "kind": "transport"
     }
    ],
-   "routes": []
+   "routes": [],
+   "reached": true
   }
  ],
  "screens": [
@@ -624,7 +718,8 @@
      "at": "backend/src/tenancy-lifecycle/tenant-subscription-terms.controller.ts:72",
      "quote": "@Get('activation-offers')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "TenantSubscriptionTermsController_activate",
@@ -651,7 +746,8 @@
      "at": "backend/src/tenancy-lifecycle/tenant-subscription-terms.controller.ts:95",
      "quote": "@Post('subscriptions')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "RoleGrantsController_issue",
@@ -684,7 +780,8 @@
      "at": "backend/src/auth/role-grants/role-grants.controller.ts:80",
      "quote": "@Post()"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "RoleGrantsController_revoke",
@@ -717,7 +814,8 @@
      "at": "backend/src/auth/role-grants/role-grants.controller.ts:91",
      "quote": "@Post(':id/revocations')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "RecoveryCeremonyController_completeSetup",
@@ -750,7 +848,8 @@
      "at": "backend/src/auth/web-ceremonies/recovery-ceremony.controller.ts:103",
      "quote": "@Post('setup/complete')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "AcademicStructureController_define",
@@ -770,7 +869,8 @@
      "at": "backend/src/academic/academic-structure.controller.ts:71",
      "quote": "@Post('assessments')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "AcademicStructureController_change",
@@ -790,7 +890,8 @@
      "at": "backend/src/academic/academic-structure.controller.ts:101",
      "quote": "@Put('assessments/:id')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "EnrolmentCreateController_create",
@@ -824,6 +925,10 @@
      "at": "backend/src/enrolment-create/enrolment-policy.controller.ts:51",
      "quote": "@Post()"
     }
+   ],
+   "reached": false,
+   "dead_ends": [
+    "apps/portal/src/pages/academic/EnrolmentPolicyPanel.tsx#EnrolmentPolicyPanel (not imported)"
    ]
   },
   {
@@ -844,6 +949,10 @@
      "at": "backend/src/enrolment-create/enrolment-policy.controller.ts:76",
      "quote": "@Post(':id/publish')"
     }
+   ],
+   "reached": false,
+   "dead_ends": [
+    "apps/portal/src/pages/academic/EnrolmentPolicyPanel.tsx#EnrolmentPolicyPanel (not imported)"
    ]
   },
   {
@@ -878,7 +987,8 @@
      "at": "backend/src/learner-onboard/learner-onboard.controller.ts:50",
      "quote": "@Post()"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "AttendanceConfiguredSessionController_open",
@@ -898,7 +1008,8 @@
      "at": "backend/src/attendance/attendance-configured-session.controller.ts:56",
      "quote": "@Post()"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "AttendanceConfiguredSessionController_list",
@@ -918,6 +1029,10 @@
      "at": "backend/src/attendance/attendance-configured-session.controller.ts:84",
      "quote": "@Get()"
     }
+   ],
+   "reached": false,
+   "dead_ends": [
+    "apps/portal/src/lib/api/attendance-configured.ts#listConfiguredSessions"
    ]
   },
   {
@@ -938,7 +1053,8 @@
      "at": "backend/src/attendance/attendance-configured-session.controller.ts:106",
      "quote": "@Get(':id')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "AttendanceConfiguredSessionController_roster",
@@ -958,7 +1074,8 @@
      "at": "backend/src/attendance/attendance-configured-session.controller.ts:126",
      "quote": "@Get(':id/roster')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "AttendanceConfiguredCommitController_commit",
@@ -978,7 +1095,8 @@
      "at": "backend/src/attendance/attendance-configured-commit.controller.ts:54",
      "quote": "@Post(':id/commits')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "AttendancePolicyController_createDraft",
@@ -998,7 +1116,8 @@
      "at": "backend/src/attendance/attendance-policy.controller.ts:55",
      "quote": "@Post()"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "AttendancePolicyController_list",
@@ -1018,7 +1137,8 @@
      "at": "backend/src/attendance/attendance-policy.controller.ts:83",
      "quote": "@Get()"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "AttendancePolicyController_current",
@@ -1043,7 +1163,8 @@
      "at": "backend/src/attendance/attendance-policy.controller.ts:98",
      "quote": "@Get('current')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "AttendancePolicyController_publish",
@@ -1063,7 +1184,8 @@
      "at": "backend/src/attendance/attendance-policy.controller.ts:119",
      "quote": "@Post(':id/publish')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "AttendanceCorrectionController_correct",
@@ -1096,7 +1218,8 @@
      "at": "backend/src/attendance/attendance-correction.controller.ts:43",
      "quote": "@Post(':id/corrections')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "AttendanceCommitReadController_committed",
@@ -1130,7 +1253,8 @@
      "at": "backend/src/academic-versions/academic-year-create.controller.ts:34",
      "quote": "@Post()"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "AcademicCalendarVersionController_createDraft",
@@ -1150,7 +1274,8 @@
      "at": "backend/src/academic-versions/academic-calendar-version.controller.ts:59",
      "quote": "@Post()"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "AcademicCalendarVersionController_publish",
@@ -1170,7 +1295,8 @@
      "at": "backend/src/academic-versions/academic-calendar-version.controller.ts:122",
      "quote": "@Post(':id/publish')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "AcademicCohortVersionController_publish",
@@ -1190,7 +1316,8 @@
      "at": "backend/src/academic-versions/academic-cohort-version.controller.ts:66",
      "quote": "@Post()"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "AcademicCohortVersionController_supersede",
@@ -1210,7 +1337,8 @@
      "at": "backend/src/academic-versions/academic-cohort-version.controller.ts:86",
      "quote": "@Post(':cohortKey/supersede')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "AcademicAssignmentVersionController_publish",
@@ -1230,7 +1358,8 @@
      "at": "backend/src/academic-versions/academic-assignment-version.controller.ts:58",
      "quote": "@Post()"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "AcademicAssignmentVersionController_supersede",
@@ -1250,7 +1379,8 @@
      "at": "backend/src/academic-versions/academic-assignment-version.controller.ts:75",
      "quote": "@Post(':assignmentKey/supersede')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "AcademicAssignmentVersionController_end",
@@ -1270,7 +1400,8 @@
      "at": "backend/src/academic-versions/academic-assignment-version.controller.ts:93",
      "quote": "@Post(':assignmentKey/end')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "LocalePolicyLevelStructureController_create",
@@ -1290,7 +1421,8 @@
      "at": "backend/src/locale-policy/locale-policy-level-structure.controller.ts:52",
      "quote": "@Post()"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "LocalePolicyLevelStructureController_supersede",
@@ -1310,7 +1442,8 @@
      "at": "backend/src/locale-policy/locale-policy-level-structure.controller.ts:75",
      "quote": "@Post(':id/supersede')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "LocalePolicyLevelStructureController_inForce",
@@ -1334,7 +1467,8 @@
      "at": "backend/src/locale-policy/locale-policy-level-structure.controller.ts:127",
      "quote": "@Get(':id')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "LocalePolicySubjectInForceController_inForce",
@@ -1358,7 +1492,8 @@
      "at": "backend/src/locale-policy/locale-policy-subject.controller.ts:132",
      "quote": "@Get(':id')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "LocalePolicySubjectController_create",
@@ -1378,7 +1513,8 @@
      "at": "backend/src/locale-policy/locale-policy-subject.controller.ts:51",
      "quote": "@Post()"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "LocalePolicySubjectController_supersede",
@@ -1398,7 +1534,8 @@
      "at": "backend/src/locale-policy/locale-policy-subject.controller.ts:72",
      "quote": "@Post(':id/supersede')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "LocalePolicySubjectController_archive",
@@ -1418,7 +1555,8 @@
      "at": "backend/src/locale-policy/locale-policy-subject.controller.ts:93",
      "quote": "@Post(':id/archive')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "EnrollmentsMutationsController_withdraw",
@@ -1438,7 +1576,8 @@
      "at": "backend/src/enrollments/enrolment-exit.controller.ts:56",
      "quote": "@Post(':id/withdraw')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "AcademicPublicationGradesController_saveDraft",
@@ -1458,7 +1597,8 @@
      "at": "backend/src/academic-publication/academic-publication-grades.controller.ts:82",
      "quote": "@Put('drafts/:assessmentId/:learnerId')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "AcademicPublicationGradesController_submit",
@@ -1478,7 +1618,8 @@
      "at": "backend/src/academic-publication/academic-publication-grades.controller.ts:113",
      "quote": "@Post('submissions')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "AcademicPublicationReviewsController_decide",
@@ -1511,7 +1652,8 @@
      "at": "backend/src/academic-publication/academic-publication-reviews.controller.ts:84",
      "quote": "@Post(':versionId/decision')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "AcademicPublicationPublicationController_publish",
@@ -1531,7 +1673,8 @@
      "at": "backend/src/academic-publication/academic-publication-publication.controller.ts:54",
      "quote": "@Post(':versionId/publication')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "AcademicPublicationPublicationController_correct",
@@ -1551,7 +1694,8 @@
      "at": "backend/src/academic-publication/academic-publication-publication.controller.ts:81",
      "quote": "@Post(':versionId/corrections')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "AcademicPublicationPublicationController_withdraw",
@@ -1571,7 +1715,8 @@
      "at": "backend/src/academic-publication/academic-publication-publication.controller.ts:109",
      "quote": "@Post(':versionId/withdrawal')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "IdentityInvitationsController_issue",
@@ -1591,7 +1736,8 @@
      "at": "backend/src/identity/identity-invitations.controller.ts:85",
      "quote": "@Post()"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "IdentityInvitationsController_revoke",
@@ -1611,7 +1757,8 @@
      "at": "backend/src/identity/identity-invitations.controller.ts:136",
      "quote": "@Post(':id/revoke')"
     }
-   ]
+   ],
+   "reached": true
   },
   {
    "operation": "PlatformAdministratorInvitationsController_issue",
@@ -1631,7 +1778,8 @@
      "at": "backend/src/identity/platform-administrator-invitations.controller.ts:70",
      "quote": "@Post()"
     }
-   ]
+   ],
+   "reached": true
   }
  ],
  "dispatch": {
@@ -1652,38 +1800,46 @@
   "J058": "still_open",
   "J059": "still_open",
   "J060": "still_open",
-  "J061": "still_open",
-  "J062": "still_open",
+  "J061": "check_by_hand",
+  "J062": "check_by_hand",
   "J063": "gone",
-  "J064": "still_open",
-  "J065": "still_open",
-  "J066": "still_open",
+  "J064": "check_by_hand",
+  "J065": "check_by_hand",
+  "J066": "check_by_hand",
   "J067": "still_open",
   "J068": "still_open",
-  "J069": "still_open",
-  "J070": "still_open",
-  "J071": "still_open",
-  "J072": "still_open",
-  "J073": "still_open",
-  "J074": "still_open",
+  "J069": "check_by_hand",
+  "J070": "check_by_hand",
+  "J071": "check_by_hand",
+  "J072": "check_by_hand",
+  "J073": "check_by_hand",
+  "J074": "check_by_hand",
   "J075": "still_open",
-  "J076": "still_open",
+  "J076": "check_by_hand",
   "J077": "still_open",
   "J078": "still_open",
   "J079": "still_open",
   "J080": "still_open",
-  "J081": "still_open",
+  "J081": "check_by_hand",
   "J082": "still_open"
  },
  "unreadable": [],
  "new_missing": [
   {
    "binding": "GET /api/v1/analytics/risk/dashboard-stats",
-   "at": "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:200"
+   "at": "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:200",
+   "reached": false,
+   "dead_ends": [
+    "apps/portal/src/hooks/useRiskAnalytics.ts#useRiskAnalytics (not imported)"
+   ]
   },
   {
    "binding": "GET /api/v1/teacher/lms/forum/recent",
-   "at": "apps/portal/src/lib/api/teacher/classes-and-materials.ts:160"
+   "at": "apps/portal/src/lib/api/teacher/classes-and-materials.ts:160",
+   "reached": false,
+   "dead_ends": [
+    "apps/portal/src/hooks/useTeacher/classes-pages.ts#useLMSForumActivity"
+   ]
   }
  ]
 }

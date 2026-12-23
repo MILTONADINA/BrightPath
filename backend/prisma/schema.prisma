@@ -12292,6 +12292,25 @@ model boarding_placement_assignments {
   @@schema("public")
 }
 
+/// Feature 06 FR-014 (O81): guardian-declared diet limits, the only diet source Boarding reads; withdrawn, never deleted.
+model boarding_diet_limits {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  student_id      String    @db.Uuid
+  guardian_id     String    @db.Uuid
+  declared_by     String    @db.Uuid
+  intent_id       String    @db.Uuid
+  diet_limit      String    @db.VarChar(100)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  withdrawn_at    DateTime? @db.Timestamptz(6)
+  withdrawn_by    String?   @db.Uuid
+
+  @@unique([tenant_id, declared_by, intent_id], map: "boarding_diet_limits_intent_key")
+  @@index([tenant_id, organization_id, student_id, created_at, id], map: "boarding_diet_limits_learner_idx")
+  @@schema("public")
+}
+
 /// BP-BOARDING-LEAVE-APPROVE-001: versioned leave policy, separate from placement; no default; deny-all to client roles.
 model boarding_leave_policy_versions {
   id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

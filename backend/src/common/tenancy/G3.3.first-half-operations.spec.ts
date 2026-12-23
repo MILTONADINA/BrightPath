@@ -117,6 +117,7 @@ import {
 } from './G3.3.school-rows.spec-helper';
 import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
 import { proveAssignmentApprover } from './G3.3.assignment-rows.spec-helper';
+import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
 import {
   proveOpsSignal,
   provePlatformInvitation,
@@ -149,6 +150,7 @@ const PROVERS = {
   ROLE_GRANT: proveRoleGrant,
   APPROVER_NOMINATION: proveApproverNomination,
   ASSIGNMENT_APPROVER: proveAssignmentApprover,
+  SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
   RELEASE_CONTROL: proveReleaseControl,
@@ -353,6 +355,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'staff.hr_assignments.decide',
     'staff.hr_assignments.history',
   ],
+  SCHOOL_CAPABILITY_GRANT: [
+    'access.school_capability.issue',
+    'access.school_capability.withdraw',
+  ],
   SUBSCRIPTION_TERMS: [
     'platform.tenant.subscription_activate',
     'platform.tenant.activation_offers_read',
@@ -401,6 +407,8 @@ const STEP_UP: readonly string[] = [
   'access.role_grant.revoke',
   'access.named_approver.issue',
   'access.named_approver.withdraw',
+  'access.school_capability.issue',
+  'access.school_capability.withdraw',
 ];
 
 /** Routes that declare @RequireMfaProof; the global MfaPolicyGuard enforces it. */

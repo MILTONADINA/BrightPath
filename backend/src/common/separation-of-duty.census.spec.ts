@@ -71,6 +71,8 @@ const ASSIGNMENT_PROOFS = [
   'src/boarding/assignment-approver.repo-contract.test.ts',
   'src/boarding/assignment-http.spec.ts',
 ] as const;
+const CAPABILITY_PROOF =
+  'src/school-capability-grants/school-capability-grants.repo-contract.test.ts';
 
 /**
  * Feature 89's author/publisher restriction is policy-dependent, not approved:
@@ -160,6 +162,9 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   { id: 'boarding.welfare_assignments.decide', proofs: ASSIGNMENT_PROOFS },
   { id: 'boarding.placement_assignments.decide', proofs: ASSIGNMENT_PROOFS },
   { id: 'staff.hr_assignments.decide', proofs: ASSIGNMENT_PROOFS },
+  // Feature 30 FR-082: nobody grants to, or withdraws from, themselves.
+  { id: 'access.school_capability.issue', proofs: [CAPABILITY_PROOF] },
+  { id: 'access.school_capability.withdraw', proofs: [CAPABILITY_PROOF] },
 ];
 
 /** Open rules and policy-dependent principal separation. Printed, not failed. */

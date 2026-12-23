@@ -63,18 +63,8 @@ function matches(row: Row, where: Row): boolean {
 function table(rows: Row[]) {
   return {
     findFirst: jest.fn(
-      async ({
-        where,
-        orderBy,
-      }: {
-        where: Row;
-        orderBy?: Record<string, 'desc'>;
-      }) => {
-        const found = rows.filter((r) => matches(r, where));
-        const [key] = Object.keys(orderBy ?? {});
-        if (key) found.sort((a, b) => Number(b[key]) - Number(a[key]));
-        return found[0] ?? null;
-      },
+      async ({ where }: { where: Row }) =>
+        rows.find((r) => matches(r, where)) ?? null,
     ),
     findMany: jest.fn(
       async ({ where, take }: { where: Row; take?: number }) => {
@@ -750,7 +740,7 @@ describe('committed register read: who committed (J045)', () => {
     const prisma = fixture();
     await read(prisma);
     expect(prisma.staff.findFirst).not.toHaveBeenCalled();
-    expect(prisma.hr_exit_transitions.findFirst).not.toHaveBeenCalled();
+    expect(prisma.hr_exit_transitions.findMany).not.toHaveBeenCalled();
   });
 
   it('shows no name for a disabled account that still has a role row', async () => {

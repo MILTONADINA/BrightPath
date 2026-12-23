@@ -49,6 +49,7 @@
   "regression": {
     "scope": "69 portal test files, one vitest process each, --maxWorkers=2: the 51 named by the repair report and b86-wave-e-r2-report.json, plus 18 specs beside changed files",
     "result": "67 files pass; 2 are red and both are inherited",
+    "inherited_basis": "Neither red test file, nor comm-safety or an emergency console source, is in the diff 8cb9c7b41c...e94dfa9a01 or in the whole piece's diff 5e08f5f155...e94dfa9a01. Both fail with the same case names before the repair. This is the INHERITED RED rule of lead-wave-e-portal-r2.md; the earlier verifier passed AC8 on the same reds, including the batch head 584e3b74ee. The list A snapshot is assigned to another agent by that brief.",
     "inherited_red": [
       {
         "file": "apps/portal/src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts",

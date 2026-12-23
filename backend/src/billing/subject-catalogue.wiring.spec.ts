@@ -11,7 +11,6 @@ import {
   TENANT,
   world,
 } from '../approver-grants/approver-grants.spec-helper';
-import type * as ApproverFamilies from '../approver-grants/approver-families';
 import {
   compileWiring,
   releaseRefusals,
@@ -24,22 +23,6 @@ import { catalogueDb } from './subject-catalogue.spec-helper';
 jest.mock('../audit/integrity/audit-legacy-with-fact.helper', () => ({
   writeAuditWithFact: jest.fn(),
 }));
-
-// SIMULATION: the approver-grants job lists `academic.subject_catalogue`; this
-// branch does not have that commit yet. The real list stays closed for every
-// other name. Delete this mock at the join.
-jest.mock('../approver-grants/approver-families', () => {
-  const real = jest.requireActual<typeof ApproverFamilies>(
-    '../approver-grants/approver-families',
-  );
-  return {
-    ...real,
-    approverOperation: (family: string) =>
-      family === 'academic.subject_catalogue'
-        ? `${real.APPROVER_OPERATION_PREFIX}${family}`
-        : real.approverOperation(family),
-  };
-});
 
 const user = (sub: string) => ({ sub, tenant_id: TENANT });
 

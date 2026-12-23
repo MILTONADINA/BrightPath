@@ -12,27 +12,10 @@ import {
   TENANT,
   world,
 } from '../approver-grants/approver-grants.spec-helper';
-import type * as ApproverFamilies from '../approver-grants/approver-families';
 import { compileWiring } from '../institution-rules/wave-wiring.spec-helper';
 import { LocalePolicyLegalHoldService } from './locale-policy-legal-hold.service';
 import { LocalePolicyLifecycleModule } from './locale-policy-lifecycle.module';
 import { memoryDb } from './locale-policy-memory-db.spec-helper';
-
-// SIMULATION: the approver-grants job lists `privacy.legal_hold`; this branch
-// does not have that commit yet. The real list stays closed for every other
-// name. Delete this mock at the join.
-jest.mock('../approver-grants/approver-families', () => {
-  const real = jest.requireActual<typeof ApproverFamilies>(
-    '../approver-grants/approver-families',
-  );
-  return {
-    ...real,
-    approverOperation: (family: string) =>
-      family === 'privacy.legal_hold'
-        ? `${real.APPROVER_OPERATION_PREFIX}${family}`
-        : real.approverOperation(family),
-  };
-});
 
 /** ADMIN drafts and is also named: only the never-your-own-draft rule stops them. */
 async function setup() {

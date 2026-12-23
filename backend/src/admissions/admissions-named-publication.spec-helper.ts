@@ -8,6 +8,8 @@ import {
   actor,
   ADMIN,
   input,
+  OTHER,
+  PERSON,
   SCHOOL,
   SIBLING,
   TENANT,
@@ -36,6 +38,9 @@ export const FAMILY_OF: Record<PublicationKind, string> = {
 export const APPLICATION = '70000000-0000-4000-8000-000000000001';
 export const DECISION = '70000000-0000-4000-8000-000000000002';
 export const OFFER = '70000000-0000-4000-8000-000000000003';
+/** A member of the school whom nobody names for anything. */
+export const BYSTANDER = '30000000-0000-4000-8000-000000000004';
+export const sessionOf = (userId: string) => `session-${userId}`;
 
 type Row = Record<string, unknown>;
 
@@ -137,21 +142,52 @@ function admissionsTables() {
 
 export async function schoolWorld() {
   const approvers = world();
-  // The shared world gives memberships no role; authorship needs a staff one.
+  approvers.db.profiles.rows.push({
+    id: BYSTANDER,
+    tenant_id: TENANT,
+    status: 'active',
+  });
+  approvers.db.user_roles.rows.push({
+    id: randomUUID(),
+    user_id: BYSTANDER,
+    tenant_id: TENANT,
+    organization_id: SCHOOL,
+  });
+  // A label that must never decide anything.
   for (const row of approvers.db.user_roles.rows) row.role = 'teacher';
+  // Each member re-authenticated a moment ago, in their own session.
+  const proofs: Row[] = [ADMIN, PERSON, OTHER, BYSTANDER].map((userId) => ({
+    tenant_id: TENANT,
+    user_id: userId,
+    session_id: sessionOf(userId),
+    authenticated_at: new Date(),
+    method: 'password',
+  }));
   const { tables, delegates } = admissionsTables();
   const audit = { logAwait: jest.fn(() => Promise.resolve()) };
   const clock = approvers.db.$queryRaw;
   const transact = approvers.db.$transaction.getMockImplementation();
   if (!transact) throw new Error('world() lost its transaction double');
+  /** The school row locks the services sent, and whether they find the school. */
+  const locks: { statement: string; values: unknown[] }[] = [];
+  const controls = { schoolFound: true };
   Object.assign(approvers.db, delegates, {
+    session_reauth_proofs: {
+      findFirst: jest.fn(({ where }: { where?: Row }) =>
+        Promise.resolve(proofs.find((row) => matches(row, where)) ?? null),
+      ),
+    },
     // A tagged template is the school row lock; a Sql object is the clock read.
     $queryRaw: jest.fn((first: unknown, ...values: unknown[]) => {
       if (!Array.isArray(first)) return clock();
+      locks.push({ statement: first.join('?'), values });
       const [tenantId, schoolId] = values;
       return Promise.resolve(
         approvers.db.organizations.rows.filter(
-          (row) => row.tenant_id === tenantId && row.id === schoolId,
+          (row) =>
+            controls.schoolFound &&
+            row.tenant_id === tenantId &&
+            row.id === schoolId,
         ),
       );
     }),
@@ -186,7 +222,14 @@ export async function schoolWorld() {
   async function as(userId: string, user: Row = {}) {
     const context = ContextIdFactory.create();
     moduleRef.registerRequestByContextId(
-      { user: { tenant_id: TENANT, sub: userId, ...user } },
+      {
+        user: {
+          tenant_id: TENANT,
+          sub: userId,
+          sessionId: sessionOf(userId),
+          ...user,
+        },
+      },
       context,
     );
     return {
@@ -225,6 +268,9 @@ export async function schoolWorld() {
     approvers,
     tables,
     audit,
+    proofs,
+    locks,
+    controls,
     moduleRef,
     as,
     name,

@@ -22,6 +22,7 @@ export interface PublicationRequest {
   user?: {
     tenant_id?: string | null;
     sub?: string;
+    sessionId?: string;
     actorSub?: string;
     impersonationSessionId?: string;
   };

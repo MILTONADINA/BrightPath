@@ -13,6 +13,11 @@ import {
   PublicationRequest,
 } from './admissions-publication-grant.helper';
 import {
+  assertRecentStepUp,
+  assertSchoolMember,
+  assertWindowCurrent,
+} from './admissions-publication-preconditions.helper';
+import {
   AdmissionPublication,
   PublicationActor,
   publicationConflict,
@@ -50,9 +55,16 @@ export class AdmissionsPolicyPublicationService {
   ) {
     validatePublication(dto);
     assertAuthenticatedActor(this.request, actor);
+    await assertRecentStepUp(this.prisma, this.request);
     const family = PUBLICATION_FAMILIES[dto.kind];
     return this.prisma.$transaction(
       async (tx) => {
+        await assertSchoolMember(
+          tx,
+          actor.tenantId,
+          dto.organization_id,
+          actor.userId,
+        );
         await this.approvers.requireNamedApprover(
           dto.organization_id,
           family,
@@ -68,6 +80,7 @@ export class AdmissionsPolicyPublicationService {
         await assertPublicationGrant(tx, actor, dto);
         const prior = await findPublicationIntent(tx, actor, dto);
         if (prior) return replayPublication(prior, actor, dto);
+        await assertWindowCurrent(tx, dto);
         const latest = await latestPublication(tx, actor, dto);
         if ((latest?.version ?? 0) !== dto.base_version) {
           throw publicationConflict('Publication base version is stale.');

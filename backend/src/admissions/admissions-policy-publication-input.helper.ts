@@ -64,8 +64,9 @@ export interface PublicationActor {
 
 /**
  * Canonical values, the shape the database guard rebuilds from a version row
- * (uuids lower-cased as PostgreSQL prints them). Recorded authorship is matched
- * on exactly this, so an approver cannot change a value and keep the author.
+ * (uuids lower-cased as PostgreSQL prints them, the evidence purposes sorted
+ * because they are a set). Recorded authorship is matched on exactly this, so an
+ * approver cannot change a value and keep the author.
  */
 export function policyContent(values: PolicyValues): Prisma.InputJsonObject {
   if (values.kind === 'CAPACITY')
@@ -83,7 +84,7 @@ export function policyContent(values: PolicyValues): Prisma.InputJsonObject {
     };
   return {
     deadline_policy_ref: values.deadline_policy_ref,
-    allowed_evidence_purposes: [...values.allowed_evidence_purposes],
+    allowed_evidence_purposes: [...values.allowed_evidence_purposes].sort(),
   };
 }
 

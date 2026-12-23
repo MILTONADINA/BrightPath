@@ -136,7 +136,21 @@ export async function harness() {
       ),
     },
     profiles: { findFirst: jest.fn(() => ({ id: ACTOR.userId })) },
-    user_roles: { findFirst: jest.fn(() => ({ id: 'membership' })) },
+    // ACTOR belongs to SCHOOL only.
+    user_roles: {
+      findFirst: jest.fn(({ where }: { where: Row }) =>
+        where.organization_id === SCHOOL && where.tenant_id === TENANT
+          ? { id: 'membership' }
+          : null,
+      ),
+    },
+    session_reauth_proofs: {
+      findFirst: jest.fn(({ where }: { where: Row }) =>
+        where.session_id === 'session-1'
+          ? { authenticated_at: new Date(), method: 'password' }
+          : null,
+      ),
+    },
     admission_publication_authorships: {
       findFirst: jest.fn(
         ({ where }: { where: Row }) =>
@@ -228,7 +242,9 @@ export async function harness() {
   }).compile();
   const context = ContextIdFactory.create();
   module.registerRequestByContextId(
-    { user: { tenant_id: TENANT, sub: ACTOR.userId } },
+    {
+      user: { tenant_id: TENANT, sub: ACTOR.userId, sessionId: 'session-1' },
+    },
     context,
   );
   return {

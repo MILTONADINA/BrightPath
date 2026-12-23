@@ -1,7 +1,4 @@
-import { Logger, type Type } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
-import { AuditService } from '../audit/audit.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { Logger } from '@nestjs/common';
 import {
   ADMIN,
   FOREIGN,
@@ -12,29 +9,19 @@ import {
 } from '../approver-grants/approver-grants.spec-helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
-  APPLICATION,
-  DECISION,
-  OFFER,
+  BYSTANDER,
   publication,
   schoolWorld,
+  sessionOf,
 } from './admissions-named-publication.spec-helper';
+import { dependent, NOT_CONFIGURED } from './admissions-dependent.spec-helper';
 import { command } from './admissions-policy-publication.spec-helper';
 import { PublicationKind } from './admissions-policy-publication-input.helper';
-import { AdmissionsEvidenceRequestService } from './admissions-evidence-request.service';
-import { AdmissionsOfferService } from './admissions-offer.service';
-import { AdmissionsExpiryService } from './admissions-expiry.service';
-import { AdmissionsCapacityService } from './admissions-capacity.service';
-import {
-  ADMISSIONS_ACCOMMODATION_STATE,
-  UnevaluatedAccommodationState,
-} from './admissions-expiry-hold';
-import { AdmissionsSchoolScope } from './admissions-school-scope.helper';
 
 // FR-022..FR-024 (J118, J119, J120): a school-named approver publishes values
 // another person authored; every other caller is refused; a dependent operation
 // refuses until a version exists and then reads exactly that version.
 
-type World = Awaited<ReturnType<typeof schoolWorld>>;
 const KINDS: PublicationKind[] = [
   'EVIDENCE_CRITERIA',
   'OFFER_TERMS',
@@ -50,111 +37,14 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-/** A dependent admissions service, built by the container over the same store. */
-async function consumer<T>(service: Type<T>, w: World): Promise<T> {
-  const moduleRef = await Test.createTestingModule({
-    providers: [
-      service,
-      { provide: PrismaService, useValue: w.approvers.prisma },
-      { provide: AuditService, useValue: w.audit },
-      {
-        provide: AdmissionsSchoolScope,
-        useValue: { assert: () => Promise.resolve() },
-      },
-      {
-        provide: ADMISSIONS_ACCOMMODATION_STATE,
-        useClass: UnevaluatedAccommodationState,
-      },
-    ],
-  }).compile();
-  return moduleRef.get(service);
-}
-
-/** The operation each published store feeds; resolves with what it read. */
-async function dependent(kind: PublicationKind, w: World): Promise<unknown> {
-  switch (kind) {
-    case 'EVIDENCE_CRITERIA':
-      return (
-        await consumer(AdmissionsEvidenceRequestService, w)
-      ).requestEvidence(
-        TENANT,
-        APPLICATION,
-        {
-          organization_id: SCHOOL,
-          purpose: 'eligibility',
-          intent_id: 'intent-evidence-1',
-        },
-        ADMIN,
-      );
-    case 'OFFER_TERMS':
-      w.tables.admission_applications[0].state = 'DECIDED';
-      return (await consumer(AdmissionsOfferService, w)).issueOffer(
-        TENANT,
-        DECISION,
-        {
-          organization_id: SCHOOL,
-          terms_version: 'terms-1',
-          intent_id: 'intent-offer-1',
-          expires_at: '2099-01-01T00:00:00.000Z',
-          local_deadline: '2099-01-01',
-          base_offer_version: 0,
-        },
-        ADMIN,
-      );
-    case 'EXPIRY':
-      seedOffer(w);
-      return (await consumer(AdmissionsExpiryService, w)).evaluateOfferExpiry(
-        TENANT,
-        SCHOOL,
-        OFFER,
-      );
-    case 'CAPACITY': {
-      seedOffer(w);
-      const capacity = command('CAPACITY');
-      if (capacity.kind !== 'CAPACITY') throw new Error('fixture kind');
-      return (await consumer(AdmissionsCapacityService, w)).reserve(
-        TENANT,
-        OFFER,
-        {
-          organization_id: SCHOOL,
-          programme_id: capacity.programme_id,
-          period_id: capacity.period_id,
-          intent_id: 'intent-reserve-1',
-        },
-        ADMIN,
-      );
-    }
-  }
-}
-
-function seedOffer(w: World) {
-  w.tables.admission_offers.push({
-    id: OFFER,
-    tenant_id: TENANT,
-    organization_id: SCHOOL,
-    application_id: APPLICATION,
-    offer_version: 1,
-    offer_state: 'ISSUED',
-    expires_at: new Date('2099-01-01T00:00:00.000Z'),
-    local_deadline: new Date('2099-01-01T00:00:00.000Z'),
-    expired_at: null,
-  });
-}
-
-const NOT_CONFIGURED: Record<PublicationKind, ErrorCode> = {
-  EVIDENCE_CRITERIA: ErrorCode.ADMISSIONS_POLICY_NOT_CONFIGURED,
-  OFFER_TERMS: ErrorCode.ADMISSIONS_POLICY_NOT_CONFIGURED,
-  EXPIRY: ErrorCode.ADMISSIONS_POLICY_NOT_CONFIGURED,
-  CAPACITY: ErrorCode.ADMISSIONS_CAPACITY_NOT_CONFIGURED,
-};
-
-/** AUTHOR records the values; APPROVER is named for the family. */
+/** Both are named for the family: AUTHOR records, APPROVER publishes. */
 async function ready(kind: PublicationKind) {
   const w = await schoolWorld();
   const grantId = await w.name(APPROVER, kind);
+  const authorGrantId = await w.name(AUTHOR, kind);
   const author = await w.as(AUTHOR);
   await author.authorship.record({ ...command(kind), intent_id: 'authored-1' });
-  return { w, grantId, dto: publication(kind, grantId) };
+  return { w, grantId, authorGrantId, dto: publication(kind, grantId) };
 }
 
 const refusal = (code: string) => ({ response: { code } });
@@ -195,8 +85,7 @@ describe.each(KINDS)('%s school-named publication', (kind) => {
   });
 
   it('refuses the author, even when the author is named too', async () => {
-    const { w, dto } = await ready(kind);
-    const own = await w.name(AUTHOR, kind);
+    const { w, dto, authorGrantId: own } = await ready(kind);
     const author = await w.as(AUTHOR);
     await expect(
       author.publisher.publish(
@@ -209,7 +98,7 @@ describe.each(KINDS)('%s school-named publication', (kind) => {
 
   it('refuses a person who is not named, including the administrator', async () => {
     const { w, dto } = await ready(kind);
-    for (const userId of [ADMIN, AUTHOR]) {
+    for (const userId of [ADMIN, BYSTANDER]) {
       const caller = await w.as(userId);
       await expect(
         caller.publisher.publish({ tenantId: TENANT, userId }, dto),
@@ -218,7 +107,7 @@ describe.each(KINDS)('%s school-named publication', (kind) => {
     expect(w.published()).toBe(0);
   });
 
-  it('refuses the publication step only, with a stable code, when nobody is named', async () => {
+  it('refuses recording and publication only, with a stable code, when nobody is named', async () => {
     const w = await schoolWorld();
     const approver = await w.as(APPROVER);
     await expect(
@@ -227,11 +116,12 @@ describe.each(KINDS)('%s school-named publication', (kind) => {
         publication(kind, '40000000-0000-4000-8000-000000000009'),
       ),
     ).rejects.toMatchObject(refusal('APPROVER_NOT_NAMED_YET'));
-    // Recording the values is not an approval step and stays possible.
+    // An author needs the school's name too: no role label stands in.
     const author = await w.as(AUTHOR);
     await expect(
       author.authorship.record({ ...command(kind), intent_id: 'authored-2' }),
-    ).resolves.toMatchObject({ authored_by: AUTHOR });
+    ).rejects.toMatchObject(refusal('APPROVER_NOT_NAMED_YET'));
+    expect(w.tables.admission_publication_authorships).toHaveLength(0);
     expect(w.published()).toBe(0);
   });
 
@@ -257,11 +147,19 @@ describe.each(KINDS)('%s school-named publication', (kind) => {
         { tenantId: TENANT, userId: APPROVER },
         { ...dto, organization_id: w.sibling },
       ),
-    ).rejects.toMatchObject(refusal('APPROVER_NOT_NAMED_YET'));
+    ).rejects.toMatchObject({ code: ErrorCode.RESOURCE_NOT_FOUND });
+    // Even freshly re-authenticated in that other tenant.
+    w.proofs.push({
+      tenant_id: FOREIGN,
+      user_id: APPROVER,
+      session_id: sessionOf(APPROVER),
+      authenticated_at: new Date(),
+      method: 'password',
+    });
     const foreign = await w.as(APPROVER, { tenant_id: FOREIGN });
     await expect(
       foreign.publisher.publish({ tenantId: FOREIGN, userId: APPROVER }, dto),
-    ).rejects.toMatchObject(refusal('APPROVER_NOT_NAMED'));
+    ).rejects.toMatchObject({ code: ErrorCode.RESOURCE_NOT_FOUND });
     expect(w.published()).toBe(0);
   });
 
@@ -289,6 +187,7 @@ describe.each(KINDS)('%s school-named publication', (kind) => {
     await expect(
       approver.publisher.publish(actorIds, publication(kind, grantId)),
     ).rejects.toMatchObject(refusal('APPROVER_WORK_AUTHOR_UNKNOWN'));
+    await w.name(AUTHOR, kind);
     const author = await w.as(AUTHOR);
     await author.authorship.record({
       ...command(kind),
@@ -312,6 +211,8 @@ describe('authorship record (FR-023)', () => {
 
   it('records the authenticated author once, replays the same intent and refuses changed values', async () => {
     const w = await schoolWorld();
+    await w.name(AUTHOR, 'EXPIRY');
+    await w.name(APPROVER, 'EXPIRY');
     const author = await w.as(AUTHOR);
     const first = await author.authorship.record(values);
     expect(first).toMatchObject({
@@ -369,7 +270,7 @@ describe('authorship record (FR-023)', () => {
           ...command('EXPIRY'),
           intent_id: 'authored-1',
         }),
-      ).rejects.toMatchObject({ code: ErrorCode.RESOURCE_NOT_FOUND });
+      ).rejects.toMatchObject(refusal('APPROVER_NOT_NAMED_YET'));
       expect(w.tables.admission_publication_authorships).toHaveLength(0);
     },
   );

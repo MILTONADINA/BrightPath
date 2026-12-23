@@ -2,33 +2,34 @@ import { Inject, Injectable, Scope } from '@nestjs/common';
 import { REQUEST } from '@nestjs/core';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { activePerson } from '../approver-grants/approver-grants-read.helper';
+import { NamedApproverService } from '../approver-grants/named-approver.service';
 import { recordAdmissionFact } from './admissions-fact.helper';
 import {
   AdmissionPolicyAuthorship,
   policyContent,
+  PUBLICATION_FAMILIES,
   validateAuthorship,
 } from './admissions-policy-publication-input.helper';
 import {
   publicationNotFound,
   PublicationRequest,
 } from './admissions-publication-grant.helper';
-import {
-  replayAuthorship,
-  staffMember,
-} from './admissions-publication-authorship.helper';
+import { replayAuthorship } from './admissions-publication-authorship.helper';
+import { assertSchoolMember } from './admissions-publication-preconditions.helper';
 
 /**
  * Records who authored a set of admission policy values, from the author's own
- * authenticated request (feature 04 FR-023). The record grants nothing and no
- * dependent operation reads it: only publication by a school-named approver,
- * who is not an author, produces a version. Append-only; no route calls it yet.
+ * authenticated request (feature 04 FR-023). The author is a person the school
+ * named for that family; no role label makes one. The record grants nothing and
+ * no dependent operation reads it: only publication by a named approver who is
+ * not an author produces a version. Append-only; no route calls it yet.
  */
 @Injectable({ scope: Scope.REQUEST })
 export class AdmissionsPublicationAuthorshipService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly approvers: NamedApproverService,
     @Inject(REQUEST) private readonly request: PublicationRequest,
   ) {}
 
@@ -45,18 +46,20 @@ export class AdmissionsPublicationAuthorshipService {
     };
     return this.prisma.$transaction(
       async (tx) => {
-        // The publication's school lock: one order for records and versions.
+        await assertSchoolMember(tx, tenantId, dto.organization_id, authorId);
+        // The publication's lock order: approver grants, then the school row.
+        await this.approvers.requireNamedApprover(
+          dto.organization_id,
+          PUBLICATION_FAMILIES[dto.kind],
+          authorId,
+          tx,
+        );
         const school = await tx.$queryRaw<{ id: string }[]>`
         SELECT id FROM public.organizations
         WHERE tenant_id = ${tenantId}::uuid AND id = ${dto.organization_id}::uuid
           AND type = 'school' AND is_active IS NOT FALSE AND archived_at IS NULL
         FOR UPDATE`;
-        if (
-          school.length !== 1 ||
-          !(await activePerson(tx, tenantId, authorId)) ||
-          !(await staffMember(tx, tenantId, dto.organization_id, authorId))
-        )
-          publicationNotFound();
+        if (school.length !== 1) publicationNotFound();
         const prior = await tx.admission_publication_authorships.findFirst({
           where: { ...scope, intent_id: dto.intent_id },
         });

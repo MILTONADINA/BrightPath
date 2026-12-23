@@ -146,7 +146,7 @@ describe.each(KINDS)('%s governed publication', (kind) => {
     await service.publish(ACTOR, dto);
     await expect(
       service.publish(ACTOR, { ...dto, organization_id: OTHER }),
-    ).rejects.toMatchObject({ response: { code: 'APPROVER_NOT_NAMED' } });
+    ).rejects.toThrow('Publication not found');
     await expect(
       service.publish({ ...ACTOR, tenantId: OTHER }, dto),
     ).rejects.toThrow('Publication not found');

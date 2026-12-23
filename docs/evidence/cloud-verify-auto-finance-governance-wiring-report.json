@@ -1,6 +1,6 @@
 {
   "verdict": "ACCEPT",
-  "verdict_line": "ACCEPT at 7281aeee. Own tests PASS on this head; [36], [43], [44] PASS on the builder's run at 3281a7b2 (only the builder's report differs), not re-run; [6] is still red and [17]/[60] have not run: join steps below.",
+  "verdict_line": "ACCEPT at 7281aeee. Own tests PASS on this head; [36], [43], [44] PASS on the builder's run at 3281a7b2 (only the builder's report differs), not re-run. Join steps still open: 8 suites the builder left red (separation-of-duty, G5.5, G3.3 catalogue scope, G3.3 first half, production-mode admission, FR-007, FR-004 dto-invariants, SEC-F18 timing; not re-run), gate [6] red, gates [17]/[60] not run.",
   "head": "7281aeeefe1a02641dece8f8151c1684f534d3de",
   "brief": "lead-verify-auto-finance-governance-wiring",
   "basis": "Merge bar of supervisor O83 under the owner order of 05:45 (spec tests only, no gate sections, sweeps, mutants or probes). The brief's 'only point to check' also names section [6]; that part is NOT met and is listed below rather than counted, because O83 leaves [6] out and what keeps it red is outside the repair lane.",
@@ -22,7 +22,7 @@
       "result": "PASS",
       "command": "pnpm --filter backend exec jest src/finance/finance-governed-routes.spec.ts --maxWorkers=2",
       "last_line": "Tests: 8 passed, 8 total",
-      "read": "The test covers authority absent only. With authority present, release-authority-decision.helper.ts decideAdmission needs a trusted manifest that opens the id, and no file outside the catalogue names these ids or routes. Both guards are global (app.module.ts:425,431)."
+      "read": "The test covers authority absent only. With authority present: release-authority-gate.service.ts:66 admitRestricted calls decideAdmission, which denies NOT_ENABLED unless a trusted manifest opens the id (release-authority-decision.helper.ts:106-121), and deny always throws (gate service:194-199). The baseline builder lists its operations explicitly (practice-baseline-manifest.helper.ts:82), the finance allow-list takes only list A requirement ids (finance-release-allowlist.ts), which these entries do not carry, and no list outside the catalogue names these ids or routes. Both guards are global (app.module.ts:425,431)."
     },
     {
       "point": "Operation catalogue generator check",
@@ -131,7 +131,7 @@
   ],
   "findings": [],
   "follow_ups": [
-    "JOIN, blocks a green dev: gate [69] is expected to refuse the merged tree (not run). The piece adds 20261222122000_finance_governance_publication.sql, older than dev's newest 20261223042000_finance_generation_tenant_removal.sql (rule: scripts/check-migration-order.mjs:142). Renumber it, and the declarations entry and restore notes that name it, at the join.",
+    "JOIN, check before merging: the piece adds 20261222122000_finance_governance_publication.sql, which is older than dev's newest 20261223042000_finance_generation_tenant_removal.sql. Gate [69] refuses an added version older than the base newest (scripts/check-migration-order.mjs:142); it was not run here, and the builder's PASS compared against the older merge base (20261222091000).",
     "JOIN: 8 suites (13 tests) were red in the builder's run at 3281a7b2 and were not re-run: separation-of-duty census, G5.5 census, G3.3 catalogue-scope census, G3.3 first half, production-mode admission census, FR-007, dto-invariants FR-004, SEC-F18 timing (builder says it also fails on the base). Apart from SEC-F18 they need the builder's owner_must_add entries, or dev goes red when this merges.",
     "REVIEW for the two permission censuses: the organization_id fields of the three DTOs (dto-invariants) and the missing route-level grant guard (G3.3) are backed by the service or controller checks cited in criteria. Procurement draft and list rest on role plus school scope only, with no named grant.",
     "JOIN: builder also reports [27] (packages/shared projection stale by 6 operations), [41], [48], [72] (four Json columns unregistered), [84], [93] and [99] red. Not re-run.",

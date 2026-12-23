@@ -11,6 +11,7 @@ import request from 'supertest';
 import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { ReleaseOperationGuard } from '../common/guards/release-operation.guard';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import type { Row } from '../common/testing/in-memory-where';
@@ -94,6 +95,8 @@ const authentication = {
 
 async function application(releaseGuard = false): Promise<INestApplication> {
   const gate = [
+    // app.module's order: admission decides, the operation guard only denies.
+    { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
     { provide: APP_GUARD, useClass: ReleaseOperationGuard },
     {
       provide: ReleaseDisableStateService,
@@ -619,15 +622,15 @@ describe('AC5: bounded, stably paged, wired and not admitted', () => {
       [RECORDS, listQuery],
       [PUBLISHED, { organization_id: SCHOOL }],
     ])(
-      'refuses %s as a disabled operation before any read',
+      'refuses %s before any read when no release authority admits it',
       async (path, query) => {
         process.env.NODE_ENV = 'production';
         const response = await request(gated.getHttpServer())
           .get(path)
           .query(query)
           .set('Authorization', `Bearer ${HOLDER}`)
-          .expect(404);
-        expect(response.body.code).toBe('RELEASE.OPERATION.DISABLED');
+          .expect(503);
+        expect(response.body.code).toBe('RELEASE_AUTHORITY_UNAVAILABLE');
         expect(world.findMany).not.toHaveBeenCalled();
       },
     );

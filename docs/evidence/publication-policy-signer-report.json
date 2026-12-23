@@ -1,0 +1,114 @@
+{
+  "verdict": "PARTIAL",
+  "out_of_lane": [
+    "deploy/selfhost/seed/e2e-principals.mjs:891-903 drafts and signs with one session and sends no Idempotency-Key: the draft is now refused 400. It needs a UUID Idempotency-Key on both calls and a second principal holding BP-ASSESSMENT-POLICY-001 in the same school to sign.",
+    "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts is red from the new GET: compiled bindings 3241->3242, non-catalogued 3070->3071, emergency-disable 3236->3237.",
+    "backend/operation-catalogue.json is stale (node scripts/generate-operation-catalogue.mjs --check: STALE)."
+  ],
+  "items": {
+    "J004": "FULLY CODED in the backend. Not mergeable alone until the wiring below is applied. The portal cannot yet show the pending draft to a second person."
+  },
+  "trace": {
+    "table": "supabase/migrations/20261110124413_01_academic_publication.sql:23-43 (no drafter column on the base)",
+    "writers": "academic-publication-policy.service.ts draft() and sign() only",
+    "readers": "academic-publication-policy.service.ts current(); academic-publication-policy.helper.ts loadSignedAcademicPolicy; grade-review-queue.helper.ts:24",
+    "capability": "academic-publication-policy.controller.ts class decorator SchoolCapability BP-ASSESSMENT-POLICY-001 plus admitAcademicPolicy (academic-publication-policy-actor.helper.ts)",
+    "conclusion": "On base 7a0113f30a one person could draft and sign: db5c3d1092, 1 passed; after the change the same test failed with PolicySignerRefusalException."
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "PPS-2, features/feature-01-academic-publication.md",
+      "test": "backend/src/academic-publication/policy-signer/policy-signer.spec.ts :: AC1 one person can no longer draft and sign the school policy",
+      "red": "AC1 trace (base behaviour) after the fix: Rejected to value: [PolicySignerRefusalException: The person who drafted a policy cannot sign it]",
+      "green": "Tests: 25 passed, 25 total",
+      "code": "backend/src/academic-publication/policy-signer/policy-signer.helper.ts"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "PPS-1, PPS-2, PPS-3, features/feature-01-academic-publication.md",
+      "test": "policy-signer.spec.ts :: AC2 the drafter never signs (PPS-1..PPS-3)",
+      "red": "Before code: records the drafter, refuses the drafter, refuses an unrecorded drafter failed (13 failed, 4 passed). Mutants: drafter not written, 5 failed; self check off, 2 failed; unrecorded check off, 1 failed.",
+      "green": "Tests: 25 passed, 25 total",
+      "code": "academic-publication-policy.service.ts; policy-signer/policy-signer.helper.ts"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "PPS-4, PPS-2, features/feature-01-academic-publication.md",
+      "test": "policy-signer.spec.ts :: AC3 the pending draft read (PPS-4); AC3 only a holder of the school capability (PPS-2, PPS-4)",
+      "red": "Before code: TypeError: service.pendingDraft is not a function. Mutants: each tenant or school predicate of both reads removed, 1 failed each; superseded filter, 1 failed; version filter, 1 failed; capability list widened, 2 failed.",
+      "green": "Tests: 25 passed, 25 total",
+      "code": "policy-signer/pending-draft.helper.ts; academic-publication-policy.controller.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "PPS-5, features/feature-01-academic-publication.md",
+      "test": "policy-signer.spec.ts :: AC4 durable intent (PPS-5); policy-signer-persistence.repo-contract.test.ts :: PPS-5 draft and sign with the same key are applied once in the database",
+      "red": "Before code: replayed sign rejected with the CONFLICT DomainException. Mutant replay skipped on PGlite: 1 failed, 4 passed. Digest not compared: 2 failed. Actor dropped from the intent scope: 1 failed.",
+      "green": "Unit: 25 passed. PGlite: Tests: 5 passed, 5 total",
+      "code": "policy-signer/policy-intent.helper.ts"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "PPS-6, features/feature-01-academic-publication.md",
+      "test": "policy-signer-persistence.repo-contract.test.ts :: PPS-6 and PPS-2; policy-signer.spec.ts :: PPS-6 release runtime",
+      "red": "Mutants: constraint dropped, PPS-2 failed; migration rewrites rows, PPS-6 rows failed; grant to anon, PPS-6 privilege failed; pending marked as a release probe, refuses the pending operation failed.",
+      "green": "PGlite: 5 passed, 5 total; unit: 25 passed",
+      "code": "supabase/migrations/20261223013000_publication_policy_drafter.sql"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "report",
+      "test": "this file",
+      "red": "not applicable (report criterion)",
+      "green": "not applicable",
+      "code": "docs/evidence/publication-policy-signer-report.json"
+    }
+  ],
+  "commits": [
+    "db5c3d10921560a69d7bd242f8f732027c0f7214",
+    "84c5958b509555d288de664eaef6bc4abf1493fa",
+    "fad28c6ad8a42958f25f2e6d600ac84a064a2f35",
+    "07f780c204aa814c00702449371cdfe2109ad505",
+    "plus the commit that adds this report"
+  ],
+  "migrations": ["supabase/migrations/20261223013000_publication_policy_drafter.sql"],
+  "ports": [],
+  "refusal_codes_for_the_portal": {
+    "ACADEMIC.POLICY.SELF_SIGN_FORBIDDEN": "403: you drafted this; another holder of the policy capability must sign. In a one-holder school, prompt to invite and name a second holder.",
+    "ACADEMIC.POLICY.DRAFTER_UNRECORDED": "409: this draft predates the rule; draft the policy again.",
+    "IDEMPOTENCY_KEY_REQUIRED": "400: a UUID Idempotency-Key is required (the portal already sends one).",
+    "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST": "409: start a new request."
+  },
+  "picks_for_the_owner": [
+    "The drafter is recorded on every new draft.",
+    "An older draft with no recorded drafter cannot be signed and must be drafted again; nothing stored is rewritten.",
+    "A school with a single holder of BP-ASSESSMENT-POLICY-001 can no longer sign a policy until a second holder is named.",
+    "A UUID Idempotency-Key is now required on draft and sign (spec feature 01, all mutations require it).",
+    "A database CHECK also forbids a row signed by its recorded drafter."
+  ],
+  "what_the_wiring_owner_must_add": [
+    "Release catalogue entry or census pins for GET /api/v1/academic-publication/policy/drafts/pending (G5.5: 3241->3242, 3070->3071, 3236->3237).",
+    "Regenerate backend/operation-catalogue.json, backend/openapi.json and the TypeScript and Dart clients (new route, two DTOs, Idempotency-Key header).",
+    "Register ACADEMIC.POLICY.SELF_SIGN_FORBIDDEN (403) and ACADEMIC.POLICY.DRAFTER_UNRECORDED (409) in common/errors (error-codes, v1 rows); they are local codes in policy-signer today.",
+    "Update deploy/selfhost/seed/e2e-principals.mjs: second signer and Idempotency-Key.",
+    "Portal (next portal job): read drafts/pending, show the drafter refusal and the second-holder prompt, offer Sign to the second person.",
+    "No new provider, controller or module registration is needed."
+  ],
+  "checks": {
+    "unit_policy_signer": "Tests: 25 passed, 25 total",
+    "pglite_persistence": "Tests: 5 passed, 5 total",
+    "module_academic_publication": "Test Suites: 54 passed; Tests: 267 passed (run before the last added test); policy-signer folder 100% statements, branches, lines",
+    "tsc": "npx tsc --noEmit --incremental false: no errors, run again after the last spec edit",
+    "eslint": "changed files, --max-warnings=0: clean",
+    "release_catalogue_specs": "Tests: 444 passed; check-release-catalogue: failures=0 unmapped_new=0",
+    "censuses": "response projection 3 passed; separation of duty 6 passed; error reachable 7; effect fence 17; G5.5 3 failed, 3 passed (above)",
+    "gates": "tenancy invariants 114 current / 114 recorded; mount scope PASS; migration review PASS; migration RLS PASS; spec traceability PASS; security inventories unchanged from base"
+  },
+  "not_done": [
+    "real-PostgreSQL regression: merge path",
+    "Full jest.repo-contract.config.js suite and node --test supabase/migrations/tests/preflight_g3_4_*: not run",
+    "Module statement coverage on the base commit was not measured (no second checkout)",
+    "Generated files and backend/test/fixtures were not touched"
+  ]
+}

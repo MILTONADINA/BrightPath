@@ -465,6 +465,16 @@ describe('wave l publication through the built module', () => {
     expect(t.writes).toHaveLength(0);
   });
 
+  it('resolves a source only for its own author, not for another named approver', async () => {
+    const draft = draftOf(mapping());
+    t.seed(draft, ADMIN);
+    const other = await t.signedIn(REVIEWER_PERSON);
+    await expect(
+      other.publish(requestOf(draft, REVIEWER_PERSON)),
+    ).rejects.toEqual(refused('CATALOGUE_SOURCE_UNAVAILABLE'));
+    expect(t.writes).toHaveLength(0);
+  });
+
   it('refuses the same approver for a sibling school', async () => {
     const draft = draftOf(mapping(SIBLING));
     const author = await t.signedIn(AUTHOR_PERSON);

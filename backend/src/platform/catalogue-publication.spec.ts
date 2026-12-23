@@ -239,6 +239,22 @@ describe('governed catalogue publication mechanism', () => {
     expect(f.execute).not.toHaveBeenCalled();
   });
 
+  it.each([projectionFixtures()[6], projectionFixtures()[2]])(
+    'reads the $family replay and version chain only in its own scope',
+    async (p) => {
+      const f = fixture(p);
+      await f.publish();
+      const scopeKey = 'scope' in p ? `${TENANT}:${SCHOOL}` : 'platform';
+      for (const marker of [' AS matches', 'ORDER BY publication_version']) {
+        const read = f.query.mock.calls
+          .map(([sql]) => sql)
+          .find((sql) => sql.text.includes(marker));
+        expect(read?.text).toContain('scope_key = $');
+        expect(read?.values).toContain(scopeKey);
+      }
+    },
+  );
+
   it('returns the retained result after a lost response and refuses a substituted source version', async () => {
     const f = fixture();
     f.replay.mockReturnValue([{ ...f.receipt, matches: true }]);

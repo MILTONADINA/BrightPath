@@ -109,7 +109,7 @@ void main() {
   }
 
   test(
-    'BP-OFFLINE-PRELOAD-001: a preload answer asked before a revocation writes '
+    'BP-OFFLINE-PRELOAD-001 FR-031 (AC-1): a preload answer asked before a revocation writes '
     'nothing and leaves the lock',
     () async {
       await seed();
@@ -131,7 +131,7 @@ void main() {
       await revocationSeenByAPull();
       held.answer(preloadBody(['late']));
 
-      expect(await held.outcome, isNotNull);
+      expect(await held.outcome, 'SYNC.PRELOAD.SCOPE_REVOKED');
       expect(await h.totalRows(), 0);
     },
   );
@@ -157,7 +157,7 @@ void main() {
   );
 
   test(
-    'BP-OFFLINE-PRELOAD-001: a preload asked after the revocation refreshes '
+    'BP-OFFLINE-PRELOAD-001 FR-031 (AC-4): a preload asked after the revocation refreshes '
     'the locked copy',
     () async {
       await seed();
@@ -232,7 +232,7 @@ void main() {
   for (final MapEntry(key: name, value: state) in states.entries) {
     final (status, lease, asks, refused, stored) = state;
     test(
-      'BP-OFFLINE-PRELOAD-001: a two page preload of a dataset $name asks for '
+      'BP-OFFLINE-PRELOAD-001 FR-031 (AC-5): a two page preload of a dataset $name asks for '
       '$asks page(s)',
       () async {
         var requests = 0;
@@ -283,7 +283,7 @@ void main() {
   );
 
   test(
-    'BP-OFFLINE-PULL-001: a pull answer asked before a revocation is dropped '
+    'BP-OFFLINE-PULL-001 FR-031 (AC-2): a pull answer asked before a revocation is dropped '
     'even with nothing stored',
     () async {
       final held = await _heldPull(h);
@@ -304,7 +304,7 @@ void main() {
       );
 
   test(
-    'BP-OFFLINE-PULL-001: a late resync refusal against a copy a preload '
+    'BP-OFFLINE-PULL-001 FR-031 (AC-6): a late resync refusal against a copy a preload '
     'replaced neither purges nor marks it',
     () async {
       final held = await _heldPull(h);
@@ -364,7 +364,7 @@ void main() {
   );
 
   test(
-    'BP-OFFLINE-PRELOAD-001: a preload overtaken by a bootstrap pull is '
+    'BP-OFFLINE-PRELOAD-001 FR-031 (AC-3): a preload overtaken by a bootstrap pull is '
     'dropped',
     () async {
       final held = await _heldPreload(h);

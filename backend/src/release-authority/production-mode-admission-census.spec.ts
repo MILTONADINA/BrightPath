@@ -56,6 +56,7 @@ import {
 import { discoverReleaseControllers } from '../release-catalogue/adr007-release-inventory.helper';
 import { handlerBindings } from '../release-catalogue/release-catalogue-binding.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { SentryService } from '../common/monitoring/sentry.service';
 import { ReleaseDisableStateService } from '../release-control/release-disable-state.service';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import { ReleaseCatalogueGateService } from '../release-catalogue/release-catalogue-gate.service';
@@ -880,7 +881,11 @@ describe('INV-AUTHZ-167 production-mode admission census', () => {
         },
       ],
     })
-      .useMocker(() => ({}))
+      // A controller's redacting exception filter reports every 5xx to Sentry: without a
+      // callable double the designed 503 refusal would surface as a harness-made 500.
+      .useMocker((token) =>
+        token === SentryService ? { captureException: () => undefined } : {},
+      )
       .overrideProvider(PrismaService)
       .useValue(fakePrisma)
       .overrideProvider(ReleaseAuthorityStore)
@@ -1093,7 +1098,12 @@ describe('INV-AUTHZ-167 production-mode admission census', () => {
         ]);
         expect(seenChannel).toBe(channel === 'NONE' ? null : channel);
         const observed = reached ? 'ADMITTED' : 'REFUSED';
-        const responseCode: unknown = response.body.code;
+        // A route with its own exception filter (boarding) answers in the shared envelope.
+        const body = response.body as {
+          code?: unknown;
+          error?: { code?: unknown };
+        };
+        const responseCode: unknown = body.code ?? body.error?.code;
         const code = typeof responseCode === 'string' ? responseCode : null;
         const reason =
           observed === 'ADMITTED'

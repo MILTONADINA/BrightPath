@@ -32,6 +32,7 @@ import {
 } from '../../auth/role-grants/role-grants.spec-helper';
 import { RoleGrantsController } from '../../auth/role-grants/role-grants.controller';
 import { RoleGrantsService } from '../../auth/role-grants/role-grants.service';
+import { liveOperatorReads } from '../../auth/live-operator.spec-helper';
 import { RolesGuard } from '../../auth/roles.guard';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { attachSnapshot } from '../../auth-ceremonies/authorization-snapshot.helper';
@@ -97,6 +98,9 @@ function roleWorld(tenantId: string | null) {
       findMany: () => Promise.resolve([]),
     },
     schools: table([], []),
+    // INV-AUTHZ-350: a platform label counts only for a tenant-less account
+    // with a live operator grant.
+    ...(tenantId === null ? liveOperatorReads(PRINCIPAL_A1) : {}),
   });
   const give = (role: string) =>
     rows.push({

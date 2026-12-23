@@ -16,6 +16,7 @@ jest.mock('../common/country-profiles/profile-proposal.validator', () => ({
   })),
 }));
 
+import { liveOperatorReads } from '../auth/live-operator.spec-helper';
 import type { Request } from 'express';
 import {
   isAdmissibleForRuntimeRelease,
@@ -107,6 +108,8 @@ function proposalRow(status = 'PROPOSAL') {
 
 function makePrisma() {
   const prisma = {
+    // INV-AUTHZ-350: a tenant-less caller with no operator grant.
+    ...liveOperatorReads(),
     user_roles: {
       findMany: jest
         .fn()

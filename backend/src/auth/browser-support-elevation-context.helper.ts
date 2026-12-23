@@ -1,17 +1,9 @@
-import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException } from '@nestjs/common';
 import type { Request } from 'express';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { BffPrincipal } from './bff-web-session.response';
-import {
-  resolveEffectiveImpersonation,
-  shouldApplyImpersonation,
-} from './impersonation-context.helper';
-import {
-  buildRequestAuthorizationSnapshot,
-  carrySnapshot,
-  principalLivenessFailure,
-} from './request-authorization-snapshot.helper';
-import { assertSnapshotTenantActive } from './tenant-active.guard';
+import { shouldApplyImpersonation } from './impersonation-context.helper';
+import { supportAccessRefused } from './support-access-refusal.helper';
 import type { BrowserElevationRow } from './browser-support-elevation.service';
 
 /** Elevation management and auth ceremonies ALWAYS execute as the original actor. */
@@ -38,34 +30,6 @@ export async function applyBrowserSupportElevation(
   const rows = await db.$queryRaw<BrowserElevationRow[]>`
     SELECT * FROM public.bff_read_support_elevation(${sessionId}::uuid,${principal.userId}::uuid)`;
   if (!rows[0] || managementRequest(request)) return principal;
-  const context = await resolveEffectiveImpersonation(
-    db,
-    principal.userId,
-    `impersonation_${rows[0].id}`,
-    request,
-    sessionId,
-  );
-  const snapshot = await buildRequestAuthorizationSnapshot(db, {
-    subjectId: context.effectiveUserId,
-    sessionId: null,
-  });
-  if (
-    snapshot.principalTenantId !== context.tenantId ||
-    principalLivenessFailure(snapshot)
-  )
-    throw new UnauthorizedException('Support target unavailable');
-  const target = {
-    ...principal,
-    sub: context.effectiveUserId,
-    userId: context.effectiveUserId,
-    email: context.email ?? principal.email,
-    tenant_id: context.tenantId,
-    tenant_lifecycle: assertSnapshotTenantActive(snapshot)?.lifecycle,
-    actorSub: principal.userId,
-    impersonationSessionId: context.sessionId,
-    mustChangePassword: snapshot.profile.mustChangePassword,
-  };
-  // Never carry the actor's roles/tenant snapshot as target authority (FR-014).
-  carrySnapshot(target, snapshot);
-  return target;
+  // INV-AUTHZ-351: a live support elevation is never applied in this release.
+  throw supportAccessRefused();
 }

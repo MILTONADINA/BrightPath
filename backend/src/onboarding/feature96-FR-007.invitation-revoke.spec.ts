@@ -21,16 +21,17 @@ describe('Feature 96 FR-007 (BP-INVITATION-REVOKE-001): revoke one unused invita
     );
   });
 
-  it('the platform operator revokes an administrator invitation', async () => {
-    const { service } = revokePrisma({
+  it('a platform role row filed in a school cannot revoke an administrator invitation (INV-AUTHZ-350)', async () => {
+    const { service, tx } = revokePrisma({
       roles: [{ role: 'platform_admin', organization_id: null }],
       invitation: pendingInvitation({ role: 'admin' }),
     });
     await expect(
       service.revoke(actor, INVITATION, revokeBody),
-    ).resolves.toMatchObject({
-      status: 'revoked',
+    ).rejects.toMatchObject({
+      code: 'INVITATION.NOT_REVOCABLE',
     });
+    expect(tx.$queryRaw).not.toHaveBeenCalled();
   });
 
   it('a school administrator cannot revoke an administrator invitation', async () => {

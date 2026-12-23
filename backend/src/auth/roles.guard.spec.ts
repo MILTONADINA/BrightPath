@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { RolesGuard, type RoleScopedRequest } from './roles.guard';
+import {
+  liveOperatorGrantReads,
+  tenantlessProfileReads,
+} from './live-operator.spec-helper';
 import { fixture } from './refusal-proof.spec-helper';
 import { Reflector } from '@nestjs/core';
 import {
@@ -847,7 +851,10 @@ describe('RolesGuard', () => {
     };
     const prisma = {
       ...requestSnapshotReads(),
+      // INV-AUTHZ-350: the operator holds a live platform grant.
+      ...liveOperatorGrantReads('operator'),
       profiles: {
+        findMany: tenantlessProfileReads().findMany,
         findUnique: jest.fn(async ({ where }: { where: { id: string } }) => ({
           tenant_id: profileTenant[where.id] ?? null,
           organization_id: null,

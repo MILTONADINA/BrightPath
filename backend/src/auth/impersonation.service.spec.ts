@@ -10,6 +10,10 @@ import {
 import { ImpersonationService } from './impersonation.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  liveOperatorGrantReads,
+  tenantlessProfileReads,
+} from './live-operator.spec-helper';
+import {
   AuthHookSecretGuard,
   AUTH_HOOK_SECRET_ENV,
 } from './auth-hook-secret.guard';
@@ -142,6 +146,9 @@ describe('ImpersonationService', () => {
     });
 
     it('lets a tenant-global platform administrator derive the target tenant server-side', async () => {
+      // INV-AUTHZ-350: a live platform operator, not the role label alone.
+      Object.assign(mockPrisma, liveOperatorGrantReads('platform-1'));
+      Object.assign(mockPrisma.profiles, tenantlessProfileReads());
       mockPrisma.profiles.findFirst.mockResolvedValue({
         tenant_id: 'tenant-1',
         organization_id: 'school-a',

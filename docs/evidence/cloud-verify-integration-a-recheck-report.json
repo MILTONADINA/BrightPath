@@ -1,0 +1,94 @@
+{
+  "verdict": "ACCEPT",
+  "head": "be1664ba3a43f16a49b51e0e926c60931a522a7f",
+  "brief": "lead-held-verify-integration-a",
+  "method": "Judged the delta on 897a851405 that is outside the three member ACCEPTs. A mechanical three-way merge of 897a851405 with 3aa0ceb0, a6d8cc84 and 718c2a27 was rebuilt with git merge-tree and compared with the head: 14 files differ, all conflict resolutions (operation catalogue, G5.5 pins, regenerated inventories) or commit be1664ba (first-half-operations rows, the new teacher grant row helper, reachable manifest). The post-acceptance commits 3aa0ceb0, a6d8cc84 (generated Dart client) and 718c2a27 (test wiring) were included.",
+  "criteria": {
+    "1_unmapped_baseline_only_shrinks": {
+      "result": "PASS",
+      "evidence": "Against 897a851405 exactly one line left backend/release-catalogue-unmapped.baseline: 'GET /api/v1/assessments/:id'. No line entered. That binding is now the entry assessments.assessment.read. The head file equals the mechanical merge.",
+      "test": "src/release-catalogue/release-catalogue-first-school.spec.ts: Tests: 3 passed, 3 total"
+    },
+    "2_no_expectation_loosened": {
+      "result": "PASS",
+      "evidence": [
+        "release-catalogue-fr-007.spec.ts: seven id-to-binding pins added (six finance governance, one assessment read); none removed or changed.",
+        "release-auth-envelope-e2e.spec.ts: one line replaced. Old: toEqual([['security.lockouts.read', 'GET /api/v1/security/lockouts']]). New: the same row plus ['assessments.assessment.read', 'GET /api/v1/assessments/:id']. Still exact equality over every TENANT business read.",
+        "separation-of-duty.census.spec.ts: four finance writes added as two-actor rows with proof files; two finance draft lists and the assessment read added as single-actor (all GET). No existing row changed.",
+        "release-operation-disabled.census.G5.5.spec.ts: COMPILED_BINDINGS 3244 to 3250, TYPED_CATALOGUE_BINDINGS 172 to 179 against dev; DENY_ONLY_BINDINGS unchanged.",
+        "G3.3.first-half-operations.spec.ts: rows and provers added (FINANCE_GOVERNANCE, PROCUREMENT, TEACHER_GRANT_READ); no exemption added."
+      ],
+      "tests": [
+        "release-catalogue-fr-007.spec.ts: Tests: 6 passed, 6 total",
+        "release-auth-envelope-e2e.spec.ts: Tests: 10 passed, 10 total",
+        "separation-of-duty.census.spec.ts: Tests: 6 passed, 6 total",
+        "release-operation-disabled.census.G5.5.spec.ts: Tests: 6 passed, 6 total",
+        "G3.3.first-half-operations.spec.ts: Tests: 191 passed, 191 total (the run also logged one 'Postgres idle client error: Connection terminated unexpectedly')"
+      ]
+    },
+    "3_teacher_grant_row_asserts_refusals": {
+      "result": "PASS",
+      "evidence": "G3.3.teacher-grant-rows.spec-helper.ts runs the real TeacherGrantReadGuard over a grant store that applies the where the guard sends, with an empty user_roles table. It does not pass by construction: the positive control expects ADMIT with school A1 in teacherGrantSchools (a label admission would leave that unset and fail), and the same guard and store must answer 404 for a named sibling school (query, body, header) and 403 for a grant in another tenant, a supplied foreign tenant, an impersonated session and a revoked grant. The rows match the SCHOOL prover's. The handler's school and teaching-assignment predicates are not in this row; assessment-by-id.teacher-grant.spec.ts covers them.",
+      "tests": [
+        "G3.3.first-half-operations.spec.ts: Tests: 191 passed, 191 total (runs the row)",
+        "assessment-by-id.teacher-grant.spec.ts: Tests: 19 passed, 19 total"
+      ]
+    },
+    "4_combined_files_lose_nothing": {
+      "result": "PASS",
+      "evidence": "release-catalogue.entries.ts, schema.prisma, migration-review-declarations.json, PLATFORM_INVARIANTS_SPEC.md and features 01 and 09 are identical to the mechanical three-way merge. Every operation id, Prisma model and enum, and INV, FR, AC and US id of dev and of each member is in the head; no duplicate operation id or model. Lines of dev that are gone are deliberate member rewrites: the SEC-126 sentences in the invariants spec, FR-002 and FR-004 extended with their grant paths, and two restore notes that now also name migration 20261223204000. The declarations file parses as JSON.",
+      "tests": [
+        "release-catalogue-teacher-grant-reads.spec.ts: Tests: 3 passed, 3 total",
+        "release-catalogue-finance-governance.spec.ts: Tests: 3 passed, 3 total"
+      ]
+    },
+    "5_assessment_read_scope_tenant": {
+      "result": "PASS with follow-up FU-1",
+      "evidence": "See scope_ruling."
+    },
+    "6_pins_are_measured": {
+      "result": "PASS",
+      "evidence": "Compiled 3244 to 3250 and typed 173 to 179 (173 is the member re-count 3aa0ceb0; dev had 172). The G5.5 census compares both with the live compiled set and passes. The only .baseline file that differs from dev is release-catalogue-unmapped.baseline, which shrank.",
+      "test": "release-operation-disabled.census.G5.5.spec.ts: Tests: 6 passed, 6 total"
+    }
+  },
+  "scope_ruling": {
+    "ruling": "TENANT does not under-scope the data the grant path can read, and is acceptable for a listed, not enabled, operation. It is not ready for admission in a SCHOOL profile (FU-1).",
+    "grant_path": "scope_kind selects which release manifest may serve the operation; it is not the row predicate. TeacherGrantReadGuard admits only a live grant of BP-GRADE-DRAFT-001 and publishes its schools. assertAssessmentByIdReadable then requires the tenant on the assessment and on its class, a granted school (else 404) and a live teaching assignment for that class and subject (else 403). An empty school list still takes the grant branch and matches nothing.",
+    "label_path": "The returned {id, tenant_id} follows assertAssessmentReadable, which has already applied the caller's role-derived school scope. That path is unchanged.",
+    "why_tenant": "TENANT_SCHOOL_RESOURCE resolves only for a principal with a single leaf school, so it would refuse a labelled tenant-wide caller who has none. TENANT avoids that.",
+    "cost": "resolveAttestedHttpIdentity gives this operation a TENANT scope and executionProfiles selects only manifests whose scope is equal to it, so no SCHOOL-scoped manifest can serve it, and the release gate does not do its leaf-school confirmation for it."
+  },
+  "findings": [],
+  "follow_ups": [
+    {
+      "id": "FU-1",
+      "severity": "MEDIUM, fails closed, no regression (the route was unlisted before, which a release-restricted runtime already refused)",
+      "where": "backend/src/release-catalogue/fragments/teacher-grant-reads.entries.ts:21 and its literal copy in release-catalogue.entries.ts",
+      "what": "The other BP-GRADE-DRAFT-001 operations (draft cohort read, draft save) are TENANT_SCHOOL_RESOURCE. A SCHOOL profile that enables them cannot enable this read, and the portal grade-entry screen calls it (useGradeEntry, useAssessment). Settle before admission: either TENANT_SCHOOL_RESOURCE (and accept that a labelled caller with no single leaf is refused under release restriction) or a TENANT-scoped profile."
+    },
+    {
+      "id": "FU-2",
+      "severity": "LOW",
+      "where": "same catalogue entry, field gates",
+      "what": "gates lists supabase-session, tenant-predicate and manifest-admission only, though the grant path also applies a school capability and a school predicate."
+    }
+  ],
+  "owner_questions": [
+    {
+      "question": "Should assessments.assessment.read be admitted by a SCHOOL profile or a TENANT profile?",
+      "default_taken": "PROVISIONAL: leave it TENANT and admit nothing. No file changed."
+    }
+  ],
+  "known_red": "G3.3.catalogue-scope-census.spec.ts: Tests: 2 failed, 8 passed, 10 total. The failures are a route count (128 against 125) and the three named-approver routes with no decider; neither names the assessment read. This census reads TENANT_SCHOOL_RESOURCE entries only.",
+  "type_check": "Not run: this branch changes no package.",
+  "checks": {
+    "unbounded_queries": "PASS: 8345 backend files, 1717 findMany calls, zero unbounded",
+    "god_files": "PASS: 8286 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "No re-judging of the three members, which already have ACCEPT.",
+    "Regenerated artefacts not checked against their generators (operation catalogue, admission census and vendored copy, crypto, portal release-call and wire-contract inventories, reachable manifest, traceability receipt, Dart client): no gate or extra scan, per the owner order.",
+    "No mutants, whole suites, related-test sweeps, gate sections, Docker or browser sections."
+  ]
+}

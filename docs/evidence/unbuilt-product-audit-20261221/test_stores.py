@@ -86,6 +86,10 @@ class Sql(unittest.TestCase):
     def test_edge_function_insert(self):
         self.assertEqual(result("await client.from('kit_item_rows')\n  .upsert(row);", EDGE), 'writer_exists')
 
+    def test_edge_insert_into_a_table_held_in_a_constant(self):
+        source = "const ITEMS = 'kit_item_rows';\nawait client.from(ITEMS).insert(row);"
+        self.assertEqual(result(source, EDGE), 'writer_exists')
+
 
 class Functions(unittest.TestCase):
     BODY = ('CREATE OR REPLACE FUNCTION public.add_item() RETURNS void AS $$\nBEGIN\n'
@@ -113,6 +117,33 @@ class Indirect(unittest.TestCase):
 
     def test_a_read_is_not_a_handover(self):
         self.assertEqual(result('await tx.kit_items.findMany();'), 'no_writer')
+
+
+class PickedByName(unittest.TestCase):
+    PICKER = 'backend/src/kit/kit-grant.helper.ts'
+    CALLER = 'backend/src/kit/kit.service.ts'
+    SOURCES = {PICKER: 'const table = (tx as unknown as Record<string, T>)[name];\nawait table.create(row);\n',
+               CALLER: "import { append } from './kit-grant.helper';\nappend(tx, { table: 'kit_items' });\n"}
+    TRACE = {'kit_items': [[PICKER, 'await table.create(row);'], [CALLER, "table: 'kit_items'"]]}
+
+    def row(self, sources, reviewed=None):
+        return stores.writer_reader.tables({SCHEMA: MODELS, **sources}, ['kit_items'], reviewed)['kit_items']
+
+    def test_a_table_named_to_a_picker_is_not_guessed(self):
+        self.assertEqual(self.row(self.SOURCES)['result'], 'could_not_tell')
+
+    def test_a_reviewed_trace_makes_it_a_writer(self):
+        self.assertEqual(self.row(self.SOURCES, self.TRACE)['result'], 'writer_exists')
+
+    def test_a_trace_with_one_text_gone_does_not(self):
+        sources = {**self.SOURCES, self.PICKER: self.SOURCES[self.PICKER].replace('await table.create(row);', '')
+                   + 'table.create(other);\n'}
+        self.assertEqual(self.row(sources, self.TRACE)['result'], 'could_not_tell')
+
+    def test_a_backup_restore_is_not_a_writer(self):
+        source = ("const model = (tx as unknown as Record<string, M>)[table];\nawait model.createMany({ data });\n"
+                  "const TABLES = ['kit_items'];\n")
+        self.assertEqual(self.row({'backend/src/backup/backup-restore.service.ts': source})['result'], 'no_writer')
 
 
 class NotWriters(unittest.TestCase):

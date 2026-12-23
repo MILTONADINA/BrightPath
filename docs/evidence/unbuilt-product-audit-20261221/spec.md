@@ -52,11 +52,12 @@ in exactly one of `writer_exists`, `no_writer`, `could_not_tell`.
 | W-1 | Every covered table appears once with one of the three results; a table gone from the schema is `could_not_tell`. | `Coverage` |
 | W-2 | A Prisma `create`, `createMany`, `createManyAndReturn` or `upsert` on the model, through a database handle, is a writer. The same method on something that is not a handle is `could_not_tell`. | `Delegate` |
 | W-3 | A nested `create`, `createMany`, `connectOrCreate` or `upsert` through a relation field is a writer when the file also writes the parent model, and `could_not_tell` otherwise. | `Nested` |
-| W-4 | `INSERT INTO` the mapped table in product code, or `.from(table).insert/upsert` in an edge function, is a writer. | `Sql` |
+| W-4 | `INSERT INTO` the mapped table in product code, or `.from(table).insert/upsert` in an edge function (the table written out or held in a file constant), is a writer. | `Sql` |
 | W-5 | A database function that inserts the row is a writer when product code calls it or a trigger runs it; with neither it is `could_not_tell`. | `Functions` |
 | W-6 | A delegate handed on as a value, or an interpolated insert target in a file that names the table, is `could_not_tell`. | `Indirect` |
 | W-7 | Updates alone, migration seed rows, scripts and test code are not writers. They are recorded beside `no_writer`, except a script insert, which is `could_not_tell`. | `NotWriters` |
 | W-8 | A table in the `auth` schema belongs to the provider: `could_not_tell` unless product code writes it. | `Provider` |
+| W-9 | A file that picks a delegate by a string name and inserts through it makes the tables named in it, or in the files that import it, `could_not_tell`. A reviewed trace (`reviewed-writers.json`) makes such a row a writer only while every traced text is present. A backup restore re-inserts exported rows and is not a writer. | `PickedByName` |
 
 ## Grants
 

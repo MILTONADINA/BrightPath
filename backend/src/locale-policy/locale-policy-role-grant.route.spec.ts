@@ -406,6 +406,7 @@ describe.each([
   ['subject versions', SUBJECT_PATH, subjectRow, 'subjects'],
 ] as const)('LG-6 %s', (_name, path, row, key) => {
   interface Page {
+    pagination: string;
     data: { id: string }[];
     meta: { nextCursor: string | null; complete: boolean };
   }
@@ -451,6 +452,7 @@ describe.each([
     ['at most', { limit: 100 }, 100],
   ])('pages %s', async (_case, query, size) => {
     const page = (await ask(many, path, query)).body as Page;
+    expect(page.pagination).toBe('LIVE_KEYSET');
     expect(page.data).toHaveLength(size);
     expect(page.meta).toEqual({ nextCursor: id(size), complete: false });
   });

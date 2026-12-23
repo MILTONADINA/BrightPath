@@ -2,7 +2,7 @@
 
 > CLOUD FORM (CTO, 2026-12-23). Rules: `docs/evidence/cloud-tasks/b86-cloud-RULES.md`; read it with
 > `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/b86-cloud-RULES.md`. This brief decides base, branch and delivery.
-> Base branch: `feature/cloud-platform-payments-r11b-fix2-20261222`, NOT the base the rules file names. `git rev-parse HEAD` must print `3c79bed8411975d020081ac2a3e4d94fd2d58953`; otherwise stop and report.
+> Base branch: `feature/cloud-platform-payments-egress-fix-20261222`, NOT the base the rules file names. Use its current head and report it.
 > Deliver ONE new branch `feature/cloud-bind-platform-payments-20261222`; push only that branch; open no pull request; merge nothing.
 > Commit `docs/evidence/cloud-bind-platform-payments-report.json` on it. Nothing is admitted, enabled or activated. Call no MCP tool.
 

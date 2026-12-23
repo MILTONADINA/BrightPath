@@ -10,6 +10,7 @@
 import 'dart:convert';
 
 import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/api/error_envelope_contract.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/database/app_database.dart' hide SyncOperation;
 import 'package:brightpath/core/offline/background_sync.dart';
@@ -69,20 +70,44 @@ DioException _lost(RequestOptions options) => DioException(
       type: DioExceptionType.connectionError,
     );
 
-DioException _denied(RequestOptions options) => DioException(
+/// A typed error envelope, as the server's exception filter answers it.
+DioException _answer(
+  RequestOptions options, {
+  required int status,
+  required String code,
+  required String transition,
+}) =>
+    DioException(
       requestOptions: options,
       type: DioExceptionType.badResponse,
       response: Response<dynamic>(
         requestOptions: options,
-        statusCode: 404,
+        statusCode: status,
+        headers: Headers.fromMap({
+          'content-type': ['application/json'],
+        }),
         data: {
-          'success': false,
           'error': {
-            'code': 'RELEASE.OPERATION.DISABLED',
-            'message': 'This operation is not available.',
+            'code': code,
+            'envelope_version': 1,
+            'client_transition': transition,
           },
         },
       ),
+    );
+
+DioException _denied(RequestOptions options) => _answer(
+      options,
+      status: 404,
+      code: 'RELEASE.OPERATION.DISABLED',
+      transition: 'unavailable',
+    );
+
+DioException _unknownOutcome(RequestOptions options) => _answer(
+      options,
+      status: 504,
+      code: 'PROVIDER.OUTCOME.UNKNOWN',
+      transition: 'check_result',
     );
 
 Future<({_Api api, SyncQueueManager queue})> _pumpForm(
@@ -297,6 +322,11 @@ void main() {
       (tester) async {
     final ctx = await _pumpForm(tester, isOnline: true);
     ctx.api.failure = _denied;
+    // The fixture is read as the typed denial, not as an unreadable reply.
+    expect(
+      decodeDioFailure(_denied(RequestOptions(path: '/clinic-visits'))).code,
+      'RELEASE.OPERATION.DISABLED',
+    );
 
     await _save(tester);
 
@@ -308,5 +338,22 @@ void main() {
           'again.'),
       findsOneWidget,
     );
+    expect(find.textContaining('was not saved'), findsOneWidget);
+  });
+
+  testWidgets(
+      'feature 07 BP-RELEASE-AC-001 FR-009: a server answer that leaves the '
+      'outcome unknown is not queued, and saving the same entry again resends '
+      'the same visit', (tester) async {
+    final ctx = await _pumpForm(tester, isOnline: true);
+    ctx.api.failure = _unknownOutcome;
+
+    await _save(tester);
+    await _save(tester);
+
+    expect(ctx.queue.all, isEmpty);
+    expect(ctx.api.posts, hasLength(2));
+    expect(ctx.api.posts[1].body, ctx.api.posts[0].body);
+    expect(find.textContaining('do not enter it again'), findsOneWidget);
   });
 }

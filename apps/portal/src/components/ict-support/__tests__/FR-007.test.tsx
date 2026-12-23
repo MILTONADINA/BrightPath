@@ -35,7 +35,7 @@ function routeGets(map: Record<string, () => Promise<unknown>>) {
   mockGet.mockImplementation((url: string) => (map[url] ?? (() => Promise.resolve({ data: { capabilities: [] } })))());
 }
 
-describe('FR-007 ICT screens: states, keyboard and screen-reader names', () => {
+describe('feature 20 BP-GLOBAL-AC-008 FR-007 ICT screens: states, keyboard and screen-reader names', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     online = true;

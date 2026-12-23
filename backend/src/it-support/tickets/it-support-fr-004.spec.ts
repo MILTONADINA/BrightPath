@@ -21,7 +21,7 @@ import {
 
 const SECRET = 'password: Hunter2Secret!';
 
-describe('FR-004 atomic, minimized audit facts', () => {
+describe('feature 20 BP-AUDIT-WRITE-001 FR-004 atomic, minimized audit facts', () => {
   it('writes created, assigned and closed facts with opaque ids and no text', async () => {
     const f = new FakeIctPrisma();
     const prisma = f as unknown as PrismaService;

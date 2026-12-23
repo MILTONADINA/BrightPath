@@ -120,7 +120,7 @@ async function expectCode(
     ).toBe(code);
 }
 
-describe('FR-011 device register/correct with minimum custody data', () => {
+describe('feature 20 BP-ICT-DEVICE-INVENTORY-001 FR-011 device register/correct with minimum custody data', () => {
   it('registers a device and returns only the allowlisted minimized projection', async () => {
     const { service } = setup();
     const result = await service.registerDevice(actor, registerBody());

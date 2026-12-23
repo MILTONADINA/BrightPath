@@ -45,7 +45,7 @@ async function fillAndSubmit() {
   return user;
 }
 
-describe('FR-006 ICT support is online-only with one intent per user action', () => {
+describe('feature 20 BP-GLOBAL-AC-005 FR-006 ICT support is online-only with one intent per user action', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     online = true;

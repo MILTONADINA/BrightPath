@@ -29,7 +29,7 @@ const JWT = [
 const LIVE_KEY = ['sk', 'live', '51Habcdefghijklmnop'].join('_');
 const PEM_LABEL = ['PRIVATE', 'KEY'].join(' ');
 
-describe('FR-010 content screening', () => {
+describe('feature 20 BP-ICT-SUPPORT-TICKET-001 FR-010 content screening', () => {
   it.each([
     ['password', 'my password is Winter2026!', 'Winter2026!'],
     [

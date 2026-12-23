@@ -12,7 +12,7 @@ import {
 } from '../../common/capabilities/ict-support.capabilities';
 import { ItSupportModule } from '../it-support.module';
 
-describe('FR-014 deny-by-default ICT authority', () => {
+describe('feature 20 BP-ICT-SUPPORT-AUTHORITY-001 FR-014 deny-by-default ICT authority', () => {
   it('OWNER-GRANT-001 is undecided and the shipped grant source returns nothing', async () => {
     expect(OWNER_GRANT_001_DECIDED).toBe(false);
     await expect(

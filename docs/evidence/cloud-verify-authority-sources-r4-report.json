@@ -1,0 +1,657 @@
+{
+  "verdict": "FIX",
+  "head": "471aea9ca7ff1e6845b576b7368f27e238ca66dc",
+  "criteria": [
+    {
+      "point": "1-F1",
+      "result": "PASS",
+      "state": "closed",
+      "summary": "Owner timeline and plan create, read and execute carry no other actor id, operator reason or hold reference; the stored plan keeps the reference.",
+      "command": "pnpm --filter backend exec jest src/tenancy-lifecycle/lifecycle-timeline.owner-view.spec.ts --maxWorkers=2; pnpm --filter backend exec jest src/platform/tenant-lifecycle/deletion-plan.owner-view.spec.ts --maxWorkers=2",
+      "last_line": "lifecycle-timeline.owner-view.spec.ts: Tests: 2 passed, 2 total; deletion-plan.owner-view.spec.ts: Tests: 3 passed, 3 total",
+      "with_repair_removed": [
+        {
+          "repair_removed": "timeline route returns the unfiltered page",
+          "file": "backend/src/tenancy-lifecycle/lifecycle-timeline.controller.ts",
+          "test": "src/tenancy-lifecycle/lifecycle-timeline.owner-view.spec.ts",
+          "last_line": "Tests: 1 failed, 1 passed, 2 total",
+          "first_failing_test": "AS-R4-AC1 lifecycle timeline \u203a gives the owner no other actor's id and no operator reason"
+        },
+        {
+          "repair_removed": "owner view keeps the reason",
+          "file": "backend/src/tenancy-lifecycle/lifecycle-timeline-owner-view.helper.ts",
+          "test": "src/tenancy-lifecycle/lifecycle-timeline.owner-view.spec.ts",
+          "last_line": "Tests: 1 failed, 1 passed, 2 total",
+          "first_failing_test": "AS-R4-AC1 lifecycle timeline \u203a gives the owner no other actor's id and no operator reason"
+        },
+        {
+          "repair_removed": "plan create unfiltered",
+          "file": "backend/src/platform/tenant-lifecycle/deletion-plan.controller.ts",
+          "test": "src/platform/tenant-lifecycle/deletion-plan.owner-view.spec.ts",
+          "last_line": "Tests: 1 failed, 2 passed, 3 total",
+          "first_failing_test": "AS-R4-AC1 deletion plan \u203a shows the owner that an item is held, never the reference"
+        },
+        {
+          "repair_removed": "plan read unfiltered",
+          "file": "backend/src/platform/tenant-lifecycle/deletion-plan.controller.ts",
+          "test": "src/platform/tenant-lifecycle/deletion-plan.owner-view.spec.ts",
+          "last_line": "Tests: 1 failed, 2 passed, 3 total",
+          "first_failing_test": "AS-R4-AC1 deletion plan \u203a shows the owner that an item is held, never the reference"
+        },
+        {
+          "repair_removed": "plan execute unfiltered",
+          "file": "backend/src/platform/tenant-lifecycle/deletion-plan.controller.ts",
+          "test": "src/platform/tenant-lifecycle/deletion-plan.owner-view.spec.ts",
+          "last_line": "Tests: 1 failed, 2 passed, 3 total",
+          "first_failing_test": "AS-R4-AC1 deletion plan \u203a filters the answer of an execution pass too"
+        }
+      ]
+    },
+    {
+      "point": "1-F2",
+      "result": "PASS",
+      "state": "closed",
+      "summary": "All nine cohort operator writes need a fresh platform elevation of the acting session and a live platform-operator grant; reads need none.",
+      "command": "pnpm --filter backend exec jest src/auth/role-grants/authority-source.operator-writes.spec.ts --maxWorkers=2; pnpm --filter backend exec jest src/cohort-profiles/cohort-profiles.module.spec.ts --maxWorkers=2",
+      "last_line": "authority-source.operator-writes.spec.ts: Tests: 38 passed, 38 total; cohort-profiles.module.spec.ts: Tests: 4 passed, 4 total",
+      "with_repair_removed": [
+        {
+          "repair_removed": "claims check: step-up removed at the route",
+          "file": "backend/src/cohort-profiles/profile-claims.controller.ts",
+          "test": "src/auth/role-grants/authority-source.operator-writes.spec.ts",
+          "last_line": "Tests: 2 failed, 36 passed, 38 total",
+          "first_failing_test": "AS-R4-AC2 profile.claims.check \u203a is refused to a principal with no platform-operator grant"
+        },
+        {
+          "repair_removed": "budget: step-up removed at the route",
+          "file": "backend/src/cohort-profiles/profile-evidence.controller.ts",
+          "test": "src/auth/role-grants/authority-source.operator-writes.spec.ts",
+          "last_line": "Tests: 2 failed, 36 passed, 38 total",
+          "first_failing_test": "AS-R4-AC2 profile.budget.record \u203a is refused to a principal with no platform-operator grant"
+        },
+        {
+          "repair_removed": "locale submit: step-up removed at the route",
+          "file": "backend/src/cohort-profiles/operator-drafts.controller.ts",
+          "test": "src/auth/role-grants/authority-source.operator-writes.spec.ts",
+          "last_line": "Tests: 2 failed, 36 passed, 38 total",
+          "first_failing_test": "AS-R4-AC2 profile.locale.submit \u203a is refused to a principal with no platform-operator grant"
+        },
+        {
+          "repair_removed": "inventory draft: step-up removed at the route",
+          "file": "backend/src/cohort-profiles/operator-drafts.controller.ts",
+          "test": "src/auth/role-grants/authority-source.operator-writes.spec.ts",
+          "last_line": "Tests: 2 failed, 36 passed, 38 total",
+          "first_failing_test": "AS-R4-AC2 ops.signal_inventory.draft \u203a is refused to a principal with no platform-operator grant"
+        },
+        {
+          "repair_removed": "manifest draft: step-up removed at the route",
+          "file": "backend/src/cohort-profiles/operator-drafts.controller.ts",
+          "test": "src/auth/role-grants/authority-source.operator-writes.spec.ts",
+          "last_line": "Tests: 2 failed, 36 passed, 38 total",
+          "first_failing_test": "AS-R4-AC2 release.manifest.draft \u203a is refused to a principal with no platform-operator grant"
+        },
+        {
+          "repair_removed": "locale admit, inventory approve, manifest admit: step-up removed in requireApproval",
+          "file": "backend/src/cohort-profiles/cohort-profiles-access.service.ts",
+          "test": "src/auth/role-grants/authority-source.operator-writes.spec.ts",
+          "last_line": "Tests: 6 failed, 32 passed, 38 total",
+          "first_failing_test": "AS-R4-AC2 ops.signal_inventory.approve \u203a is refused to a principal with no platform-operator grant"
+        },
+        {
+          "repair_removed": "transition: step-up removed at the route",
+          "file": "backend/src/cohort-profiles/release-control.controller.ts",
+          "test": "src/auth/role-grants/authority-source.operator-writes.spec.ts",
+          "last_line": "Tests: 2 failed, 36 passed, 38 total",
+          "first_failing_test": "AS-R4-AC2 release.manifest.transition \u203a is refused to a principal with no platform-operator grant"
+        },
+        {
+          "repair_removed": "module no longer binds the step-up (default refuses)",
+          "file": "backend/src/cohort-profiles/cohort-profiles.module.ts",
+          "test": "src/cohort-profiles/cohort-profiles.module.spec.ts",
+          "last_line": "Tests: 1 failed, 3 passed, 4 total",
+          "first_failing_test": "CohortProfilesModule \u203a binds the drafter store and the platform step-up of the acting session"
+        }
+      ]
+    },
+    {
+      "point": "1-F3",
+      "result": "PASS",
+      "state": "closed",
+      "summary": "Still closed, now by stored drafter records: no draft or the approver's own draft is refused, another operator is admitted, proven on the replayed migration chain. The draft digest is sha256 of the manifest bytes, the same value common/release-manifest-verifier.ts stores as manifest_digest.",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts --maxWorkers=2; pnpm --filter backend exec jest src/auth/role-grants/authority-source.no-drafter.spec.ts --maxWorkers=2; pnpm --filter backend exec jest src/cohort-profiles/operator-approval.FR-063.spec.ts --maxWorkers=2; pnpm --filter backend exec jest src/cohort-profiles/cohort-profiles.module.spec.ts --maxWorkers=2",
+      "last_line": "authority-source.operator-drafts.repo-contract.test.ts: Tests: 19 passed, 19 total; authority-source.no-drafter.spec.ts: Tests: 29 passed, 29 total; operator-approval.FR-063.spec.ts: Tests: 8 passed, 8 total; cohort-profiles.module.spec.ts: Tests: 4 passed, 4 total",
+      "with_repair_removed": [
+        {
+          "repair_removed": "access service no longer refuses a missing or own drafter",
+          "file": "backend/src/cohort-profiles/cohort-profiles-access.service.ts",
+          "test": "src/cohort-profiles/operator-approval.FR-063.spec.ts",
+          "last_line": "Tests: 4 failed, 4 passed, 8 total",
+          "first_failing_test": "FR-063 the approval check of the access service \u203a refuses with an empty drafter before any grant is asked"
+        },
+        {
+          "repair_removed": "locale admit no longer requires a drafter",
+          "file": "backend/src/common/capabilities/authority-sources.capabilities.ts",
+          "test": "src/auth/role-grants/authority-source.no-drafter.spec.ts",
+          "last_line": "Tests: 3 failed, 26 passed, 29 total",
+          "first_failing_test": "AS-R3-AC5 profile.locale.admit \u203a is refused with drafter \"\""
+        },
+        {
+          "repair_removed": "inventory approve no longer requires a drafter",
+          "file": "backend/src/common/capabilities/authority-sources.capabilities.ts",
+          "test": "src/auth/role-grants/authority-source.no-drafter.spec.ts",
+          "last_line": "Tests: 3 failed, 26 passed, 29 total",
+          "first_failing_test": "AS-R3-AC5 ops.signal_inventory.approve \u203a is refused with drafter \"\""
+        },
+        {
+          "repair_removed": "manifest admit no longer requires a drafter",
+          "file": "backend/src/common/capabilities/authority-sources.capabilities.ts",
+          "test": "src/auth/role-grants/authority-source.no-drafter.spec.ts",
+          "last_line": "Tests: 3 failed, 26 passed, 29 total",
+          "first_failing_test": "AS-R3-AC5 release.manifest.admit \u203a is refused with drafter \"\""
+        },
+        {
+          "repair_removed": "transition ignores the caller's own draft",
+          "file": "backend/src/auth/role-grants/manifest-transition-authority.ts",
+          "test": "src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts",
+          "last_line": "Tests: 1 failed, 18 passed, 19 total",
+          "first_failing_test": "AS-R4-AC3 release manifest \u203a refuses a transition to the submitter and to the admitter"
+        },
+        {
+          "repair_removed": "approver's own draft no longer looked up first",
+          "file": "backend/src/cohort-profiles/operator-drafts.service.ts",
+          "test": "src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts",
+          "last_line": "Tests: 1 failed, 18 passed, 19 total",
+          "first_failing_test": "AS-R4-AC3 locale evidence \u203a keeps the approver out once they have submitted the same content"
+        },
+        {
+          "repair_removed": "grant adapter drops the drafter",
+          "file": "backend/src/auth/role-grants/role-grant-module-adapters.ts",
+          "test": "src/auth/role-grants/authority-source.no-drafter.spec.ts",
+          "last_line": "Tests: 3 failed, 26 passed, 29 total",
+          "first_failing_test": "AS-R4-AC3 approval routes and the stored drafter \u203a ops.signal_inventory.approve \u203a admits another operator's draft"
+        },
+        {
+          "repair_removed": "grant adapter drops the drafter",
+          "file": "backend/src/auth/role-grants/role-grant-module-adapters.ts",
+          "test": "src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts",
+          "last_line": "Tests: 3 failed, 16 passed, 19 total",
+          "first_failing_test": "AS-R4-AC3 locale evidence \u203a admits another rostered operator"
+        },
+        {
+          "repair_removed": "locale left out of the drafted content",
+          "file": "backend/src/cohort-profiles/operator-draft.helper.ts",
+          "test": "src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts",
+          "last_line": "Tests: 3 failed, 16 passed, 19 total",
+          "first_failing_test": "AS-R4-AC3 locale evidence \u203a admits another rostered operator"
+        },
+        {
+          "repair_removed": "module no longer provides the drafts store",
+          "file": "backend/src/cohort-profiles/cohort-profiles.module.ts",
+          "test": "src/cohort-profiles/cohort-profiles.module.spec.ts",
+          "last_line": "Tests: 1 failed, 3 passed, 4 total",
+          "first_failing_test": "CohortProfilesModule \u203a binds the drafter store and the platform step-up of the acting session"
+        }
+      ]
+    },
+    {
+      "point": "1-F4",
+      "result": "PASS",
+      "state": "closed",
+      "summary": "A higher roster that does not verify never moves the mark.",
+      "command": "pnpm --filter backend exec jest src/auth/role-grants/authority-source.roster-sequence.spec.ts --maxWorkers=2",
+      "last_line": "authority-source.roster-sequence.spec.ts: Tests: 19 passed, 19 total",
+      "with_repair_removed": [
+        {
+          "repair_removed": "round 3 mutant: raise the mark from the unverified record",
+          "file": "backend/src/auth/role-grants/authority-source.operator.helper.ts",
+          "test": "src/auth/role-grants/authority-source.roster-sequence.spec.ts",
+          "last_line": "Tests: 3 failed, 16 passed, 19 total",
+          "first_failing_test": "AS-R4-AC5 a roster that does not verify never moves the mark \u203a refuses a higher roster not signed and still admits the earlier one"
+        }
+      ]
+    },
+    {
+      "point": "1-F5",
+      "result": "PASS",
+      "state": "closed",
+      "summary": "The caller tenant is not substituted for tenant.cancel.",
+      "command": "pnpm --filter backend exec jest src/auth/role-grants/authority-source.capabilities.spec.ts --maxWorkers=2",
+      "last_line": "authority-source.capabilities.spec.ts: Tests: 158 passed, 158 total",
+      "with_repair_removed": [
+        {
+          "repair_removed": "round 3 mutant: caller tenant for every mapped capability",
+          "file": "backend/src/auth/role-grants/authority-source.resolver.ts",
+          "test": "src/auth/role-grants/authority-source.capabilities.spec.ts",
+          "last_line": "Tests: 1 failed, 157 passed, 158 total",
+          "first_failing_test": "AS-AC3 / FR-045 tenant owner through the grant port \u203a AS-R4-AC5 does not take the caller tenant for tenant.cancel"
+        }
+      ]
+    },
+    {
+      "point": "1-F6",
+      "result": "PASS",
+      "state": "closed",
+      "summary": "A roster must name the one installed deployment target; an order more than 1000 above the mark is refused and not recorded.",
+      "command": "pnpm --filter backend exec jest src/auth/role-grants/authority-source.rules.spec.ts --maxWorkers=2; pnpm --filter backend exec jest src/auth/role-grants/authority-source.roster-sequence.spec.ts --maxWorkers=2",
+      "last_line": "authority-source.rules.spec.ts: Tests: 59 passed, 59 total; authority-source.roster-sequence.spec.ts: Tests: 19 passed, 19 total",
+      "with_repair_removed": [
+        {
+          "repair_removed": "target comparison removed",
+          "file": "backend/src/auth/role-grants/authority-operator-roster.helper.ts",
+          "test": "src/auth/role-grants/authority-source.rules.spec.ts",
+          "last_line": "Tests: 7 failed, 52 passed, 59 total",
+          "first_failing_test": "AS-R4-AC6 roster deployment target (FR-065) \u203a refuses a null target"
+        },
+        {
+          "repair_removed": "target comparison removed",
+          "file": "backend/src/auth/role-grants/authority-operator-roster.helper.ts",
+          "test": "src/auth/role-grants/authority-source.roster-sequence.spec.ts",
+          "last_line": "Tests: 1 failed, 18 passed, 19 total",
+          "first_failing_test": "AS-R4-AC5 a roster that does not verify never moves the mark \u203a refuses a higher roster signed for another deployment and still admits the earlier one"
+        },
+        {
+          "repair_removed": "policy naming two targets accepted",
+          "file": "backend/src/auth/role-grants/authority-operator-roster.helper.ts",
+          "test": "src/auth/role-grants/authority-source.rules.spec.ts",
+          "last_line": "Tests: 1 failed, 58 passed, 59 total",
+          "first_failing_test": "AS-R4-AC6 roster deployment target (FR-065) \u203a refuses a policy naming two targets"
+        },
+        {
+          "repair_removed": "maximum step removed",
+          "file": "backend/src/auth/role-grants/authority-source.operator.helper.ts",
+          "test": "src/auth/role-grants/authority-source.roster-sequence.spec.ts",
+          "last_line": "Tests: 3 failed, 16 passed, 19 total",
+          "first_failing_test": "AS-R2-AC5 roster sequence \u203a AS-R4-AC7 records at most 1000 above, above the recorded mark"
+        }
+      ]
+    },
+    {
+      "point": "1-F7",
+      "result": "PASS",
+      "state": "closed",
+      "summary": "A nomination with a missing, blank or non-string namedBy is refused.",
+      "command": "pnpm --filter backend exec jest src/auth/role-grants/authority-source.rules.spec.ts --maxWorkers=2",
+      "last_line": "authority-source.rules.spec.ts: Tests: 59 passed, 59 total",
+      "with_repair_removed": [
+        {
+          "repair_removed": "namer check removed",
+          "file": "backend/src/auth/role-grants/authority-source.rules.helper.ts",
+          "test": "src/auth/role-grants/authority-source.rules.spec.ts",
+          "last_line": "Tests: 6 failed, 53 passed, 59 total",
+          "first_failing_test": "AS-R4-AC6 malformed nomination (FR-066) \u203a refuses a namer that is a number"
+        }
+      ]
+    },
+    {
+      "point": "1-F8",
+      "result": "PASS",
+      "state": "closed",
+      "summary": "A caller the roster does not name leaves the mark alone.",
+      "command": "pnpm --filter backend exec jest src/auth/role-grants/authority-source.roster-sequence.spec.ts --maxWorkers=2",
+      "last_line": "authority-source.roster-sequence.spec.ts: Tests: 19 passed, 19 total",
+      "with_repair_removed": [
+        {
+          "repair_removed": "membership check before the raise removed",
+          "file": "backend/src/auth/role-grants/authority-source.operator.helper.ts",
+          "test": "src/auth/role-grants/authority-source.roster-sequence.spec.ts",
+          "last_line": "Tests: 1 failed, 18 passed, 19 total",
+          "first_failing_test": "AS-R2-AC5 roster sequence \u203a AS-R4-AC7 a caller the roster does not name leaves the mark alone"
+        }
+      ]
+    },
+    {
+      "point": "1-N1",
+      "result": "PASS",
+      "state": "closed",
+      "summary": "The nomination port receives tenant id and school id.",
+      "command": "pnpm --filter backend exec jest src/auth/role-grants/authority-source.research.spec.ts --maxWorkers=2",
+      "last_line": "authority-source.research.spec.ts: Tests: 17 passed, 17 total",
+      "with_repair_removed": [
+        {
+          "repair_removed": "tenant no longer passed to the port",
+          "file": "backend/src/auth/role-grants/authority-source.resolver.ts",
+          "test": "src/auth/role-grants/authority-source.research.spec.ts",
+          "last_line": "Tests: 1 failed, 16 passed, 17 total",
+          "first_failing_test": "AS-R4-AC7 the nomination read (FR-068) \u203a asks the port inside the tenant and the school of the question"
+        }
+      ]
+    },
+    {
+      "point": "1-N2",
+      "result": "FAIL",
+      "state": "open",
+      "summary": "Not fixed in the tree: examiner and supervisor services are unchanged from the base. The repair and its spec exist only as a patch file. With the patch applied its spec passes; with only the two services restored to head it fails.",
+      "command": "git apply docs/evidence/auth-authority-sources-n2-self-appointment.patch; git restore -- backend/src/university/university-research-examiner.service.ts backend/src/university/university-research-supervisor.service.ts; pnpm --filter backend exec jest src/university/university-research-self-appointment.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 5 failed, 5 total (Received promise resolved instead of rejected). With the patch applied: Tests: 5 passed, 5 total"
+    },
+    {
+      "point": "1-N3",
+      "result": "PASS",
+      "state": "closed",
+      "summary": "A school-named ethics officer can revoke with or without a stored drafter; approval still needs one.",
+      "command": "pnpm --filter backend exec jest src/university/university-research-ethics.drafter.spec.ts --maxWorkers=2; pnpm --filter backend exec jest src/auth/role-grants/authority-source.no-drafter.spec.ts --maxWorkers=2",
+      "last_line": "university-research-ethics.drafter.spec.ts: Tests: 19 passed, 19 total; authority-source.no-drafter.spec.ts: Tests: 29 passed, 29 total",
+      "with_repair_removed": [
+        {
+          "repair_removed": "revoke no longer marked as a withdrawal",
+          "file": "backend/src/university/university-research-ethics.service.ts",
+          "test": "src/university/university-research-ethics.drafter.spec.ts",
+          "last_line": "Tests: 3 failed, 16 passed, 19 total",
+          "first_failing_test": "AS-R4-AC4 ethics drafter lookup and revocation \u203a AS-R4-AC7 lets a school-named ethics officer revoke: another person"
+        },
+        {
+          "repair_removed": "capability no longer withdrawable",
+          "file": "backend/src/common/capabilities/authority-sources.capabilities.ts",
+          "test": "src/university/university-research-ethics.drafter.spec.ts",
+          "last_line": "Tests: 3 failed, 16 passed, 19 total",
+          "first_failing_test": "AS-R4-AC4 ethics drafter lookup and revocation \u203a AS-R4-AC7 lets a school-named ethics officer revoke: another person"
+        },
+        {
+          "repair_removed": "capability no longer withdrawable",
+          "file": "backend/src/common/capabilities/authority-sources.capabilities.ts",
+          "test": "src/auth/role-grants/authority-source.no-drafter.spec.ts",
+          "last_line": "Tests: 1 failed, 28 passed, 29 total",
+          "first_failing_test": "AS-R3-AC5 research.ethics.approve \u203a treats a withdrawal as one only where the capability allows it"
+        },
+        {
+          "repair_removed": "resolver ignores the withdrawal",
+          "file": "backend/src/auth/role-grants/authority-source.resolver.ts",
+          "test": "src/university/university-research-ethics.drafter.spec.ts",
+          "last_line": "Tests: 3 failed, 16 passed, 19 total",
+          "first_failing_test": "AS-R4-AC4 ethics drafter lookup and revocation \u203a AS-R4-AC7 lets a school-named ethics officer revoke: another person"
+        },
+        {
+          "repair_removed": "resolver ignores the withdrawal",
+          "file": "backend/src/auth/role-grants/authority-source.resolver.ts",
+          "test": "src/auth/role-grants/authority-source.no-drafter.spec.ts",
+          "last_line": "Tests: 1 failed, 28 passed, 29 total",
+          "first_failing_test": "AS-R3-AC5 research.ethics.approve \u203a treats a withdrawal as one only where the capability allows it"
+        }
+      ]
+    },
+    {
+      "point": "1-N4",
+      "result": "PASS",
+      "state": "closed",
+      "summary": "The removed assertion is back (trial start never called).",
+      "command": "pnpm --filter backend exec jest src/tenancy-lifecycle/session-elevation-step-up.BP-TENANT-RESTRICT-001.spec.ts --maxWorkers=2",
+      "last_line": "session-elevation-step-up.BP-TENANT-RESTRICT-001.spec.ts: Tests: 15 passed, 15 total",
+      "with_repair_removed": [
+        {
+          "repair_removed": "step-up adapter answers true",
+          "file": "backend/src/tenancy-lifecycle/session-elevation-step-up.adapter.ts",
+          "test": "src/tenancy-lifecycle/session-elevation-step-up.BP-TENANT-RESTRICT-001.spec.ts",
+          "last_line": "Tests: 10 failed, 5 passed, 15 total",
+          "first_failing_test": "BP-SAAS-ACTIVATE-001 purpose-bound step-up of the acting session (LB-06-F08) \u203a BP-SAAS-ACTIVATE-001 a trial start on another purpose is refused and never starts"
+        },
+        {
+          "repair_removed": "trial started before the authority check: only the restored assertion can catch it",
+          "file": "backend/src/tenancy-lifecycle/tenant-subscription-terms.controller.ts",
+          "test": "src/tenancy-lifecycle/session-elevation-step-up.BP-TENANT-RESTRICT-001.spec.ts",
+          "last_line": "Tests: 1 failed, 14 passed, 15 total",
+          "first_failing_test": "BP-SAAS-ACTIVATE-001 purpose-bound step-up of the acting session (LB-06-F08) \u203a BP-SAAS-ACTIVATE-001 a trial start on another purpose is refused and never starts"
+        }
+      ]
+    },
+    {
+      "point": "2",
+      "result": "PASS",
+      "summary": "40 test files changed or added by the piece, one per command, all pass (720 tests). 5 further specs its reports name also pass (36 tests). The one red is the G5.5 census, which is the joiner's pin: three counts each off by the three new routes (3241/3244, 3070/3073, 3236/3239).",
+      "command": "one jest command per file, --maxWorkers=2 (repo-contract files with -c jest.repo-contract.config.js)",
+      "last_line": "release-operation-disabled.census.G5.5.spec.ts: Tests: 3 failed, 3 passed, 6 total",
+      "files": [
+        {
+          "test": "src/auth/role-grants/authority-source.capabilities.spec.ts",
+          "last_line": "Tests: 158 passed, 158 total"
+        },
+        {
+          "test": "src/auth/role-grants/authority-source.claims-read.spec.ts",
+          "last_line": "Tests: 5 passed, 5 total"
+        },
+        {
+          "test": "src/auth/role-grants/authority-source.drafter.spec.ts",
+          "last_line": "Tests: 5 passed, 5 total"
+        },
+        {
+          "test": "src/auth/role-grants/authority-source.no-drafter.spec.ts",
+          "last_line": "Tests: 29 passed, 29 total"
+        },
+        {
+          "test": "src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts",
+          "last_line": "Tests: 19 passed, 19 total"
+        },
+        {
+          "test": "src/auth/role-grants/authority-source.operator-writes.spec.ts",
+          "last_line": "Tests: 38 passed, 38 total"
+        },
+        {
+          "test": "src/auth/role-grants/authority-source.owner-routes.spec.ts",
+          "last_line": "Tests: 43 passed, 43 total"
+        },
+        {
+          "test": "src/auth/role-grants/authority-source.profile-reads.spec.ts",
+          "last_line": "Tests: 4 passed, 4 total"
+        },
+        {
+          "test": "src/auth/role-grants/authority-source.release.spec.ts",
+          "last_line": "Tests: 53 passed, 53 total"
+        },
+        {
+          "test": "src/auth/role-grants/authority-source.research.spec.ts",
+          "last_line": "Tests: 17 passed, 17 total"
+        },
+        {
+          "test": "src/auth/role-grants/authority-source.roster-mark.repo-contract.test.ts",
+          "last_line": "Tests: 12 passed, 12 total"
+        },
+        {
+          "test": "src/auth/role-grants/authority-source.roster-sequence.spec.ts",
+          "last_line": "Tests: 19 passed, 19 total"
+        },
+        {
+          "test": "src/auth/role-grants/authority-source.route-step-up.spec.ts",
+          "last_line": "Tests: 24 passed, 24 total"
+        },
+        {
+          "test": "src/auth/role-grants/authority-source.rules.spec.ts",
+          "last_line": "Tests: 59 passed, 59 total"
+        },
+        {
+          "test": "src/auth/role-grants/authority-source.tenant-routes.spec.ts",
+          "last_line": "Tests: 25 passed, 25 total"
+        },
+        {
+          "test": "src/auth/role-grants/authority-source.transition-route.spec.ts",
+          "last_line": "Tests: 9 passed, 9 total"
+        },
+        {
+          "test": "src/auth/role-grants/authority-source.wiring.spec.ts",
+          "last_line": "Tests: 3 passed, 3 total"
+        },
+        {
+          "test": "src/auth/role-grants/operator-roster-mark.store.spec.ts",
+          "last_line": "Tests: 9 passed, 9 total"
+        },
+        {
+          "test": "src/auth/role-grants/session-elevation-owner-step-up.spec.ts",
+          "last_line": "Tests: 5 passed, 5 total"
+        },
+        {
+          "test": "src/cohort-profiles/US-08.1.reach-claims.spec.ts",
+          "last_line": "Tests: 7 passed, 7 total"
+        },
+        {
+          "test": "src/cohort-profiles/US-08.2.performance-budgets.spec.ts",
+          "last_line": "Tests: 8 passed, 8 total"
+        },
+        {
+          "test": "src/cohort-profiles/US-08.3.locale-admission.spec.ts",
+          "last_line": "Tests: 13 passed, 13 total"
+        },
+        {
+          "test": "src/cohort-profiles/US-08.4.operational-signals.spec.ts",
+          "last_line": "Tests: 13 passed, 13 total"
+        },
+        {
+          "test": "src/cohort-profiles/US-08.5.release-manifest-trust.spec.ts",
+          "last_line": "Tests: 37 passed, 37 total"
+        },
+        {
+          "test": "src/cohort-profiles/cohort-profiles.module.spec.ts",
+          "last_line": "Tests: 4 passed, 4 total"
+        },
+        {
+          "test": "src/cohort-profiles/operator-approval.FR-063.spec.ts",
+          "last_line": "Tests: 8 passed, 8 total"
+        },
+        {
+          "test": "src/cohort-profiles/operator-drafts.controller.response-shape.spec.ts",
+          "last_line": "Tests: 3 passed, 3 total"
+        },
+        {
+          "test": "src/cohort-profiles/operator-drafts.service.spec.ts",
+          "last_line": "Tests: 8 passed, 8 total"
+        },
+        {
+          "test": "src/platform/tenant-lifecycle/claim-controllers.cov.spec.ts",
+          "last_line": "Tests: 4 passed, 4 total"
+        },
+        {
+          "test": "src/platform/tenant-lifecycle/deletion-plan.controller.spec.ts",
+          "last_line": "Tests: 5 passed, 5 total"
+        },
+        {
+          "test": "src/platform/tenant-lifecycle/deletion-plan.owner-view.spec.ts",
+          "last_line": "Tests: 3 passed, 3 total"
+        },
+        {
+          "test": "src/release-catalogue/fragments/authority-sources.entries.spec.ts",
+          "last_line": "Tests: 2 passed, 2 total"
+        },
+        {
+          "test": "src/tenancy-lifecycle/lifecycle-timeline.controller.cov.spec.ts",
+          "last_line": "Tests: 1 passed, 1 total"
+        },
+        {
+          "test": "src/tenancy-lifecycle/lifecycle-timeline.owner-view.spec.ts",
+          "last_line": "Tests: 2 passed, 2 total"
+        },
+        {
+          "test": "src/tenancy-lifecycle/session-elevation-step-up.BP-TENANT-RESTRICT-001.spec.ts",
+          "last_line": "Tests: 15 passed, 15 total"
+        },
+        {
+          "test": "src/tenancy-lifecycle/tenancy-lifecycle-controllers.cov.spec.ts",
+          "last_line": "Tests: 13 passed, 13 total"
+        },
+        {
+          "test": "src/university/university-research-ethics.controller.response-shape.spec.ts",
+          "last_line": "Tests: 2 passed, 2 total"
+        },
+        {
+          "test": "src/university/university-research-ethics.drafter.spec.ts",
+          "last_line": "Tests: 19 passed, 19 total"
+        },
+        {
+          "test": "src/university/university-research-ethics.intent.spec.ts",
+          "last_line": "Tests: 6 passed, 6 total"
+        },
+        {
+          "test": "src/university/university-research-ethics.service.spec.ts",
+          "last_line": "Tests: 11 passed, 11 total"
+        },
+        {
+          "test": "src/auth/role-grants/role-grant-rebinding.spec.ts",
+          "last_line": "Tests: 13 passed, 13 total"
+        },
+        {
+          "test": "src/common/guards/release-operation-disabled.census.G5.5.spec.ts",
+          "last_line": "Tests: 3 failed, 3 passed, 6 total"
+        },
+        {
+          "test": "src/common/separation-of-duty.census.spec.ts",
+          "last_line": "Tests: 6 passed, 6 total"
+        },
+        {
+          "test": "src/platform/tenant-lifecycle/deletion-plan-disabled.FR-020.spec.ts",
+          "last_line": "Tests: 3 passed, 3 total"
+        },
+        {
+          "test": "src/release-authority/first-school-platform-execution.spec.ts",
+          "last_line": "Tests: 8 passed, 8 total"
+        },
+        {
+          "test": "src/release-catalogue/release-catalogue-fr-007.spec.ts",
+          "last_line": "Tests: 6 passed, 6 total"
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/university/university-research-examiner.service.ts",
+      "line": 122,
+      "severity": "medium",
+      "what": "N2: the appointee is never compared with the caller, so a holder of research.examiner.appoint can appoint their own staff row. Not reachable at this head: SCHOOL_NOMINATION_SOURCE is unbound and no product code writes research_capability_grants. It opens as soon as either exists. The builder could not fix it (file outside the lane). Repair is ready: docs/evidence/auth-authority-sources-n2-self-appointment.patch applies cleanly, its spec passes 5/5, the six existing examiner and supervisor spec files pass with it (30 tests), and the two services stay under the 200-line cap (186 and 176)."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/university/university-research-supervisor.service.ts",
+      "line": 108,
+      "severity": "medium",
+      "what": "N2, same gap: an assigner holding research.supervisor.assign can assign their own staff row as supervisor. Same reachability and same patch."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "scripts/migration-rls-control-plane-allowlist.json",
+      "line": 0,
+      "severity": "high (blocks the batch)",
+      "what": "G1 still red: node scripts/check-migration-rls.mjs exits 1, 'unclassified-no-tenant-id' for platform_operator_drafts and platform_operator_roster_marks. Joiner's."
+    },
+    {
+      "file": "backend/src/common/domain-persistence-contract/scope-class.helper.ts",
+      "line": 0,
+      "severity": "high (blocks the batch)",
+      "what": "G2 still red: node scripts/check-domain-persistence-contract.mjs reports NEW FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED for both tables (556 findings, 554 recorded). Joiner's."
+    },
+    {
+      "file": "backend/operation-catalogue.json",
+      "line": 0,
+      "severity": "medium",
+      "what": "G3 still stale: node scripts/generate-operation-catalogue.mjs --check says STALE; backend/openapi.json lists none of the three new draft routes. Joiner's."
+    },
+    {
+      "file": "backend/src/cohort-profiles/cohort-profiles-access.service.ts",
+      "line": 66,
+      "severity": "low",
+      "what": "By reading, not probed: the grant check runs on a recording path before the step-up check, so a rostered operator's session with no elevation is refused but can still record a newer verified roster mark. Needs a signed roster from the source."
+    },
+    {
+      "file": "backend/src/auth/role-grants/authority-operator-roster.helper.ts",
+      "line": 76,
+      "severity": "low",
+      "what": "By reading: FR-065 compares the roster target with roster.anchors, which the roster source itself returns. Whoever binds OPERATOR_ROSTER_SOURCE must hand over the installed boot policy, or the deployment check proves nothing."
+    },
+    {
+      "file": "backend/src/auth/role-grants/authority-source.operator-writes.spec.ts",
+      "line": 0,
+      "severity": "low",
+      "what": "The builder declares 'as never' casts in this round's specs (35 lines, not recounted) against the no-cast limit."
+    }
+  ],
+  "not_done": [
+    "Concurrent roster raises and concurrent draft writes on real PostgreSQL (PGlite has one connection; needs Docker or a server)",
+    "A booted application, an HTTP request or a real elevation ceremony; module wiring is proven by specs and by reading only",
+    "scripts/run-r124-finance-postgres-regression.sh and the canonical Docker backend verification with coverage (need Docker)",
+    "Type check and lint: not run, this job changed no product file and they are not in the fixed list",
+    "check-openapi-freshness, check-new-table, check-release-catalogue and the G3.4 census proofs: not run (joiner's generated files and pins)"
+  ],
+  "notes": [
+    "Each mutant replaced exact text in one file, ran its specs, then git restore; the tree was checked clean before each. Every mutant failed a named test with no compile failure.",
+    "The per-file test runs and mutants were driven by small Python scripts outside the repository (a loop over plain one-file jest commands), which departs from the rules' 'no loops' line.",
+    "No product file, test or check is changed on this branch. No Docker, staging or hosted service was used."
+  ],
+  "changed_assertions": []
+}

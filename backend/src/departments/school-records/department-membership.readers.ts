@@ -9,8 +9,8 @@ export interface GovernedMembershipQuery {
 }
 
 /**
- * The governed department memberships in force now (SR-004), for active staff.
- * A pair that already has a `staff_departments` row is left to that row
+ * The governed department memberships in force now (SR-004), for active staff
+ * of the record's own school. A pair that already has a `staff_departments` row is left to that row
  * (SR-005): the caller has read it as it always did.
  */
 export async function governedMemberships(
@@ -34,6 +34,7 @@ export async function governedMemberships(
     // The table CHECK makes both ids present for this family.
     .map((row) => ({
       id: row.id,
+      organization_id: row.organization_id,
       staff_id: row.staff_id as string,
       department_id: row.department_id as string,
       is_primary: row.is_primary === true,
@@ -55,6 +56,7 @@ export async function governedMemberships(
       },
       select: {
         id: true,
+        organization_id: true,
         staff_number: true,
         designation: true,
         department: true,
@@ -70,10 +72,10 @@ export async function governedMemberships(
   const existing = new Set(
     legacy.map((row) => `${row.staff_id}:${row.department_id}`),
   );
-  return held.flatMap((membership) => {
+  return held.flatMap(({ organization_id, ...membership }) => {
     const person = active.get(membership.staff_id);
     const key = `${membership.staff_id}:${membership.department_id}`;
-    return person && !existing.has(key)
+    return person?.organization_id === organization_id && !existing.has(key)
       ? [{ ...membership, staff: person }]
       : [];
   });

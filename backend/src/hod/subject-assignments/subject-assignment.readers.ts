@@ -21,9 +21,9 @@ export const assignmentKey = (row: {
   ].join(':');
 
 /**
- * The governed subject assignments in force now (SR-004), for active staff. A
- * tuple that already has a `staff_subject_assignments` row is left to that row
- * (SR-005).
+ * The governed subject assignments in force now (SR-004), for active staff of
+ * the record's own school. A tuple that already has a
+ * `staff_subject_assignments` row is left to that row (SR-005).
  */
 export async function governedAssignments(
   prisma: ReadClient,
@@ -39,6 +39,7 @@ export async function governedAssignments(
     // The table CHECK makes both ids present for this family.
     .map((row) => ({
       id: row.id,
+      organization_id: row.organization_id,
       record_key: row.record_key,
       staff_id: row.staff_id as string,
       subject_id: row.subject_id as string,
@@ -50,7 +51,7 @@ export async function governedAssignments(
   const [staff, legacy] = await Promise.all([
     prisma.staff.findMany({
       where: { tenant_id: tenantId, id: { in: ids }, deleted_at: null },
-      select: { id: true },
+      select: { id: true, organization_id: true },
     }),
     prisma.staff_subject_assignments.findMany({
       where: { tenant_id: tenantId, staff_id: { in: ids } },
@@ -62,10 +63,12 @@ export async function governedAssignments(
       },
     }),
   ]);
-  const active = new Set(staff.map((s) => s.id));
+  const schoolOf = new Map(staff.map((s) => [s.id, s.organization_id]));
   const existing = new Set(legacy.map(assignmentKey));
   return held.filter(
-    (a) => active.has(a.staff_id) && !existing.has(a.record_key),
+    (a) =>
+      schoolOf.get(a.staff_id) === a.organization_id &&
+      !existing.has(a.record_key),
   );
 }
 

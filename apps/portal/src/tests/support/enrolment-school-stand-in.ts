@@ -4,12 +4,19 @@
  * stand-in cannot admit an id the server does not know. Responses are in the
  * shape the shared client hands on (the `{ success, data }` envelope removed).
  */
-import { ROLE_CAPABILITIES } from '../../../../../backend/src/auth/role-grants/first-school-role.catalogue';
+
+// Read through Vite: the portal TypeScript project does not list backend files.
+type Catalogue = { ROLE_CAPABILITIES: { school_administrator: readonly string[] } };
+const [catalogue] = Object.values(
+  import.meta.glob<Catalogue>('../../../../../backend/src/auth/role-grants/first-school-role.catalogue.ts', {
+    eager: true,
+  }),
+);
 
 export const ENROLMENT_CAPABILITY = 'BP-ENROLMENT-CREATE-001';
 
 /** Everything a school administrator's grant holds, approval marks excluded. */
-export const ADMINISTRATOR_IDS: readonly string[] = ROLE_CAPABILITIES.school_administrator.filter(
+export const ADMINISTRATOR_IDS: readonly string[] = catalogue.ROLE_CAPABILITIES.school_administrator.filter(
   (id) => !id.endsWith(':APPROVE'),
 );
 

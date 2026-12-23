@@ -412,10 +412,10 @@
       "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:313",
       "disposition": "PENDING",
       "missing": {
-        "text": "The generated browser client still persists a provider session; no production-mode cookie, CSRF and mixed-credential run.",
-        "at": "apps/portal/src/integrations/supabase/client.ts:90",
-        "contains": "persistSession: true",
-        "read_as": "source",
+        "text": "No production-mode sign-in, refresh, logout and MFA run with cookie, CSRF and mixed-credential negatives against a running artifact is retained.",
+        "at": "docs/evidence/preflight-v1-classification-20261217.md:74",
+        "contains": "cookie/CSRF/mixed-credential negatives against a running artifact",
+        "read_as": "record",
         "closer": "DOCKER"
       },
       "existing_titles": {

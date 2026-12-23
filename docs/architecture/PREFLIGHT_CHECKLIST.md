@@ -310,7 +310,7 @@ device run; `OWNER` an owner decision or signature. The closer is the first bloc
 | G2.4 | PENDING | No signed candidate manifest; it needs the PROFILE-R2 signature and owner keys. | `docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:3` | source | OWNER |
 | G2.5 | PENDING | No complete no-tenant-effect proof for every public route; two guard paths have no mutation proof. | `docs/evidence/preflight-g2-5-part4c-20261130.md:82` | record | ENG |
 | G2.6 | PENDING | The real-PostgreSQL fence proof exists and gate [17] runs it, but no run at this commit is retained; reconciliation readability is unproven. | `scripts/run-r124-finance-postgres-regression.sh:1096` | check | DOCKER |
-| G3.1 | PENDING | The generated browser client still persists a provider session; no production-mode cookie, CSRF and mixed-credential run. | `apps/portal/src/integrations/supabase/client.ts:90` | source | DOCKER |
+| G3.1 | PENDING | No production-mode sign-in, refresh, logout and MFA run with cookie, CSRF and mixed-credential negatives against a running artifact is retained. | `docs/evidence/preflight-v1-classification-20261217.md:74` | record | DOCKER |
 | G3.2 | PENDING | No enrolled-factor rehearsal against the auth provider of the local stack. | `docs/evidence/preflight-v1-classification-20261217.md:75` | record | DOCKER |
 | G3.3 | PENDING | Positive, negative and revocation-between-requests proofs do not cover every enabled operation. | `backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:779` | source | ENG |
 | G3.4 | PENDING | No complete service-role query-class census or real-PostgreSQL denial run; non-tenant classes are unreviewed. | `docs/evidence/preflight-v1-classification-20261217.md:77` | record | REVIEW |

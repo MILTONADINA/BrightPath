@@ -1,0 +1,161 @@
+{
+  "verdict": "ACCEPT",
+  "head": "52c5d52da60b07439e0521d08341b5142c5f7501",
+  "base_branch": "feature/q-platform-operator-authority-20261223",
+  "judged_range": "5af8566447..52c5d52da6 (e7640776fb, 63a415c5aa, 52c5d52da6)",
+  "rule_judged": "A platform label counts only as a global row (no tenant, no school); a tenant-side platform_admin row gives nothing.",
+  "criteria": [
+    {
+      "id": 1,
+      "question": "e7640776fb adds the authority helper and app-roles to TCB_MODULES: closure check and digest pins",
+      "result": "HOLDS",
+      "lines": [
+        "backend/src/release-authority/production-boot-probe.helper.ts:128-131 adds ../auth/app-roles and ../auth/platform-operator-authority.helper to FENCE_READER_OPERATION_GATE",
+        "backend/src/auth/request-authorization-snapshot.helper.ts:6 (measured) value-imports the helper, so both were needed",
+        "backend/src/auth/platform-operator-authority.helper.ts:11-15 imports only ./app-roles and ./role-grants/role-grant.resolver (both measured now); app-roles.ts imports nothing",
+        "backend/src/release-authority/tcb-import-closure.spec.ts: 6 passed, 6 total; allowlist and UNMEASURED_CEILING (12) unchanged"
+      ],
+      "evidence": "git diff --stat 5af8566447 HEAD shows production-boot-probe.helper.ts (4 added lines) as the only non-test file. Searches of committed non-source files for the component names, the old helper's sha256 and blob id found no committed component digest pin; backend/scripts/hosted-release-root.mjs:49-62 and deploy/selfhost/practice/practice-root-core.cjs:216-251 compute digests from the built modules at run time.",
+      "note": "Two composite digests move, not one: FENCE_READER_OPERATION_GATE (two new members) and BOOT_POLICY_KEY_CLOCK_READER (the edited probe helper is itself a member). An installed signed boot policy from an older build will not match; see follow_ups."
+    },
+    {
+      "id": 2,
+      "question": "63a415c5aa is fixtures only, no assertion changed",
+      "result": "HOLDS",
+      "lines": [
+        "backend/src/auth/roles-guard-registered-code.spec.ts:97,171-177",
+        "backend/src/common/session-custody/session-custody-fake-db.spec-helper.ts:7,12-15,34-35",
+        "backend/src/finance/credit-note-apply.helper.spec.ts:1,11-12",
+        "backend/src/finance/finance-platform-writes.service.spec.ts:22-28,82-83,479-483",
+        "backend/src/platform/platform-hod-audit.service.spec.ts:95-101",
+        "backend/src/queues/queue-status.service.spec.ts:42-43"
+      ],
+      "evidence": "A search of the commit's added and removed lines for expect, allowed, message, rejects, toThrow, toEqual, toBe, toHaveBeenCalled, it( and test( returns nothing. Each change seeds the tenant-less profile and live platform_operator grant, or arranges a mock.",
+      "note": "The commit adds row.liveOperator without declaring it on interface Row: a type error in that spec file (see follow_ups). No assertion is affected."
+    },
+    {
+      "id": 3,
+      "question": "52c5d52da6: the seven changed expectations express the rule and weaken no refusal",
+      "result": "HOLDS",
+      "cases": [
+        {
+          "case": "roles-guard-registered-code 'tenant platform_admin row is not admin'",
+          "lines": "roles-guard-registered-code.spec.ts:135-143; asserted at :222-225 and :241-261; roles.guard.ts:220-222",
+          "expresses_rule": "Yes. The label is dropped, so no role remains.",
+          "weaker": "No. Still ForbiddenException, 403, OPERATION.NOT_PERMITTED, registered message_key, no details. Only the message differs. The no-roles path logs no denial line (follow_ups)."
+        },
+        {
+          "case": "roles-permissions 'scopes the user_roles lookup to the caller tenant + global rows'",
+          "lines": "roles-permissions.controller.spec.ts:65-81; roles-permissions.controller.ts:65-68 filters platform labels out of role.in",
+          "expresses_rule": "Yes.",
+          "weaker": "No. owner is still required in the set and platform_admin is now forbidden in it."
+        },
+        {
+          "case": "roles-permissions US-82.1 health-record role set",
+          "lines": "roles-permissions.controller.spec.ts:352-355",
+          "expresses_rule": "Yes.",
+          "weaker": "No. Exact set ['owner']; nurse is still excluded."
+        },
+        {
+          "case": "credit-note-apply assertPlatformAdminCaller lookup",
+          "lines": "credit-note-apply.helper.spec.ts:30-41; credit-note-apply.helper.ts:123-147",
+          "expresses_rule": "Yes. tenant_id null and organization_id null, then a live grant.",
+          "weaker": "No. Stricter query."
+        },
+        {
+          "case": "finance 'DENIES tenant-side roles (admin/finance)'",
+          "lines": "finance-platform-writes.service.spec.ts:433-462; credit-note-apply.helper.ts:129-146",
+          "expresses_rule": "Yes.",
+          "weaker": "No. Same refusal and no-money-write assertions, with a stricter query."
+        },
+        {
+          "case": "HOD 'true when the user carries a platform_admin role'",
+          "lines": "platform-hod-audit.service.spec.ts:102-120; platform-hod-audit.service.ts:50-71",
+          "expresses_rule": "Yes.",
+          "weaker": "No. Stricter query; true also needs the live grant."
+        },
+        {
+          "case": "queue-status 'tenant scope wins' plus new 'a platform label on a school account gives no queue view'",
+          "lines": "queue-status.service.spec.ts:129-147; common/organization-scope.helper.ts:77-82 reads only rows of the tenant and drops platform labels",
+          "expresses_rule": "Yes. The first keeps its subject (global platform row present, counts stay tenant-scoped) with a school admin row; the second refuses with 403 and no count query.",
+          "weaker": "No. The old input (tenant platform label plus global label, inside a tenant) used to get the tenant view and, read in the code, is now refused. That exact pair has no test of its own."
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "question": "finance 'stamps the payment with the tenant BILLED on the invoice': behaviour under test unchanged",
+      "result": "HOLDS",
+      "lines": [
+        "finance-platform-writes.service.spec.ts:480-495",
+        "finance-platform-writes.service.ts:101-108 authority first, then tenant from the invoice row",
+        "platform-operator-authority.helper.ts:45-48 is the profiles.findUnique on this path",
+        "role-grants/role-grant.resolver.ts:194-204 reads profiles with findMany, not findUnique"
+      ],
+      "evidence": "The assertion (tenant_id T, invoice_id si-1) is unchanged. Read in the code: the authority read consumes the one-time tenant-less answer and every later findUnique answers 'other-tenant', so stamping the caller's profile tenant would still fail the test. A profile read moved ahead of the authority check would take the null and leave the check 'other-tenant', which refuses and also fails the test. 'other-tenant' is not consumed by today's code, as before this change. No mutant was run (owner order)."
+    },
+    {
+      "id": 5,
+      "question": "stale test 'still allows platform_admin when it is a tenant-global row in scope'",
+      "result": "See stale_test_ruling"
+    },
+    {
+      "id": 6,
+      "question": "Rerun the changed files and ten others; type check",
+      "result": "HOLDS",
+      "changed_files": [
+        "auth/roles-guard-registered-code.spec.ts: 23 passed, 23 total",
+        "auth/roles-permissions.controller.spec.ts: 14 passed, 14 total",
+        "finance/credit-note-apply.helper.spec.ts: 3 passed, 3 total",
+        "finance/finance-platform-writes.service.spec.ts: 27 passed, 27 total",
+        "platform/platform-hod-audit.service.spec.ts: 22 passed, 22 total",
+        "queues/queue-status.service.spec.ts: 13 passed, 13 total",
+        "session-custody-fake-db.spec-helper.ts (seventh, run through its three importers): legacy-credential-rehearsal 8 passed; legacy-credential-runbook.cli 8 passed; session-custody-metrics 7 passed"
+      ],
+      "ten_others": [
+        "auth/platform-operator-authority.INV-AUTHZ-350.spec.ts: 156 passed, 156 total",
+        "auth/platform-operator-authority-effects.INV-AUTHZ-350.spec.ts: 3 passed, 3 total",
+        "auth/platform-operator-authority-readers.INV-AUTHZ-350.spec.ts: 14 passed, 14 total",
+        "auth/platform-vendor-authority.INV-AUTHZ-353.spec.ts: 8 passed, 8 total",
+        "auth/support-access-refused.INV-AUTHZ-351.spec.ts: 7 passed, 7 total",
+        "auth/roles.guard.spec.ts: 28 passed, 28 total",
+        "auth/roles-guard-cross-tenant-resource-target.spec.ts: 8 passed, 8 total",
+        "finance/finance-adjudication-writes.spec.ts: 3 passed, 3 total",
+        "communication/comm-send-permission.guard.spec.ts: 51 passed, 51 total",
+        "communication/comm-admin.access.spec.ts: 5 passed, 5 total"
+      ],
+      "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no diagnostics (NODE_OPTIONS=--max-old-space-size=8192). backend/tsconfig.json excludes **/*.spec.ts, so this says nothing about the changed specs; see follow_ups.",
+      "unbounded_queries": "PASS: 8295 backend files, 1704 findMany calls, zero unbounded",
+      "god_files": "PASS: 8273 source files scanned with four per-tree floors"
+    }
+  ],
+  "stale_test_ruling": {
+    "rewrite_required_before_merge": false,
+    "test": "backend/src/auth/roles-permissions.controller.spec.ts:118-124 'still allows platform_admin when it is a tenant-global row in scope'",
+    "ruling": "Not a merge blocker; rewrite it as a follow-up. Its title is false under INV-AUTHZ-350 (it was true of the old query for a row filed in the caller's tenant). In the product no platform_admin row can produce that answer: roles-permissions.controller.ts:65-68 removes platform labels from role.in, and for a target other than the caller the tenant clause is the caller's tenant only (roles-permissions-scope.helper.ts:16-24). It passes only because its double ignores the query. Its assertion (a matching row answers allowed) does not itself assert the defect, and the rule is pinned by lines 80-81 and 355 of the same file and by the INV-AUTHZ-350 specs, so no refusal rests on it.",
+    "suggested_replacement": "Title: 'never allows on a platform_admin row (INV-AUTHZ-350)'. Give findFirst a double that returns a row only when where.role.in includes 'platform_admin', then expect { allowed: false, reason: 'Permission denied' }. Fails on the old query, passes on this head (not run here)."
+  },
+  "six_points": {
+    "item": "platform operator authority (the three commits of pull request 976 judged here)",
+    "1_real_route": "Holds at guard level: INV-AUTHZ-350 spec runs the real RolesGuard over every compiled platform route; not an HTTP request.",
+    "2_stored_holder_admitted": "Live-operator controls admit against store doubles; not shown against a real database.",
+    "3_real_capability_ids": "Not applicable: no screen changed.",
+    "4_designed_chain_writes_the_record": "Not examined: how the platform_operator grant row is written is outside these three commits.",
+    "5_way_in": "Not applicable: no screen changed.",
+    "6_record_producible": "Not examined."
+  },
+  "findings": [],
+  "follow_ups": [
+    "63a415c5aa adds two type errors: backend/src/auth/roles-guard-registered-code.spec.ts(97,5) TS2353 and (172,11) TS2339, 'liveOperator' is not on interface Row. Fix: add 'readonly liveOperator?: boolean;' at lines 29-38. The test passes and the package type check excludes specs, so neither shows it. Found with a scratch tsconfig over the six changed specs; the other diagnostics it reported there are in lines these commits did not touch.",
+    "Join step (owner): a deployment that pins component digests needs a re-signed boot policy for this build (FENCE_READER_OPERATION_GATE and BOOT_POLICY_KEY_CLOCK_READER both move). From now on any edit to app-roles.ts, including adding a school role, moves the FENCE_READER_OPERATION_GATE digest.",
+    "Rewrite the stale test (stale_test_ruling).",
+    "roles.guard.ts:220-222: a school account whose only row is a platform label now takes the no-roles path, which writes no authz denial line; before this change set that attempt logged ROLE_INSUFFICIENT. Pre-existing path, more callers reach it."
+  ],
+  "owner_questions": [],
+  "not_done": [
+    "Did not judge anything at or before 5af8566447, except where a claim above needed the code read.",
+    "Did not check the branch against the current dev head (ls-remote showed bda4527579; the rules file names 8dfddb4aa0).",
+    "No mutant, full suite, gate run, Docker or database proof (owner order).",
+    "No GitHub comment, pull request or MCP tool call."
+  ]
+}

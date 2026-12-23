@@ -19,7 +19,7 @@
       "severity": "low",
       "status": "left",
       "test": "backend/src/common/validation/openapi-projected-response.spec.ts :: BP-BLUEPRINT-0387-001 FR-008 publishes the schema of every @ProjectedResponse DTO",
-      "failing_line": "Tests: 1 failed, 2 passed, 3 total ; grep -c PrincipalApprovalCountsDto backend/openapi.json prints 0 ; missing 6 schemas on this head, 5 on 9b3cb2198b",
+      "failing_line": "Tests: 1 failed, 2 passed, 3 total ; grep -c PrincipalApprovalCountsDto backend/openapi.json prints 0 ; missing 6 schemas on this head, 5 on 9b3cb2198b (distinct DTO names, from the spec's own scan)",
       "passing_line": "",
       "commit": "",
       "why_left": "backend/openapi.json is a generated file outside the lane. Regenerating it in a scratch worktree publishes PrincipalApprovalCountsDto (missing list 6 -> 2), but the spec stays red there (1 failed, 2 passed) on SchoolRecordPageDto and SchoolRecordVersionDto, which this piece does not bind. See owner_must_add[1] and [2]."
@@ -43,7 +43,7 @@
   "changed_assertions": [],
   "owner_must_add": [
     "[0] F1, in the same join as this branch: git apply docs/evidence/approval-counts-portal-f1.patch. At apps/portal/src/hooks/usePrincipalDashboard.ts:103-107 it replaces the '?? 0' sum with a total only when assessments, expenses and leaveRequests are all numbers, else null. It also types expenses and leaveRequests as number | null in apps/portal/src/lib/api/principal.ts and lib/api/principal-portal/dashboard.ts, and adds 3 hook tests. 'git apply --check' passes on this head and on feature/cloud-wave-e-portal-r2-20261222 (8cb9c7b41c).",
-    "[1] F2, on the assembled wave: cd backend && npm run swagger:export; then node scripts/shared-ts-projection.mjs --write; bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write; bash scripts/mobile-dart-sdk.sh --write. Expected in openapi.json: components.schemas.PrincipalApprovalCountsDto = {assessments: integer; expenses: integer, nullable; leaveRequests: integer, nullable; all three required}, referenced as properties.data.$ref of the 200 envelope of GET /api/v1/principal/approvals/counts, which also gains 403 and 503 responses.",
+    "[1] F2, on the assembled wave: cd backend && npm run swagger:export; then node scripts/shared-ts-projection.mjs --write; bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write; bash scripts/mobile-dart-sdk.sh --write. Expected in openapi.json: components.schemas.PrincipalApprovalCountsDto = {assessments: integer; expenses: integer, nullable; leaveRequests: integer, nullable; all three required}, referenced as properties.data.$ref of the 200 envelope of GET /api/v1/principal/approvals/counts (the route's 200, 401, 403 and 503 response codes are already in the tracked file).",
     "[2] Needed before FR-008 can pass, not caused by this piece: DepartmentMembershipModule (departments/school-records/department-membership.module.ts), SubjectAssignmentModule (hod/subject-assignments/subject-assignment.module.ts) and MilestoneDefinitionModule (institution/services/milestone-definitions/milestone-definition.module.ts) are imported only by their own specs, while their controllers bind SchoolRecordPageDto and SchoolRecordVersionDto. So an export cannot publish those two schemas. The owner of those modules has to wire them or record them as absent from the build.",
     "[3] scripts/tenancy-blindspot-triage.md:357: change the citation backend/src/principal/principal-approvals.service.ts:32 to :49. check-tenancy-invariants fails on this head until then (inherited; verifier follow-up, not a listed finding)."
   ],
@@ -72,7 +72,8 @@
     { "where": "scratch worktree, patch applied", "command": "pnpm --filter @brightpath/portal typecheck ; eslint --max-warnings=0 on the 4 patched files", "last_line": "portal typecheck: 0 errors, PASS ; eslint silent" }
   ],
   "commits": [
-    "The one commit above f419ea38: the commit that adds this report."
+    "24e2354d (adds this report)",
+    "a following commit that corrects it"
   ],
   "not_done": [
     "F1 is not applied to apps/portal. F2 is not regenerated.",

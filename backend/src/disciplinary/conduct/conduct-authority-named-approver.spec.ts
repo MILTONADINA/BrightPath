@@ -34,8 +34,13 @@ const familyOf = (kind: Kind) =>
     : kind.startsWith('safety.')
       ? 'conduct.safety_appointments'
       : 'conduct.retention_appointments';
-const nomination = (w: ReturnType<typeof prepare>) =>
-  w.db.rows('access_grants').find((r) => r.id === w.input.authority_grant_id)!;
+function nomination(w: ReturnType<typeof prepare>) {
+  const row = w.db
+    .rows('access_grants')
+    .find((r) => r.id === w.input.authority_grant_id);
+  if (!row) throw new Error('nomination not seeded');
+  return row;
+}
 
 describe.each(KINDS)('FR-022 %s', (kind) => {
   it('refuses a conduct.* operation grant that is not a school nomination', async () => {

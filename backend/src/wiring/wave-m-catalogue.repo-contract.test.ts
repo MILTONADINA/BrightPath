@@ -5,10 +5,12 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { Test } from '@nestjs/testing';
 import { validateCatalogueEntry } from '../common/release-operation-catalogue.helper';
-import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 import { ReleaseCatalogueAdmissionService } from '../release-catalogue/release-catalogue-admission.service';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
+import { RELEASE_CATALOGUE_DIGEST } from '../release-catalogue/release-catalogue.tokens';
+import { PrismaService } from '../prisma/prisma.service';
 import {
   ASSIGNMENT_BINDINGS,
   FRAGMENT_PATH,
@@ -82,10 +84,16 @@ it('has complete entries with new identities and no boot rule', () => {
 
 it('admits none of them', async () => {
   expect(entries.length).toBeGreaterThan(0);
-  const admitted = await new ReleaseCatalogueAdmissionService(
-    asPrisma({}),
-    'catalogue-digest',
-  ).admittedOperationIds();
+  const module = await Test.createTestingModule({
+    providers: [
+      ReleaseCatalogueAdmissionService,
+      { provide: PrismaService, useValue: {} },
+      { provide: RELEASE_CATALOGUE_DIGEST, useValue: 'catalogue-digest' },
+    ],
+  }).compile();
+  const admitted = await module
+    .get(ReleaseCatalogueAdmissionService)
+    .admittedOperationIds();
   for (const entry of entries)
     expect(admitted?.has(entry.catalogue_operation_id)).toBe(false);
 });

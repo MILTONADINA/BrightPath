@@ -4,6 +4,7 @@
  */
 import { HttpException, Logger } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { Test } from '@nestjs/testing';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { ReleaseOperationGuard } from '../common/guards/release-operation.guard';
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
@@ -11,11 +12,12 @@ import {
   routeContext,
   type CompiledRoute,
 } from '../common/testing/app-module-routes.spec-helper';
-import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 import { ReleaseCatalogueAdmissionService } from '../release-catalogue/release-catalogue-admission.service';
 import { ReleaseCatalogueGateService } from '../release-catalogue/release-catalogue-gate.service';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
-import type { ReleaseDisableStateService } from '../release-control/release-disable-state.service';
+import { RELEASE_CATALOGUE_DIGEST } from '../release-catalogue/release-catalogue.tokens';
+import { PrismaService } from '../prisma/prisma.service';
+import { ReleaseDisableStateService } from '../release-control/release-disable-state.service';
 import {
   ASSIGNMENT_BINDINGS,
   fragmentEntries,
@@ -43,41 +45,47 @@ const route = (binding: string): CompiledRoute => {
 };
 
 /** The real admission service; production admission is not accepted. */
-const admission = new ReleaseCatalogueAdmissionService(
-  asPrisma({}),
-  'catalogue-digest',
-);
+let admission: ReleaseCatalogueAdmissionService;
+let disableState: ReleaseDisableStateService;
+beforeAll(async () => {
+  const module = await Test.createTestingModule({
+    providers: [
+      ReleaseCatalogueAdmissionService,
+      { provide: PrismaService, useValue: {} },
+      { provide: RELEASE_CATALOGUE_DIGEST, useValue: 'catalogue-digest' },
+      {
+        provide: ReleaseDisableStateService,
+        useValue: {
+          isDisabled: async () => false,
+          isDisabledFresh: async () => false,
+        },
+      },
+    ],
+  }).compile();
+  admission = module.get(ReleaseCatalogueAdmissionService);
+  disableState = module.get(ReleaseDisableStateService);
+});
 
 /** What the two release guards of AppModule decide, in their APP_GUARD order. */
 async function releaseDecision(
   target: CompiledRoute,
   entries: readonly CatalogueEntry[],
-  admitted: Pick<
-    ReleaseCatalogueAdmissionService,
-    'admittedOperationIds'
-  > = admission,
 ) {
-  const gate = new ReleaseCatalogueGateService(
-    entries,
-    admitted as ReleaseCatalogueAdmissionService,
-  );
+  const gate = new ReleaseCatalogueGateService(entries, admission);
   const reflector = new Reflector();
   const context = routeContext(target);
   let refusal: unknown = 'served';
   try {
     new ReleaseAdmissionGuard(reflector).canActivate(context);
-    await new ReleaseOperationGuard(
-      reflector,
-      {
-        isDisabled: async () => false,
-        isDisabledFresh: async () => false,
-      } as ReleaseDisableStateService,
-      gate,
-    ).canActivate(context);
+    await new ReleaseOperationGuard(reflector, disableState, gate).canActivate(
+      context,
+    );
   } catch (error) {
     if (!(error instanceof HttpException)) throw error;
-    const body = error.getResponse() as { code?: string };
-    refusal = { status: error.getStatus(), code: body.code };
+    const body = error.getResponse();
+    const code =
+      typeof body === 'object' && 'code' in body ? body.code : undefined;
+    refusal = { status: error.getStatus(), code };
   }
   const { verdict } = await gate.evaluate(context);
   return { refusal, catalogueAllows: verdict.allow };
@@ -108,19 +116,21 @@ describe.each([
 
 /** Control: the decision above can tell an admitted entry from a refused one. */
 it.each(BINDINGS)('sees an admitted entry planted for %s', async (binding) => {
+  const model = RELEASE_CATALOGUE_ENTRIES.find(
+    (entry) => entry.binding === 'POST /api/v1/academic/calendar-years',
+  );
+  if (!model) throw new Error('model entry missing');
   const planted: CatalogueEntry = {
-    ...RELEASE_CATALOGUE_ENTRIES.find(
-      (entry) => entry.binding === 'POST /api/v1/academic/calendar-years',
-    )!,
+    ...model,
     catalogue_operation_id: 'conduct.planted.route',
     binding,
   };
-  const decision = await releaseDecision(
-    route(binding),
-    [...RELEASE_CATALOGUE_ENTRIES, planted],
-    {
-      admittedOperationIds: async () => new Set(['conduct.planted.route']),
-    },
-  );
+  jest
+    .spyOn(admission, 'admittedOperationIds')
+    .mockResolvedValueOnce(new Set(['conduct.planted.route']));
+  const decision = await releaseDecision(route(binding), [
+    ...RELEASE_CATALOGUE_ENTRIES,
+    planted,
+  ]);
   expect(decision.catalogueAllows).toBe(true);
 });

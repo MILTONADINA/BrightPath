@@ -4,7 +4,9 @@ import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Client } from 'pg';
 import { randomUUID } from 'node:crypto';
-import { asPrisma } from '../../common/testing/prisma-double.spec-helper';
+import { ContextIdFactory } from '@nestjs/core';
+import { Test } from '@nestjs/testing';
+import { PrismaService } from '../../prisma/prisma.service';
 import { ConductSafetyAssignmentService } from './conduct-safety-assignment.service';
 import { NamedApproverService } from '../../approver-grants/named-approver.service';
 import type { AssignableConductCapability } from './conduct-authority.dto';
@@ -194,15 +196,24 @@ describePg('Conduct authority against real PostgreSQL', () => {
           ...nomination,
         });
         await sql.query('COMMIT');
-        const service = (client: PrismaClient) =>
-          new ConductSafetyAssignmentService(
-            asPrisma(client),
-            new NamedApproverService(asPrisma(client), {
-              user: { tenant_id: tenantId },
-            }),
+        // Resolved through the container, as one request would resolve them.
+        const service = async (client: PrismaClient) => {
+          const module = await Test.createTestingModule({
+            providers: [
+              ConductSafetyAssignmentService,
+              NamedApproverService,
+              { provide: PrismaService, useValue: client },
+            ],
+          }).compile();
+          const request = ContextIdFactory.create();
+          module.registerRequestByContextId(
+            { user: { tenant_id: tenantId } },
+            request,
           );
-        const a = service(first);
-        const b = service(second);
+          return module.resolve(ConductSafetyAssignmentService, request);
+        };
+        const a = await service(first);
+        const b = await service(second);
         const actor = {
           tenantId,
           principalId: actorId,

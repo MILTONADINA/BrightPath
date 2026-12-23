@@ -39,10 +39,11 @@ function findings(entries: readonly Entry[]): string[] {
   return out;
 }
 
-const read = (): Entry[] =>
-  existsSync(MAP)
-    ? (JSON.parse(readFileSync(MAP, 'utf8')) as { items: Entry[] }).items
-    : [];
+function read(): Entry[] {
+  if (!existsSync(MAP)) return [];
+  const map: { items: Entry[] } = JSON.parse(readFileSync(MAP, 'utf8'));
+  return map.items;
+}
 
 it('names every item with tests and code that exist', () => {
   expect(findings(read())).toEqual([]);

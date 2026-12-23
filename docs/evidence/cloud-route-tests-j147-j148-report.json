@@ -46,7 +46,9 @@
     "The database is a double: raw SQL is not executed. The clock, isolation level, school lock and membership statements get fixed or stored answers, and the advisory locks do nothing.",
     "The app-wide guards and interceptors registered in AppModule (release admission, subscription, MFA, throttling and the rest) are not mounted. The controllers' own guards and configureApp are.",
     "The routes answer only where the runtime names itself development or test (TertiaryLifecycleRuntimeGuard); nothing here admits them anywhere else.",
-    "Rule publication (POST policy-rules/:ruleId/publication) has no route test here."
+    "Rule publication (POST policy-rules/:ruleId/publication) has no route test here.",
+    "The sign-in reads (profile, tenant, the role row RolesGuard reads, session and MFA state) are fixed fixture answers, not stored rows judged by their WHERE.",
+    "The type check does not cover the new spec: backend/tsconfig.json excludes **/*.spec.ts, and Jest only transpiles."
   ],
   "outside_this_piece": [
     "backend/src/tertiary-attendance/school-named-attendance-approvers.ts:13-14: the comment still says no attendance family is on the closed list; both of these now are. Not edited (the brief changes no product code)."

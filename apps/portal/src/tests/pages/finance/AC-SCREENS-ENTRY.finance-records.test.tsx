@@ -14,20 +14,19 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Outlet, RouterProvider, createMemoryRouter } from 'react-router-dom';
 
 const transport = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
-const session = vi.hoisted(() => ({ userId: '' }));
+const session = vi.hoisted(() => ({ userId: '', roles: [] as { role: string }[] }));
 
 vi.mock('@/lib/backend-api', () => ({ backendApi: transport }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: transport }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: transport }));
 vi.mock('@/contexts/AuthContext', () => {
-  // A grant-only principal: no role label, so only the capability projection
-  // can show the entry or open a page.
-  const roles: never[] = [];
+  // Grant-only unless a case sets a label: with no role label, only the
+  // capability projection can show the entry or open a page.
   return {
     useAuth: () => ({
       user: { id: session.userId },
       profile: { id: session.userId, tenant_id: 't1' },
-      roles,
+      roles: session.roles,
       isLoading: false,
       hasRole: () => false,
       hasAnyRole: () => false,
@@ -135,6 +134,7 @@ beforeEach(() => {
   transport.get.mockReset();
   transport.post.mockReset();
   session.userId = `clerk-${++clerk}`;
+  session.roles = [];
 });
 
 describe('AC-SCREENS-ENTRY-3 sidebar entry', () => {
@@ -172,6 +172,20 @@ describe('AC-SCREENS-ENTRY-3 sidebar entry', () => {
     open('/start');
     expect(await screen.findByRole('link', { name: 'Finance records' }, WAIT))
       .toHaveAttribute('href', '/finance/records');
+  }, SLOW);
+
+  it('hides the entry from a role label alone, even one whose routes hold /finance', async () => {
+    session.roles = [{ role: 'admin' }];
+    serve(['BP-GRANT-REVOKE-001'], {});
+    const without = open('/start');
+    expect(await screen.findByRole('link', { name: 'School access' }, WAIT)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Finance records' })).not.toBeInTheDocument();
+    without.unmount();
+
+    session.userId = `clerk-${++clerk}`;
+    serve(['BP-GRANT-REVOKE-001', 'BP-STATEMENT-VIEW-001'], {});
+    open('/start');
+    expect(await screen.findByRole('link', { name: 'Finance records' }, WAIT)).toBeInTheDocument();
   }, SLOW);
 
   it('opens the typed address of the list only with the capability', async () => {

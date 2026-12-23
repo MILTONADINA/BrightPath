@@ -172,6 +172,7 @@ describe('FR-001 a teaching assignment names a staff-grant holder', () => {
       organization_id: SIBLING,
       user_id: ASSIGNEE,
       profile_id: null,
+      employment_status: 'active',
       deleted_at: null,
     });
     // Still live here while the grant here is live.
@@ -249,6 +250,7 @@ describe('FR-001 a teaching assignment names a staff-grant holder', () => {
       organization_id: SIBLING,
       user_id: ASSIGNEE,
       profile_id: null,
+      employment_status: 'active',
       deleted_at: null,
     });
     await expect(answers()).resolves.toEqual([true, [ASSIGNEE], [ASSIGNEE], 1]);
@@ -269,6 +271,7 @@ describe('FR-001 a teaching assignment names a staff-grant holder', () => {
         organization_id: SIBLING,
         user_id: ASSIGNEE,
         profile_id: null,
+        employment_status: 'active',
         deleted_at: null,
       });
     });
@@ -295,6 +298,7 @@ describe('FR-001 a teaching assignment names a staff-grant holder', () => {
       tenant_id: TENANT,
       organization_id: SCHOOL,
       user_id: PERSON,
+      employment_status: 'active',
       deleted_at: null,
     });
     await expect(assign(PERSON)).resolves.toBe(201);

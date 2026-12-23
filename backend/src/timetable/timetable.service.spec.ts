@@ -13,6 +13,7 @@ describe('TimetableService', () => {
   let service: TimetableService;
 
   const mockPrismaService = {
+    tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
     timetables: {
       create: jest.fn(),
       findMany: jest.fn(),
@@ -1660,6 +1661,12 @@ describe('TimetableService', () => {
     const GRANTED_SCOPE = { tenantWide: false, organizationIds: ['org-1'] };
     const STAFF = { id: 'staff-1', organization_id: 'org-1' };
     const SECTION = { id: 'cs-1', classes: { organization_id: 'org-1' } };
+    // The save asks which of the school's staff the person is (FR-001).
+    beforeEach(() => {
+      mockPrismaService.staff.findMany.mockResolvedValue([
+        { user_id: 'user-1', profile_id: null },
+      ]);
+    });
     it('upserts the teacher↔subject↔class assignment in class_subjects (no junk entry)', async () => {
       mockPrismaService.staff.findFirst.mockResolvedValue(STAFF);
       mockPrismaService.class_sections.findFirst.mockResolvedValue(SECTION);
@@ -1713,6 +1720,7 @@ describe('TimetableService', () => {
 
     it('throws NotFoundException when the staff member is not in the tenant', async () => {
       mockPrismaService.staff.findFirst.mockResolvedValue(null);
+      mockPrismaService.staff.findMany.mockResolvedValue([]);
       mockPrismaService.class_sections.findFirst.mockResolvedValue(SECTION);
       mockPrismaService.subjects.findFirst.mockResolvedValue({ id: 'sub-1' });
 

@@ -1,8 +1,8 @@
 /**
  * Feature 31 FR-001 (PROVISIONAL, BM-066): a teaching assignment at a school
- * counts only while the person has a staff row AT THAT SCHOOL or holds a live
- * staff role grant there. Decided per school: a staff row at a sibling school
- * keeps nothing alive here.
+ * counts only while the person is in live employment AT THAT SCHOOL or holds a
+ * live staff role grant there. Decided per school: a staff row at a sibling
+ * school keeps nothing alive here.
  *
  * Every `class_subjects` reader that answers what a person may do, or who
  * teaches a class, goes through one of the functions below. Outside it, since
@@ -15,12 +15,64 @@ import {
   isStaffMemberOfSchool,
   type CapabilityHoldingClient,
 } from '../auth/role-grants/school-capability-holding.helper';
+import { toDbDate } from '../academic-versions/academic-version-common.helper';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 
 export type AssignmentReaderClient = CapabilityHoldingClient &
-  Pick<Prisma.TransactionClient, 'staff'>;
+  Pick<Prisma.TransactionClient, 'staff' | 'tenants'>;
 
 /** More grant or staff rows than this are not examined, so none counts. */
 const SCHOOL_BOUND = 200;
+
+/**
+ * `staff.employment_status` values that count. `suspended` and `terminated`,
+ * the other two the product writes, do not, nor does any value not named here.
+ */
+const LIVE_EMPLOYMENT = ['active', 'probation', 'on_leave'];
+
+/**
+ * The staff rows that employ their person now: not deleted, in a live state,
+ * and no termination, resignation or contract end date before today on the
+ * school calendar (the tenant zone). The conditions sit under `AND`, so a
+ * caller may add its own `OR`.
+ */
+export async function liveStaffWhere(
+  db: Pick<Prisma.TransactionClient, 'tenants'>,
+  tenantId: string,
+  now: Date = new Date(),
+): Promise<Prisma.staffWhereInput> {
+  const today = toDbDate(await resolveTenantLocalDate(db, tenantId, now));
+  return {
+    deleted_at: null,
+    employment_status: { in: LIVE_EMPLOYMENT },
+    AND: [
+      {
+        OR: [{ termination_date: null }, { termination_date: { gte: today } }],
+      },
+      {
+        OR: [{ resignation_date: null }, { resignation_date: { gte: today } }],
+      },
+      {
+        OR: [
+          { contract_end_date: null },
+          { contract_end_date: { gte: today } },
+        ],
+      },
+    ],
+  };
+}
+
+/** The sections of these schools. Add it under `AND`. */
+export function sectionsOfSchools(
+  schools: string[],
+): Prisma.class_sectionsWhereInput {
+  return {
+    OR: [
+      { classes: { organization_id: { in: schools } } },
+      { programs: { organization_id: { in: schools } } },
+    ],
+  };
+}
 
 /** The schools where the person's assignments count now. */
 export async function teachingSchoolsOf(
@@ -32,7 +84,7 @@ export async function teachingSchoolsOf(
   const staff = await db.staff.findMany({
     where: {
       tenant_id: tenantId,
-      deleted_at: null,
+      ...(await liveStaffWhere(db, tenantId, now)),
       OR: [{ user_id: userId }, { profile_id: userId }],
     },
     select: { organization_id: true },
@@ -70,21 +122,17 @@ export async function liveAssignmentOnly(
   userId: string,
 ): Promise<Pick<Prisma.class_subjectsWhereInput, 'AND'>> {
   const schools = await teachingSchoolsOf(db, tenantId, userId);
-  return {
-    AND: [
-      {
-        class_sections: {
-          OR: [
-            { classes: { organization_id: { in: schools } } },
-            { programs: { organization_id: { in: schools } } },
-          ],
-        },
-      },
-    ],
-  };
+  return { AND: [{ class_sections: sectionsOfSchools(schools) }] };
 }
 
-/** Of several people, those whose assignments at `schoolId` count now. */
+/**
+ * THE rule for "may this person be assigned to teach at this school now"
+ * (Feature 31 FR-001): live employment at the school, or a live staff role
+ * grant there; a grant holder needs no staff row. The list form answers for
+ * the candidates it is given: a read that offers teachers asks here (with a
+ * bounded page: one grant read per candidate without a staff row). The save
+ * asks `mayBeAssignedAt`. Also the rule for whose assignments count.
+ */
 export async function assigneesCountingAt(
   db: AssignmentReaderClient,
   tenantId: string,
@@ -98,7 +146,7 @@ export async function assigneesCountingAt(
     where: {
       tenant_id: tenantId,
       organization_id: schoolId,
-      deleted_at: null,
+      ...(await liveStaffWhere(db, tenantId, now)),
       OR: [{ user_id: { in: asked } }, { profile_id: { in: asked } }],
     },
     select: { user_id: true, profile_id: true },
@@ -117,4 +165,16 @@ export async function assigneesCountingAt(
     }
   }
   return counting;
+}
+
+/** The same rule for one person. */
+export async function mayBeAssignedAt(
+  db: AssignmentReaderClient,
+  tenantId: string,
+  schoolId: string,
+  userId: string,
+  now: Date = new Date(),
+): Promise<boolean> {
+  const may = await assigneesCountingAt(db, tenantId, schoolId, [userId], now);
+  return may.has(userId);
 }

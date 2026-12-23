@@ -29,6 +29,9 @@ const operators: Record<string, (value: unknown, bound: unknown) => boolean> = {
   in: (value, bound) => (bound as unknown[]).includes(value),
   notIn: (value, bound) => !(bound as unknown[]).includes(value),
   has: (value, bound) => (value as unknown[]).includes(bound),
+  some: (value, bound) =>
+    Array.isArray(value) &&
+    value.some((row: Row) => matches(row, bound as Row)),
   isEmpty: (value, bound) => ((value as unknown[]).length === 0) === bound,
   lte: (value, bound) => (value as Date) <= (bound as Date),
   gte: (value, bound) => (value as Date) >= (bound as Date),
@@ -65,7 +68,7 @@ export function matches(row: Row, where: Row = {}): boolean {
     if (
       value === null &&
       typeof condition === 'object' &&
-      !Object.keys(condition as Row).some((name) => name in operators)
+      !Object.keys(condition).some((name) => name in operators)
     )
       return false;
     if (

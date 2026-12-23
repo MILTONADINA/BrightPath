@@ -1,5 +1,5 @@
 /**
- * For database doubles of specs that reach a `class_subjects` reader: the two
+ * For database doubles of specs that reach a `class_subjects` reader: the
  * reads the per-school assignment rule makes (Feature 31 FR-001). The actor,
  * and every person asked about, has a staff row at `schoolIds` and no grant
  * row, so the rule narrows nothing the spec already decides.
@@ -17,10 +17,10 @@ export function staffedAt<T extends object>(
 ): T {
   const doubles = prisma as Record<string, Record<string, unknown> | undefined>;
   // Not enumerable: specs walk a double's jest mocks and these are not ones.
-  const model = (name: string, method: unknown) => {
+  const model = (name: string, method: unknown, read = 'findMany') => {
     const delegate = (doubles[name] ??= {});
-    if (!delegate.findMany) {
-      Object.defineProperty(delegate, 'findMany', {
+    if (!delegate[read]) {
+      Object.defineProperty(delegate, read, {
         value: method,
         writable: true,
         configurable: true,
@@ -36,5 +36,7 @@ export function staffedAt<T extends object>(
     );
   });
   model('access_grants', () => Promise.resolve([]));
+  // The school calendar the employment dates are read on.
+  model('tenants', () => Promise.resolve({ timezone: 'UTC' }), 'findUnique');
   return prisma;
 }

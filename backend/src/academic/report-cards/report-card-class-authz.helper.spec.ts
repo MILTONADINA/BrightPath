@@ -202,6 +202,8 @@ describe('assertReportCardClassAccess', () => {
           id: SECTION,
           class_id: PARENT_CLASS,
           class_teacher_id: STAFF,
+          classes: { organization_id: 'org-a' },
+          programs: null,
         }),
       },
     });

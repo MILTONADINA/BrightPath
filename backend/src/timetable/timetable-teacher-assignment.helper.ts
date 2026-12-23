@@ -6,7 +6,7 @@ import {
   classSectionOrganizationWhere,
   subjectOrganizationWhere,
 } from './timetable-organization-scope.helper';
-import { isStaffMemberOfSchool } from '../auth/role-grants/school-capability-holding.helper';
+import { mayBeAssignedAt } from '../teacher/teaching-assignee.helper';
 
 export interface TimetableTeacherAssignmentInput {
   userId: string;
@@ -20,10 +20,10 @@ export interface TimetableTeacherAssignmentInput {
  * SchoolCapabilityGuard scope (BP-ACADEMIC-ASSIGNMENT-001 grants, F4); no
  * role label is read. An empty scope finds nothing (fail closed).
  *
- * Feature 31 FR-001 (PROVISIONAL, BM-066): the person must have a staff row at
- * the class section's school, or hold a live staff role grant there, read in
- * the writing transaction. Every other person answers as unknown: assignments
- * never cross sibling schools.
+ * Feature 31 FR-001 (PROVISIONAL, BM-066): who may be named is decided by
+ * `mayBeAssignedAt` for the class section's school, read in the writing
+ * transaction. Every other person answers as unknown: assignments never cross
+ * sibling schools.
  */
 export async function assignTimetableTeacher(
   prisma: PrismaService,
@@ -34,18 +34,7 @@ export async function assignTimetableTeacher(
   if (!scope.tenantWide && scope.organizationIds.length === 0) {
     throw new NotFoundException('Staff profile not found');
   }
-  const [staff, classSection, subject] = await Promise.all([
-    prisma.staff.findFirst({
-      where: {
-        user_id: data.userId,
-        tenant_id: tenantId,
-        deleted_at: null,
-        ...(scope.tenantWide
-          ? {}
-          : { organization_id: { in: scope.organizationIds } }),
-      },
-      select: { id: true, organization_id: true },
-    }),
+  const [classSection, subject] = await Promise.all([
     prisma.class_sections.findFirst({
       where: {
         id: data.classId,
@@ -97,23 +86,29 @@ export async function assignTimetableTeacher(
     : null;
   const school =
     section?.classes?.organization_id ?? section?.programs?.organization_id;
-  if (school && staff?.organization_id === school) return write(prisma);
   if (!school) {
-    if (staff && !classSection) {
+    // No section, so no school to ask about. A person of the granted schools
+    // hears that the section is missing; anyone else hears nothing more.
+    const known = await prisma.staff.findFirst({
+      where: {
+        user_id: data.userId,
+        tenant_id: tenantId,
+        deleted_at: null,
+        ...(scope.tenantWide
+          ? {}
+          : { organization_id: { in: scope.organizationIds } }),
+      },
+      select: { id: true },
+    });
+    if (known && !classSection) {
       throw new NotFoundException('Class section not found');
     }
     throw new NotFoundException('Staff profile not found');
   }
-  // No staff row at that school: only a live staff grant there names them.
   return prisma.$transaction(async (tx) => {
-    const held = await isStaffMemberOfSchool(
-      tenantId,
-      school,
-      data.userId,
-      new Date(),
-      tx,
-    );
-    if (!held) throw new NotFoundException('Staff profile not found');
+    if (!(await mayBeAssignedAt(tx, tenantId, school, data.userId))) {
+      throw new NotFoundException('Staff profile not found');
+    }
     return write(tx);
   });
 }

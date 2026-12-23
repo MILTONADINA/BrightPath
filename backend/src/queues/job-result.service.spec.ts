@@ -19,7 +19,7 @@ describe('JobResultService', () => {
           id: 'class-r101',
           class_id: 'parent-class-r101',
           class_teacher_id: null,
-          classes: { organization_id: null },
+          classes: { organization_id: 'school-1' },
           programs: null,
         }),
       },

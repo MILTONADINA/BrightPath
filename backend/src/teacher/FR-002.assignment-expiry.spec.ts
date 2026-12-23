@@ -8,6 +8,7 @@ import { staffedAt } from './teaching-assignee.spec-helper';
 
 jest.mock('../common/tenant-timezone.util', () => ({
   startOfTenantLocalDay: jest.fn(),
+  resolveTenantLocalDate: () => Promise.resolve('2026-11-10'),
 }));
 
 const TODAY = new Date('2026-11-10T00:00:00.000Z');

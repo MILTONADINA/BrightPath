@@ -3,6 +3,7 @@ import { MODULE_METADATA } from '@nestjs/common/constants';
 import { revokeAllUserSessions } from '../auth/session-tracking.helper';
 import { recordProviderRevokeOwed } from '../auth/provider-session-revoke-owed.helper';
 import { assertOwnerRemainsAfterUserRemoval } from '../auth/tenant-owner-continuity.guard';
+import { rolesGrantIdentityCapability } from '../common/capabilities/identity.capabilities';
 import { bumpPrincipalAuthority } from '../tenancy-lifecycle/authority-generation-bump.helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
@@ -47,6 +48,7 @@ jest.mock('./identity-requirement-gate', () => ({
 }));
 jest.mock('../common/capabilities/identity.capabilities', () => ({
   assertIdentityCapability: jest.fn(),
+  rolesGrantIdentityCapability: jest.fn(),
 }));
 jest.mock('../auth/session-tracking.helper', () => ({
   revokeAllUserSessions: jest.fn(),
@@ -93,7 +95,11 @@ const untouched = (w: ReturnType<typeof statusWorld>, before: World) => {
   expect(bump).not.toHaveBeenCalled();
 };
 
-beforeEach(() => jest.resetAllMocks());
+beforeEach(() => {
+  jest.resetAllMocks();
+  // The shipped capability table is empty; here every role holds it.
+  jest.mocked(rolesGrantIdentityCapability).mockReturnValue(true);
+});
 
 describe('AC1 the production binding allows no edge', () => {
   const bound = () => {
@@ -265,18 +271,17 @@ describe('AC3 a transition that removes access ends the subject sessions', () =>
     },
   );
 
-  it('records the end of the actor own sessions as their own', async () => {
+  it('refuses the actor closing their own account and ends no session', async () => {
     const w = statusWorld();
-    await service(w, EVERY_EDGE).applyStatusTransition(
-      request(),
-      ACTOR,
-      body('closed'),
-    );
-    expect(revoke).toHaveBeenCalledWith(
-      w.tx,
-      ACTOR,
-      expect.objectContaining({ custodyActor: 'SESSION_OWNER' }),
-    );
+    const before = structuredClone(w.data);
+    await expect(
+      service(w, EVERY_EDGE).applyStatusTransition(
+        request(),
+        ACTOR,
+        body('closed'),
+      ),
+    ).rejects.toMatchObject(FORBIDDEN_EDGE);
+    untouched(w, before);
   });
 
   it('rolls the status back when the sessions cannot be ended', async () => {

@@ -36,6 +36,22 @@ describe('FR-016 account status transition on the migration schema (PGlite)', ()
     'an owner who cannot act does not count as a remaining owner',
     'an account with a role row in another tenant is refused',
     'an account with a canonical grant in another tenant is refused',
+    'no account reactivates itself by a hyphenless or braced id',
+    'no account changes its own status on any edge',
+    'a hyphenless subject id still queues a provider revoke the drain can read',
+    'other spellings of the actor and intent ids replay the same request',
+    'a school administrator suspends a teacher grant holder',
+    'a school administrator suspends a finance_preparer grant holder',
+    'a school administrator suspends a finance_approver grant holder',
+    'without the canonical grant the refusal is stable and names no role',
+    'the last active school administrator cannot be suspended',
+    'a platform operator may contain a second school administrator',
+    'a grant-only school administrator suspends a teacher',
+    'an active owner of another tenant is no successor',
+    'an owner row whose profile is in another tenant is no successor',
+    'an owner of another tenant only is not this tenant owner',
+    'no school or role of another tenant is read back',
+    'a revoked grant neither raises the ceiling nor counts as reach',
   ])('%s', (name) => {
     expect(results[name]).toBe('pass');
   });

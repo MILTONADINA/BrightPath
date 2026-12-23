@@ -1,5 +1,7 @@
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
-import { matches, type Row } from '../common/testing/in-memory-where';
+import { APP_ROLES } from '../auth/app-roles';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { asPrisma, matches, type Row } from '../common/testing/in-memory-where';
 import { IdentityAccountService } from './identity-account.service';
 import type { IdentityAccountStatusTransitionDto } from './dto/identity-account.dto';
 import type { AccountStatusEdges } from './identity-account-status-edges.token';
@@ -19,11 +21,16 @@ export const ACTOR = 'a0000000-0000-4000-8000-0000000000a1';
 export const SUBJECT = 'b0000000-0000-4000-8000-0000000000b1';
 export const BYSTANDER = 'c0000000-0000-4000-8000-0000000000c1';
 export const FOREIGN = 'd0000000-0000-4000-8000-0000000000d1';
+/** The reviewed reason list is empty; specs supply this one. */
+export const REASONS: readonly string[] = ['security_review', 'other_reason'];
 
 export interface World {
   profiles: Row[];
   user_roles: Row[];
   access_grants: Row[];
+  access_grant_revocations: Row[];
+  platform_grant_revocations: Row[];
+  organizations: Row[];
   public_users: Row[];
   audit_logs: Row[];
   notifications: Row[];
@@ -44,6 +51,22 @@ export const role = (
   tenant_id: string | null = T1,
 ): Row => ({ user_id, tenant_id, organization_id, role: name });
 
+/** A live canonical grant row (public.access_grants). */
+export const grant = (
+  principal_id: string,
+  name: string | null,
+  organization_id: string | null = S1,
+  tenant_id: string | null = T1,
+): Row => ({
+  id: `${principal_id}:${name}:${organization_id}:${tenant_id}`,
+  principal_id,
+  tenant_id,
+  organization_id,
+  role: name,
+  scope_kind: tenant_id === null ? 'PLATFORM' : 'SCHOOL',
+  status: 'ACTIVE',
+});
+
 export function baseWorld(): World {
   return {
     trusted_devices: [{ user_id: SUBJECT }, { user_id: BYSTANDER }],
@@ -60,6 +83,13 @@ export function baseWorld(): World {
       role(FOREIGN, 'teacher', null, T2),
     ],
     access_grants: [],
+    access_grant_revocations: [],
+    platform_grant_revocations: [],
+    organizations: [S1, S2].map((id) => ({
+      id,
+      tenant_id: T1,
+      type: 'school',
+    })),
     public_users: [ACTOR, SUBJECT, BYSTANDER].map((id) => ({
       id,
       tenant_id: T1,
@@ -67,6 +97,47 @@ export function baseWorld(): World {
     audit_logs: [],
     notifications: [],
   };
+}
+
+const grantRows = (data: World, where: Row) => {
+  const judged = { ...where };
+  delete judged.OR;
+  delete judged.effective_from;
+  delete judged.id;
+  return data.access_grants.filter((r) =>
+    matches({ status: 'ACTIVE', scope_kind: 'SCHOOL', ...r }, judged),
+  );
+};
+
+const ofSubject = (data: World, subjectId: unknown) => [
+  ...data.user_roles
+    .filter((r) => r.user_id === subjectId)
+    .map((r) => ({ ...r, source: 'role' })),
+  ...data.access_grants
+    .filter((g) => g.principal_id === subjectId)
+    .map((g) => ({ ...g, source: 'grant' })),
+];
+
+/** What the raw grant reads answer, over the in-memory rows. */
+function answer(data: World, query: { sql: string; values: unknown[] }) {
+  const { sql, values } = query;
+  if (sql.includes('last_active_owner')) {
+    return [{ last_active_owner: isLastActiveOwner(data, values) }];
+  }
+  if (sql.includes('reaches_elsewhere')) {
+    const [subjectId, tenantId] = values;
+    const elsewhere = ofSubject(data, subjectId).some(
+      (g: Row) => g.tenant_id !== tenantId,
+    );
+    return [{ reaches_elsewhere: elsewhere }];
+  }
+  if (sql.includes('AS source')) {
+    const [tenantId, subjectId] = values;
+    return ofSubject(data, subjectId).filter(
+      (g: Row) => g.tenant_id === tenantId,
+    );
+  }
+  return grantsOf(data, values);
 }
 
 /** What the every-tenant grant SQL answers, over the in-memory rows. */
@@ -88,7 +159,7 @@ function grantsOf(data: World, values: unknown[]): Row[] {
 
 /** What the `last_active_owner` SQL answers, over the in-memory rows. */
 function isLastActiveOwner(data: World, values: unknown[]): boolean {
-  const [tenantId, subjectId] = values as string[];
+  const [tenantId, subjectId] = values;
   const owners = data.user_roles.filter(
     (r) => r.tenant_id === tenantId && r.role === 'owner',
   );
@@ -142,12 +213,16 @@ export function statusWorld(data: World = baseWorld()) {
     // The raw reads of the product code: the subject's grants in every tenant,
     // and whether the subject is the last owner who can still act.
     $queryRaw: jest.fn((query: { sql: string; values: unknown[] }) =>
-      Promise.resolve(
-        query.sql.includes('last_active_owner')
-          ? [{ last_active_owner: isLastActiveOwner(data, query.values) }]
-          : grantsOf(data, query.values),
-      ),
+      Promise.resolve(answer(data, query)),
     ),
+    access_grants: {
+      findMany: jest.fn((a: { where: Row }) =>
+        Promise.resolve(grantRows(data, a.where)),
+      ),
+    },
+    access_grant_revocations: table(() => data.access_grant_revocations),
+    platform_grant_revocations: table(() => data.platform_grant_revocations),
+    organizations: table(() => data.organizations),
     audit_facts: facts.audit_facts,
     profiles: table(() => data.profiles),
     user_roles: table(() => data.user_roles),
@@ -174,14 +249,22 @@ export function statusWorld(data: World = baseWorld()) {
 export const service = (
   world: ReturnType<typeof statusWorld>,
   edges?: AccountStatusEdges,
-) => new IdentityAccountService(world.prisma as never, undefined, edges);
+  reasons: readonly string[] = REASONS,
+) =>
+  new IdentityAccountService(
+    asPrisma(world.prisma),
+    undefined,
+    edges,
+    reasons,
+  );
 
-export const request = (over: Row = {}) =>
-  ({
-    authorizedRoles: ['admin'],
-    user: { tenant_id: T1, sub: ACTOR, sessionId: 'sess' },
-    ...over,
-  }) as never;
+export const request = (
+  over: Partial<RoleScopedRequest> = {},
+): RoleScopedRequest => ({
+  authorizedRoles: [APP_ROLES.ADMIN],
+  user: { tenant_id: T1, sub: ACTOR, sessionId: 'sess' },
+  ...over,
+});
 
 export const body = (
   to_status: AccountStatus,

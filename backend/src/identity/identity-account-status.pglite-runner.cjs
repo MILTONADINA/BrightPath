@@ -9,10 +9,29 @@ const assert = require('node:assert/strict');
 const { resolve } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { Logger } = require('@nestjs/common');
+const capabilities = require('../common/capabilities/identity.capabilities');
 const {
   applyAccountStatusTransition,
 } = require('./identity-account-status-transition.helper');
+const {
+  assertAnActiveOwnerRemains,
+} = require('./identity-account-status-authority.helper');
+const {
+  parseOwedProviderRevoke,
+} = require('../auth/provider-session-revoke-owed.helper');
 const { ACCOUNT_STATUSES } = require('./identity-account-status.rules');
+
+// OWNER-GRANT-001 is undecided, so the shipped capability table is empty and
+// the product refuses everybody. This test table stands in for the decision.
+const holds = capabilities.rolesGrantIdentityCapability;
+const TEST_CAPABILITY_GRANTS = {
+  admin: ['account.status.transition'],
+  platform_admin: ['account.status.transition'],
+  school_administrator: ['account.status.transition'],
+};
+capabilities.rolesGrantIdentityCapability = (roles, capability) =>
+  holds(roles, capability, TEST_CAPABILITY_GRANTS);
+const REASONS = ['security_review', 'self'];
 
 const root = resolve(__dirname, '../../..');
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -25,6 +44,7 @@ const BYSTANDER = id(12);
 const FOREIGN = id(13);
 const SOLE_OWNER = id(14);
 const SECOND = id(15);
+const OTHER_SCHOOL = id(4);
 const EDGES = ACCOUNT_STATUSES.flatMap((from) =>
   ACCOUNT_STATUSES.filter((to) => to !== from).map((to) => [from, to]),
 );
@@ -145,6 +165,10 @@ function client(db) {
     'notifications',
     'job_queue',
     'trusted_devices',
+    'access_grants',
+    'access_grant_revocations',
+    'platform_grant_revocations',
+    'organizations',
   ])
     tx[name] = model(db, `public.${name}`);
   tx.public_users = model(db, 'public.users');
@@ -178,6 +202,10 @@ async function seed(db) {
       VALUES ('${SCHOOL}', '${TENANT}', 'Leaf', 'school');
     INSERT INTO public.schools (tenant_id, organization_id, name, type, country, is_active)
       VALUES ('${TENANT}', '${SCHOOL}', 'Leaf', 'secondary', 'KE', true);
+    INSERT INTO public.organizations (id, tenant_id, name, type)
+      VALUES ('${OTHER_SCHOOL}', '${OTHER_TENANT}', 'Other leaf', 'school');
+    INSERT INTO public.schools (tenant_id, organization_id, name, type, country, is_active)
+      VALUES ('${OTHER_TENANT}', '${OTHER_SCHOOL}', 'Other leaf', 'secondary', 'KE', true);
     COMMIT;`);
   const people = [
     [ADMIN, TENANT, 'admin'],
@@ -245,7 +273,7 @@ async function main() {
   let intent = 100;
   const apply = (subject, to, over = {}) =>
     applyAccountStatusTransition(
-      { prisma: over.prisma ?? prisma, edges: EDGES },
+      { prisma: over.prisma ?? prisma, edges: EDGES, reasonCodes: REASONS },
       { tenantId: TENANT, actorId: over.actor ?? ADMIN },
       subject,
       {
@@ -417,7 +445,7 @@ async function main() {
       );
       await assert.rejects(
         applyAccountStatusTransition(
-          { prisma, edges: EDGES },
+          { prisma, edges: EDGES, reasonCodes: REASONS },
           { tenantId: TENANT, actorId: caps },
           caps.toUpperCase(),
           { intent_id: id(60), to_status: 'active', reason_code: 'self' },
@@ -567,6 +595,319 @@ async function main() {
           [OTHER_TENANT, user, FOREIGN, id(90), 'a'.repeat(64)],
         ),
       ),
+  );
+
+  // ---- repair round 1: the verifier's findings, on fresh accounts ----
+  let serial = 1000;
+  const next = () => id(serial++);
+  const person = async ({
+    tenant = TENANT,
+    role = null,
+    status = 'active',
+  } = {}) => {
+    const user = next();
+    const email = `p${user.slice(-6)}@example.test`;
+    await db.query(`INSERT INTO auth.users (id, email) VALUES ($1, $2)`, [
+      user,
+      email,
+    ]);
+    await db.query(
+      `INSERT INTO public.users (id, tenant_id, email, first_name, last_name)
+       VALUES ($1, $2, $3, 'Test', 'Person') ON CONFLICT (id) DO UPDATE SET tenant_id = EXCLUDED.tenant_id`,
+      [user, tenant, email],
+    );
+    await db.query(
+      `SELECT set_config('app.tenant_bind_reason', 'provisioning_create', false)`,
+    );
+    await db.query(
+      `INSERT INTO public.profiles (id, tenant_id, email, full_name, status)
+       VALUES ($1, $2, $3, 'Test Person', $4)
+       ON CONFLICT (id) DO UPDATE SET tenant_id = EXCLUDED.tenant_id, status = EXCLUDED.status`,
+      [user, tenant, email, status],
+    );
+    if (role) await legacy(user, role, tenant);
+    return user;
+  };
+  const legacy = (user, role, tenant = TENANT) =>
+    db.query(
+      `INSERT INTO public.user_roles (user_id, tenant_id, role) VALUES ($1, $2, $3)`,
+      [user, tenant, role],
+    );
+  const grant = async (user, role, over = {}) => {
+    const platform = role === 'platform_operator';
+    const tenant = platform ? null : (over.tenant ?? TENANT);
+    const school = platform ? null : (over.school ?? SCHOOL);
+    const key = next().replace(/-/g, '').padEnd(64, '0');
+    const [row] = await rows(
+      `INSERT INTO public.access_grants
+         (tenant_id, scope_kind, organization_id, principal_id, role, operations,
+          effective_from, status, granted_by, intent_id, request_digest, grant_key)
+       VALUES ($1, $2, $3, $4, $5, ARRAY['test.operation'], now() - interval '1 hour',
+          'ACTIVE', $6, $7, $8, $8) RETURNING id`,
+      [
+        tenant,
+        platform ? 'PLATFORM' : 'SCHOOL',
+        school,
+        user,
+        role,
+        user === ADMIN ? SUBJECT : ADMIN,
+        next(),
+        key,
+      ],
+    );
+    return row.id;
+  };
+  const statusOf = async (user) =>
+    (await rows(`SELECT status FROM public.profiles WHERE id = $1`, [user]))[0]
+      .status;
+  const hyphenless = (uuid) => uuid.replace(/-/g, '');
+  const code = (expected) => (error) => {
+    assert.equal(error.code ?? error.getResponse?.().code, expected);
+    return true;
+  };
+  const inTx = (work) => prisma.$transaction(work);
+
+  await scenario(
+    'no account reactivates itself by a hyphenless or braced id',
+    async () => {
+      for (const spell of [hyphenless, (v) => `{${v}}`]) {
+        const self = await person({ role: 'admin', status: 'restricted' });
+        await assert.rejects(
+          apply(spell(self), 'active', { actor: self, reason: 'self' }),
+          code('IDENTITY.STATUS.EDGE_FORBIDDEN'),
+        );
+        assert.equal(await statusOf(self), 'restricted');
+      }
+    },
+  );
+
+  await scenario('no account changes its own status on any edge', async () => {
+    const self = await person({ role: 'admin' });
+    for (const to of ['suspended', 'closed', 'pending']) {
+      await assert.rejects(
+        apply(self, to, { actor: self }),
+        code('IDENTITY.STATUS.EDGE_FORBIDDEN'),
+      );
+    }
+    assert.equal(await statusOf(self), 'active');
+  });
+
+  await scenario(
+    'a hyphenless subject id still queues a provider revoke the drain can read',
+    async () => {
+      const target = await person({ role: 'teacher' });
+      const answer = await apply(hyphenless(target), 'suspended');
+      assert.equal(answer.principal_id, target);
+      const owed = await rows(
+        `SELECT payload, dedupe_key FROM public.job_queue
+          WHERE queue = 'provider-session-revoke'
+            AND replace(payload->>'authUserId', '-', '') = $1`,
+        [hyphenless(target)],
+      );
+      assert.equal(owed.length, 1);
+      assert.equal(parseOwedProviderRevoke(owed[0].payload).authUserId, target);
+      assert.ok(owed[0].dedupe_key.includes(target));
+    },
+  );
+
+  await scenario(
+    'other spellings of the actor and intent ids replay the same request',
+    async () => {
+      const target = await person({ role: 'teacher' });
+      const intent = next();
+      const first = await apply(target, 'suspended', { intent });
+      const again = await apply(`{${target}}`, 'suspended', {
+        intent: hyphenless(intent),
+        actor: hyphenless(ADMIN),
+      });
+      assert.deepEqual(again, first);
+    },
+  );
+
+  // Canonical access_grants roles (OWNER-GRANT-001).
+  const head = await person({ role: 'admin' });
+  await grant(head, 'school_administrator');
+
+  for (const role of ['teacher', 'finance_preparer', 'finance_approver']) {
+    await scenario(
+      `a school administrator suspends a ${role} grant holder`,
+      async () => {
+        const target = await person();
+        await grant(target, role);
+        await apply(target, 'suspended', { actor: head });
+        assert.equal(await statusOf(target), 'suspended');
+      },
+    );
+  }
+
+  await scenario(
+    'without the canonical grant the refusal is stable and names no role',
+    async () => {
+      const target = await person();
+      await grant(target, 'finance_approver');
+      await assert.rejects(apply(target, 'suspended'), (error) => {
+        assert.equal(error.code, 'ACCESS.GRANT.CEILING_EXCEEDED');
+        assert.ok(!/finance|approver/i.test(JSON.stringify(error.getResponse())));
+        return true;
+      });
+      assert.equal(await statusOf(target), 'active');
+    },
+  );
+
+  const operator = await person({ role: 'admin' });
+  await grant(operator, 'platform_operator');
+
+  await scenario(
+    'the last active school administrator cannot be suspended',
+    async () => {
+      const spare = await person({ status: 'suspended' });
+      await grant(spare, 'school_administrator');
+      await assert.rejects(
+        apply(head, 'suspended', { actor: operator }),
+        code('ACCESS.GRANT.LAST_ADMINISTRATOR'),
+      );
+      assert.equal(await statusOf(head), 'active');
+    },
+  );
+
+  await scenario(
+    'a platform operator may contain a second school administrator',
+    async () => {
+      const second = await person();
+      await grant(second, 'school_administrator');
+      await assert.rejects(
+        apply(second, 'compromised', { actor: head }),
+        code('ACCESS.GRANT.CEILING_EXCEEDED'),
+      );
+      await apply(second, 'compromised', { actor: operator });
+      assert.equal(await statusOf(second), 'compromised');
+    },
+  );
+
+  await scenario(
+    'a grant-only school administrator suspends a teacher',
+    async () => {
+      const grantOnly = await person();
+      await grant(grantOnly, 'school_administrator');
+      const target = await person({ role: 'teacher' });
+      await db.query(
+        `UPDATE public.user_roles SET organization_id = $1 WHERE user_id = $2`,
+        [SCHOOL, target],
+      );
+      await apply(target, 'suspended', { actor: grantOnly });
+      assert.equal(await statusOf(target), 'suspended');
+    },
+  );
+
+  // The three tenant predicates of the last-active-owner read, one each.
+  const newTenant = async () => {
+    const tenant = next();
+    await db.query(
+      `INSERT INTO public.tenants (id, name, type, slug, country_code) VALUES ($1, $2, 'school', $2, 'KE')`,
+      [tenant, `status-${tenant.slice(-6)}`],
+    );
+    return tenant;
+  };
+  const activeOwnerElsewhere = await person({
+    tenant: OTHER_TENANT,
+    role: 'owner',
+  });
+
+  await scenario(
+    'an active owner of another tenant is no successor',
+    async () => {
+      const tenant = await newTenant();
+      const sole = await person({ tenant, role: 'owner' });
+      await assert.rejects(
+        inTx((tx) => assertAnActiveOwnerRemains(tx, tenant, sole)),
+        (e) => e.getStatus() === 409,
+      );
+    },
+  );
+
+  await scenario(
+    'an owner row whose profile is in another tenant is no successor',
+    async () => {
+      const tenant = await newTenant();
+      const sole = await person({ tenant, role: 'owner' });
+      await legacy(activeOwnerElsewhere, 'owner', tenant);
+      await assert.rejects(
+        inTx((tx) => assertAnActiveOwnerRemains(tx, tenant, sole)),
+        (e) => e.getStatus() === 409,
+      );
+    },
+  );
+
+  await scenario(
+    'an owner of another tenant only is not this tenant owner',
+    async () => {
+      const tenant = await newTenant();
+      await inTx((tx) =>
+        assertAnActiveOwnerRemains(tx, tenant, activeOwnerElsewhere),
+      );
+    },
+  );
+
+  await scenario(
+    'no school or role of another tenant is read back',
+    async () => {
+      const target = await person({ role: 'teacher' });
+      await legacy(target, 'librarian', OTHER_TENANT);
+      await db.query(
+        `UPDATE public.user_roles SET organization_id = $1 WHERE user_id = $2 AND tenant_id = $3`,
+        [OTHER_SCHOOL, target, OTHER_TENANT],
+      );
+      await grant(target, 'finance_approver', {
+        tenant: OTHER_TENANT,
+        school: OTHER_SCHOOL,
+      });
+      const seen = [];
+      const spy = client(db);
+      const read = spy.$queryRaw;
+      spy.$queryRaw = async (...args) => {
+        const result = await read(...args);
+        seen.push(result);
+        return result;
+      };
+      await assert.rejects(
+        apply(target, 'closed', { prisma: spy }),
+        code('IDENTITY.STATUS.EDGE_FORBIDDEN'),
+      );
+      const text = JSON.stringify(seen);
+      for (const foreign of [OTHER_SCHOOL, 'librarian', 'finance_approver'])
+        assert.ok(!text.includes(foreign), `read back ${foreign}`);
+    },
+  );
+
+  await scenario(
+    'a revoked grant neither raises the ceiling nor counts as reach',
+    async () => {
+      const target = await person({ role: 'teacher' });
+      for (const [tenant, school] of [
+        [TENANT, SCHOOL],
+        [OTHER_TENANT, OTHER_SCHOOL],
+      ]) {
+        const grantId = await grant(target, 'finance_approver', {
+          tenant,
+          school,
+        });
+        await db.query(
+          `INSERT INTO public.access_grant_revocations
+             (tenant_id, organization_id, grant_id, revoked_by, revoked_at, intent_id, request_digest)
+           VALUES ($1, $2, $3, $4, now(), $5, $6)`,
+          [tenant, school, grantId, ADMIN, next(), 'b'.repeat(64)],
+        );
+      }
+      const platformGrant = await grant(target, 'platform_operator');
+      await db.query(
+        `INSERT INTO public.platform_grant_revocations
+           (grant_id, revoked_by, revoked_at, intent_id, request_digest)
+         VALUES ($1, $2, now(), $3, $4)`,
+        [platformGrant, ADMIN, next(), 'c'.repeat(64)],
+      );
+      await apply(target, 'suspended');
+      assert.equal(await statusOf(target), 'suspended');
+    },
   );
 
   await db.close();

@@ -82,7 +82,7 @@ class FakeSyncServer extends RecordingApiClient {
         if (strict) return _ok<T>(path);
         if (newer) throw _refusal(path, id, existing);
       }
-      if (table == 'clinic_visits') {
+      if (table == 'security_rounds') {
         if (base == null) return _ok<T>(path);
         if (newer) throw _refusal(path, id, existing);
       }

@@ -69,6 +69,18 @@
     {
       "file": "backend/src/communication/moderation/fr-010-restriction-effect.spec.ts",
       "last_line": "Tests:       10 passed, 10 total"
+    },
+    {
+      "file": "backend/src/messages/messages-send.service.spec.ts",
+      "last_line": "Tests:       18 passed, 18 total"
+    },
+    {
+      "file": "backend/src/communication/communication-disclosure-minimisation.spec.ts",
+      "last_line": "Tests:       14 passed, 14 total"
+    },
+    {
+      "file": "backend/src/record-boundaries/messages/FR-027.v1-disabled-guards.spec.ts",
+      "last_line": "Tests:       6 passed, 6 total"
     }
   ],
   "checks": {
@@ -141,7 +153,11 @@
       "default_taken": "They send nothing until the third member is removed. No row was changed."
     }
   ],
-  "join_steps": [],
+  "join_steps": [
+    "Merge conflict with origin/feature/cloud-group-send-race-fix2-20261222 (4b8a3771) in backend/src/messages/conversation-participants.service.ts (keep both imports) and backend/src/messages/messages-send.service.ts (take that branch's flow without its `include: { users: true }`).",
+    "After that merge remove `include: { users: true }` at that branch's messages-send.service.ts:113 and conversation-send-membership-replay.helper.ts:32; otherwise the DDL-free fixture fails with `users.instance_id does not exist`.",
+    "After that merge, specs from that branch that build the real policy or participants service (for example messages-send.membership-race.spec.ts) may need profiles.findMany and a conversation type in their mocks. Not run here."
+  ],
   "owner_must_add": [],
   "noticed_outside_the_items": [
     "A direct conversation that had one member leave and another added before this change has two active members and still sends.",
@@ -151,6 +167,14 @@
   "not_done": [
     "F2, F3, F5, F6, F11 and F15: merge-ledger rows, not repaired (the brief says so).",
     "No mutants, probes, whole suites, lint run, gate sections or Docker (owner order 05:45 2026-12-23).",
-    "Concurrency of two adds against one conversation was not tested."
-  ]
+    "Concurrency of two adds against one conversation was not tested.",
+    "The new refusal branches are exercised only by the repo-contract suite, which is outside coverage; the unit mocks return type 'group'. Coverage was not measured.",
+    "messages.integration.spec.ts and events/event-feed-two-instance.fixture.ts were read, not run: the first mocks the message services, the second sends nothing through the send policy."
+  ],
+  "lane_overlap": {
+    "brief": "docs/evidence/cloud-tasks/lead-group-send-race.md (and the hold noted in lead-direct-message-proof.md)",
+    "rule": "b86-cloud-RULES.md says never to touch a test listed in another brief's lane.",
+    "what": "I added `type: 'group'` to the conversations.findFirst mock in FR-029.BP-MESSAGE-GROUP-001.spec.ts (listed there) and in conversation-participants.service.spec.ts (matches the held pattern conversation-participants*). Mock only, no assertion changed. Without it those files read 3 failed and 6 failed.",
+    "why": "The brief box and the supervisor's standing answer allow tests outside the lane for these items, and the alternative was to ship red specs or weaken the guard to `type === 'direct'`. To undo, revert those two hunks of a60fded2."
+  }
 }

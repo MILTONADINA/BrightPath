@@ -76,7 +76,10 @@ const PENDING_REGISTRATION = [
     ledger: 'BM-041',
   },
   // PENDING REGISTRATION: naming an approver and granting a school capability
-  // (BM-139, feature 30 FR-039), one requirement.
+  // (BM-139, feature 30 FR-039), one requirement. Reason: no registered id fits:
+  // the grant ids are on list A, the list read has no row, and 0420 is a check.
+  // Review: merge-receipts/verifier-named-capability-pending-id-4cd1086150.json
+  // supervisor ruling 2026-12-23, owner confirms before main
   {
     operation: 'access.named_approver.read',
     requirement: 'BP-NAMED-CAPABILITY-001',

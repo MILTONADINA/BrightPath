@@ -1,0 +1,69 @@
+{
+  "verdict": "PARTIAL",
+  "brief": "lead-build-wave-f-route-tests.md: one successful write through the route for J147, J148, J149",
+  "base": "ce16a0c2696d18dc2ff7dbead4e9320d91af6e70 (feature/cloud-wave-f-fix1-20261222)",
+  "branch": "feature/cloud-wave-f-route-tests-20261222",
+  "spec_map": [
+    {
+      "criterion": "J147 route test: a successful write through the real wiring",
+      "clause": "features/feature-85 SL-GRANT",
+      "test": "not written: the real wiring refuses everyone",
+      "red": null,
+      "green": null,
+      "code": "backend/src/tertiary-attendance/school-named-attendance-approvers.ts:35",
+      "missing_binding": "'tertiary_attendance_capability_grant' is not in APPROVER_FAMILIES (backend/src/approver-grants/approver-families.ts:7-52). The adapter therefore returns false at school-named-attendance-approvers.ts:35 before any stored nomination is read. Grant, revoke and list all ask it (backend/src/attendance/tertiary-grant-lifecycle.service.ts:47, 54, 130, 139). A nomination for the family cannot be issued either: approverOperation throws APPROVER_FAMILY_UNKNOWN (approver-families.ts:56-58).",
+      "how_established": "read from the code; the route was not run. The existing tertiary-approver-binding.spec.ts admits these names only by replacing the closed list (wiring/wave-f-families.spec-helper.ts)."
+    },
+    {
+      "criterion": "J148 route test: a successful write through the real wiring",
+      "clause": "features/feature-85 SL-RULE",
+      "test": "not written: the real wiring refuses everyone",
+      "red": null,
+      "green": null,
+      "code": "backend/src/tertiary-attendance/school-named-attendance-approvers.ts:35",
+      "missing_binding": "'tertiary_attendance_rule' is not in APPROVER_FAMILIES (backend/src/approver-grants/approver-families.ts:7-52). Draft, publish and list all ask the adapter (backend/src/attendance/tertiary-rule-lifecycle.service.ts:43, 52, 99, 108), which returns false at school-named-attendance-approvers.ts:35.",
+      "how_established": "read from the code; the route was not run."
+    },
+    {
+      "criterion": "J149 route test: a successful write through the real wiring",
+      "clause": "features/feature-85 SL-ENGAGE",
+      "test": "backend/src/attendance/tertiary-engagement-compute.route.spec.ts: SL-ENGAGE engagement computation route J149 a signed-in holder of a stored grant computes and stores one audited indicator",
+      "red": "none: the code under test already existed and the brief forbids changing product code; the test passed on its first run. The same test first gets 403 TERTIARY_ATTENDANCE.CAPABILITY.REQUIRED with no stored indicator, then 201 after the grant row is stored.",
+      "green": "Tests:       1 passed, 1 total",
+      "code": "backend/src/attendance/tertiary-engagement-compute.controller.ts:42; backend/src/attendance/tertiary-engagement-compute.service.ts:42-145"
+    }
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "5a83da3dabe7e12fc511715ef1fbefb387a2f633 test(wave-f): J149 one engagement computation through the real route",
+    "this report (the next commit)"
+  ],
+  "checks": {
+    "typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no output",
+    "unbounded_queries": "PASS: 8434 backend files, 1726 findMany calls, zero unbounded",
+    "god_files": "PASS: 8281 source files scanned with four per-tree floors"
+  },
+  "design_choices": [
+    "J149 uses a database double, as the piece's own specs do; only PrismaService is replaced.",
+    "Sign-in is real: SupabaseStrategy, SupabaseGuard and RolesGuard verify an HS256 token signed with a test-only string, through the supported non-release AUTH_JWKS_VALIDATION=dual mode. SupabaseStrategy is provided directly, not through AuthModule.",
+    "A new spec file, so no existing spec is edited."
+  ],
+  "limits_of_the_j149_proof": [
+    "The app-wide guards and interceptors registered in AppModule (release admission, subscription, MFA, throttling and the rest) are not mounted. The controller's own guards and configureApp are.",
+    "Raw SQL is not executed: the school lock, course lookup, clock, grant recheck and the two attendance aggregates get fixed answers.",
+    "The grant row and the approved engagement model are seeded. On this branch neither can be created through the routes, because J147 and J148 refuse everyone."
+  ],
+  "owner_questions": [
+    {
+      "question": "Should 'tertiary_attendance_capability_grant' and 'tertiary_attendance_rule' be added to the closed approver list?",
+      "default_taken": "Not added: it is product code this brief forbids changing, and it would let a school name new approvers. Both routes keep refusing."
+    }
+  ],
+  "owner_must_add": [
+    "backend/src/approver-grants/approver-families.ts: add 'tertiary_attendance_capability_grant' and 'tertiary_attendance_rule' to APPROVER_FAMILIES (by the approver-grants owner), then write the J147 and J148 route tests."
+  ],
+  "not_done": [
+    "J147 route test (missing binding above).",
+    "J148 route test (missing binding above)."
+  ]
+}

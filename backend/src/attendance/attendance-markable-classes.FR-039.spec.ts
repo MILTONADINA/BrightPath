@@ -122,11 +122,11 @@ function world(grants: Row[] = [grant()], revocations: Row[] = []) {
     timetable_entries: { findMany: jest.fn(async () => []) },
     classes: {
       findMany: jest.fn(
-        async (args: { where: Row; take: number }) =>
+        async (args: { where: Row; take: number; skip?: number }) =>
           classes
             .filter((row) => relationAware(row, args.where))
             .sort((a, b) => String(a.id).localeCompare(String(b.id)))
-            .slice(0, args.take)
+            .slice(args.skip ?? 0, (args.skip ?? 0) + args.take)
             .map((row) => ({ id: row.id })),
       ),
     },

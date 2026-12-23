@@ -1,149 +1,79 @@
 import { AttendanceMarkableClassesService } from './attendance-markable-classes.service';
-import { captureGrantStore } from './attendance-capture-grant.spec-helper';
+
+jest.mock('../teacher/teacher-effective-assignment.helper', () => ({
+  loadEffectiveTeachingAssignments: jest
+    .fn()
+    .mockResolvedValue([{ parentClassId: 'class-subject' }]),
+}));
+
+const grant = (organizationId: string, role: string) =>
+  ({ organizationId, role }) as never;
 
 describe('AttendanceMarkableClassesService', () => {
   const prisma = {
-    ...captureGrantStore([{ organizationId: 'school-a' }]),
-    classes: {
-      findMany: jest.fn(),
-      findFirst: jest.fn(),
-    },
-    user_roles: { findMany: jest.fn() },
+    classes: { findMany: jest.fn() },
     staff: { findFirst: jest.fn() },
     class_sections: { findMany: jest.fn() },
-    class_subjects: { findFirst: jest.fn() },
+    user_roles: { findMany: jest.fn() },
   };
-  let service: AttendanceMarkableClassesService;
+  const service = new AttendanceMarkableClassesService(prisma as never);
 
   beforeEach(() => {
     jest.clearAllMocks();
-    service = new AttendanceMarkableClassesService(prisma as never);
-    prisma.classes.findMany.mockResolvedValue([
-      { id: 'class-homeroom' },
-      { id: 'class-subject' },
-      { id: 'class-foreign-school' },
-    ]);
-    prisma.classes.findFirst.mockImplementation(
-      ({ where }: { where: { id: string } }) =>
-        Promise.resolve({
-          class_teacher_id:
-            where.id === 'class-homeroom' ? 'staff-a' : 'staff-other',
-          organization_id:
-            where.id === 'class-foreign-school' ? 'school-b' : 'school-a',
-        }),
-    );
-    prisma.user_roles.findMany.mockResolvedValue([
-      { role: 'teacher', organization_id: 'school-a' },
-    ]);
     prisma.staff.findFirst.mockResolvedValue({ id: 'staff-a' });
-    prisma.class_sections.findMany.mockResolvedValue([]);
-    prisma.class_subjects.findFirst.mockImplementation(
-      ({ where }: { where: { class_sections: { class_id: string } } }) =>
-        Promise.resolve(
-          where.class_sections.class_id === 'class-subject'
-            ? { id: 'subject-assignment' }
-            : null,
-        ),
-    );
+    prisma.class_sections.findMany.mockResolvedValue([
+      { class_id: 'class-section' },
+    ]);
+    prisma.classes.findMany.mockResolvedValue([{ id: 'class-a' }]);
   });
 
-  it('returns only IDs accepted by the canonical attendance write guard', async () => {
-    const result = await service.findPage(
+  it('asks for the assigned classes of a teacher school and every class of a school held whole, in one query', async () => {
+    await service.findPage(
       'teacher-a',
       'tenant-a',
-      ['teacher'],
+      [grant('school-a', 'teacher'), grant('school-c', 'school_administrator')],
       1,
       100,
     );
 
-    expect(result).toEqual({
-      data: [{ id: 'class-homeroom' }, { id: 'class-subject' }],
-      meta: { page: 1, limit: 100, hasMore: false, nextCursor: null },
-    });
+    expect(prisma.classes.findMany).toHaveBeenCalledTimes(1);
     expect(prisma.classes.findMany).toHaveBeenCalledWith({
       where: {
         tenant_id: 'tenant-a',
-        organization_id: { in: ['school-a'] },
+        OR: [
+          { organization_id: { in: ['school-c'] } },
+          {
+            organization_id: { in: ['school-a'] },
+            OR: [
+              { class_teacher_id: 'staff-a' },
+              { id: { in: ['class-section', 'class-subject'] } },
+            ],
+          },
+        ],
         academic_years: { tenant_id: 'tenant-a', is_current: true },
       },
       select: { id: true },
       orderBy: { id: 'asc' },
-      take: 100,
+      skip: 0,
+      take: 101,
     });
+    // FR-039: a role label row is neither read nor required.
+    expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
   });
 
-  it('keeps scan pagination explicit even when a page has no markable IDs', async () => {
-    prisma.classes.findMany.mockResolvedValue(
-      Array.from({ length: 3 }, (_, index) => ({ id: `foreign-${index}` })),
-    );
-    prisma.classes.findFirst.mockResolvedValue({
-      class_teacher_id: 'staff-other',
-      organization_id: 'school-b',
+  it('offsets by page without a cursor and starts at the cursor with one', async () => {
+    const grants = [grant('school-a', 'teacher')];
+    await service.findPage('teacher-a', 'tenant-a', grants, 3, 2);
+    expect(prisma.classes.findMany.mock.calls[0][0]).toMatchObject({
+      skip: 4,
+      take: 3,
     });
 
-    const result = await service.findPage(
-      'teacher-a',
-      'tenant-a',
-      ['teacher'],
-      2,
-      2,
-    );
-
-    expect(result).toEqual({
-      data: [],
-      meta: { page: 2, limit: 2, hasMore: false, nextCursor: null },
+    await service.findPage('teacher-a', 'tenant-a', grants, 3, 2, 'class-9');
+    expect(prisma.classes.findMany.mock.calls[1][0]).toMatchObject({
+      skip: 0,
+      take: 3,
+      where: { id: { gt: 'class-9' } },
     });
-  });
-
-  it('continues scanning when an earlier raw batch is unauthorized', async () => {
-    prisma.classes.findMany
-      .mockResolvedValueOnce(
-        Array.from({ length: 100 }, (_, index) => ({ id: `foreign-${index}` })),
-      )
-      .mockResolvedValueOnce([
-        { id: 'class-valid-a' },
-        { id: 'class-valid-b' },
-      ]);
-    prisma.classes.findFirst.mockImplementation(
-      ({ where }: { where: { id: string } }) =>
-        Promise.resolve(
-          where.id.startsWith('class-valid')
-            ? { class_teacher_id: 'staff-a', organization_id: 'school-a' }
-            : { class_teacher_id: 'staff-other', organization_id: 'school-b' },
-        ),
-    );
-
-    const result = await service.findPage(
-      'teacher-a',
-      'tenant-a',
-      ['teacher'],
-      1,
-      2,
-    );
-
-    expect(result).toEqual({
-      data: [{ id: 'class-valid-a' }, { id: 'class-valid-b' }],
-      meta: { page: 1, limit: 2, hasMore: false, nextCursor: null },
-    });
-    expect(prisma.classes.findMany).toHaveBeenNthCalledWith(2, {
-      where: {
-        tenant_id: 'tenant-a',
-        organization_id: { in: ['school-a'] },
-        academic_years: { tenant_id: 'tenant-a', is_current: true },
-        id: { gt: 'foreign-99' },
-      },
-      select: { id: true },
-      orderBy: { id: 'asc' },
-      take: 100,
-    });
-  });
-
-  // C2: the actor's role rows are a per-caller fact. Resolving them once per
-  // candidate class made a page of N classes cost N role-row queries.
-  it('resolves the caller role rows once for the whole candidate scan', async () => {
-    await service.findPage('teacher-a', 'tenant-a', ['teacher'], 1, 100);
-
-    expect(prisma.classes.findFirst.mock.calls.length).toBeGreaterThan(1);
-    expect(prisma.user_roles.findMany).toHaveBeenCalledTimes(1);
   });
 });

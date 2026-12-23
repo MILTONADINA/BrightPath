@@ -9,6 +9,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, Link, Outlet, RouterProvider } from 'react-router-dom';
 import { StepUpProvider } from '@/components/web-session/useStepUp';
 import { setCsrfProof } from '@/lib/web-session/csrf-proof';
+import { axe } from '@/tests/a11y/axe-helper';
 import { isStatusUrl, statusBodyOf } from '@/lib/web-session/bff-preprincipal-wire.fixture';
 import { useRoleNavigation } from '@/hooks/useRoleNavigation/useRoleNavigation';
 import { createRBACRoute } from '@/routes/route-builders';
@@ -124,6 +125,8 @@ const nomination = (over: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // A queued one-time answer survives clearAllMocks and would reach the next case.
+  mocks.post.mockReset();
   mocks.admitted = ['BP-GRANT-ISSUE-001', 'BP-GRANT-REVOKE-001'];
   mocks.items = [];
   mocks.families = FAMILIES;
@@ -190,7 +193,13 @@ describe('the school approvers panel', () => {
     });
     mount('/');
     fireEvent.click(await screen.findByRole('link', { name: 'School access' }));
+    // The tab bar beside the existing access view, then the panel, carry no detectable accessibility violation.
+    await screen.findByRole('tab', { name: 'Approvers' });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Grant access' })).toBeEnabled());
+    expect((await axe(document.body)).violations).toEqual([]);
     await openApprovers();
+    await screen.findByRole('heading', { name: 'Finance supplier' });
+    expect((await axe(document.body)).violations).toEqual([]);
 
     // Every family the server lists is shown; one with nobody named says so.
     expect(within(await familyRow('Security · round assignments')).getByText('Nobody is named')).toBeInTheDocument();
@@ -202,6 +211,7 @@ describe('the school approvers panel', () => {
     await waitFor(() => expect(within(dialog).getByRole('option', { name: 'Pat Nominee' })).toBeInTheDocument());
     expect(within(dialog).queryByRole('option', { name: 'Head Administrator' })).toBeNull();
     expect(within(dialog).queryByLabelText(/\bid\b/i)).toBeNull();
+    expect((await axe(dialog)).violations).toEqual([]);
     fireEvent.change(person, { target: { value: PERSON } });
     fireEvent.change(within(dialog).getByLabelText(/^Until/), { target: { value: '2027-12-01' } });
     fireEvent.change(within(dialog).getByLabelText(/^Reason/), { target: { value: 'Board appointment' } });
@@ -225,7 +235,7 @@ describe('the school approvers panel', () => {
     expect(mocks.post.mock.calls[0][1]).toEqual(body);
 
     const row = await familyRow('Security · round assignments');
-    expect(await within(row).findByText(/Pat Nominee/)).toBeInTheDocument();
+    expect(await within(row).findByText(/^Pat Nominee, until /)).toBeInTheDocument();
     fireEvent.click(within(row).getByRole('button', { name: 'Withdraw Pat Nominee' }));
     const withdrawal = await screen.findByRole('dialog', { name: /Withdraw Pat Nominee/ });
     fireEvent.change(within(withdrawal).getByLabelText(/^Reason/), { target: { value: 'Left the school' } });

@@ -99,7 +99,8 @@ function register() {
       ],
       meta: { limit: 50, hasMore: false, nextCursor: null },
     },
-  } satisfies CommittedRegisterView & { pagination: 'LIVE_KEYSET' };
+    // The route's page carries `pagination` too; the portal type does not name it.
+  } satisfies CommittedRegisterView & { pagination: 'LIVE_KEYSET'; marks: { pagination: 'LIVE_KEYSET' } };
 }
 
 function answer(config: InternalAxiosRequestConfig): unknown {

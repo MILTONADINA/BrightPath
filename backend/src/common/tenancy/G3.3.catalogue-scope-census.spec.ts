@@ -127,8 +127,8 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
 // attendance reads).
 // Composed measurement: the quarantine effect adds one school-scoped route.
 // Approver naming adds its three school-path routes: 119 -> 122 (measured).
-// The four cohort-to-section link routes and the two school capability grant
-// routes: 122 -> 128 (measured).
+// School capability grants add their two: 122 -> 124 (measured).
+// The four cohort-to-section link routes: 124 -> 128 (measured).
 const CATALOGUED_TENANT_ROUTES = 128;
 
 const reflector = new Reflector();

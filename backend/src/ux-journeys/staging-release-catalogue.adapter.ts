@@ -5,6 +5,7 @@ import {
 } from '../auth/role-grants/school-capability-grants.helper';
 import type { RoleCapability } from '../auth/role-grants/first-school-role.catalogue';
 import type { TenantOwnerRecordSource } from '../auth/role-grants/authority-source.ports';
+import { TENANT_OWNER_OPERATION_IDS } from '../auth/role-grants/tenant-owner-operations.catalogue';
 import { capabilitiesVisibleAt } from '../auth/role-grants/school-capability-holding.helper';
 import { SCHOOL_CAPABILITIES } from '../auth/role-grants/school-capability.catalogue';
 import {
@@ -14,7 +15,6 @@ import {
 } from './platform-operator-operations.helper';
 import {
   NO_TENANT_OWNER,
-  OWNER_PROJECTION_OPERATIONS,
   tenantOwnerOperations,
 } from './tenant-owner-operations.helper';
 import type {
@@ -40,7 +40,7 @@ export class StagingUxReleaseCatalogue implements UxReleaseCataloguePort {
     const published = new Set<string>([
       ...this.projection,
       ...Object.keys(SCHOOL_CAPABILITIES),
-      ...OWNER_PROJECTION_OPERATIONS,
+      ...TENANT_OWNER_OPERATION_IDS,
     ]);
     return Promise.resolve({
       releaseState: 'ADMITTED',

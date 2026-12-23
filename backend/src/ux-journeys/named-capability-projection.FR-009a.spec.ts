@@ -11,6 +11,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import request from 'supertest';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { TENANT_OWNER_OPERATION_IDS } from '../auth/role-grants/tenant-owner-operations.catalogue';
+import { AUTHORITY_SOURCES } from '../common/capabilities/authority-sources.capabilities';
 import { PrismaService } from '../prisma/prisma.service';
 import { RELEASE_ADMISSION_SET } from '../release-authority/release-admission-set.provider';
 import { ReleaseAuthorityProfileReader } from '../release-authority/release-authority-profile-read.service';
@@ -293,6 +295,16 @@ describe('FR-009a named capabilities in the projection', () => {
     'tenant.lifecycle.read',
     'tenant.slug.claim',
   ];
+
+  it('AS-UX9b-1 the closed owner list is exactly what the owner guard checks', () => {
+    const guarded = Object.entries(AUTHORITY_SOURCES)
+      .filter(
+        ([id, e]) => e.holder === 'TENANT_OWNER' && id !== 'tenant.delete',
+      )
+      .map(([id]) => id);
+    expect([...TENANT_OWNER_OPERATION_IDS].sort()).toEqual(guarded.sort());
+    expect(TENANT_OWNER_OPERATION_IDS).toEqual(OWNER_IDS);
+  });
 
   it('AS-UX9b-1 answers the recorded owner the owner operations', async () => {
     await expect(

@@ -16,13 +16,14 @@ const repository = path.resolve(__dirname, '../../../../..');
 const read = (file: string) => readFileSync(path.join(repository, file), 'utf8');
 
 describe('the generated capability id list', () => {
-  it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: lists exactly the ids the role catalogue and the platform routes declare', () => {
+  it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: lists exactly the ids the role catalogue, the platform routes and the owner list declare', () => {
     const catalogue = read('backend/src/auth/role-grants/first-school-role.catalogue.ts');
     const routes = read('backend/src/ux-journeys/platform-operator-operations.helper.ts');
     const listed = JSON.parse(read('apps/portal/src/tests/support/capability-ids.generated.json')) as {
       capability_ids: string[];
     };
-    expect(listed.capability_ids).toEqual(capabilityIdsFrom(catalogue, routes));
+    const owner = read('backend/src/auth/role-grants/tenant-owner-operations.catalogue.ts');
+    expect(listed.capability_ids).toEqual(capabilityIdsFrom(catalogue, routes, owner));
   });
 
   it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: the committed file is what the generator writes', () => {

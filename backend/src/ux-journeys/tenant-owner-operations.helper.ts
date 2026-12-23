@@ -1,18 +1,6 @@
 import { ownerRefusal } from '../auth/role-grants/authority-source.rules.helper';
 import type { TenantOwnerRecordSource } from '../auth/role-grants/authority-source.ports';
-import { AUTHORITY_SOURCES } from '../common/capabilities/authority-sources.capabilities';
-
-/**
- * Feature 41 FR-009b: the capability ids whose holder is the tenant owner.
- * `tenant.delete` is left out: its effect stays refused (feature 30 FR-048).
- */
-export const OWNER_PROJECTION_OPERATIONS: readonly string[] = Object.entries(
-  AUTHORITY_SOURCES,
-)
-  .filter(
-    ([id, entry]) => entry.holder === 'TENANT_OWNER' && id !== 'tenant.delete',
-  )
-  .map(([id]) => id);
+import { TENANT_OWNER_OPERATION_IDS } from '../auth/role-grants/tenant-owner-operations.catalogue';
 
 /** No record source: nobody is an owner. */
 export const NO_TENANT_OWNER: TenantOwnerRecordSource = {
@@ -30,7 +18,7 @@ export async function tenantOwnerOperations(
   q: { tenantId: string; personId: string; now: Date },
 ): Promise<readonly string[]> {
   const record = await owners.ownerOf(q.tenantId);
-  return OWNER_PROJECTION_OPERATIONS.filter(
+  return TENANT_OWNER_OPERATION_IDS.filter(
     (capability) =>
       ownerRefusal(record, null, { ...q, capability }) === 'STEP_UP_REQUIRED',
   );

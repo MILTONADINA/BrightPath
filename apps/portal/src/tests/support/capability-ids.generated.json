@@ -2,7 +2,8 @@
   "generated_by": "scripts/generate-portal-capability-ids.mjs",
   "sources": [
     "backend/src/auth/role-grants/first-school-role.catalogue.ts",
-    "backend/src/ux-journeys/platform-operator-operations.helper.ts"
+    "backend/src/ux-journeys/platform-operator-operations.helper.ts",
+    "backend/src/auth/role-grants/tenant-owner-operations.catalogue.ts"
   ],
   "capability_ids": [
     "BP-ACADEMIC-ASSIGNMENT-001",
@@ -54,6 +55,15 @@
     "BP-STATEMENT-VIEW-001",
     "BP-TENANT-PROVISION-001",
     "BP-TENANT-RESTRICT-001",
-    "identity.platform_administrator.invitation_issue"
+    "identity.platform_administrator.invitation_issue",
+    "school.archive",
+    "school.create",
+    "school.move",
+    "school.rename",
+    "staff.school.transfer",
+    "tenant.cancel",
+    "tenant.domain.claim",
+    "tenant.lifecycle.read",
+    "tenant.slug.claim"
   ]
 }

@@ -1,0 +1,162 @@
+{
+  "verdict": "PARTIAL",
+  "out_of_lane": [
+    "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts: 3 tests red because of the 3 new routes (3241->3244, 3070->3073, 3236->3239); release catalogue pins belong to their owner and were not edited",
+    "backend/operation-catalogue.json: stale (generate-operation-catalogue.mjs --check); release catalogue entries for the 3 routes are owed. check-release-catalogue.mjs prints unmapped_new=0 only because it reads that stale file",
+    "backend/src/alumni/alumni-contributions.controller.spec.ts:498: 'prerequisite findFirst not called' can no longer fail; watch alumni_evidence_publications.findFirst or rely on the $transaction assertion beside it",
+    "scripts/wire-contract-inventory.json: still stale (already stale before this round)",
+    "features/feature-49-alumni-outcomes-international.md: edited as the launch message asked (FR-018 appended, definition of done range); it is outside the written lane"
+  ],
+  "why_partial": "J180 is coded from migration to routes and AC1 passes. A shared census is red until the release catalogue owner catalogues the three routes, no portal screen exists (apps/portal is outside the lanes), and no Docker finance regression or independent verifier ran.",
+  "base": "f8ad03d1cf",
+  "commits": [
+    "43e5be96df test(alumni-outcomes): the two outside specs read a published version (AC1)",
+    "580dad335b feat(alumni-outcomes): governed wire prerequisite lifecycle (J180, AC3 AC4 AC5)",
+    "a15d99e0a4 feat(alumni-outcomes): wire prerequisite draft, publish and list routes (AC6)",
+    "2c1bcf5854 fix(alumni-outcomes): the wire prerequisite routes project their responses (AC6)",
+    "d67eb39300 test(alumni-outcomes): keep the no-lookup wire assertions meaningful (AC4)",
+    "the commit that adds this report"
+  ],
+  "j180": {
+    "status": "FULLY CODED (backend). Not catalogued, no portal screen, default approver and release bindings refuse",
+    "trace": "Before this round the table had one reader (alumni-wires.service.ts:72 at f8ad03d1cf) and no create, update, upsert or raw insert in backend/src, supabase/functions, migrations or seeds. It is created by 20261110124444_49_alumni_outcomes_international.sql:249, modelled at schema.prisma model alumni_wire_prerequisites; the other hits are generated types, inventories, labels and test doubles. No other record holds these values, so it was not NO-WORK",
+    "today_behaviour": "With no row: DENIED attempt, audit alumni.wire.denied, ALUMNI.WIRE.PREREQUISITE_MISSING, reasons WIRE_SETTLEMENT_DISABLED, UNKNOWN_COUNTRY, UNKNOWN_ACCOUNT. Characterised green on the unchanged reader, then kept as the AC4 test"
+  },
+  "repaired_specs": [
+    {
+      "file": "backend/src/common/graph-alumni-outcomes-international-acceptance.spec.ts",
+      "titles": "unchanged",
+      "changed_expectations": [
+        "0726 (FR-002): added, the value row is read by the id of the version in force",
+        "0728 (FR-005): 'projection table findFirst not called' is now 'publication findFirst not called'",
+        "0728 (FR-005): the legacy consent_level where-clause is now the exact publication predicate (tenant, school, GEOGRAPHY, COUNTRY:); added, as_of is not null, so suppression is applied to a real version",
+        "0729 (FR-007): the journey query also carries id in the versions in force",
+        "0730 (FR-018): the wire world gives a published version; added, with every element present the only reason is WIRE_SETTLEMENT_DISABLED",
+        "0733 (FR-005): added, the intersecting-filter read has a version in force"
+      ]
+    },
+    {
+      "file": "backend/src/alumni/alumni-stats.service.spec.ts",
+      "titles": "unchanged",
+      "changed_expectations": [
+        "0726 (FR-002): a version is in force; added, under the complete definition the metric reads COMPLETE from that version's row, so the NOT_MEASURED assertions are not vacuous"
+      ]
+    },
+    {
+      "file": "alumni-outcomes-fr-009.spec.ts and alumni-wires.service.cov.spec.ts",
+      "titles": "unchanged",
+      "changed_expectations": [
+        "FR-018(4): 'prerequisite row not read' watches the publication read instead",
+        "FR-018(4): the where with orderBy verified_at desc is now the latest publication of school, country and currency, and no row is read when there is none"
+      ]
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "BP-BLUEPRINT-0726-001, -0728-001, -0729-001, features/feature-49-alumni-outcomes-international.md",
+      "test": "graph-alumni-outcomes-international-acceptance.spec.ts; alumni-stats.service.spec.ts :: BP-BLUEPRINT-0726-AC-001",
+      "red": "Tests: 4 failed, 4 passed, 8 total; Tests: 1 failed, 13 passed, 14 total (cannot read findInForce of undefined). Value id predicate removed: 1 failed in each",
+      "green": "Tests: 8 passed, 8 total; Tests: 14 passed, 14 total",
+      "code": "the two specs"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-018 (trace)",
+      "test": "none: a search, recorded in j180.trace",
+      "red": "No red line: there is no behaviour to remove",
+      "green": "No production writer found",
+      "code": "none"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-018(1)-(3)",
+      "test": "alumni-wire-prerequisites.spec.ts :: AC3 cases",
+      "red": "Before code: Cannot find module './alumni-wire-prerequisites.service'. Mutants 'drafter may publish' 1 failed, 'no named approver needed' 2 failed, 'tampered draft publishes' 1 failed",
+      "green": "Tests: 25 passed, 25 total",
+      "code": "governed-evidence/wire-prerequisite-steps.ts, alumni-wire-prerequisites.service.ts, migration 20261223203000"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "FR-018(4)",
+      "test": "alumni-wire-prerequisites.spec.ts :: AC4 cases",
+      "red": "Mutants 'reader takes the newest row' 1 failed, 'reader takes the oldest version' 2 failed. A draft has no prerequisite row at all",
+      "green": "Tests: 25 passed, 25 total",
+      "code": "alumni-wires.service.ts, governed-evidence/wire-prerequisite-steps.ts (wirePrerequisiteInForce)"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "FR-018(4); Data Ownership and Isolation",
+      "test": "alumni-wire-prerequisites.spec.ts :: AC5 FR-018 isolation (another school, another tenant)",
+      "red": "16 mutants: each of 8 query predicates without organization and without tenant, each Tests: 1 failed, 24 passed, 25 total",
+      "green": "Tests: 25 passed, 25 total",
+      "code": "wire-prerequisite-steps.ts, evidence-history.ts"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "FR-018(5); FR-006 of feature 53",
+      "test": "alumni-wire-prerequisites.controller.spec.ts; response-projection-route-wide.spec.ts; evidence-persistence.repo-contract.test.ts :: J180",
+      "red": "Before code: Cannot find module './alumni-wire-prerequisites.controller'. Before projection: 1 failed, 6 passed, and unprojected 3154 over ceiling 3151",
+      "green": "Tests: 7 passed, 7 total; 3 passed; WIRE_PREREQUISITE_PERSISTENCE_OK versions=2 append_only=enforced rls=enabled client_privileges=none",
+      "code": "alumni-wire-prerequisites.controller.ts, dto/alumni-outcomes-wire-prerequisite.dto.ts, alumni-outcomes.module.ts, migration"
+    },
+    {
+      "criterion": "AC7",
+      "clause": "brief",
+      "test": "this report",
+      "red": "No red line",
+      "green": "J180 status above; no row was rewritten or imported",
+      "code": "none"
+    }
+  ],
+  "new_migrations": ["supabase/migrations/20261223203000_alumni_wire_prerequisite_lifecycle.sql"],
+  "schema": "alumni_evidence_submissions.payload Json? (additive)",
+  "ports": [
+    "NAMED_EVIDENCE_APPROVER: isNamedApprover(schoolId, 'WIRE_PREREQUISITE', personId), default refuses",
+    "EVIDENCE_RELEASE_ADMISSION: isAdmitted(ctx, 'WIRE_PREREQUISITE'), default refuses"
+  ],
+  "catalogue_entries_needed": [
+    "GET /api/v1/alumni/international/wire-prerequisites",
+    "POST /api/v1/alumni/international/wire-prerequisites",
+    "POST /api/v1/alumni/international/wire-prerequisites/:id/publish"
+  ],
+  "module_registration_needed": [],
+  "picks_for_the_owner": [
+    "Draft and publish use the capability alumni.international.wire.initiate and the list uses .wire.reconcile; dedicated draft and publish capabilities would separate duties further",
+    "A prerequisite row written before this round names no publication and is no longer read; it is also now undeletable. Any such row must be re-drafted by the school; none was counted (no database)",
+    "A published version cannot be withdrawn: it can only be superseded by a new one or lapse",
+    "The drafter's intent_id is the primary key of the prerequisite row, as in the other governed families: an id already used elsewhere answers RETRY_SAME_RECEIPT and needs a new intent",
+    "All five references are required in a draft (the spec table says all are required for enablement)"
+  ],
+  "owners_must_add": [
+    "Release catalogue owner: the 3 entries, the operation catalogue, the G5.5 census counts and any FR-007 pins",
+    "Regeneration owner: OpenAPI, shared projection, Dart SDK, Supabase types, wire-contract inventory, migration review declaration and restore note for 20261223203000 (and still for 20261222233000)",
+    "Error registry owner: ALUMNI.WIRE.PREREQUISITE_INVALID and the ALUMNI.EVIDENCE.* codes",
+    "Approver-grants builder: the WIRE_PREREQUISITE family",
+    "Portal: draft, publish and list screen with the invite-and-name-approver prompt"
+  ],
+  "not_proven": [
+    "The REVOKE lines: with them removed the PGlite proof still reports no client privileges, so this substrate cannot show they are needed",
+    "scripts/run-r124-finance-postgres-regression.sh: needs Docker, not run",
+    "src/release-catalogue has 2 red tests (row 41 statement view; list paging census naming attendance/configured-sessions). This round changes none of the files they read; they were not rerun on the base commit"
+  ],
+  "checks": [
+    "jest src/alumni-outcomes with coverage: Test Suites: 54 passed; Tests: 429 passed. Statements without the counted repo-contract test file 1536/1556 = 98.7% (round 3: 98.39%)",
+    "tsc --noEmit --incremental false (backend): exit 0, no output",
+    "eslint src/alumni-outcomes: exit 0; the two repaired specs: exit 0 after one format fix",
+    "preflight_g3_4_*.test.mjs: tests 319, pass 319, fail 0",
+    "response-projection-route-wide.spec.ts: 3 passed; separation-of-duty.census.spec.ts: 6 passed",
+    "check-tenancy-invariants.mjs: 114 current / 114 recorded identities",
+    "security-inventories.mjs --check: current",
+    "check-backend-jest-mount-scope.mjs: PASS: 7080 specs",
+    "check-masterpiece-lifecycle.mjs: PASS",
+    "jest -c jest.repo-contract.config.js (whole): Test Suites: 1 failed, 89 passed, 90 total; Tests: 1 failed, 518 passed, 519 total. The red is surface-repo-conformance FR-011 (checked-in openapi.json digest); this round changes neither openapi.json nor packages/, and it was not rerun on the base commit"
+  ],
+  "LESSONS": [
+    "check-release-catalogue printed unmapped_new=0 with three new routes | reported, not quoted as a pass | scripts/check-release-catalogue.mjs:119 reads the committed operation-catalogue.json without checking freshness | it should refuse a stale inventory (run generate-operation-catalogue --check first) | --check printed STALE while the checker printed 0",
+    "moving a read into a transaction left three 'not called' assertions unable to fail | two retargeted, one listed | specs watch prisma.<table> while the read uses the transaction client | give the transaction double the table and assert on that | the out-of-lane one is listed above",
+    "new routes raised the unprojected route count over its ceiling | bound ProjectedResponse | the brief's route rules do not mention projection | response-projection-route-wide.spec.ts | 1 failed at 3154, 3 passed after",
+    "a REVOKE cannot be proven on the replay substrate | recorded as not proven | scripts/lib/pglite-whole-chain-replay.mjs sets no default client privileges | grant default privileges in the substrate as hosted Supabase does (change not tried) | proof passes with and without the lines",
+    "agent-lessons.jsonl was not appended: the task limits file changes to the checkout | the lines are here"
+  ]
+}

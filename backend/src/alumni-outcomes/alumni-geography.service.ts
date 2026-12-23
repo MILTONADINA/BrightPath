@@ -3,12 +3,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   AlumniOutcomesContext,
   auditAlumniOutcomes,
-  leafWhere,
   recordAlumniOutcomesSignal,
 } from './alumni-outcomes-scope.helper';
 import {
   assertPrecisionAllowed,
-  GeographyLevel,
   GeographyProjection,
   projectGeography,
 } from './alumni-geography.helper';
@@ -16,19 +14,16 @@ import { trackReportRead } from './alumni-report-differencing.helper';
 import { requestDigest } from './alumni-outcomes-intent.helper';
 import type { AlumniOutcomesGeographyQueryDto } from './dto/alumni-outcomes-geography.dto';
 import { DomainException } from '../common/errors/domain.exception';
-
-/** Levels at least as fine as `level` (a REGION count needs REGION consent). */
-function consentLevelsCovering(level: GeographyLevel): GeographyLevel[] {
-  return level === 'COUNTRY' ? ['COUNTRY', 'REGION'] : ['REGION'];
-}
-
-/** Bounded: a projection has at most this many region rows. */
-const MAX_REGIONS = 500;
+import { publishedRegions } from './governed-evidence/evidence-published';
+import { GovernedAlumniEvidenceService } from './governed-evidence/governed-alumni-evidence.service';
 
 /** FR-005 / FR-017: coarse, consented, minimum-cohort geography reads. */
 @Injectable()
 export class AlumniGeographyService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly evidence: GovernedAlumniEvidenceService,
+  ) {}
 
   async project(
     ctx: AlumniOutcomesContext,
@@ -47,40 +42,26 @@ export class AlumniGeographyService {
       throw error;
     }
     const filterKey = query.filter_key ?? '';
-    const latest = await this.prisma.alumni_geography_projection.findFirst({
-      where: { ...leafWhere(ctx), level: query.level, filter_key: filterKey },
-      orderBy: { as_of: 'desc' },
-      select: { as_of: true },
-    });
-    const rows = latest
-      ? await this.prisma.alumni_geography_projection.findMany({
-          where: {
-            ...leafWhere(ctx),
-            level: query.level,
-            filter_key: filterKey,
-            as_of: latest.as_of,
-            consent_level: { in: consentLevelsCovering(query.level) },
-          },
-          select: { region_code: true, count: true },
-          orderBy: { region_code: 'asc' },
-          take: MAX_REGIONS,
-        })
-      : [];
-    const projection = projectGeography(
-      query.level,
-      latest?.as_of ?? null,
-      rows,
+    // Only the version in force: a withheld or expired one shows no cell, and
+    // no older snapshot takes its place.
+    const inForce = await this.evidence.findInForce(
+      ctx,
+      'GEOGRAPHY',
+      `${query.level}:${filterKey}`,
     );
+    const asOf = inForce?.as_of ?? null;
+    const rows = inForce ? publishedRegions(inForce.data) : [];
+    const projection = projectGeography(query.level, asOf, rows);
     const suppressed =
       projection.total === null || projection.regions.some((r) => r.suppressed);
-    if (suppressed && rows.length > 0) {
+    if (suppressed && inForce) {
       recordAlumniOutcomesSignal('alumni_report_suppressed_total', 'geography');
     }
     await this.prisma.$transaction(async (tx) => {
       await trackReportRead(tx, ctx, 'GEOGRAPHY', {
         base_digest: requestDigest({
           level: query.level,
-          as_of: latest?.as_of ?? null,
+          as_of: asOf,
         }),
         filter_digest: requestDigest({ filter_key: filterKey }),
       });

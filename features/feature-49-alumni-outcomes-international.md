@@ -626,7 +626,7 @@ These exact paths are this feature's `implementation_paths` in `features/anchors
 - [ ] isolation / authorization negative tests pass
 - [ ] UX states + accessibility verified; docs and living reference updated
 - [ ] graph product completion recorded; release-profile status updated
-- [ ] every FR (FR-001 to FR-017) is satisfied and every Success Criterion (SC-001 to SC-007) is met, with retained evidence
+- [ ] every FR (FR-001 to FR-017, and FR-018 at the end of this file) is satisfied and every Success Criterion (SC-001 to SC-007) is met, with retained evidence
 - [ ] mutation proof (revert, watch fail, restore, watch pass) is retained for each control named in the Success Criteria
 - [ ] every OPEN item has a recorded decision id or stays denied/disabled; nothing here is claimed ENABLED or released
 - [ ] no alumni metric is collected and no outcome, regional, mobile or international claim is made in the V1 build; `/admin/alumni` and `/support/alumni` are absent or denied
@@ -726,3 +726,14 @@ Chain per requirement (requirement, acceptance criterion, decision, implementati
 - PATH-GAP catalogue reconciliation for portal test paths: graph lane.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+---
+
+## Governed wire prerequisite lifecycle (FR-018)
+
+- **FR-018** (BP-BLUEPRINT-0730-001; narrows FR-008 and FR-009): A wire prerequisite MUST be data entered through a two-person lifecycle and MUST never be seeded, defaulted or invented.
+  1. **Draft.** A person holding the module capability drafts every element (country, currency, the five references, verification time, validity end, policy version and reason). A draft supplies no wire authority. A draft replayed under the same intent is applied once; a different request under that intent is refused.
+  2. **Publish.** A different person whom the school has named as a `WIRE_PREREQUISITE` approver publishes the exact draft. The default approver binding refuses. The drafter is refused, and the refusal tells the screen to invite and name an approver; drafting is not affected.
+  3. **Versions.** A publication is append-only and versioned per school, country and currency. A published prerequisite is never edited or deleted; a correction is a new draft naming the version in force that it supersedes.
+  4. **Reading.** Wire initiation uses only the latest published version, read in the attempt's transaction. A lapsed latest version is reported stale and no older version takes its place. A draft, a row without a publication and another school's or tenant's version are never used. With no published version the denial is the one given when no prerequisite exists (`UNKNOWN_COUNTRY`, `UNKNOWN_ACCOUNT`).
+  5. **Release.** Draft, publish and list refuse until release admission is bound and the operation is catalogued. Settlement stays independently disabled (FR-008) whatever is published.

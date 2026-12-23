@@ -7,6 +7,7 @@ import { parseTvetCompetencyRule } from './tvet-competency-rule-parse';
 import type { TvetCompetencySchool } from './tvet-competency-scope';
 import type { TvetUnitVersionDraft } from './tvet-competency-unit-version';
 import { tvetUnitVersionState } from './tvet-competency-unit-version';
+import { assertCompetencyPublicationCurrent } from './tvet-rule-publication.helper';
 
 export const TVET_UNIT_VERSION_SELECT = {
   id: true,
@@ -56,6 +57,7 @@ export async function loadTvetRuleForUnit(
       'The rule version belongs to another school',
     );
   }
+  assertCompetencyPublicationCurrent(row.definition);
   return {
     rule: parseTvetCompetencyRule(row.id, row.version_no, row.definition),
     organizationId: row.organization_id,

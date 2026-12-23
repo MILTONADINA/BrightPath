@@ -1,0 +1,206 @@
+{
+  "verdict_line": "READY TO JOIN. AC1 to AC6, the migration comments and policies and the wave's own wiring are done; censuses and pins stay red until the joiner regenerates the inventories and moves the pins listed in the owner list.",
+  "verdict": "READY TO JOIN",
+  "head": "the commit 'fix(migrations): deny client access to the four new TVET tables', after 'wiring(wave-c1): connecting lines' (d86535daad); the two shared files change only in d86535daad",
+  "standing_answers_applied": ["A2", "A6"],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "BP-ERROR-CONTRACT-001 FR-003 (features/feature-25) with FR-027 (features/feature-30-principal-capabilities.md)",
+      "test": "backend/src/common/errors/error-contract-wave-c1-rows.school-id.spec.ts :: AC1 a school id travels only on the invite-and-name codes (every registry row with a widened allowlist, every registry code and alias through the real filter, and the production emitters of refusal details)",
+      "red": "AC1 AUTH.MACHINE.REFUSED cannot carry it even when its row allowlists the keys: Expected [] Received [\"school_id\",\"organizationId\"] (Tests: 313 failed, 348 passed, 661 total)",
+      "green": "Tests: 724 passed, 724 total (both wave c1 error row specs)",
+      "code": "backend/src/common/errors/error-contract.redaction.ts"
+    },
+    {
+      "criterion": "AC2 TVET",
+      "clause": "feature-91 FR-022, feature-92 FR-018, feature-30 FR-025..FR-028",
+      "test": "backend/src/tvet/tvet.module.approvers.spec.ts :: AC2 competency_assessor_qualifications and placement_records admit the named person and refuse the author, the unnamed and another school",
+      "red": "Rejected to value: [ForbiddenException: Invite and name an institution approver for this policy family.] (Tests: 10 failed, 10 total)",
+      "green": "passed in the final module run",
+      "code": "backend/src/tvet/competency/tvet-producer-approvers.binding.ts, tvet-producer-governance.helper.ts"
+    },
+    {
+      "criterion": "AC2 alumni policies",
+      "clause": "feature-45 FR-004, feature-47 FR-007, feature-30 FR-025..FR-028",
+      "test": "backend/src/alumni/alumni.module.approvers.spec.ts :: AC2 alumni.directory_disclosure and alumni.cost_owner",
+      "red": "Rejected to value: [PolicyPromptRefusal: This operation is not available] (Tests: 8 failed, 8 total)",
+      "green": "passed in the final module run",
+      "code": "backend/src/alumni/governed-policies/governed-policy-approver.binding.ts"
+    },
+    {
+      "criterion": "AC2 alumni outcomes",
+      "clause": "feature-49 FR-018, feature-30 FR-025..FR-028",
+      "test": "backend/src/alumni-outcomes/alumni-outcomes.module.approvers.spec.ts :: AC2 METRIC_VALUES, GEOGRAPHY, JOURNEY, WIRE_PREREQUISITE",
+      "red": "Expected: true Received: false (Tests: 8 failed, 8 total)",
+      "green": "Tests: 12 passed, 12 total",
+      "code": "backend/src/alumni-outcomes/governed-evidence/evidence-approver.binding.ts, alumni-outcomes.module.ts"
+    },
+    {
+      "criterion": "AC3 each writing consumer",
+      "clause": "feature-30 FR-026",
+      "test": "the three *.module.approvers.spec.ts :: AC3 (six TVET writers, four alumni policy writers, four outcomes families through the real adapter)",
+      "red": "AC3 cost approval: Received promise resolved instead of rejected (a consumer that does not pass its transaction writes)",
+      "green": "passed in the final module run",
+      "code": "tvet/competency/*.helper.ts, alumni/governed-policies/governed-policy-helper.ts and services, alumni-outcomes/governed-evidence/evidence-steps.ts, wire-prerequisite-steps.ts, evidence-guard.ts"
+    },
+    {
+      "criterion": "AC3 serializable publications",
+      "clause": "feature-30 FR-026 (the adapter refuses a transaction that is not read committed)",
+      "test": "alumni-outcomes.module.approvers.spec.ts :: AC3 a serializable publication holds the question on a guard",
+      "red": "mutant, the service skips the guard and passes its own write transaction: Received code APPROVER_ISOLATION_UNSUPPORTED (Tests: 4 failed, 8 skipped, 12 total)",
+      "green": "Tests: 12 passed, 12 total",
+      "code": "evidence-contract.ts (withHeldApprover), governed-alumni-evidence.service.ts, alumni-wire-prerequisites.service.ts, evidence-approver.binding.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "wave brief AC4",
+      "test": "git grep -n 'family: string' over the three modules (compile-time; no runtime test)",
+      "red": "d1b0b6dd23: backend/src/tvet/competency/tvet-producer-governance.helper.ts:15 and :52 'family: string,'",
+      "green": "the only production hits left are :119 and :137 (lockProducer and auditProducer: a lock key and an audit resource type, not ports)",
+      "code": "tvet-producer-governance.helper.ts, governed-policy.ports.ts, evidence-contract.ts"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "wave brief AC5",
+      "test": "git diff 7a0113f30a -- backend/src, added lines, for 'as never', 'as any', 'as unknown as', 'as object as', eslint-disable, @ts-ignore, @ts-expect-error, asDouble; and a scoped tsc over the wave's spec files",
+      "red": "at d1b0b6dd23: 84 added lines name asDouble and 1 added line is 'return partial as never;'",
+      "green": "at d86535daad: 0 added lines with any of them (two test titles contain the words 'was never named'); asDouble no longer exists; scoped tsc over the wave's specs, including src/wiring and the catalogue fragment: new: 0 errors against the 590 pre-existing; a planted misspelled delegate gives TS2322 ... is not assignable to type 'never'",
+      "code": "backend/src/common/testing/prisma-double.spec-helper.ts, alumni/alumni-doubles.spec-helper.ts, alumni-outcomes/governed-evidence/evidence-double.spec-helper.ts and the wave's specs"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "wave brief AC6",
+      "test": "one run of alumni, alumni-outcomes, tvet, common, wiring, release-catalogue and approver-grants",
+      "red": "not applicable",
+      "green": "Test Suites: 8 failed, 1097 passed, 1105 total; Tests: 18 failed, 14210 passed, 14228 total. All 18 are censuses and pins over the catalogue, the OpenAPI document and the DTO baseline (see reds_left); no other test failed. Every other spec that imports the two shared files (jest --findRelatedTests): Test Suites: 2 failed, 2197 passed, 2199 total; Tests: 3 failed, 26195 passed, 26198 total (the admission census; identity-recovery-assist.service.spec.ts crashed its worker out of memory and passes alone 36/36)",
+      "code": "no test removed; every removed expectation line in the spec diff has a rewritten counterpart; changed expectations are listed under behaviour_changes"
+    },
+    {
+      "criterion": "WIRING module",
+      "clause": "owner order 2026-12-22 19:16 CST",
+      "test": "backend/src/wiring/wave-c1.wiring.module.spec.ts",
+      "red": "is imported by the application module: failed before the connecting lines (Tests: 1 failed, 162 passed, 163 total)",
+      "green": "Tests: 182 passed, 182 total (with the fragment spec)",
+      "code": "backend/src/wiring/wave-c1.wiring.module.ts, backend/src/app.module.ts"
+    },
+    {
+      "criterion": "WIRING catalogue",
+      "clause": "feature-39 FR-007, FR-008; standing answer A6",
+      "test": "backend/src/release-catalogue/fragments/wave-c1.entries.spec.ts",
+      "red": "is carried unchanged, once each, by the shared catalogue: failed before the connecting lines (Tests: 1 failed, 18 passed, 19 total)",
+      "green": "Tests: 182 passed, 182 total; check-release-catalogue.mjs --inventory <fresh>: entries=192 failures=0 unmapped_new=0",
+      "code": "backend/src/release-catalogue/fragments/wave-c1.entries.ts, release-catalogue.entries.ts"
+    }
+  ],
+  "tvet_mapping": {
+    "status": "UNCONFIRMED, unchanged",
+    "supports": [
+      "notes/module-pages/alumni-tvet-20261222.md:27-31 (Q3: competency rules bound to the programme and accreditor authority; a separately authorized correction appends an invalidation)",
+      "docs/evidence/approver-grants-20261222.md:48 (that page is the source of tvet.competency_rules and tvet.evidence_invalidation)"
+    ],
+    "against": [
+      "notes/module-pages/alumni-tvet-20261222.md:32: 'Exact producer mapping and correction authorization require approval'"
+    ]
+  },
+  "behaviour_changes": [
+    "The TVET port now receives the nomination family and the writing transaction, so five round 1 call expectations name 'tvet.competency_rules' or 'tvet.evidence_invalidation' and the transaction instead of the producer family; two outcomes expectations add the transaction. All are stricter.",
+    "Assessor qualification and placement publication ask the approver inside the transaction, after the family lock, not before it.",
+    "Alumni publications ask twice: the early refusal as before, and again on the writing transaction before the replay lookup.",
+    "The outcomes approver binding is request scoped, so three round 1 specs use module.resolve where they used module.get.",
+    "Outcomes publication through the real binding opens a second, read committed transaction that holds the school grant lock until the serializable write commits (15 s limit). It uses two pool connections; the serverless pool maximum is 3, so concurrent publications can starve the inner write (not measured; open decision in the owner list)."
+  ],
+  "casts": {
+    "added_lines_calling_asPrisma": 1,
+    "added_lines_calling_asTx": 2,
+    "where": "all three in backend/src/approver-grants/approver-grants.spec-helper.ts (the merged approver-grants branch, outside this lane)",
+    "limits_of_the_new_doubles": [
+      "the compiler checks that each delegate and method name exists and is a function; it does not check argument or return shapes of jest mocks",
+      "backend/src/common/graph-alumni-outcomes-international-acceptance.spec.ts: its pre-existing Double = Record<string, any> reaches clientOver, so only the delegate names listed there are checked",
+      "backend/tsconfig.json excludes **/*.spec.ts and ts-jest is transpile only: no gate type-checks spec files"
+    ]
+  },
+  "tests": [
+    { "command": "npx jest src/alumni/ src/alumni-outcomes/ src/tvet/ src/common/ src/wiring/ src/release-catalogue/ src/approver-grants/ --maxWorkers=2 --json", "last_line": "Tests: 18 failed, 14210 passed, 14228 total" },
+    { "command": "npx jest src/wiring src/release-catalogue/fragments --maxWorkers=2", "last_line": "Tests: 182 passed, 182 total" },
+    { "command": "npx jest src/common/errors/error-contract-wave-c1-rows --maxWorkers=2", "last_line": "Tests: 724 passed, 724 total" },
+    { "command": "repo-contract config, all suites", "last_line": "Tests: 520 passed, 520 total" },
+    { "command": "node scripts/check-tenancy-invariants.mjs", "last_line": "436 findings; 114 current / 114 recorded identities (pass)" },
+    { "command": "node scripts/check-backend-jest-mount-scope.mjs", "last_line": "PASS: 7117 backend jest specs" },
+    { "command": "whole-backend tsc --noEmit --incremental false", "last_line": "exit 0, no diagnostics" },
+    { "command": "bash scripts/semgrep-invariants-ratchet.sh", "last_line": "semgrep invariants: 0 findings / 0 fingerprints (baseline 0 / 0); PASS" },
+    { "command": "eslint on the wiring, fragment and shared files", "last_line": "exit 0, no problems" },
+    { "command": "npx jest --findRelatedTests src/release-catalogue/release-catalogue.entries.ts src/app.module.ts (ignoring the directories already run)", "last_line": "Tests: 3 failed, 26195 passed, 26198 total" },
+    { "command": "npx jest src/identity/identity-recovery-assist.service.spec.ts", "last_line": "Tests: 36 passed, 36 total" },
+    { "command": "node --test on the six node test files that read the shared files", "last_line": "tests 116, pass 113, fail 3" },
+    { "command": "node --test check-release-authority-readiness and check-flutter-release-calls tests", "last_line": "exit 0" },
+    { "command": "node scripts/check-flutter-release-calls.mjs --check", "last_line": "89 operations; 13 catalogued; 76 uncatalogued (remain refused); exit 0" },
+    { "command": "node scripts/check-edge-control-plane-rows.mjs", "last_line": "checked=74 failures=0" },
+    { "command": "node scripts/check-release-authority-readiness.mjs", "last_line": "PASS (release security verdict BLOCKED, fail-closed)" },
+    { "command": "node scripts/check-migration-review.mjs", "last_line": "PASS: migration review - 961 reviewed tables, 0 baselined findings, 42 named FR-015 history debt tables, 17 pinned STATE classifications, 1 pinned reviewed dynamic blocks" },
+    { "command": "node scripts/check-migration-rls.mjs", "last_line": "PASS: migration RLS lint — 1472 public tables in 743 migrations, 123 control-plane exemptions, 0 baselined violations" },
+    { "command": "node scripts/check-grant-before-rls.mjs", "last_line": "PASS: 743 migrations replayed; 1479 public tables, 1938 policies, 0 tables end with an authenticated write privilege, 0 gated by tenant identity alone (0 baselined, ceiling pinned)" },
+    { "command": "node scripts/check-migration-only-ddl.mjs", "last_line": "PASS: 14643 executable sources contain no direct schema/privilege execution bypass" },
+    { "command": "node scripts/check-migration-order.mjs --base origin/dev", "last_line": "check-migration-order: PASS (743 migrations at HEAD, 9 added vs merge base, base newest 20261216003252)" },
+    { "command": "node scripts/check-tenancy-invariants.mjs (rerun on the changed migrations)", "last_line": "114 current / 114 recorded identities" }
+  ],
+  "commits": [
+    "a1b0a5b98f fix(errors): scope the school id to the invite-and-name refusal codes",
+    "d9c833ad4a fix(approvers): bind the eight wave c1 families on the writing transaction",
+    "14af68b114 docs(migrations): forward-recovery notes for two wave c1 migrations",
+    "e3ea1ca454 feat(wiring): aggregate module and catalogue fragment for wave c1",
+    "1350205cde docs(evidence): wave c1 round 2 report, owner list and criteria map",
+    "d86535daad wiring(wave-c1): connecting lines",
+    "2e09297135 docs(evidence): complete the wave c1 red list and joiner measurements",
+    "then 'fix(migrations): deny client access to the four new TVET tables' (four policy lines and this update)"
+  ],
+  "verify": {
+    "overall": "INDETERMINATE",
+    "why": "the canonical backend run needs Docker and the gatekeeper is a separate agent; a builder job may use neither. The module jest run is FAIL on the listed censuses and pins",
+    "when": "loaded once, before the connecting-lines commit; the earlier code commits of this round were made without it"
+  },
+  "reds_left": [
+    { "check": "release-authority/production-mode-admission-census.spec.ts (3 tests)", "cause": "reads the stale operation inventory ('missing build operation alumni.cost_owner_approval.approve'); its committed matrix must be regenerated after it, and what it asserts past line 806 is unmeasured for the 16 entries", "red_on_batch_head": "no by construction; not run there" },
+    { "check": "scripts/check-portal-release-calls.test.mjs (1 test) and check-portal-release-calls.mjs --check", "cause": "the committed inventory records 176 catalogue entries, now 192", "red_on_batch_head": "the test: no by construction; --check's standing failures count was not compared with the batch head" },
+    { "check": "scripts/check-release-catalogue-unmapped.test.mjs (2 tests)", "cause": "stale operation inventory (UNRECOGNIZED_BINDING)", "red_on_batch_head": "no by construction; not run there" },
+    { "check": "common/tenancy/G3.3.first-half-operations.spec.ts (8 tests)", "cause": "the first half is floor(N/2) of the catalogue, so the 16 entries move 8 operations of other modules into it", "red_on_batch_head": "no by construction (green before the catalogue entries); not run there" },
+    { "check": "common/tenancy/G3.3.catalogue-scope-census.spec.ts (2 tests)", "cause": "119 -> 124 routes, and five approve, review and publish routes need a decider kind for the in-handler named-approver check", "red_on_batch_head": "no by construction; not run there" },
+    { "check": "common/validation/G3.6.release-route-validation-census.spec.ts (1 test)", "cause": "openapi.json not regenerated: 16 bindings unresolved", "red_on_batch_head": "no by construction; not run there" },
+    { "check": "node scripts/check-release-catalogue.mjs", "cause": "16 UNRECOGNIZED_BINDING: backend/operation-catalogue.json not regenerated", "red_on_batch_head": "no by construction; not run there" },
+    { "check": "node scripts/generate-operation-catalogue.mjs --check", "cause": "STALE: the 16 new routes", "red_on_batch_head": "no by construction; not run there" },
+    { "check": "supabase/migrations/tests/preflight_g3_4_*.test.mjs (3 tests)", "cause": "the census reads the committed operation inventory (POST /api/v1/tvet/assessor-qualification-requests 0 !== 1); after regeneration the operation pin moves 176 -> 192 and the table pin and domains must be measured", "red_on_batch_head": "no by construction; not run there" },
+    { "check": "release-operation-disabled.census.G5.5.spec.ts (3 tests)", "cause": "pins 3241/164/3236 against 3257/180/3252", "red_on_batch_head": "no by construction; not run there" },
+    { "check": "release-catalogue-fr-007.spec.ts (1 test)", "cause": "the pinned id-to-binding map lacks the 16 entries", "red_on_batch_head": "no by construction; not run there" },
+    { "check": "separation-of-duty.census.spec.ts (1 test)", "cause": "16 catalogue ids not yet classified", "red_on_batch_head": "no by construction; not run there" },
+    { "check": "dto-invariants.spec.ts FR-004 (1 test)", "cause": "organization_id on four new DTOs is not in the authority baseline (round 1)", "red_on_batch_head": "no by construction; not run there" },
+    { "check": "openapi-projected-response.spec.ts FR-008 (1 test)", "cause": "openapi.json not regenerated (round 1)", "red_on_batch_head": "no by construction; not run there" },
+    { "check": "node scripts/security-inventories.mjs --check", "cause": "crypto-inventory.json kept at the batch head (round 1)", "red_on_batch_head": "no by construction; not run there" }
+  ],
+  "owner_list_file": "docs/evidence/b86-wave-c1-owner-list.json",
+  "criteria_map_file": "docs/evidence/b86-wave-c1-criteria-map.json",
+  "for_the_wiring_owner": "see docs/evidence/b86-wave-c1-owner-list.json",
+  "not_done": [
+    "The four new policy statements are not applied to a real PostgreSQL (static checks only)",
+    "Pins, baselines, census counts, OpenAPI, clients and inventories (the joiner's)",
+    "real-PostgreSQL regression: merge path",
+    "Canonical Docker backend run and /verify (no Docker for builders); whole-module coverage not measured",
+    "Full ci-local-gates: not run (the semgrep ratchet was run alone and passes)",
+    "No new spec clause for 'only the invite codes carry a school id': features/ is outside the lane. Suggested for feature 30 FR-027: the invite-and-name refusal carries the caller's acting school id; no other refusal carries a school id",
+    "The unregistered-code pass-through in backend/src/common/filters/error-envelope.helper.ts (outside the lane) still hands details on unchanged; only the emitter census guards it",
+    "G3.6 per-DTO input validation is unproven for the 16 new routes until openapi.json is regenerated",
+    "Not run, they need a build or a database: scripts/release-artifact-http-census.test.mjs, scripts/release-artifact-http-revocation.test.mjs, backend/scripts/verify-build-catalogue.js, backend/test/e2e, the PostgreSQL preflight runner",
+    "No independent verifier has run",
+    "agent-lessons.jsonl not appended (outside the only writable path); lines below"
+  ],
+  "lessons": [
+    "A serializable write transaction cannot be handed to the grant adapter (APPROVER_ISOLATION_UNSUPPORTED) | guard transaction in the binding | the port contract and the brief say 'pass the writing transaction' without the isolation rule | every consumer test uses a serializable write double | mutant: 4 failed; restored: 12 passed",
+    "jest.spyOn keeps every spied object alive; one real client per setup ran a jest worker out of memory | the audit double defines the method and shares one client | spy state holds targets until restoreAllMocks | the spec that crashed now runs | Jest worker ran out of memory, then 18 passed",
+    "Spec files are never type-checked, so a typed double proves nothing in the gates | scoped tsc with a before and after comparison | tsconfig excludes **/*.spec.ts | not added (gates are outside the lane): type-check changed specs against a baseline | planted delegate: TS2322",
+    "A release-catalogue fragment cannot be spread into the shared file | literals in both, equality test | check-release-catalogue.mjs refuses every runtime import | fragments/wave-c1.entries.spec.ts | 1 failed before the connecting lines, then passed",
+    "A mutation run kept jest alive past 120 s; the same run with --forceExit ended in 3 s (cause not found) | task stopped, rerun with --forceExit --testTimeout | unknown | none | 4 failed in 3.151 s",
+    "I twice ran a second jest or node test beside a background run, against the one-heavy-command rule | reran the affected check alone | a command moved to the background after its timeout returns control while still running | wait for the completion notice | the preflight rerun alone gave the same result",
+    "pgrep -fl jest printed the environment of another agent's npm exec process, including credentials, into this transcript | reported to the caller for rotation, values not copied | npm rewrites its process title, so full-command listings can carry environment text | use pgrep without -l and ps -o without the command column | not tested",
+    "The reds found by running only the changed modules were incomplete: a catalogue entry is read by censuses in other directories | ran jest --findRelatedTests on the two shared files plus the node tests that read them | the module list followed the lane, not the readers of the shared files | run findRelatedTests on every shared file a wiring commit touches | 3 more jest tests and 3 node tests found"
+  ],
+  "not_applicable": []
+}

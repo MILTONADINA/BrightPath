@@ -78,6 +78,8 @@ export function makeTvetPrisma(): TvetPrismaDouble {
     prisma[m] = model;
   }
   Object.assign(prisma, auditFactsFake());
+  // FR-023: no withdrawal unless a test says so.
+  prisma.$queryRaw = jest.fn().mockResolvedValue([]);
   prisma.$transaction = jest.fn((cb: (tx: unknown) => unknown) => cb(prisma));
   return prisma as never;
 }

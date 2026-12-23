@@ -3,6 +3,7 @@ import { shapeDb } from '../alumni/alumni-shape.spec-helper';
 import { AlumniMetricsController } from './alumni-metrics.controller';
 import { AlumniMetricsService } from './alumni-metrics.service';
 import { COMPLETE_DEFINITION } from './alumni-outcomes.spec-helper';
+import { unboundEvidence } from './governed-evidence/evidence-double.spec-helper';
 
 /** INV-CONTRACT-023: metric activation publishes what AlumniMetricsService.activate returns. */
 const TENANT = '11111111-1111-4111-8111-111111111111';
@@ -13,7 +14,8 @@ const CTX = { tenantId: TENANT, organizationId: SCHOOL, actorId: ACTOR };
 describe('INV-CONTRACT-023 alumni metric responses match their published DTOs', () => {
   it('activate (first write and replay) is id, ACTIVE and version', async () => {
     const db = shapeDb();
-    const service = new AlumniMetricsService(db.prisma);
+    // No read here: the governed evidence service is never reached.
+    const service = new AlumniMetricsService(db.prisma, unboundEvidence());
     const dto = {
       organization_id: SCHOOL,
       intent_id: '55555555-5555-4555-8555-555555555555',

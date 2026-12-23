@@ -1,8 +1,14 @@
 import { ErrorCode } from '../common/errors/error-codes';
+import { prismaClientDouble } from '../common/testing/prisma-double.spec-helper';
+import { auditOver } from './alumni-doubles.spec-helper';
 import {
   submitEventFeedback,
   type FeedbackInput,
 } from './alumni-event-feedback.helper';
+import {
+  ADMITTED_PORTS,
+  grantReceipts,
+} from './governed-policies/governed-policy.spec-helper';
 
 /**
  * FR-013 / US-48.8 behaviour: feedback needs the exact grant for event,
@@ -58,7 +64,12 @@ function makeDeps(grants: Grant[], opts: { attendedOnly?: boolean } = {}) {
   const matches = (
     row: Record<string, unknown>,
     where: Record<string, unknown>,
-  ) => Object.entries(where).every(([k, v]) => row[k] === v);
+  ) =>
+    Object.entries(where).every(([k, v]) =>
+      v && typeof v === 'object'
+        ? (row[k] as Date) <= (v as { lte: Date }).lte
+        : row[k] === v,
+    );
   const prisma = {
     alumni_identity_bindings: {
       findFirst: jest.fn(
@@ -99,10 +110,6 @@ function makeDeps(grants: Grant[], opts: { attendedOnly?: boolean } = {}) {
             ? null
             : (grants.find((g) => matches(g, where)) ?? null),
       ),
-      count: jest.fn(
-        async ({ where }: { where: Record<string, unknown> }) =>
-          grants.filter((g) => matches(g, where)).length,
-      ),
     },
     alumni_event_feedback_responses: {
       findFirst: jest.fn(
@@ -120,11 +127,18 @@ function makeDeps(grants: Grant[], opts: { attendedOnly?: boolean } = {}) {
         return row;
       }),
     },
+    alumni_governed_policy_receipts: grantReceipts(grants),
+    $executeRaw: jest.fn(async () => 1),
     $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
   };
   const audit = { logAwait: jest.fn(async () => undefined) };
+  const deps: Parameters<typeof submitEventFeedback>[0] = {
+    prisma: prismaClientDouble(prisma),
+    audit: auditOver(audit.logAwait),
+    policyPorts: ADMITTED_PORTS,
+  };
   return {
-    deps: { prisma: prisma as never, audit: audit as never },
+    deps,
     prisma,
     audit,
     responses,
@@ -261,12 +275,13 @@ describe('FR-013 US-48.8 event feedback under the exact grant', () => {
     }
   });
 
-  it('FR-013 a withdrawal racing the write leaves the submission refused (compare-and-set on the grant)', async () => {
+  it('FR-013 a withdrawal racing the write leaves the submission refused (re-read under the grant lock)', async () => {
     const g = grant(P1);
     const h = makeDeps([g]);
-    h.prisma.alumni_event_feedback_grants.count.mockImplementationOnce(
-      async () => 0,
-    );
+    h.prisma.$executeRaw.mockImplementationOnce(async () => {
+      g.withdrawn_at = NOW;
+      return 1;
+    });
     expect(await codeOf(submitEventFeedback(h.deps, input(), NOW))).toBe(
       ErrorCode.ALUMNI_CONSENT_MISSING,
     );

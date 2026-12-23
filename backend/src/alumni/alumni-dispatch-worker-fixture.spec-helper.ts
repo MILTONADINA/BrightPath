@@ -3,6 +3,10 @@ import {
   type AlumniJobsCommunityPorts,
 } from './alumni-jobs-community.ports';
 import { AlumniDispatchWorker } from './alumni-dispatch-worker.helper';
+import {
+  ADMITTED_PORTS,
+  quietReceipt,
+} from './governed-policies/governed-policy.spec-helper';
 
 /** Shared fixture for the feature-47 durable dispatch row tests (written, not run). */
 export const T = '00000000-0000-4000-8000-000000000001';
@@ -17,7 +21,7 @@ const MODELS = [
   'alumni_dispatch_scope_leases',
   'alumni_newsletters',
   'alumni_purpose_consents',
-  'alumni_quiet_hours_policies',
+  'alumni_governed_policy_receipts',
   'alumni_cost_owner_approvals',
   'alumni_event_registrations',
   'alumni',
@@ -97,11 +101,9 @@ export function setup(
   models.alumni_newsletters.findFirst.mockResolvedValue({ status: 'APPROVED' });
   models.alumni_purpose_consents.findFirst.mockResolvedValue(activeConsent());
   // Never-quiet policy (start == end) in the school zone.
-  models.alumni_quiet_hours_policies.findFirst.mockResolvedValue({
-    timezone: 'Africa/Nairobi',
-    start_minute: 0,
-    end_minute: 0,
-  });
+  models.alumni_governed_policy_receipts.findFirst.mockResolvedValue(
+    quietReceipt(0, 0),
+  );
   const prisma = {
     ...models,
     $transaction: jest.fn((cb: (tx: unknown) => unknown): Promise<unknown> =>
@@ -122,6 +124,7 @@ export function setup(
     prisma as never,
     audit as never,
     ports,
+    ADMITTED_PORTS,
   );
   const run = () => worker.run({}, () => NOW);
   return { prisma, models, audit, deliver, providerApproved, worker, run };

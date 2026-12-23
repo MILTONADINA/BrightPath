@@ -23762,6 +23762,51 @@ model alumni_journey_evidence {
   @@schema("public")
 }
 
+model alumni_evidence_submissions {
+  id                       String   @db.Uuid
+  tenant_id                String   @db.Uuid
+  organization_id          String   @db.Uuid
+  family                   String   @db.VarChar(20)
+  subject_key              String   @db.VarChar(200)
+  receipt_digest           String   @db.VarChar(64)
+  policy_version_ref       String   @db.VarChar(200)
+  supersedes_submission_id String?  @db.Uuid
+  snapshot_at              DateTime @db.Timestamptz(6)
+  expires_at               DateTime @db.Timestamptz(6)
+  reason                   String   @db.VarChar(500)
+  submitted_by             String   @db.Uuid
+  created_at               DateTime @default(now()) @db.Timestamptz(6)
+  /// WIRE_PREREQUISITE drafts only: the values a person entered (FR-018).
+  payload                  Json?
+
+  @@id([tenant_id, organization_id, id], map: "alumni_evidence_submissions_pkey")
+  @@unique([tenant_id, organization_id, id, submitted_by], map: "alumni_evidence_submissions_author_key")
+  @@schema("public")
+}
+
+model alumni_evidence_publications {
+  id                        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                 String   @db.Uuid
+  organization_id           String   @db.Uuid
+  submission_id             String   @db.Uuid
+  family                    String   @db.VarChar(20)
+  subject_key               String   @db.VarChar(200)
+  version                   Int
+  supersedes_publication_id String?  @db.Uuid
+  state                     String   @db.VarChar(20)
+  projection                Json?
+  policy_version_ref        String   @db.VarChar(200)
+  snapshot_at               DateTime @db.Timestamptz(6)
+  expires_at                DateTime @db.Timestamptz(6)
+  submitted_by              String   @db.Uuid
+  published_by              String   @db.Uuid
+  created_at                DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, family, subject_key, version], map: "alumni_evidence_publications_version_key")
+  @@unique([tenant_id, organization_id, submission_id], map: "alumni_evidence_publications_once_key")
+  @@schema("public")
+}
+
 model alumni_wire_prerequisites {
   id                          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                   String    @db.Uuid
@@ -29539,5 +29584,99 @@ model webhook_deliveries_legacy {
 
   @@index([endpoint_id], map: "idx_webhook_deliveries_legacy_endpoint")
   @@index([tenant_id], map: "idx_webhook_deliveries_legacy_tenant_id")
+  @@schema("public")
+}
+
+/// J160/J162 immutable creator requests; not effective until independent review.
+model tvet_producer_submissions {
+  id              String   @id @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  family          String
+  author_id       String   @db.Uuid
+  payload         Json
+  request_digest  String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id])
+  @@index([tenant_id, organization_id, family, id], map: "tvet_producer_submissions_scope_page")
+  @@schema("public")
+}
+
+/// One immutable approval or rejection; publication/invalidation is atomic with approval.
+model competency_assessor_qualification_withdrawals {
+  id               String   @id @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  qualification_id String   @db.Uuid
+  effective_from   DateTime @db.Timestamptz(6)
+  withdrawn_by     String   @db.Uuid
+  reason           String
+  evidence_ref     String
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, qualification_id])
+  @@schema("public")
+}
+
+model tvet_placement_record_versions {
+  id              String    @id @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  attachment_id   String    @db.Uuid
+  partner_id      String    @db.Uuid
+  version_no      Int
+  withdrawn       Boolean
+  effective_from  DateTime  @db.Timestamptz(6)
+  effective_until DateTime? @db.Timestamptz(6)
+  published_by    String    @db.Uuid
+  reason          String
+  evidence_ref    String
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, attachment_id, version_no])
+  @@index([tenant_id, partner_id], map: "tvet_placement_record_versions_partner")
+  @@schema("public")
+}
+
+model tvet_producer_reviews {
+  id              String   @id @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  submission_id   String   @db.Uuid
+  reviewer_id     String   @db.Uuid
+  decision        String
+  reason          String
+  evidence_ref    String
+  request_digest  String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, submission_id])
+  @@schema("public")
+}
+
+/// Append-only governed alumni policy proposals, publication and subject choices.
+model alumni_governed_policy_receipts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  stream          String
+  version_no      Int
+  operation       String
+  actor_id        String   @db.Uuid
+  subject_id      String   @db.Uuid
+  target_id       String?  @db.Uuid
+  supersedes_id   String?  @db.Uuid
+  reason          String
+  evidence_ref    String
+  provenance      String
+  payload         Json
+  intent_id       String
+  intent_digest   String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, stream, version_no], map: "alumni_policy_stream_version")
+  @@unique([tenant_id, organization_id, intent_id], map: "alumni_policy_intent")
+  @@unique([id, tenant_id, organization_id, stream], map: "alumni_policy_receipt_scope")
   @@schema("public")
 }

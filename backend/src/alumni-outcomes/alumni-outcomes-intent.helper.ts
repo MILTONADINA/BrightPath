@@ -12,7 +12,8 @@ export function requestDigest(payload: unknown): string {
 }
 
 export function stableStringify(value: unknown): string {
-  if (value === null || typeof value !== 'object') {
+  // A Date has no own enumerable keys, so it is encoded as JSON encodes it.
+  if (value === null || typeof value !== 'object' || value instanceof Date) {
     return JSON.stringify(value ?? null);
   }
   if (Array.isArray(value)) {

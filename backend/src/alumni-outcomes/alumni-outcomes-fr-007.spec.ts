@@ -11,6 +11,11 @@ import {
 } from './alumni-journey-claims.helper';
 import { AlumniJourneysService } from './alumni-journeys.service';
 import { CTX } from './alumni-outcomes.spec-helper';
+import { prismaClientDouble } from '../common/testing/prisma-double.spec-helper';
+import {
+  unboundEvidence,
+  versionInForce,
+} from './governed-evidence/evidence-double.spec-helper';
 
 const FULL: JourneyEvidence = {
   journey: 'DIRECTORY',
@@ -91,12 +96,24 @@ describe('FR-007 release claims need exact journey and provider evidence', () =>
         findMany: jest.fn().mockResolvedValue([{ id: 'j-1', ...FULL }]),
       },
     };
-    const service = new AlumniJourneysService(prisma as never);
+    const evidence = unboundEvidence();
+    jest
+      .spyOn(evidence, 'listInForce')
+      .mockResolvedValue([versionInForce({ submission_id: 'j-1' })]);
+    const service = new AlumniJourneysService(
+      prismaClientDouble(prisma),
+      evidence,
+    );
     const res = await service.list(CTX, { organization_id: 'o-1' });
+    expect(evidence.listInForce).toHaveBeenCalledWith(CTX, 'JOURNEY');
     expect(
       prisma.alumni_journey_evidence.findMany.mock.calls[0][0],
     ).toMatchObject({
-      where: { tenant_id: 't-1', organization_id: 'o-1' },
+      where: {
+        tenant_id: 't-1',
+        organization_id: 'o-1',
+        id: { in: ['j-1'] },
+      },
       take: 26,
     });
     expect(res.claims_on_page.every((c) => c.supported === false)).toBe(true);

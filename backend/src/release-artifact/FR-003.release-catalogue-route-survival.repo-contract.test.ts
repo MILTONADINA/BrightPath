@@ -1,6 +1,15 @@
 import 'reflect-metadata';
+import { join, resolve } from 'node:path';
+import { LIST_A_OPERATION_IDS } from '../auth/role-grants/first-school-role.catalogue';
+import { IDENTITY_REQUIREMENT_IDS } from '../identity/identity-requirement-gate';
 import { handlerBindings } from '../release-catalogue/release-catalogue-binding.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
+import { ACTIVE_RELEASE_PROFILE } from '../subscriptions/release/release-operation-catalogue';
+import {
+  catalogueSurvival,
+  type ReleaseBuildView,
+  type ReleaseLists,
+} from './excluded-family-route.spec-helper';
 import type { ReleaseApplicationNamespace } from './release-artifact.builder';
 import type * as ReleaseArtifactBuilder from './release-artifact.builder';
 import type * as ReleaseArtifactGraph from './release-artifact-graph';
@@ -14,10 +23,12 @@ type FamilyModule = typeof FamilyRelease;
  * Independent verification of feature 13 FR-003 (BP-BLUEPRINT-0160-001),
  * the other side of the absence proof: removing the department families
  * from the release build must not remove anything else. Every HTTP binding
- * of RELEASE_CATALOGUE_ENTRIES (the admitted FIRST_SCHOOL_PORTAL_V1 list)
- * keeps its route in the release-restricted router, and the only routes the
- * release build loses against the unrestricted (test) build are those of the
- * declared family controllers and the six legacy family handlers.
+ * of RELEASE_CATALOGUE_ENTRIES keeps its route in the release-restricted
+ * router unless it is an excluded-family operation, which must then be
+ * disabled, not admissible by requirement id and on no release list or
+ * profile. The only routes the release build loses against the unrestricted
+ * (test) build are those of the declared family controllers and the six
+ * legacy family handlers.
  *
  * Builds the real AppModule four times (preview mode, no provider
  * constructed), about 40 s each, so it runs at gate [84] with the other repo contracts.
@@ -83,6 +94,77 @@ async function buildUnder(nodeEnv: string, bffSwitch: boolean): Promise<Built> {
   };
 }
 
+/**
+ * The operation ids the hosted release root would ship, decided by its own
+ * rule (backend/scripts/hosted-release-root.cjs buildAllowlist). It reads the
+ * compiled catalogue and list A from dist/; the sources stand in for both.
+ * The sentinel row is only in the stand-ins, so its presence in the result
+ * proves no stale dist/ was read.
+ */
+function hostedReleaseOperationIds(): string[] {
+  const backend = resolve(__dirname, '../..');
+  const sentinel = 'sentinel.sources-not-dist';
+  const entries = [
+    ...RELEASE_CATALOGUE_ENTRIES,
+    {
+      catalogue_operation_id: sentinel,
+      requirement_id: sentinel,
+      dependencies: [],
+    },
+  ];
+  let ids: string[] = [];
+  jest.isolateModules(() => {
+    jest.doMock(
+      join(backend, 'dist/release-catalogue/release-catalogue.entries'),
+      () => ({ RELEASE_CATALOGUE_ENTRIES: entries }),
+      { virtual: true },
+    );
+    jest.doMock(
+      join(backend, 'dist/auth/role-grants/first-school-role.catalogue'),
+      () => ({ LIST_A_OPERATION_IDS: [...LIST_A_OPERATION_IDS, sentinel] }),
+      { virtual: true },
+    );
+    const hosted = jest.requireActual<{
+      buildAllowlist: (root: string) => string[];
+    }>('../../scripts/hosted-release-root.cjs');
+    ids = hosted.buildAllowlist(backend);
+  });
+  expect(ids).toContain(sentinel);
+  return ids.filter((id) => id !== sentinel);
+}
+
+/**
+ * Every release list and profile readable inside backend/. The practice and
+ * staging generators under deploy/ add only auth, probe and operator ids to
+ * these, and the staging loader drops any requirement id it does not know.
+ */
+function releaseLists(): ReleaseLists {
+  return {
+    requirementIds: new Set<string>([
+      // Hosted and practice release roots.
+      ...LIST_A_OPERATION_IDS,
+      'BP-RELEASE-TCB-001',
+      // Signed staging manifest (its finance rows are a part of list A).
+      ...IDENTITY_REQUIREMENT_IDS,
+    ]),
+    operationIds: new Set([
+      ...hostedReleaseOperationIds(),
+      ...ACTIVE_RELEASE_PROFILE.enabled_operation_ids,
+    ]),
+  };
+}
+
+function view(release: Built, unrestricted: Built): ReleaseBuildView {
+  return {
+    unrestricted: unrestricted.bindings,
+    release: release.bindings,
+    familyControllers: release.family.declaredFamilyControllers(),
+    familyHandlers: release.family.declaredFamilyHandlers(),
+    familyInBuild: (id) =>
+      release.family.familyInBuild(id, { NODE_ENV: 'production' }),
+  };
+}
+
 /** The remaining routes a request for `binding`'s path would reach. */
 function servedBy(binding: string, routes: Map<string, string>): string[] {
   const [method, path] = binding.split(' ');
@@ -107,13 +189,15 @@ function servedBy(binding: string, routes: Map<string, string>): string[] {
 }
 
 describe('Feature 13 FR-003 verification: admitted release routes survive the family absence', () => {
-  it('every HTTP binding of RELEASE_CATALOGUE_ENTRIES is routed in the release-restricted build, and the release build loses only family routes', async () => {
-    const admitted = RELEASE_CATALOGUE_ENTRIES.map((e) => e.binding).filter(
+  it('every catalogued HTTP binding is routed in the release-restricted build unless it is a disabled, unlisted excluded-family operation, and the release build loses only family routes', async () => {
+    const catalogued = RELEASE_CATALOGUE_ENTRIES.map((e) => e.binding).filter(
       (binding) => HTTP_BINDING.test(binding),
     );
-    expect(admitted.length).toBeGreaterThan(50);
+    expect(catalogued.length).toBeGreaterThan(50);
+    const lists = releaseLists();
+    expect(lists.operationIds.has('meta.health.liveness')).toBe(true);
 
-    // Without the BFF switch the only admitted bindings without a route are
+    // Without the BFF switch the only other bindings without a route are
     // the four BffWebSessionController routes and seven ceremony routes
     // (INV-SEC-035, absent while BFF_WEB_SESSION_ENABLED is unset; ceremonies
     // additionally need BFF_CEREMONIES_ENABLED), in the release build and in
@@ -133,12 +217,16 @@ describe('Feature 13 FR-003 verification: admitted release routes survive the fa
       'POST /api/v1/auth/web-session/mfa/replace',
       'POST /api/v1/auth/web-session/setup/complete',
     ];
-    expect(admitted.filter((b) => !releaseNoBff.bindings.has(b))).toEqual(
-      webSession,
-    );
-    expect(admitted.filter((b) => !unrestrictedNoBff.bindings.has(b))).toEqual(
-      webSession,
-    );
+    expect(
+      catalogueSurvival(
+        RELEASE_CATALOGUE_ENTRIES,
+        view(releaseNoBff, unrestrictedNoBff),
+        lists,
+      ).missing,
+    ).toEqual(webSession);
+    expect(
+      catalogued.filter((b) => !unrestrictedNoBff.bindings.has(b)),
+    ).toEqual(webSession);
 
     const release = await buildUnder('production', true);
     const unrestricted = await buildUnder('test', true);
@@ -155,12 +243,19 @@ describe('Feature 13 FR-003 verification: admitted release routes survive the fa
       'WebSessionMfaCeremonyController.replace',
       'RecoveryCeremonyController.completeSetup',
     ]);
-    // The admitted list keeps every route in both runtimes.
-    expect(admitted.filter((b) => !release.bindings.has(b))).toEqual([]);
-    expect(admitted.filter((b) => !unrestricted.bindings.has(b))).toEqual([]);
+    // FR-003 (a): everything else catalogued is built in both runtimes.
+    // FR-003 (b): each excluded-family operation is disabled and unlisted.
+    const survival = catalogueSurvival(
+      RELEASE_CATALOGUE_ENTRIES,
+      view(release, unrestricted),
+      lists,
+    );
+    expect(survival.missing).toEqual([]);
+    expect(survival.refused).toEqual([]);
+    expect(catalogued.filter((b) => !unrestricted.bindings.has(b))).toEqual([]);
 
     // Whatever the release build lost belongs to a declared family
-    // controller or a declared legacy family handler, and none is admitted.
+    // controller or a declared legacy family handler.
     const familyControllers = new Set(
       [...release.family.declaredFamilyControllers().values()].flatMap((set) =>
         [...set].map((c) => c.name),
@@ -189,8 +284,32 @@ describe('Feature 13 FR-003 verification: admitted release routes survive the fa
           !legacyHandlers.has(owner),
       ),
     ).toEqual([]);
-    const admittedSet = new Set(admitted);
-    expect(lost.filter(([binding]) => admittedSet.has(binding))).toEqual([]);
+    const excluded = new Set(survival.excluded);
+    const mustSurvive = new Set(catalogued.filter((b) => !excluded.has(b)));
+    expect(lost.filter(([binding]) => mustSurvive.has(binding))).toEqual([]);
+    // Exclusion goes by controller name: no family name is also a built one.
+    expect(
+      release.controllers.filter((name) => familyControllers.has(name)),
+    ).toEqual([]);
+    // Positive control on the real builds: an admissible entry on a real
+    // family route is refused.
+    const familyRoutes = lost.filter(([, owner]) =>
+      familyControllers.has(owner.split('.')[0]),
+    );
+    expect(
+      catalogueSurvival(
+        [
+          {
+            catalogue_operation_id: 'planted.family.route',
+            binding: familyRoutes[0][0],
+            requirement_id: LIST_A_OPERATION_IDS[0],
+            dependencies: [],
+          },
+        ],
+        view(release, unrestricted),
+        lists,
+      ).refused,
+    ).toEqual(['planted.family.route EXCLUDED_FAMILY_ADMISSIBLE']);
     // Every legacy handler is among the lost routes.
     const lostOwners = new Set(lost.map(([, owner]) => owner));
     expect([...legacyHandlers].filter((h) => !lostOwners.has(h))).toEqual([]);

@@ -1,4 +1,108 @@
-/** Wraps a Prisma client so a caller's page cursor is resolved in scope. */
+/**
+ * API-PAGE-AC-002: a page cursor supplied by a caller is resolved inside the
+ * caller's own scope before it positions anything.
+ *
+ * Prisma finds the `cursor` row by id alone, whatever the `where` says, so a
+ * foreign id would reveal that the row exists and where it sorts. Before a
+ * `findMany` with a caller cursor runs, the row is looked up under that query's
+ * own `where`. When it is not there the answer is no rows, which is what Prisma
+ * answers for an id that names no row.
+ */
+import { isCallerCursor } from './keyset-pagination.helper';
+
+/** Row-state filters: a row may leave these between two pages of one list. */
+const LIFECYCLE_FIELDS = new Set(['deleted_at', 'is_active', 'status']);
+
+type Callable = (...args: unknown[]) => unknown;
+type Where = Record<string, unknown>;
+
+function isCallable(value: unknown): value is Callable {
+  return typeof value === 'function';
+}
+
+function isRecord(value: unknown): value is Where {
+  return typeof value === 'object' && value !== null;
+}
+
+/** `where` without its top-level and `AND` row-state filters. */
+function scopeOnly(where: unknown): unknown {
+  if (!isRecord(where)) return where;
+  return Object.fromEntries(
+    Object.entries(where)
+      .filter(([field]) => !LIFECYCLE_FIELDS.has(field))
+      .map(([field, value]) => [
+        field,
+        field === 'AND' ? [value].flat().map(scopeOnly) : value,
+      ]),
+  );
+}
+
+async function findsCursorRow(
+  delegate: object,
+  where: unknown,
+  cursor: object,
+): Promise<boolean> {
+  const findFirst: unknown = Reflect.get(delegate, 'findFirst', delegate);
+  if (!isCallable(findFirst)) {
+    throw new TypeError('Prisma delegate cannot resolve a page cursor');
+  }
+  const own = where ?? {};
+  // The second lookup keeps a soft-deleted or re-stated row positioning its
+  // own list. Every tenant, school and resource predicate still applies.
+  for (const scope of [own, scopeOnly(own)]) {
+    const row: unknown = await Reflect.apply(findFirst, delegate, [
+      { where: { AND: [scope, cursor] }, select: { id: true } },
+    ]);
+    if (row) return true;
+  }
+  return false;
+}
+
+function scopeDelegate(delegate: object): object {
+  return new Proxy(delegate, {
+    get(target, property, receiver) {
+      const original: unknown = Reflect.get(target, property, receiver);
+      if (property !== 'findMany' || !isCallable(original)) return original;
+      // Deliberately not `async`: without a caller cursor the delegate's own
+      // PrismaPromise goes back untouched, so `$transaction([...])` still works.
+      return (...args: unknown[]): unknown => {
+        const query = args[0];
+        if (!isRecord(query) || !isCallerCursor(query.cursor)) {
+          return Reflect.apply(original, target, args);
+        }
+        const { where, cursor } = query;
+        return findsCursorRow(target, where, cursor).then((found) =>
+          found ? Reflect.apply(original, target, args) : [],
+        );
+      };
+    },
+  });
+}
+
+function isDelegate(value: unknown): value is object {
+  return isRecord(value) && isCallable(value.findMany);
+}
+
+/** Wraps a Prisma client, and each interactive transaction client it opens. */
 export function applyCallerCursorScope<T extends object>(client: T): T {
-  return client;
+  const delegates = new WeakMap<object, object>();
+  return new Proxy(client, {
+    get(target, property, receiver) {
+      const value: unknown = Reflect.get(target, property, receiver);
+      if (property === '$transaction' && isCallable(value)) {
+        return (...args: unknown[]): unknown => {
+          const callback = args[0];
+          if (isCallable(callback)) {
+            args[0] = (transaction: object): unknown =>
+              callback(applyCallerCursorScope(transaction));
+          }
+          return Reflect.apply(value, target, args);
+        };
+      }
+      if (typeof property !== 'string' || !isDelegate(value)) return value;
+      const scoped = delegates.get(value) ?? scopeDelegate(value);
+      delegates.set(value, scoped);
+      return scoped;
+    },
+  });
 }

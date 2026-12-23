@@ -10,6 +10,28 @@ type CursorRow = { id: string; created_at: Date | string | null };
 
 const INVALID_CURSOR = 'Invalid pagination cursor';
 
+/**
+ * Cursors a caller named, and the Prisma `cursor` objects made from them
+ * (API-PAGE-AC-002, keyset-cursor-scope.helper.ts). Held by object identity:
+ * hand the `cursor` object on as it is, because a rebuilt copy is not checked.
+ * A cursor the server builds from a row it has just read is not held here.
+ */
+const callerSupplied = new WeakSet<object>();
+
+/** A cursor id a caller named, wherever it did not come through the codec. */
+export function callerCursor(id: string, inclusive?: true): CreatedAtCursor {
+  const cursor: CreatedAtCursor = inclusive ? { id, inclusive } : { id };
+  callerSupplied.add(cursor);
+  return cursor;
+}
+
+/** True for the Prisma `cursor` object of a caller-supplied cursor. */
+export function isCallerCursor(cursor: unknown): cursor is object {
+  return (
+    typeof cursor === 'object' && cursor !== null && callerSupplied.has(cursor)
+  );
+}
+
 export function encodeCreatedAtCursor(row: CursorRow): string {
   // Prisma materialises PostgreSQL timestamptz(6) as a JavaScript Date, which
   // has only millisecond precision. Serialising created_at here would therefore
@@ -63,28 +85,24 @@ export function decodeCreatedAtCursor(after?: string): CreatedAtCursor | null {
       parsed.createdAt === undefined &&
       parsed.position === 'at'
     ) {
-      return { id: parsed.id, inclusive: true };
+      return callerCursor(parsed.id, true);
     } else {
       throw new Error(INVALID_CURSOR);
     }
-    return { id: parsed.id };
+    return callerCursor(parsed.id);
   } catch {
     throw new BadRequestException(INVALID_CURSOR);
   }
-}
-
-/** A cursor position named by a caller outside the createdAt cursor codec. */
-export function callerCursor(id: string): CreatedAtCursor {
-  return { id };
 }
 
 export function createdAtCursorArgs(cursor: CreatedAtCursor | null): {
   cursor?: { id: string };
   skip?: number;
 } {
-  return cursor
-    ? { cursor: { id: cursor.id }, skip: cursor.inclusive ? 0 : 1 }
-    : {};
+  if (!cursor) return {};
+  const position = { id: cursor.id };
+  if (callerSupplied.has(cursor)) callerSupplied.add(position);
+  return { cursor: position, skip: cursor.inclusive ? 0 : 1 };
 }
 
 /** The page returned when the caller has no tenant context (nothing to list). */

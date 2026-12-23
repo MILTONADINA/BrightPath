@@ -326,6 +326,27 @@ describe('GradesTable — failed and refused reads (FR-019-AC-002)', () => {
 });
 
 describe('GradesTable — student and guardian sessions (FR-019-AC-003)', () => {
+  // A learner or guardian holds no publication grant: the server refuses both
+  // reads from the session (backend/src/academic-publication/
+  // fr-019.learner-guardian-refusal.spec.ts holds the server half).
+  it.each(['student', 'guardian'])(
+    'shows a %s session no assessment choice, grade row or value when both reads are refused',
+    async () => {
+      const refused = () => Promise.reject(refusal(403, 'ACADEMIC.CAPABILITY.NOT_GRANTED'));
+      server({ assessments: refused, published: refused });
+      wrap(<GradesTable searchQuery="" />);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(LOAD_FAILED);
+      expect(screen.queryByText('No assessments yet.')).toBeNull();
+      expect(screen.queryByRole('combobox')).toBeNull();
+      expect(screen.queryByRole('table')).toBeNull();
+      expect(screen.queryByText('Another Learner')).toBeNull();
+      expect(screen.queryByText(/\/ 100/)).toBeNull();
+      // The list names no learner, role or scope: only the session decides.
+      expect(get.mock.calls).toEqual([['/assessments', { params: { limit: 100 } }]]);
+    },
+  );
+
   it('shows no grade row or value when the server refuses the published read', async () => {
     server({ published: () => Promise.reject(refusal(403, 'ACADEMIC.CAPABILITY.NOT_GRANTED')) });
     wrap(<GradesTable searchQuery="" />);

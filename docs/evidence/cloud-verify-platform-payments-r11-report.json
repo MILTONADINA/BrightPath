@@ -1,0 +1,1198 @@
+{
+  "verdict": "FIX: V1 to V8 are closed, but a Daraja 5xx can now release the claim and prompt the school again (F1, high), a reservation no provider can take blocks both paths (F2), a full intent stays payable after money arrived elsewhere (F3), and 18 new guards have no failing test (F5).",
+  "task": "verify-platform-payments-r11-1222",
+  "head": "b7324d6275294b3b70e7cb114b2ba5f9fa73a463",
+  "round": "89b781cc85..b7324d6275",
+  "severity_basis": "the module is unregistered and takes sandbox keys only, so severities are graded as once wired; nothing is admitted, enabled or activated",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "high (once wired)",
+      "title": "A Daraja 5xx or 429 with an error body is read as a definitive rejection, so the school can be prompted and charged twice",
+      "file": [
+        "backend/src/finance/subscription-mpesa-provider.helper.ts:149",
+        "backend/src/finance/subscription-mpesa-provider.helper.ts:247-256",
+        "backend/src/platform-payments/platform-payment-failure.ts:73-74"
+      ],
+      "scenario": "STK push answers HTTP 500, 502/503/504 or 429 with a JSON body carrying errorCode and errorMessage (for example 500.001.1001 subscriber busy). The status is never looked at. The platform releases the attempt as rejected and retires the reservation, so the next collect sends a second prompt. If the first prompt was in fact queued and the payer approves both, the first success is quarantined and the second is paid: two debits.",
+      "evidence": [
+        "probe.mjs P1: \"P1 mpesa 503 {\"r\":{\"err\":\"PROVIDER_REQUEST_REJECTED\"},\"journal\":[\"reserved\",\"claimed\",\"dispatched\",\"released:rejected\"],\"row\":\"failed\"}\" (same for 500, 504, 429; a 503 with an HTML body is held unknown)",
+        "probe.mjs P2: \"P2 result {\"secondRef\":\"ck-1\",\"first\":\"quarantined\",\"second\":\"paid\",\"invoice\":\"pending\"}\""
+      ],
+      "note": "The classification predates the branch base (1ff0723bee line 232). Round 11 is what makes it release the claim and allow a new prompt. Whether Daraja can queue a prompt and then answer 5xx is UNCONFIRMED: no provider access here.",
+      "clause_sentences": [
+        "An outcome that is truly unknown MUST keep the claim",
+        "a definitive provider rejection MUST release the attempt"
+      ],
+      "smallest_repair": "In the helper, answer MpesaSubscriptionOutcomeUnknown when response.status >= 500 or === 429, before reading the body as a rejection, and add one spec case per class. This also changes the school-finance path, which shares the helper, and needs the lane: round 11 had this file only for V1 and V4."
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "title": "platform_payment_reserve makes reservations no provider can take, and they block both paths for good",
+      "file": [
+        "supabase/migrations/20261223012200_platform_payment_owned_reservation.sql:19",
+        "supabase/migrations/20261223012200_platform_payment_owned_reservation.sql:38-42"
+      ],
+      "scenario": "A KE invoice with KES 100.50 due, or a GH amount of 1,000,000.00: reserve succeeds, collect refuses (WHOLE_KES_REQUIRED / PROVIDER_AMOUNT_INVALID) before the claim, the finance card path then answers in_progress or recover, and a month later the same reservation is still pending. An unclaimed reservation has no cancel path and gives way only if the amount due changes. The finance card path would have taken a fresh KES 100.50 invoice (\"reserved\"), so the platform reservation removes a path that works.",
+      "evidence": [
+        "probe.mjs P6: \"P6 KE 100.50 {\"collect\":{\"err\":\"WHOLE_KES_REQUIRED\"},\"journal\":[\"reserved\"],\"financeCard\":\"in_progress\",...,\"monthLater\":\"pending\",\"reserveAgain\":\"same stuck reservation\"}\"",
+        "probe3.mjs Q3: \"Q3 finance card on a fresh KES 100.50 invoice \"reserved\"\"",
+        "probe.mjs P5: \"P5 KE a month later, after cleanup {\"row\":\"pending\",\"reserve\":\"same\",\"errors\":0}\""
+      ],
+      "smallest_repair": "Refuse an amount the provider cannot take (fraction of a shilling, over the cap) with PLATFORM_PAYMENT_NOT_PAYABLE before the insert, and give a never-claimed platform reservation a recorded cancel or an expiry."
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "title": "The outstanding amount is not checked at checkout, at recovery or on success, so a full intent stays payable after money arrived elsewhere",
+      "file": [
+        "backend/src/platform-payments/stripe-sandbox-subscription.ts:115",
+        "backend/src/platform-payments/stripe-sandbox-subscription.ts:157",
+        "backend/src/platform-payments/platform-payment.service.ts:98-100"
+      ],
+      "scenario": "(a) After binding, 60.00 or 100.00 of a 100.00 invoice is completed elsewhere; the success webhook still reads paid, with no quarantine and no reconciliation mark. (b) The first card request never reaches the provider, 60.00 is then paid elsewhere, and reconcile() recovery sends the first ever 100.00 intent and binds it while 40.00 is due. (a) predates round 11 and the builder lists checkout/reserve; (b) contradicts the clause sentence that a quote over the outstanding amount \"sends nothing\".",
+      "evidence": [
+        "probe2.mjs P4b: \"P4b 100 money {\"completedElsewhere\":\"100.00\",\"platformJournal\":\"paid\",\"invoice\":\"paid\",\"row\":\"pending\",...}\"",
+        "probe4.mjs R1: \"R1 result {\"postsThatReachedProvider\":1,...,\"bound\":\"new 100.00 intent bound\",\"paidElsewhere\":\"60.00\"}\""
+      ],
+      "smallest_repair": "Run the outstanding check of the dispatch guard before recover() posts and before checkout() serves a secret; when a success arrives for an amount over what is outstanding, mark it reconciliationRequired instead of plain paid."
+    },
+    {
+      "id": "F4",
+      "severity": "medium",
+      "title": "retireStranded retires a bound M-Pesa prompt without asking the provider",
+      "file": [
+        "backend/src/platform-payments/platform-payment.service.ts:121",
+        "supabase/migrations/20261223012500_platform_payment_stuck_prompt.sql:43-48"
+      ],
+      "scenario": "The prompt was paid, but neither a callback nor a reconcile has run. After 24 h the operator call succeeds on the journal alone, a new reservation is possible, and the school can be prompted again for money it already paid. Depends on operator error; no route exists yet.",
+      "evidence": [
+        "probe.mjs P11: \"P11 paid but unreported {\"retire\":{\"ok\":\"failed\"},\"next\":{\"ok\":\"a new reservation: school can be prompted again\"}}\""
+      ],
+      "smallest_repair": "For a bound attempt, run the provider status query inside retireStranded, append what it says, and refuse on paid or on a query that fails."
+    },
+    {
+      "id": "F5",
+      "severity": "medium",
+      "title": "Eighteen new guards can be removed or inverted with every test still green (AC9)",
+      "file": [
+        "supabase/migrations/20261223012500_platform_payment_stuck_prompt.sql:22-56",
+        "supabase/migrations/20261223012200_platform_payment_owned_reservation.sql:15",
+        "supabase/migrations/20261223012200_platform_payment_owned_reservation.sql:19",
+        "backend/src/platform-payments/platform-payment.service.ts:93",
+        "backend/src/platform-payments/platform-payment.service.ts:121"
+      ],
+      "scenario": "See refusal_mutants. The ones that protect money: retiring a bound CARD intent (stays payable), five of the six money signs that must refuse an operator retire (contradicted, status paid, reportedStatus paid, mismatch, receipt), the operator actor, the operator retire of a never-dispatched attempt, stale_quote after a dispatch, the not-payable guard and the invoice status filter of reserve, and the final failed-row proof. The unmutated database answers correctly where probed (probe3.mjs Q1, Q2); the gap is in the tests.",
+      "evidence": [
+        "mutate.py over 56 mutants: 38 killed, 18 survived, 0 invalid; git status --porcelain empty after the run; the two TypeScript survivors re-run against the whole module and the money, triggers and rls suites: \"Tests:       311 passed, 311 total\""
+      ],
+      "smallest_repair": "One money-suite assertion per survivor, each a direct insert or call that must be refused. Delete or justify the two that cannot be reached (dispatch after release) or are duplicated by the unique claimed index (claim over marker)."
+    },
+    {
+      "id": "F6",
+      "severity": "low",
+      "title": "A card success after an operator release of a lost reply is dropped, not quarantined",
+      "file": [
+        "backend/src/platform-payments/platform-payment-ledger.ts:122"
+      ],
+      "scenario": "Card create outcome unknown, retired after 25 h, then a signed success webhook arrives: PLATFORM_PAYMENT_NOT_FOUND and nothing is journalled, because locate() needs a bound entry. M-Pesa is quarantined correctly. Low because the client secret was never delivered, so the intent cannot normally be paid.",
+      "evidence": [
+        "probe.mjs P3: \"P3 card success webhook after release {\"err\":\"PLATFORM_PAYMENT_NOT_FOUND\"}\""
+      ],
+      "smallest_repair": "Locate by the signed metadata subscription_payment_id when the reference is unbound and the record is released, and journal it as quarantined; or narrow nothing and name this case in follow_ups with a provider-side cancel step for the operator."
+    },
+    {
+      "id": "F7",
+      "severity": "low",
+      "title": "A held payment with a review reason has no exit at all",
+      "file": [
+        "supabase/migrations/20261223012500_platform_payment_stuck_prompt.sql:27"
+      ],
+      "scenario": "A cancelled prompt (1032) whose callback carries a non-object CallbackMetadata is held as malformed_metadata, which counts as money. The operator retire is refused forever, so the claim is used up with no payment and the invoice cannot be collected on either path.",
+      "evidence": [
+        "probe.mjs P12: \"P12 a month later {\"retire\":{\"err\":\"PLATFORM_PAYMENT_RELEASE_REFUSED\"},\"row\":\"pending\",...}\""
+      ],
+      "smallest_repair": "A recorded, two-field operator resolution for held attempts that requires a provider query showing not paid."
+    },
+    {
+      "id": "F8",
+      "severity": "low",
+      "title": "The amount due subtracts completed payments of any currency",
+      "file": [
+        "supabase/migrations/20261223012200_platform_payment_owned_reservation.sql:17-18"
+      ],
+      "scenario": "A completed 60 KES row on a USD 100 invoice makes the platform reserve 40.00. The school-finance path fails closed (\"completed payment currency mismatch\").",
+      "evidence": [
+        "probe2.mjs P14: \"P14 other-currency completed row {\"platformReservesDue\":{\"ok\":\"40.00\"},\"finance\":{\"err\":\"completed payment currency mismatch\"}}\""
+      ],
+      "smallest_repair": "Raise PLATFORM_PAYMENT_NOT_PAYABLE when any completed payment of the invoice has a different currency."
+    },
+    {
+      "id": "F9",
+      "severity": "low",
+      "title": "The fee/platform census misses several ways to cross the line",
+      "file": [
+        "backend/src/platform-payments/platform-payment-census.spec-helper.ts:5-7",
+        "backend/src/platform-payments/platform-payment-census.spec-helper.ts:17-40"
+      ],
+      "scenario": "Not seen: dynamic import(), require(), a src/ baseUrl path, tx[\"payments\"], createManyAndReturn, lower-case SQL, quoted \"public\".\"payments\", the fee_structures and mpesa_transactions tables, a reverse dynamic import, and a host module that wires both without writing.",
+      "evidence": [
+        "census/census.mjs on a git-archive copy: static and ORM plants caught, the listed forms missed"
+      ],
+      "smallest_repair": "Visit ImportExpression and require calls, resolve src/ paths, and match the write pattern case-insensitively with optional quotes and createManyAndReturn."
+    },
+    {
+      "id": "F10",
+      "severity": "low",
+      "title": "reconcile releases a claim that is still in flight",
+      "file": [
+        "backend/src/platform-payments/platform-payment.service.ts:94-96"
+      ],
+      "scenario": "reconcile runs between the claim and the dispatch of a live collect (no age floor): the attempt is released never_dispatched, the reservation is retired and the collector gets PLATFORM_PAYMENT_NOT_FOUND. Nothing is sent and nothing is charged.",
+      "evidence": [
+        "probe.mjs P7: \"P7 reconcile at account read 2 {\"reconcile\":{\"ok\":\"failed\"},\"collect\":{\"err\":\"PLATFORM_PAYMENT_NOT_FOUND\"},\"posts\":0,...}\""
+      ],
+      "smallest_repair": "Release never_dispatched only when the claim is older than the request timeout."
+    },
+    {
+      "id": "F11",
+      "severity": "low",
+      "title": "v9_change would lose a failed settlement and takes card provenance from ambient configuration",
+      "file": [
+        "docs/evidence/platform-payments-r11-report.json (v9_change)",
+        "backend/src/finance/stripe-settlement.queries.ts:186-203"
+      ],
+      "scenario": "\"When a platform row first reads paid\" never retries a settlement that failed after the journal read paid. reconcileStripeSubscriptionInTransaction decides livemode from process.env.STRIPE_SECRET_KEY, not from platform custody, so a platform payment is refused or checked against the school-side key.",
+      "evidence": [
+        "source read: stripe-settlement.queries.ts:189 and :914"
+      ],
+      "smallest_repair": "Settle on every paid read (the settlement functions are idempotent) and pass the platform custody mode into the provenance check."
+    },
+    {
+      "id": "F12",
+      "severity": "low",
+      "title": "A reused unclaimed reservation cannot be quoted again",
+      "file": [
+        "backend/src/platform-payments/platform-payment-quotes.ts:44"
+      ],
+      "scenario": "reserve() returns the same id; publish with a new quoteId answers PLATFORM_PAYMENT_EXPECTATION_MISMATCH, so a billing caller must keep the first quote.",
+      "evidence": [
+        "probe3.mjs Q4: \"Q4 republish {\"same\":true,\"publish\":{\"err\":\"PLATFORM_PAYMENT_EXPECTATION_MISMATCH\"}}\""
+      ],
+      "smallest_repair": "Let publish replace the quote of an unclaimed reservation, or give billing a read of the existing quote and say so in behaviour_changes."
+    }
+  ],
+  "criteria": [
+    {
+      "ac": "AC1",
+      "result": "MET: V1 to V8 CLOSED, V9 OPEN as declared with an incomplete v9_change (F11)",
+      "evidence": {
+        "V1": {
+          "state": "CLOSED",
+          "evidence": "probe2.mjs: row stays pending with platform-dispatched: after cleanup, finance answers recover, checkout still served, errors 0"
+        },
+        "V2": {
+          "state": "CLOSED",
+          "evidence": "probe2.mjs: OAuth 500 releases not_sent and definitive 400 releases rejected; a new reservation is collected. See F1 for what is classed as rejected"
+        },
+        "V3": {
+          "state": "CLOSED",
+          "evidence": "probe2.mjs: account read 2 and 3 fail, released:not_sent, 0 posts, second collect works"
+        },
+        "V4": {
+          "state": "CLOSED",
+          "evidence": "probe2.mjs GH and KE: finance reserved, platform reserve and publish both PLATFORM_PAYMENT_ALREADY_PROMPTED"
+        },
+        "V5": {
+          "state": "CLOSED",
+          "evidence": "probe2.mjs: OPERATOR_ACTION_REQUIRED, retire succeeds, finance answers reserved"
+        },
+        "V6": {
+          "state": "CLOSED",
+          "evidence": "probe2.mjs: PLATFORM_PAYMENT_QUOTE_STALE, 0 posts, released:stale_quote, the 40.00 reservation is collected"
+        },
+        "V7": {
+          "state": "CLOSED",
+          "evidence": "probe2.mjs: PLATFORM_PAYMENT_REFERENCE_HELD, nothing bound, operator retire after 24 h works"
+        },
+        "V8": {
+          "state": "CLOSED",
+          "evidence": "mutants removing the tenant and the school predicate of the mismatch guard are killed by the triggers suite"
+        },
+        "V9": {
+          "state": "OPEN (as declared)",
+          "evidence": "the named functions and lines are real (service ~104 and ~166, callback 129, stripe-settlement.queries.ts:910, mobile-money-settlement.queries.ts:746). It would not yet settle exactly once: see F11"
+        }
+      }
+    },
+    {
+      "ac": "AC2",
+      "result": "MET with gaps (F6, F10)",
+      "evidence": [
+        "releaseUndispatched decides and appends in one journal transaction (platform-payment-ledger.ts)",
+        "probe.mjs P8, direct SQL as service_role after a dispatch: never_dispatched, stale_quote and an operator entry dated now are refused; not_sent and rejected are accepted (by design, the claimant reports them; disclosed); an operator entry dated 2027 is accepted because the 24 h floor is measured from the entry's own \"at\"",
+        "probe.mjs P10 and probe3.mjs Q2: late success quarantined; a duplicate adds no entry and there is one release; after paid every release reason is refused",
+        "Interleaving is on PGlite, whole transactions serialized; real server contention is not proven"
+      ]
+    },
+    {
+      "ac": "AC3",
+      "result": "NOT MET: a school can be locked out (F2, F7) and money can be taken twice (F1, F3)",
+      "evidence": [
+        "lock-out, open platform reservation: finance answers recover (GH) or in_progress (KE), probe.mjs P5: medium with F2",
+        "lock-out, unclaimed with no cancel: probe.mjs P6: medium (F2)",
+        "part or full payment elsewhere leaves the intent payable: probe2.mjs P4b, probe4.mjs R1: medium (F3)",
+        "two reservations for one invoice at once: refused by uniq_subscription_payments_one_pending_per_invoice (probe.mjs P9 raised the duplicate key error): holds",
+        "retired reservation whose prompt later pays: quarantined, recorded, money taken twice (probe.mjs P2): high through F1"
+      ]
+    },
+    {
+      "ac": "AC4",
+      "result": "Behaviour as the builder states; a school cannot pay that invoice until an operator route exists",
+      "evidence": [
+        "probe.mjs P10 for 1, 1037 and 2001: indeterminate; before 24 h finance in_progress and operator refused; after 24 h reconcile answers OPERATOR_ACTION_REQUIRED and retire succeeds; late success quarantined",
+        "refused once money was reported: probe3.mjs Q1, all four further signs refuse; only the review-reason sign has a test (F5)",
+        "cleanup and other readers: probe.mjs P13 and probe5.mjs R3: the cleanup sends the platform-dispatched: marker to Daraja as a CheckoutRequestID and gets unknown; canonicalProviderReference means it cannot fail the row",
+        "Unable to pay: yes, for at least 24 h and then only through retireStranded, which has no route. The school-finance path treats 1, 1037 and 2001 as terminal (backend/src/financial/mpesa-result-code.ts), so the two paths disagree",
+        "Would terminal risk a double charge: only if Daraja can report one of these codes and still complete the same prompt. UNCONFIRMED without provider documentation; such a late success would be quarantined, not dropped, but the money would be taken twice"
+      ],
+      "decision_for_cto": "Keep held, or make terminal once the meaning of each code is confirmed with the provider."
+    },
+    {
+      "ac": "AC5",
+      "result": "MET for static plants, with gaps (F9)",
+      "evidence": [
+        "planted backend/src/platform-payments/zz-verifier-planted.ts importing a fee writer: separation spec \"2 failed, 3 passed\"",
+        "planted backend/src/finance/zz-verifier-planted.ts importing the platform path: \"1 failed, 4 passed\"",
+        "both removed; git status --porcelain empty"
+      ],
+      "proof_does_not_cover": [
+        "fee initiation and the school-side provider call",
+        "ORM reads (answered by a shim)",
+        "a registered module or host wiring",
+        "non-static imports and the write spellings in F9",
+        "database triggers or functions that cross the line outside the listed tables"
+      ]
+    },
+    {
+      "ac": "AC6",
+      "result": "PASS",
+      "evidence": [
+        "PGlite whole chain 744 migrations (base) against 750 (head), 0 failures: journal kind CHECK re-added strictly wider (+released), release_shape added then widened (+never_dispatched), one unique index, policies 9 to 9, grants 20 to 20, RLS tables 5 to 5, two new functions (invoker, fixed search_path, no anon or authenticated execute), one new trigger",
+        "git diff 89b781cc85..HEAD shows six added migration files and no edited one",
+        "new reads in the trigger functions name tenant, and school where the table has a school column",
+        "node scripts/check-migration-review.mjs: \"PASS: migration review - 957 reviewed tables, 0 baselined findings, 42 named FR-015 history debt tables, 17 pinned STATE classifications, 1 pinned reviewed dynamic blocks\"",
+        "retireStranded and PlatformPaymentService are referenced nowhere outside backend/src/platform-payments: no request reaches them"
+      ]
+    },
+    {
+      "ac": "AC7",
+      "result": "NOT MET: some sentences are contradicted or have no failing test",
+      "evidence": [
+        {
+          "sentence": "quote, load and claim only a platform reservation",
+          "code": "supabase/migrations/20261223012200_platform_payment_owned_reservation.sql:25-29, 012400 reservation guard",
+          "test": "money suite, \"a school-finance card request in flight is never posted over\" (mutant killed)",
+          "result": "holds"
+        },
+        {
+          "sentence": "the row stops reading as unprompted at dispatch and a binding puts no reference on it",
+          "code": "012000 marker_stays",
+          "test": "money and triggers suites (mutant killed)",
+          "result": "holds"
+        },
+        {
+          "sentence": "outstanding checked at claim and dispatch; a quote over it sends nothing",
+          "code": "outstanding guard, 20261222231300 and service",
+          "test": "money suite, quote gone stale at dispatch",
+          "result": "weaker than the product needs: recovery sends a request and success is not checked (F3)"
+        },
+        {
+          "sentence": "never left charged or with the claim used up without a payment going out",
+          "code": "releaseFor, release guard",
+          "test": "money suite V2 and V3 sections",
+          "result": "contradicted by F7; F3 charges twice"
+        },
+        {
+          "sentence": "a refusal before the claim consumes nothing",
+          "code": "service collect",
+          "test": "money suite",
+          "result": "holds"
+        },
+        {
+          "sentence": "nothing sent or definitive rejection releases in the recording transaction",
+          "code": "platform-payment-failure.ts:57-75",
+          "test": "money suite (mutants killed)",
+          "result": "holds; what counts as definitive is F1"
+        },
+        {
+          "sentence": "truly unknown keeps the claim",
+          "code": "releaseFor",
+          "test": "money suite, unknown send outcome",
+          "result": "contradicted for Daraja 5xx and 429 with an error body (F1)"
+        },
+        {
+          "sentence": "dispatched without reference after 24 h: operator action, never by age alone",
+          "code": "supabase/migrations/20261223012500_platform_payment_stuck_prompt.sql:43-48",
+          "test": "money suite, lost reply older than a day",
+          "result": "holds; actor and never-dispatched halves untested (F5)"
+        },
+        {
+          "sentence": "stuck M-Pesa prompt retired the same way, never once any money was reported",
+          "code": "supabase/migrations/20261223012500_platform_payment_stuck_prompt.sql:22-27",
+          "test": "money suite, review reason only",
+          "result": "holds in probe; five of six signs untested (F5); no provider query (F4)"
+        },
+        {
+          "sentence": "a terminal provider failure retires",
+          "code": "supabase/migrations/20261223012500_platform_payment_stuck_prompt.sql:41",
+          "test": "money suite (mutant killed)",
+          "result": "holds"
+        },
+        {
+          "sentence": "never released as not sent from an earlier read; the database refuses that release after a dispatch",
+          "code": "releaseUndispatched, supabase/migrations/20261223012500_platform_payment_stuck_prompt.sql:38",
+          "test": "money suite release race (mutant killed)",
+          "result": "holds for never_dispatched; the words \"that release\" do not say that not_sent and rejected are accepted after a dispatch"
+        },
+        {
+          "sentence": "a success after any release is quarantined, never dropped",
+          "code": "ledger fold",
+          "test": "money suite, success after release",
+          "result": "contradicted for a card lost reply (F6)"
+        },
+        {
+          "sentence": "a reference held elsewhere is refused and binds nothing",
+          "code": "platform-payment-postgres.ts, 012400",
+          "test": "money suite V7 (mutant killed)",
+          "result": "holds"
+        },
+        {
+          "sentence": "fee collection and platform payments stay separate; neither imports the other",
+          "code": "census helper",
+          "test": "platform-payment-separation.spec.ts",
+          "result": "holds today; the check has gaps (F9)"
+        }
+      ]
+    },
+    {
+      "ac": "AC8",
+      "result": "No cast, suppression, skip, weakened assertion or moved pin found in round 11",
+      "evidence": [
+        "round diff searched for as any, as unknown as, as never, eslint-disable, ts-ignore, skip: none (one match is the English phrase \"a release as never sent\")",
+        "changed assertions, all listed by the builder: recovery spec OUTCOME_UNKNOWN to OPERATOR_ACTION_REQUIRED and released never_dispatched; verification spec indeterminate to quarantined; triggers runner reservation seeding, marker assertion, scoped-read check widened to every platform_payment_* function (it splits on FROM and UPDATE only, so JOIN reads are not checked)",
+        "round 11 files are all under platform-payments, the spec, evidence and migrations",
+        "lane note (information only): the builder brief names 202612230120* and 20261223212*; only the first of the six migrations matches the first pattern literally, and this verifier brief itself names 120 to 125"
+      ],
+      "changed_product_files_since_1ff0723bee": [
+        "M backend/prisma/schema.prisma",
+        "M backend/src/finance/subscription-mpesa-provider.helper.ts",
+        "M backend/src/finance/subscription-stripe-provider.helper.ts",
+        "A backend/src/platform-payments/mpesa-platform-callback-postgres.ts",
+        "A backend/src/platform-payments/mpesa-platform-callback.ts",
+        "A backend/src/platform-payments/mpesa-platform-payment.adapter.ts",
+        "A backend/src/platform-payments/mpesa-platform-review.ts",
+        "A backend/src/platform-payments/mpesa-sandbox-subscription.ts",
+        "A backend/src/platform-payments/platform-payment-contract.ts",
+        "A backend/src/platform-payments/platform-payment-custody.ts",
+        "A backend/src/platform-payments/platform-payment-dispatch.ts",
+        "A backend/src/platform-payments/platform-payment-failure.ts",
+        "A backend/src/platform-payments/platform-payment-helper.ts",
+        "A backend/src/platform-payments/platform-payment-ledger.ts",
+        "A backend/src/platform-payments/platform-payment-postgres.ts",
+        "A backend/src/platform-payments/platform-payment-quotes.ts",
+        "A backend/src/platform-payments/platform-payment-transport.ts",
+        "A backend/src/platform-payments/platform-payment.service.ts",
+        "A backend/src/platform-payments/stripe-platform-payment.adapter.ts",
+        "A backend/src/platform-payments/stripe-sandbox-subscription.ts",
+        "A backend/src/platform-payments/tsconfig.check.json",
+        "M docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+        "M docs/security/inventories/crypto-inventory.json",
+        "A supabase/migrations/20261222191000_platform_payment_journal.sql",
+        "A supabase/migrations/20261222203000_platform_payment_callback_receipts.sql",
+        "A supabase/migrations/20261222215000_platform_payment_journal_scope.sql",
+        "A supabase/migrations/20261222215100_platform_payment_reconciliation.sql",
+        "A supabase/migrations/20261222223000_platform_payment_rls_policies.sql",
+        "A supabase/migrations/20261222231000_platform_payment_quote_tenant_index.sql",
+        "A supabase/migrations/20261222231100_platform_payment_single_prompt.sql",
+        "A supabase/migrations/20261222231200_platform_payment_mismatch_hold.sql",
+        "A supabase/migrations/20261222231300_platform_payment_outstanding_guard.sql",
+        "A supabase/migrations/20261223012000_platform_payment_marker_stays.sql",
+        "A supabase/migrations/20261223012100_platform_payment_release.sql",
+        "A supabase/migrations/20261223012200_platform_payment_owned_reservation.sql",
+        "A supabase/migrations/20261223012300_platform_payment_never_dispatched.sql",
+        "A supabase/migrations/20261223012400_platform_payment_reference_held.sql",
+        "A supabase/migrations/20261223012500_platform_payment_stuck_prompt.sql"
+      ]
+    },
+    {
+      "ac": "AC9",
+      "result": "NOT MET: 18 of 56 guards have no failing test (F5)",
+      "evidence": [
+        "see refusal_mutants"
+      ]
+    },
+    {
+      "ac": "AC10",
+      "result": "done: see doubts",
+      "evidence": []
+    }
+  ],
+  "refusal_mutants": [
+    {
+      "guard": "reserve: a finance row is not refused",
+      "file": "supabase/migrations/20261223012200_platform_payment_owned_reservation.sql",
+      "result": "killed",
+      "failing_tests": [
+        "platform payment money flows on the replayed schema > a school-finance card request in flight is never posted over",
+        "platform payment money flows on the replayed schema > a school-finance M-Pesa request in flight is never posted over"
+      ],
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       2 failed, 25 passed, 27 total"
+      ]
+    },
+    {
+      "guard": "reserve: another school quote not refused",
+      "file": "supabase/migrations/20261223012200_platform_payment_owned_reservation.sql",
+      "result": "killed",
+      "failing_tests": [
+        "platform payment triggers on the replayed schema > every trigger read names tenant and school"
+      ],
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       27 passed, 27 total",
+        "platform-payment-triggers.repo-contract.test.ts: Tests:       1 failed, 12 passed, 13 total"
+      ]
+    },
+    {
+      "guard": "reserve: not-payable guard removed",
+      "file": "supabase/migrations/20261223012200_platform_payment_owned_reservation.sql",
+      "result": "SURVIVED",
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       27 passed, 27 total",
+        "platform-payment-triggers.repo-contract.test.ts: Tests:       13 passed, 13 total"
+      ]
+    },
+    {
+      "guard": "reserve: not-found guard removed",
+      "file": "supabase/migrations/20261223012200_platform_payment_owned_reservation.sql",
+      "result": "killed",
+      "failing_tests": [
+        "platform payment money flows on the replayed schema > a reservation is made for one tenant and school"
+      ],
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       1 failed, 26 passed, 27 total"
+      ]
+    },
+    {
+      "guard": "reserve: invoice status filter removed",
+      "file": "supabase/migrations/20261223012200_platform_payment_owned_reservation.sql",
+      "result": "SURVIVED",
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       27 passed, 27 total",
+        "platform-payment-triggers.repo-contract.test.ts: Tests:       13 passed, 13 total"
+      ]
+    },
+    {
+      "guard": "reserve: school tenant predicate removed",
+      "file": "supabase/migrations/20261223012200_platform_payment_owned_reservation.sql",
+      "result": "killed",
+      "failing_tests": [
+        "platform payment money flows on the replayed schema > a reservation is made for one tenant and school"
+      ],
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       1 failed, 26 passed, 27 total"
+      ]
+    },
+    {
+      "guard": "reserve: completed payments not subtracted",
+      "file": "supabase/migrations/20261223012200_platform_payment_owned_reservation.sql",
+      "result": "killed",
+      "failing_tests": [
+        "platform payment money flows on the replayed schema > an unclaimed stale reservation gives way to the amount now due",
+        "platform payment money flows on the replayed schema > a quote gone stale at dispatch answers QUOTE_STALE and sends nothing"
+      ],
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       2 failed, 25 passed, 27 total"
+      ]
+    },
+    {
+      "guard": "reserve: claimed reservation gives way",
+      "file": "supabase/migrations/20261223012200_platform_payment_owned_reservation.sql",
+      "result": "killed",
+      "failing_tests": [
+        "platform payment money flows on the replayed schema > an unclaimed stale reservation gives way to the amount now due"
+      ],
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       1 failed, 26 passed, 27 total"
+      ]
+    },
+    {
+      "guard": "reservation guard: ownership check removed",
+      "file": "supabase/migrations/20261223012400_platform_payment_reference_held.sql",
+      "result": "killed",
+      "failing_tests": [
+        "platform payment triggers on the replayed schema > a reservation prompted elsewhere is not quoted or loaded"
+      ],
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       27 passed, 27 total",
+        "platform-payment-triggers.repo-contract.test.ts: Tests:       1 failed, 12 passed, 13 total"
+      ]
+    },
+    {
+      "guard": "reservation guard: claim allowed over marker",
+      "file": "supabase/migrations/20261223012400_platform_payment_reference_held.sql",
+      "result": "SURVIVED",
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       27 passed, 27 total",
+        "platform-payment-triggers.repo-contract.test.ts: Tests:       13 passed, 13 total"
+      ]
+    },
+    {
+      "guard": "reservation guard: reference-held removed",
+      "file": "supabase/migrations/20261223012400_platform_payment_reference_held.sql",
+      "result": "killed",
+      "failing_tests": [
+        "platform payment money flows on the replayed schema > a reference held by another reservation row binds nothing"
+      ],
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       1 failed, 26 passed, 27 total"
+      ]
+    },
+    {
+      "guard": "reservation guard: marker not written",
+      "file": "supabase/migrations/20261223012400_platform_payment_reference_held.sql",
+      "result": "killed",
+      "failing_tests": [
+        "platform payment triggers on the replayed schema > a dispatched or paid reservation gets no second prompt or intent"
+      ],
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       27 passed, 27 total",
+        "platform-payment-triggers.repo-contract.test.ts: Tests:       1 failed, 12 passed, 13 total"
+      ]
+    },
+    {
+      "guard": "release guard: claim requirement removed",
+      "file": "supabase/migrations/20261223012500_platform_payment_stuck_prompt.sql",
+      "result": "killed",
+      "failing_tests": [
+        "platform payment money flows on the replayed schema > the database refuses a release without its proof"
+      ],
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       1 failed, 26 passed, 27 total"
+      ]
+    },
+    {
+      "guard": "release guard: never_dispatched after dispatch",
+      "file": "supabase/migrations/20261223012500_platform_payment_stuck_prompt.sql",
+      "result": "killed",
+      "failing_tests": [
+        "platform payment money flows on the replayed schema > the database refuses a never-sent release after a dispatch"
+      ],
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       1 failed, 26 passed, 27 total"
+      ]
+    },
+    {
+      "guard": "release guard: not_sent after bind",
+      "file": "supabase/migrations/20261223012500_platform_payment_stuck_prompt.sql",
+      "result": "killed",
+      "failing_tests": [
+        "platform payment money flows on the replayed schema > the database refuses a release without its proof"
+      ],
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       1 failed, 26 passed, 27 total"
+      ]
+    },
+    {
+      "guard": "release guard: stale_quote after dispatch",
+      "file": "supabase/migrations/20261223012500_platform_payment_stuck_prompt.sql",
+      "result": "SURVIVED",
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       27 passed, 27 total",
+        "platform-payment-triggers.repo-contract.test.ts: Tests:       13 passed, 13 total"
+      ]
+    },
+    {
+      "guard": "release guard: terminal_failure without failure",
+      "file": "supabase/migrations/20261223012500_platform_payment_stuck_prompt.sql",
+      "result": "killed",
+      "failing_tests": [
+        "platform payment money flows on the replayed schema > the database refuses a release without its proof"
+      ],
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       1 failed, 26 passed, 27 total"
+      ]
+    },
+    {
+      "guard": "release guard: bound card retire",
+      "file": "supabase/migrations/20261223012500_platform_payment_stuck_prompt.sql",
+      "result": "SURVIVED",
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       27 passed, 27 total",
+        "platform-payment-triggers.repo-contract.test.ts: Tests:       13 passed, 13 total"
+      ]
+    },
+    {
+      "guard": "release guard: money check removed",
+      "file": "supabase/migrations/20261223012500_platform_payment_stuck_prompt.sql",
+      "result": "killed",
+      "failing_tests": [
+        "platform payment money flows on the replayed schema > an operator cannot retire an attempt that reported money"
+      ],
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       1 failed, 26 passed, 27 total"
+      ]
+    },
+    {
+      "guard": "release guard: undispatched operator retire",
+      "file": "supabase/migrations/20261223012500_platform_payment_stuck_prompt.sql",
+      "result": "SURVIVED",
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       27 passed, 27 total",
+        "platform-payment-triggers.repo-contract.test.ts: Tests:       13 passed, 13 total"
+      ]
+    },
+    {
+      "guard": "release guard: 24 hour floor removed",
+      "file": "supabase/migrations/20261223012500_platform_payment_stuck_prompt.sql",
+      "result": "killed",
+      "failing_tests": [
+        "platform payment money flows on the replayed schema > a lost card reply older than a day names the operator action",
+        "platform payment money flows on the replayed schema > a lost M-Pesa reply older than a day names the operator action",
+        "platform payment money flows on the replayed schema > an M-Pesa prompt never confirmed paid or cancelled has an operator way out"
+      ],
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       3 failed, 24 passed, 27 total"
+      ]
+    },
+    {
+      "guard": "release guard: actor not required",
+      "file": "supabase/migrations/20261223012500_platform_payment_stuck_prompt.sql",
+      "result": "SURVIVED",
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       27 passed, 27 total",
+        "platform-payment-triggers.repo-contract.test.ts: Tests:       13 passed, 13 total"
+      ]
+    },
+    {
+      "guard": "release guard: evidence not required",
+      "file": "supabase/migrations/20261223012500_platform_payment_stuck_prompt.sql",
+      "result": "killed",
+      "failing_tests": [
+        "platform payment money flows on the replayed schema > a lost card reply older than a day names the operator action",
+        "platform payment money flows on the replayed schema > a lost M-Pesa reply older than a day names the operator action"
+      ],
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       2 failed, 25 passed, 27 total"
+      ]
+    },
+    {
+      "guard": "release guard: final failed-row proof removed",
+      "file": "supabase/migrations/20261223012500_platform_payment_stuck_prompt.sql",
+      "result": "SURVIVED",
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       27 passed, 27 total",
+        "platform-payment-triggers.repo-contract.test.ts: Tests:       13 passed, 13 total"
+      ]
+    },
+    {
+      "guard": "release guard: dispatch after release",
+      "file": "supabase/migrations/20261223012500_platform_payment_stuck_prompt.sql",
+      "result": "SURVIVED",
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       27 passed, 27 total",
+        "platform-payment-triggers.repo-contract.test.ts: Tests:       13 passed, 13 total"
+      ]
+    },
+    {
+      "guard": "money: contradicted ignored",
+      "file": "supabase/migrations/20261223012500_platform_payment_stuck_prompt.sql",
+      "result": "SURVIVED",
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       27 passed, 27 total",
+        "platform-payment-triggers.repo-contract.test.ts: Tests:       13 passed, 13 total"
+      ]
+    },
+    {
+      "guard": "money: paid status ignored",
+      "file": "supabase/migrations/20261223012500_platform_payment_stuck_prompt.sql",
+      "result": "SURVIVED",
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       27 passed, 27 total",
+        "platform-payment-triggers.repo-contract.test.ts: Tests:       13 passed, 13 total"
+      ]
+    },
+    {
+      "guard": "money: reportedStatus paid ignored",
+      "file": "supabase/migrations/20261223012500_platform_payment_stuck_prompt.sql",
+      "result": "SURVIVED",
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       27 passed, 27 total",
+        "platform-payment-triggers.repo-contract.test.ts: Tests:       13 passed, 13 total"
+      ]
+    },
+    {
+      "guard": "money: mismatch ignored",
+      "file": "supabase/migrations/20261223012500_platform_payment_stuck_prompt.sql",
+      "result": "SURVIVED",
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       27 passed, 27 total",
+        "platform-payment-triggers.repo-contract.test.ts: Tests:       13 passed, 13 total"
+      ]
+    },
+    {
+      "guard": "money: receipt ignored",
+      "file": "supabase/migrations/20261223012500_platform_payment_stuck_prompt.sql",
+      "result": "SURVIVED",
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       27 passed, 27 total",
+        "platform-payment-triggers.repo-contract.test.ts: Tests:       13 passed, 13 total"
+      ]
+    },
+    {
+      "guard": "money: review reason ignored",
+      "file": "supabase/migrations/20261223012500_platform_payment_stuck_prompt.sql",
+      "result": "killed",
+      "failing_tests": [
+        "platform payment money flows on the replayed schema > an operator cannot retire an attempt that reported money"
+      ],
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       1 failed, 26 passed, 27 total"
+      ]
+    },
+    {
+      "guard": "release shape check removed",
+      "file": "supabase/migrations/20261223012300_platform_payment_never_dispatched.sql",
+      "result": "SURVIVED",
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       27 passed, 27 total",
+        "platform-payment-triggers.repo-contract.test.ts: Tests:       13 passed, 13 total"
+      ]
+    },
+    {
+      "guard": "one-release unique index removed",
+      "file": "supabase/migrations/20261223012100_platform_payment_release.sql",
+      "result": "SURVIVED",
+      "ran": [
+        "platform-payment-money.repo-contract.test.ts: Tests:       27 passed, 27 total",
+        "platform-payment-triggers.repo-contract.test.ts: Tests:       13 passed, 13 total"
+      ]
+    },
+    {
+      "guard": "V8: tenant out of the mismatch guard first read",
+      "file": "supabase/migrations/20261222231200_platform_payment_mismatch_hold.sql",
+      "result": "killed",
+      "failing_tests": [
+        "platform payment triggers on the replayed schema > every trigger read names tenant and school"
+      ],
+      "ran": [
+        "platform-payment-triggers.repo-contract.test.ts: Tests:       1 failed, 12 passed, 13 total"
+      ]
+    },
+    {
+      "guard": "V8: school out of the mismatch guard first read",
+      "file": "supabase/migrations/20261222231200_platform_payment_mismatch_hold.sql",
+      "result": "killed",
+      "failing_tests": [
+        "platform payment triggers on the replayed schema > every trigger read names tenant and school"
+      ],
+      "ran": [
+        "platform-payment-triggers.repo-contract.test.ts: Tests:       1 failed, 12 passed, 13 total"
+      ]
+    },
+    {
+      "guard": "quotes: prompted-elsewhere not refused",
+      "file": "backend/src/platform-payments/platform-payment-quotes.ts",
+      "result": "killed",
+      "failing_tests": [
+        "platform payment money flows on the replayed schema > a school-finance card request in flight is never posted over",
+        "platform payment money flows on the replayed schema > a school-finance M-Pesa request in flight is never posted over"
+      ],
+      "ran": [
+        "platform-payment-release.spec.ts: Tests:       23 passed, 23 total",
+        "platform-payment.service.spec.ts: Tests:       30 passed, 30 total",
+        "platform-payment-money.repo-contract.test.ts: Tests:       2 failed, 25 passed, 27 total"
+      ]
+    },
+    {
+      "guard": "ledger: releaseUndispatched ignores dispatch",
+      "file": "backend/src/platform-payments/platform-payment-ledger.ts",
+      "result": "killed",
+      "failing_tests": [
+        "INV-MONEY-271 what frees a claim > decides an undispatched release inside one journal transaction"
+      ],
+      "ran": [
+        "platform-payment-release.spec.ts: Tests:       1 failed, 22 passed, 23 total"
+      ]
+    },
+    {
+      "guard": "ledger: release twice allowed",
+      "file": "backend/src/platform-payments/platform-payment-ledger.ts",
+      "result": "killed",
+      "failing_tests": [
+        "INV-MONEY-271 what frees a claim > decides an undispatched release inside one journal transaction"
+      ],
+      "ran": [
+        "platform-payment-release.spec.ts: Tests:       1 failed, 22 passed, 23 total"
+      ]
+    },
+    {
+      "guard": "ledger: released not failed",
+      "file": "backend/src/platform-payments/platform-payment-ledger.ts",
+      "result": "killed",
+      "failing_tests": [
+        "INV-MONEY-271 what frees a claim > decides an undispatched release inside one journal transaction",
+        "INV-MONEY-271 what frees a claim > leaves a given-up, unbound attempt as it is on reconcile"
+      ],
+      "ran": [
+        "platform-payment-release.spec.ts: Tests:       2 failed, 21 passed, 23 total"
+      ]
+    },
+    {
+      "guard": "ledger: success after release not quarantined",
+      "file": "backend/src/platform-payments/platform-payment-ledger.ts",
+      "result": "killed",
+      "failing_tests": [
+        "platform payment money flows on the replayed schema > a lost M-Pesa reply older than a day names the operator action",
+        "platform payment money flows on the replayed schema > an M-Pesa prompt never confirmed paid or cancelled has an operator way out",
+        "platform payment money flows on the replayed schema > a success reported after any release is quarantined"
+      ],
+      "ran": [
+        "platform-payment-release.spec.ts: Tests:       23 passed, 23 total",
+        "platform-payment.service.spec.ts: Tests:       30 passed, 30 total",
+        "platform-payment-money.repo-contract.test.ts: Tests:       3 failed, 24 passed, 27 total"
+      ]
+    },
+    {
+      "guard": "ledger: reported paid after release ignored",
+      "file": "backend/src/platform-payments/platform-payment-ledger.ts",
+      "result": "killed",
+      "failing_tests": [
+        "platform payment money flows on the replayed schema > a lost M-Pesa reply older than a day names the operator action",
+        "platform payment money flows on the replayed schema > an M-Pesa prompt never confirmed paid or cancelled has an operator way out",
+        "platform payment money flows on the replayed schema > a success reported after any release is quarantined"
+      ],
+      "ran": [
+        "platform-payment-release.spec.ts: Tests:       23 passed, 23 total",
+        "platform-payment.service.spec.ts: Tests:       30 passed, 30 total",
+        "platform-payment-money.repo-contract.test.ts: Tests:       3 failed, 24 passed, 27 total"
+      ]
+    },
+    {
+      "guard": "ledger: terminal failure not released",
+      "file": "backend/src/platform-payments/platform-payment-ledger.ts",
+      "result": "killed",
+      "failing_tests": [
+        "INV-MONEY-271 what frees a claim > names a reference held elsewhere and keeps the claim"
+      ],
+      "ran": [
+        "platform-payment-release.spec.ts: Tests:       1 failed, 22 passed, 23 total"
+      ]
+    },
+    {
+      "guard": "failure: stranded age floor removed",
+      "file": "backend/src/platform-payments/platform-payment-failure.ts",
+      "result": "killed",
+      "failing_tests": [
+        "platform payment money flows on the replayed schema > an unknown send outcome keeps the claim",
+        "platform payment money flows on the replayed schema > an M-Pesa prompt never confirmed paid or cancelled has an operator way out"
+      ],
+      "ran": [
+        "platform-payment-release.spec.ts: Tests:       23 passed, 23 total",
+        "platform-payment.service.spec.ts: Tests:       30 passed, 30 total",
+        "platform-payment-money.repo-contract.test.ts: Tests:       2 failed, 25 passed, 27 total"
+      ]
+    },
+    {
+      "guard": "failure: stranded refusal removed",
+      "file": "backend/src/platform-payments/platform-payment-failure.ts",
+      "result": "killed",
+      "failing_tests": [
+        "platform payment money flows on the replayed schema > a lost card reply older than a day names the operator action",
+        "platform payment money flows on the replayed schema > a lost M-Pesa reply older than a day names the operator action",
+        "platform payment money flows on the replayed schema > an M-Pesa prompt never confirmed paid or cancelled has an operator way out"
+      ],
+      "ran": [
+        "platform-payment-release.spec.ts: Tests:       23 passed, 23 total",
+        "platform-payment.service.spec.ts: Tests:       30 passed, 30 total",
+        "platform-payment-money.repo-contract.test.ts: Tests:       3 failed, 24 passed, 27 total"
+      ]
+    },
+    {
+      "guard": "failure: not-sent mpesa not released",
+      "file": "backend/src/platform-payments/platform-payment-failure.ts",
+      "result": "killed",
+      "failing_tests": [
+        "INV-MONEY-271 what frees a claim > releases as not_sent",
+        "INV-MONEY-271 what frees a claim > releases a provably unsent create and answers its code"
+      ],
+      "ran": [
+        "platform-payment-release.spec.ts: Tests:       2 failed, 21 passed, 23 total"
+      ]
+    },
+    {
+      "guard": "failure: definitive rejection not released",
+      "file": "backend/src/platform-payments/platform-payment-failure.ts",
+      "result": "killed",
+      "failing_tests": [
+        "INV-MONEY-271 what frees a claim > releases as rejected",
+        "INV-MONEY-271 what frees a claim > releases as rejected"
+      ],
+      "ran": [
+        "platform-payment-release.spec.ts: Tests:       2 failed, 21 passed, 23 total"
+      ]
+    },
+    {
+      "guard": "failure: stale reason",
+      "file": "backend/src/platform-payments/platform-payment-failure.ts",
+      "result": "killed",
+      "failing_tests": [
+        "INV-MONEY-271 what frees a claim > releases as stale_quote",
+        "INV-MONEY-271 what frees a claim > marks a dispatch the journal refuses as unsent"
+      ],
+      "ran": [
+        "platform-payment-release.spec.ts: Tests:       2 failed, 21 passed, 23 total"
+      ]
+    },
+    {
+      "guard": "dispatch: second send released as not sent",
+      "file": "backend/src/platform-payments/platform-payment-dispatch.ts",
+      "result": "killed",
+      "failing_tests": [
+        "INV-MONEY-271 what frees a claim > refuses a send for an attempt it does not hold, without releasing it"
+      ],
+      "ran": [
+        "platform-payment-release.spec.ts: Tests:       1 failed, 22 passed, 23 total"
+      ]
+    },
+    {
+      "guard": "dispatch: already-dispatched check removed",
+      "file": "backend/src/platform-payments/platform-payment-dispatch.ts",
+      "result": "killed",
+      "failing_tests": [
+        "INV-MONEY-271 what frees a claim > refuses a send for an attempt it does not hold, without releasing it"
+      ],
+      "ran": [
+        "platform-payment-release.spec.ts: Tests:       1 failed, 22 passed, 23 total"
+      ]
+    },
+    {
+      "guard": "service: released row still reconciled",
+      "file": "backend/src/platform-payments/platform-payment.service.ts",
+      "result": "SURVIVED",
+      "ran": [
+        "platform-payment-release.spec.ts: Tests:       23 passed, 23 total",
+        "platform-payment.service.spec.ts: Tests:       30 passed, 30 total",
+        "platform-payment-money.repo-contract.test.ts: Tests:       27 passed, 27 total"
+      ]
+    },
+    {
+      "guard": "service: undispatched claim not released",
+      "file": "backend/src/platform-payments/platform-payment.service.ts",
+      "result": "killed",
+      "failing_tests": [
+        "platform payment money flows on the replayed schema > a claim left before any send is released by reconcile"
+      ],
+      "ran": [
+        "platform-payment-release.spec.ts: Tests:       23 passed, 23 total",
+        "platform-payment.service.spec.ts: Tests:       30 passed, 30 total",
+        "platform-payment-money.repo-contract.test.ts: Tests:       1 failed, 26 passed, 27 total"
+      ]
+    },
+    {
+      "guard": "service: retire skips record check",
+      "file": "backend/src/platform-payments/platform-payment.service.ts",
+      "result": "SURVIVED",
+      "ran": [
+        "platform-payment-release.spec.ts: Tests:       23 passed, 23 total",
+        "platform-payment.service.spec.ts: Tests:       30 passed, 30 total",
+        "platform-payment-money.repo-contract.test.ts: Tests:       27 passed, 27 total"
+      ]
+    },
+    {
+      "guard": "service: held reference rethrow removed",
+      "file": "backend/src/platform-payments/platform-payment.service.ts",
+      "result": "killed",
+      "failing_tests": [
+        "INV-MONEY-271 what frees a claim > names a reference held elsewhere and keeps the claim"
+      ],
+      "ran": [
+        "platform-payment-release.spec.ts: Tests:       1 failed, 22 passed, 23 total"
+      ]
+    },
+    {
+      "guard": "postgres: contradiction still releases",
+      "file": "backend/src/platform-payments/platform-payment-postgres.ts",
+      "result": "killed",
+      "failing_tests": [
+        "INV-MONEY-271 release and reservation SQL boundary > frees nothing when the terminal observation is contradicted"
+      ],
+      "ran": [
+        "platform-payment-release.spec.ts: Tests:       1 failed, 22 passed, 23 total"
+      ]
+    },
+    {
+      "guard": "postgres: guard code not surfaced",
+      "file": "backend/src/platform-payments/platform-payment-postgres.ts",
+      "result": "killed",
+      "failing_tests": [
+        "platform payment money flows on the replayed schema > the database refuses a release without its proof",
+        "platform payment money flows on the replayed schema > an unclaimed stale reservation gives way to the amount now due",
+        "platform payment money flows on the replayed schema > a release as never sent and a dispatch cannot both win"
+      ],
+      "ran": [
+        "platform-payment-release.spec.ts: Tests:       23 passed, 23 total",
+        "platform-payment.service.spec.ts: Tests:       30 passed, 30 total",
+        "platform-payment-money.repo-contract.test.ts: Tests:       5 failed, 22 passed, 27 total"
+      ]
+    },
+    {
+      "guard": "stripe recover: failure may release",
+      "file": "backend/src/platform-payments/stripe-sandbox-subscription.ts",
+      "result": "killed",
+      "failing_tests": [
+        "INV-MONEY-271 what frees a claim > never lets a refusal during recovery free the claim"
+      ],
+      "ran": [
+        "platform-payment-release.spec.ts: Tests:       1 failed, 22 passed, 23 total"
+      ]
+    }
+  ],
+  "doubts": [
+    {
+      "doubt": "The school-finance cleanup can fail a marker row by sending the marker to the provider",
+      "test": "probe.mjs P13, probe5.mjs R3",
+      "result": "holds (cannot fail it); the internal reservation id does reach Daraja as a CheckoutRequestID, noise only"
+    },
+    {
+      "doubt": "Two concurrent collects send two requests",
+      "test": "probe2.mjs P16",
+      "result": "holds: posts 1"
+    },
+    {
+      "doubt": "Two reserves make two reservations",
+      "test": "probe2.mjs P16",
+      "result": "holds: same id"
+    },
+    {
+      "doubt": "Another tenant or school can reserve, collect, reconcile or retire",
+      "test": "probe2.mjs P15",
+      "result": "holds: all NOT_FOUND, row untouched (in-process calls; no HTTP layer exists)"
+    },
+    {
+      "doubt": "Two pending rows can exist for one invoice",
+      "test": "probe.mjs P9",
+      "result": "holds: unique index refuses"
+    },
+    {
+      "doubt": "A duplicate late success adds a second release or settles twice",
+      "test": "probe3.mjs Q2",
+      "result": "holds: 8 entries before and after, 1 release"
+    },
+    {
+      "doubt": "A release is accepted after money was reported",
+      "test": "probe3.mjs Q2",
+      "result": "holds: all five reasons refused"
+    },
+    {
+      "doubt": "Card provider errors that may follow processing are released",
+      "test": "probe.mjs P1",
+      "result": "holds for 402, 409, 500 and rate_limit_error (kept unknown); 401 and a 429 invalid_request_error rate_limit release"
+    },
+    {
+      "doubt": "A reused reservation can be quoted again",
+      "test": "probe3.mjs Q4",
+      "result": "fails: F12"
+    },
+    {
+      "doubt": "The amount due mixes currencies",
+      "test": "probe2.mjs P14",
+      "result": "fails: F8"
+    },
+    {
+      "doubt": "Recovery after a lost card reply respects what is now due",
+      "test": "probe4.mjs R1",
+      "result": "fails: F3"
+    },
+    {
+      "doubt": "Float arithmetic or Number() on an amount entered in round 11",
+      "test": "added lines of the round diff searched for Number(, parseFloat, toNumber, toFixed, Math.",
+      "result": "holds: none"
+    },
+    {
+      "doubt": "The card request lost its idempotency key",
+      "test": "source read: stripe-sandbox-subscription.ts:102 and :146 pass paymentId; subscription-stripe-provider.helper.ts:184 sends it as Idempotency-Key",
+      "result": "holds. M-Pesa sends no provider key; one prompt per reservation rests on the journal claim, which is why F1 matters"
+    }
+  ],
+  "commands": [
+    {
+      "command": "git rev-parse HEAD",
+      "last_line": "b7324d6275294b3b70e7cb114b2ba5f9fa73a463"
+    },
+    {
+      "command": "CI=true pnpm install --frozen-lockfile --prefer-offline",
+      "last_line": "succeeded"
+    },
+    {
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/platform-payments/platform-payment-money.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "Tests: 27 passed, 27 total"
+    },
+    {
+      "command": "same, platform-payment-triggers.repo-contract.test.ts",
+      "last_line": "Tests: 13 passed, 13 total"
+    },
+    {
+      "command": "same, platform-payment-rls.repo-contract.test.ts",
+      "last_line": "Tests: 10 passed, 10 total"
+    },
+    {
+      "command": "jest src/platform-payments --coverage (run once)",
+      "last_line": "Tests: 311 passed; product files 818/818 statements (100%), 635/642 branches (98.9%); no uncovered product statement or function"
+    },
+    {
+      "command": "eslint --max-warnings=0 on the round 11 changed backend .ts files",
+      "last_line": "exit 0 (one SYNCKIT warning from the tool)"
+    },
+    {
+      "command": "tsc -p src/platform-payments/tsconfig.check.json --noEmit",
+      "last_line": "exit 0"
+    },
+    {
+      "command": "node scripts/check-migration-review.mjs",
+      "last_line": "PASS: migration review - 957 reviewed tables, 0 baselined findings, 42 named FR-015 history debt tables, 17 pinned STATE classifications, 1 pinned reviewed dynamic blocks"
+    },
+    {
+      "command": "node scripts/check-spec-traceability.mjs",
+      "last_line": "PASS (557 clauses, 109 gates, 0 UNENFORCED)"
+    },
+    {
+      "command": "node scripts/check-tenancy-invariants.mjs",
+      "last_line": "436 findings (TENANCY-001=430, TENANCY-002=6); 114 current / 114 recorded identities"
+    },
+    {
+      "command": "node scripts/security-inventories.mjs --check",
+      "last_line": "FAIL: egress-inventory.json and crypto-inventory.json stale (disclosed by the builder; integration owner)"
+    },
+    {
+      "command": "node --test supabase/migrations/tests/preflight_g3_4_finance.test.mjs",
+      "last_line": "fail 1: 316 !== 307 (the builder says this pin was already red in round 10; not re-measured here)"
+    },
+    {
+      "command": "npx tsx --tsconfig backend/tsconfig.json <scratch>/probe{,2,3,4,5}.mjs",
+      "last_line": "all five exit 0; PGlite chain failures 0"
+    },
+    {
+      "command": "python3 mutate.py (56 mutants, each restored)",
+      "last_line": "38 killed, 18 survived, 0 invalid; tree clean"
+    }
+  ],
+  "could_not_check": [
+    "Not done in the cloud: Docker, the real-PostgreSQL regression and contention scripts (PGlite is one session), staging, any device, mem-guard.py, the RAG index, any tool or queue outside the repository",
+    "semgrep is not installed here and was not run",
+    "provider behaviour (no network): whether Daraja can queue a prompt and answer 5xx or 429, what result codes 1, 1037 and 2001 mean, Stripe 429 and lock behaviour",
+    "whole-backend type check (the brief forbids it)",
+    "base coverage and the G3.4 pin were not re-measured on the round 10 commit"
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "verdict": "ACCEPT",
+  "head": "9763be4a69eb78a7addfed31be5ead731089b5c6",
+  "base_branch": "fix/staging-root-list-a-20261223",
+  "diff": "git diff --name-status c2d77b06ce 9763be4a69: 2 added, 3 modified (generator .mjs and .sh, .mjs test, walked-id fixture, repo-contract test)",
+  "criteria": [
+    {
+      "n": 1,
+      "criterion": "No effect on any non-staging path",
+      "result": "HOLDS",
+      "evidence": [
+        "The LIST_A token exists only in the staging generator's REQUEST_PROFILES: deploy/selfhost/staging/gen-staging-release-root.mjs:52. A grep of deploy, scripts and backend/scripts for the token and the generator finds only this generator, its wrapper, its test, docs/compose comments and README commands.",
+        "The loader, the role catalogue, the hosted release root and the practice generator are not in the diff. backend/scripts/hosted-release-root.cjs:62 already read LIST_A_OPERATION_IDS from the built catalogue before this change and never reads the staging generator or a token.",
+        "A release-restricted runtime refuses any configured staging root whatever its content: backend/src/release-authority/staging-boot-policy.loader.ts:104-108, restricted test at backend/src/common/guards/release-admission.guard.ts:174-188. Asserted on a LIST_A root by staging-release-root.repo-contract.test.ts:65-72 (passes).",
+        "APPLIES for every cell is written only by this staging generator, so it stays staging only."
+      ]
+    },
+    {
+      "n": 2,
+      "criterion": "Tests make their own throwaway key and read no stack key, env or secrets file",
+      "result": "HOLDS",
+      "evidence": [
+        "The generator creates a new Ed25519 pair on each run: gen-staging-release-root.mjs:195.",
+        "Jest: new folder under os.tmpdir(), explicit environment object, removed afterwards: backend/src/release-authority/staging-release-root.repo-contract.test.ts:34-50 with backend/test/temp-root.ts. Its only setup file (backend/test/support/api-replay-env.setup.ts) sets two replay numbers and reads no file.",
+        "Node test: generate() and discard() use a new temporary folder: deploy/selfhost/tests/staging-release-root.test.mjs:40-51. This verification opened no key or env file."
+      ]
+    },
+    {
+      "n": 3,
+      "criterion": "An unknown token is still refused",
+      "result": "HOLDS",
+      "evidence": [
+        "expandRequirements refuses any token that is neither an own profile key nor an accepted id: gen-staging-release-root.mjs:111-119. Test at staging-release-root.test.mjs:115-119 passes.",
+        "Note: ACCEPTED_REQUIREMENT_IDS (gen-staging-release-root.mjs:54) now also holds all 55 list ids, so each is accepted as a bare token and by --verify (:161). Staging only. BP-PRIVACY-RIGHTS-001 is in no profile, so the walked list typed id by id would be refused."
+      ]
+    },
+    {
+      "n": 4,
+      "criterion": "Nothing under docs/product; no register, profile or receipt touched",
+      "result": "HOLDS",
+      "evidence": [
+        "The five changed paths are all under backend/src/release-authority or deploy/selfhost. None is under docs/."
+      ]
+    },
+    {
+      "n": 5,
+      "criterion": "The token expands to exactly the ruled set",
+      "result": "HOLDS",
+      "evidence": [
+        "Own walk (catalogue imported in node, compared with the fixture): LIST_A 55 (first-school-role.catalogue.ts:31-97); plus BP-GUARDIAN-LINK-001 and BP-PAYER-LINK-001 = 57 unique; fixture 57 unique; added [BP-ENROLMENT-BATCH-001]; lost [BP-PRIVACY-RIGHTS-001].",
+        "The loader drops BP-PRIVACY-RIGHTS-001: it is not in IDENTITY_REQUIREMENT_IDS (backend/src/identity/identity-requirement-gate.ts:40-57), not in the finance allow-list (a subset of LIST_A, backend/src/release-authority/finance-release-allowlist.ts:31-33), not in ROLE_CAPABILITIES (first-school-role.catalogue.ts:183-252) and not in the staging identity grants.",
+        "BP-ENROLMENT-BATCH-001 is held by school_administrator (first-school-role.catalogue.ts:213), so it enters the navigation projection only. It is in neither the identity set nor a finance register: no new finance row.",
+        "So against the walked list the loader admits the same identity and finance rows, plus one projection capability, and loses none."
+      ]
+    }
+  ],
+  "spec_tests": [
+    {
+      "command": "node --test deploy/selfhost/tests/staging-release-root.test.mjs",
+      "last_lines": "# tests 10 / # pass 10 / # fail 0 / # skipped 0"
+    },
+    {
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js --runTestsByPath src/release-authority/staging-release-root.repo-contract.test.ts --maxWorkers=2",
+      "last_lines": "Test Suites: 1 passed, 1 total / Tests: 3 passed, 3 total"
+    }
+  ],
+  "checks": [
+    "unbounded-queries: PASS: 8334 backend files, 1719 findMany calls, zero unbounded",
+    "god-files: PASS: 8287 source files scanned with four per-tree floors"
+  ],
+  "six_points": "Not applicable: release tooling, with no route, screen or capability holder.",
+  "findings": [],
+  "follow_ups": [
+    "Type all three tokens: LIST_A BP-GUARDIAN-LINK-001 BP-PAYER-LINK-001. LIST_A alone drops both link rows. deploy/selfhost/README.md does not mention LIST_A yet.",
+    "Before the swap, compare the new manifest's admitted_requirements with the running one's (public files only). Expect one added (BP-ENROLMENT-BATCH-001) and one removed (BP-PRIVACY-RIGHTS-001).",
+    "Before the swap, run node --version on the stack host. The generator now statically imports a .ts file (gen-staging-release-root.mjs:8). A Node without unflagged type stripping (below 22.18) fails on every call, --verify included. package.json asks for >=22.19; verified here on 22.24.0.",
+    "Each run now prints a MODULE_TYPELESS_PACKAGE_JSON warning on stderr. Do not follow its advice to add \"type\": \"module\" to backend/package.json as a quick fix: that changes how the whole backend loads.",
+    "Gate floor for the node test file is still 9 (scripts/ci-local-gates.sh:2536) and the file now holds 10, so the new test could be removed without tripping it. Raising it is a join step."
+  ],
+  "owner_questions": [],
+  "not_done": [
+    "The walked-57 fixture was not checked against stack B's live manifest or environment: neither is reachable from here and no stack file was read.",
+    "BM-123 is not in the repository; the rulings were judged as the brief words them.",
+    "No separate tsc run, whole suite, gate section, Docker or probe (owner order: spec tests only)."
+  ]
+}

@@ -206,6 +206,14 @@ after(async () => {
   await db?.close();
 });
 
+// The newest version of each kind, approved or not.
+const newest = (table, payload) =>
+  `(SELECT jsonb_build_object('id',id,'version',version,'effective_at',effective_at,'tax',tax,'${payload}',payload)
+     FROM public.${table} WHERE effective_at <= now() ORDER BY version DESC LIMIT 1)`;
+const anyVersion = `prices := jsonb_build_object('price_list', ${newest('platform_price_list_versions', 'prices')},
+  'region_map', ${newest('platform_region_map_versions', 'countries')},
+  'trial_terms', ${newest('platform_trial_term_versions', 'terms')});`;
+
 // PRICE_LIST_MUTATION edits one function or constraint of the DISPOSABLE
 // database only; no migration file is changed. A target that is absent fails.
 async function applyMutation() {
@@ -232,7 +240,8 @@ async function applyMutation() {
     offer_currency: ['platform_school_offer_draft(uuid,uuid,text,jsonb)', "tenant.currency IS DISTINCT FROM price->>'currency'", 'false'],
     offer_minimum: ['platform_school_offer_draft(uuid,uuid,text,jsonb)', "greatest((price->>'unit_minor')::numeric * students, (price->>'minimum_minor')::numeric)", "(price->>'unit_minor')::numeric * students"],
     offer_counts_withdrawn: ['platform_school_offer_draft(uuid,uuid,text,jsonb)', "AND e.status IN ('enrolled','active')", ''],
-    offer_no_approved: ['platform_school_offer_draft(uuid,uuid,text,jsonb)', 'prices := public.platform_price_in_force();', "prices := public.platform_pricing_public_prices(now());"],
+    // The public read is approval-only since FR-033, so this reads the tables.
+    offer_no_approved: ['platform_school_offer_draft(uuid,uuid,text,jsonb)', 'prices := public.platform_price_in_force();', anyVersion],
   };
   const statements = {
     second_person_constraint: 'ALTER TABLE public.platform_price_approvals DROP CONSTRAINT platform_price_approvals_second_person',

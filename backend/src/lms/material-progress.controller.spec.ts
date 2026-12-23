@@ -179,7 +179,9 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey', () => {
       course_id: course,
     });
 
-    // A stale proof (superseded) and a known revocation exist for B.
+    // A stale proof (superseded) and a known revocation exist for B, both
+    // recorded and in effect before the override below.
+    const earlier = new Date(Date.now() - 2 * 60 * 60 * 1000);
     for (const [version, revoked] of [
       [1, false],
       [2, true],
@@ -193,7 +195,8 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey', () => {
         learner_id: learnerId,
         evidence_version: version,
         source: 'offline_sync',
-        revoked_at: revoked ? new Date() : null,
+        created_at: earlier,
+        revoked_at: revoked ? earlier : null,
       });
     }
     // The layout is reordered; the learner opens A: still locked.
@@ -211,18 +214,7 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey', () => {
     // No grant source exists, so the viewer is shown no unlocking authority.
     expect(view.viewer_capabilities).toEqual([]);
 
-    // A fresh authoritative correction is selected; revoked rows stay intact.
-    db.tables.lms_completion_evidence.push({
-      id: f67Uuid(),
-      tenant_id: F67_TENANT,
-      organization_id: F67_SCHOOL,
-      course_id: course,
-      module_id: B,
-      learner_id: learnerId,
-      evidence_version: 3,
-      source: 'offline_sync',
-      revoked_at: null,
-    });
+    // An authorized override corrects the completion version; history kept.
     const recorded = await writes.override(
       course,
       {
@@ -231,7 +223,7 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey', () => {
         kind: 'completion',
         module_id: B,
         learner_id: learnerId,
-        corrected_version: 3,
+        corrected_version: 1,
         reason: 'Revocation recorded in error',
       },
       req(teacherId),
@@ -252,7 +244,7 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey', () => {
       id: recorded.override_id,
       actor_id: teacherId,
       reason: 'Revocation recorded in error',
-      corrected_version: 3,
+      corrected_version: 1,
       kind: 'completion',
     });
     expect(history.next_cursor).toBeNull();

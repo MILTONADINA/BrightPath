@@ -231,7 +231,9 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives', () => {
     expect(base.graph_version).toBe(0);
     await save(base.graph_version, [[A, B]]);
 
-    // A stale (superseded) and a revoked completion proof for B exist.
+    // A stale (superseded) and a revoked completion proof for B exist, both
+    // recorded and in effect before the override below.
+    const earlier = new Date(Date.now() - 2 * 60 * 60 * 1000);
     const evidence = (version: number, revoked: boolean) => ({
       id: f67Uuid(),
       tenant_id: F67_TENANT,
@@ -241,7 +243,8 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives', () => {
       learner_id: learnerId,
       evidence_version: version,
       source: 'offline_sync',
-      revoked_at: revoked ? new Date() : null,
+      created_at: earlier,
+      revoked_at: revoked ? earlier : null,
     });
     db.tables.lms_completion_evidence.push(
       evidence(1, false),
@@ -266,14 +269,13 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives', () => {
 
     // And an authorized override corrects the completion version, with
     // history retained (append-only, superseding chain).
-    db.tables.lms_completion_evidence.push(evidence(3, false));
     const first = await overrides.override(teacher, course, {
       intent_id: f67Uuid(),
       organization_id: F67_SCHOOL,
       kind: 'completion',
       module_id: B,
       learner_id: learnerId,
-      corrected_version: 3,
+      corrected_version: 1,
       reason: 'Revocation recorded in error',
     });
     const opened = await states.state(learner, course, {

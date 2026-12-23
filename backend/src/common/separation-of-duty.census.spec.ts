@@ -67,9 +67,9 @@ const ROLE_GRANT_PROOFS = [
   'src/auth/role-grants/role-catalogue.LB-06-F04-F06.spec.ts',
 ] as const;
 const APPROVER_PROOF = 'src/approver-grants/approver-grants.spec.ts';
+// AS-BA-AC9 and AS-HA-AC9: the assignee, a named approver too, through the route.
 const ASSIGNMENT_PROOFS = [
-  'src/boarding/assignment-approver.repo-contract.test.ts',
-  'src/boarding/assignment-http.spec.ts',
+  'src/boarding/assignment-routes.repo-contract.test.ts',
 ] as const;
 const CAPABILITY_PROOF =
   'src/school-capability-grants/school-capability-grants.repo-contract.test.ts';

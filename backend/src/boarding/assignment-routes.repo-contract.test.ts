@@ -237,8 +237,9 @@ afterAll(async () => {
   await closed;
 });
 
-// Declared first: the route cases below use the nomination stored here.
-describe.each(items)('$item $name approver naming', ({ family, ac }) => {
+/** One family's cases. AC1 is first: the later ones use its stored nomination. */
+function assignmentCases(entry: (typeof items)[number]): void {
+  const { family, ac } = entry;
   it(`${ac}-AC1: names a staff member of the school who holds only a role grant`, async () => {
     const from = new Date(Date.now() + 3000);
     const outcome = await new ApproverGrantsService(prisma)
@@ -266,9 +267,7 @@ describe.each(items)('$item $name approver naming', ({ family, ac }) => {
     expect(outcome).toBe('named');
     await sleep(Math.max(0, from.getTime() - Date.now()) + 500);
   });
-});
 
-describe.each(items)('$item $name assignment routes', (entry) => {
   const url = (at: string) => `/api/v1/${entry.path.replace(':school', at)}`;
   const body = () => ({
     intent_id: randomUUID(),
@@ -648,4 +647,14 @@ describe.each(items)('$item $name assignment routes', (entry) => {
     caller = named;
     await expect(written()).resolves.toEqual(before);
   });
+}
+
+describe('BP-BOARDING-WELFARE-001 FR-019 J122 welfare assignment routes', () => {
+  assignmentCases(items[0]);
+});
+describe('BP-BOARDING-PLACE-001 FR-020 J123 placement assignment routes', () => {
+  assignmentCases(items[1]);
+});
+describe('BP-EMPLOYMENT-TERMS-001 FR-018 J164 staff assignment routes', () => {
+  assignmentCases(items[2]);
 });

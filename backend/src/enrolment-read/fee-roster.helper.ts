@@ -34,14 +34,17 @@ export async function feeRoster(
     });
     termEnd = term?.end_date ?? null;
   }
+  // A term that cannot be read has no member in it.
+  const beganBy = scope.termId ? (termEnd ?? new Date(0)) : undefined;
   const inTerm = (m: { effectiveFrom: Date }) =>
-    !scope.termId || (termEnd !== null && m.effectiveFrom <= termEnd);
+    !beganBy || m.effectiveFrom <= beganBy;
   const roster = await membershipRoster(
     db,
     {
       tenantId: scope.tenantId,
       organizationId: scope.organizationId,
       ...(learnerIds ? { learnerIds } : {}),
+      ...(beganBy ? { beganBy } : {}),
     },
     (m) =>
       m.academicYearId === scope.academicYearId &&

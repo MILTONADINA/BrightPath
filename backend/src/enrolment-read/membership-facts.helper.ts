@@ -37,6 +37,11 @@ export interface UnplacedMembership {
 export interface SupersededYear {
   learnerId: string;
   academicYearId: string;
+  /**
+   * Set when only ended memberships own the year: when the last end was
+   * recorded. A legacy row recorded later is a readmission and is read.
+   */
+  endedAt?: Date;
 }
 
 export interface MembershipFacts {
@@ -49,6 +54,11 @@ export interface FactsQuery extends SchoolScope {
   learnerIds?: readonly string[];
   /** Civil day of a dated read (attendance). Absent: memberships not ended. */
   asOf?: Date;
+  /**
+   * Last day of the term being read (fees). A membership that begins later is
+   * not yet effective there and supersedes nothing.
+   */
+  beganBy?: Date;
 }
 
 const none = (): MembershipFacts => ({
@@ -99,7 +109,12 @@ function readEnds(db: MembershipStore, q: FactsQuery, ids: string[]) {
           organization_id: q.organizationId,
           membership_id: { in: ids },
         },
-        select: { id: true, membership_id: true, ended_on: true },
+        select: {
+          id: true,
+          membership_id: true,
+          ended_on: true,
+          created_at: true,
+        },
         orderBy: { id: 'asc' },
         take,
         ...page(cursorId),
@@ -172,9 +187,9 @@ export async function loadMembershipFacts(
     q,
     memberships.map((m) => m.id),
   );
-  const endedOn = new Map(ends.map((e) => [e.membership_id, e.ended_on]));
+  const endOf = new Map(ends.map((e) => [e.membership_id, e]));
   const inForce = memberships.filter((m) => {
-    const end = endedOn.get(m.id);
+    const end = endOf.get(m.id)?.ended_on;
     if (!q.asOf) return !end;
     return m.effective_from <= q.asOf && (!end || end >= q.asOf);
   });
@@ -207,7 +222,13 @@ export async function loadMembershipFacts(
       gradeLevelId: section.classes.grade_level_id,
     });
   }
-  facts.superseded = supersededYears(memberships, yearOf, facts, q.asOf);
+  facts.superseded = supersededYears(
+    memberships,
+    yearOf,
+    facts,
+    (id) => endOf.get(id)?.created_at,
+    q.beganBy ?? q.asOf,
+  );
   return facts;
 }
 
@@ -217,24 +238,35 @@ const yearKey = (m: SupersededYear) => `${m.learnerId}:${m.academicYearId}`;
  * A learner-year is owned by the membership store when a membership of it is
  * placed, or when it has only ended memberships. While one is in force but
  * unplaced, the legacy row is still read: no learner drops out because a
- * cohort is not linked yet.
+ * cohort is not linked yet. A membership that begins after the day or term
+ * being read owns nothing there.
  */
 function supersededYears(
   memberships: Awaited<ReturnType<typeof readMemberships>>,
   yearOf: ReadonlyMap<string, string>,
   facts: MembershipFacts,
-  asOf?: Date,
+  endRecordedAt: (membershipId: string) => Date | undefined,
+  readUpTo?: Date,
 ): SupersededYear[] {
-  const placed = new Set(facts.placed.map(yearKey));
+  const begun = (from: Date) => !readUpTo || from <= readUpTo;
+  const placed = new Set(
+    facts.placed.filter((m) => begun(m.effectiveFrom)).map(yearKey),
+  );
   const unplaced = new Set(facts.unplaced.map(yearKey));
   const owned = new Map<string, SupersededYear>();
   for (const m of memberships) {
     const academicYearId = yearOf.get(m.calendar_version_id);
-    // A membership not yet effective on a dated read does not supersede it.
-    if (!academicYearId || (asOf && m.effective_from > asOf)) continue;
+    if (!academicYearId || !begun(m.effective_from)) continue;
     const year = { learnerId: m.learner_id, academicYearId };
     const key = yearKey(year);
-    if (placed.has(key) || !unplaced.has(key)) owned.set(key, year);
+    if (placed.has(key)) owned.set(key, year);
+    else if (!unplaced.has(key)) {
+      // Only ended memberships: the latest recorded end bounds what is hidden.
+      const known = owned.get(key)?.endedAt;
+      const end = endRecordedAt(m.id);
+      const endedAt = known && (!end || known > end) ? known : end;
+      owned.set(key, { ...year, endedAt });
+    }
   }
   return [...owned.values()];
 }

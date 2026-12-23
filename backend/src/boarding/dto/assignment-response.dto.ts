@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
-/** Deliberately excludes decision_request, reasons and evidence provenance. */
+/** Deliberately excludes the decision reason and evidence provenance. */
 export class AssignmentReceiptDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;

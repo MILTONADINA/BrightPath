@@ -12256,7 +12256,10 @@ model boarding_welfare_assignments {
   revoked_at      DateTime? @db.Timestamptz(6)
   effective_to    DateTime? @db.Timestamptz(6)
   intent_id       String?   @db.Uuid
-  decision_request Json?
+  decision_action     String?
+  decision_reason     String?
+  evidence_ref        String?
+  evidence_provenance String?
   prior_id        String?   @db.Uuid
   endings         boarding_welfare_assignment_endings[]
 
@@ -12296,7 +12299,10 @@ model boarding_placement_assignments {
   revoked_at      DateTime? @db.Timestamptz(6)
   effective_to    DateTime? @db.Timestamptz(6)
   intent_id       String?   @db.Uuid
-  decision_request Json?
+  decision_action     String?
+  decision_reason     String?
+  evidence_ref        String?
+  evidence_provenance String?
   prior_id        String?   @db.Uuid
   endings         boarding_placement_assignment_endings[]
 
@@ -19934,7 +19940,10 @@ model hr_staff_assignments {
 
   actor_id        String?   @db.Uuid
   intent_id       String?   @db.Uuid
-  decision_request Json?
+  decision_action     String?
+  decision_reason     String?
+  evidence_ref        String?
+  evidence_provenance String?
   prior_id        String?   @db.Uuid
   endings         hr_staff_assignment_endings[]
 
@@ -29607,7 +29616,10 @@ model boarding_welfare_assignment_endings {
   effective_at     DateTime @db.Timestamptz(6)
   actor_id         String   @db.Uuid
   intent_id        String   @db.Uuid
-  decision_request Json
+  decision_action     String
+  decision_reason     String
+  evidence_ref        String
+  evidence_provenance String
   created_at       DateTime @default(now()) @db.Timestamptz(6)
   assignment       boarding_welfare_assignments @relation(fields: [tenant_id, organization_id, assignment_id], references: [tenant_id, organization_id, id], onDelete: Restrict)
 
@@ -29624,7 +29636,10 @@ model boarding_placement_assignment_endings {
   effective_at     DateTime @db.Timestamptz(6)
   actor_id         String   @db.Uuid
   intent_id        String   @db.Uuid
-  decision_request Json
+  decision_action     String
+  decision_reason     String
+  evidence_ref        String
+  evidence_provenance String
   created_at       DateTime @default(now()) @db.Timestamptz(6)
   assignment       boarding_placement_assignments @relation(fields: [tenant_id, organization_id, assignment_id], references: [tenant_id, organization_id, id], onDelete: Restrict)
 
@@ -29641,7 +29656,10 @@ model hr_staff_assignment_endings {
   effective_at     DateTime @db.Date
   actor_id         String   @db.Uuid
   intent_id        String   @db.Uuid
-  decision_request Json
+  decision_action     String
+  decision_reason     String
+  evidence_ref        String
+  evidence_provenance String
   created_at       DateTime @default(now()) @db.Timestamptz(6)
   assignment       hr_staff_assignments @relation(fields: [tenant_id, organization_id, assignment_id], references: [tenant_id, organization_id, id], onDelete: Restrict)
 

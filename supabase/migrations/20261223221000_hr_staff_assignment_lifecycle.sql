@@ -5,13 +5,17 @@ BEGIN;
 ALTER TABLE public.hr_staff_assignments
   ADD COLUMN actor_id uuid,
   ADD COLUMN intent_id uuid,
-  ADD COLUMN decision_request jsonb,
+  ADD COLUMN decision_action text,
+  ADD COLUMN decision_reason text,
+  ADD COLUMN evidence_ref text,
+  ADD COLUMN evidence_provenance text,
   ADD COLUMN prior_id uuid,
   ADD CONSTRAINT hr_staff_assignment_decision_check CHECK
-    (intent_id IS NULL OR (actor_id IS NOT NULL AND decision_request IS NOT NULL
-      AND coalesce(btrim(decision_request->>'reason') <> '', false)
-      AND coalesce(btrim(decision_request->>'evidence_ref') <> '', false)
-      AND coalesce(btrim(decision_request->>'evidence_provenance') <> '', false)));
+    (intent_id IS NULL OR (actor_id IS NOT NULL
+      AND coalesce(decision_action IN ('ISSUE', 'CORRECT'), false)
+      AND coalesce(btrim(decision_reason) <> '', false)
+      AND coalesce(btrim(evidence_ref) <> '', false)
+      AND coalesce(btrim(evidence_provenance) <> '', false)));
 CREATE UNIQUE INDEX hr_staff_assignment_scope_key
   ON public.hr_staff_assignments (tenant_id, organization_id, id);
 CREATE UNIQUE INDEX hr_staff_assignment_intent_key
@@ -28,7 +32,10 @@ CREATE TABLE public.hr_staff_assignment_endings (
   effective_at date NOT NULL,
   actor_id uuid NOT NULL,
   intent_id uuid NOT NULL,
-  decision_request jsonb NOT NULL,
+  decision_action text NOT NULL CHECK (decision_action IN ('REVOKE', 'CORRECT', 'CANCEL')),
+  decision_reason text NOT NULL CHECK (btrim(decision_reason) <> ''),
+  evidence_ref text NOT NULL CHECK (btrim(evidence_ref) <> ''),
+  evidence_provenance text NOT NULL CHECK (btrim(evidence_provenance) <> ''),
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT hr_staff_ending_assignment_fk
     FOREIGN KEY (tenant_id, organization_id, assignment_id)

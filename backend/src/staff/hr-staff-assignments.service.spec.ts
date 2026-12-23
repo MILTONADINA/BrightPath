@@ -98,11 +98,11 @@ describe('J164 effective-dated employment assignment producer', () => {
     expect(row).toMatchObject({
       actor_id: 'approver-1',
       effective_from: input.effective_from,
-      decision_request: {
-        evidence_ref: 'paper-1',
-        evidence_provenance: input.evidence_provenance,
-        reason: input.reason,
-      },
+      actor_id: context.actorId,
+      decision_action: 'ISSUE',
+      decision_reason: input.reason,
+      evidence_ref: 'paper-1',
+      evidence_provenance: input.evidence_provenance,
     });
     await expect(f.service.append(context, input)).resolves.toEqual(row);
     for (const change of [

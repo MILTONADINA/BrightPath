@@ -16,9 +16,12 @@ import {
   datedBeforeStart,
   endablePriorEndings,
   liveStaffOnly,
-  sameAssignmentRequest,
   validateAssignmentDecision,
 } from '../boarding/assignment-lifecycle.helper';
+import {
+  decisionColumns,
+  staffReplay,
+} from '../boarding/assignment-replay.helper';
 import { cancelStaffReplacements } from '../boarding/assignment-cancellation.helper';
 import { writeEmploymentAudit } from './employment-relationships.helper';
 import {
@@ -79,27 +82,8 @@ export class HrStaffAssignmentsService {
           kind: input.kind,
           target_id: input.target_id,
         });
-        const intentWhere = { ...where, intent_id: input.intent_id };
-        const issued = await tx.hr_staff_assignments.findFirst({
-          where: intentWhere,
-        });
-        const ended = await tx.hr_staff_assignment_endings.findFirst({
-          where: intentWhere,
-        });
-        // One revocation may end several rows; its receipt is the revoked one's.
-        const replay =
-          input.action !== 'REVOKE'
-            ? issued
-            : ended &&
-              (await tx.hr_staff_assignment_endings.findFirst({
-                where: { ...intentWhere, assignment_id: input.prior_id! },
-              }));
-        if (replay) {
-          if (!sameAssignmentRequest(replay.decision_request, request))
-            assignmentConflict();
-          return replay;
-        }
-        if (issued || ended) assignmentConflict();
+        const replay = await staffReplay(tx, where, input, request);
+        if (replay) return replay;
         if (input.action !== 'REVOKE') {
           await assertHrAssignmentPeriod(tx, context, input, employment);
           await assertHrAssignmentTarget(tx, context, input, staff);
@@ -126,7 +110,7 @@ export class HrStaffAssignmentsService {
             effective_at: input.effective_from,
             actor_id: context.actorId,
             intent_id: input.intent_id,
-            decision_request: request,
+            ...decisionColumns(input),
           };
           const ending = await tx.hr_staff_assignment_endings.create({
             data: { ...where, ...facts, assignment_id: prior.id },
@@ -177,7 +161,7 @@ export class HrStaffAssignmentsService {
             actor_id: context.actorId,
             prior_id: input.prior_id,
             intent_id: input.intent_id,
-            decision_request: request,
+            ...decisionColumns(input),
           },
         });
         await writeEmploymentAudit(tx, {

@@ -85,12 +85,10 @@ describe('J122 append-only confidential welfare assignment producer', () => {
       organization_id: 'school-1',
       granted_by: 'approver-1',
       granted_at: start,
-      decision_request: {
-        reason: input.reason,
-        evidence_ref: 'paper-1',
-        evidence_provenance: input.evidence_provenance,
-        actor_id: 'approver-1',
-      },
+      decision_action: 'ISSUE',
+      decision_reason: input.reason,
+      evidence_ref: 'paper-1',
+      evidence_provenance: input.evidence_provenance,
     });
     expect(f.audits).toHaveLength(1);
     expect(f.audits[0]).toMatchObject({

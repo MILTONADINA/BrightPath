@@ -584,4 +584,44 @@ describe.each(items)('$item $name assignment routes', (entry) => {
         SET deleted_at = NULL, employment_status = 'active' WHERE id = ${staff}::uuid`;
     }
   });
+
+  // The stored decision is what a retry is compared with, field by field.
+  it('replays the same intent to the same decision, and refuses a changed one', async () => {
+    caller = named;
+    const send = (payload: Record<string, unknown>) =>
+      request(app.getHttpServer())
+        .post(`${url(school)}/decisions`)
+        .set(BFF_TEST_HEADERS)
+        .send(payload);
+    const day = new Date().toISOString().slice(0, 10);
+    const issue = { ...body(), effective_from: day };
+    const issued = await send(issue);
+    expect(issued.status).toBe(201);
+    const id = (issued.body as { data: { id: string } }).data.id;
+    const revoke = {
+      ...body(),
+      action: 'REVOKE',
+      prior_id: id.toUpperCase(),
+      effective_from: day,
+    };
+    const revoked = await send(revoke);
+    expect(revoked.status).toBe(201);
+    for (const [payload, first] of [
+      [issue, issued],
+      [revoke, revoked],
+    ] as const) {
+      const again = await send(payload);
+      expect([again.status, (again.body as { data: object }).data]).toEqual([
+        201,
+        (first.body as { data: object }).data,
+      ]);
+      for (const changed of [
+        { reason: 'another reason' },
+        { evidence_ref: 'paper-2' },
+        { evidence_provenance: 'another provenance' },
+      ]) {
+        expect((await send({ ...payload, ...changed })).status).toBe(409);
+      }
+    }
+  });
 });

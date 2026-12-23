@@ -63,13 +63,13 @@ describe.each(httpFamilies)('$family public assignment boundary', (family) => {
     expect(f.assignments[0]).toMatchObject({
       tenant_id: httpIds.tenant,
       organization_id: httpIds.school,
-      decision_request: {
-        actor_id: httpIds.actor,
-        reason: body.reason,
-        evidence_ref: 'paper-1',
-        evidence_provenance: body.evidence_provenance,
-        effective_from: '2026-01-01T00:00:00.000Z',
-      },
+      decision_action: 'ISSUE',
+      decision_reason: body.reason,
+      evidence_ref: 'paper-1',
+      evidence_provenance: body.evidence_provenance,
+      ...(family.name === 'hr'
+        ? { actor_id: httpIds.actor, effective_from: new Date('2026-01-01') }
+        : { granted_by: httpIds.actor, granted_at: new Date('2026-01-01') }),
     });
     expect(f.port.isNamedApprover).toHaveBeenCalledWith(
       httpIds.school,
@@ -306,7 +306,7 @@ describe.each(httpFamilies)('$family public assignment boundary', (family) => {
         ? { effective_from: new Date('2026-01-01') }
         : { granted_at: new Date('2026-01-01') }),
       endings: [{ effective_at: new Date('2026-12-01') }],
-      decision_request: { reason: 'private-evidence' },
+      decision_reason: 'private-evidence',
     };
     // Production Prisma selects exactly the asserted fields; extra fake fields test projection too.
     table.findMany.mockResolvedValue([

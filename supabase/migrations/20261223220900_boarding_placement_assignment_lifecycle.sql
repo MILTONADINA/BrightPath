@@ -5,15 +5,19 @@ BEGIN;
 ALTER TABLE public.boarding_placement_assignments
   ADD COLUMN effective_to timestamptz,
   ADD COLUMN intent_id uuid,
-  ADD COLUMN decision_request jsonb,
+  ADD COLUMN decision_action text,
+  ADD COLUMN decision_reason text,
+  ADD COLUMN evidence_ref text,
+  ADD COLUMN evidence_provenance text,
   ADD COLUMN prior_id uuid,
   ADD CONSTRAINT boarding_placement_assignment_period_check
     CHECK (effective_to IS NULL OR effective_to > granted_at),
   ADD CONSTRAINT boarding_placement_assignment_decision_check CHECK
-    (intent_id IS NULL OR (granted_by <> staff_user_id AND decision_request IS NOT NULL
-      AND btrim(decision_request->>'reason') <> ''
-      AND btrim(decision_request->>'evidence_ref') <> ''
-      AND btrim(decision_request->>'evidence_provenance') <> ''));
+    (intent_id IS NULL OR (granted_by <> staff_user_id
+      AND coalesce(decision_action IN ('ISSUE', 'CORRECT'), false)
+      AND coalesce(btrim(decision_reason) <> '', false)
+      AND coalesce(btrim(evidence_ref) <> '', false)
+      AND coalesce(btrim(evidence_provenance) <> '', false)));
 CREATE UNIQUE INDEX boarding_placement_assignment_scope_key
   ON public.boarding_placement_assignments (tenant_id, organization_id, id);
 CREATE UNIQUE INDEX boarding_placement_assignment_intent_key
@@ -32,7 +36,10 @@ CREATE TABLE public.boarding_placement_assignment_endings (
   effective_at timestamptz NOT NULL,
   actor_id uuid NOT NULL,
   intent_id uuid NOT NULL,
-  decision_request jsonb NOT NULL,
+  decision_action text NOT NULL CHECK (decision_action IN ('REVOKE', 'CORRECT', 'CANCEL')),
+  decision_reason text NOT NULL CHECK (btrim(decision_reason) <> ''),
+  evidence_ref text NOT NULL CHECK (btrim(evidence_ref) <> ''),
+  evidence_provenance text NOT NULL CHECK (btrim(evidence_provenance) <> ''),
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT boarding_placement_ending_assignment_fk
     FOREIGN KEY (tenant_id, organization_id, assignment_id)

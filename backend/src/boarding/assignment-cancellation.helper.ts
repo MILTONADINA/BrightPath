@@ -11,7 +11,10 @@ export interface CancellingEnding {
   effective_at: Date;
   actor_id: string;
   intent_id: string;
-  decision_request: Prisma.InputJsonObject;
+  decision_reason: string;
+  evidence_ref: string;
+  evidence_provenance: string;
+  decision_action: string;
 }
 
 /** Replacements one revocation may reach; past it the decision is refused. */
@@ -80,7 +83,12 @@ export function cancelWelfareReplacements(
       }),
     cancel: async (assignment_id) => {
       const row = await tx.boarding_welfare_assignment_endings.create({
-        data: { ...school, ...ending, assignment_id },
+        data: {
+          ...school,
+          ...ending,
+          assignment_id,
+          decision_action: 'CANCEL',
+        },
       });
       await audit(row.id);
     },
@@ -113,7 +121,12 @@ export function cancelPlacementReplacements(
       }),
     cancel: async (assignment_id) => {
       const row = await tx.boarding_placement_assignment_endings.create({
-        data: { ...school, ...ending, assignment_id },
+        data: {
+          ...school,
+          ...ending,
+          assignment_id,
+          decision_action: 'CANCEL',
+        },
       });
       await audit(row.id);
     },
@@ -146,7 +159,12 @@ export function cancelStaffReplacements(
       }),
     cancel: async (assignment_id) => {
       const row = await tx.hr_staff_assignment_endings.create({
-        data: { ...school, ...ending, assignment_id },
+        data: {
+          ...school,
+          ...ending,
+          assignment_id,
+          decision_action: 'CANCEL',
+        },
       });
       await audit(row.id);
     },

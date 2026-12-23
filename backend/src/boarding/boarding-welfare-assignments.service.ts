@@ -17,9 +17,9 @@ import {
   boardingAssignee,
   datedBeforeStart,
   endablePriorEndings,
-  sameAssignmentRequest,
   validateAssignmentDecision,
 } from './assignment-lifecycle.helper';
+import { decisionColumns, welfareReplay } from './assignment-replay.helper';
 import { auditBoardingAssignment } from './assignment-audit.helper';
 import { cancelWelfareReplacements } from './assignment-cancellation.helper';
 
@@ -77,29 +77,8 @@ export class BoardingWelfareAssignmentsService {
           staff_user_id: input.staff_user_id,
           capability: input.capability,
         });
-        const intentWhere = { ...where, intent_id: input.intent_id };
-        const issued = await tx.boarding_welfare_assignments.findFirst({
-          where: intentWhere,
-        });
-        const ended = await tx.boarding_welfare_assignment_endings.findFirst({
-          where: intentWhere,
-        });
-        // One revocation may end several rows; its receipt is the revoked one's.
-        const replay =
-          input.action === 'REVOKE' && ended
-            ? await tx.boarding_welfare_assignment_endings.findFirst({
-                where: { ...intentWhere, assignment_id: input.prior_id! },
-              })
-            : input.action === 'REVOKE'
-              ? null
-              : issued;
-        if (replay) {
-          if (!sameAssignmentRequest(replay.decision_request, request)) {
-            assignmentConflict();
-          }
-          return replay;
-        }
-        if (issued || ended) assignmentConflict();
+        const replay = await welfareReplay(tx, where, input, request);
+        if (replay) return replay;
         if (input.prior_id) {
           const prior = await tx.boarding_welfare_assignments.findFirst({
             where: {
@@ -123,7 +102,7 @@ export class BoardingWelfareAssignmentsService {
             effective_at: input.effective_from,
             actor_id: context.actorId,
             intent_id: input.intent_id,
-            decision_request: request,
+            ...decisionColumns(input),
           };
           const ending = await tx.boarding_welfare_assignment_endings.create({
             data: { ...where, ...facts, assignment_id: prior.id },
@@ -168,7 +147,7 @@ export class BoardingWelfareAssignmentsService {
             effective_to: input.effective_to,
             prior_id: input.prior_id,
             intent_id: input.intent_id,
-            decision_request: request,
+            ...decisionColumns(input),
           },
         });
         await auditBoardingAssignment(

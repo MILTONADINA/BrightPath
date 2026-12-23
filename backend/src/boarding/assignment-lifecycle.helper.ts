@@ -81,17 +81,23 @@ export function assignmentRequest(
   };
 }
 
-/** JSONB reorders keys; compare values rather than its serialized key order. */
+/** Field by field. An id has one value and several spellings, and the database
+ * returns it in lower case (feature-30 FR-034). */
 export function sameAssignmentRequest(
   stored: unknown,
   request: ReturnType<typeof assignmentRequest>,
 ): boolean {
   if (!stored || typeof stored !== 'object' || Array.isArray(stored))
     return false;
+  const spelled = (field: string, value: unknown) =>
+    field.endsWith('_id') && typeof value === 'string'
+      ? value.toLowerCase()
+      : value;
   return (
     Object.keys(stored).length === Object.keys(request).length &&
     Object.entries(request).every(
-      ([field, value]) => Reflect.get(stored, field) === value,
+      ([field, value]) =>
+        spelled(field, Reflect.get(stored, field)) === spelled(field, value),
     )
   );
 }

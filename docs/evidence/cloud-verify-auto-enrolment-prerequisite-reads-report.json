@@ -1,0 +1,81 @@
+{
+  "verdict": "FIX",
+  "head": "ccb6907ac9f1b0b8fe45492ad28aca92eb80316f",
+  "summary": "The two reads behave as AC1-AC5 require and no authority or tenant defect was found. One blocker: the new PGlite test file turns the existing FR-020 secret-read guard red in the canonical backend jest run, and the builder reported DONE without declaring it.",
+  "findings": [
+    {
+      "file": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads-db.repo-contract.test.ts",
+      "line": 206,
+      "clause": "Feature 80 FR-020 (INV-SEC-005), enforced by backend/src/common/fr-020-no-direct-secret-env.spec.ts",
+      "severity": "high",
+      "command": "pnpm --filter backend exec jest src/common/fr-020-no-direct-secret-env.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       2 failed, 6 passed, 8 total",
+      "what": "The test assigns process.env.ENCRYPTION_KEY. The guard excludes spec and spec-helper files but not *.repo-contract.test.ts, so it reads this file as shipped source. Both 'no file outside config/ reads ENCRYPTION_KEY' and 'every direct read is a recorded call site' fail. Caused by this change: with only this file moved aside the same command gives 8 passed, 8 total. It does not clear with the listed wiring steps, and it is in neither reds_left nor the OUT-OF-LANE list. Repair inside the lane (proven, then restored): move the assignment into a function in enrolment-prerequisite-reads.spec-helper.ts and call it from beforeAll; the guard then gives 8 passed and the PGlite test 2 passed. Do not add the file to KNOWN_DIRECT_READS."
+    },
+    {
+      "file": "backend/src/enrolment-prerequisite-reads/enrolment-prerequisite-record-reads.service.ts",
+      "line": 83,
+      "clause": "FR-021 / FR-022; the builder's own proposed clause and the class comment at line 23",
+      "severity": "low",
+      "command": "temporary probe spec P1 (deleted after the run): published policy {prerequisite_kinds:['APPLICATION_SCORE']}, one record of that kind",
+      "last_line": "PROBE P1 list -> 200 {\"data\":[],\"next_cursor\":null,\"complete\":true} ; PROBE P1 create -> 422 ENROLMENT_APPLICATION_DECISION_REQUIRED",
+      "what": "When every published kind is undecided, create refuses every record, yet the list answers an empty complete page instead of a refusal. The comment and the proposed clause say that case gives the refusal, never an empty page. Nothing is wrongly admitted. The publish and authorize paths accept such kinds (enrolment-create, outside this lane). Possible in-lane repair: when the filtered kind list is empty, refuse with applicationDecisionRequired(), with a test."
+    },
+    {
+      "file": "backend/src/enrolment-prerequisite-reads/enrolment-prerequisite-record-reads.service.ts",
+      "line": 50,
+      "clause": "AC5 stable cursor (bound to tenant and school)",
+      "severity": "low",
+      "command": "mutants R-cursor-tenant and R-cursor-school against FR-021.enrolment-prerequisite-reads.http.spec.ts",
+      "last_line": "Tests:       41 passed, 41 total",
+      "what": "No test fails when the tenant, or the school (filter.organizationId plus schoolIds), is taken out of the cursor binding. Only the learner binding is tested. Not exploitable: every page takes its tenant, school and learner predicates from the current request, and the cursor carries only the last id."
+    },
+    {
+      "file": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads-db.repo-contract.test.ts",
+      "line": 19,
+      "clause": "evidence accuracy",
+      "severity": "low",
+      "command": "mutants DB-R-tenant and DB-R-school against this file (-c jest.repo-contract.config.js)",
+      "last_line": "Tests:       2 passed, 2 total",
+      "what": "The header says the real-database test proves the tenant and school predicates. Removing either leaves it green, because the learner id predicate already excludes those rows. Both predicates are proven by the in-memory HTTP spec (each mutant: 2 failed). Narrow the header, or add a case that needs the predicate."
+    }
+  ],
+  "criteria": [
+    { "id": "AC1", "result": "PASS", "proof": "HTTP spec 41/41 on head. Removing tenant, school, learner, unconsumed or published-kind predicate, or the undecided filter, each fails 2 or 3 tests." },
+    { "id": "AC2", "result": "PASS", "proof": "Dropping SchoolCapabilityGuard, SupabaseGuard or @SchoolCapability on either controller, a teacher-only capability, the service scope assertion on either service, and the learner-at-school gate are all killed. Probe: a teacher grant gets 403 on both reads." },
+    { "id": "AC3", "result": "PASS", "proof": "One test drives list and create in the HTTP spec and on PGlite (2/2). PGlite mutants of learner, unconsumed, kind, undecided filter, keyset bound and order are killed. See the low finding on the all-undecided policy." },
+    { "id": "AC4", "result": "PASS", "proof": "Dropping status 'published' from the shared loader fails 3 tests; returning empty kinds instead of the refusal fails 4; dropping the loader's tenant or school predicate fails 1 each." },
+    { "id": "AC5", "result": "PASS", "proof": "take, hasMore, keyset bound, order, @Max(100), and removing either controller from the module are killed. Marking either controller as a release authority probe fails its release-refusal test. With module registered, catalogue regenerated and openapi exported (all restored byte for byte), the app booted, openapi.json gained 225 lines, and openapi-projected-response and response-projection-route-wide passed." },
+    { "id": "1 criteria fail without the change", "result": "PASS", "proof": "36 product mutants on the HTTP spec: 32 killed. Survivors: R-cursor-tenant and R-cursor-school (low finding), and RC/KC-capability-sibling-op, which are equivalent (BP-ACADEMIC-LEVEL-001 is held by the same single role and the service still requires the enrolment capability). 2 release mutants killed. 9 PGlite mutants: 6 killed; tenant and school survive (low finding), and the status gate is covered by the HTTP spec only." },
+    { "id": "2 tenant and school predicates", "result": "PASS", "proof": "R-tenant, R-school, L-tenant, L-school killed. The learner and status reads reuse existing enrolment-create functions that carry tenant and school." },
+    { "id": "3 a role name grants nothing", "result": "PASS", "proof": "Scope comes from access_grants through the capability catalogue; no user_roles read in the new folder; teacher grant probe refused." },
+    { "id": "4 erroring or unbound source refuses", "result": "PASS", "proof": "No published policy, learner not found and ineligible status all refuse; mutants turning the policy refusal into an empty result are killed; no catch swallows a read error. The all-undecided policy is not a failed read (low finding)." },
+    { "id": "5 nobody acts on themselves", "result": "NOT APPLICABLE", "proof": "Two GET routes; no subject-changing action. Actor id comes from the authenticated request." },
+    { "id": "6 stable codes, no protected identifier", "result": "PASS", "proof": "Probed refusal bodies echo no tenant, school, learner or record id. 409 and cursor refusals carry codes; bare 403/404 bodies are the writes' own and get a status fallback code from the global HttpExceptionFilter (read in code, not probed with the filter on). A malformed cursor answers VALIDATION.FIELD_INVALID rather than PAGE.CURSOR.INVALID, as sibling DTOs using LIST_CURSOR_PATTERN do." },
+    { "id": "7 no cast, suppression, skip or lowered count", "result": "PASS", "proof": "Pattern scan of added backend lines and the new folder found none; no baseline, floor or config file changed." },
+    { "id": "8 nothing admitted or enabled", "result": "PASS", "proof": "Diff adds 9 files in the new folder and 1 report; no catalogue, profile, capability, role or flag file. Both routes refuse in a release runtime." },
+    { "id": "9 migrations", "result": "NOT APPLICABLE", "proof": "No migration; reads only." },
+    { "id": "10 inside the lane", "result": "PASS", "proof": "git diff --name-status: backend/src/enrolment-prerequisite-reads/** and docs/evidence/prerequisite-reads-report.json only." },
+    { "id": "covering suites green apart from declared wiring reds", "result": "FAIL", "proof": "240 tree-scanning specs: 238 suites passed, 2 failed (4964 of 4967 tests). openapi-projected-response is declared and passes once the folder is moved aside or the wiring is applied; fr-020-no-direct-secret-env is undeclared (high finding). 18 tree-scanning repo-contract suites: 59/59. generate-operation-catalogue --check is stale as declared and passes (3326) with the folder moved aside." }
+  ],
+  "other_checks": {
+    "module_coverage": "jest src/enrolment-prerequisite-reads --coverage: every new production file 100% statements, functions and lines; no uncovered changed line. New module, so there is no base figure.",
+    "eslint": "eslint src/enrolment-prerequisite-reads -> exit 0",
+    "tsc": "tsc --noEmit --incremental false (8 GB) -> exit 0",
+    "gates": "check-tenancy-invariants 114 current / 114 recorded; check-backend-jest-mount-scope PASS; security-inventories --check current; check-release-catalogue unmapped_new=0"
+  },
+  "for_the_wiring_owner": [
+    "features/feature-31-record-boundaries.md still has no clause for these two reads (the builder's lane excluded the file). The builder's proposed text needs the all-undecided case settled first."
+  ],
+  "method_notes": [
+    "Verified in a separate git worktree at the head above, because the repository bash guard refused git checkout -b in the main checkout.",
+    "Mutants were applied one at a time by a script outside the repository that restores the original bytes; git status --porcelain was empty after each batch."
+  ],
+  "not_done": [
+    "real multi-connection PostgreSQL regression (no Docker); PGlite is one connection",
+    "the whole backend suite, the whole repo-contract suite and scripts/ci-local-gates.sh",
+    "semgrep ratchet (semgrep is not installed)",
+    "generation of packages/shared and packages/dart-sdk clients, check-openapi-freshness, and the G3.4 preflight census",
+    "staging, device or hosted-service checks; the routes are not registered in app.module on this head"
+  ]
+}

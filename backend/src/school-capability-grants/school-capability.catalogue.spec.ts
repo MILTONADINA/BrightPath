@@ -6,6 +6,7 @@ import {
 } from '../approver-grants/approver-families';
 import { rolesHolding } from '../auth/role-grants/first-school-role.catalogue';
 import {
+  RETIRED_SCHOOL_CAPABILITIES,
   SCHOOL_CAPABILITIES,
   SCHOOL_CAPABILITY_PAIRS,
   isSchoolCapability,
@@ -50,8 +51,7 @@ describe('FR-080 the closed school capability catalogue', () => {
     for (const pair of [
       'payroll.approve payroll.prepare',
       'ict.integration.apply ict.integration.propose',
-      'evidence_hold.draft school.named_approver.evidence_hold',
-      'national_exam_result.draft school.named_approver.national_exam_result',
+      'lms.quiz.accommodation.record school.named_approver.quiz.accommodation',
       'timetable.draft timetable.publish',
     ])
       expect([pair, seen.has(pair)]).toEqual([pair, true]);
@@ -125,6 +125,24 @@ describe('FR-080 the closed school capability catalogue', () => {
     'tertiary.hostel.manage',
     'tertiary.hostel.residency',
     'tertiary.hostel.view',
+    // Deferred: a grant alone unblocks nothing there.
+    'clinical.screening_protocol.approve',
+    'clinical.read_purpose.configure',
+    'clinical.medication_policy.configure',
+    'placement.appeal_policy.configure',
+    'alumni.identity.bind',
+    'lms.quiz.offline_source.configure',
+    'tertiary.registration.fee_policy.configure',
+    'employment.work_calendar.configure',
+    // Deferred: no route on dev or a pushed branch asks the id.
+    'tvet.assessor_qualification.request',
+    'tvet.placement_record.request',
+    'developmental_milestone.definition.draft',
+    'staff_subject_assignment.draft',
+    'activity.certificate.draft',
+    'security.duty_rule.draft',
+    'evidence_hold.draft',
+    'national_exam_result.draft',
   ])('leaves %s refused', (id) => {
     expect(isSchoolCapability(id)).toBe(false);
   });
@@ -137,17 +155,20 @@ describe('FR-080 the closed school capability catalogue', () => {
     'timetable.exception.record',
     'timetable.utilization.read',
     'timetable.policy.configure',
-    'evidence_hold.draft',
-    'national_exam_result.draft',
-    'tvet.assessor_qualification.request',
-    'tvet.placement_record.request',
     'CLINICAL_ENCOUNTER_CREATE',
     'CLINICAL_CONTENT_READ',
     'tertiary.office.policy.record',
-    'security.duty_rule.draft',
-    'staff_subject_assignment.draft',
-    'employment.work_calendar.configure',
     'counseling.note.read',
+    // Feature 06: separate boarding acts (06:221).
+    'boarding.placement.record',
+    'boarding.occupancy.record',
+    'boarding.roll_call.record',
+    'boarding.leave.approve',
+    'boarding.departure.record',
+    'boarding.handover.record',
+    'boarding.return.record',
+    'boarding.welfare.record',
+    'boarding.welfare.read',
     'employment.transition.record',
     'record-boundaries.report-card.issue',
     'transcript.issue',
@@ -212,6 +233,36 @@ describe('FR-080 the closed school capability catalogue', () => {
     expect(
       named.map((id) => [id, SCHOOL_CAPABILITIES[id].requirement]),
     ).toEqual(named.map((id) => [id, timetable[id] ?? cited.get(id)]));
+  });
+
+  it('keeps a closed list of the retired ids, none of them issuable (FR-089)', () => {
+    const retired = [
+      ...['fund', 'fund_policy', 'provider', 'provider_policy'].flatMap(
+        (kind) => [
+          `finance.governance.${kind}.draft`,
+          `finance.governance.${kind}.publish`,
+        ],
+      ),
+      'privacy.erasure.approve',
+      'privacy.erasure.execute',
+      'privacy.case.read',
+      'privacy.hold.write',
+      'alumni.outcomes.regulator.submit',
+      'alumni.outcomes.regulator.correct',
+      'alumni.outcomes.employment.read',
+      'alumni.outcomes.geography.read',
+      'alumni.contribution.accept',
+      'alumni.contribution.schedule',
+      'alumni.contribution.verify',
+      'alumni.event.operate',
+      'alumni.event.attendance',
+      'alumni.event.accommodation.record',
+      'alumni.event.thanks.dispatch',
+    ];
+    expect([...(RETIRED_SCHOOL_CAPABILITIES ?? [])].sort()).toEqual(
+      [...retired].sort(),
+    );
+    expect(retired.filter(isSchoolCapability)).toEqual([]);
   });
 
   it.each([

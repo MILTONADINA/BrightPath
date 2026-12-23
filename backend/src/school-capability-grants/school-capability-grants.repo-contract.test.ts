@@ -20,7 +20,11 @@ import request from 'supertest';
 import { holdsForbiddenDuty } from '../approver-grants/approver-grants-duty.helper';
 import { ApproverGrantsLifecycle } from '../approver-grants/approver-grants-lifecycle.helper';
 import { holdsTenantMembership } from '../attendance/attendance-commit-actor/tenant-membership.helper';
-import { holdsCapability } from '../auth/role-grants/school-capability-holding.helper';
+import {
+  capabilitiesVisibleAt,
+  holdsCapability,
+} from '../auth/role-grants/school-capability-holding.helper';
+import { schoolsHolding } from '../auth/role-grants/school-capability-schools.helper';
 import { ROLE_CAPABILITIES } from '../auth/role-grants/first-school-role.catalogue';
 import { fenceGrants } from '../auth/principal-exit-fence.helper';
 import { PrincipalCapabilitiesService } from '../auth/principal-capabilities.service';
@@ -762,6 +766,55 @@ describe('FR-088 each addendum capability is grantable at its school only', () =
   });
 });
 
+describe('FR-089 a retired id is withdrawable and held nowhere', () => {
+  const RETIRED = 'privacy.erasure.approve';
+
+  /** A grant issued while the id was still listed. */
+  async function stored() {
+    const w = await asAdmin();
+    await namedRow(w, w.staff, RETIRED);
+    const row = await prisma.access_grants.findFirstOrThrow({
+      where: { tenant_id: w.tenantId, principal_id: w.staff, role: null },
+    });
+    return { w, row };
+  }
+
+  it('the reader, the projection and the school read all answer no', async () => {
+    const { w } = await stored();
+    await expect(holds(w, w.a, RETIRED, w.staff)).resolves.toBe(false);
+    await expect(
+      capabilitiesVisibleAt(w.tenantId, w.a, w.staff, new Date(), prisma),
+    ).resolves.not.toContain(RETIRED);
+    await expect(
+      schoolsHolding(w.tenantId, w.staff, RETIRED, new Date(), prisma, true),
+    ).resolves.toEqual([]);
+  });
+
+  it('is never issued again', async () => {
+    const w = await asAdmin();
+    await grant(w.a, w.staff, { capability: RETIRED }).expect(400);
+    await expect(namedGrants(w, w.staff)).resolves.toBe(0);
+  });
+
+  it('is withdrawn through the route, once', async () => {
+    const { w, row } = await stored();
+    await withdraw(w.a, row.id).expect(201);
+    await expect(
+      prisma.access_grant_revocations.count({ where: { grant_id: row.id } }),
+    ).resolves.toBe(1);
+  });
+
+  it('still refuses an id that was never listed', async () => {
+    const w = await asAdmin();
+    await namedRow(w, w.staff, 'fixture.never.listed');
+    const row = await prisma.access_grants.findFirstOrThrow({
+      where: { tenant_id: w.tenantId, principal_id: w.staff, role: null },
+    });
+    const response = await withdraw(w.a, row.id);
+    expect(answer(response)).toEqual([403, 'CAPABILITY_GRANT_NOT_FOUND']);
+  });
+});
+
 describe('FR-081 the window has a maximum', () => {
   it.each([until(367), '9999-12-31T00:00:00.000Z'])(
     'refuses an end at %s and writes nothing',
@@ -943,11 +996,13 @@ describe('FR-084 a person at the 200-row cap is refused, and told why', () => {
 });
 
 describe('FR-084 drafting and approving one record are two people', () => {
-  it.each(['evidence_hold', 'national_exam_result'])(
-    'a holder of %s.draft cannot be named approver of it',
-    async (family) => {
+  const PAIRED = [['lms.quiz.accommodation.record', 'quiz.accommodation']];
+
+  it.each(PAIRED)(
+    'a holder of %s cannot be named approver of %s',
+    async (capability, family) => {
       const w = await asAdmin();
-      await grant(w.a, w.staff, { capability: `${family}.draft` }).expect(201);
+      await grant(w.a, w.staff, { capability }).expect(201);
       await expect(
         holdsForbiddenDuty(prisma, {
           tenantId: w.tenantId,
@@ -960,9 +1015,9 @@ describe('FR-084 drafting and approving one record are two people', () => {
     },
   );
 
-  it.each(['evidence_hold', 'national_exam_result'])(
-    'a named approver of %s is refused its draft grant',
-    async (family) => {
+  it.each(PAIRED)(
+    'a named approver is refused %s (family %s)',
+    async (capability, family) => {
       const w = await asAdmin();
       // Naming asks for a role row at the school.
       await prisma.user_roles.create({
@@ -990,9 +1045,7 @@ describe('FR-084 drafting and approving one record are two people', () => {
           reason: 'names the approver of this record',
         },
       );
-      const response = await grant(w.a, w.staff, {
-        capability: `${family}.draft`,
-      });
+      const response = await grant(w.a, w.staff, { capability });
       expect(answer(response)).toEqual([409, 'ACCESS.GRANT.DUTY_CONFLICT']);
       await expect(namedGrants(w, w.staff)).resolves.toBe(1);
     },

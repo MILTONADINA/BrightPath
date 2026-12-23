@@ -37,7 +37,10 @@ import {
   issuerAuthority,
   refuseGrant,
 } from './school-capability-grants.authority.helper';
-import { isSchoolCapability } from '../auth/role-grants/school-capability.catalogue';
+import {
+  RETIRED_SCHOOL_CAPABILITIES,
+  isSchoolCapability,
+} from '../auth/role-grants/school-capability.catalogue';
 
 export interface CapabilityGrantInput {
   organizationId: string;
@@ -221,7 +224,8 @@ export async function grantCapability(
   });
 }
 
-/** The capability grant of this school by id; anything else is not found. */
+/** The capability grant of this school by id, a retired id's included, so that
+ * it can be withdrawn (FR-089); anything else is not found. */
 async function target(
   tx: Prisma.TransactionClient,
   tenantId: string,
@@ -240,7 +244,10 @@ async function target(
   if (
     !row ||
     row.operations.length !== 1 ||
-    !isSchoolCapability(row.operations[0])
+    !(
+      isSchoolCapability(row.operations[0]) ||
+      RETIRED_SCHOOL_CAPABILITIES.includes(row.operations[0])
+    )
   )
     refuseGrant('CAPABILITY_GRANT_NOT_FOUND');
   return schoolGrant(row);

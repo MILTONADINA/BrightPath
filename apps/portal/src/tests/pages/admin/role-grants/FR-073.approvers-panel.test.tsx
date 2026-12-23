@@ -30,6 +30,7 @@ const mocks = vi.hoisted(() => ({
   admitted: [] as string[],
   items: [] as Array<Record<string, unknown>>,
   families: [] as string[],
+  ownRole: 'school_administrator',
 }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { get: mocks.get, post: mocks.post } }));
 const auth = {
@@ -130,6 +131,7 @@ beforeEach(() => {
   mocks.admitted = ['BP-GRANT-ISSUE-001', 'BP-GRANT-REVOKE-001'];
   mocks.items = [];
   mocks.families = FAMILIES;
+  mocks.ownRole = 'school_administrator';
   vi.stubEnv('VITE_PORTAL_SESSION_MODE', 'bff');
   vi.stubGlobal('fetch', mocks.fetch);
   setCsrfProof('a'.repeat(43));
@@ -164,7 +166,9 @@ beforeEach(() => {
         },
       };
     }
-    return { data: { data: [OWN_GRANT], meta: { total: 1, page: 1, limit: 100, hasMore: false } } };
+    return {
+      data: { data: [{ ...OWN_GRANT, role: mocks.ownRole }], meta: { total: 1, page: 1, limit: 100, hasMore: false } },
+    };
   });
 });
 afterEach(() => {
@@ -262,10 +266,18 @@ describe('the school approvers panel', () => {
     expect(screen.queryByRole('heading', { name: 'Security · round assignments' })).toBeNull();
   });
 
-  it('FR-073 (BP-GRANT-ISSUE-001, BP-GRANT-REVOKE-001): a person not admitted to issue school access does not see the tab', async () => {
+  it('FR-073 (BP-GRANT-ISSUE-001, BP-GRANT-REVOKE-001): a person who is not a school administrator does not see the tab', async () => {
+    // Admitted to revoke only: the administrator's own grant has loaded (its sibling tab shows), yet no Approvers tab.
     mocks.admitted = ['BP-GRANT-REVOKE-001'];
     mount('/admin/role-grants');
-    expect(await screen.findByRole('heading', { name: 'People · School access' })).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: 'Named permissions' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Approvers' })).toBeNull();
+    cleanup();
+    // Admitted to issue, but the live grant is not a school administrator's: the server admits nobody else.
+    mocks.admitted = ['BP-GRANT-ISSUE-001', 'BP-GRANT-REVOKE-001'];
+    mocks.ownRole = 'teacher';
+    mount('/admin/role-grants');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Grant access' })).toBeEnabled());
     expect(screen.queryByRole('tab', { name: 'Approvers' })).toBeNull();
     cleanup();
     mocks.admitted = ['BP-ATTENDANCE-CAPTURE-001'];
@@ -278,7 +290,7 @@ describe('the school approvers panel', () => {
   it('FR-073 (BP-GRANT-ISSUE-001, BP-GRANT-REVOKE-001): a release build does not show the tab', async () => {
     vi.stubEnv('MODE', 'production');
     mount('/admin/role-grants');
-    expect(await screen.findByRole('heading', { name: 'People · School access' })).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: 'Named permissions' })).toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Approvers' })).toBeNull();
   });
 

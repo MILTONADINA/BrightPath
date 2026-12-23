@@ -34,6 +34,8 @@ import {
  * reach is inside the actor's own authority.
  */
 
+const SCHOOL_PAGE = 100;
+
 /** One `user_roles` row (`role`) or live `access_grants` row (`grant`). */
 interface SubjectGrant {
   source: 'role' | 'grant';
@@ -286,16 +288,25 @@ export async function lockSubjectAuthority(
   tenantId: string,
   subjectId: string,
 ): Promise<void> {
-  // prisma-scan-allow-unbounded: every school of one tenant, in one lock order;
-  // a page would leave a school unlocked.
-  const schools = await tx.organizations.findMany({
-    where: { tenant_id: tenantId, type: 'school' },
-    select: { id: true },
-    orderBy: { id: 'asc' },
-  });
-  for (const school of schools) {
-    await lockSchoolGrants(tx, tenantId, school.id);
-  }
+  // Every school is locked, a bounded page at a time, in one lock order.
+  let after: string | undefined;
+  do {
+    const schools: { id: string }[] = await tx.organizations.findMany({
+      where: {
+        tenant_id: tenantId,
+        type: 'school',
+        ...(after ? { id: { gt: after } } : {}),
+      },
+      select: { id: true },
+      orderBy: { id: 'asc' },
+      take: SCHOOL_PAGE,
+    });
+    for (const school of schools) {
+      await lockSchoolGrants(tx, tenantId, school.id);
+    }
+    after =
+      schools.length === SCHOOL_PAGE ? schools[SCHOOL_PAGE - 1].id : undefined;
+  } while (after);
   await tx.$queryRaw(Prisma.sql`
     SELECT id FROM auth.users WHERE id = ${subjectId}::uuid FOR UPDATE`);
 }

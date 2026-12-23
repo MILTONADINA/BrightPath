@@ -242,6 +242,23 @@ describe('AC14 canonical grants are judged by their own grantors', () => {
     );
   });
 
+  it('locks every school when there is more than one page of them', async () => {
+    const data = baseWorld();
+    const extra = Array.from(
+      { length: 205 },
+      (_, n) => `f0000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+    );
+    data.organizations.push(
+      ...extra.map((id) => ({ id, tenant_id: T1, type: 'school' })),
+    );
+    const w = statusWorld(data);
+    await suspend(w);
+    const locks = JSON.stringify(w.tx.$executeRaw.mock.calls);
+    for (const school of [S1, S2, ...extra]) {
+      expect(locks).toContain(`access-role-grants:${T1}:${school}`);
+    }
+  });
+
   it('takes the grant lock of every school before reading grants', async () => {
     const w = statusWorld();
     await suspend(w);

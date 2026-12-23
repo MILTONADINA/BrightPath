@@ -181,8 +181,12 @@ export function statusWorld(data: World = baseWorld()) {
         ),
       ),
     ),
-    findMany: jest.fn((a: { where: Row }) =>
-      Promise.resolve(rows().filter((r) => matches(r, a.where))),
+    findMany: jest.fn((a: { where: Row; take?: number }) =>
+      Promise.resolve(
+        rows()
+          .filter((r) => matches(r, a.where))
+          .slice(0, a.take),
+      ),
     ),
     updateMany: jest.fn((a: { where: Row; data: Row }) => {
       const hit = rows().filter((r) => matches(r, a.where));

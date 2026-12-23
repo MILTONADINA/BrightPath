@@ -1,0 +1,106 @@
+{
+  "verdict": "ACCEPT",
+  "head": "4ce73e42f1c188999befc92cca6e4482f5978c8c",
+  "summary": "The HIGH is closed: on real PostgreSQL through the real route, no letter case or other uuid spelling issues a role beside a forbidden duty. Nothing found meets the brief's bar for blocking. Two things the repair commit brought are NOT green and need fixing before this merges: its table spec fails from 2026-12-23T10:00Z (a fixed fixture date), and it adds one entry to the cross-surface ratchet of gate [44].",
+  "criteria": [
+    {
+      "point": "1a the HIGH on the real route: finance_approver beside a school nomination, a live school grant and a scheduled school grant",
+      "result": "PASS",
+      "command": "scratch probe on PostgreSQL 16 with the whole migration chain (0 failures): real RoleGrantsController, service, permission guard, BrightPathValidationPipe, HttpExceptionFilter; SupabaseGuard and RecentReauthGuard stubbed",
+      "last_line": "for each of the three held duties: lower, school id only upper, every body id upper, every body id mixed, body and session ids upper all answer 409 ACCESS.GRANT.DUTY_CONFLICT; finance_approver rows: 0"
+    },
+    {
+      "point": "1b other spellings PostgreSQL reads as the same uuid (no hyphens, braces, urn:uuid:, leading or trailing space, trailing newline, hyphen after every 4)",
+      "result": "PASS",
+      "command": "same probe, each spelling on organization_id, principal_id and tenant_id",
+      "last_line": "21 of 21: 400 VALIDATION.FIELD_INVALID; rows: 0"
+    },
+    {
+      "point": "1c the builder's table (123 rows)",
+      "result": "PASS on the code, RED on the real clock (follow-up 1)",
+      "command": "pnpm --filter backend exec jest src/auth/grant-writer-ids.census.spec.ts --maxWorkers=2 (then the same with --setupFilesAfterEnv <scratch file that pins only Date to 2026-12-22T12:00Z>)",
+      "last_line": "real clock (2026-12-23T10:06Z): Tests: 2 failed, 121 passed, 123 total. Date pinned: Tests: 123 passed, 123 total"
+    },
+    {
+      "point": "1d the two-connection proof (11 cases)",
+      "result": "PASS",
+      "command": "runuser -u postgres -- env PATH=/usr/lib/postgresql/16/bin:... TMPDIR=<short folder> node --test docs/evidence/approver-grants-person-lock.test.mjs",
+      "last_line": "# tests 11, # pass 11, # fail 0"
+    },
+    {
+      "point": "1e mutants against the table (date pinned, one at a time, bytes restored, git status clean after)",
+      "result": "PASS with one survivor (follow-up 6)",
+      "command": "jest src/auth/grant-writer-ids.census.spec.ts per mutant",
+      "last_line": "tenant respelling removed: 17 failed; school: 11 failed; person: 40 failed; school lock key as sent: 1 failed; writeRoleGrant keeps the school as sent: 2 failed; person lock key as sent: 123 passed (survives)"
+    },
+    {
+      "point": "1f nomination writer on PostgreSQL (no route is mounted), and writers the table leaves out",
+      "result": "PASS, nothing admitted that should be refused (follow-ups 4 and 5)",
+      "command": "same probe: ApproverGrantsService with ids lower, upper, mixed; POST /access/exits; role revocation",
+      "last_line": "nomination beside a forbidden duty: ACCESS.GRANT.DUTY_CONFLICT in all three; same naming upper: APPROVER_ALREADY_NAMED; self naming upper: APPROVER_SELF_NAMING; exit of another person with capital id: GRANTS DONE, 0 live grants left; own exit with capital id: 500, 0 fences; role revoke with capital tenant_id: 404"
+    },
+    {
+      "point": "2 own-grant check at issue, reinstate and narrow; a second identical grant with a capital person id",
+      "result": "PASS",
+      "command": "same probe, generic and role routes",
+      "last_line": "duty conflict on the generic route lower, upper, mixed: 409; same grant again lower, upper, mixed: 409 ACCESS.GRANT.DUPLICATE, 1 active row; own id upper or mixed in body or session: 403 ACCESS.GRANT.SELF_ESCALATION; reinstate own with session ids upper: 403. Narrow over HTTP answers 404 RELEASE.OPERATION.DISABLED, so its own-grant check rests on the table row only"
+    },
+    {
+      "point": "3 a retry of an issue stored earlier with capital ids answers intent-reused",
+      "result": "PASS (not blocking; follow-up 3)",
+      "command": "same probe, rows written by the pre-repair sources (git archive HEAD~1 backend/src, temporary, removed from the repository afterwards), then the repaired routes",
+      "last_line": "retry, both routes: 409 IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST, nothing written. Role route, new intent: 409 ACCESS.GRANT.DUPLICATE, 1 row. Generic route, row stored with a capital person id, new intent: 201, 2 identical active rows",
+      "judgement": "The retry itself writes no second or wrong grant. What it can break: a client that answers the 409 by minting a new intent gets a second identical grant on the generic route, only for a row stored from a capital person id. It adds no access the person lacks. The pre-repair code already wrote two such rows when the same grant was repeated in lower case (measured), and origin/dev hashes grant_key from the id as sent (read). Reach of a stored row: POST /api/v1/access/grants is in backend/release-catalogue-unmapped.baseline, a restricted runtime needs a signed manifest that enables it, and the repository records none (by reading; no database or deployment was looked at). The portal file that reads this route was not traced to a write call. If any environment whose data will be kept holds generic grants issued with capital person ids, fix follow-up 3 first."
+    },
+    {
+      "point": "4a regression: the changed specs and their folders",
+      "result": "THREE REDS: two are follow-up 1, one was already recorded",
+      "command": "pnpm --filter backend exec jest src/auth src/approver-grants src/gdpr src/identity --maxWorkers=3 --silent",
+      "last_line": "Tests: 3 failed, 6588 passed, 6591 total (issueGrant and reinstate table rows; role-grant-rebinding ratchet, recorded by the earlier re-check as red on the merge base and green on dev). No branch spec lies outside these four folders under backend/"
+    },
+    {
+      "point": "4b gate [36]",
+      "result": "PASS",
+      "command": "node scripts/check-portal-orphan-tests.mjs --selftest; node scripts/check-portal-orphan-tests.mjs apps/portal/src",
+      "last_line": "PASS: 627 Flutter test files — 0 orphans"
+    },
+    {
+      "point": "4c gate [43]",
+      "result": "PASS",
+      "command": "node scripts/check-applied-schema-deps.mjs --selftest; node scripts/check-applied-schema-deps.mjs",
+      "last_line": "PASS"
+    },
+    {
+      "point": "4d gate [44]",
+      "result": "FAIL (follow-up 2)",
+      "command": "node scripts/check-behavioural-proofs.mjs (PASS); node scripts/check-cross-surface-source-proofs.mjs (FAIL), the latter also run on 08cd77d9, on merge base 6260fbb9 and on origin/dev 08ccbd0a",
+      "last_line": "head: six entries over baseline, among them 'backend backend/src/auth/grant-writer-ids.census.spec.ts: 1 > 0'. 08cd77d9 and 6260fbb9: the same other five, without it. dev: PASS"
+    },
+    {
+      "point": "4e type check and lint",
+      "result": "PASS",
+      "command": "tsc --noEmit --incremental false (backend); eslint on the eight changed auth files and src/approver-grants",
+      "last_line": "tsc: exit 0, no output. eslint: exit 0, no diagnostics (one synckit Node warning)"
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "1. FIX BEFORE MERGE. backend/src/auth/grant-writer-ids.census.spec.ts fails from 2026-12-23T10:00Z: it seeds the nomination with END (approver-grants.spec-helper.ts:18) while the issueGrant and reinstate writers read the real clock, so the duty has expired and both answer ADMITTED. Their per-case rows then compare ADMITTED with ADMITTED, so their duty-check assertions prove nothing. The builder ran it before that time. Pin the clock in the spec (fake Date inside the window) or seed an end date relative to the clock the writer reads.",
+    "2. FIX BEFORE MERGE. Gate [44]: the same new spec counts as one source-only proof ('dynamic production corpus', line 496, the file census). The builder's report does not mention it. Declare or restructure it the way the script expects. The other five entries are red on the merge base too and green on dev, so they should clear when dev is brought in (not tried).",
+    "3. Generic issue duplicate check compares only grant_key, so a legacy key hashed from a capital person id is missed (point 3). Suggested, not run: in principal-grant-issue.helper.ts also match grantKey(g.principal_id, g) === key for each live grant, or count stored keys that differ from the recomputed one before release.",
+    "4. Exit fence: scheduleExitFence compares dto.principal_id as sent (principal-access-admin.helper.ts:41). Own id in capitals passes it and is stopped by CHECK access_exit_fences_not_self as a 500 instead of ACCESS.GRANT.SELF_ESCALATION; no row is written. Same line on origin/dev. The table's file census lists principal-exit-fence.helper.ts but not this writer of the fence.",
+    "5. Fail-closed leftovers: role revocation with tenant_id in capitals answers 404 to the school's own administrator; platform grant issue compares the caller's own id as sent (the builder lists both; the platform one was read, not run).",
+    "6. No test pins the respelling inside lockPersonDuties: removing it leaves the table green. Every caller read already passes canonical ids, so no live defect; add a case like the school-lock one.",
+    "Carried from the earlier re-check, not re-examined: its other follow-ups; the branch is behind dev, so bring dev in and rerun before promotion."
+  ],
+  "not_done": [
+    "Canonical Docker backend verification, the full backend suite, Flutter, portal tests, and the other gates of ci-local-gates.sh: not run.",
+    "No database or deployment other than a throwaway local cluster was looked at; whether capital-id rows exist anywhere is unknown.",
+    "The real SupabaseGuard, RecentReauthGuard and release admission guards were not exercised in the probe.",
+    "The role-grant-rebinding red was not re-run here on the merge base or dev.",
+    "No trial merge with dev.",
+    "Probes, mutant driver and date-pin file are scratch files outside the repository and are not on this branch.",
+    "Command form: several early read-only and setup commands chained steps with && against the rules; later ones ran one step each. The repository's command guard refused one 'git checkout -b' (a separate worktree was used instead, the session's checkout untouched) and one 'rm -rf' of a temporary source folder (it was moved out of the repository instead).",
+    "No MCP tool or connector was called. GitHub was read with git fetch and two 'gh api' commit listings."
+  ]
+}

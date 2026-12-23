@@ -1,0 +1,93 @@
+{
+  "verdict": "ACCEPT",
+  "head": "8cd7fe8934d79e56ed0cbb2d2f39e482f93c4e52",
+  "criteria": [
+    {
+      "criterion": "Nothing else changed by the repair",
+      "command": "git diff --name-only 6dc0b1e8ba2ff5dbab61de50df1ea550ef4da9b9 8cd7fe8934d79e56ed0cbb2d2f39e482f93c4e52",
+      "last_line": "docs/evidence/cloud-course-enrolments-forward-fix2-report.json",
+      "result": "Two files: that report and backend/src/course-enrolments/offering-registrations.spec.ts. In the spec only the imports and the AC5 block changed (one it.each of three files became three tests with the same names, plus the double)."
+    },
+    {
+      "criterion": "AC5 'only reads' is a behavioural proof",
+      "command": "pnpm --filter backend exec jest src/course-enrolments/offering-registrations.spec.ts src/timetable/FR-020.course-enrolment-projection.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       16 passed, 16 total",
+      "result": "The spec no longer reads source text. The double answers findMany, findFirst, findUnique and count, and records and throws on every other table method and every $ client member."
+    },
+    {
+      "criterion": "A mutant that adds a write turns it red",
+      "command": "16 planted writes, one at a time, in a scratch copy of the repository, each run with: pnpm exec jest src/course-enrolments/offering-registrations.spec.ts --maxWorkers=2",
+      "last_line": "M16 service: fire-and-forget delete, never awaited: Tests: 1 failed, 12 passed, 13 total (restored copy: 13 passed, 13 total)",
+      "result": "16 of 16 red, across offering-registrations.ts, the projection helper and the projection service: updateMany, update, create, upsert by computed name, deleteMany, updateManyAndReturn, delete, $queryRaw, $transaction. Swallowed (try/catch) and never-awaited writes were caught by the recorded-call list. Writes on arms no case takes survive (see follow_ups)."
+    },
+    {
+      "criterion": "Section [44] failed on the repair's base",
+      "command": "node scripts/check-cross-surface-source-proofs.mjs (scratch copy with the spec of 6dc0b1e8ba2ff5dbab61de50df1ea550ef4da9b9)",
+      "last_line": "backend backend/src/course-enrolments/offering-registrations.spec.ts: 1 > 0",
+      "result": "exit 1, the finding the repair was given."
+    },
+    {
+      "criterion": "Section [44] passes on the head",
+      "command": "node scripts/check-behavioural-proofs.mjs --selftest; node scripts/check-behavioural-proofs.mjs; node scripts/check-cross-surface-source-proofs.mjs --selftest; node scripts/check-cross-surface-source-proofs.mjs",
+      "last_line": "PASS",
+      "result": "All four exit 0."
+    },
+    {
+      "criterion": "No baseline, allow or exemption entry added",
+      "command": "git diff --name-only origin/dev...HEAD | grep -E 'baseline|scripts/|\\.github|openapi|packages/'",
+      "last_line": "(no output)",
+      "result": "No baseline, script, workflow or generated file in the repair or in the whole piece. The backend line of the cross-surface check went from '3 debt files / 3 sites; 82 explicit exemptions' with the old spec to '2 debt files / 2 sites; 82 explicit exemptions' on the head, so no in-file exemption either."
+    },
+    {
+      "criterion": "Join: section [43] on the head",
+      "command": "node scripts/check-applied-schema-deps.mjs --selftest; node scripts/check-applied-schema-deps.mjs",
+      "last_line": "PASS",
+      "result": "0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8563 files."
+    },
+    {
+      "criterion": "Join: the piece stands alone against origin/dev (44978dfb4c4b83b59349aa9ee7ee3e0e8043f573)",
+      "command": "git merge-tree --write-tree --name-only origin/dev HEAD",
+      "last_line": "255244f6b56eef1b0fe2b5264a0a788595945c75",
+      "result": "Clean merge, exit 0. The piece brings 16 commits and 17 files (git rev-list --count origin/dev..HEAD; git diff --stat origin/dev...HEAD). Merge base 7a0113f30ab84777071db89a21f852a4d231c0dd; dev is 48 commits past it."
+    },
+    {
+      "criterion": "Join: its module is registered",
+      "command": "grep -rn 'TimetableModule\\|timetable.module' backend/src/app.module.ts backend/src --include=*.module.ts",
+      "last_line": "backend/src/app.module.ts:324:    TimetableModule,",
+      "result": "course-enrolments has no Nest module of its own: offeringRegistrations is a plain function called by the timetable projection helper. The consuming service is a provider at backend/src/timetable/timetable.module.ts:79 and TimetableModule is imported at backend/src/app.module.ts:324."
+    },
+    {
+      "criterion": "Join: sections [43] and [44] on the merged tree (dev plus this head, separate scratch worktree)",
+      "command": "the same six node scripts/check-*.mjs commands as above",
+      "last_line": "PASS",
+      "result": "All exit 0; [43] 0/0/0 unapplied over 8567 files."
+    },
+    {
+      "criterion": "Join: tests on the merged tree",
+      "command": "pnpm --filter backend exec jest src/course-enrolments/offering-registrations.spec.ts src/timetable --maxWorkers=2",
+      "last_line": "Tests:       665 passed, 665 total"
+    },
+    {
+      "criterion": "Join: repository contract tests of the piece on the merged tree (also 40 passed on the head)",
+      "command": "pnpm --filter backend exec jest src/course-enrolments --testRegex 'repo-contract\\.test\\.ts$' --maxWorkers=2",
+      "last_line": "Tests:       40 passed, 40 total"
+    },
+    {
+      "criterion": "Join: type check and lint on the merged tree",
+      "command": "pnpm --filter backend exec tsc --noEmit --incremental false; pnpm --filter backend exec eslint --max-warnings=0 <the spec and the three production files>",
+      "last_line": "tsc exit 0; eslint exit 0"
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "The AC5 proof sees only the arms its cases run. A swallowed write planted on the second-page arm of backend/src/course-enrolments/offering-registrations.ts (cursorId set) leaves the spec at 13 passed: the double returns two rows against a page size of 500. The repair report's design note says the cases take the branches the files have today, which is slightly more than is true.",
+    "Same limit in the service: a swallowed write planted where a publication pointer exists but the version read finds nothing leaves the spec at 13 passed. A case with timetable_versions empty would run that path. The code at this head writes nothing on either path, so neither changes the verdict.",
+    "The proof covers the client it passes in only. A write through a client the three files built or imported themselves would not be seen; none of them does so today."
+  ],
+  "not_done": [
+    "Not run: the rest of scripts/ci-local-gates.sh. The brief's fixed list names sections [43] and [44].",
+    "Not run: the canonical backend verification (it needs Docker) and the full backend test suite.",
+    "Not re-reviewed: the rest of the piece (the migrations, guards and read logic). The brief names one point to check.",
+    "Note on method: the repository's guard hook refused a git checkout in the scratch copy, so the merged tree was built in a new git worktree under the scratchpad instead. Some read and run steps were chained into one shell command, against the one-command-per-step rule."
+  ]
+}

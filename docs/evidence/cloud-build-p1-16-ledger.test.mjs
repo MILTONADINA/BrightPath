@@ -236,6 +236,42 @@ test('NOT_PROVEN repair F9: a row that reopens a recorded N/A says so where it d
   assert.deepEqual(silent, []);
 });
 
+/** Problems for one row after ledger, map and checklist are all edited together. */
+function forged(id, change) {
+  const item = structuredClone(map.items.find((entry) => entry.item === `P1#16/${id}`));
+  Object.assign(item.missing, change);
+  const { text, at, read_as: readAs, closer } = item.missing;
+  const line = `| ${id} | ${item.disposition} | ${text} | \`${at}\` | ${readAs} | ${closer} |`;
+  const lines = [...checklistLines];
+  lines[Number(item.code.split(':')[1]) - 1] = line;
+  const rows = ledger.map((row) =>
+    row.id === id ? { ...row, line, missing: text, at, readAs, closer } : row
+  );
+  return rowProblems(rows, item, lines);
+}
+
+test('NOT_PROVEN repair F7: false gap text edited into ledger and map together is refused', () => {
+  const other = ledgerRow('G4.5').missing;
+  for (const [id, text] of [
+    ['G3.7', 'Nothing is missing.'],
+    ['G3.7', 'Header capture at the real ingress and the HSTS domain are complete.'],
+    ['G3.7', other],
+    ['G2.1', '12 route bindings are unmapped; the mapped graph has no independent review.'],
+  ]) {
+    assert.notDeepEqual(forged(id, { text }), [], `${id} accepted: ${text}`);
+  }
+});
+
+test('NOT_PROVEN repair F7: a citation that shows nothing is refused', () => {
+  for (const change of [
+    { at: 'README.md:1', contains: '' },
+    { at: 'README.md:1', contains: read('README.md').split('\n')[0] },
+    { at: `${CLASSIFICATION}:77`, contains: '| G3.4 |' },
+  ]) {
+    assert.notDeepEqual(forged('G3.4', change), [], JSON.stringify(change));
+  }
+});
+
 test('a dropped, duplicated, promoted or mis-cited entry is refused', () => {
   const [item] = map.items;
   const [first, ...rest] = ledger;

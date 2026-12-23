@@ -1,5 +1,5 @@
 /**
- * INV-AUTHZ-353 (feature 30 FR-022): `vendor` is a platform role with
+ * INV-AUTHZ-353 (feature 30 FR-043): `vendor` is a platform role with
  * platform-wide aggregate reads only. A vendor row filed under a tenant or a
  * school is no authority, and no vendor reaches a route that returns per-school
  * or personal data. The real RolesGuard decides over the real compiled routes.

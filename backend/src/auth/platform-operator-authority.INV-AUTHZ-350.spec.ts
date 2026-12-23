@@ -1,5 +1,5 @@
 /**
- * INV-AUTHZ-350 (feature 30 FR-019, FR-020): the real RolesGuard over every
+ * INV-AUTHZ-350 (feature 30 FR-040, FR-041): the real RolesGuard over every
  * compiled route that requires the platform role. A role row without a live
  * platform-operator grant admits on none of them.
  */

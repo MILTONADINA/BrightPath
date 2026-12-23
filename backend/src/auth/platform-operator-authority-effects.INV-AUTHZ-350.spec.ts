@@ -1,5 +1,5 @@
 /**
- * INV-AUTHZ-350 (feature 30 FR-020): the two writes the assessment performed
+ * INV-AUTHZ-350 (feature 30 FR-041): the two writes the assessment performed
  * with no live grant. Real controllers, services and RolesGuard over HTTP; only
  * authentication (which caller signed in) and the store are doubles.
  */

@@ -1,5 +1,5 @@
 /**
- * INV-AUTHZ-350 (feature 30 FR-021): every direct reader of role rows that can
+ * INV-AUTHZ-350 (feature 30 FR-042): every direct reader of role rows that can
  * admit on the platform label applies the snapshot's rule. Each case drives the
  * real reader over the in-memory callers of the platform-authority world.
  */

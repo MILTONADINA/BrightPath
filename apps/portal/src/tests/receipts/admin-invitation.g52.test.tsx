@@ -21,6 +21,7 @@ import AdministratorInvitationPage from '@/pages/identity/AdministratorInvitatio
 import { NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-projection/navOperationBindings';
 import { routeAdmittedByGrant } from '@/components/navigation/capability-projection/grantRouting';
 import { useCapabilities } from '@/hooks/useCapabilities/useCapabilities';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const TENANT = '00000000-0000-4000-8000-000000000001';
 const SCHOOL = '00000000-0000-4000-8000-000000000002';
@@ -49,7 +50,7 @@ describe('operator administrator invitation receipt', () => {
     // (first-school-role.catalogue.ts), so the page is bound to the operator's own route
     // operation and platform_admin route ownership does not open it (INV-AUTHZ-343).
     const page = '/platform-admin/administrator-invitations';
-    const holder = { status: 'ready' as const, admitted: new Set(['BP-INVITATION-ISSUE-001']), fetchedAtMs: Date.now() };
+    const holder = { status: 'ready' as const, admitted: emittable(['BP-INVITATION-ISSUE-001']), fetchedAtMs: Date.now() };
     expect(routeAdmittedByGrant('/identity/invitations', holder)).toBe(true);
     expect(routeAdmittedByGrant(page, holder)).toBe(false);
     expect(NAV_OPERATION_BINDINGS[page]).toBe('identity.platform_administrator.invitation_issue');

@@ -1,0 +1,163 @@
+{
+  "verdict": "FIX",
+  "head": "8e5b38782797de8745b1b6fe7af94aaf611369b4",
+  "summary": "AC1 to AC5 each fail without their code and pass with it. Check 2 fails: the new thesis-list name read has one query with no school predicate, and three of its predicates can be removed with every test still green. No leak is reachable today (the database refuses cross-school and cross-tenant publications), so this is FIX, not REJECT. The repair is small: add organization_id to the drafts read and make the dashboard spec pin each predicate.",
+  "findings": [
+    {
+      "file": "backend/src/university/university-programme-in-force.helper.ts",
+      "line": 49,
+      "clause": "Verifier check 2; CLAUDE.md rule 8; STRUCT-PROG-003 (features/feature-02-academic-structure.md)",
+      "severity": "medium",
+      "command": "read of the file at head, compared with backend/src/institution-rules/academic-programme-read.helper.ts:59",
+      "last_line": "where: { tenant_id: tenantId, id: { in: versions.map((v) => v.draft_id) } }",
+      "what": "The academic_programme_drafts read has no organization_id predicate. The existing reader of the same table scopes it by tenant and school (where = schoolOf(scope)). The backend bypasses row security. The draft ids come from school-scoped publications and academic_programme_versions_draft_fkey ties a publication to a draft of the same tenant, school and programme, so no other school's name is reachable today."
+    },
+    {
+      "file": "backend/src/university/university-programme-in-force.helper.ts",
+      "line": 40,
+      "clause": "Verifier check 2; CLAUDE.md rule 8",
+      "severity": "medium",
+      "command": "remove `tenant_id: tenantId` from the versions findMany; pnpm --filter backend exec jest src/university/university-dvc-dashboard.helper.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       6 passed, 6 total",
+      "what": "No test fails when the tenant predicate of the versions read is removed. The 'Other tenant name' fixture row has version_no 9, which the findMany never asks for."
+    },
+    {
+      "file": "backend/src/university/university-programme-in-force.helper.ts",
+      "line": 51,
+      "clause": "Verifier check 2; CLAUDE.md rule 8",
+      "severity": "medium",
+      "command": "remove `tenant_id: tenantId` from the drafts findMany; pnpm --filter backend exec jest src/university/university-dvc-dashboard.helper.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       6 passed, 6 total",
+      "what": "No test fails when the tenant predicate of the drafts read is removed."
+    },
+    {
+      "file": "backend/src/university/university-programme-in-force.helper.ts",
+      "line": 43,
+      "clause": "Verifier check 2; AC5 (never reads another school's version)",
+      "severity": "medium",
+      "command": "remove `organization_id: schools.get(row.programme_id)` from the versions findMany; pnpm --filter backend exec jest src/university/university-dvc-dashboard.helper.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       6 passed, 6 total",
+      "what": "No test fails when the school predicate of the versions read is removed. The 'Other school name' fixture row has version_no 8, which the findMany never asks for. The same predicate in the groupBy is pinned (removing it fails 2 tests). A fixture row of another school and tenant at the in-force version_no, or an assertion on each read's where, would pin all three."
+    },
+    {
+      "file": "backend/src/university/tertiary-programme-draft-db.repo-contract.test.ts",
+      "line": 127,
+      "clause": "Verifier check 7; builder brief Lane: no cast in added lines",
+      "severity": "low",
+      "command": "grep for type assertions in the changed backend/src/university files",
+      "last_line": "results = (JSON.parse(out.toString()) as { results: Result[] }).results;",
+      "what": "An added type assertion in a new test. The other added assertion, tertiary-programme-draft.spec-helper.ts:146, is code moved from the base spec. No as any, as unknown as, eslint-disable, ts directive, skip, only or todo was added."
+    },
+    {
+      "file": "backend/src/university/university-dvc-dashboard.helper.spec.ts",
+      "line": 1,
+      "clause": "Verifier check 4; INV-TRUTH-001",
+      "severity": "low",
+      "command": "read of university-dvc-dashboard.helper.spec.ts and tertiary-programme-draft.spec.ts",
+      "last_line": "no case makes a programme read reject",
+      "what": "The behaviour is correct but no committed test pins it. A temporary probe (deleted) passed 4 of 4: the thesis list rejects when any of its three reads fails, and the writer rejects and writes no row or audit when the lookup read fails."
+    },
+    {
+      "file": "backend/src/university/university-programme-draft.service.ts",
+      "line": 76,
+      "clause": "Verifier check 6 (pre-existing, not introduced by this change)",
+      "severity": "low",
+      "command": "read of createInTransaction",
+      "last_line": "return this.resultOf(prior, 'replayed');",
+      "what": "The replay branch answers before the school-scope check, so a caller outside the school who knows intent_id, school, programme_key and programme id gets the stored version number. The order is the base order; the builder disclosed it."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "AC1",
+      "result": "PASS",
+      "proof": "DTO field removed: 3 AC1 tests fail (missing: expected 400, got 404; not a UUID: whitelistValidation instead of isUuid; valid: expected 200, got 400). Restored: writer spec 24 of 24. BrightPathValidationPipe is the production global pipe (backend/src/app-setup.ts:155)."
+    },
+    {
+      "criterion": "AC2",
+      "result": "PASS",
+      "proof": "Lookup call replaced by a pass-through: exactly the 6 AC2 cases fail with 'no refusal'. The real requireOfferableProgramme runs in the spec, and each case asserts no row and no audit."
+    },
+    {
+      "criterion": "AC3",
+      "result": "PASS",
+      "proof": "academic_program_id removed from create data: the repo-contract test fails (stored null) and the unit AC3 fails. Removed from audit changes only: unit AC3 fails. At head the writer row inserts as service_role on the replayed migration chain."
+    },
+    {
+      "criterion": "AC4",
+      "result": "PASS",
+      "proof": "No programme comparison: 1 fails. No NULL skip: 1 fails. No toLowerCase: 1 fails. Lookup moved above the replay branch: 2 fail."
+    },
+    {
+      "criterion": "AC5",
+      "result": "PASS for the behaviour, school isolation only partly pinned (see findings)",
+      "proof": "Name read unwired: 4 of 6 fail. No effective_from filter: 3 fail ('Future name', 'Not yet'). No school predicate in groupBy: 2 fail. No tenant predicate in groupBy: 2 fail."
+    },
+    {
+      "criterion": "check 1 (every acceptance criterion proven)",
+      "result": "PASS",
+      "proof": "See AC1 to AC5."
+    },
+    {
+      "criterion": "check 2 (tenant and school predicates)",
+      "result": "FAIL",
+      "proof": "Findings 1 to 4. Database probe in PGlite on the committed chain: a publication pointing at another school's draft and one pointing at another tenant's draft are each refused by academic_programme_versions_draft_fkey (23503); one filed under a school that is not the programme's is refused (23514); 0 rows stored."
+    },
+    {
+      "criterion": "check 3 (a role name grants nothing)",
+      "result": "PASS",
+      "proof": "git diff -G\"[Rr]ole|actor_id|userId\" over the changed product files returns no file."
+    },
+    {
+      "criterion": "check 4 (unbound or erroring source refuses)",
+      "result": "PASS",
+      "proof": "No catch added; probe of the four failing reads rejected (see findings, low)."
+    },
+    {
+      "criterion": "check 5 (nobody acts on themselves)",
+      "result": "PASS (not applicable)",
+      "proof": "The change adds no approval, appointment or act on a person."
+    },
+    {
+      "criterion": "check 6 (stable codes, no protected identifier)",
+      "result": "PASS",
+      "proof": "ACADEMIC_PROGRAMME_NOT_FOUND, NOT_PUBLISHED, NOT_OFFERED and INTENT_ID_REUSED carry fixed messages with no id (backend/src/institution-rules/academic-programme.helper.ts)."
+    },
+    {
+      "criterion": "check 7 (no cast, suppression, weakened test or lowered floor)",
+      "result": "FAIL (low)",
+      "proof": "One added type assertion (finding). No expect line was removed from tertiary-programme-draft.spec.ts. The response-shape spec changed its double: leaking the stored row into the response still fails it (9 undeclared fields reported). No baseline or floor file changed."
+    },
+    {
+      "criterion": "check 8 (nothing admitted or enabled)",
+      "result": "PASS",
+      "proof": "git diff --name-only lists only 9 files under backend/src/university and the builder report."
+    },
+    {
+      "criterion": "check 9 (migrations additive, no stored row rewritten)",
+      "result": "PASS",
+      "proof": "No migration in the diff. The column comes from 20261223210001 on the base: nullable, no default."
+    },
+    {
+      "criterion": "check 10 (inside the Lane)",
+      "result": "PASS",
+      "proof": "All 10 changed files match the builder's Lane patterns."
+    },
+    {
+      "criterion": "other runs at head",
+      "result": "PASS",
+      "proof": "writer spec 24/24; dashboard spec 6/6; response-shape 1/1; repo-contract db 1/1; university.service 88/88; university-coverage-gaps 21/21; university.controller 215/215; backend tsc --noEmit --incremental false: no output; eslint on the 9 changed backend files: no finding (one Node synckit notice). Coverage: writer service uncovered lines 57 and 104 are older lines; in-force helper 100% statements."
+    }
+  ],
+  "method_notes": [
+    "A guard hook refused the first restore: 'Refusing: git checkout/restore overwrites uncommitted work — needs a human'. Every mutant was then reverted with a reverse edit, and git status --porcelain was empty before this report was written.",
+    "That refusal left the AC1 mutant in place during one run of the AC2 mutant; the mutant was reverted and the AC2 run repeated alone. The AC2 result above is the repeated run."
+  ],
+  "not_done": [
+    "Docker: the canonical backend run and the real-PostgreSQL regression. The database proofs here are in-process PGlite. No test runs the thesis list's include and groupBy through a real Prisma client against a database.",
+    "Module-wide src/university coverage compared between base and head (only the changed files were measured, one spec per command).",
+    "Shared suites the builder reports as inherited reds were not re-run (release-catalogue, G5.5 census, FR-008, boot-baseline, preflight_g3_4, operation catalogue, security inventories, openapi freshness). Only dto-invariants FR-004 was run: 1 failed, 6 passed at head; its 8 listed entries name no file in this diff. It was not re-run on the base.",
+    "semgrep ratchet and the whole gate battery.",
+    "Before merge, outside this Lane: apps/portal must send academic_program_id (the draft form is answered 400 until it does); backend/openapi.json and the client projections must be regenerated; the last sentence of STRUCT-PROG-004 still says the writer does not call the lookup (replacement text is in docs/evidence/programme-writer-report.json spec_text_for_features_02)."
+  ]
+}

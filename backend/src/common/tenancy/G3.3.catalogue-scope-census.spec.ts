@@ -113,9 +113,8 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   FinanceAdjustmentsAdmissionGuard: 29,
   FinanceCollectionCapabilityGuard: 20,
   LegacyRefundDelegation: 1,
-  // Wiring wave a2 adds sixteen school-scoped routes: five legal-hold routes
-  // under LocalePolicyCapabilityGuard and eleven decided as named below.
-  LocalePolicyCapabilityGuard: 12,
+  // Wiring wave a2 adds eleven school-scoped routes, decided as named below.
+  LocalePolicyCapabilityGuard: 7,
   // The three approver naming routes (feature-30 FR-039).
   NominationIssuerAuthority: 3,
   RoleGrantsController: 2,
@@ -133,8 +132,8 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
 // attendance reads).
 // Composed measurement: the quarantine effect adds one school-scoped route.
 // Approver naming adds its three school-path routes: 119 -> 122 (measured).
-// Wiring wave a2 adds sixteen on top: 122 -> 138.
-const CATALOGUED_TENANT_ROUTES = 138;
+// Wiring wave a2 adds eleven on top: 122 -> 133.
+const CATALOGUED_TENANT_ROUTES = 133;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');

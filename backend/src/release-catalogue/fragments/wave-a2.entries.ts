@@ -1,19 +1,18 @@
 /**
- * Release-catalogue entries of wiring wave a2: the legal-hold lifecycle
- * (feature 24), the subject catalogue and academic programmes (feature 02) and
- * the participation definition ceremony (feature 63). The schema-variant and
- * jurisdiction-profile operations are not listed: their controllers return
- * with the platform operator authority piece.
+ * Release-catalogue entries of wiring wave a2: the subject catalogue and
+ * academic programmes (feature 02) and the participation definition ceremony
+ * (feature 63). The schema-variant and jurisdiction-profile operations are not
+ * listed: their controllers return with the platform operator authority piece.
  *
  * Every entry is DISABLED: a catalogue entry is identity and grants nothing.
  * No manifest, profile or entitlement list names any of these ids, so a
  * release runtime refuses all of them.
  *
- * CONDITION (CTO, wave a2 join): no privacy.legal_hold operation may be
- * admitted and no capability for it granted until erasure reads the
- * legal-hold register (gdpr-erasure.service.ts and
- * gdpr-erasure-case.guard.ts). Listing the approver family lets a school name a
- * person and nothing more, because publication is not admitted.
+ * Legal hold: not wired: the register has no legal-hold requirement; the owner
+ * registers one (ledger BM-078). When its routes are mounted, no
+ * privacy.legal_hold operation may be admitted and no capability for it granted
+ * until erasure reads the legal-hold register (gdpr-erasure.service.ts and
+ * gdpr-erasure-case.guard.ts).
  *
  * The school subjects row of the first-school list is a closed set, so the
  * core-subject designation names the institution model prerequisite instead.
@@ -33,17 +32,6 @@ const DENIAL_SIGNAL = 'operation_gate_denied_total';
 const WAVE_A2_ACCEPTANCE: Readonly<Record<string, readonly string[]>> = {
   'BP-INSTITUTION-MODEL-SEMANTICS-001': [
     'BP-INSTITUTION-MODEL-SEMANTICS-AC-001',
-  ],
-  'BP-RIGHTS-INTAKE-001': [
-    'BP-RIGHTS-INTAKE-AC-001',
-    'BP-BLUEPRINT-0349-R03-AC-001',
-    'BP-BLUEPRINT-0434-R01-AC-001',
-  ],
-  'BP-RIGHTS-ERASE-001': [
-    'BP-RIGHTS-ERASE-AC-001',
-    'BP-BLUEPRINT-0349-R04-AC-001',
-    'BP-BLUEPRINT-0434-R05-AC-001',
-    'BP-BLUEPRINT-0489-R02-AC-001',
   ],
   'BP-TERTIARY-PROGRAMME-VERSION-001': ['BP-TERTIARY-PROGRAMME-VERSION-AC-001'],
   'BP-BLUEPRINT-0669-001': ['BP-BLUEPRINT-0669-AC-001'],
@@ -130,63 +118,6 @@ const NAMED_PUBLISHES =
 const READ_ONLY = 'read-only; no record is changed by this read';
 
 const WAVE_A2_OPERATIONS: readonly WaveA2Operation[] = [
-  {
-    id: 'privacy.legal_hold.draft',
-    binding: 'POST /api/v1/privacy/legal-holds/drafts',
-    requirement: 'BP-RIGHTS-ERASE-001',
-    family: 'HOLD',
-    write: true,
-    data: 'TENANT_PRIVACY_RECORD',
-    purpose: 'draft one legal hold of a school',
-    duty: DRAFTER_NEVER_APPROVES,
-    view: 'the hold draft view only',
-  },
-  {
-    id: 'privacy.legal_hold.publish',
-    binding: 'POST /api/v1/privacy/legal-holds/drafts/:id/publish',
-    requirement: 'BP-RIGHTS-ERASE-001',
-    family: 'HOLD',
-    write: true,
-    after: 'privacy.legal_hold.draft',
-    data: 'TENANT_PRIVACY_RECORD',
-    purpose: 'place one drafted legal hold in force',
-    duty: NAMED_PUBLISHES,
-    view: 'the hold view only',
-  },
-  {
-    id: 'privacy.legal_hold.lift',
-    binding: 'POST /api/v1/privacy/legal-holds/:id/lift',
-    requirement: 'BP-RIGHTS-ERASE-001',
-    family: 'HOLD',
-    write: true,
-    after: 'privacy.legal_hold.publish',
-    data: 'TENANT_PRIVACY_RECORD',
-    purpose: 'release one legal hold in force with its reason and evidence',
-    duty: 'only a person the school named lifts, never the one who placed it',
-    view: 'the released hold view only',
-  },
-  {
-    id: 'privacy.legal_hold.draft_list',
-    binding: 'GET /api/v1/privacy/legal-holds/drafts',
-    requirement: 'BP-RIGHTS-ERASE-001',
-    family: 'HOLD',
-    write: false,
-    data: 'TENANT_PRIVACY_RECORD',
-    purpose: 'list the legal hold drafts of one school',
-    duty: READ_ONLY,
-    view: 'a keyset page of at most 100 hold drafts',
-  },
-  {
-    id: 'privacy.legal_hold.list',
-    binding: 'GET /api/v1/privacy/legal-holds',
-    requirement: 'BP-RIGHTS-ERASE-001',
-    family: 'HOLD',
-    write: false,
-    data: 'TENANT_PRIVACY_RECORD',
-    purpose: 'list the legal holds of one school',
-    duty: READ_ONLY,
-    view: 'a keyset page of at most 100 holds',
-  },
   {
     id: 'academic.subject_catalogue.draft',
     binding: 'POST /api/v1/subject-catalogue/drafts',

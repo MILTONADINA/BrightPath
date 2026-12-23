@@ -1,6 +1,6 @@
 /**
- * INV-TENANCY-099: rows of the wiring wave a2 operations (legal holds, subject
- * catalogue, academic programmes, participation definitions). Each scenario
+ * INV-TENANCY-099: rows of the wiring wave a2 operations (subject catalogue,
+ * academic programmes, participation definitions). Each scenario
  * runs the real route guard and the real controller, service and named
  * approver check over doubles that apply the where the backend sends. Another
  * school's and another tenant's records are planted beside the caller's, so a
@@ -34,10 +34,6 @@ import {
 } from '../../institution-rules/institution-rules-capability.guard';
 import { InstitutionRulesModule } from '../../institution-rules/institution-rules.module';
 import { compileWiring } from '../../institution-rules/wave-wiring.spec-helper';
-import { LocalePolicyCapabilityGuard } from '../../locale-policy/locale-policy-capability.guard';
-import { LocalePolicyCapabilityService } from '../../locale-policy/locale-policy-capability.service';
-import { LocalePolicyLegalHoldController } from '../../locale-policy/locale-policy-legal-hold.controller';
-import { LocalePolicyLifecycleModule } from '../../locale-policy/locale-policy-lifecycle.module';
 import { memoryDb } from '../../locale-policy/locale-policy-memory-db.spec-helper';
 import { INSTITUTION_RULES_CAPABILITY_GRANTS } from '../capabilities/institution-model-rules.capabilities';
 import { DomainException } from '../errors/domain.exception';
@@ -212,187 +208,6 @@ const keyed = (call: Call) => ({
 
 const authored = (call: Call) => (call.ownWork ? call.principal.sub : ADMIN);
 
-// ---------------------------------------------------------------- legal holds
-const HOLD_WRITES = ['draft', 'publish', 'lift'] as const;
-const HOLD_METHODS = [...HOLD_WRITES, 'list', 'drafts'] as const;
-
-function legalHoldDatabase(call: Call) {
-  const memory = memoryDb({ locale_policy_effect_intents: [['intent_id']] });
-  for (const whose of EVERY) {
-    const owned = {
-      tenant_id: OWNERS[whose].tenant,
-      organization_id: OWNERS[whose].school,
-    };
-    const fact = {
-      id: IDS[whose],
-      ...owned,
-      subject_ref: OTHER,
-      ground: 'synthetic ground',
-      authority: 'synthetic authority',
-      expires_at: null,
-      created_at: new Date('2026-12-01T00:00:00Z'),
-    };
-    memory.rowsOf('privacy_legal_hold_drafts').push({
-      ...fact,
-      supersedes_hold_id: null,
-      reason: 'synthetic test record',
-      drafted_by: authored(call),
-    });
-    memory.rowsOf('privacy_legal_holds').push({
-      ...fact,
-      released_at: null,
-      created_by: authored(call),
-    });
-  }
-  const approvers = approversOf('privacy.legal_hold', call);
-  const tables = Object.fromEntries(
-    [
-      'privacy_legal_hold_drafts',
-      'privacy_legal_hold_publications',
-      'privacy_legal_hold_lifts',
-      'privacy_legal_holds',
-      'locale_policy_effect_intents',
-      'audit_facts',
-    ].map((name): [string, unknown] => [name, memory.db[name]]),
-  );
-  return withTransaction({ ...approvers.db, ...tables });
-}
-
-/** The capability source grants the publisher this school only. */
-async function legalHoldScope(route: CompiledRoute, call: Call, bound = true) {
-  const rows = call.revoked
-    ? []
-    : [{ tenant_id: TENANT, principal_id: PERSON, organization_id: SCHOOL }];
-  const grants = table(
-    [
-      ...rows,
-      { tenant_id: TENANT, principal_id: OTHER, organization_id: SCHOOL },
-    ],
-    [],
-  );
-  const testSource = {
-    organizationsWith: async (tenantId: string, actorId: string) =>
-      (
-        await grants.findMany({
-          where: { tenant_id: tenantId, principal_id: actorId },
-          take: 10,
-        })
-      ).map((row) => String(row.organization_id)),
-  };
-  const guard = await fromModule(LocalePolicyCapabilityGuard, {}, [
-    bound
-      ? { provide: LocalePolicyCapabilityService, useValue: testSource }
-      : LocalePolicyCapabilityService,
-  ]);
-  const req = keyed(call) as ReturnType<typeof keyed> & {
-    organizationScope?: { tenantWide: boolean; organizationIds: string[] };
-  };
-  await guard.canActivate(routeContext(route, req));
-  return req;
-}
-
-async function runLegalHold(route: CompiledRoute, call: Call) {
-  const req = await legalHoldScope(route, call);
-  const holds = await controllerOf(
-    LocalePolicyLifecycleModule,
-    LocalePolicyLegalHoldController,
-    legalHoldDatabase(call),
-    call.principal,
-  );
-  const school = { organization_id: call.school };
-  const intent = { intent_id: 'intent-row-0001' };
-  const id = IDS[call.record];
-  switch (route.handler.name) {
-    case 'draft': {
-      const row = await holds.draft(
-        req,
-        {
-          ...intent,
-          ...school,
-          subject_ref: randomUUID(),
-          ground: 'synthetic ground',
-          authority: 'synthetic authority',
-          reason: 'synthetic test record',
-        },
-        intent.intent_id,
-      );
-      return `ADMIT:${schoolName(row.organization_id)}`;
-    }
-    case 'publish': {
-      const row = await holds.publish(
-        req,
-        id,
-        school,
-        intent,
-        intent.intent_id,
-      );
-      return `ADMIT:${schoolName(row.organization_id)}`;
-    }
-    case 'lift': {
-      const row = await holds.lift(
-        req,
-        id,
-        school,
-        { ...intent, reason: 'synthetic lift', evidence_ref: 'evidence-test' },
-        intent.intent_id,
-      );
-      return `ADMIT:${nameOf(row.id)}`;
-    }
-    case 'list':
-      return listed((await holds.list(req, school)).data);
-    default:
-      return listed((await holds.drafts(req, school)).data);
-  }
-}
-
-/**
- * The real LocalePolicyCapabilityGuard and the legal-hold service. The shipped
- * capability source grants nothing (OWNER-GRANT-001). Guard and lists read
- * `sub` only, so impersonation reads and drafts as the target; publishing and
- * lifting ask the named approver, who is never an impersonated session.
- */
-export const proveWaveLegalHold: Prover = async (route) => {
-  requireGuard(route, LocalePolicyCapabilityGuard);
-  requireHandler(route, LocalePolicyLegalHoldController, ...HOLD_METHODS);
-  const method = route.handler.name as (typeof HOLD_METHODS)[number];
-  const extra =
-    method === 'publish' || method === 'lift' ? APPROVAL_SCENARIOS : {};
-  const actual = await scenarios(extra, (call) => runLegalHold(route, call));
-  actual.productionSource = await answer(async () => {
-    await legalHoldScope(route, BASE, false);
-    return 'ADMIT';
-  });
-  const own = {
-    draft: 'ADMIT:own-school',
-    publish: 'ADMIT:own-school',
-    lift: 'ADMIT:mine',
-    list: 'ADMIT:mine',
-    drafts: 'ADMIT:mine',
-  }[method];
-  const approval = method === 'publish' || method === 'lift';
-  const notNamed = '403 LOCALE.APPROVER.NOT_NAMED';
-  const hidden = '404 LOCALE.NOT_FOUND';
-  const expected: Record<string, string> = {
-    productionSource: '403',
-    positive: own,
-    siblingSchool: hidden,
-    foreignTenant: '403',
-    impersonated: approval ? notNamed : own,
-    afterRevocation: '403',
-  };
-  if (approval)
-    Object.assign(expected, {
-      siblingRecord: hidden,
-      foreignRecord: hidden,
-      unnamedPerson: notNamed,
-      ownWork:
-        method === 'publish'
-          ? '403 LOCALE.APPROVER.SELF'
-          : '403 LOCALE.HOLD.LIFT_BY_PLACER',
-    });
-  return { actual, expected };
-};
-
 // ---------------------------------------------------------- subject catalogue
 async function subjectDatabase(call: Call) {
   const catalogue = await catalogueDb({
@@ -424,16 +239,16 @@ async function roleScope(route: CompiledRoute, call: Call) {
   const role = reflector.getAllAndOverride<string[]>(ROLES_KEY, [
     route.handler,
   ])?.[0];
+  // The second row names another tenant's school: only the service's tenant
+  // predicate on the school keeps a draft out of it.
   const rows = call.revoked
     ? []
-    : [
-        {
-          user_id: PERSON,
-          tenant_id: TENANT,
-          role,
-          organization_id: SCHOOL,
-        },
-      ];
+    : [SCHOOL, FOREIGN_SCHOOL].map((organization_id) => ({
+        user_id: PERSON,
+        tenant_id: TENANT,
+        role,
+        organization_id,
+      }));
   // The session reads as the caller's own tenant; the role row lives in TENANT.
   const prisma = liveSnapshotPrisma(call.principal.tenant_id, {
     user_roles: table(rows, []),
@@ -489,9 +304,12 @@ export const proveWaveSubjectCatalogue: Prover = async (route) => {
   requireHandler(route, SubjectCatalogueController, ...SUBJECT_METHODS);
   const method = route.handler.name as (typeof SUBJECT_METHODS)[number];
   const approval = method === 'publish';
-  const actual = await scenarios(approval ? APPROVAL_SCENARIOS : {}, (call) =>
-    runSubject(route, call),
-  );
+  const extra: Record<string, Partial<Call>> = approval
+    ? APPROVAL_SCENARIOS
+    : method === 'draft'
+      ? { foreignSchool: { school: FOREIGN_SCHOOL } }
+      : {};
+  const actual = await scenarios(extra, (call) => runSubject(route, call));
   const own = {
     draft: 'ADMIT:own-school/own-tenant',
     publish: 'ADMIT:version-1',
@@ -518,6 +336,8 @@ export const proveWaveSubjectCatalogue: Prover = async (route) => {
         impersonated: own,
         afterRevocation: `403 ${ErrorCode.OPERATION_NOT_PERMITTED}`,
       };
+  if (method === 'draft')
+    expected.foreignSchool = '404 SUBJECT_CATALOGUE_SCHOOL_NOT_FOUND';
   return { actual, expected };
 };
 

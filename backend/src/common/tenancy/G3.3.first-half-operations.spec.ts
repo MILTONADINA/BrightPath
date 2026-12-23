@@ -140,7 +140,6 @@ import {
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
 import {
   proveWaveDefinition,
-  proveWaveLegalHold,
   proveWaveProgramme,
   proveWaveSubjectCatalogue,
 } from './G3.3.wave-a2-rows.spec-helper';
@@ -167,7 +166,6 @@ const PROVERS = {
   PROVIDER_CALLBACK: proveProviderCallback,
   SETUP_COMPLETION: proveSetupCompletion,
   DISABLED_CEREMONY: proveDisabledCeremony,
-  LEGAL_HOLD: proveWaveLegalHold,
   SUBJECT_CATALOGUE: proveWaveSubjectCatalogue,
   ACADEMIC_PROGRAMME: proveWaveProgramme,
   PARTICIPATION_DEFINITION: proveWaveDefinition,
@@ -386,13 +384,6 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   PROVIDER_CALLBACK: ['finance.provider.callback'],
   SETUP_COMPLETION: ['auth.bff.setup_complete'],
   DISABLED_CEREMONY: ['auth.oauth.provider_callback'],
-  LEGAL_HOLD: [
-    'privacy.legal_hold.draft',
-    'privacy.legal_hold.publish',
-    'privacy.legal_hold.lift',
-    'privacy.legal_hold.draft_list',
-    'privacy.legal_hold.list',
-  ],
   SUBJECT_CATALOGUE: [
     'academic.subject_catalogue.draft',
     'academic.subject_catalogue.publish',

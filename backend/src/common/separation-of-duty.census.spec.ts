@@ -34,8 +34,6 @@ interface FindingRow {
 }
 
 const FR_011 = 'src/finance-adjustments/rows/FR-011.spec.ts';
-const LEGAL_HOLD_PROOF =
-  'src/locale-policy/locale-policy-legal-hold.wiring.spec.ts';
 const SUBJECT_CATALOGUE_PROOF = 'src/billing/subject-catalogue.wiring.spec.ts';
 const PROGRAMME_PROOF =
   'src/institution-rules/academic-programme.wiring.spec.ts';
@@ -155,9 +153,6 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   { id: 'publication.grade.publish', proofs: [...GRADE_PUBLICATION_PROOFS] },
   { id: 'access.role_grant.issue', proofs: ROLE_GRANT_PROOFS },
   // Wiring wave a2: the drafter or placer never approves their own record.
-  { id: 'privacy.legal_hold.draft', proofs: [LEGAL_HOLD_PROOF] },
-  { id: 'privacy.legal_hold.publish', proofs: [LEGAL_HOLD_PROOF] },
-  { id: 'privacy.legal_hold.lift', proofs: [LEGAL_HOLD_PROOF] },
   { id: 'academic.subject_catalogue.draft', proofs: [SUBJECT_CATALOGUE_PROOF] },
   {
     id: 'academic.subject_catalogue.publish',
@@ -356,8 +351,6 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'timetable.utilization.read',
   ...TIMETABLE_SINGLE_ACTOR_BY_DOCUMENTS,
   // Wiring wave a2: read-only lists, no second actor.
-  'privacy.legal_hold.draft_list',
-  'privacy.legal_hold.list',
   'academic.subject_catalogue.draft_list',
   'university.programme.draft_list',
   'university.programme.list',

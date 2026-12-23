@@ -1000,13 +1000,13 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'locale-policy/locale-policy-request.ts assertSchoolInScope (leaf must be one LocalePolicyCapabilityGuard found the exact capability in; uniform not-found); locale-policy-legal-hold.service.ts write, predicated on tenant + leaf',
+        'no route mounts this DTO (legal hold is not wired: no registered requirement, ledger BM-078); locale-policy-legal-hold.service.ts write runs assertSchoolInScope over a capability-granted scope, predicated on tenant + leaf',
     },
   'locale-policy/dto/locale-policy-legal-hold.dto.ts::LocalePolicyLegalHoldPageQueryDto.organization_id':
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'locale-policy/locale-policy-request.ts assertSchoolInScope (leaf must be one LocalePolicyCapabilityGuard found the exact capability in; uniform not-found); locale-policy-legal-hold.service.ts scoped (tenant + leaf)',
+        'no route mounts this DTO (legal hold is not wired: no registered requirement, ledger BM-078); locale-policy-legal-hold.service.ts scoped runs assertSchoolInScope (tenant + leaf)',
     },
   'locale-policy/dto/locale-policy-level-structure.dto.ts::LocalePolicyCreateLevelStructureDto.organization_id':
     {

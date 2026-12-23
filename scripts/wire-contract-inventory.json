@@ -3355,14 +3355,14 @@
       "table": "thesis_submissions",
       "field": "defense_date",
       "kind": "Date",
-      "serializer": "backend/src/university/university-dvc-dashboard.helper.ts:129"
+      "serializer": "NONE"
     },
     {
       "model": "thesis_submissions",
       "table": "thesis_submissions",
       "field": "submission_date",
       "kind": "Date",
-      "serializer": "backend/src/university/university-dvc-dashboard.helper.ts:129"
+      "serializer": "NONE"
     },
     {
       "model": "time_observations",

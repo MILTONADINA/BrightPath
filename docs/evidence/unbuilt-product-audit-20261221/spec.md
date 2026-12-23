@@ -19,7 +19,7 @@ route/call rows and are not covered.
 | AC-1 | Every covered row appears exactly once, with a status from a closed set. | `Coverage` |
 | AC-2 | Every citation is computed from the tree being read: the cited line holds a route decorator of that verb, a portal transport, or a reviewed trace text. No line number is stored. | `Citations` |
 | AC-3 | A portal call with no declared route is `no_handler`; a route that is declared but absent from the operation catalogue is `declared_unregistered`, not `has_handler`; a binding the portal no longer calls is `call_removed`. | `HandlerStatus` |
-| AC-4 | A screen row is `no_call` only when the portal holds no transport for it and no trace of its path. A trace without a resolved transport is `unchecked`; a transport no other file uses is `wrapper_only`. | `ScreenStatus` |
+| AC-4 | A screen row is `no_call` only when the portal holds no transport for it (a literal path, or `API_OPERATIONS.<name>` in a file that sends requests) and no trace: its operation name, or the resource and action segments of its path together in one file. A trace without a resolved transport is `unchecked`; a transport no other file uses is `wrapper_only`. | `ScreenStatus` |
 | AC-5 | A reviewed hand trace is used only while every traced text is still present; otherwise the row is `unchecked`. | `ReviewedTrace` |
 | AC-6 | Nothing is dropped silently: a controller prefix or route path the reader cannot resolve is listed, and a dynamic action segment is `unchecked`, not missing. | `Unreadable` |
 | AC-7 | Every job derived from a covered row carries a dispatch verdict: `do_not_build`, `still_open`, `gone` or `check_by_hand`. | `Dispatch` |
@@ -35,4 +35,6 @@ tests do not read it, so it may age. Run the census again before dispatching.
 Limits: static source reading only. `has_handler` means a catalogued route
 declaration, not an admitted or enabled operation. Portal source only, not
 Flutter. Transports are `backendApi`, `apiClient` and `api` calls with a literal
-or file-constant path, plus the reviewed traces.
+or file-constant path, generated `API_OPERATIONS` references, and the reviewed
+traces. A call built by another wrapper is not read, so `new_missing` is a lower
+bound, and a `no_call` row still wants a short look before a build is dispatched.

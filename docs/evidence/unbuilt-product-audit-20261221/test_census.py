@@ -66,6 +66,8 @@ class Citations(unittest.TestCase):
                 self.assertEqual(self.line(cite), cite['quote'])
                 if cite['kind'] == 'transport':
                     self.assertRegex(cite['quote'], r'\b(backendApi|apiClient|api)\b')
+                elif cite['kind'] == 'generated':
+                    self.assertIn(row['operation'], cite['quote'])
                 else:
                     self.assertIn(cite['text'], cite['quote'])
 
@@ -123,6 +125,23 @@ class ScreenStatus(unittest.TestCase):
         self.assertEqual(screen({CTRL: SUPER, API: source})['status'], 'wrapper_only')
         used = screen({CTRL: SUPER, API: source, PAGE: 'supersede(row.id);\n'})
         self.assertEqual(used['status'], 'calls_api')
+
+    def test_a_generated_operation_sent_by_a_used_wrapper_is_a_call(self):
+        source = ("export async function supersede(id: string) {\n"
+                  "  const operation = API_OPERATIONS.C_supersede;\n"
+                  "  return backendApi.request({ method: operation.method, url: operation.path });\n}\n")
+        row = screen({CTRL: SUPER, API: source, PAGE: 'supersede(row.id);\n'})
+        self.assertEqual((row['status'], row['calls'][0]['kind']), ('calls_api', 'generated'))
+
+    def test_a_generated_operation_nothing_sends_is_never_no_call(self):
+        source = "export const gate = API_OPERATIONS.C_supersede;\n"
+        self.assertEqual(screen({CTRL: SUPER, API: source})['status'], 'unchecked')
+
+    def test_a_generic_first_segment_is_not_a_trace(self):
+        operation = {'operation': 'C_cohort', 'method': 'POST', 'path': '/api/v1/academic/cohorts/{id}/supersede'}
+        sources = {CTRL: "@Controller('academic/cohorts')\nexport class C {\n  @Post(':id/supersede')\n  s() {}\n}\n",
+                   API: "export const url = (id: string) => `/academic/assessment-policies/${id}/supersede`;\n"}
+        self.assertEqual(run(sources, operations=[operation])['screens'][0]['status'], 'no_call')
 
     def test_a_removed_route_is_said_so(self):
         self.assertEqual(screen({API: WRAP})['status'], 'operation_removed')

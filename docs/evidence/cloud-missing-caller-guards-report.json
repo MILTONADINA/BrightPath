@@ -46,19 +46,24 @@
     "typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no diagnostics",
     "lint": "eslint on the seven changed backend files: exit 0",
     "tenancy_probe": "node scripts/check-tenancy-invariants.mjs: exit 0, 114 current / 114 recorded identities, 310 triaged BASELINE, same as the untouched base",
-    "not_run": "semgrep ratchet, the other gates of scripts/ci-local-gates.sh, the full backend suite, canonical backend verification (needs Docker, which the brief forbids)"
+    "god_files": "python3 scripts/code-quality-subgates.py god-files: PASS: 8231 source files scanned with four per-tree floors",
+    "wire_contract": "node scripts/check-wire-contract-roundtrip.mjs: PASS: wire-contract inventory 484 fields",
+    "reachability": "python3 scripts/masterpiece/reachability.py --check: exit 1, FAILS on this branch until the owner regenerates the manifest (see owner_must_add)",
+    "not_run": "semgrep ratchet (semgrep is not installed here), OpenAPI freshness (no controller or DTO changed), the other gates of scripts/ci-local-gates.sh, the full backend suite, canonical backend verification (needs Docker, which the brief forbids)"
   },
   "changed_assertions": [],
   "commits": [
     "0f4f26f4e5d9e61e2346bd6bbc7d7e5740f1f5b5 fix(tenancy): refuse a missing caller id before the academic profile lookups",
-    "plus the commit that adds this report"
+    "plus the commits that add and update this report"
   ],
-  "owner_must_add": [],
+  "owner_must_add": [
+    "scripts/masterpiece/reachable_files.json is missing one path, backend/src/academic/require-caller-id.helper.ts, so the reachability --check step of scripts/ci-local-gates.sh fails: 'reachable manifest is stale (expected 12679 paths but recorded 12678; missing 1; extra 0'. Run python3 scripts/masterpiece/reachability.py --write. Not done here: inventory changes are forbidden."
+  ],
   "not_done": [
-    "AC2 (restoreData tenant guard): withdrawn by the CTO change note of 2026-12-22 19:20 CST in the brief. Nothing under backend/src/backup/ was read, changed or created.",
-    "Outside this brief, not changed: these also call profiles.findUnique on a caller id with no guard at the lookup: academic-enrollment-create.service.ts:28 (resolveTenant), academic-timetable-init.service.ts:52 (tenant), academic-years.service.ts:67 (findAll), program-enrollments.service.ts:32 (resolveTenant), program-pages.service.ts:33 (findPage), research-project-organization-scope.helper.ts:26, subject-option-groups.service.ts:27 (tenant). Their controllers and callers were not checked, and only backend/src/academic was searched, for where: { id: userId | actorUserId | actorId }."
+    "AC2 (restoreData tenant guard): withdrawn by the CTO change note of 2026-12-22 19:20 CST in the brief. Nothing under backend/src/backup/ was read, changed or created."
   ],
   "notes": [
+    "Outside this brief, not changed: these also call profiles.findUnique on a caller id with no guard at the lookup: academic-enrollment-create.service.ts:28 (resolveTenant), academic-timetable-init.service.ts:52 (tenant), academic-years.service.ts:67 (findAll), program-enrollments.service.ts:32 (resolveTenant), program-pages.service.ts:33 (findPage), research-project-organization-scope.helper.ts:26, subject-option-groups.service.ts:27 (tenant). Their controllers and callers were not checked, and only backend/src/academic was searched, for where: { id: userId | actorUserId | actorId }.",
     "The guard is an argument of the lookup, so it throws before Prisma is called and each query stays in its service. scripts/tenancy-blindspot-triage.md cites these queries by file and line: an earlier uncommitted draft that moved them into a helper failed the tenancy probe.",
     "programs.service.ts is now at its 200 line limit; the next addition to it needs an extraction."
   ]

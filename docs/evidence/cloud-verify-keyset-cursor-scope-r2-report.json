@@ -1,0 +1,109 @@
+{
+  "verdict": "ACCEPT",
+  "item": "BM-062 / API-PAGE-AC-002: repair of verifier finding F1, the scoped cursor lookup never cuts a list short",
+  "head": "696b2e24df170a774be800af8549b53bf5b0b817",
+  "head_note": "Head of fix/keyset-cursor-scope-r2-20261223, unchanged when re-fetched before delivery. Last code commit 74b03673. Judged diff 1f956f0bbb..696b2e24; the product files in it are keyset-cursor-scope.helper.ts, keyset-cursor-state.helper.ts and keyset-pagination.helper.ts under backend/src/common.",
+  "summary": "F1 is repaired for callers of the helper: a cursor row that a state filter took off the list still positions the next page, and a row the lookup cannot find is refused with 400 'Invalid pagination cursor' instead of an empty page. No ownership term is dropped on the clauses read. ACCEPT covers this diff only: three of the seven reachable routes, and GET /invitations, still give Prisma an unchecked cursor id (follow_ups 1). One CTO requirement is not literally met and is accepted with a stated default: only one of the three exclusions is tested on the messages list (criterion 4a, owner_questions).",
+  "criteria": [
+    {
+      "criterion": "1. No shape of where turns a next page into an empty complete page; callers tried, not only the helper",
+      "result": "MET, on a Prisma double",
+      "evidence": "backend/src/common/keyset-cursor-scope.helper.ts, isCursorRowListed: the page is read only if the row is found under the list's where or under it without row state; otherwise it throws. A row found only the second way is read with skip 0, so a version 1 or 2 cursor drops no row. keyset-cursor-state.helper.ts: deleted_at and is_archived are dropped at any positive depth, status and is_active on the listed row, including under AND, OR and a state-only NOT; every shape it does not edit ends in the refusal, not in an empty page. Callers: in the files that call createdAtCursorArgs or callerCursor, the catch blocks seen wrap cursor decoding, permission mapping or write paths, not a list read, so the refusal is not turned back into an empty page. The only catch blocks found in the six server-loop files are on a delegation create path (hod/hod-headship.ts) and a ForbiddenException mapping (transport/transport-driver-scope.helper.ts). The early hasMore:false returns opened answer an empty scope or an empty result of a list that does not page through the helper (the teacher roster pages by its own student_id bound). No array $transaction found holds a cursor the helper checks.",
+      "assumption": "Real Prisma positions on the cursor row even when that row fails the where. The repair depends on it; the test double does it (testing/prisma-keyset-fake.spec-helper.ts), and it was not run against PostgreSQL."
+    },
+    {
+      "criterion": "2. What the lookup drops is never an ownership term; a foreign or sibling-school cursor still behaves like an unknown one",
+      "result": "MET",
+      "evidence": "The where builders of the four closed routes were read: recipient_id and tenant_id (notifications), conversation_participants.some with user_id and left_at (conversations), tenant and school (statement students, both paths), tenant and the OR of school, class and subject branches (assessments). None carries the caller's link or school in a relation filtered on deleted_at or is_archived. Only the four named state fields are removed, and inside a relation only deleted_at and is_archived. Two other shapes drop a relation deleted_at: transport-driver-scope.helper.ts (staff.is, user_id kept; a server loop over its own cursor, no caller input) and communication-student-thread.service.ts (message_recipients.some, recipient_id kept; its cursor is a server id that is not marked, so it is never looked up). Neither is a finding. Mutation: scopeOnly made to return {} for any filter object. Six piece specs: 21 failed, 23 passed of 44 (helper spec 6 of 13, seven-routes 5 of 13, cut-list 5 of 10, boarding 2 of 3, ICT devices 2 of 3, wiring 1 of 2), including the foreign-tenant and sibling cases of all four closed routes. Restored; git status --porcelain was empty."
+    },
+    {
+      "criterion": "3. The piece's tests pass; one mutation, restored",
+      "result": "MET",
+      "evidence": "One file per command. keyset-cursor-seven-routes.route.spec.ts 13/13; keyset-cursor-cut-list.spec.ts 10/10; keyset-cursor-scope.helper.spec.ts 13/13; prisma-cursor-scope.wiring.spec.ts 2/2; boarding-cursor-scope.route.spec.ts 3/3; ict-devices-cursor-scope.route.spec.ts 3/3; keyset-pagination.helper.spec.ts 13/13; release-catalogue-list-paging.census.spec.ts 17/17. Mutation under criterion 2."
+    },
+    {
+      "criterion": "4a. The three exclusions on the real messages list",
+      "result": "PARTLY MET as to where the tests sit; the behaviour is shown for all three",
+      "evidence": "Only is_archived is tested on the messages list (seven-routes spec, GET /messages/conversations). Its where (messages/messages-conversation-list-page.helper.ts) holds no NOT { status } and no relation deleted_at, so the other two are tested on real lists that have them: CommunicationsPagesService.findPage and listExeatRequests (keyset-cursor-cut-list.spec.ts, service and function level, not HTTP). Putting them on the messages list would mean changing the product query."
+    },
+    {
+      "criterion": "4b. Each of the seven reachable routes by name",
+      "result": "All seven named; 4 closed, 3 NOT closed by the helper",
+      "routes": [
+        {
+          "route": "GET /messages/conversations",
+          "closed": true,
+          "tested": "foreign tenant, another user; is_archived; caller left the conversation (400)"
+        },
+        {
+          "route": "GET /notifications",
+          "closed": true,
+          "tested": "foreign tenant, another user; deleted_at; unreadOnly with status"
+        },
+        {
+          "route": "GET /finance/students/list-for-statements",
+          "closed": true,
+          "tested": "foreign tenant, sibling school; deleted_at"
+        },
+        {
+          "route": "GET /assessments",
+          "closed": true,
+          "tested": "foreign tenant, sibling school; deleted_at"
+        },
+        {
+          "route": "GET /enrollments/batches/options",
+          "closed": false,
+          "code": "enrollments/learner-batch/learner-batch-options-helper.ts, cursor: { id: query.sections_after }"
+        },
+        {
+          "route": "GET /onboarding/state",
+          "closed": false,
+          "code": "onboarding/onboarding-list-page.helper.ts cursorArgs"
+        },
+        {
+          "route": "GET /onboarding/status",
+          "closed": false,
+          "code": "onboarding/onboarding-list-page.helper.ts cursorArgs"
+        }
+      ],
+      "admitting_case": "keyset-cursor-seven-routes.route.spec.ts overrides SupabaseGuard only; the holder has access_grants rows and an empty user_roles read; the other guards are real."
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "Still open at this head, a tenant and school boundary, older than this diff and left to the second branch by the repair brief: GET /enrollments/batches/options, GET /onboarding/state, GET /onboarding/status, and by reading GET /invitations (onboarding/invitations-list-page.helper.ts through cursorArgs). Their specs assert only unknown-id and own-id behaviour. The second branch was not judged here.",
+    "A row that leaves a list by any other marker (is_deleted, archived_at, revoked_at, left_at, an end_date window, a status inside a relation) now answers 400 on the next page and the person must start the list again. This is what API-PAGE-AC-002 now says.",
+    "The six server loops that decode their own nextCursor (hod-headship, hod-department-guard, university-leader-scope, transport-driver-scope, hod-department-staff, platform-hod-audit-pagination) are looked up as caller cursors. If a row leaves by another marker mid-scan, a request that carried no cursor answers 400. It fails closed; marking server cursors as such would avoid it and the extra lookup per page.",
+    "API-PAGE-AC-002 says state is dropped 'including under AND, OR and NOT'. A NOT holding OR or AND, a mixed NOT, and an OR with a state-only branch (which also keeps the state filters of its sibling branches) are refused instead. An error, not a cut list; the clause wording is wider than the code.",
+    "By reading, not from this diff: the page is positioned at the cursor row's current sort values. A list sorted by a column that can change (finance/finance-basic-students.helper.ts by name, conversations by last_message_at) can skip or repeat rows if it changes between pages. Closing a conversation does not change last_message_at.",
+    "By reading, not reproduced: the lookup and the page read are two statements. A row hard deleted between them would still give an empty page.",
+    "Join step still open (builder's owner_must_add): a PLATFORM_INVARIANTS_SPEC clause for API-PAGE-AC-002."
+  ],
+  "six_points": {
+    "1_real_route_test": "holds for the seven routes by name; the NOT { status } and relation deleted_at cases are service or function level",
+    "2_stored_holder_in_real_wiring": "holds in the seven-routes spec for list-for-statements, assessments and batches/options (grant rows, real guards, Prisma double); the other four routes ask for no capability",
+    "3_to_6": "not applicable: no screen, capability id, way in or new record"
+  },
+  "owner_questions": [
+    {
+      "question": "The repair brief requires a failing test for each of the three exclusions on the real messages list, whose where holds only is_archived. Is the placement on the communications and exeat lists enough?",
+      "default_taken": "Accepted: the behaviour is shown on real list functions that have the shapes, and the messages list could carry them only if the product query changed."
+    },
+    {
+      "question": "boarding-cursor-scope.route.spec.ts overrides RolesGuard and ict-devices-cursor-scope.route.spec.ts overrides IctDevicesReleaseGuard. Does the admitting-case rule make this a FIX?",
+      "default_taken": "Not counted: the overrides predate this diff (it changed only their assertions), the piece admits nobody, and the routes this repair is judged on run real guards in the seven-routes spec. Those two specs are not evidence of admission."
+    }
+  ],
+  "check_lines": [
+    "PASS: 8330 backend files, 1714 findMany calls, zero unbounded",
+    "PASS: 8282 source files scanned with four per-tree floors"
+  ],
+  "not_done": [
+    "Nothing was run on PostgreSQL or a real PrismaClient delegate. Cursor positioning on a null sort value (conversations.last_message_at, nulls last) is not modelled by the double.",
+    "No type check: this branch changes no product file. The builder reports tsc exit 0; it was not rerun.",
+    "Not every caller's where clause was read individually.",
+    "The portal's handling of a refused next page was not checked in full.",
+    "Cursor users that do not go through the helper (raw SQL, unmarked ids) were not reviewed beyond the four open routes above.",
+    "One mutation only (ownership terms). The builder's failing-before-code lines were not reproduced."
+  ]
+}

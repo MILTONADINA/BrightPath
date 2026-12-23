@@ -1,222 +1,98 @@
 /**
- * Feature 30 FR-070 / AS-R5: the school nomination binding, proven on both
- * ethics routes through the university module's own providers, with a
- * nomination stored by its real writer. Replaced: the database,
- * authentication and the tertiary release fence (FR-047: a source admits
- * nothing to a release runtime, which the release spec of this folder holds).
+ * Feature 30 FR-070 / AS-R5: the school nomination binding, on the ethics
+ * service of the university module as the module builds it, with a nomination
+ * stored by its real writer.
  */
-import {
-  Logger,
-  type ExecutionContext,
-  type INestApplication,
-} from '@nestjs/common';
-import { Test } from '@nestjs/testing';
+import { Logger, type INestApplication } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
-import request from 'supertest';
-import { ApproverGrantsService } from '../../approver-grants/approver-grants.service';
 import {
   ADMIN,
-  END,
-  NOW,
+  FOREIGN,
   OTHER,
   PERSON,
   SCHOOL,
   SIBLING,
   TENANT,
-  actor,
-  input,
-  world,
 } from '../../approver-grants/approver-grants.spec-helper';
-import { auditFactsTableFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
-import { PrismaService } from '../../prisma/prisma.service';
-import { UniversityModule } from '../../university/university.module';
-import { SupabaseGuard } from '../supabase.guard';
+import { asTx } from '../../common/testing/prisma-double.spec-helper';
+import { universityTestContext } from '../../university/university-test-context.spec-helper';
+import { UniversityResearchCapabilityService } from '../../university/university-research-capability.service';
+import { UniversityResearchEthicsService } from '../../university/university-research-ethics.service';
 import { SCHOOL_NOMINATION_SOURCE } from './authority-source.ports';
-import { AuthoritySourceResolver } from './authority-source.resolver';
 import { SchoolApproverNominationSource } from './school-approver-nomination.source';
+import {
+  APPROVAL,
+  PROJECT,
+  RESEARCHER,
+  WITHOUT_IT,
+  alsoInSibling,
+  approvalBody,
+  campus,
+  name,
+  universityOver,
+  type Campus,
+} from './authority-source.school-nomination.spec-helper';
 
-jest.mock('../../common/family-route-admission.helper', () => ({
-  ...jest.requireActual<object>('../../common/family-route-admission.helper'),
-  assertFamilyRouteAdmitted: jest.fn(),
-}));
 jest.setTimeout(300_000);
 
-const PROJECT = '40000000-0000-4000-8000-000000000001';
-const APPROVAL = '50000000-0000-4000-8000-000000000001';
-const RESEARCHER = '60000000-0000-4000-8000-000000000001';
-const ETHICS = 'university.research_ethics';
-const RECORD = `/university/research/${PROJECT}/ethics-approvals`;
-const REVOKE = `${RECORD}/${APPROVAL}/revoke`;
+const CAPABILITY = 'research.ethics.approve';
+/** Capability, its holder family, and a publisher or appointer family. */
+const HOLDER_FAMILIES = [
+  [
+    CAPABILITY,
+    'university.research_ethics_approval',
+    'university.research_ethics',
+  ],
+  [
+    'research.supervisor.assign',
+    'university.research_supervisor_assignment',
+    'university.research_panels',
+  ],
+  [
+    'research.examiner.appoint',
+    'university.research_examiner_appointment',
+    'university.research_examination',
+  ],
+  [
+    'research.result.issue',
+    'university.research_result_issue',
+    'university.research_awards',
+  ],
+  [
+    'research.grant.issue',
+    'university.research_data_grant_issue',
+    'university.research_capabilities',
+  ],
+] as const;
+const REFUSED = { code: 'RESEARCH.AUTHORITY.MISSING' };
+const context = () =>
+  universityTestContext(TENANT, PERSON, 'teacher', SCHOOL);
 
-type Row = Record<string, unknown>;
-
-/** Equality and `in` only; any other operator of a research read fails. */
-const matches = (row: Row, where: Row) =>
-  Object.entries(where).every(([key, wanted]) => {
-    if (typeof wanted !== 'object' || wanted === null)
-      return (row[key] ?? null) === wanted;
-    const { in: among, ...rest } = wanted as { in?: unknown[] };
-    if (!among || Object.keys(rest).length > 0)
-      throw new Error(`unmodelled filter on ${key}`);
-    return among.includes(row[key]);
-  });
-
-const reads = (rows: Row[]) => ({
-  findMany: ({ where }: { where: Row }) =>
-    Promise.resolve(rows.filter((row) => matches(row, where))),
-  findFirst: ({ where }: { where: Row }) =>
-    Promise.resolve(rows.find((row) => matches(row, where)) ?? null),
-});
-
-/** The research tables beside the stored grants of the approver double. */
-function campus() {
-  const stored = world();
-  const approvals: Row[] = [];
-  const open = () => {
-    approvals.push({
-      id: APPROVAL,
-      tenant_id: TENANT,
-      organization_id: SCHOOL,
-      project_id: PROJECT,
-      scope: ['human_participants'],
-      site_ids: [],
-      valid_from: new Date('2020-01-01T00:00:00Z'),
-      valid_to: null,
-      state: 'active',
-      state_changed_at: null,
-      state_intent_id: null,
-      state_intent_digest: null,
-    });
-  };
-  const project = {
-    id: PROJECT,
-    supervisor_id: null,
-    proposal_version: 1,
-    student_program_enrollments: {
-      student_id: 'student-row',
-      program_id: 'programme',
-      programs: { organization_id: SCHOOL },
-    },
-  };
-  type ProjectWhere = {
-    id: string;
-    tenant_id: string;
-    student_program_enrollments: {
-      is: { programs: { is: { organization_id?: { in: string[] } } } };
-    };
-  };
-  Object.assign(stored.db, {
-    $connect: jest.fn(),
-    ...auditFactsTableFake(),
-    research_projects: {
-      findFirst: ({ where }: { where: ProjectWhere }) => {
-        const schools =
-          where.student_program_enrollments.is.programs.is.organization_id?.in;
-        const found =
-          where.id === PROJECT &&
-          where.tenant_id === TENANT &&
-          (!schools || schools.includes(SCHOOL));
-        return Promise.resolve(found ? project : null);
-      },
-    },
-    students: reads([
-      { id: 'student-row', tenant_id: TENANT, profile_id: RESEARCHER },
-    ]),
-    staff: reads([]),
-    research_proposal_versions: reads([]),
-    research_capability_grants: reads([]),
-    research_ethics_approvals: {
-      ...reads(approvals),
-      create: ({ data }: { data: Row }) => {
-        const row = {
-          id: randomUUID(),
-          state: 'active',
-          state_changed_at: null,
-          state_intent_id: null,
-          state_intent_digest: null,
-          ...data,
-        };
-        approvals.push(row);
-        return Promise.resolve(row);
-      },
-      updateMany: ({ where, data }: { where: Row; data: Row }) => {
-        const hit = approvals.filter((row) => matches(row, where));
-        hit.forEach((row) => Object.assign(row, data));
-        return Promise.resolve({ count: hit.length });
-      },
-      findFirstOrThrow: ({ where }: { where: Row }) =>
-        Promise.resolve(approvals.find((row) => matches(row, where))),
-    },
-  });
-  return { ...stored, approvals, open };
-}
-
-type Campus = ReturnType<typeof campus>;
-
-/** The administrator of a school names a person through the real writer. */
-const name = (
-  at: Campus,
-  personId: string,
-  family = ETHICS,
-  organizationId = SCHOOL,
-) =>
-  new ApproverGrantsService(at.prisma).issue(
-    actor(),
-    input({ personId, family, organizationId }),
-  );
-
-const boot = async (at: Campus, caller: string) => {
-  const module = await Test.createTestingModule({ imports: [UniversityModule] })
-    .overrideProvider(PrismaService)
-    .useValue(at.prisma)
-    .overrideGuard(SupabaseGuard)
-    .useValue({
-      canActivate: (context: ExecutionContext) => {
-        context.switchToHttp().getRequest<{ user: object }>().user = {
-          sub: caller,
-          tenant_id: TENANT,
-        };
-        return true;
-      },
-    })
-    .compile();
-  const app = module.createNestApplication();
-  await app.init();
-  return app;
-};
-
-const recordBody = () => ({
-  intent_id: randomUUID(),
-  scope: ['human_participants'],
-  valid_from: NOW.toISOString(),
-  valid_to: END.toISOString(),
-});
-
-describe('AS-R5 school nomination on the ethics routes (FR-070)', () => {
+describe('AS-R5 school nomination (FR-070)', () => {
   let app: INestApplication;
   let at: Campus;
 
   beforeAll(() => {
     jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
   });
+  beforeEach(async () => {
+    at = campus();
+    app = await universityOver(at, PERSON);
+  });
   afterEach(() => app.close());
   afterAll(() => jest.restoreAllMocks());
 
-  const as = async (caller: string) => {
-    app = await boot(at, caller);
-    return request(app.getHttpServer() as Parameters<typeof request>[0]);
-  };
-  const record = async (caller: string) =>
-    (await as(caller)).post(RECORD).send(recordBody());
-  const revoke = async (caller: string) =>
-    (await as(caller)).post(REVOKE).send({ intent_id: randomUUID() });
+  const ethics = () =>
+    app.get(UniversityResearchEthicsService, { strict: false });
+  const record = () =>
+    ethics().recordApproval(context(), PROJECT, approvalBody());
+  const revoke = () =>
+    ethics().revokeApproval(context(), PROJECT, APPROVAL, {
+      intent_id: randomUUID(),
+    });
 
-  beforeEach(() => {
-    at = campus();
-  });
-
-  it('AS-R5-AC1 the module binds the stored nominations', async () => {
-    await as(PERSON);
+  it('AS-R5-AC1 the module binds the stored nominations', () => {
     expect(app.get(SCHOOL_NOMINATION_SOURCE, { strict: false })).toBeInstanceOf(
       SchoolApproverNominationSource,
     );
@@ -224,11 +100,10 @@ describe('AS-R5 school nomination on the ethics routes (FR-070)', () => {
 
   it('AS-R5-AC1 a named member records an ethics approval', async () => {
     await name(at, PERSON);
-    const response = await record(PERSON);
-    expect([response.status, response.body]).toEqual([
-      201,
-      expect.objectContaining({ project_id: PROJECT, state: 'active' }),
-    ]);
+    await expect(record()).resolves.toMatchObject({
+      project_id: PROJECT,
+      state: 'active',
+    });
     expect(at.approvals).toEqual([
       expect.objectContaining({
         tenant_id: TENANT,
@@ -241,96 +116,138 @@ describe('AS-R5 school nomination on the ethics routes (FR-070)', () => {
   it('AS-R5-AC1 a named member revokes an ethics approval', async () => {
     at.open();
     await name(at, PERSON);
-    const response = await revoke(PERSON);
-    expect([response.status, response.body]).toEqual([
-      201,
-      expect.objectContaining({ id: APPROVAL, state: 'revoked' }),
-    ]);
+    await expect(revoke()).resolves.toMatchObject({
+      id: APPROVAL,
+      state: 'revoked',
+    });
   });
 
-  const withoutIt: [string, (where: Campus) => Promise<unknown>][] = [
-    ['nobody named', () => Promise.resolve()],
-    ['another member named', (where) => name(where, OTHER)],
-    [
-      'named for another family',
-      (where) => name(where, PERSON, 'university.research_panels'),
-    ],
-    [
-      'named at a sibling school only',
-      (where) => {
-        where.seed({ organization_id: SIBLING });
-        return name(where, PERSON, ETHICS, SIBLING);
-      },
-    ],
-    [
-      'a withdrawn nomination',
-      async (where) => {
-        const grant = await name(where, PERSON);
-        await new ApproverGrantsService(where.prisma).revoke(actor(ADMIN), {
-          organizationId: SCHOOL,
-          family: ETHICS,
-          grantId: grant.id,
-          intentId: randomUUID(),
-          reason: 'Appointment ended',
-        });
-      },
-    ],
-    [
-      'a nominee who left the school',
-      async (where) => {
-        await name(where, PERSON);
-        const rows = where.db.user_roles.rows;
-        rows.splice(
-          rows.findIndex((row) => row.user_id === PERSON),
-          1,
-        );
-      },
-    ],
-  ];
-
-  describe.each(withoutIt)('AS-R5-AC2 %s', (_case, arrange) => {
+  describe.each(WITHOUT_IT)('AS-R5-AC2 %s', (_case, arrange) => {
     it('records nothing', async () => {
       await arrange(at);
-      const response = await record(PERSON);
-      expect([response.status, response.body]).toEqual([
-        403,
-        expect.objectContaining({ code: 'RESEARCH.AUTHORITY.MISSING' }),
-      ]);
+      await expect(record()).rejects.toMatchObject(REFUSED);
       expect(at.approvals).toEqual([]);
     });
 
     it('revokes nothing', async () => {
       at.open();
       await arrange(at);
-      const response = await revoke(PERSON);
-      expect([response.status, response.body]).toEqual([
-        403,
-        expect.objectContaining({ code: 'RESEARCH.AUTHORITY.MISSING' }),
-      ]);
+      await expect(revoke()).rejects.toMatchObject(REFUSED);
       expect(at.approvals).toEqual([
         expect.objectContaining({ state: 'active' }),
       ]);
     });
   });
 
-  it.each([
-    'research.supervisor.assign',
-    'research.result.issue',
-    'research.examiner.appoint',
-    'research.grant.issue',
-  ])('AS-R5-AC3 %s has no family and reads no nomination', async (act) => {
+  describe.each(HOLDER_FAMILIES)('%s', (capability, holder, publisher) => {
+    const holds = (school = SCHOOL, tenantId = TENANT) =>
+      app
+        .get(UniversityResearchCapabilityService, { strict: false })
+        .holdsCapability({ ...context(), tenantId }, capability, school, {
+          drafterId: RESEARCHER,
+        });
+
+    it('AS-R5-AC1 is held in the school that named the person', async () => {
+      alsoInSibling(at, PERSON);
+      await name(at, PERSON, holder);
+      await expect(holds()).resolves.toBe(true);
+      await expect(holds(SIBLING)).resolves.toBe(false);
+      await expect(holds(SCHOOL, FOREIGN)).resolves.toBe(false);
+    });
+
+    const others = HOLDER_FAMILIES.map(([, family]) => family).filter(
+      (family) => family !== holder,
+    );
+    it.each([publisher, ...others])(
+      'AS-R5-AC2 is not held through a nomination for %s',
+      async (family) => {
+        await name(at, PERSON, family);
+        await expect(holds()).resolves.toBe(false);
+      },
+    );
+  });
+
+  it('AS-R5-AC2 a capability with no family reads no nomination', async () => {
     await name(at, PERSON);
-    await as(PERSON);
-    const reader = app.get(AuthoritySourceResolver, { strict: false });
     at.db.access_grants.findMany.mockClear();
-    await expect(
-      reader.decide({
-        capability: act,
-        personId: PERSON,
-        tenantId: TENANT,
-        schoolId: SCHOOL,
-      }),
-    ).resolves.toEqual({ granted: false, reason: 'NOT_NAMED' });
+    await expect(asked(TENANT, SCHOOL, 'school.create')).resolves.toEqual([]);
     expect(at.db.access_grants.findMany).not.toHaveBeenCalled();
+  });
+
+  const asked = (
+    tenantId = TENANT,
+    schoolId = SCHOOL,
+    capability = CAPABILITY,
+    personId = PERSON,
+    tx: Prisma.TransactionClient = at.tx,
+  ) =>
+    app
+      .get<SchoolApproverNominationSource>(SCHOOL_NOMINATION_SOURCE, {
+        strict: false,
+      })
+      .nominationsFor(tenantId, schoolId, capability, personId, tx);
+
+  /** Each argument of the port narrows the answer on its own. */
+  describe('AS-R5-AC3 the five arguments of the port', () => {
+    beforeEach(async () => {
+      // The person is complete in both schools and in a second tenant, so
+      // only the nomination itself separates the answers.
+      alsoInSibling(at, PERSON);
+      at.db.organizations.rows.push({
+        id: SCHOOL,
+        tenant_id: FOREIGN,
+        type: 'school',
+        is_active: true,
+      });
+      at.db.profiles.rows.push({
+        id: PERSON,
+        tenant_id: FOREIGN,
+        status: 'active',
+      });
+      at.db.user_roles.rows.push({
+        id: randomUUID(),
+        user_id: PERSON,
+        tenant_id: FOREIGN,
+        organization_id: SCHOOL,
+      });
+      await name(at, PERSON);
+    });
+
+    it('answers the stored nomination of exactly that question', async () => {
+      await expect(asked()).resolves.toEqual([
+        expect.objectContaining({
+          tenantId: TENANT,
+          schoolId: SCHOOL,
+          family: CAPABILITY,
+          personId: PERSON,
+          namedBy: ADMIN,
+          namerSchoolId: SCHOOL,
+          revokedAt: null,
+        }),
+      ]);
+    });
+
+    it.each([
+      ['another tenant', () => asked(FOREIGN)],
+      ['another school', () => asked(TENANT, SIBLING)],
+      [
+        'another capability',
+        () => asked(TENANT, SCHOOL, 'research.grant.issue'),
+      ],
+      ['another person', () => asked(TENANT, SCHOOL, CAPABILITY, OTHER)],
+    ])('answers nothing for %s', async (_case, question) => {
+      await expect(question()).resolves.toEqual([]);
+    });
+
+    it("locks the school and person inside a caller's transaction", async () => {
+      // A transaction has every delegate of the service and no $connect.
+      const transaction: Record<string, unknown> = { ...at.db };
+      delete transaction.$connect;
+      at.db.$executeRaw.mockClear();
+      await expect(
+        asked(TENANT, SCHOOL, CAPABILITY, PERSON, asTx(transaction)),
+      ).resolves.toHaveLength(1);
+      expect(at.db.$executeRaw).toHaveBeenCalled();
+    });
   });
 });

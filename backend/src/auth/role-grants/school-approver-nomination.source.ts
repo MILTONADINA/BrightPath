@@ -16,9 +16,16 @@ import type {
 } from './authority-source.ports';
 import type { RoleGrantClient } from './role-grant.resolver';
 
-/** A capability with no family here is held by nobody through this source. */
-const NOMINATION_FAMILY: ReadonlyMap<string, ApproverFamily> = new Map([
-  ['research.ethics.approve', 'university.research_ethics'],
+/**
+ * The holder family of each school-named capability (FR-070). A capability with
+ * no family here is held by nobody through this source.
+ */
+const HOLDER_FAMILY: ReadonlyMap<string, ApproverFamily> = new Map([
+  ['research.ethics.approve', 'university.research_ethics_approval'],
+  ['research.supervisor.assign', 'university.research_supervisor_assignment'],
+  ['research.examiner.appoint', 'university.research_examiner_appointment'],
+  ['research.result.issue', 'university.research_result_issue'],
+  ['research.grant.issue', 'university.research_data_grant_issue'],
 ]);
 
 @Injectable()
@@ -32,7 +39,7 @@ export class SchoolApproverNominationSource implements SchoolNominationSource {
     personId: string,
     tx: RoleGrantClient,
   ): Promise<readonly SchoolNomination[]> {
-    const family = NOMINATION_FAMILY.get(capability);
+    const family = HOLDER_FAMILY.get(capability);
     if (!family) return [];
     // The port's client is the service or a transaction; both hold each table.
     const client = tx as Prisma.TransactionClient;

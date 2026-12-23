@@ -186,6 +186,14 @@ test('NOT_PROVEN repair F3: the G5.2 counts separate unreviewed from reviewed un
   assert.ok(note.includes(split), note);
 });
 
+test('NOT_PROVEN repair F4: G2.1 closes with engineering while bindings are unmapped', () => {
+  const unmapped = read('backend/release-catalogue-unmapped.baseline').split('\n').filter(Boolean);
+  assert.ok(unmapped.length > 0);
+  const row = ledgerRow('G2.1');
+  assert.ok(row.missing.startsWith(`${unmapped.length} route bindings are unmapped`), row.missing);
+  assert.equal(row.closer, 'ENG');
+});
+
 test('a dropped, duplicated, promoted or mis-cited entry is refused', () => {
   const [item] = map.items;
   const [first, ...rest] = ledger;

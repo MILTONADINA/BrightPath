@@ -211105,10 +211105,19 @@
         ]
       }
     },
-    "/api/v1/staffing/department-memberships/versions": {
+    "/api/v1/staffing/schools/{organizationId}/department-memberships/versions": {
       "post": {
         "operationId": "DepartmentMembershipController_draft",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -211176,11 +211185,10 @@
         "operationId": "DepartmentMembershipController_list",
         "parameters": [
           {
-            "name": "school_id",
+            "name": "organizationId",
             "required": true,
-            "in": "query",
+            "in": "path",
             "schema": {
-              "format": "uuid",
               "type": "string"
             }
           },
@@ -211259,10 +211267,18 @@
         ]
       }
     },
-    "/api/v1/staffing/department-memberships/versions/{versionId}/publication": {
+    "/api/v1/staffing/schools/{organizationId}/department-memberships/versions/{versionId}/publication": {
       "post": {
         "operationId": "DepartmentMembershipController_publish",
         "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "versionId",
             "required": true,
@@ -211336,10 +211352,19 @@
         ]
       }
     },
-    "/api/v1/staffing/subject-assignments/versions": {
+    "/api/v1/staffing/schools/{organizationId}/subject-assignments/versions": {
       "post": {
         "operationId": "SubjectAssignmentController_draft",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -211407,11 +211432,10 @@
         "operationId": "SubjectAssignmentController_list",
         "parameters": [
           {
-            "name": "school_id",
+            "name": "organizationId",
             "required": true,
-            "in": "query",
+            "in": "path",
             "schema": {
-              "format": "uuid",
               "type": "string"
             }
           },
@@ -211490,10 +211514,18 @@
         ]
       }
     },
-    "/api/v1/staffing/subject-assignments/versions/{versionId}/publication": {
+    "/api/v1/staffing/schools/{organizationId}/subject-assignments/versions/{versionId}/publication": {
       "post": {
         "operationId": "SubjectAssignmentController_publish",
         "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "versionId",
             "required": true,
@@ -211567,10 +211599,19 @@
         ]
       }
     },
-    "/api/v1/institution/pre-primary/milestone-definitions/versions": {
+    "/api/v1/institution/schools/{organizationId}/pre-primary/milestone-definitions/versions": {
       "post": {
         "operationId": "MilestoneDefinitionController_draft",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -211638,11 +211679,10 @@
         "operationId": "MilestoneDefinitionController_list",
         "parameters": [
           {
-            "name": "school_id",
+            "name": "organizationId",
             "required": true,
-            "in": "query",
+            "in": "path",
             "schema": {
-              "format": "uuid",
               "type": "string"
             }
           },
@@ -211721,10 +211761,18 @@
         ]
       }
     },
-    "/api/v1/institution/pre-primary/milestone-definitions/versions/{versionId}/publication": {
+    "/api/v1/institution/schools/{organizationId}/pre-primary/milestone-definitions/versions/{versionId}/publication": {
       "post": {
         "operationId": "MilestoneDefinitionController_publish",
         "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "versionId",
             "required": true,
@@ -358644,11 +358692,6 @@
       "DepartmentMembershipDraftDto": {
         "type": "object",
         "properties": {
-          "school_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "School leaf organization id"
-          },
           "intent_id": {
             "type": "string",
             "format": "uuid",
@@ -358683,7 +358726,6 @@
           }
         },
         "required": [
-          "school_id",
           "intent_id",
           "effective_from",
           "reason",
@@ -358754,11 +358796,6 @@
       "SchoolRecordPublishDto": {
         "type": "object",
         "properties": {
-          "school_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "School leaf organization id"
-          },
           "intent_id": {
             "type": "string",
             "format": "uuid",
@@ -358766,7 +358803,6 @@
           }
         },
         "required": [
-          "school_id",
           "intent_id"
         ]
       },
@@ -358808,11 +358844,6 @@
       "SubjectAssignmentDraftDto": {
         "type": "object",
         "properties": {
-          "school_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "School leaf organization id"
-          },
           "intent_id": {
             "type": "string",
             "format": "uuid",
@@ -358851,7 +358882,6 @@
           }
         },
         "required": [
-          "school_id",
           "intent_id",
           "effective_from",
           "reason",
@@ -358862,11 +358892,6 @@
       "MilestoneDefinitionDraftDto": {
         "type": "object",
         "properties": {
-          "school_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "School leaf organization id"
-          },
           "intent_id": {
             "type": "string",
             "format": "uuid",
@@ -358922,7 +358947,6 @@
           }
         },
         "required": [
-          "school_id",
           "intent_id",
           "effective_from",
           "reason",

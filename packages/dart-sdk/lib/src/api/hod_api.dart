@@ -1255,6 +1255,7 @@ class HODApi {
   ///
   ///
   /// Parameters:
+  /// * [organizationId]
   /// * [subjectAssignmentDraftDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -1267,6 +1268,7 @@ class HODApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<DepartmentMembershipControllerDraft201Response>>
       subjectAssignmentControllerDraft({
+    required String organizationId,
     required SubjectAssignmentDraftDto subjectAssignmentDraftDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1275,7 +1277,13 @@ class HODApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/v1/staffing/subject-assignments/versions';
+    final _path =
+        r'/api/v1/staffing/schools/{organizationId}/subject-assignments/versions'
+            .replaceAll(
+                '{' r'organizationId' '}',
+                encodeQueryParameter(
+                        _serializers, organizationId, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -1359,7 +1367,7 @@ class HODApi {
   ///
   ///
   /// Parameters:
-  /// * [schoolId]
+  /// * [organizationId]
   /// * [limit]
   /// * [cursor]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -1373,7 +1381,7 @@ class HODApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<DepartmentMembershipControllerList200Response>>
       subjectAssignmentControllerList({
-    required String schoolId,
+    required String organizationId,
     num? limit = 50,
     String? cursor,
     CancelToken? cancelToken,
@@ -1383,7 +1391,13 @@ class HODApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/v1/staffing/subject-assignments/versions';
+    final _path =
+        r'/api/v1/staffing/schools/{organizationId}/subject-assignments/versions'
+            .replaceAll(
+                '{' r'organizationId' '}',
+                encodeQueryParameter(
+                        _serializers, organizationId, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'GET',
       headers: <String, dynamic>{
@@ -1403,8 +1417,6 @@ class HODApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'school_id':
-          encodeQueryParameter(_serializers, schoolId, const FullType(String)),
       if (limit != null)
         r'limit':
             encodeQueryParameter(_serializers, limit, const FullType(num)),
@@ -1459,6 +1471,7 @@ class HODApi {
   ///
   ///
   /// Parameters:
+  /// * [organizationId]
   /// * [versionId]
   /// * [schoolRecordPublishDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -1472,6 +1485,7 @@ class HODApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<DepartmentMembershipControllerDraft201Response>>
       subjectAssignmentControllerPublish({
+    required String organizationId,
     required String versionId,
     required SchoolRecordPublishDto schoolRecordPublishDto,
     CancelToken? cancelToken,
@@ -1482,7 +1496,12 @@ class HODApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path =
-        r'/api/v1/staffing/subject-assignments/versions/{versionId}/publication'
+        r'/api/v1/staffing/schools/{organizationId}/subject-assignments/versions/{versionId}/publication'
+            .replaceAll(
+                '{' r'organizationId' '}',
+                encodeQueryParameter(
+                        _serializers, organizationId, const FullType(String))
+                    .toString())
             .replaceAll(
                 '{' r'versionId' '}',
                 encodeQueryParameter(

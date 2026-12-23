@@ -4412,17 +4412,17 @@ export const API_OPERATIONS = {
   },
   DepartmentMembershipController_draft: {
     method: 'POST',
-    path: '/api/v1/staffing/department-memberships/versions',
+    path: '/api/v1/staffing/schools/{organizationId}/department-memberships/versions',
     tags: ['Departments'],
   },
   DepartmentMembershipController_list: {
     method: 'GET',
-    path: '/api/v1/staffing/department-memberships/versions',
+    path: '/api/v1/staffing/schools/{organizationId}/department-memberships/versions',
     tags: ['Departments'],
   },
   DepartmentMembershipController_publish: {
     method: 'POST',
-    path: '/api/v1/staffing/department-memberships/versions/{versionId}/publication',
+    path: '/api/v1/staffing/schools/{organizationId}/department-memberships/versions/{versionId}/publication',
     tags: ['Departments'],
   },
   DepartmentsController_create: {
@@ -9587,17 +9587,17 @@ export const API_OPERATIONS = {
   },
   MilestoneDefinitionController_draft: {
     method: 'POST',
-    path: '/api/v1/institution/pre-primary/milestone-definitions/versions',
+    path: '/api/v1/institution/schools/{organizationId}/pre-primary/milestone-definitions/versions',
     tags: ['Institution'],
   },
   MilestoneDefinitionController_list: {
     method: 'GET',
-    path: '/api/v1/institution/pre-primary/milestone-definitions/versions',
+    path: '/api/v1/institution/schools/{organizationId}/pre-primary/milestone-definitions/versions',
     tags: ['Institution'],
   },
   MilestoneDefinitionController_publish: {
     method: 'POST',
-    path: '/api/v1/institution/pre-primary/milestone-definitions/versions/{versionId}/publication',
+    path: '/api/v1/institution/schools/{organizationId}/pre-primary/milestone-definitions/versions/{versionId}/publication',
     tags: ['Institution'],
   },
   MiscAdminController_createOverride: {
@@ -13349,17 +13349,17 @@ export const API_OPERATIONS = {
   },
   SubjectAssignmentController_draft: {
     method: 'POST',
-    path: '/api/v1/staffing/subject-assignments/versions',
+    path: '/api/v1/staffing/schools/{organizationId}/subject-assignments/versions',
     tags: ['HOD'],
   },
   SubjectAssignmentController_list: {
     method: 'GET',
-    path: '/api/v1/staffing/subject-assignments/versions',
+    path: '/api/v1/staffing/schools/{organizationId}/subject-assignments/versions',
     tags: ['HOD'],
   },
   SubjectAssignmentController_publish: {
     method: 'POST',
-    path: '/api/v1/staffing/subject-assignments/versions/{versionId}/publication',
+    path: '/api/v1/staffing/schools/{organizationId}/subject-assignments/versions/{versionId}/publication',
     tags: ['HOD'],
   },
   SubjectsAdminController_create: {

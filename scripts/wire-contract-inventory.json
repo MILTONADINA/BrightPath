@@ -227,7 +227,7 @@
       "property": "achievement_date",
       "dtoFile": "backend/src/students/learner-records/dto/learner-record-content.dto.ts",
       "projected": true,
-      "handler": "backend/src/students/learner-records/learner-record.controller.ts:111"
+      "handler": "backend/src/students/learner-records/learner-record.controller.ts:120"
     },
     {
       "model": "learner_batches",
@@ -247,7 +247,7 @@
       "property": "valid_until",
       "dtoFile": "backend/src/students/learner-records/dto/learner-record-content.dto.ts",
       "projected": true,
-      "handler": "backend/src/students/learner-records/learner-record.controller.ts:111"
+      "handler": "backend/src/students/learner-records/learner-record.controller.ts:120"
     },
     {
       "model": "learner_team_membership_details",
@@ -257,7 +257,7 @@
       "property": "joined_date",
       "dtoFile": "backend/src/students/learner-records/dto/learner-record-content.dto.ts",
       "projected": true,
-      "handler": "backend/src/students/learner-records/learner-record.controller.ts:111"
+      "handler": "backend/src/students/learner-records/learner-record.controller.ts:120"
     },
     {
       "model": "ledger_settlements",

@@ -4351,6 +4351,7 @@ class InstitutionApi {
   ///
   ///
   /// Parameters:
+  /// * [organizationId]
   /// * [milestoneDefinitionDraftDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -4363,6 +4364,7 @@ class InstitutionApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<DepartmentMembershipControllerDraft201Response>>
       milestoneDefinitionControllerDraft({
+    required String organizationId,
     required MilestoneDefinitionDraftDto milestoneDefinitionDraftDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -4372,7 +4374,12 @@ class InstitutionApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path =
-        r'/api/v1/institution/pre-primary/milestone-definitions/versions';
+        r'/api/v1/institution/schools/{organizationId}/pre-primary/milestone-definitions/versions'
+            .replaceAll(
+                '{' r'organizationId' '}',
+                encodeQueryParameter(
+                        _serializers, organizationId, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -4456,7 +4463,7 @@ class InstitutionApi {
   ///
   ///
   /// Parameters:
-  /// * [schoolId]
+  /// * [organizationId]
   /// * [limit]
   /// * [cursor]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -4470,7 +4477,7 @@ class InstitutionApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<DepartmentMembershipControllerList200Response>>
       milestoneDefinitionControllerList({
-    required String schoolId,
+    required String organizationId,
     num? limit = 50,
     String? cursor,
     CancelToken? cancelToken,
@@ -4481,7 +4488,12 @@ class InstitutionApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path =
-        r'/api/v1/institution/pre-primary/milestone-definitions/versions';
+        r'/api/v1/institution/schools/{organizationId}/pre-primary/milestone-definitions/versions'
+            .replaceAll(
+                '{' r'organizationId' '}',
+                encodeQueryParameter(
+                        _serializers, organizationId, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'GET',
       headers: <String, dynamic>{
@@ -4501,8 +4513,6 @@ class InstitutionApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'school_id':
-          encodeQueryParameter(_serializers, schoolId, const FullType(String)),
       if (limit != null)
         r'limit':
             encodeQueryParameter(_serializers, limit, const FullType(num)),
@@ -4557,6 +4567,7 @@ class InstitutionApi {
   ///
   ///
   /// Parameters:
+  /// * [organizationId]
   /// * [versionId]
   /// * [schoolRecordPublishDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -4570,6 +4581,7 @@ class InstitutionApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<DepartmentMembershipControllerDraft201Response>>
       milestoneDefinitionControllerPublish({
+    required String organizationId,
     required String versionId,
     required SchoolRecordPublishDto schoolRecordPublishDto,
     CancelToken? cancelToken,
@@ -4580,7 +4592,12 @@ class InstitutionApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path =
-        r'/api/v1/institution/pre-primary/milestone-definitions/versions/{versionId}/publication'
+        r'/api/v1/institution/schools/{organizationId}/pre-primary/milestone-definitions/versions/{versionId}/publication'
+            .replaceAll(
+                '{' r'organizationId' '}',
+                encodeQueryParameter(
+                        _serializers, organizationId, const FullType(String))
+                    .toString())
             .replaceAll(
                 '{' r'versionId' '}',
                 encodeQueryParameter(

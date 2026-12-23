@@ -11,7 +11,6 @@ part 'subject_assignment_draft_dto.g.dart';
 /// SubjectAssignmentDraftDto
 ///
 /// Properties:
-/// * [schoolId] - School leaf organization id
 /// * [intentId] - Idempotency key of this write
 /// * [effectiveFrom]
 /// * [reason]
@@ -25,10 +24,6 @@ part 'subject_assignment_draft_dto.g.dart';
 abstract class SubjectAssignmentDraftDto
     implements
         Built<SubjectAssignmentDraftDto, SubjectAssignmentDraftDtoBuilder> {
-  /// School leaf organization id
-  @BuiltValueField(wireName: r'school_id')
-  String get schoolId;
-
   /// Idempotency key of this write
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -88,11 +83,6 @@ class _$SubjectAssignmentDraftDtoSerializer
     SubjectAssignmentDraftDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'school_id';
-    yield serializers.serialize(
-      object.schoolId,
-      specifiedType: const FullType(String),
-    );
     yield r'intent_id';
     yield serializers.serialize(
       object.intentId,
@@ -171,13 +161,6 @@ class _$SubjectAssignmentDraftDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'school_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.schoolId = valueDes;
-          break;
         case r'intent_id':
           final valueDes = serializers.deserialize(
             value,

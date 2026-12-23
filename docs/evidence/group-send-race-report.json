@@ -1,0 +1,122 @@
+{
+  "verdict": "PARTIAL",
+  "first_line": "OUT-OF-LANE: backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts and backend/src/messages/messages-sanitized-send.spec.ts have transaction doubles without the reads the send transaction now makes; 5 tests are red until docs/evidence/group-send-race-out-of-lane.patch is applied.",
+  "base": "584e3b74eefdd79a48bc0a1cd145d690c1239d0a",
+  "branch": "feature/cloud-group-send-race-20261222",
+  "items": [
+    "Removal of the sender between pre-check and insert refuses the send: FULLY CODED",
+    "Recipient removal, send restriction and block in that window are honoured: FULLY CODED (see questions_for_the_owner for publication that commits after the in-transaction re-read)",
+    "Send and removal serialize on the membership row lock: FULLY CODED",
+    "Replay of a stored message after the sender left: FULLY CODED",
+    "Existing send and participant specs green: MISSING 5 tests in 2 out-of-lane files (patch provided and verified)",
+    "removeParticipant: NO-WORK, backend/src/messages/conversation-participants.service.ts:100 is a row UPDATE and already conflicts with the send's FOR SHARE"
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "FR-029 BP-MESSAGE-GROUP-001, features/feature-31-record-boundaries.md (concurrent send and removal); INV-CONC-001",
+      "test": "messages-send.membership-race.spec.ts :: AC1: a sender removed after the pre-check and before the insert is refused and nothing is stored",
+      "red": "Received promise resolved instead of rejected",
+      "green": "Tests: 11 passed, 11 total (AC1: a sender removed after the pre-check ... nothing is stored: passed)",
+      "code": "backend/src/messages/conversation-send-membership.helper.ts:51"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-029",
+      "test": "messages-send.membership-race.spec.ts :: the two AC2 tests (no suppression row or push for a removed recipient; refusal when the last deliverable recipient leaves)",
+      "red": "Expected Array [] Received Array [\"parent-3\"]; Received promise resolved instead of rejected",
+      "green": "Tests: 11 passed, 11 total (both AC2 titles: passed)",
+      "code": "backend/src/messages/conversation-send-membership.helper.ts:102"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-029 (blocking rules of class and direct messages apply)",
+      "test": "messages-send.membership-race.spec.ts :: the three AC3 tests (restriction in the window, block in the window, restriction during the insert)",
+      "red": "Received promise resolved instead of rejected; Expected Array [\"parent-2\"] Received Array []",
+      "green": "Tests: 11 passed, 11 total (all three AC3 titles: passed)",
+      "code": "backend/src/messages/conversation-send-membership.helper.ts:117"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "FR-029; INV-CONC-001",
+      "test": "messages-send.membership-race.spec.ts :: AC4: a removal arriving at any point of the send ends in one of the two orders, never a mix",
+      "red": "Expected \"send-committed then removal-committed (messages 1)\" Received \"removal-committed then send-committed (messages 1)\"",
+      "green": "Tests: 11 passed, 11 total (AC4 title: passed); PostgreSQL 16 probe: Tests: 4 passed, 4 total",
+      "code": "backend/src/messages/conversation-send-membership.helper.ts:32"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "FR-029 with the replay rule of FR-028",
+      "test": "messages-send.membership-race.spec.ts :: the four AC5 tests",
+      "red": "DomainException: You are not a participant of this conversation (replay after leaving, and the no-download-link test). Race-loser and other-tenant tests passed before the code; red by mutation: 're-check runs before the insert' and 'replay lookup drops the tenant predicate' (group-send-race-pg-probe.txt)",
+      "green": "Tests: 11 passed, 11 total (all four AC5 titles: passed)",
+      "code": "backend/src/messages/messages-send.service.ts:49 and backend/src/messages/conversation-send-membership-replay.helper.ts:55"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "brief",
+      "test": "existing specs, one file per command",
+      "red": "on this branch: FR-027 spec '3 failed, 5 passed'; sanitized-send spec '2 failed, 4 passed' (TypeError: tx.$queryRaw is not a function)",
+      "green": "Tests: send service 18/18, FR-029 7/7, participants service 11/11, participants controller 2/2, messages service 33/33, messages controller 15/15, crud service 18/18, crud controller 8/8, read service 1/1, message history 6/6, block suppression 4/4, graph transport acceptance 9/9, FR-028 3/3; with the patch applied FR-027 8/8 and sanitized-send 6/6",
+      "code": "docs/evidence/group-send-race-out-of-lane.patch"
+    }
+  ],
+  "changed_assertions": [],
+  "test_setup_changes_in_lane": [
+    "messages-send.service.spec.ts, FR-001 block test: comm_user_blocks now returns the block, because the insert transaction re-reads it. Assertions unchanged.",
+    "FR-029.BP-MESSAGE-GROUP-001.spec.ts: the transaction double now offers the membership, restriction and block reads. Assertions unchanged, NOT_PROVEN titles unchanged."
+  ],
+  "commits": [
+    "2cdd3f8c test(messages): failing FR-029 cases",
+    "8f843fa8 fix(messages): re-decide group send authority inside the insert transaction (FR-029)",
+    "282b6852 docs(evidence): PostgreSQL probe and out-of-lane test change",
+    "0819dfac docs(evidence): group send race report (PARTIAL)",
+    "then this report update (branch head)"
+  ],
+  "checks": {
+    "tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "eslint": "six changed backend files, --max-warnings=0: exit 0",
+    "tenancy": "check-tenancy-invariants.mjs: exit 0, 114 current / 114 recorded identities",
+    "inventories": "security-inventories.mjs --check: current",
+    "jest_mount_scope": "PASS: 7073 backend jest specs read only inside backend/",
+    "coverage_changed_files": "race spec: both new helpers 100% statements, branches, functions, lines; messages-send.service.ts 100% statements and lines under its own spec; uncovered changed lines: none",
+    "postgres": "4/4 on a local PostgreSQL 16 with all 735 migrations; 2 of 4 fail when FOR SHARE is removed",
+    "unbounded_queries": "code-quality-subgates.py unbounded-queries: PASS: 8271 backend files, 1695 findMany calls, zero unbounded",
+    "god_files": "code-quality-subgates.py god-files: PASS; messages-send.service.ts is 199 lines (cap 200)"
+  },
+  "picks_for_the_owner": [
+    "Membership rows are locked (all active members, FOR SHARE), not the conversation row: any future writer of left_at is serialized without having to cooperate, and concurrent sends do not block each other on this lock.",
+    "Membership, restriction and blocks are re-read after the insert, before commit, so anything committed while the insert ran is still honoured; a refusal rolls the insert back.",
+    "A replay by someone who has left returns the message they wrote with attachmentUrl null: no new download capability is signed for a non-participant.",
+    "The audience is read inside the transaction only when the sender has an active block.",
+    "Side effect: mark-read (advanceConversationReadWatermark) and any other update of a member row in that conversation now waits for an in-flight send, and each send takes a row lock on every active member. No deadlock cycle found."
+  ],
+  "questions_for_the_owner": [
+    "A block or restriction that commits after the in-transaction re-read but before the send commits is ordered after the send. Their writers (communication module) take no shared lock. Should they?",
+    "A replay returns the stored body even if the message is under a moderation restriction (unchanged for members, now also reachable after leaving). Should replay apply the moderated projection?"
+  ],
+  "owner_must_add": [
+    "Apply docs/evidence/group-send-race-out-of-lane.patch (git apply): FR-027.BP-MESSAGE-DIRECT-001.spec.ts at the $transaction double (line 66) and messages-sanitized-send.spec.ts at the conversation_participants double (line 57). No assertion changes.",
+    "Optional clause, under INV-CONC-001 in docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md: 'A conversation message append MUST share-lock the active membership rows before the insert and re-read sender membership, send restriction and recipient blocks in the same READ COMMITTED transaction (FR-029).' Enforced by backend/src/messages/messages-send.membership-race.spec.ts."
+  ],
+  "what_the_other_owners_must_add": [
+    "Nothing for OpenAPI, client projections, release catalogue, migrations or app.module: no route, DTO or schema change."
+  ],
+  "not_done": [
+    "AC6 is open until the patch is applied.",
+    "Canonical Docker backend verification and the full gate run: not run.",
+    "Whole-module coverage comparison against base: not run (folder-wide runs are excluded); changed files measured instead.",
+    "Staging and device checks: not run.",
+    "FR-029 stays NOT_PROVEN and disabled: group management, history visibility, read-time and effect-time membership after acceptance are not driven by this job. Message edit and delete paths were not examined for the same window.",
+    "bash scripts/semgrep-invariants-ratchet.sh: 'SKIP: semgrep not installed (pip install semgrep) — TypeScript invariant ratchet not evaluated'.",
+    "messages.integration.spec.ts: not run (needs the database stack)."
+  ],
+  "lessons": [
+    "anomaly: a replay after leaving was refused | fix: dedup lookup before the membership check | cause: messages-send.service.ts ran verifyParticipant first | class check: AC5 tests | proof: red before, green after",
+    "anomaly: hand-built $transaction doubles break when a transaction gains a read | fix: patch provided | cause: FR-027 and sanitized-send specs list transaction delegates one by one | class check: none added (outside lane) | proof: patch applied, 8/8 and 6/6",
+    "observation, not changed: the realtime trigger (supabase/migrations/20260904120000_durable_realtime_event_feed.sql:181) creates new_message events for block-suppressed recipients too; the suppression rows are written after the message",
+    "trade-off, not measured: under continuous sends in one group, new share locks could keep a waiting removal queued longer than one send",
+    "unchanged behaviour: the daily send slot claimed by the pre-check is not returned if the in-transaction re-check refuses"
+  ],
+  "why_patch_not_applied": "The existing-tests exception in the cloud rules was not used: the two specs fail on incomplete transaction doubles, not on an assertion of old behaviour, and this brief's Lane is binding."
+}

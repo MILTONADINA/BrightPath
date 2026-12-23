@@ -1,0 +1,77 @@
+Each guard removed or inverted alone, the covering spec run, the file restored.
+
+MUTATION: sender re-read drops tenant_id [messages-send.membership-race.spec.ts]
+   FAIL F5: a membership row in another tenant does not let a removed sender send
+   Tests:       1 failed, 28 passed, 29 total
+MUTATION: sender re-read drops conversation_id [messages-send.membership-race.spec.ts]
+   FAIL F5: a membership row in another conversation does not let a removed sender send
+   Tests:       1 failed, 28 passed, 29 total
+MUTATION: block probe drops tenant_id [messages-send.membership-race.spec.ts]
+   FAIL F5: another tenant's block does not make the send read the audience
+   Tests:       1 failed, 28 passed, 29 total
+MUTATION: audience read drops tenant_id [messages-send.membership-race.spec.ts]
+   FAIL F5: only this conversation and this tenant make up the audience that blocks apply to
+   Tests:       1 failed, 28 passed, 29 total
+MUTATION: audience read drops conversation_id [messages-send.membership-race.spec.ts]
+   FAIL F5: only this conversation and this tenant make up the audience that blocks apply to
+   Tests:       1 failed, 28 passed, 29 total
+MUTATION: audience ceiling assert removed [messages-send.membership-race.spec.ts]
+   FAIL F5: an audience past the ceiling is refused and nothing is stored
+   Tests:       1 failed, 28 passed, 29 total
+MUTATION: replay membership drops tenant_id [messages-send.membership-race.spec.ts]
+   FAIL F5: a departed sender with a row in another tenant gets no download capability on replay
+   Tests:       1 failed, 28 passed, 29 total
+MUTATION: replay membership drops conversation_id [messages-send.membership-race.spec.ts]
+   FAIL F5: a departed sender with a row in another conversation gets no download capability on replay
+   Tests:       1 failed, 28 passed, 29 total
+MUTATION: send takes no membership lock [messages-send.membership-race.spec.ts]
+   FAIL AC4: a removal arriving at any point of the send ends in one of the two orders, never a mix
+   FAIL F1: a waiting removal goes ahead of later sends when another member keeps sending
+   FAIL F1: a waiting removal goes ahead of later sends when the removed member keeps sending
+   Tests:       3 failed, 26 passed, 29 total
+MUTATION: send takes the exclusive form [messages-send.membership-race.spec.ts]
+   FAIL AC1: a sender removed after the pre-check and before the insert is refused and nothing is stored
+   FAIL AC2: a recipient removed in the window gets no delivery row and no push, the others do
+   FAIL AC2: when the last deliverable recipient leaves in the window the send is refused and nothing is stored
+   FAIL AC4: a removal arriving at any point of the send ends in one of the two orders, never a mix
+   Tests:       7 failed, 22 passed, 29 total
+MUTATION: removal takes the shared form [conversation-participants.service.spec.ts]
+   FAIL takes the exclusive membership lock first, inside the removal transaction (FR-029)
+   Tests:       1 failed, 11 passed, 12 total
+MUTATION: removal takes no membership lock [messages-send.membership-race.spec.ts]
+   FAIL AC4: a removal arriving at any point of the send ends in one of the two orders, never a mix
+   FAIL F1: a waiting removal goes ahead of later sends when another member keeps sending
+   FAIL F1: a waiting removal goes ahead of later sends when the removed member keeps sending
+   Tests:       3 failed, 26 passed, 29 total
+MUTATION: lock key drops the conversation [messages-send.membership-race.spec.ts]
+   FAIL F1: an open send in one group does not hold off a removal in another
+   Tests:       1 failed, 28 passed, 29 total
+MUTATION: lock key drops the tenant [conversation-participants.service.spec.ts]
+   FAIL takes the exclusive membership lock first, inside the removal transaction (FR-029)
+   Tests:       1 failed, 11 passed, 12 total
+MUTATION: lock key drops the uuid casts [conversation-participants.service.spec.ts]
+   FAIL takes the exclusive membership lock first, inside the removal transaction (FR-029)
+   Tests:       1 failed, 11 passed, 12 total
+MUTATION: event delete drops tenant_id [messages-send.membership-race.spec.ts]
+   FAIL F6: only this tenant, this message and the suppressed recipients are named
+   Tests:       1 failed, 28 passed, 29 total
+MUTATION: event delete drops entity_id [messages-send.membership-race.spec.ts]
+   FAIL F6: only this tenant, this message and the suppressed recipients are named
+   Tests:       1 failed, 28 passed, 29 total
+MUTATION: event delete drops user_id [messages-send.membership-race.spec.ts]
+   FAIL F6: a block published before the send
+   FAIL F6: a block published between the check and the insert
+   FAIL F6: only this tenant, this message and the suppressed recipients are named
+   Tests:       3 failed, 26 passed, 29 total
+MUTATION: departed replay skips the moderated projection [messages-send.membership-race.spec.ts]
+   FAIL F7: a departed sender gets the moderated projection of a restricted message
+   Tests:       1 failed, 28 passed, 29 total
+MUTATION: departed replay keeps the file id [messages-send.membership-race.spec.ts]
+   FAIL AC5: a departed sender replay mints no attachment download capability
+   FAIL F5: a departed sender with a row in another conversation gets no download capability on replay
+   FAIL F5: a departed sender with a row in another tenant gets no download capability on replay
+   Tests:       3 failed, 26 passed, 29 total
+MUTATION: retracted replay is not withheld [messages-send.membership-race.spec.ts]
+   FAIL F7: a current member gets no body and no file for a retracted message
+   FAIL F7: a departed sender gets no body and no file for a retracted message
+   Tests:       2 failed, 27 passed, 29 total

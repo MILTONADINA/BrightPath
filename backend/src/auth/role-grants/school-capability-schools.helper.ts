@@ -51,7 +51,7 @@ export async function schoolsHolding(
     take: CANDIDATE_CAP,
   });
   const schools: string[] = [];
-  let stepUp: unknown;
+  let stepUp: DomainException | undefined;
   for (const id of new Set(candidates.map((row) => row.organization_id))) {
     if (!id) continue;
     try {

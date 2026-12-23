@@ -92,10 +92,11 @@ async function schoolGrantRows(
 }
 
 /**
- * The grants the fence has to end. A withdrawn nomination keeps status ACTIVE
- * and so fills the capped read, on this run and every later one (FEATURE-30
- * FR-036). When that read is cut, every row of the school is read instead and
- * the cap is judged on the grants that are not nominations.
+ * The grants this run of the fence has to end. A withdrawn nomination keeps
+ * status ACTIVE and so fills the capped read, on this run and every later one
+ * (FEATURE-30 FR-036), so a cut read is never acted on: every row of the school
+ * is read, and the cap limits how many of the grants still to end one run takes.
+ * A run that ends them leaves the next run fewer.
  */
 async function fenceableGrants(
   store: GrantStore,
@@ -113,16 +114,18 @@ async function fenceableGrants(
     at: now,
   });
   if (capped.complete) return capped;
-  const others = (await schoolGrantRows(store, fence)).filter(
+  const toEnd = (await schoolGrantRows(store, fence)).filter(
     (g) =>
       g.status === 'ACTIVE' &&
       g.effective_from <= now &&
       (g.effective_to === null || g.effective_to > now) &&
-      !isApproverNomination(g.operations),
+      !isApproverNomination(g.operations) &&
+      exitDisposition(g) !== 'KEEP',
   );
-  return others.length < EXIT_GRANT_CAP
-    ? { grants: others, complete: true }
-    : capped;
+  return {
+    grants: toEnd.slice(0, EXIT_GRANT_CAP),
+    complete: toEnd.length <= EXIT_GRANT_CAP,
+  };
 }
 
 /**

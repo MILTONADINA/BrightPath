@@ -34,6 +34,8 @@ function filter(where, values) {
     if (condition && typeof condition === 'object' && !(condition instanceof Date) && !Array.isArray(condition)) {
       return Object.entries(condition).map(([op, bound]) => {
         if (op === 'in') {
+          // Prisma accepts an empty list and matches nothing; SQL has no "IN ()".
+          if (bound.length === 0) return 'FALSE';
           const parameters = bound.map((value) => { values.push(value); return `$${values.length}`; });
           return `${quote(name)} IN (${parameters.join(',')})`;
         }
@@ -301,4 +303,34 @@ test('the exit adapter ends live and scheduled nominations by appending, and a l
     WHERE grant_id = ANY($1) ORDER BY grant_id`, [[f.grant.id, scheduled.id]]);
   assert.deepEqual(endings.rows, [f.grant.id, scheduled.id].sort().map((grant_id) => ({ grant_id, reason: 'EXIT_FENCE' })));
   console.log('PASS exit: the real adapter appends both endings, updates no nomination row, and a later run succeeds');
+});
+
+test('the exit ends more grants on each run behind 200 withdrawn nominations, on the real schema', async () => {
+  const { db } = await replay; const f = await fixture(db);
+  for (let index = 0; index < 200; index++) {
+    const grant = await f.service.issue(f.actor, { ...f.body, effectiveFrom: undefined, intentId: randomUUID() });
+    await f.service.revoke(f.actor, { organizationId: f.school, family: f.body.family, grantId: grant.id,
+      intentId: randomUUID(), reason: 'Appointment ended' });
+  }
+  // 201 plain grants whose ids sort after the nominations.
+  await db.query(`INSERT INTO public.access_grants
+    (id,tenant_id,organization_id,scope_kind,principal_id,operations,effective_from,status,granted_by,intent_id,request_digest,grant_key)
+    SELECT ('ffffffff-ffff-4fff-8fff-' || lpad(n::text, 12, '0'))::uuid, $1, $2, 'SCHOOL', $3, ARRAY['BP-GRANT-ISSUE-001'],
+      clock_timestamp() - interval '1 minute', 'ACTIVE', $4, gen_random_uuid(), 'fixture-digest', 'capped-' || n
+    FROM generate_series(1, 201) AS n`, [f.tenant, f.school, f.person, f.admin]);
+  const fence = { id: randomUUID(), tenant_id: f.tenant, organization_id: f.school, principal_id: f.person,
+    created_by: f.admin, effective_at: new Date((await databaseTime(db)).getTime() - 1_000) };
+  await fill(db, 'access_exit_fences', { ...fence, status: 'SCHEDULED', intent_id: randomUUID(), request_digest: 'exit-capped' });
+  await fill(db, 'access_exit_work_items', { tenant_id: f.tenant, organization_id: f.school, fence_id: fence.id, kind: 'GRANTS', state: 'PENDING' });
+  const item = async () => (await db.query('SELECT state, detail FROM public.access_exit_work_items WHERE fence_id=$1', [fence.id])).rows[0];
+  const left = async () => (await db.query(`SELECT count(*)::int n FROM public.access_grants
+    WHERE tenant_id=$1 AND status='ACTIVE' AND id::text LIKE 'ffffffff-%'`, [f.tenant])).rows[0].n;
+  const run = async () => runExitFence(f.client, fence, await databaseTime(db));
+  await run();
+  assert.deepEqual(await item(), { state: 'FAILED', detail: 'INCOMPLETE_READ' });
+  assert.equal(await left(), 1);
+  await run();
+  assert.deepEqual(await item(), { state: 'DONE', detail: 'FENCED_1' });
+  assert.equal(await left(), 0);
+  console.log('PASS long history: 200 grants ended on the first run, the last on the second');
 });

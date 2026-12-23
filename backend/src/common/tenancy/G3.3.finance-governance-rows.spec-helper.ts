@@ -64,7 +64,9 @@ function bound(sql: Prisma.Sql, column: string): unknown {
 
 /** The values of `column IN (...)`, or undefined when the SQL omits it. */
 function boundList(sql: Prisma.Sql, column: string): unknown[] | undefined {
-  const hit = new RegExp(`(?<![\\w.])${column} IN \\(([^)]*)\\)`).exec(sql.text);
+  const hit = new RegExp(`(?<![\\w.])${column} IN \\(([^)]*)\\)`).exec(
+    sql.text,
+  );
   return hit
     ? [...hit[1].matchAll(/\$(\d+)/g)].map((m) => sql.values[Number(m[1]) - 1])
     : undefined;
@@ -323,10 +325,7 @@ export const proveFinanceGovernance: Prover = async (route) => {
   const live = make([A1], [A1]);
   const actual: Record<string, string> = {
     positive: await run(live),
-    grantlessSchool: await run(
-      make([A1, A2], [A1]),
-      list ? LEAF_A1 : LEAF_A2,
-    ),
+    grantlessSchool: await run(make([A1, A2], [A1]), list ? LEAF_A1 : LEAF_A2),
     foreignRole: await run(make([B1], [B1])),
     foreignGrant: await run(make([A1], [B1])),
     impersonated: await run(live, LEAF_A1, IMPERSONATED),
@@ -463,8 +462,7 @@ export const proveProcurement: Prover = async (route) => {
     foreignRole: await run(make([B1])),
     impersonated: await run(live, LEAF_A1, IMPERSONATED),
   };
-  if (action !== 'listDrafts')
-    actual.siblingSchool = await run(live, LEAF_A2);
+  if (action !== 'listDrafts') actual.siblingSchool = await run(live, LEAF_A2);
   for (const [naming, extra] of Object.entries(NAMES_SIBLING))
     actual[naming] = await run(live, LEAF_A1, {
       ...extra,

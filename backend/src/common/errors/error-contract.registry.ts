@@ -328,6 +328,12 @@ export const LEGACY_CODE_ALIASES: Readonly<Record<string, string>> =
     // Already sent on the wire (403) by the feature-entitlement guards; bound
     // to the registered 403 refusal without renaming the emitted code.
     FEATURE_NOT_ENTITLED: ErrorCode.OPERATION_NOT_PERMITTED,
+    // SEC-028: the global MFA and forced-password guards' wire codes. A policy
+    // that cannot be read is an unreadable authority input: never auto-retried.
+    MFA_REQUIRED: ErrorCode.AUTH_MFA_REQUIRED,
+    FORCE_PASSWORD_CHANGE: ErrorCode.OPERATION_NOT_PERMITTED,
+    MFA_POLICY_UNAVAILABLE: ErrorCode.AUTHORITY_GENERATION_UNAVAILABLE,
+    PASSWORD_POLICY_UNAVAILABLE: ErrorCode.AUTHORITY_GENERATION_UNAVAILABLE,
     ...FIRST_SCHOOL_PORTAL_V1_LEGACY_ALIASES,
   });
 

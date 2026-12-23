@@ -65,9 +65,7 @@ function world(actorSchool: string | null) {
   });
   const snapshot = requestSnapshotReads({
     tenantId: TENANT,
-    roles: [
-      { role: 'admin', tenant_id: TENANT, organization_id: actorSchool },
-    ],
+    roles: [{ role: 'admin', tenant_id: TENANT, organization_id: actorSchool }],
   });
   const db = {
     ...snapshot,

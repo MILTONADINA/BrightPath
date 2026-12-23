@@ -492,7 +492,7 @@ function makeWorld(assets: Row[] = [], extra: Record<string, Row[]> = {}) {
           PERFORMER,
           RECIPIENT,
           RECIPIENT_2,
-        ].map((id) => ({ id, tenant_id: TENANT })),
+        ].map((id) => ({ id, tenant_id: TENANT, organization_id: SCHOOL_A })),
         { id: FOREIGN, tenant_id: TENANT_2 },
       ],
       user_roles: [

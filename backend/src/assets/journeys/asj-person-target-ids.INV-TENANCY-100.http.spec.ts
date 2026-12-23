@@ -39,7 +39,10 @@ jest.mock('../../common/capabilities/asset-stock-journeys.capabilities', () => {
   return {
     ...actual,
     ASSET_JOURNEY_CAPABILITY_GRANTS: Object.fromEntries(
-      actual.ASSET_JOURNEY_CAPABILITIES.map((name: string) => [name, ['admin']]),
+      actual.ASSET_JOURNEY_CAPABILITIES.map((name: string) => [
+        name,
+        ['admin'],
+      ]),
     ),
   };
 });

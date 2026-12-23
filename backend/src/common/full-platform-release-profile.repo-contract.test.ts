@@ -3,12 +3,14 @@ import { join } from 'node:path';
 import { findUnsupportedAvailabilityClaims } from './full-platform-coverage-claims.helper';
 
 // Feature 61 PROPOSED-F61-FP-01..06: the unsigned full-platform release
-// profile. Host-only (gate [84], jest.repo-contract.config.js) because it reads
-// docs/, outside the canonical backend mount. A missing profile reads as empty
-// text, so every clause fails on an assertion rather than on a load error.
+// profile proposal. Host-only (gate [84], jest.repo-contract.config.js) because
+// it reads docs/, outside the canonical backend mount. A missing proposal reads
+// as empty text, so every clause fails on an assertion rather than on a load
+// error.
 
 const REPO_ROOT = join(__dirname, '..', '..', '..');
-const PROFILE_PATH = 'docs/product/release-profiles/FULL_PLATFORM_V1.md';
+const PROFILE_PATH =
+  'docs/evidence/proposals/full-platform-v1-proposal-DRAFT.md';
 const REGISTER_PATH = 'docs/product/PRODUCT_REQUIREMENT_REGISTER.csv';
 
 const read = (path: string): string => {
@@ -79,7 +81,9 @@ describe('Feature 61 unsigned full-platform release profile', () => {
         m[2],
       ]),
     );
-    expect(fields.get('Status')).toBe('DRAFT, unapproved');
+    expect(fields.get('Status')).toBe('DRAFT, PROVISIONAL, unapproved');
+    expect(fields.get('For')).toBe('The owner');
+    expect(profile).toContain('is not a release profile');
     expect(fields.get('Activation state')).toBe('`NOT_LISTED`');
     expect(fields.get('Signature')).toBe('NONE');
     expect(profile).toContain('assigns no `catalogue_operation_id`');
@@ -114,9 +118,7 @@ describe('Feature 61 unsigned full-platform release profile', () => {
     const sources = new Map(
       table('Sources').map(([id, , authority]) => [id, authority ?? '']),
     );
-    expect(sources.get('S-ORDER-1222')).toContain(
-      'direction, not a signature',
-    );
+    expect(sources.get('S-ORDER-1222')).toContain('direction, not a signature');
     expect([...sources.values()].filter((authority) => !authority)).toEqual([]);
 
     const terms = table('Trial and payment terms');

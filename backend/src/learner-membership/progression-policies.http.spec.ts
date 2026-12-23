@@ -2,6 +2,7 @@ import { Logger, ValidationPipe, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
+import { approverOperation } from '../approver-grants/approver-families';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ErrorCode } from '../common/errors/error-codes';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
@@ -13,6 +14,7 @@ import {
   buildProgressionPolicyWorld,
   sessionGuard,
   type PolicyPerson,
+  NAMED_POLICY_OPERATION,
 } from './testing/progression-policy-world';
 
 /**
@@ -224,10 +226,55 @@ describe('FR-012 (a)(b) approval by a second school-named person', () => {
     expect(f.versions()[0].status).toBe('draft');
   });
 
-  it('refuses a draft, a list and a read without the school-issued drafting grant, named or not', async () => {
+  it('lets two school-named people draft, list, read and approve with no older operation grant', async () => {
+    const f = await fixture();
+    f.world.prisma.tables.access_grants = f.world.prisma
+      .rows('access_grants')
+      .filter(
+        (grant) =>
+          Array.isArray(grant.operations) &&
+          grant.operations.includes(NAMED_POLICY_OPERATION),
+      );
+    const drafted = await f.post('namedOnly', BASE, draftBody());
+    expect([drafted.status, code(drafted)]).toEqual([201, undefined]);
+    const id = String(drafted.body.id);
+    const listed = await f.get('approver', BASE);
+    expect([listed.status, listed.body.data]).toEqual([
+      200,
+      [expect.objectContaining({ id, status: 'draft' })],
+    ]);
+    const read = await f.get('approver', `${BASE}/${id}`);
+    expect([read.status, read.body.id]).toEqual([200, id]);
+    const own = await f.approve('namedOnly', id);
+    expect([own.status, code(own)]).toEqual([403, 'APPROVER_OWN_WORK']);
+    expect((await f.approve('approver', id)).status).toBe(201);
+    expect(f.versions()[0].status).toBe('approved');
+  });
+
+  it('refuses a draft, a list and a read to a person named only for another school or family', async () => {
     const f = await fixture();
     const id = await f.draft();
-    for (const who of ['unnamed', 'namedOnly', 'administrator']) {
+    f.name(f.unnamed, f.world.ids.sibling);
+    f.grantRow(f.unnamed, f.world.ids.school, {
+      operations: [approverOperation('academic.assessment_policy')],
+    });
+    for (const response of [
+      await f.post('unnamed', BASE, draftBody()),
+      await f.get('unnamed', BASE),
+      await f.get('unnamed', `${BASE}/${id}`),
+    ]) {
+      expect([response.status, code(response)]).toEqual([
+        403,
+        ErrorCode.PROGRESSION_CAPABILITY_NOT_GRANTED,
+      ]);
+    }
+    expect(f.versions()).toHaveLength(1);
+  });
+
+  it('refuses a draft, a list and a read to a person neither named nor granted, a school administrator included', async () => {
+    const f = await fixture();
+    const id = await f.draft();
+    for (const who of ['unnamed', 'administrator']) {
       for (const response of [
         await f.post(who, BASE, draftBody()),
         await f.get(who, BASE),

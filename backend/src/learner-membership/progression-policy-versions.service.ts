@@ -5,8 +5,8 @@ import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { writeLearnerMembershipAudit } from './learner-membership-audit.helper';
 import { membershipResourceNotFound } from './learner-membership-errors.helper';
+import { requirePolicyAuthor } from './progression-policy-author.helper';
 import {
-  POLICY_APPROVE,
   POLICY_APPROVER_FAMILY,
   validatePolicyDraft,
   validatePolicyRecord,
@@ -18,10 +18,7 @@ import {
   policyEffect,
   refusingWithoutEffect,
 } from './progression-policy-effect.helper';
-import {
-  requirePolicyGrant,
-  issuePolicyApprover,
-} from './progression-policy-grants.helper';
+import { issuePolicyApprover } from './progression-policy-grants.helper';
 import { approveProgressionPolicy } from './progression-policy-publication.helper';
 import {
   listPolicyVersions,
@@ -33,8 +30,8 @@ import { policySnapshot } from './progression-policy-view.helper';
 /**
  * J165: the school's governed progression policy lifecycle. A version is
  * approved only by a person the school named for `progression.policy`, never
- * the person who drafted it. Drafting and reading keep the school-issued
- * progression.policy.approve grant. No release admission is supplied here.
+ * the person who drafted it. Those people, and holders of the school-issued
+ * progression.policy.approve grant, draft and read. No release admission here.
  */
 @Injectable()
 export class ProgressionPolicyVersionsService {
@@ -50,7 +47,7 @@ export class ProgressionPolicyVersionsService {
         operation: 'draft',
         intentId: input.intent_id,
         input: { ...input },
-        authorize: (tx) => requirePolicyGrant(tx, actor, POLICY_APPROVE),
+        authorize: (tx) => requirePolicyAuthor(tx, actor, this.approvers),
         work: (tx) => this.writeDraft(tx, actor, input),
       });
     });
@@ -90,13 +87,19 @@ export class ProgressionPolicyVersionsService {
 
   read(actor: ProgressionPolicyActor, id: string) {
     return refusingWithoutEffect(() =>
-      readPolicyVersion(this.prisma, actor, id),
+      readPolicyVersion(this.prisma, actor, this.approvers, id),
     );
   }
 
   list(actor: ProgressionPolicyActor, limit = 50, afterVersion = 0) {
     return refusingWithoutEffect(() =>
-      listPolicyVersions(this.prisma, actor, limit, afterVersion),
+      listPolicyVersions(
+        this.prisma,
+        actor,
+        this.approvers,
+        limit,
+        afterVersion,
+      ),
     );
   }
 

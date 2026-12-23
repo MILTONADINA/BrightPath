@@ -1,11 +1,9 @@
 import { ConflictException } from '@nestjs/common';
 import type { PrismaClient } from '@prisma/client';
+import type { NamedApproverPort } from '../approver-grants/named-approver.service';
 import { membershipResourceNotFound } from './learner-membership-errors.helper';
-import {
-  POLICY_APPROVE,
-  type ProgressionPolicyActor,
-} from './progression-policy-contract';
-import { requirePolicyGrant } from './progression-policy-grants.helper';
+import { requirePolicyAuthor } from './progression-policy-author.helper';
+import type { ProgressionPolicyActor } from './progression-policy-contract';
 import { policySnapshot } from './progression-policy-view.helper';
 
 type Client = Pick<PrismaClient, '$transaction'>;
@@ -19,10 +17,11 @@ const schoolOf = (actor: ProgressionPolicyActor) => ({
 export function readPolicyVersion(
   prisma: Client,
   actor: ProgressionPolicyActor,
+  approvers: NamedApproverPort,
   id: string,
 ) {
   return prisma.$transaction(async (tx) => {
-    await requirePolicyGrant(tx, actor, POLICY_APPROVE);
+    await requirePolicyAuthor(tx, actor, approvers);
     const row = await tx.progression_policy_versions.findFirst({
       where: { ...schoolOf(actor), id },
     });
@@ -35,6 +34,7 @@ export function readPolicyVersion(
 export async function listPolicyVersions(
   prisma: Client,
   actor: ProgressionPolicyActor,
+  approvers: NamedApproverPort,
   limit: number,
   afterVersion: number,
 ) {
@@ -48,7 +48,7 @@ export async function listPolicyVersions(
     throw new ConflictException('Invalid policy page.');
   }
   return prisma.$transaction(async (tx) => {
-    await requirePolicyGrant(tx, actor, POLICY_APPROVE);
+    await requirePolicyAuthor(tx, actor, approvers);
     const rows = await tx.progression_policy_versions.findMany({
       where: { ...schoolOf(actor), version: { gt: afterVersion } },
       orderBy: { version: 'asc' },

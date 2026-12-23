@@ -209,3 +209,34 @@ it('drafts, refuses the drafter and an unnamed person, and is approved by a seco
     }),
   ).resolves.toBe(2);
 });
+
+it('lets a school-named person with no operation grant draft, read and list on PostgreSQL', async () => {
+  const service = await publisher();
+  const drafted = await service.draft(actor(approver), {
+    ...record,
+    intent_id: randomUUID(),
+    effective_from: '2028-01-01',
+    effective_to: null,
+    rule_ref: 'school/rule-v2',
+    required_evidence: ['final_results'],
+    notice_ref: 'school/notice-v2',
+    appeal_ref: 'school/appeal-v2',
+  });
+  expect(drafted).toMatchObject({ version: 2, status: 'draft' });
+  await expect(service.list(actor(approver))).resolves.toMatchObject({
+    data: [{ version: 1 }, { version: 2 }],
+    complete: true,
+  });
+  await expect(
+    service.draft(actor(unnamed), {
+      ...record,
+      intent_id: randomUUID(),
+      effective_from: '2029-01-01',
+      effective_to: null,
+      rule_ref: 'school/rule-v3',
+      required_evidence: ['final_results'],
+      notice_ref: 'school/notice-v3',
+      appeal_ref: 'school/appeal-v3',
+    }),
+  ).rejects.toMatchObject({ code: 'PROGRESSION.CAPABILITY.NOT_GRANTED' });
+});

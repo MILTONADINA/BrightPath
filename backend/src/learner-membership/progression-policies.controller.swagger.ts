@@ -7,7 +7,7 @@ import {
 export const DRAFT_OPERATION = {
   summary: 'Draft a progression policy version for the school',
   description:
-    'Needs the school-issued progression.policy.approve operation grant. The server records the caller as the drafter; tenant and school come from the session. A replay of intent_id answers the stored result.',
+    'Needs a person the school named for progression.policy, or the school-issued progression.policy.approve operation grant. The server records the caller as the drafter; tenant and school come from the session. A replay of intent_id answers the stored result.',
 };
 export const DRAFT_CREATED = {
   description: 'The draft version',
@@ -28,7 +28,7 @@ export const APPROVE_CREATED = {
 export const LIST_OPERATION = {
   summary: 'List the school progression policy versions',
   description:
-    'Ascending version order, at most 100 a page. Needs the school-issued progression.policy.approve operation grant.',
+    'Ascending version order, at most 100 a page. Needs a person the school named for progression.policy, or the school-issued progression.policy.approve operation grant.',
 };
 export const LIST_OK = {
   description: 'One page of versions',
@@ -38,7 +38,7 @@ export const LIST_OK = {
 export const READ_OPERATION = {
   summary: 'Read one progression policy version of the school',
   description:
-    'Needs the school-issued progression.policy.approve operation grant. A version outside the school reads as not found.',
+    'Needs a person the school named for progression.policy, or the school-issued progression.policy.approve operation grant. A version outside the school reads as not found.',
 };
 export const READ_PARAM = { name: 'id', format: 'uuid' };
 export const READ_OK = {

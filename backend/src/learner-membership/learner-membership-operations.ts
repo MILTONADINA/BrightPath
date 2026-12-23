@@ -144,8 +144,8 @@ export const LEARNER_MEMBERSHIP_OPERATION_CATALOGUE: Readonly<
   TRANSFER_COMPENSATE: effectful('transfer.out.issue', 'transfer.in.admit'),
   TRANSFER_LIST: read(TRANSFER_READ_CAPABILITIES),
   TRANSFER_READ: read(TRANSFER_READ_CAPABILITIES),
-  // No capability: approval is the school-named approver grant, drafting and
-  // reading the school-issued operation grant, both checked by the service.
+  // No capability: the service checks the school-named approver grant for
+  // approval, and that or the school-issued operation grant to draft and read.
   PROGRESSION_POLICY_DRAFT: effectful(),
   PROGRESSION_POLICY_APPROVE: effectful(),
   PROGRESSION_POLICY_LIST: read([]),

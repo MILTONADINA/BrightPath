@@ -8,10 +8,7 @@
  * own `where`. When it is not there the answer is no rows, which is what Prisma
  * answers for an id that names no row.
  */
-import {
-  callerRowState,
-  isCallerCursor,
-} from './keyset-pagination.helper';
+import { callerRowState, isCallerCursor } from './keyset-pagination.helper';
 
 /** Row-state filters: a row may leave these between two pages of one list. */
 const LIFECYCLE_FIELDS = new Set(['deleted_at', 'is_active', 'status']);
@@ -42,11 +39,12 @@ function scopeOnly(where: unknown, rowState: ReadonlySet<string>): unknown {
   );
 }
 
-async function findsCursorRow(
+/** `listed` matches the whole `where`; `left` only its scope; else `absent`. */
+async function locateCursorRow(
   delegate: object,
   where: unknown,
   cursor: object,
-): Promise<boolean> {
+): Promise<'listed' | 'left' | 'absent'> {
   const findFirst: unknown = Reflect.get(delegate, 'findFirst', delegate);
   if (!isCallable(findFirst)) {
     throw new TypeError('Prisma delegate cannot resolve a page cursor');
@@ -55,13 +53,16 @@ async function findsCursorRow(
   const rowState = new Set([...LIFECYCLE_FIELDS, ...callerRowState(cursor)]);
   // The second lookup keeps a soft-deleted or re-stated row positioning its
   // own list. Every tenant, school and resource predicate still applies.
-  for (const scope of [own, scopeOnly(own, rowState)]) {
+  for (const [state, scope] of [
+    ['listed', own],
+    ['left', scopeOnly(own, rowState)],
+  ] as const) {
     const row: unknown = await Reflect.apply(findFirst, delegate, [
       { where: { AND: [scope, cursor] }, select: { id: true } },
     ]);
-    if (row) return true;
+    if (row) return state;
   }
-  return false;
+  return 'absent';
 }
 
 function scopeDelegate(delegate: object): object {
@@ -77,9 +78,16 @@ function scopeDelegate(delegate: object): object {
           return Reflect.apply(original, target, args);
         }
         const { where, cursor } = query;
-        return findsCursorRow(target, where, cursor).then((found) =>
-          found ? Reflect.apply(original, target, args) : [],
-        );
+        return locateCursorRow(target, where, cursor).then((found) => {
+          if (found === 'absent') return [];
+          // `skip: 1` passes over the cursor row. A row that has left the
+          // list is not there to pass over: skipping would drop an unseen one.
+          const next =
+            found === 'left' && query.skip === 1
+              ? { ...query, skip: 0 }
+              : query;
+          return Reflect.apply(original, target, [next]);
+        });
       };
     },
   });

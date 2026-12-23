@@ -1,0 +1,77 @@
+{
+  "verdict": "FIX",
+  "head": "7e83edfddf07b9cac31a16d55ce361140c38a593",
+  "base": "fix/keyset-cursor-bypass-20261223 7e83edfddf07b9cac31a16d55ce361140c38a593",
+  "judged": "git diff dc8d7138d0..7e83edfddf",
+  "criteria": [
+    {
+      "criterion": "1: every patched entry treats a foreign or sibling-school cursor id as an unknown one",
+      "holds": true,
+      "how": "Read the list predicates of the patched Prisma sites and the patched raw SQL lookups. Tenant plus school or resource predicates stay in the cursor lookup; platform-wide lists have no tenant boundary. Not proven against PostgreSQL. A same-school unpublished row is a separate point, see follow_ups."
+    },
+    {
+      "criterion": "2: every entry marked already scoped is scoped",
+      "holds": true,
+      "how": "platform/platform-security-audit-pagination.helper.ts: the list has no predicate besides the cursor, and its route (platform-admin.controller.ts, GET audit-logs/security) has an empty @Roles(). boarding/boarding-warden-allocations.service.ts: both cursor subqueries carry tenant_id and boardingOrganizationScopeSql."
+    },
+    {
+      "criterion": "3: no caller cursor reaches Prisma or raw SQL unscoped outside the two lists",
+      "holds": false,
+      "how": "One found: finding F1."
+    },
+    {
+      "criterion": "4: no page skips or repeats rows",
+      "holds": false,
+      "how": "One regression found: finding F2."
+    },
+    {
+      "criterion": "4b: no gate or baseline moved",
+      "holds": true,
+      "how": "The diff touches backend/src, API_DESIGN_SPEC.md and the builder's report only. git diff over scripts, .github, .claude, .husky, package.json files, *baseline*, backend/openapi.json and packages is empty. No existing spec was modified or deleted."
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "MEDIUM impact, school boundary",
+      "title": "Impersonation log list resolves the caller's cursor by tenant only",
+      "where": "backend/src/auth/impersonation-audit-query.helper.ts:84-89 (marker subquery); the list itself applies targetScopeSql (:19, :83). Route GET /auth/impersonation/logs, auth/auth-impersonation.controller.ts, @Roles(ADMIN, OWNER); scope set at auth/roles.guard.ts:301.",
+      "scenario": "An ADMIN scoped to school A sends ?cursor=<id of a school B impersonation log>. The marker subquery finds it, so school A rows older than that log come back. An unknown UUID gives an empty page. The caller learns that the sibling-school record exists and, from which of their own rows return, roughly when it started. The caller must already hold the UUID.",
+      "note": "Present before this diff and not touched by it. It is on neither of the builder's lists, and the previous report did not list it either.",
+      "fix": "Give the marker subquery the list's own target scope: join profiles as target inside the subquery on marker.target_user_id and marker.tenant_id, then add ${targetScope} (the inner alias shadows the outer one, as the household fix does). Add a statement-text test beside keyset-cursor-raw-sql.spec.ts.",
+      "evidence": "Read from the SQL. Not executed."
+    },
+    {
+      "id": "F2",
+      "severity": "HIGH",
+      "title": "Boarding reconciliation silently skips the rest of a source after the resume learner leaves the caller's set",
+      "where": "backend/src/boarding/boarding-reconciliation-items.helper.ts:217 (callerPosition), :713 (resume), :752 (break to the next source); predicates student_id in learners at :473 and :503; common/keyset-cursor-scope.helper.ts:82 (absent returns []).",
+      "scenario": "A warden reads page 1. next_cursor names an occupancy observation (or an overdue leave) of learner X. X's placement then leaves the warden's visible dormitories. On page 2 the scoped lookup calls the cursor row absent and the batch is empty. The loop treats that as the end of the source and goes on to the next one, so every remaining item of this source for every other learner is left out. The response gives no sign of it. In OVERDUE_RETURN, the last source, the result is an empty page with hasMore=false, so remaining overdue returns look like none.",
+      "regression": "At dc8d7138d0 this site passed an unmarked {cursor:{id}} to Prisma, which positions by id and continued. Commit eb8a8d73 marks it.",
+      "builder_note": "not_done says a moved learner gives an empty next page. For this multi-source list the effect is wider: the scan moves on and reports later sources as if this one were done.",
+      "fix": "Do not let an absent caller position mean end of source. Either refuse with the invalid-cursor 400 so the caller restarts (fail closed), or check the anchor by tenant and school only and pass it on as a server-built cursor (the page where still filters by placed learners). Add a test: move the cursor learner between two pages.",
+      "evidence": "Traced through the code. Not executed."
+    }
+  ],
+  "follow_ups": [
+    "Other patched lists whose cursor row leaves by an unnamed filter (restricted_at, disclosure state, conflict exclusion, household membership) now answer an empty page with no next cursor, so a cut-off list reads as complete. A typed restart refusal would be honest.",
+    "Where status is hard-coded as visibility (tertiary programme inquire and graduation ceremonies, status published), an unpublished row id of the caller's own school positions the page and an unknown id does not. Tenant and school still hold. The builder records this.",
+    "API-PAGE-AC-002 has no PLATFORM_INVARIANTS_SPEC clause and no ratchet against a new unscoped caller cursor; F1 shows that two rounds of search can miss one.",
+    "The piece's tests drive list functions over doubles. No HTTP route test and nothing run against PostgreSQL."
+  ],
+  "spec_tests": [
+    "src/clinic-visits/clinical-cursor-scope.spec.ts: Tests: 4 passed, 4 total",
+    "src/common/keyset-cursor-callers.spec.ts: Tests: 14 passed, 14 total",
+    "src/common/keyset-cursor-raw-sql.spec.ts: Tests: 3 passed, 3 total"
+  ],
+  "check_lines": [
+    "PASS: 8329 backend files, 1714 findMany calls, zero unbounded",
+    "PASS: 8282 source files scanned with four per-tree floors"
+  ],
+  "six_points": "Not a feature: the piece changes no route, screen, capability or grant. Point 1 (a test through the real route) does not hold; points 2 to 6 do not apply.",
+  "not_done": [
+    "No type check: this branch changes no product file.",
+    "No test beyond the piece's three spec files, so F1 and F2 rest on reading the code.",
+    "Criterion 3 was checked by static search of Prisma cursor sites and raw SQL cursor interpolations in backend/src. It is not a proof that no other shape exists. Supabase edge functions were not searched."
+  ]
+}

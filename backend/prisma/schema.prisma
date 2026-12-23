@@ -20581,7 +20581,7 @@ model progression_policy_versions {
   @@schema("public")
 }
 
-/// Durable snapshots of progression policy producer intents; no client access.
+/// Durable progression policy producer intents; no client access.
 model progression_policy_intents {
   id              String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String @db.Uuid
@@ -20590,10 +20590,13 @@ model progression_policy_intents {
   intent_id       String @db.Uuid
   operation       String
   request_digest  String
-  result          Json
+  version_id      String @db.Uuid
+  /// The version's interval end when the intent answered; a supersession moves it.
+  answered_effective_to DateTime? @db.Date
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, intent_id], map: "progression_policy_intents_scope_intent_key")
+  @@index([tenant_id, organization_id, version_id], map: "progression_policy_intents_version_idx")
   @@schema("public")
 }
 

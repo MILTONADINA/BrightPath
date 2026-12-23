@@ -183,6 +183,42 @@ describe('J165 governed progression policy publisher', () => {
     expect(f.world.prisma.rows('learner_memberships')).toHaveLength(2);
   });
 
+  it('replays each first answer unchanged after a later approval superseded the version', async () => {
+    const f = await fixture();
+    await f.name();
+    const body = f.draftInput();
+    const drafted = await f.service.draft(f.actor, body);
+    const [{ id: v1 }] = f.world.prisma.rows('progression_policy_versions');
+    const approval = {
+      ...record,
+      intent_id: randomUUID(),
+      draft_id: String(v1),
+      base_version_id: null,
+    };
+    const published = await f.approve(approval);
+    const v2 = await f.draft({ effective_from: '2027-01-01' });
+    await f.approve({
+      ...record,
+      intent_id: randomUUID(),
+      draft_id: v2,
+      base_version_id: String(v1),
+    });
+    expect(f.world.prisma.rows('progression_policy_versions')[0]).toMatchObject(
+      {
+        status: 'superseded',
+        effective_to: new Date('2027-01-01'),
+      },
+    );
+    expect(drafted).toMatchObject({ status: 'draft', effective_to: null });
+    expect(published).toMatchObject({
+      status: 'approved',
+      effective_to: null,
+      record: { ...record, effective_to: null },
+    });
+    expect(await f.service.draft(f.actor, body)).toEqual(drafted);
+    expect(await f.approve(approval)).toEqual(published);
+  });
+
   it('grant check: refuses no grant, sibling school, self-issued grants, revoked grants and role-only authority', async () => {
     const f = await fixture();
     await expect(
@@ -628,7 +664,8 @@ describe('J165 governed progression policy publisher', () => {
     expect(f.world.prisma.rows('access_grant_events')[0]).toMatchObject({
       reason: JSON.stringify(record),
     });
-    expect(f.world.prisma.rows('progression_policy_intents')).toEqual(
+    const intents = f.world.prisma.rows('progression_policy_intents');
+    expect(intents).toEqual(
       expect.arrayContaining(
         [
           ['draft', f.actor.actorId],
@@ -637,17 +674,14 @@ describe('J165 governed progression policy publisher', () => {
           expect.objectContaining({
             operation,
             actor_id: actorId,
-            result: expect.objectContaining({
-              record: {
-                ...record,
-                effective_from: '2026-01-01',
-                effective_to: '2027-01-01',
-              },
-            }),
+            version_id: id,
+            answered_effective_to: new Date('2027-01-01'),
           }),
         ),
       ),
     );
+    // No response snapshot, so no status is held in JSON.
+    for (const intent of intents) expect(intent).not.toHaveProperty('result');
     expect(await f.approve(input)).toMatchObject({
       record: {
         ...record,

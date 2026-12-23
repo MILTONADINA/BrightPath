@@ -208,10 +208,22 @@ describe.each(OUTSIDE)('policy lifecycle predicates against %s', (outside) => {
       intent_id: intentId,
       operation: 'draft',
       request_digest: 'theirs',
-      result: { id: 'theirs' },
+      version_id: f.version(f.other, { version: 9 }).id,
+      answered_effective_to: null,
     });
     await f.service.draft(f.drafter, f.draftInput(intentId));
     expect(f.ownVersions()).toHaveLength(1);
+  });
+
+  it('never rebuilds a replayed answer from their version', async () => {
+    const f = await fixture(outside);
+    const body = f.draftInput();
+    await f.service.draft(f.drafter, body);
+    const theirs = f.version(f.other, { version: 9 });
+    f.world.prisma.rows('progression_policy_intents')[0].version_id = theirs.id;
+    await expect(f.service.draft(f.drafter, body)).rejects.toThrow(
+      'Progression policy intent names no version of this school.',
+    );
   });
 
   it('numbers a draft from the own school versions only', async () => {

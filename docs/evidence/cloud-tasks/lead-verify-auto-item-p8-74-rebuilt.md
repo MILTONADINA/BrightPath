@@ -43,3 +43,8 @@ Commit `docs/evidence/cloud-verify-auto-item-p8-74-rebuilt-report.json`:
 Exactly ONE verdict. ACCEPT: every criterion proven and no finding above low. FIX: defects that a further round can
 repair. REJECT: the approach is wrong, or the work widens authority or breaks tenant isolation. Your final message starts
 with that verdict line.
+
+## What to run (owner order 05:45, 12-23)
+
+Only the tests the spec names, one file each; the surface must compile; before a push the unbounded-queries and god-files
+checks exit 0. No gate sections, sweeps, mutants or probes.

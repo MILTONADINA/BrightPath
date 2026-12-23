@@ -24,3 +24,8 @@ permissions; every other one goes under `follow_ups` and does not change the ver
 
 Commit `docs/evidence/cloud-verify-auto-p1-16-rows-joined-fix2-report.json` with `verdict` (ACCEPT or FIX), `head`, `criteria` (command and last line), `findings` (only what makes it
 FIX), `follow_ups`, `not_done`. Your final message starts with the verdict line.
+
+## What to run (owner order 05:45, 12-23)
+
+Only the tests the spec names, one file each; the surface must compile; before a push the unbounded-queries and god-files
+checks exit 0. No gate sections, sweeps, mutants or probes.

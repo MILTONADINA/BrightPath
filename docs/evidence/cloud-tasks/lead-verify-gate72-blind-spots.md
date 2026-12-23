@@ -23,3 +23,8 @@ b. For EVERY registration on dev, compare the declared keys with what the writer
 Columns: `part` (a or b), `table`, `column`, `key`, `writer_at`, `registered_at`, `worst` (1 to 5 for the five worst), `note`.
 
 Final message: carriers per registration; tenant_config only (yes or no); counts for a and b; the five worst.
+
+## What to run (owner order 05:45, 12-23)
+
+Only the tests the spec names, one file each; the surface must compile; before a push the unbounded-queries and god-files
+checks exit 0. No gate sections, sweeps, mutants or probes.

@@ -35,3 +35,11 @@ create no trusted key (a test that needs a signature uses the same method the 12
 
 Run your tests. `git diff --stat origin/dev...HEAD -- docs/product` must be empty; put that line in the report
 (`docs/evidence/owner-cells-packet-20261223/report.json`). Your final message: the head and what is missing.
+
+## Done means registered (CTO 12-23, binding; supersedes any line leaving generated files to the joiner)
+
+Every controller is registered in a module, and where routes changed the operation catalogue is regenerated with
+`node scripts/generate-operation-catalogue.mjs` (the OpenAPI file with `pnpm --filter backend swagger:export`), in their
+own commit. That is building, not testing.
+If you add a migration, name it after 20261223210000, one minute apart, and say the version in your report.
+PROTECTED PATHS: commit nothing under docs/product/release-profiles/ or docs/product/receipts/ (except the generated PROFILE-R2 traceability file by its script) and nothing in the requirement register.

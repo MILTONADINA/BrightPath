@@ -21,3 +21,16 @@ page. Failing tests first for each of the three shapes and for a cursor row that
 cursor still answers like an unknown id. Run your tests, the specs of callers you touch, the type check, the paging census and the two check
 scripts. Also say, in one line, whether `GET /invitations` (`onboarding/onboarding-list-page.helper.ts` about line 19) still gives an unchecked
 cursor to Prisma. Your final message starts with `FOR VERDICT <head>`.
+
+## What to run (owner order 05:45, 12-23)
+
+Only the tests the spec names, one file each; the surface must compile; before a push the unbounded-queries and god-files
+checks exit 0. No gate sections, sweeps, mutants or probes.
+
+## Done means registered (CTO 12-23, binding; supersedes any line leaving generated files to the joiner)
+
+Every controller is registered in a module, and where routes changed the operation catalogue is regenerated with
+`node scripts/generate-operation-catalogue.mjs` (the OpenAPI file with `pnpm --filter backend swagger:export`), in their
+own commit. That is building, not testing.
+If you add a migration, name it after 20261223210000, one minute apart, and say the version in your report.
+PROTECTED PATHS: commit nothing under docs/product/release-profiles/ or docs/product/receipts/ (except the generated PROFILE-R2 traceability file by its script) and nothing in the requirement register.

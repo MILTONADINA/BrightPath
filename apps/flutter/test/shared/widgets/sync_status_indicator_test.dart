@@ -5,6 +5,8 @@ import 'package:brightpath/core/api/api_client.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:brightpath/shared/widgets/sync_conflict_sheet.dart';
 import 'package:brightpath/shared/widgets/sync_status_indicator.dart';
 import 'package:brightpath/core/auth/sync_session_fence.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
@@ -19,6 +21,11 @@ import '../../helpers/fake_secure_storage.dart';
 import '../../core/offline/sync_queue_extended_helpers.dart';
 import '../../core/offline/sync_service_test_helpers.dart'
     show InMemorySyncQueueLock;
+
+/// Keep mine is offered only against a named server version.
+const _versioned = ConflictState(
+  server: ServerVersion(updatedAt: '2026-07-31T08:00:00.000Z'),
+);
 
 class _StubApiClient extends ApiClient {
   _StubApiClient() : super(storage: FakeSecureStorage());
@@ -62,6 +69,23 @@ class _TrackedGradeNotifier extends GradeEntryNotifier {
   }
 }
 
+/// The indicator inside a router, with a stand-in for the conflicts screen.
+Widget _app({
+  Widget home = const Scaffold(body: Center(child: SyncStatusIndicator())),
+}) {
+  final router = GoRouter(
+    routes: [
+      GoRoute(path: '/', builder: (_, __) => home),
+      GoRoute(
+        path: '/sync/conflicts',
+        builder: (_, __) => const Scaffold(body: Text('conflicts screen')),
+      ),
+    ],
+  );
+  addTearDown(router.dispose);
+  return MaterialApp.router(routerConfig: router);
+}
+
 void main() {
   Widget buildWidget({
     bool isOnline = true,
@@ -93,6 +117,8 @@ void main() {
     final storage = FakeSecureStorage();
     await writeSyncSessionUserFence(storage, 'user-1');
     await writeSyncSessionTenantFence(storage, 'tenant-1');
+    // As sign-in does: the queue binds each new record to this school.
+    await writeSyncSessionOrganizationFence(storage, 'org-1');
     addTearDown(() => clearSyncSessionFence(storage));
     return storage;
   }
@@ -245,11 +271,13 @@ void main() {
 
     expect(find.text('Sync conflict'), findsOneWidget);
     expect(find.text('Keep my changes'), findsOneWidget);
-    expect(find.text('Use the server version'), findsOneWidget);
+    expect(find.text('Review the conflict'), findsOneWidget);
+    expect(find.text('Use the server version'), findsNothing);
   });
 
-  testWidgets('R7-14: "Use the server version" discards the conflicted op',
-      (tester) async {
+  testWidgets(
+      'R7-14: "Review the conflict" opens the conflicts screen and discards '
+      'nothing', (tester) async {
     final storage = await establishSessionScope();
     final manager = SyncQueueManager(
       storage: storage,
@@ -275,24 +303,24 @@ void main() {
           ),
           syncQueueProvider.overrideWithValue(manager),
         ],
-        child: const MaterialApp(
-          home: Scaffold(body: Center(child: SyncStatusIndicator())),
-        ),
+        child: _app(),
       ),
     );
 
     await tester.tap(find.byIcon(Icons.merge_type));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Use the server version'));
+    await tester.tap(find.text('Review the conflict'));
     await tester.pumpAndSettle();
 
-    // The local change was discarded (server-wins) and the queue is clear.
-    expect(manager.conflictedCount, 0);
-    expect(manager.all, isEmpty);
+    // The conflict is evidence: it stays queued until it is resolved there.
+    expect(find.text('conflicts screen'), findsOneWidget);
+    expect(manager.conflictedCount, 1);
+    expect(manager.all, hasLength(1));
   });
 
-  testWidgets('accepting server invalidates a mounted stale grade editor',
-      (tester) async {
+  testWidgets(
+      'reviewing a conflict leaves the mounted grade editor and the queued '
+      'change as they are', (tester) async {
     final storage = await establishSessionScope();
     final manager = SyncQueueManager(
       storage: storage,
@@ -322,7 +350,7 @@ void main() {
             () => _TrackedGradeNotifier(() => editorBuilds++),
           ),
         ],
-        child: MaterialApp(
+        child: _app(
           home: Scaffold(
             body: Consumer(
               builder: (context, ref, _) {
@@ -344,14 +372,15 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.merge_type));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Use the server version'));
+    await tester.tap(find.text('Review the conflict'));
     await tester.pumpAndSettle();
 
-    expect(manager.all, isEmpty);
-    expect(editorBuilds, 2);
+    expect(manager.all, hasLength(1));
+    expect(editorBuilds, 1);
   });
 
-  testWidgets('server choice waits for mounted editor refresh before discard',
+  testWidgets(
+      'reviewing a conflict runs no editor refresh and discards nothing',
       (tester) async {
     final storage = await establishSessionScope();
     final manager = SyncQueueManager(
@@ -368,16 +397,12 @@ void main() {
         status: SyncStatus.conflicted,
       ),
     );
-    final refreshGate = Completer<void>();
     final registry = SyncConflictRefreshRegistry();
     var refreshCalls = 0;
     registry.register(
       owner: Object(),
       tables: const {'attendance_records'},
-      callback: (_) async {
-        refreshCalls++;
-        await refreshGate.future;
-      },
+      callback: (_) async => refreshCalls++,
     );
 
     await tester.pumpWidget(
@@ -390,25 +415,21 @@ void main() {
           syncQueueProvider.overrideWithValue(manager),
           syncConflictRefreshRegistryProvider.overrideWithValue(registry),
         ],
-        child: const MaterialApp(
-          home: Scaffold(body: Center(child: SyncStatusIndicator())),
-        ),
+        child: _app(),
       ),
     );
     await tester.tap(find.byIcon(Icons.merge_type));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Use the server version'));
-    await tester.pump();
-
-    expect(refreshCalls, 1);
-    expect(manager.conflicted.single.id, 'attendance-conflict');
-    refreshGate.complete();
+    await tester.tap(find.text('Review the conflict'));
     await tester.pumpAndSettle();
-    expect(manager.all, isEmpty);
+
+    expect(refreshCalls, 0);
+    expect(manager.conflicted.single.id, 'attendance-conflict');
   });
 
-  testWidgets('failed server refresh preserves the durable conflict',
-      (tester) async {
+  testWidgets(
+      'a registered refresh that would fail is never called: the link still '
+      'opens and the conflict stays', (tester) async {
     final storage = await establishSessionScope();
     final manager = SyncQueueManager(
       storage: storage,
@@ -445,19 +466,17 @@ void main() {
           syncQueueProvider.overrideWithValue(manager),
           syncConflictRefreshRegistryProvider.overrideWithValue(registry),
         ],
-        child: const MaterialApp(
-          home: Scaffold(body: Center(child: SyncStatusIndicator())),
-        ),
+        child: _app(),
       ),
     );
     await tester.tap(find.byIcon(Icons.merge_type));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Use the server version'));
+    await tester.tap(find.text('Review the conflict'));
     await tester.pumpAndSettle();
 
-    expect(refreshCalls, 1);
+    expect(find.text('conflicts screen'), findsOneWidget);
+    expect(refreshCalls, 0);
     expect(manager.conflicted.single.id, 'attendance-conflict');
-    expect(find.text('Could not resolve this change.'), findsOneWidget);
   });
 
   testWidgets('R7-14: "Keep my changes" re-queues the conflicted op as pending',
@@ -474,6 +493,7 @@ void main() {
         entityId: 'e-1',
         userId: 'user-1',
         status: SyncStatus.conflicted,
+        conflict: _versioned,
       ),
     );
 
@@ -514,6 +534,8 @@ void main() {
     final storage = FakeSecureStorage();
     await writeSyncSessionUserFence(storage, 'user-1');
     await writeSyncSessionTenantFence(storage, 'tenant-1');
+    // As sign-in does: the queue binds each new record to this school.
+    await writeSyncSessionOrganizationFence(storage, 'org-1');
     addTearDown(() => clearSyncSessionFence(storage));
     final manager = SyncQueueManager(
       storage: storage,
@@ -527,6 +549,7 @@ void main() {
         table: 'grades',
         userId: 'user-1',
         status: SyncStatus.conflicted,
+        conflict: _versioned,
       ),
     );
     await manager.enqueue(
@@ -551,9 +574,7 @@ void main() {
             (ref) => throw UnimplementedError('no network in test'),
           ),
         ],
-        child: const MaterialApp(
-          home: Scaffold(body: Center(child: SyncStatusIndicator())),
-        ),
+        child: _app(),
       ),
     );
 
@@ -562,11 +583,11 @@ void main() {
     final keepGrade = find.byKey(
       const ValueKey('sync-conflict-keep-grade-conflict'),
     );
-    final acceptAttendance = find.byKey(
-      const ValueKey('sync-conflict-accept-attendance-conflict'),
+    final reviewAttendance = find.byKey(
+      const ValueKey('sync-conflict-review-attendance-conflict'),
     );
     expect(keepGrade, findsOneWidget);
-    expect(acceptAttendance, findsOneWidget);
+    expect(reviewAttendance, findsOneWidget);
 
     await tester.ensureVisible(keepGrade);
     await tester.pump();
@@ -577,13 +598,14 @@ void main() {
       manager.conflicted.map((op) => op.id),
       contains('attendance-conflict'),
     );
-    expect(acceptAttendance, findsOneWidget);
+    expect(reviewAttendance, findsOneWidget);
 
-    await tester.tap(acceptAttendance);
+    await tester.tap(reviewAttendance);
     await tester.pumpAndSettle();
     expect(manager.pending.map((op) => op.id), ['grade-conflict']);
-    expect(manager.conflicted, isEmpty);
+    expect(manager.conflicted.single.id, 'attendance-conflict');
     expect(find.text('Sync conflict'), findsNothing);
+    expect(find.text('conflicts screen'), findsOneWidget);
   });
 
   testWidgets('same-table conflicts expose distinct safe record summaries',
@@ -641,11 +663,11 @@ void main() {
     expect(keep.label, contains('Score 88 / 100'));
     expect(keep.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
     expect(find.bySemanticsLabel(keep.label), findsOneWidget);
-    final accept = tester.getSemantics(
-      find.byKey(const ValueKey('sync-conflict-accept-grade-conflict-a')),
+    final review = tester.getSemantics(
+      find.byKey(const ValueKey('sync-conflict-review-grade-conflict-a')),
     );
-    expect(accept.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
-    expect(find.bySemanticsLabel(accept.label), findsOneWidget);
+    expect(review.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+    expect(find.bySemanticsLabel(review.label), findsOneWidget);
   });
 
   testWidgets('slow best-effort drain does not block sibling resolution',
@@ -663,6 +685,7 @@ void main() {
         table: 'grades',
         userId: 'user-1',
         status: SyncStatus.conflicted,
+        conflict: _versioned,
       ),
     );
     await manager.enqueue(
@@ -672,6 +695,7 @@ void main() {
         table: 'attendance_records',
         userId: 'user-1',
         status: SyncStatus.conflicted,
+        conflict: _versioned,
       ),
     );
     final service = _HangingSyncService(manager);
@@ -703,19 +727,22 @@ void main() {
     await tester.pump();
     await tester.tap(keepSlow);
     await tester.pump();
-    final acceptSibling = find.byKey(
-      const ValueKey('sync-conflict-accept-sibling-accept'),
+    final keepSibling = find.byKey(
+      const ValueKey('sync-conflict-keep-sibling-accept'),
     );
-    await tester.ensureVisible(acceptSibling);
+    await tester.ensureVisible(keepSibling);
     await tester.pump();
-    await tester.tap(acceptSibling);
+    await tester.tap(keepSibling);
     await tester.pump();
 
-    expect(manager.pending.map((op) => op.id), ['slow-keep']);
+    expect(
+      manager.pending.map((op) => op.id),
+      unorderedEquals(['slow-keep', 'sibling-accept']),
+    );
     expect(manager.conflicted, isEmpty);
   });
 
-  testWidgets('stale server-choice row reports race without dropping pending',
+  testWidgets('stale keep-mine row reports race without dropping pending',
       (tester) async {
     final storage = await establishSessionScope();
     final manager = SyncQueueManager(
@@ -730,6 +757,7 @@ void main() {
         table: 'grades',
         userId: 'user-1',
         status: SyncStatus.conflicted,
+        conflict: _versioned,
       ),
     );
     await tester.pumpWidget(
@@ -755,7 +783,7 @@ void main() {
       tenantId: 'tenant-1',
     );
     await tester.tap(
-      find.byKey(const ValueKey('sync-conflict-accept-stale-conflict')),
+      find.byKey(const ValueKey('sync-conflict-keep-stale-conflict')),
     );
     await tester.pump();
 
@@ -811,5 +839,88 @@ void main() {
     expect(manager.conflicted.single.id, 'old-session-conflict');
     expect(find.text('Sync conflict'), findsNothing);
     expect(find.text('Account changed. Reopen sync review.'), findsOneWidget);
+  });
+
+  test('a refused keep-mine stays in review only while the row is conflicted',
+      () {
+    expect(
+      keepMineOutcome(resolved: true, stillConflicted: false),
+      SyncConflictResolution.resolved,
+    );
+    expect(
+      keepMineOutcome(resolved: false, stillConflicted: true),
+      SyncConflictResolution.stays,
+    );
+    expect(
+      keepMineOutcome(resolved: false, stillConflicted: false),
+      SyncConflictResolution.stale,
+    );
+  });
+
+  testWidgets(
+      'a "Keep my changes" that stays in review leaves the row visible with an '
+      'announced message inside the sheet', (tester) async {
+    var reviews = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SyncConflictSheet(
+            // A row with no reason of its own shows the general message.
+            conflicts: [
+              makeOp(
+                id: 'held',
+                entityId: 'e-1',
+                userId: 'user-1',
+                conflict: _versioned,
+              ).copyWith(organizationId: 'org-1'),
+            ],
+            onKeepMine: (_) async => SyncConflictResolution.stays,
+            onReview: () => reviews++,
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('sync-conflict-keep-held')));
+    await tester.pumpAndSettle();
+
+    const message = 'This change stays in review. Nothing was changed.';
+    expect(
+      find.ancestor(
+        of: find.text(message),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics && (widget.properties.liveRegion ?? false),
+        ),
+      ),
+      findsWidgets,
+    );
+    expect(
+      find.byKey(const ValueKey('sync-conflict-keep-held')),
+      findsOneWidget,
+    );
+    expect(reviews, 0);
+  });
+
+  testWidgets('a "Keep my changes" that throws keeps the row and says so',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SyncConflictSheet(
+            conflicts: [makeOp(id: 'broken', entityId: 'e-1')],
+            onKeepMine: (_) async => throw StateError('storage unavailable'),
+            onReview: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('sync-conflict-keep-broken')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not resolve this change.'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('sync-conflict-keep-broken')),
+      findsOneWidget,
+    );
   });
 }

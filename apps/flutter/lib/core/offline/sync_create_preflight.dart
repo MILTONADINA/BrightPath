@@ -1,12 +1,16 @@
 import 'package:dio/dio.dart';
 
 import '../api/api_client.dart';
+import 'conflict_resolution_keep_mine.dart';
 import 'sync_operation.dart';
 
 class CreateReplayConflict implements Exception {
   final String message;
 
-  const CreateReplayConflict(this.message);
+  /// The server version read while refusing the replay, when one was read.
+  final ServerVersion? server;
+
+  const CreateReplayConflict(this.message, {this.server});
 
   @override
   String toString() => message;
@@ -14,10 +18,15 @@ class CreateReplayConflict implements Exception {
 
 /// Detects a stable-ID attendance create that already committed before its
 /// response was lost. Replaying that stale roster could overwrite a newer edit.
+/// Also the last check before any legacy replay: an overwrite intent that no
+/// recorded choice covers is held, never sent (FR-020).
 Future<bool> createReplayAlreadyCommitted(
   ApiClient api,
   SyncOperation operation,
 ) async {
+  if (overwritesWithoutChoice(operation)) {
+    throw const CreateReplayConflict(reviewAgainMessage);
+  }
   if (operation.type != SyncOperationType.create ||
       operation.table != 'attendance_records' ||
       operation.entityId.isEmpty) {
@@ -36,10 +45,12 @@ Future<bool> createReplayAlreadyCommitted(
     // payload would make the backend's opt-in conflict check a last-write-win
     // overwrite. Preserve it as a conflict instead. A genuine edit carries a
     // base version and may continue to the backend's timestamp comparison.
-    if (!operation.data.containsKey('_base_updated_at') &&
-        operation.conflictStrategy != ConflictStrategy.clientWins) {
-      throw const CreateReplayConflict(
+    final server = serverVersionOfRecord(response.data, operation);
+    if (movedSinceChoice(operation, server) ||
+        !operation.data.containsKey('_base_updated_at')) {
+      throw CreateReplayConflict(
         'Attendance for this class and date was created after the queued save.',
+        server: server,
       );
     }
     return false;
@@ -67,9 +78,7 @@ Future<bool> _checkAttendanceNaturalKey(
   if (_responseMatchesOperation(record, operation, requireId: false)) {
     return true;
   }
-  // Keep Mine is an explicit overwrite decision. Re-conflicting here after
-  // stripping the stale base would trap the user's attendance in a loop.
-  if (operation.conflictStrategy == ConflictStrategy.clientWins) return false;
+  final server = serverVersionOfRecord(record, operation);
   // Mirrors the by-id branch above: only a create-shaped payload — one with no
   // server base version — is parked here, because nothing on the device can
   // tell whether replaying it would clobber a roster created meanwhile. An
@@ -77,10 +86,15 @@ Future<bool> _checkAttendanceNaturalKey(
   // (fetchAttendanceSnapshot uses the same class/date lookup), so the backend's
   // timestamp comparison — not this preflight — is the authority on staleness.
   // Parking it locally strands a correction the server would have accepted, and
-  // 'Use server version' then destroys it.
-  if (operation.data.containsKey('_base_updated_at')) return false;
-  throw const CreateReplayConflict(
+  // 'Use server version' then destroys it. The exception is a recorded choice
+  // whose version has already moved: it goes back to review unsent.
+  if (!movedSinceChoice(operation, server) &&
+      operation.data.containsKey('_base_updated_at')) {
+    return false;
+  }
+  throw CreateReplayConflict(
     'Attendance for this class and date changed after the queued save.',
+    server: server,
   );
 }
 

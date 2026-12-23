@@ -403,11 +403,14 @@ export class QuizWorld {
   ports() {
     return {
       grants: {
-        grantedOrganizationId: (
-          _t: string,
+        holds: (
+          scope: { organizationId: string },
           user: string,
           capability: LmsQuizCapability,
-        ) => Promise.resolve(this.grants[user]?.[capability] ?? null),
+        ) =>
+          Promise.resolve(
+            this.grants[user]?.[capability] === scope.organizationId,
+          ),
       },
       versions: {
         creatorAssignmentVersion: (_t: string, _o: string, user: string) =>

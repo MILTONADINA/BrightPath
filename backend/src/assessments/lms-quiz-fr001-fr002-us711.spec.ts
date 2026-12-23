@@ -65,7 +65,11 @@ function service(
 ) {
   return new LmsQuizAuthoringService(
     prisma as PrismaService,
-    { grantedOrganizationId: jest.fn().mockResolvedValue(grantedOrg) },
+    {
+      holds: jest.fn((scope: { organizationId: string }) =>
+        Promise.resolve(scope.organizationId === grantedOrg),
+      ),
+    },
     {
       creatorAssignmentVersion: jest.fn().mockResolvedValue(creatorVersion),
       learnerRelationshipVersion: jest.fn().mockResolvedValue(null),

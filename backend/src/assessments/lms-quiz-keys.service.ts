@@ -9,6 +9,8 @@ import {
 } from './lms-quiz-model-ports';
 import {
   loadScopedQuiz,
+  quizCapabilityDenied,
+  quizSchool,
   requireQuizCapability,
   resolveQuizTenant,
   writeQuizAudit,
@@ -37,15 +39,20 @@ export class LmsQuizKeysService {
 
   private async examinerScope(
     userId: string,
+    quizId: string,
     capability: LmsQuizCapability,
   ): Promise<QuizScope> {
     const tenantId = await resolveQuizTenant(this.prisma, userId);
-    const organizationId = await requireQuizCapability(
+    const organizationId = await quizSchool(this.prisma, tenantId, quizId);
+    const signal = 'answer_key_access_denied';
+    // An absent quiz is refused as one the caller cannot examine.
+    if (!organizationId) throw quizCapabilityDenied(capability, signal);
+    await requireQuizCapability(
       this.grants,
-      tenantId,
+      { tenantId, organizationId },
       userId,
       capability,
-      'answer_key_access_denied',
+      signal,
     );
     return { tenantId, organizationId, userId };
   }
@@ -78,7 +85,11 @@ export class LmsQuizKeysService {
     questionId: string,
     dto: LmsQuizKeyWriteDto,
   ) {
-    const scope = await this.examinerScope(userId, 'lms.quiz.key.write');
+    const scope = await this.examinerScope(
+      userId,
+      quizId,
+      'lms.quiz.key.write',
+    );
     const question = await this.scopedQuestion(scope, quizId, questionId);
     return writeScopedQuizKey(
       this.prisma,
@@ -96,7 +107,7 @@ export class LmsQuizKeysService {
     questionId: string,
     purpose: string,
   ) {
-    const scope = await this.examinerScope(userId, 'lms.quiz.key.read');
+    const scope = await this.examinerScope(userId, quizId, 'lms.quiz.key.read');
     const question = await this.scopedQuestion(scope, quizId, questionId);
     return this.prisma.$transaction(async (tx) => {
       const key = await tx.lms_question_keys.findFirst({

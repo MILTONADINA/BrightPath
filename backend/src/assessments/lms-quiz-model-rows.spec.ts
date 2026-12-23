@@ -140,7 +140,11 @@ const orderOf = (qs: ReadonlyArray<{ id: string; version_no: number }>) =>
 function authoring(prisma: any, org: string | null = X) {
   return new LmsQuizAuthoringService(
     prisma as PrismaService,
-    { grantedOrganizationId: jest.fn().mockResolvedValue(org) },
+    {
+      holds: jest.fn((scope: { organizationId: string }) =>
+        Promise.resolve(scope.organizationId === org),
+      ),
+    },
     {
       creatorAssignmentVersion: jest.fn().mockResolvedValue(4),
       learnerRelationshipVersion: jest.fn(),
@@ -511,6 +515,7 @@ describe('BPB-LMS-QUIZ-MODEL row proofs (feature 71)', () => {
       lms_quizzes: {
         findFirst: jest.fn().mockResolvedValue({
           id: 'quiz-1',
+          organization_id: X,
           status: 'PUBLISHED',
           created_at: new Date(0),
           updated_at: new Date(0),
@@ -596,7 +601,9 @@ describe('BPB-LMS-QUIZ-MODEL row proofs (feature 71)', () => {
     };
     prisma.$transaction = jest.fn((fn: (tx: any) => unknown) => fn(prisma));
     const grant = (org: string | null) => ({
-      grantedOrganizationId: jest.fn().mockResolvedValue(org),
+      holds: jest.fn((scope: { organizationId: string }) =>
+        Promise.resolve(scope.organizationId === org),
+      ),
     });
     const canaries = [K, R, E];
 
@@ -774,6 +781,7 @@ describe('BPB-LMS-QUIZ-MODEL row proofs (feature 71)', () => {
     prisma.lms_quizzes = {
       findFirst: jest.fn().mockResolvedValue({
         id: 'quiz-1',
+        organization_id: X,
         class_id: CLASS,
         subject_id: SUBJECT,
         status: 'PUBLISHED',
@@ -784,7 +792,11 @@ describe('BPB-LMS-QUIZ-MODEL row proofs (feature 71)', () => {
     prisma.$transaction = jest.fn((fn: (tx: any) => unknown) => fn(prisma));
     const questions = new LmsQuizQuestionsService(
       prisma as PrismaService,
-      { grantedOrganizationId: jest.fn().mockResolvedValue(X) },
+      {
+        holds: jest.fn((scope: { organizationId: string }) =>
+          Promise.resolve(scope.organizationId === X),
+        ),
+      },
       {
         creatorAssignmentVersion: jest.fn().mockResolvedValue(1),
         learnerRelationshipVersion: jest.fn(),
@@ -1137,6 +1149,7 @@ describe('BPB-LMS-QUIZ-MODEL row proofs (feature 71)', () => {
       lms_quizzes: {
         findFirst: jest.fn().mockResolvedValue({
           id: 'quiz-1',
+          organization_id: X,
           class_id: 'cls',
           subject_id: 'subj',
         }),

@@ -5,6 +5,7 @@
 import { ErrorCode } from '../common/errors/error-codes';
 import { asTx } from '../common/testing/prisma-double.spec-helper';
 import { authorizeAuthorForQuiz } from './lms-quiz-authority.helper';
+import * as model from './lms-quiz-model.helper';
 
 const TENANT = 'tenant-a';
 const TEACHER = 'teacher-1';
@@ -34,14 +35,12 @@ const prisma = {
         ) ?? null,
       ),
   },
-  class_subjects: { findFirst: () => Promise.resolve({ id: 'assignment-1' }) },
 };
 
 /** A source holding the capability at school A only. */
 const grants = {
   holds: (scope: { organizationId: string }) =>
     Promise.resolve(scope.organizationId === SCHOOL_A),
-  grantedOrganizationId: () => Promise.resolve(SCHOOL_A),
 };
 
 const versions = {
@@ -50,6 +49,11 @@ const versions = {
 };
 
 describe('LMS quiz authoring capability and school', () => {
+  // The teaching assignment is not what this proves.
+  beforeAll(() => {
+    jest.spyOn(model, 'hasCurrentTeachingAssignment').mockResolvedValue(true);
+  });
+  afterAll(() => jest.restoreAllMocks());
   const deps = { prisma: asTx(prisma), grants, versions };
 
   it('OWNER-GRANT-001 FR-072: a grant at school A authors a quiz of school A and not one of school B', async () => {

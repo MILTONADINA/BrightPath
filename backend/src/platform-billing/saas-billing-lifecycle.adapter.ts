@@ -87,10 +87,13 @@ export class SaasBillingLifecycleAdapter implements BillingLifecyclePort {
     return this.db.transaction(async (sql) => {
       const held = await sql.query<{ provider_ref: string | null }>(
         `SELECT provider_ref FROM public.collection_intents
-         WHERE tenant_id=$1 AND subscription_id=$2 AND id=$3`,
+         WHERE tenant_id=$1 AND subscription_id=$2 AND id=$3 AND status='settled'`,
         [scope.tenantId, scope.subscriptionId, link.intentId],
       );
-      return held.rows[0]?.provider_ref ?? null;
+      const intent = held.rows[0];
+      if (!intent) refuse('BILLING_SETTLEMENT_UNCONFIRMED');
+      // None or blank: it was settled by hand and names no charge.
+      return intent.provider_ref?.trim() ? intent.provider_ref : null;
     });
   }
 }

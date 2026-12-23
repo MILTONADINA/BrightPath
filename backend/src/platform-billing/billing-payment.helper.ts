@@ -34,18 +34,28 @@ export async function applyVerifiedPayment(
     return !!settled && settled.payload.providerRef !== payment.providerRef;
   });
   // No database lock is held while canonical collection runs.
-  const settles =
-    !another &&
-    (await lifecycle.reconcile(period, link, payment)) === payment.providerRef;
-  await db.transaction(async (sql) => {
+  const held = another
+    ? undefined
+    : await lifecycle.reconcile(period, link, payment);
+  const settles = await db.transaction(async (sql) => {
     const store = new BillingPeriodStore(sql, scope);
     await store.lock(false);
-    if (settles)
+    // A settlement that names no charge cannot choose between two charges
+    // applied at once, so the record read under this lock does.
+    const prior = (await store.events()).find(
+      (e) => e.kind === 'paid' && e.period_id === period.id,
+    );
+    const pays =
+      (held === null || held === payment.providerRef) &&
+      (!prior || prior.payload.providerRef === payment.providerRef);
+    if (pays)
       await store.event(period.id, 'paid', {
         evidenceRef: payment.evidenceRef,
         providerRef: payment.providerRef,
+        ...(held === null ? { canonicalRef: 'unrecorded' } : {}),
       });
     else await store.recordExcess(period.id, payment);
+    return pays;
   });
   // Thrown after the commit, so that the excess record stays.
   if (!settles) refuse('BILLING_EXCESS_CHARGE');

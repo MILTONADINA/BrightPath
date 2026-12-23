@@ -37,7 +37,8 @@ export interface BillingLifecyclePort {
   /** Delegates to SaasRenewalService; never charges or activates on an invoice. */
   renew(period: BillingPeriod): Promise<RenewalLink>;
   /** Delegates only verified, exact payment to SaasCollectionService. Answers
-   * with the provider reference the canonical intent holds afterwards.
+   * with the provider reference the settled canonical intent holds afterwards,
+   * or null when it holds none. Refuses when the intent is not settled.
    */
   reconcile(
     period: BillingPeriod,

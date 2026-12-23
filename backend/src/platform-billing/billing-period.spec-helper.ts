@@ -135,6 +135,8 @@ export function fixture() {
         rows = [{ revision: ++revision }];
       else if (text.includes('SELECT version'))
         rows = subscriptionExists ? [{ version: 4 }] : [];
+      else if (text.includes('SELECT provider_ref FROM'))
+        rows = [{ provider_ref: 'provider-1' }];
       return Promise.resolve({ rows: rows as R[] });
     },
   };

@@ -1,13 +1,13 @@
 {
   "verdict": "ACCEPT",
-  "verdict_line": "ACCEPT: the HIGH is closed, because a holder with one access_grants row and nothing else now gets the variant offered and adopted through the real admission guard, capability guard and reader on development and test, and it stays withheld in every restricted or unmarked runtime.",
+  "verdict_line": "ACCEPT: the HIGH is closed, because a holder with one access_grants row and nothing else now gets the variant offered and adopted through the real admission guard, capability guard and reader on development and test, and it stays withheld in every restricted or unmarked runtime. The item is not finished under the six-point bar: point 3 is unverified and point 6 is not held.",
   "head": "50d9c805b6b4788d87b9539cb54b03d8cce4d259",
   "base_compared": "c2d77b06ce (merge base with dev); origin/dev is one merge ahead at e686d7eb19 and was not merged",
   "criteria": [
     {
       "id": "high_closed",
       "result": "PASS",
-      "detail": "The route spec (locale-policy.VR-1.provisional-variant.route.spec.ts) stubs only SupabaseGuard. LocalePolicyAdmissionGuard, LocalePolicyCapabilityGuard, LocalePolicyCapabilityService and schoolCapabilityGrants are real, over one stored school_administrator access_grants row and no label row (the Prisma mock has no user_roles model). GET /settings/locale-policy answers 200 with SCHOOL-DEFINED and POST /academic/level-structures answers 201 on test and development. The binding is LOCALE_POLICY_READ to BP-ACADEMIC-LEVEL-001 (locale-policy-capability.guard.ts, ROLE_HELD), specified as feature 24 LG-7 PROVISIONAL, and is held only through a grant the platform operator issues; the product writer (role-grant-issue.helper.ts:123-141) writes the role and scope the reader selects on. Sibling school and other tenant refusals for this view are in locale-policy-role-grant.route.spec.ts, 134 passed."
+      "detail": "The route spec (locale-policy.VR-1.provisional-variant.route.spec.ts) stubs only SupabaseGuard. LocalePolicyAdmissionGuard, LocalePolicyCapabilityGuard, LocalePolicyCapabilityService and schoolCapabilityGrants are real, over one stored school_administrator access_grants row and no label row (the Prisma mock has no user_roles model). GET /settings/locale-policy answers 200 with SCHOOL-DEFINED and POST /academic/level-structures answers 201 on test and development. The binding is LOCALE_POLICY_READ to BP-ACADEMIC-LEVEL-001 (locale-policy-capability.guard.ts, ROLE_HELD), specified as feature 24 LG-7 PROVISIONAL, and is held only through a grant the platform operator issues; the product writer (POST /access/role-grants, role-grants.service.ts issue, issueRoleGrant, writeRoleGrant) writes the role and scope the reader selects on. Sibling school and other tenant refusals for this view are in locale-policy-role-grant.route.spec.ts, 134 passed. The level structure list, r1's other 403 and the gate for the create form, admits the role grant holder with the real capability guard and reader in the same file ('level structure list'). That file replaces the release admission guard (not an authorization guard) and stores an admin label row for the person; both are already so at c2d77b06ce. The label cannot be what admits: no locale-policy product code reads user_roles, and a label-only person is refused there."
     },
     {
       "id": "manifest_on_request",
@@ -58,6 +58,11 @@
       "id": "seed_34_of_34",
       "result": "PASS",
       "detail": "synthetic-seed.test.mjs: 34 passed, 0 failed."
+    },
+    {
+      "id": "carried_from_r1",
+      "result": "PASS",
+      "detail": "git diff ddfdfb1173 50d9c805b6 is empty for provisional-schema-variants.ts, settings/locale-policy.helper.ts, both effects helpers and deploy/selfhost, so r1's passes on the fence, unlisted variants and the seed carry forward. Against c2d77b06ce, docs/product differs only by the generated PROFILE-R2-PER-ID-TRACEABILITY.md, the allowed exception."
     }
   ],
   "subject_ruling": "Enough for now. (1) Every subject route answers 404 in every runtime because the BP-ACADEMIC-SUBJECT-001 applicability row has PENDING cells (AC-005, AC-006), so there is no reachable success path to leave unproved. (2) Subject create and supersede call the same admittedVariant as the level structure writes (locale-policy-subject-effects.helper.ts:43 and :93), and the level create proves that function through the real chain. (3) The subject spec drives the real service, and its restricted refusals differ from its passing controls only by runtime and listing. It covers create, not supersede. (4) The route spec asserts 404 in all five postures, so it turns red when the cells are filled; that change must then add a real-chain subject create and supersede, admitting and restricted refusal.",
@@ -67,15 +72,27 @@
     "1_real_route_or_screen": "HOLDS for the real route; no routed screen was run.",
     "2_stored_holder_in_real_wiring": "HOLDS for the route chain (view and create). The app's global APP_GUARDs are not in the test module.",
     "3_screen_asks_an_emitted_BP_id": "NOT VERIFIED: the route asks BP-ACADEMIC-LEVEL-001 (enabled-screens.ts:102); no test here shows GET /me/capabilities emitting it to this holder.",
-    "4_admitting_record_written_by_product_routes": "HOLDS by reading: the role grant issue writer creates the row. Not run.",
+    "4_admitting_record_written_by_product_routes": "HOLDS by reading: POST /access/role-grants (role-grants.controller.ts:80) reaches writeRoleGrant; a school_administrator is granted by a platform operator. Not run.",
     "5_way_in": "Menu entry Class Levels (nav-bound-screens.ts:35), unchanged by this piece; read only.",
     "6_needed_record_producible_through_product": "NOT HELD: the variant row comes from the seed SQL only, by ruling BM-092. The piece is accepted; the item is not finished under the six-point bar."
   },
   "spec_tests": [
-    { "command": "pnpm --filter backend exec jest src/locale-policy/locale-policy.VR-1.provisional-variant.route.spec.ts --maxWorkers=2 --coverage=false", "last_line": "Tests:       32 passed, 32 total" },
-    { "command": "pnpm --filter backend exec jest src/locale-policy/locale-policy.VR-1.subject-variant.spec.ts --maxWorkers=2 --coverage=false", "last_line": "Tests:       7 passed, 7 total" },
-    { "command": "pnpm --filter backend exec jest src/locale-policy/locale-policy-role-grant.route.spec.ts --maxWorkers=2 --coverage=false", "last_line": "Tests:       134 passed, 134 total" },
-    { "command": "node --test deploy/selfhost/tests/synthetic-seed.test.mjs", "last_line": "# pass 34, # fail 0" }
+    {
+      "command": "pnpm --filter backend exec jest src/locale-policy/locale-policy.VR-1.provisional-variant.route.spec.ts --maxWorkers=2 --coverage=false",
+      "last_line": "Tests:       32 passed, 32 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/locale-policy/locale-policy.VR-1.subject-variant.spec.ts --maxWorkers=2 --coverage=false",
+      "last_line": "Tests:       7 passed, 7 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/locale-policy/locale-policy-role-grant.route.spec.ts --maxWorkers=2 --coverage=false",
+      "last_line": "Tests:       134 passed, 134 total"
+    },
+    {
+      "command": "node --test deploy/selfhost/tests/synthetic-seed.test.mjs",
+      "last_line": "# pass 34, # fail 0"
+    }
   ],
   "checks": {
     "backend_type_check": "tsc --noEmit --incremental false: exit 0",

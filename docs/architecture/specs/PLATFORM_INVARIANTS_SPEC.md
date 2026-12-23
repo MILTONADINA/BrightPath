@@ -19201,8 +19201,10 @@ projection publishes no operator route operation.
 
 **Known limits (recorded, not claimed):** the read is the publication tier without a
 request (`profileOpensOperation`); dependencies, surface and fence are decided by
-the gate on the request. A local staging stack therefore shows no entry to this
-page, although its server route admits the school requirement.
+the gate on the request. A runtime with no installed release authority (a local
+staging stack, plain development) therefore shows no entry to this page, although
+its server route admits the school requirement outside a release-restricted
+runtime.
 
 **Falsified by:** the operation published from a profile's requirement ids, to a
 tenant principal, without a live platform grant, from a STAGED, expired, cohort or
@@ -19215,8 +19217,10 @@ with the school act, so no id a platform operator alone holds named it and the
 operator could not reach the page that invites a school's first administrator.
 
 **Enforced by:**
-`backend/src/ux-journeys/platform-route-operations.INV-AUTHZ-344.spec.ts`,
-discovered by backend Jest.
+`backend/src/ux-journeys/platform-route-operations.INV-AUTHZ-344.spec.ts` and
+`backend/src/release-authority/signed-profile-opens.point10.spec.ts` (the
+publication-tier read refuses the boot-installed baseline and two ENABLED
+publication manifests), discovered by backend Jest.
 
 ### INV-AUTHZ-170 — First-school setup MUST accept only its own durable claim subject and remain signature-gated
 

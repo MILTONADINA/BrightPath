@@ -15,7 +15,7 @@ const state = vi.hoisted(() => ({
 }));
 const auth = vi.hoisted(() => ({
   user: { id: 'operator-1' },
-  profile: { id: 'operator-1', tenant_id: null as string | null },
+  profile: { id: 'operator-1', tenant_id: null } as { id: string; tenant_id?: string | null },
 }));
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
@@ -182,6 +182,17 @@ describe('INV-AUTHZ-343 the first-administrator invitation page', () => {
     openScreens(INVITE);
     expect(await screen.findByRole('button', { name: 'Invite administrator' })).toBeInTheDocument();
     expect(screen.queryByText('elsewhere')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['absent', undefined],
+    ['empty', ''],
+  ])('a labelled operator whose profile tenant is %s is read the same way as by the root guard', async (_name, tenant) => {
+    auth.profile.tenant_id = tenant;
+    state.roles = [{ role: 'platform_admin' }];
+    serves([OPERATION]);
+    openScreens(INVITE);
+    expect(await screen.findByRole('button', { name: 'Invite administrator' })).toBeInTheDocument();
   });
 
   it('the platform_admin label with no live grant does not open the page', async () => {

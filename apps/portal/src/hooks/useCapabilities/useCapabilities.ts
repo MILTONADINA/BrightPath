@@ -31,7 +31,8 @@ export function useCapabilities() {
   // bound routes. A tenant-less principal may hold a live platform grant beside
   // a role label (INV-AUTHZ-343), so its projection is read too. Other role
   // holders read the shared store without fetching.
-  const readsProjection = roles.length === 0 || profile?.tenant_id === null;
+  // Tenant-less is read as the root guard reads it: absent, empty or null.
+  const readsProjection = roles.length === 0 || (!!profile && !profile.tenant_id);
   const projection = useCapabilityProjection(readsProjection);
 
   const capabilities = useMemo(() => {

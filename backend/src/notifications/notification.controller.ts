@@ -24,6 +24,13 @@ import { SkipRoles } from '../auth/skip-roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { NotificationsQueryDto } from './dto/notifications.dto';
 import { requireTenantId } from '../common/require-tenant-id';
+import { ProjectedResponse } from '../common/validation/response-projection';
+import {
+  NotificationInboxPageDto,
+  NotificationReadReceiptDto,
+  NotificationUnreadCountDto,
+} from './dto/notification-inbox.dto';
+import { toInboxPage } from './notification-inbox.helper';
 
 interface AuthenticatedUser {
   sub: string;
@@ -44,11 +51,7 @@ export class NotificationController {
   @Get('unread-count')
   @SkipRoles() // Any authenticated user can check their unread count
   @ApiOperation({ summary: 'Get count of unread notifications' })
-  @ApiResponse({
-    status: 200,
-    description: 'Unread count',
-    schema: { properties: { count: { type: 'number' } } },
-  })
+  @ProjectedResponse(NotificationUnreadCountDto)
   async getUnreadCount(@CurrentUser() user: AuthenticatedUser) {
     const count = await this.notificationService.getUnreadCount(
       user.sub,
@@ -60,12 +63,12 @@ export class NotificationController {
   @Get()
   @SkipRoles() // Any authenticated user can list their own notifications
   @ApiOperation({ summary: 'List notifications for the current user' })
-  @ApiResponse({ status: 200, description: 'Notification list' })
+  @ProjectedResponse(NotificationInboxPageDto)
   async getNotifications(
     @CurrentUser() user: AuthenticatedUser,
     @Query() query: NotificationsQueryDto,
   ) {
-    return this.notificationService.getUserNotifications(
+    const page = await this.notificationService.getUserNotifications(
       user.sub,
       requireTenantId(user.tenant_id),
       {
@@ -74,23 +77,24 @@ export class NotificationController {
         after: query.after,
       },
     );
+    return toInboxPage(page);
   }
 
   @Post(':id/read')
   @SkipRoles() // Any authenticated user can mark their own notifications
   @ApiOperation({ summary: 'Mark a single notification as read' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Notification marked as read' })
+  @ProjectedResponse(NotificationReadReceiptDto, { created: true })
   async markAsRead(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    await this.notificationService.markAsRead(
+    const marked = await this.notificationService.markAsRead(
       id,
       user.sub,
       requireTenantId(user.tenant_id),
     );
-    return { success: true };
+    return { success: true, read: marked === true };
   }
 
   @Post('read-all')

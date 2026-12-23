@@ -10,6 +10,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { expectRefusal, fixture } from '../auth/refusal-proof.spec-helper';
 import { ForbiddenException } from '@nestjs/common';
+import { emptyCursorPage } from '../common/keyset-pagination.helper';
 
 describe('NotificationController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
@@ -102,9 +103,19 @@ describe('NotificationController', () => {
     });
 
     it('should mark as read', async () => {
+      service.markAsRead.mockResolvedValue(true);
+      expect(await controller.markAsRead('n1', user)).toEqual({
+        success: true,
+        read: true,
+      });
+      expect(service.markAsRead).toHaveBeenCalledWith('n1', 'u1', 't1');
+    });
+
+    it('should not claim read when nothing was marked', async () => {
       service.markAsRead.mockResolvedValue(undefined);
       expect(await controller.markAsRead('n1', user)).toEqual({
         success: true,
+        read: false,
       });
     });
 
@@ -142,7 +153,7 @@ describe('NotificationController', () => {
 
   describe('getNotifications', () => {
     it('should pass limit and unreadOnly from a single query DTO', async () => {
-      service.getUserNotifications.mockResolvedValue([]);
+      service.getUserNotifications.mockResolvedValue(emptyCursorPage(10));
       const query = { limit: 10, unreadOnly: 'true' };
       await controller.getNotifications(user, query as any);
       expect(service.getUserNotifications).toHaveBeenCalledWith(
@@ -153,7 +164,7 @@ describe('NotificationController', () => {
     });
 
     it('should default limit to 25 and unreadOnly to false', async () => {
-      service.getUserNotifications.mockResolvedValue([]);
+      service.getUserNotifications.mockResolvedValue(emptyCursorPage(25));
       await controller.getNotifications(user, {} as any);
       expect(service.getUserNotifications).toHaveBeenCalledWith('u1', 't1', {
         limit: 25,

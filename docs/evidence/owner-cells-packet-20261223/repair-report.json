@@ -3,13 +3,13 @@
   "branch": "feature/owner-cells-row17-packet-r2-20261223",
   "base": "feature/owner-cells-row17-packet-20261223 at bdd80235cd",
   "dev_merged": "e686d7eb190cc8599f5221ef47436c226555529b (merged c2d77b06ce first; dev moved during the session)",
-  "code_head_before_this_report": "a95c896867",
+  "code_head_before_this_report": "d5c4b9a2c5 (the scratch apply ran on a95c896867; d5c4b9a2c5 changes only the draft and decision wording and the draft pin)",
   "spec_map": [
     {
       "criterion": "F3 / AC5",
       "clause": "INV-AUTHZ-323 (method); SPEC.md AC5",
       "test": "scripts/owner-cells-row17-packet.test.mjs: 'AC5: refuses a PGP-armoured commit the owner never signed, with or without an override (repair F3)' and 'AC5: takes no caller-supplied signers file, even for a genuine signature (repair F3)'",
-      "red": "on the unmodified verifier: 'gate --allowed-signers ...' printed 'OWNER ACCEPT VERIFIED: docs/product/receipts/OWNER-CELLS-ACADEMIC-SUBJECT-20261223.md signed by the owner in 303708715c...' for the forged commit (# fail 1)",
+      "red": "on the unmodified verifier: 'gate --allowed-signers ...' printed 'OWNER ACCEPT VERIFIED: docs/product/receipts/OWNER-CELLS-ACADEMIC-SUBJECT-20261223.md signed by the owner in 303708715c...' for the forged commit (# fail 1). The receipt that test built used the old status wording; with the new wording the untouched verifier refused it for that reason alone",
       "green": "# tests 19 / # pass 19 / # fail 0",
       "code": "docs/evidence/owner-cells-packet-20261223/verify-owner-commit.py:146; apply-after-owner-decision.sh step 1"
     },
@@ -60,7 +60,9 @@
   "commits": [
     "76a5b2993a docs(owner-cells): acceptance criteria for the row 17 packet repair (F1 to F4)",
     "56452191c9 fix(owner-cells): repair the row 17 signing packet (F1 to F4)",
-    "a95c896867 Merge remote-tracking branch 'origin/dev' (e686d7eb19)"
+    "a95c896867 Merge remote-tracking branch 'origin/dev' (e686d7eb19)",
+    "10fdab1821 docs(owner-cells): the row 17 packet repair report",
+    "d5c4b9a2c5 fix(owner-cells): say which subject acts the school administrator's role grant holds"
   ],
   "design_choices": [
     "Anchor: the committed OWNER_FINGERPRINT with the public key taken from the commit's own SSH signature; see owner_questions.",
@@ -79,5 +81,6 @@
     "Outside the four findings: scripts/owner-cells-accept.py (the 12-18 gate) still takes --allowed-signers without an armour check, so by reading it has the F3 weakness (not run, not edited).",
     "Join step: scripts/owner-cells-row17-packet.test.mjs is not wired into scripts/ci-local-gates.sh.",
     "After an apply, seven PROFILE-R2 section 5 pins need a re-bind (printed by the apply script)."
-  ]
+  ],
+  "after_the_second_dev_merge": "Specs that arrived with e686d7eb19 and name subject operations, run on the patched tree: separation-of-duty.census and G3.3.first-half-operations (2 suites, 192 tests passed); production-mode-admission-census.spec.ts (3 passed)."
 }

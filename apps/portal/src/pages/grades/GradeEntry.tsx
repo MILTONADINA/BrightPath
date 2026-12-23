@@ -12,11 +12,11 @@
  * only read a grant-only teacher can make, so this page never calls the
  * class-roster or per-learner history routes. A roster larger than the read
  * cap is refused, never silently shortened: a submission needs the complete
- * cohort. The assessment read only supplies the display name, and its failure
- * never blocks entry.
+ * cohort.
  *
  * FR-022: an assessment is chosen from the teacher's own list, never by a typed
- * identifier.
+ * identifier. The list also supplies the display name: the single assessment
+ * read is admitted by role label only, so this page does not call it.
  */
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -26,7 +26,6 @@ import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { ErrorState } from '@/components/shared/ErrorState';
-import { fetchAssessmentById } from '@/lib/api/grades/assessments';
 import { fetchGradeDraftCohort } from '@/lib/api/academic-publication/grade-drafts';
 import { GradeLifecycleEntry } from '@/components/grades/lifecycle-entry/GradeLifecycleEntry';
 import { resolveBulkDraftAvailability } from '@/components/grades/lifecycle-entry/bulk-draft-availability';
@@ -43,7 +42,7 @@ export default function GradeEntry() {
   const [assessmentId, setAssessmentId] = useState('');
   const guardedLeave = useGuardedLeave();
   // FR-022: the teacher's own list, offered on the admitted operation alone.
-  // Its name also labels the entry, since the single read is role-admitted.
+  // Its name also labels the entry.
   const mayDraft = useIsOperationAdmitted('BP-GRADE-DRAFT-001');
   const [listed, setListed] = useState<DraftAssessment | null>(null);
   const openListed = (chosen: DraftAssessment) => {
@@ -55,11 +54,6 @@ export default function GradeEntry() {
     });
   };
 
-  const assessment = useQuery({
-    queryKey: ['academic-publication', 'grade-entry-assessment', assessmentId],
-    queryFn: () => fetchAssessmentById(assessmentId),
-    enabled: assessmentId !== '',
-  });
   const cohort = useQuery({
     queryKey: ['academic-publication', 'grade-draft-cohort', assessmentId],
     queryFn: () => fetchGradeDraftCohort(assessmentId),
@@ -123,7 +117,7 @@ export default function GradeEntry() {
       <GradeLifecycleEntry
         key={assessmentId}
         assessmentId={assessmentId}
-        assessmentName={assessment.data?.name ?? (listed?.id === assessmentId ? listed.name : 'Assessment')}
+        assessmentName={listed?.name ?? 'Assessment'}
         maxValue={maxValue}
         learners={learners}
         latestVersions={cohort.data?.latest_versions ?? []}

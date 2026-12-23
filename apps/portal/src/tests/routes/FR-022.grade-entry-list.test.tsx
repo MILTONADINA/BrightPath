@@ -118,6 +118,18 @@ describe('BP-GRADE-DRAFT-001 FR-022 grade entry from the teacher own list', () =
     expect(screen.queryByRole('textbox', { name: 'Assessment ID' })).toBeNull();
   }, SLOW);
 
+  it('BP-GRADE-DRAFT-001 FR-022: the entry heading comes from the list, and no role-gated read is made', async () => {
+    signIn('teacher-heading', [DRAFT, SUBMIT], [MINE]);
+    await openFromSidebar();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Open Form 2 maths test' }, PAGE_LOAD));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Form 2 maths test' }, PAGE_LOAD),
+    ).toBeInTheDocument();
+    expect(calls().filter((url) => String(url).startsWith('/assessments'))).toEqual([]);
+  }, SLOW);
+
   it('BP-GRADE-DRAFT-001 FR-022: a teacher without the assignment is shown no assessment', async () => {
     signIn('unassigned-teacher', [DRAFT, SUBMIT], []);
     await openFromSidebar();

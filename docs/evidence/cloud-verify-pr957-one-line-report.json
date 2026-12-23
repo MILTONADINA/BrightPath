@@ -3,7 +3,7 @@
   "verdict_line": "ACCEPT: SAFE to merge. The one line is a correct test declaration that opens and closes no screen. PR 957 still needs a rejoin with dev e686d7eb19 (one conflict in a generated inventory), and finding F1 (not caused by the line) should be read first.",
   "head": "0ac73d7ef99ea06c509dadeb8df099b90343e715",
   "parent": "ff712528183380dd42c6142a6846922c54b7fd34",
-  "accepted_head": "f16c7d02a69c (ACCEPT named in the brief)",
+  "accepted_head": "f16c7d02a6767aaca5ccfa460a7fd6e0bad71e99 (the ACCEPT named in the brief)",
   "dev_head_compared": "e686d7eb190cc8599f5221ef47436c226555529b",
   "criteria": [
     {

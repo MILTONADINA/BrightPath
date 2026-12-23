@@ -13,6 +13,7 @@ import {
   EXIT_ITEM_INITIAL_STATE,
   runExitFence,
 } from './principal-exit-fence.helper';
+import { assertAdministratorRemovable } from './principal-exit-role-grants.helper';
 import { type PrincipalActor } from './principal-capabilities.guard';
 import type { PrincipalCapabilitiesService } from './principal-capabilities.service';
 import { type PrincipalCapabilitiesExitFenceDto } from './dto/principal-capabilities.dto';
@@ -70,6 +71,14 @@ export async function scheduleExitFence(
   const fence =
     prior ??
     (await deps.prisma.$transaction(async (tx) => {
+      // Refused here, not at the boundary, when it could never complete.
+      await assertAdministratorRemovable(tx, {
+        tenantId: actor.tenantId,
+        organizationId: dto.organization_id,
+        principalId: dto.principal_id,
+        actorId: actor.principalId,
+        now: new Date(),
+      });
       const created = await tx.access_exit_fences.create({
         data: {
           ...where,

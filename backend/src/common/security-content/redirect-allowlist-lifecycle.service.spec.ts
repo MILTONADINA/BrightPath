@@ -350,6 +350,27 @@ describe('feature 33 FR-020 redirect allowlist lifecycle', () => {
     ]);
   });
 
+  it('binds lists, cursors and version numbers to one surface (F11)', async () => {
+    const { db, service, publish } = build();
+    expect((await publish(1, [], 'portal')).version).toBe(1);
+    expect((await publish(2, [], 'portal')).version).toBe(2);
+    // The second surface numbers its own versions from 1.
+    expect((await publish(3, [], 'api')).version).toBe(1);
+    for (const [list, table] of [
+      ['listDrafts', 'redirect_allowlist_version_drafts'],
+      ['listVersions', 'redirect_allowlist_version_publications'],
+    ] as const) {
+      const api = await service[list]('drafter', 'api', {});
+      expect(api.data.map((row) => row.surface)).toEqual(['api']);
+      const portal = db.rows(table).find((row) => row.surface === 'portal');
+      expect(
+        await refusalOf(
+          service[list]('drafter', 'api', { cursor: portal?.id as string }),
+        ),
+      ).toMatchObject({ code: 'SECURITY.VERSION.INVALID' });
+    }
+  });
+
   it('the reader module gives the service its published versions', async () => {
     const { db, publish } = build();
     await publish(1, ['https://a.example.org']);

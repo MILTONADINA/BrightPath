@@ -450,6 +450,31 @@ describe('feature 33 FR-019 security profile version lifecycle', () => {
     });
   });
 
+  it('binds lists, cursors and version numbers to one profile id (F11)', async () => {
+    const { db, service, publish } = build();
+    await publish(1);
+    await publish(2);
+    const other = { profile_id: 'custody.other' };
+    expect((await publish(3, other)).version).toBe(1);
+    for (const [list, table] of [
+      ['listDrafts', 'security_profile_version_drafts'],
+      ['listVersions', 'security_profile_versions'],
+    ] as const) {
+      const theirs = await service[list]('drafter', 'custody.other', {});
+      expect(theirs.data.map((row) => row.profile_id)).toEqual([
+        'custody.other',
+      ]);
+      const mine = db.rows(table).find((row) => row.profile_id === PROFILE);
+      expect(
+        await refusalOf(
+          service[list]('drafter', 'custody.other', {
+            cursor: mine?.id as string,
+          }),
+        ),
+      ).toMatchObject({ code: 'SECURITY.VERSION.INVALID' });
+    }
+  });
+
   it('paginates drafts and versions', async () => {
     const { service, publish } = build();
     for (const n of [1, 2, 3]) await publish(n);

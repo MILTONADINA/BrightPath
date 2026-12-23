@@ -162,15 +162,6 @@ export function grantWorld(tables: Record<string, Row[]> = {}) {
         subscription_status: 'active',
       },
     ]),
-    user_roles: table([
-      {
-        id: 'role-row',
-        user_id: PERSON,
-        tenant_id: TENANT,
-        organization_id: SCHOOL,
-        role: 'teacher',
-      },
-    ]),
     $executeRaw: () => Promise.resolve(1),
     $queryRaw: () => Promise.resolve([]),
     $transaction: (work: unknown) =>

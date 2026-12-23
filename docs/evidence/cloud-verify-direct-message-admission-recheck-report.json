@@ -1,0 +1,105 @@
+{
+  "verdict": "FIX",
+  "head": "70cc621d7bd2a15376ababbceb213352c37610de",
+  "base_branch": "feature/cloud-direct-message-proof-fix3-20261222",
+  "brief": "docs/evidence/cloud-tasks/lead-held-verify-direct-message-admission.md (branch chore/b86-cloud-briefs-20261222)",
+  "summary": "All five listed criteria pass. FIX is for one finding outside them, under the brief's 'crosses a school boundary or bypasses permissions' clause: a signed-in user with no live role in the tenant, as SENDER, gets no relationship or school check. It predates this branch, was noted as unchecked by the fix3 builder, and is behind the deny-all send grant, as F1-F4 were.",
+  "verdict_depends_on": "One judgement, open to the owner. The finding leaves by the same early return as ledger row F6 (conversation-send-policy.helper.ts:74). F6 is worded as a role label outside the relationship-bound set and marked owner decision; I read a sender with no role at all as not covered by it. If the CTO rules it is part of F6, the verdict is ACCEPT.",
+  "criteria": [
+    {
+      "criterion": "F1: a direct conversation takes no third member, on add and at send time",
+      "result": "PASS",
+      "test": "direct-message-proof.repo-contract.test.ts: 'third party: a direct conversation takes no third member' and 'a direct conversation holding three members sends nothing'",
+      "last_line": "Tests:       140 passed, 140 total",
+      "note": "Add refuses at conversation-participants.service.ts:39; send refuses through assertNoThirdParty. A conversation whose type is not 'group' is two-party. A grep of backend/src and supabase/functions found participant inserts only in addParticipants and conversation creation; creation as direct requires exactly one counterpart."
+    },
+    {
+      "criterion": "F2: parent to parent and every pair with a student has a relationship and school check",
+      "result": "PASS",
+      "test": "same file: 'a guardian messages only staff linked to their own children' and 'the spec names no student pair, so none is admitted'",
+      "last_line": "Tests:       140 passed, 140 total",
+      "note": "Holds by live role: a guardian-only sender goes through the relationship directory, which returns only linked teachers or guardians in the child's school; a student-only party is refused in either direction. A guardian who also holds a role outside the relationship-bound set is judged as staff with no check (ledger row F6). A sender whose roles are all revoked is finding 1."
+    },
+    {
+      "criterion": "F3: a recipient with no live role in the tenant is refused and not notified",
+      "result": "PASS",
+      "test": "same file: 'a recipient with no live role in the tenant' (3 direct cases and 1 group case)",
+      "last_line": "Tests:       140 passed, 140 total",
+      "note": "Each case asserts MESSAGE_RECIPIENT_UNAVAILABLE, no message row, no notification row and no push. The teacher-to-parent and hod-to-teacher cases can only be refused by the new admission step. user_roles has no revoked or expiry column; revocation deletes the row."
+    },
+    {
+      "criterion": "F4: an account of another tenant is refused",
+      "result": "PASS",
+      "test": "same file: 'an account of another tenant with no role here is refused although its participant row is stamped with this tenant'",
+      "last_line": "Tests:       140 passed, 140 total",
+      "note": "Passes on the code (conversation-send-policy.service.ts:168, assertRecipientsInTenant over every addressed id). The named test no longer proves it: see follow_ups."
+    },
+    {
+      "criterion": "G55: gate [55] passes",
+      "result": "PASS",
+      "test": "node --test scripts/check-migration-only-ddl.test.mjs; node scripts/check-migration-only-ddl.mjs --selftest; node scripts/check-migration-only-ddl.mjs",
+      "last_line": "PASS: 14574 executable sources contain no direct schema/privilege execution bypass",
+      "note": "Regression suite: 12 pass, 0 fail (floor 12). Selftest: PASS, 11 mutation/control shapes. The ALTER TABLE auth.users fixture code is deleted, not moved. The three removed include: { users: true } reads changed no response field: toMessageResponse uses sender_id only."
+    }
+  ],
+  "findings": [
+    {
+      "id": "1",
+      "severity": "high",
+      "kind": "permission and school boundary",
+      "file": "backend/src/messages/conversation-audience.helper.ts",
+      "line": 78,
+      "clause": "FR-027: an unrelated relationship or revoked participant MUST NOT disclose or fabricate delivery; deny where the spec is silent",
+      "what": "A sender with no user_roles row in the tenant, or only unrecognised labels, is admitted to any recipient who holds a role, students excepted, including a guardian of any school. isStudentOnly([]) and isGuardianOnly([]) are both false (audience.helper.ts:59-87), isRelationBoundIdentity([]) is false so classification returns early (send-policy.helper.ts:52, 74), and the role matrix answers allowed for no roles (comm-send-permission.guard.ts:137). Revoking a guardian's role therefore widens whom they can message.",
+      "reach": "Messaging controllers are @SkipRoles() (conversations-crud.controller.ts:46, messages.controller.ts:47), so RolesGuard does not stop a role-less user. DELETE role context (role-context-delete.helper.ts) removes a role without archiving the profile or revoking sessions. Start-conversation uses the same admission, so the user can open a new direct thread, not only write in an old one.",
+      "latent": "Yes. messages.module.ts binds DenyAllCommCapabilityGrants, so every send is refused today.",
+      "evidence": "Read from the code at this head. Not reproduced by a run: no probe was written (owner order 05:45 12-23).",
+      "smallest_fix": "In admitConversationRecipients refuse when senderRoles is empty, next to the student-only refusal (audience.helper.ts:78), with a failing test first: a sender whose roles are all revoked, to a guardian, in send and in start-conversation. Existing mocks that give a sender no role were not checked."
+    }
+  ],
+  "follow_ups": [
+    {
+      "severity": "medium",
+      "what": "No test I read pins the send-time tenant refusal. The F4 repo-contract case uses 'foreign', whose only role row is in the other tenant, so admission refuses first with the same code; the other foreign-account case is refused first by the relationship directory; the send-policy unit mock returns every id as in tenant. By reading, removing assertRecipientsInTenant would fail no test; not mutated. A case that would pin it: a staff sender outside the relationship-bound set, to a foreign-profile account holding a live role here."
+    },
+    {
+      "severity": "medium",
+      "what": "Ledger row F6, unchanged, listed here because it crosses a school boundary: staff outside the relationship-bound set, and a guardian who also holds such a role, have no relationship or school check (send-policy.helper.ts:74, audience.helper.ts:62-64). Already ruled a ledger row by the fix2 and fix3 repair briefs, so it does not change this verdict."
+    },
+    {
+      "severity": "low",
+      "what": "History and search still revoke only parent-educator pairs (conversation-relationship-current.helper.ts), so earlier guardian-to-guardian messages stay readable. Not part of these criteria (FR-028)."
+    },
+    {
+      "severity": "low",
+      "what": "One member of a group with no live role makes every send to the group fail until that member is removed. Fail-closed; the fix3 report carries it as an owner question."
+    },
+    {
+      "severity": "low",
+      "what": "The fix2 report names merge conflicts and follow-on edits against feature/cloud-group-send-race-fix2-20261222. Not checked here."
+    }
+  ],
+  "test_runs": [
+    { "file": "backend/src/messages/direct-message-proof.repo-contract.test.ts", "last_line": "Tests:       140 passed, 140 total" },
+    { "file": "backend/src/messages/conversation-send-policy.service.spec.ts", "last_line": "Tests:       19 passed, 19 total" },
+    { "file": "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts", "last_line": "Tests:       9 passed, 9 total" },
+    { "file": "backend/src/messages/conversation-participants.service.spec.ts", "last_line": "Tests:       11 passed, 11 total" },
+    { "file": "backend/src/messages/FR-029.BP-MESSAGE-GROUP-001.spec.ts", "last_line": "Tests:       7 passed, 7 total" },
+    { "file": "backend/src/messages/messages-send.service.spec.ts", "last_line": "Tests:       18 passed, 18 total" },
+    { "file": "backend/src/record-boundaries/messages/FR-027.v1-disabled-guards.spec.ts", "last_line": "Tests:       6 passed, 6 total" },
+    { "file": "backend/src/communication/fr-024-capability-gate.spec.ts", "last_line": "Tests:       9 passed, 9 total" },
+    { "file": "backend/src/communication/moderation/fr-010-restriction-effect.spec.ts", "last_line": "Tests:       10 passed, 10 total" }
+  ],
+  "checks": {
+    "tsc --noEmit --incremental false (backend)": "exit 0, no output",
+    "code-quality-subgates.py unbounded-queries": "PASS: 8271 backend files, 1693 findMany calls, zero unbounded",
+    "code-quality-subgates.py god-files": "PASS: 8231 source files scanned with four per-tree floors",
+    "repair diff e4c876af..70cc621d": "No added cast, suppression, skip, only or todo; no script, baseline, pin, spec or generated-file change. The existing-spec edits read are mocks and one describe title; no assertion weakened."
+  },
+  "not_done": [
+    "Mutation proofs and probes: not run (owner order 05:45 12-23). Red lines before the repair are the builder's, not re-run.",
+    "Finding 1 and the F4 test gap rest on reading the code, not on a run.",
+    "Gate sections other than [55], lint, coverage, Docker, /verify, concurrency and hosted services: not run.",
+    "The brief file is named 'held' and the shared rules say a HELD brief is not worked; the owner named this file and fix3 has landed, so it was done."
+  ]
+}

@@ -331,7 +331,7 @@
   "not_done": [
     "The server side of the projection was not run: every test here feeds the client a stubbed GET /me/capabilities answer. That the backend admits each operation only to the right principal is not verified by this report.",
     "No browser journey against a running backend; no Docker.",
-    "Gate sections not run: preflight, 1, 7, 11, 12, 16, 17, 18, 22, 25, 26, 27, 28, 28b, 31, 40, 42, 43, 46, 47, 50, 53, 54, 56, 58, 60, 62, 63, 69, 72, 73, 74, 77-82, 86, 87, 88, 93, 94, 98. They cover the backend, Flutter, edge functions, migrations, dependencies, containers or gate governance. A text search of each section's own commands and the scripts they name found no read of apps/portal they depend on; files those scripts import were not traced, so this is not proof. 77, 79 and 81 read dependency and container inputs that are identical to 7a0113f30a; 17, 28, 31 and 60 use Docker.",
+    "Gate sections not run: preflight, 1, 7, 11, 12, 16, 17, 22, 25, 26, 27, 28, 28b, 31, 40, 42, 43, 46, 47, 53, 54, 56, 58, 60, 62, 63, 69, 72, 73, 74, 78, 80, 82, 86, 87, 88, 93, 94, 98. What was searched: the script and test files under scripts/, .claude/, deploy/, apps/ and backend/ that each section names by path, for 'apps/portal', '@brightpath/portal', an 'apps' path segment and 'ls-files'. Imported files and paths given relative to a subdirectory (backend jest specs) were not traced, so this is not proof that none of them reads portal files. Hits among the sections not run: preflight (checks that portal tool binaries exist); 12 (scripts/test-edge-functions.sh grants a read of apps/portal/src/lib/auth/passkey.ts; needs Deno, absent here); 22 (Flutter guards); 27 (git ls-files of a lock file); 28 (the canonical verification receipt needs Docker; its r122 wiring test reads apps/portal/playwright.config.ts and vite.config.ts). passkey.ts, those two configs, apps/portal/package.json and pnpm-lock.yaml are identical on d3b0c187 and 7a0113f30a.",
     "Gate [41]: its two blueprint commands after the failing detector suite did not run.",
     "The browser suites ran on Chromium 1243, not the pinned 1248 build. Marketing browser suite was not run on the base, only shown to have identical inputs."
   ],
@@ -429,6 +429,11 @@
       "result": "PASS",
       "last_line": "PASS: scripts/deploy zero-warning lint",
       "note": "A first run failed portal lint because eslint read apps/portal/test-results, ignored output left by this verifier's own browser runs. With that directory moved out, it passes here and on 7a0113f30a."
+    },
+    {
+      "section": "18",
+      "result": "PASS",
+      "last_line": "PASS (5/5, floor 5)"
     },
     {
       "section": "19",
@@ -563,7 +568,7 @@
       "section": "48",
       "result": "FAIL",
       "last_line": "PASS: control-plane proofs (115 tests, floor 114)",
-      "note": "The reachable manifest is stale on this tree and on wave E head e94dfa9a alone, and matches on J055 head and 7a0113f30a: wave E brought it, not the join. Every other step passes. On 7a0113f30a the section fails for another reason (ledger integrity: two regression tests 'changed since CLOSE'), which does not show on this tree.",
+      "note": "The reachable manifest is stale on this tree and on wave E head e94dfa9a alone, and matches on J055 head and 7a0113f30a: wave E brought it, not the join. Every other step passes. In this verifier's scratch worktree at 7a0113f30a (linked node_modules) the section failed for another reason (ledger integrity: two regression tests 'changed since CLOSE'), which does not show on this tree; the cause was not examined.",
       "failing_lines": [
         "reachable manifest is stale (expected 12696 paths but recorded 12680; missing 20; extra 4)"
       ]
@@ -572,6 +577,11 @@
       "section": "49",
       "result": "PASS",
       "last_line": "PASS: 2768 web TSX files; 61 grandfathered Tailwind initializers did not grow"
+    },
+    {
+      "section": "50",
+      "result": "PASS",
+      "last_line": "cross-surface async-test wait ratchet: PASS (0 frozen finding(s), 0 resolved identity/identities)"
     },
     {
       "section": "51",
@@ -627,7 +637,7 @@
       "section": "70",
       "result": "FAIL",
       "last_line": "PASS (3/3, floor 3)",
-      "note": "Same on 7a0113f30a. The tests print '# tests 310 # pass 310 # fail 0' on both trees; the gate counts 0 because it does not read the report format this container's Node 22.24.0 prints.",
+      "note": "Same on 7a0113f30a. On both trees the output prints '# tests 310', '# pass 310', '# fail 0', and the gate's awk counts only lines that start with 'ℹ tests' and 'ℹ pass', so it reads 0.",
       "failing_lines": [
         "roles E2E static verification (exit 0, 0/0, floor 225)"
       ]
@@ -655,6 +665,23 @@
       "section": "76",
       "result": "PASS",
       "last_line": "secret-canary-scan: PASS marketing files=343 canaries=17"
+    },
+    {
+      "section": "77",
+      "result": "PASS",
+      "last_line": "supply-chain-exceptions: PASS exceptions=0 evidence=1",
+      "note": "Run with semgrep on PATH; without it one test fails with spawnSync semgrep ENOENT."
+    },
+    {
+      "section": "79",
+      "result": "PASS",
+      "last_line": "sbom: PASS marketing components=117 lockfile_closure=115..120 sha256=c6c3371db00c81d63545cc7c10571a53f26ee23c8c9de7dd2a19c4776f9e13d1"
+    },
+    {
+      "section": "81",
+      "result": "FAIL",
+      "last_line": "FAIL: trivy is not installed; the container/IaC scan did not run (install Trivy 0.77.0).",
+      "note": "Trivy is absent here. apps/portal/Dockerfile, Dockerfile.e2e and pnpm-lock.yaml are identical to 7a0113f30a; the section was not run there."
     },
     {
       "section": "83",

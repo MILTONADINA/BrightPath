@@ -1,0 +1,83 @@
+{
+  "verdict": "PARTIAL",
+  "base": "b197fcd8c6 (origin/dev)",
+  "branch": "feature/cloud-screens-communication-20261222",
+  "summary": "Nothing is CONNECTED. No route or screen was built and no product code changed. J064 asks for a capability that has no holder. The communication capability source on dev refuses everyone, and the portal's capability set is always empty.",
+  "item_names": "The P5 communication rows left after pull request 955 are feature 09 FR-022 and FR-024 (P5#37 'uncredited communication rows', docs/evidence/cloud-build-p5-37-report.json). The roadmap itself is not in the repository: J064 was identified from docs/evidence/portal-bindings-1-20261222.json on origin/feature/wave-e-countable-20261223 (POST /communication/notifications/bulk).",
+  "items": {
+    "J064 bulk notifications": {
+      "status": "STOPPED, blocked. Not CONNECTED.",
+      "missing": [
+        "Holder: the published route POST /api/v1/notifications/bulk (backend/src/notifications/notification-broadcast.controller.ts:54) asks communication.broadcast.send (:58-59). OWNER-GRANT-001 provisional marks it 'no holder: refused'.",
+        "Binding: backend/src/notifications/notification.module.ts:53 binds COMM_CAPABILITY_GRANTS to DenyAllCommCapabilityGrants.",
+        "Label gate: the same route also requires @Roles(ADMIN, PRINCIPAL) (notification-broadcast.controller.ts:55), a role label an operator-provisioned school does not write.",
+        "Portal path: apps/portal/src/lib/api/communication/integrations-and-workflows.ts:181 calls /communication/notifications/bulk, which backend/openapi.json does not publish. Its recipient helpers at :159 and :169 only throw.",
+        "Screen: apps/portal/src/components/communication/MessageComposer.tsx, the only user of that call (through useMessageSend), is imported by a test and by no page or route. origin/feature/wave-e-countable-20261223 already changes this composer, so it was left alone.",
+        "Spec: features/feature-09-communication-moderation.md has no requirement or API row for bulk notification.",
+        "Not a substitute: POST /communication/dispatches takes a stored audience_ref. No product code writes comm_dispatch_audiences or comm_dispatch_audience_members, and communication.dispatch has no issuable grant."
+      ]
+    },
+    "P5#37 FR-024": {
+      "status": "STOPPED, blocked. Not CONNECTED.",
+      "missing": [
+        "Binding: COMM_CAPABILITY_GRANTS is DenyAllCommCapabilityGrants at communication.module.ts:144, notification.module.ts:53, sms/sms.module.ts:45, messages/messages.module.ts:59 and hod/hod.module.ts:33.",
+        "Portal: apps/portal/src/lib/api/comm-safety.ts:121-127 fetchCommCapabilities returns an empty set. Report and block on the thread (components/communication-safety/ThreadSafetyNotices.tsx:64-66) render nothing, and the moderation, emergency, preferences and dispatch status screens show denied.",
+        "Grantable ids (dispatch, message.send, moderation.*, emergency.*): the shared reader's catalogue is empty (school-capability.catalogue.ts:7-9 at 1f8c47a0, not on dev) and dev has no /access/schools/{school}/capabilities issue route, so no product route can store a holder.",
+        "Own-right ids (block, report, preference.set): the table gives them no grant, so the shared reader cannot serve them.",
+        "No holder at all: the routed dispatch status screen asks communication.outbox.read (DispatchStatusPage.tsx:75), which the table marks 'no holder: refused', so binding a source would not open it.",
+        "Screen: apps/portal/src/pages/communication/dispatch/DispatchComposer.tsx:30 is mounted by no route or page. It was not mounted: it needs the audience_ref that nothing writes.",
+        "Already in place, not rechecked here: the legacy role matrix only narrows a granted send (comm-send-permission.guard.ts header).",
+        "Row credit: FR-024 has no requirement id (features/feature-09-communication-moderation.md:99)."
+      ]
+    },
+    "P5#37 FR-022": {
+      "status": "STOPPED, waits for a decision. Not CONNECTED.",
+      "missing": [
+        "Row credit: FR-022 has no requirement id (features/feature-09-communication-moderation.md:97) and the decision of 2026-11-27 (:400) creates none.",
+        "It is a rule across channels with no route or screen of its own. backend/src/communication/sms/sms-channel-admission.spec.ts:77 marks in-app, push, email, WhatsApp and voice NOT_PROVEN.",
+        "Holder: communication.voice.call and communication.voice.record are 'no holder: refused'."
+      ]
+    }
+  },
+  "spec_map": [
+    { "criterion": "J064", "clause": "none in features/feature-09-communication-moderation.md", "test": null, "red": null, "green": null, "code": "backend/src/notifications/notification.module.ts:53" },
+    { "criterion": "FR-024", "clause": "features/feature-09-communication-moderation.md:99", "test": null, "red": null, "green": null, "code": "backend/src/communication/communication.module.ts:144" },
+    { "criterion": "FR-022", "clause": "features/feature-09-communication-moderation.md:97", "test": null, "red": null, "green": null, "code": null }
+  ],
+  "missing_bindings": [
+    { "module": "NotificationModule", "token": "COMM_CAPABILITY_GRANTS", "at": "backend/src/notifications/notification.module.ts:53", "needs": "a holder for communication.broadcast.send (none is named) and then a real source" },
+    { "module": "CommunicationModule", "token": "COMM_CAPABILITY_GRANTS", "at": "backend/src/communication/communication.module.ts:144", "needs": "the shared reader plus catalogue rows and the issue route for grantable ids; an own-right binding for block, report and preference.set" },
+    { "module": "SmsModule", "token": "COMM_CAPABILITY_GRANTS", "at": "backend/src/communication/sms/sms.module.ts:45", "needs": "the same source" },
+    { "module": "MessagesModule", "token": "COMM_CAPABILITY_GRANTS", "at": "backend/src/messages/messages.module.ts:59", "needs": "the same source" },
+    { "module": "HodModule", "token": "COMM_CAPABILITY_GRANTS", "at": "backend/src/hod/hod.module.ts:33", "needs": "the same source" },
+    { "module": "portal", "token": "fetchCommCapabilities", "at": "apps/portal/src/lib/api/comm-safety.ts:121", "needs": "the projection GET /communication/capabilities (origin/feature/j063-comm-capability-projection-20261222 at 65c83bb07c, not on dev) read through the generated client. The held brief lead-build-bind-comm-capability-portal.md owns this and the source binding." }
+  ],
+  "design_choices": [
+    "No own-right grant source was written. The brief binds grant sources to the shared reader and only for grantable ids, the rules say to report a binding the shared reader cannot serve, and the held comm-capability-portal brief owns this binding.",
+    "The shared reader branch was not merged: with an empty catalogue it answers no for every id.",
+    "No screen was added over a refused route."
+  ],
+  "owner_questions": [
+    { "question": "Who binds block, report and preference.set? They are own-right in the provisional table, and no source serves own-right ids.", "default": "Not bound; they stay refused (PROVISIONAL, features/feature-09-communication-moderation.md).", "note": "This looks like the smallest unblock: the report and block screens are already mounted on /messaging/conversations. They also need the portal to stop asking an empty set for them, and a check that conversation participants can be written by an operator-provisioned school." },
+    { "question": "Should anyone hold communication.broadcast.send, so bulk notification can exist, and which spec sentence names them?", "default": "No holder; refused." },
+    { "question": "Do FR-022 and FR-024 get requirement ids, or are they not creditable?", "default": "No id." }
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "bb12d2b25107a61123060061d7c997545c16a939 docs(feature-09): provisional defaults for bulk notification and the uncredited cross-cutting rows",
+    "plus the commit that carries this report"
+  ],
+  "checks": [
+    "python3 scripts/code-quality-subgates.py unbounded-queries: PASS: 8322 backend files, 1710 findMany calls, zero unbounded",
+    "python3 scripts/code-quality-subgates.py god-files: PASS: 8282 source files scanned with four per-tree floors",
+    "python3 features/check_specs.py <repo>: \"problems\": 19, the same count as on the untouched base b197fcd8c6",
+    "git grep -n \"comm_dispatch_audiences\\.\\(create\\|upsert\\|createMany\\)\\|comm_dispatch_audience_members\\.\\(create\\|upsert\\|createMany\\)\" -- backend/src ':!*.spec.ts' ':!*spec-helper*': no output, exit 1"
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "J064: no route, no screen, no test.",
+    "FR-022 and FR-024: no route, no screen, no test.",
+    "No test was run and no type check: no TypeScript changed.",
+    "THE BAR (c) is unmet for every communication screen: they ask communication.* ids, not BP-* ids from GET /me/capabilities, and no signed release profile makes that endpoint emit anything."
+  ]
+}

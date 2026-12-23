@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every backend configuration consumer and production source for the one INV-TRUTH-247 rule of no built-in stand-in.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 

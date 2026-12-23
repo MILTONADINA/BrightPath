@@ -1,0 +1,113 @@
+{
+  "verdict": "PARTIAL",
+  "base": "3c79bed8411975d020081ac2a3e4d94fd2d58953",
+  "branch": "feature/cloud-platform-payments-egress-fix-20261222",
+  "summary": "The finding is fixed: neither subscription helper nor the platform transport takes a client from its caller, and the wrapped-caller census subtest is green at 8. The head is NOT joinable yet: census subtest 1 stays red on backend/src/platform-payments/platform-payment-transport.ts, which needs a reviewed census entry this brief does not allow (see owner_must_add 1). The census was red in three subtests on the base, not one; two of them are now green.",
+  "red": {
+    "census_on_base": [
+      "not ok 1 - every outbound call site is in the guard or on the reviewed allowlist: platform-payment-transport.ts, stripe-sandbox-subscription.ts",
+      "not ok 2 - no allowlisted file gained a site: backend/src/finance/subscription-mpesa-provider.helper.ts: reviewed 2, found 1",
+      "not ok 7 - retains per-file detection for every wrapped caller: wrapped callers disappeared from the inventory"
+    ],
+    "tests_before_code": [
+      "Stripe helper 'creates through the wrapped client when a caller passes one': Expected number of calls: 0, Received number of calls: 1 (the same line for 'recovers through')",
+      "Stripe helper 'asks the wrapped client to follow no redirect': Expected: 0, Received: undefined. Tests: 3 failed, 34 passed, 37 total",
+      "M-Pesa helper 'cannot be given another client': Expected number of calls: 0, Received number of calls: 2; 'asks fetch to follow no redirect' failed. Tests: 2 failed, 58 passed, 60 total",
+      "Bindings 'sends a card create through the wrapped client': Expected number of calls: 1, Received number of calls: 0; 'sends an M-Pesa prompt through fetch even when handed a transport' failed. Tests: 2 failed, 16 passed, 18 total",
+      "Transport 'cannot be given another client': Expected number of calls: 0, Received number of calls: 1. Tests: 1 failed, 18 passed, 19 total"
+    ]
+  },
+  "green": {
+    "census_on_head": "node --test scripts/egress-census.test.mjs: 6 pass, 1 fail (subtest 1, the transport only). Subtest 7 ok.",
+    "money_unit_tests": "Base: Tests: 503 passed, 503 total. Head: Tests: 511 passed, 511 total (8 new).",
+    "replayed_database_tests": "Base and head: Test Suites: 4 passed; Tests: 89 passed, 89 total",
+    "typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "lint": "eslint on each changed .ts file: exit 0. platform-payment-money.pglite-runner.mjs was not prettier-formatted on the base and was left so.",
+    "test_commands": "The money tests were run as one jest command per config (src/platform-payments, src/platform-payment-settlement, the two subscription helpers, finance-http-deadline), not one command per file."
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1 the helper cannot be given another client",
+      "clause": "INV-MONEY-271 (sentence added in this branch); INV-SEC-098",
+      "test": "subscription-stripe-provider.helper.spec.ts 'INV-MONEY-271 the helper cannot be given another client'; subscription-mpesa-provider.helper.spec.ts 'INV-MONEY-271 cannot be given another client'",
+      "red": "Expected number of calls: 0, Received number of calls: 1 (Stripe) and 2 (M-Pesa)",
+      "green": "Tests: 511 passed, 511 total",
+      "code": "backend/src/finance/subscription-stripe-provider.helper.ts:164 and :199; backend/src/finance/subscription-mpesa-provider.helper.ts:195 and :219"
+    },
+    {
+      "criterion": "AC2 the census counts 8 wrapped callers",
+      "clause": "INV-SEC-098",
+      "test": "scripts/egress-census.test.mjs 'retains per-file detection for every wrapped caller and reviews the shared transport' (unchanged)",
+      "red": "wrapped callers disappeared from the inventory",
+      "green": "ok 7",
+      "code": "backend/src/finance/subscription-stripe-provider.helper.ts:164"
+    },
+    {
+      "criterion": "AC3 the floor is not lowered and the census test is not changed",
+      "clause": "brief step 3",
+      "test": "git diff 3c79bed8 -- scripts is empty",
+      "red": "not applicable",
+      "green": "no file under scripts/ changed",
+      "code": ""
+    },
+    {
+      "criterion": "AC4 the same pattern elsewhere in the piece is fixed",
+      "clause": "INV-MONEY-271; INV-SEC-098",
+      "test": "platform-payment-bindings.spec.ts and platform-payment-transport.spec.ts, the new INV-MONEY-271 cases",
+      "red": "Expected number of calls: 1, Received number of calls: 0 (bindings); Expected number of calls: 0, Received number of calls: 1 (transport)",
+      "green": "Tests: 511 passed, 511 total",
+      "code": "backend/src/platform-payments/platform-payment-transport.ts:34; stripe-sandbox-subscription.ts; mpesa-sandbox-subscription.ts"
+    }
+  ],
+  "outbound_calls": [
+    { "file_line": "backend/src/finance/subscription-stripe-provider.helper.ts:164", "call": "providerAxios.post", "pattern": "had it (http = providerAxios, added by the piece)", "fixed": true },
+    { "file_line": "backend/src/finance/subscription-stripe-provider.helper.ts:199", "call": "providerAxios.get", "pattern": "had it (http = providerAxios, added by the piece)", "fixed": true },
+    { "file_line": "backend/src/finance/subscription-mpesa-provider.helper.ts:195", "call": "fetch (Daraja token)", "pattern": "had it (args.send ?? fetch, added by the piece)", "fixed": true },
+    { "file_line": "backend/src/finance/subscription-mpesa-provider.helper.ts:219", "call": "fetch (STK push)", "pattern": "had it (args.send ?? fetch, added by the piece)", "fixed": true },
+    { "file_line": "backend/src/platform-payments/platform-payment-transport.ts:34", "call": "fetch", "pattern": "had it (constructor send = fetch)", "fixed": true, "note": "Still unlisted in the census: owner_must_add 1." },
+    { "file_line": "backend/src/platform-payments/stripe-sandbox-subscription.ts:65, :110, :140", "call": "create/recover Stripe helper", "pattern": "substituted its own client", "fixed": true },
+    { "file_line": "backend/src/platform-payments/mpesa-sandbox-subscription.ts:95", "call": "M-Pesa collection helper", "pattern": "substituted its own fetch", "fixed": true },
+    { "file_line": "backend/src/platform-payments/stripe-sandbox-subscription.ts:173", "call": "transport.request (account read)", "pattern": "required constructor argument, no default", "fixed": false, "note": "constructor argument at stripe-sandbox-subscription.ts:36" },
+    { "file_line": "backend/src/platform-payments/stripe-platform-payment.adapter.ts:212", "call": "transport.request", "pattern": "required constructor argument (:38), no default", "fixed": false },
+    { "file_line": "backend/src/platform-payments/mpesa-platform-payment.adapter.ts:183", "call": "transport.request", "pattern": "required constructor argument (:36), no default", "fixed": false },
+    { "file_line": "backend/src/platform-payment-settlement", "call": "none", "pattern": "the census scanner finds no site", "fixed": false }
+  ],
+  "design_choices": [
+    "The two adapters and the Stripe sandbox account read keep their required PlatformPaymentTransport port. It has no default, and the only production implementation now reaches the network by fetch alone. It is still a place where a caller could pass another implementation, and the census cannot see a call through it. Removing the port changes the integration contract of the piece; the lead should decide.",
+    "The transport was not rebuilt on the egress guard (providerEgressGet, pinnedHttpsPost). Its two origins are literals, which INV-SEC-098 sends to a reviewed allowlist entry, and the guard functions take injectable resolver and transport arguments themselves.",
+    "Both helpers now refuse redirects (maxRedirects: 0, redirect: 'error'), so removing the transport from the create and prompt paths does not drop redirect refusal. This also applies to their school-finance callers: a 3xx is now an unknown outcome, or not sent for the M-Pesa token.",
+    "Platform card create, recover and checkout reads, and the M-Pesa prompt, no longer pass through the platform transport, as task 2 requires. They keep an absolute deadline (providerAxios, AbortSignal.timeout) and literal origins in the helpers, but lose the transport's origin allowlist check and its 64 KiB response cap."
+  ],
+  "changed_assertions": [
+    "subscription-mpesa-provider.helper.spec.ts (HTTP 429/5xx/4xx, same-bytes and refused-amount cases): old, client passed as send; new, global.fetch replaced. Assertions unchanged.",
+    "platform-payment-transport.spec.ts: old, fake fetch passed to the constructor; new, fetch replaced. Assertions unchanged.",
+    "stripe-platform-recovery.spec.ts, mpesa-platform-callback.spec.ts: old, the fake provider reached through the transport; new, the same fake also replaces the wrapped client. Assertions unchanged.",
+    "platform-payment-bindings, -minor-units and -release specs: old, the sandbox initiations sent creates through the injected transport; new, the wrapped clients are replaced by the same simulators and the M-Pesa initiation takes no transport. Assertions unchanged, except that 'never lets a refusal during recovery free the claim' also asserts the POST reached the stub.",
+    "platform-payment-money.pglite-harness.mjs and -runner.mjs: the harness replaces the wrapped clients per service; the finance-in-flight section no longer passes its own client to the Stripe helper. Section names and assertions unchanged.",
+    "No test was deleted."
+  ],
+  "gates_on_head": "red: [30 (red on base too), 44 (red on base too), 99 (red on base too)]; green: [36, 43]",
+  "gate_detail": {
+    "30": "Same failing proofs on base and head: stdin-read-encoding 4/5, gitleaks-database-uri-rule 0/3 and the semgrep fixtures (gitleaks and semgrep are not installed here), session-custody-store-scan 20/22, workflow-guards-dependency-scope 1/3, egress-census (base 4/7, head 6/7), security-inventories (base 17/21, head below).",
+    "44": "check-behavioural-proofs passes. check-cross-surface-source-proofs fails identically on base and head, on files this branch does not touch.",
+    "99": "On the committed head: security-inventories.test 19 pass, 2 fail (the unlisted transport; the crypto inventory is stale), and --check reports crypto-inventory.json stale. Base: 17 pass, 4 fail, both inventories stale. The section run on the working tree showed 20/21 because the regenerated crypto inventory was still on disk; 19/21 is from a clean worktree of the head.",
+    "how_run": "The commands of each section were taken from scripts/ci-local-gates.sh and run alone; the whole script was not run."
+  },
+  "lane": "backend/src/finance/subscription-{stripe,mpesa}-provider.helper{,.spec}.ts, backend/src/platform-payments/, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md (INV-MONEY-271), docs/security/inventories/egress-inventory.json (generated), this report",
+  "commits": [
+    "029bb5d9 fix(payments): give the subscription provider helpers no injectable client",
+    "62158c95 fix(payments): give the platform transport no injectable fetch",
+    "3fe6bc17 chore(security): regenerate the outbound-call inventory",
+    "plus the commit that adds this report"
+  ],
+  "owner_must_add": [
+    "1. scripts/lib/outbound-site-census.mjs, in ALLOWLIST: 'backend/src/platform-payments/platform-payment-transport.ts': e(1, 'constant', 'admits only the literal Stripe API and Daraja sandbox origins, follows no redirect, bounds time and size'). Then run node scripts/security-inventories.mjs --write. Tried in a throwaway copy of the head: census 7 pass, 0 fail; security-inventories.test 21 pass, 0 fail.",
+    "2. docs/security/inventories/crypto-inventory.json: regenerate with the script. It was stale on the base (the random UUID in mpesa-sandbox-subscription.ts is missing); this brief covers only the outbound-call inventory.",
+    "3. docs/evidence/platform-payments-database.mjs:115, -r4-database.mjs:43 and -r7-database.mjs:126 pass a fake fetch to the transport constructor, which now ignores it. Do not rerun them on this head: they would call the real provider origins with fixture keys."
+  ],
+  "not_done": [
+    "Census subtest 1 and security-inventories 'every outbound call site sits in a file with a reviewed entry' are red until owner_must_add 1.",
+    "crypto-inventory.json is not committed. A repository hook refused git restore on the regenerated copy, so it was left uncommitted in the builder's container.",
+    "No Docker, canonical backend verification or real-PostgreSQL run."
+  ]
+}

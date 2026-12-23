@@ -99,7 +99,8 @@ export default function LevelStructuresPage() {
     setSaveUnconfirmed(false);
     setSavedVersion(null);
     const levels = parseLevels(levelsText);
-    if (!organizationId || !online) return;
+    // Nothing is written against a list that was not read in this online period.
+    if (!organizationId || !listCurrent) return;
     if (!variantId) return setFormError('Choose the variant your school has adopted.');
     if (!DATE_PATTERN.test(effectiveFrom)) return setFormError('Enter the effective date as YYYY-MM-DD.');
     if (levels.length === 0 || levels.some((l) => !l.code || !l.name)) {
@@ -189,7 +190,7 @@ export default function LevelStructuresPage() {
       )}
       {/* Outside the list, which is hidden offline: an open draft must stay on screen. */}
       {current && organizationId && <LevelSupersedeAction key={current.id} row={current}
-        organizationId={organizationId} online={online} variants={available} />}
+        organizationId={organizationId} online={listCurrent} variants={available} />}
       {structures.isSuccess && rows.length === 0 && (
         <Box component="form" noValidate onSubmit={submit} aria-labelledby="create-structure-title" sx={{ mt: 3 }}>
           <Typography id="create-structure-title" component="h2" variant="h6" gutterBottom>
@@ -233,7 +234,7 @@ export default function LevelStructuresPage() {
                 entries to check. Nothing is saved twice.
               </Alert>
             )}
-            <Button type="submit" variant="contained" disabled={!online || create.isPending}>
+            <Button type="submit" variant="contained" disabled={!listCurrent || create.isPending}>
               {create.isPending ? 'Saving…' : 'Save level structure'}
             </Button>
           </Stack>

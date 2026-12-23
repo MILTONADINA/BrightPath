@@ -71,6 +71,16 @@
   ],
   "gate_sections": [
     {
+      "section": "[1]",
+      "exit": 0,
+      "last": "PASS (1329 files)"
+    },
+    {
+      "section": "[2]",
+      "exit": 0,
+      "last": "PASS: 8231 source files scanned with four per-tree floors"
+    },
+    {
       "section": "[5]",
       "exit": 0,
       "last": "PASS (1/1, floor 1)"
@@ -169,6 +179,11 @@
       "last": "PASS"
     },
     {
+      "section": "[46]",
+      "exit": 0,
+      "last": "PASS: 2224 whole request-object bindings across 1096 controllers use validated DTO classes"
+    },
+    {
       "section": "[47]",
       "exit": 0,
       "last": "PASS: 3090 Prisma date/money native types match 474 applied tables"
@@ -177,7 +192,7 @@
       "section": "[48]",
       "exit": 1,
       "last": "PASS: control-plane proofs (115 tests, floor 114)",
-      "note": "Exit 1 from ledger_integrity: ledger[6] courses.service.spec.ts and ledger[11] terms.service.spec.ts \"changed since CLOSE\". Same two lines at the merge base 584e3b74; passes on origin/dev and on the piece merged into origin/dev. Reachable manifest: exact current-tree match."
+      "note": "Exit 1 from ledger_integrity: ledger[6] courses.service.spec.ts and ledger[11] terms.service.spec.ts \"changed since CLOSE\". Same two lines at the merge base 584e3b74; passes on origin/dev and on the piece merged into origin/dev. Reachable manifest: exact current-tree match. Rerun after git fetch --unshallow: same result."
     },
     {
       "section": "[51]",
@@ -188,6 +203,11 @@
       "section": "[52]",
       "exit": 0,
       "last": "PASS: 0 supabase_tables / 0 supabase_columns / 0 prisma_include_columns (at baseline)"
+    },
+    {
+      "section": "[53]",
+      "exit": 0,
+      "last": "OK: 0 advertised-but-rejected query keys (baseline 0)"
     },
     {
       "section": "[54]",
@@ -336,12 +356,16 @@
   "follow_ups": [
     "Gate [36] credits this suite because the runner imports scripts/lib/pglite-whole-chain-replay.mjs, which is replay tooling and not product code. The proof that the suite exercises the migration is the mutation, not the scanner result.",
     "scripts/check-portal-orphan-tests.mjs:122 (DIRNAME_SCRIPT) does not follow a runner path written with a trailing comma, the form Prettier gives a wrapped join call.",
+    "Since this change a live tenant is counted only if the SECURITY DEFINER owner can see its public.tenants row. Owner match and no forced row security are asserted on the replayed chain (PGlite), not on a real server; a later change of owner or forced row security there would stop counting without an error.",
+    "The runner's write probe has no positive control: ownWrites and otherWrites expect 0 and would also read 0 if the probe logged nothing. The generation-row comparisons (keptGeneration, othersAfter) cover the same behaviour.",
     "Removing a tenant that holds payment_allocations or credit_note_applications rows is still refused by their non-cascading tenant_id keys. The suite asserts this as known and unchanged; no product route hard-deletes a tenant.",
     "The base this piece was cut over, 584e3b74, is red on ledger integrity ([48], [66]) and on four detector tests ([41]) in this container. origin/dev has the ledger fix; join against dev."
   ],
   "not_done": [
     "No Docker (brief and rules): the real-PostgreSQL parts of [17] (required-leaf-scope, run-w2-01a-r10-postgres, the r124, BPA and aid-headroom suites), [60] (migration-class suite, check-migration-replay selftest and replay: selftest exit 2, \"Docker daemon is not reachable\"), [28] and the preflight were not run. The trigger was not exercised on a real PostgreSQL 17 server here.",
-    "Sections the changed files do not feed (portal, marketing, Flutter, Edge, OpenAPI and SDK, deployment and container scans) were not run. The whole scripts/ci-local-gates.sh was not run as one script; the listed sections were run with their bodies unchanged."
+    "Sections not run, judged not fed by these 8 files (portal, marketing, Flutter, Edge, OpenAPI and SDK, hooks, workflows, supply chain and deployment): [3], [4], [7], [7b], [7c], [9], [12], [13], [18], [19], [19b], [20], [21], [22], [23], [24], [25], [26], [27], [28], [28b], [29], [30], [32], [33], [34], [39], [40], [58], [45], [45a], [49], [50], [56], [59], [63], [65], [70], [71], [74], [82], [76], [77], [78], [79], [80], [81], [98]. The graph-proof step was not run either.",
+    "The whole scripts/ci-local-gates.sh was not run as one script; the listed sections were run with their bodies unchanged.",
+    "The brief says [17] and [60] are green on the joined head and carry over while supabase/migrations is unchanged. The directory is unchanged since b64bb7e9 (eca05697 is its only commit over 584e3b74); that earlier green run was not checked here."
   ],
   "environment": "pnpm install --frozen-lockfile; semgrep 1.172.0 in a scratch virtualenv; openssh-client from the package mirror; git fetch --unshallow. No MCP tool or connector called."
 }

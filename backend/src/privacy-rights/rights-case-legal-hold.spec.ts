@@ -7,8 +7,9 @@ import { PrivacyActor } from './privacy-rights-scope.helper';
  * decision plan and the work-item completion step read the legal-hold register
  * themselves. The request list can add a hold but can never leave one out.
  *
- * The register double evaluates the `where` it is given, so dropping any
- * predicate lets a row through. The transaction double behaves like
+ * The register double evaluates the `where` and `orderBy` it is given, so
+ * dropping a predicate lets a row through and dropping the order returns the
+ * rows as stored. The transaction double behaves like
  * PostgreSQL after a failed statement: everything is refused until a nested
  * transaction (savepoint) rolls back.
  */
@@ -103,6 +104,21 @@ function matches(row: Hold, where: RegisterWhere): boolean {
   );
 }
 
+type RegisterOrder = Array<{ created_at?: 'asc'; id?: 'asc' }>;
+
+/** Ascending on the listed columns only; no order keeps the stored order. */
+function ordered(rows: Hold[], orderBy: RegisterOrder = []): Hold[] {
+  const key = (row: Hold, column: string) =>
+    column === 'id' ? row.id : row.created_at.toISOString();
+  return [...rows].sort((a, b) => {
+    for (const column of orderBy.flatMap((o) => Object.keys(o))) {
+      const by = key(a, column).localeCompare(key(b, column));
+      if (by !== 0) return by;
+    }
+    return 0;
+  });
+}
+
 interface Learner {
   id: string;
   tenant_id: string;
@@ -162,16 +178,18 @@ function database(setup: Setup = {}) {
       }
     }),
     privacy_legal_holds: {
-      findFirst: jest.fn(async (args: { where: RegisterWhere }) => {
-        if (setup.unreadable) {
-          aborted = true;
-          throw new Error('permission denied for table privacy_legal_holds');
-        }
-        const found = (setup.holds ?? [])
-          .filter((row) => matches(row, args.where))
-          .sort((a, b) => a.created_at.getTime() - b.created_at.getTime());
-        return run('register.read', found[0] ?? null);
-      }),
+      findFirst: jest.fn(
+        async (args: { where: RegisterWhere; orderBy?: RegisterOrder }) => {
+          if (setup.unreadable) {
+            aborted = true;
+            throw new Error('permission denied for table privacy_legal_holds');
+          }
+          const found = (setup.holds ?? []).filter((row) =>
+            matches(row, args.where),
+          );
+          return run('register.read', ordered(found, args.orderBy)[0] ?? null);
+        },
+      ),
     },
     students: {
       findMany: jest.fn((args: { where: LearnerWhere; take?: number }) =>
@@ -610,4 +628,23 @@ describe('AC4 a register hold reaches every case type that plans stores', () => 
       ).resolves.toEqual(every(ERASABLE, 'EXCEPTED', HOLD));
     },
   );
+});
+
+describe('AC1 the basis among several holds in force is the oldest row', () => {
+  const later = hold({
+    id: FOREIGN_HOLD,
+    created_at: new Date('2026-07-01T00:00:00Z'),
+  });
+
+  it('takes the older row although a newer one is stored first', async () => {
+    await expect(plan({ holds: [later, hold()] })).resolves.toEqual(
+      allExcepted(HOLD),
+    );
+  });
+
+  it('takes the lower row id when two were created at once', async () => {
+    await expect(
+      plan({ holds: [hold({ id: FOREIGN_HOLD }), hold()] }),
+    ).resolves.toEqual(allExcepted(HOLD));
+  });
 });

@@ -27,6 +27,7 @@ const {
   LmsUnlockingOverrideService,
 } = require('../lms-unlocking-override.service');
 const { LmsUnlockingStateService } = require('../lms-unlocking-state.service');
+const { LmsUnlockingGraphService } = require('../lms-unlocking-graph.service');
 const {
   LMS_ACCESSIBILITY_CHECKS,
 } = require('../../common/graph-lms-offline-evidence-policy-helper');
@@ -354,6 +355,42 @@ try {
   assert.equal(await unlocked(), false);
   console.log(
     'LMS_UNLOCK_OVERRIDE_PERSISTENCE revoked=locked override=unlocked later_revocation=locked',
+  );
+  // FR-014: a prerequisite override against the two database stamps.
+  const graphs = new LmsUnlockingGraphService(prisma);
+  const corrector = {
+    tenantId: tenant,
+    actorId: approver,
+    organizationIds: [school],
+  };
+  const edges = [{ module_id: dependent, requires_module_id: unit }];
+  const saveGraph = (intent, base, saved) =>
+    graphs.saveGraph(corrector, course, {
+      intent_id: id(intent),
+      organization_id: school,
+      base_version: base,
+      edges: saved,
+    });
+  const pin = (intent, actorId) =>
+    overrides.override({ ...corrector, actorId }, course, {
+      intent_id: id(intent),
+      organization_id: school,
+      kind: 'prerequisite',
+      module_id: dependent,
+      corrected_version: 2,
+      reason: 'synthetic prerequisite correction',
+    });
+  await saveGraph(120, 1, []);
+  await saveGraph(121, 2, edges);
+  assert.equal(await unlocked(), false);
+  await pin(122, learner);
+  assert.equal(await unlocked(), false);
+  await pin(123, approver);
+  assert.equal(await unlocked(), true);
+  await saveGraph(124, 3, edges);
+  assert.equal(await unlocked(), false);
+  console.log(
+    'LMS_PREREQUISITE_OVERRIDE_PERSISTENCE own=locked other=unlocked newer_graph=locked',
   );
 } finally {
   await prisma.$disconnect();

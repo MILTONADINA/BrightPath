@@ -61,6 +61,7 @@ final _lastSeenFailedCountProvider =
 ///   synchronized" and one open conflict keeps "all changes synced" false.
 /// - When sync operations have permanently failed (exceeded max retries):
 /// - Shows: "{N} changes couldn't sync" with Retry and Copy recovery actions.
+/// - Discard never deletes here: it opens the one reset path (FR-023).
 /// - Retry button triggers an immediate [SyncService.processQueue].
 /// - Dismiss hides until the next *new* failure.
 /// - Uses the app's error color scheme for visibility.
@@ -102,18 +103,27 @@ class SyncStatusBanner extends ConsumerWidget {
               .push(hasConflicts ? '/sync/conflicts' : '/sync/repair'),
         ),
         if (showBanner)
-          SyncFailureBannerView(
-            failedCount: syncState.failedCount,
-            profileUnavailableCount: syncState.profileUnavailableCount,
-            onRetry: () => retryFailedSyncOperations(ref),
-            onCopy: () => copyFailedSyncOperations(context, ref),
-            onDiscard: () => discardFailedSyncOperations(context, ref),
-            onDismiss: () {
-              ref.read(_bannerDismissedProvider.notifier).dismiss();
-            },
-            // The banner sits above the Navigator (MaterialApp.builder), so it
-            // navigates through the stable router instance.
-            onReview: () => ref.read(routerProvider).push(offlineAttentionPath),
+          // Above the Navigator there is no Overlay, and the Dismiss tooltip
+          // needs one.
+          Overlay.wrap(
+            child: SyncFailureBannerView(
+              failedCount: syncState.failedCount,
+              profileUnavailableCount: syncState.profileUnavailableCount,
+              onRetry: () => retryFailedSyncOperations(ref),
+              onCopy: () => copyFailedSyncOperations(context, ref),
+              onDiscard: () => discardFailedFromBanner(
+                context,
+                ref,
+                openRepair: () => ref.read(routerProvider).push('/sync/repair'),
+              ),
+              onDismiss: () {
+                ref.read(_bannerDismissedProvider.notifier).dismiss();
+              },
+              // The banner sits above the Navigator (MaterialApp.builder), so
+              // it navigates through the stable router instance.
+              onReview: () =>
+                  ref.read(routerProvider).push(offlineAttentionPath),
+            ),
           ),
         IntentStatusPanel(
           padTop: !showBanner,

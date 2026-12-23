@@ -17,6 +17,7 @@ import {
   COMM_CAPABILITY_NOT_GRANTED,
   DenyAllCommCapabilityGrants,
 } from '../communication/outbox/comm-capability-grants';
+import { USER_BLOCK_RECIPIENT_UNAVAILABLE } from '../communication/user-block-rules.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
@@ -34,6 +35,7 @@ import {
   T1,
   T2,
 } from './direct-message-proof.spec-helper';
+import { ConversationParticipantsService } from './conversation-participants.service';
 import { RealTimeMessagesModule } from './messages.module';
 
 jest.setTimeout(240_000);
@@ -924,6 +926,78 @@ describe(`${TITLE} a send decides on its own tenant's rows only`, () => {
       `New message from ${PEOPLE.parent.name}`,
     ]);
     expect(await subjectsFrom('foreign')).toEqual(['New message from someone']);
+  });
+});
+
+const asGroup = (conversationId: string) =>
+  run(
+    `UPDATE conversations SET type = 'group' WHERE id = $1::uuid`,
+    conversationId,
+  );
+
+const memberIds = async (conversationId: string) =>
+  (
+    await db.prisma.conversation_participants.findMany({
+      where: { conversation_id: conversationId },
+    })
+  )
+    .map((row) => row.user_id)
+    .sort();
+
+describe(`${TITLE} the two-party and tenant boundaries of the audience`, () => {
+  it(`${TITLE} third party: a direct conversation takes no third member`, async () => {
+    const conversation = await pair('teacher', 'parent');
+    await run(
+      `UPDATE conversation_participants SET role = 'admin'
+       WHERE conversation_id = $1::uuid AND user_id = $2::uuid`,
+      conversation,
+      PEOPLE.teacher.id,
+    );
+    const participants = new ConversationParticipantsService(
+      db.prisma,
+      path.conversations,
+      path.policy,
+    );
+    const add = () =>
+      participants.addParticipants(
+        conversation,
+        [PEOPLE.hod.id],
+        PEOPLE.teacher.id,
+        T1,
+      );
+    const error = await refusal(add());
+    expect(error).toMatchObject({
+      code: ErrorCode.OPERATION_NOT_PERMITTED,
+      message: 'A direct conversation has exactly two participants',
+    });
+    expect(await memberIds(conversation)).toEqual(
+      [PEOPLE.teacher.id, PEOPLE.parent.id].sort(),
+    );
+    // The same add is open to an explicitly managed group.
+    await asGroup(conversation);
+    await expect(add()).resolves.toEqual({ success: true, added: 1 });
+  });
+
+  it(`${TITLE} third party: a direct conversation holding three members sends nothing`, async () => {
+    const conversation = await openConversation(db.prisma, [
+      { key: 'parent' },
+      { key: 'teacher' },
+      { key: 'siblingParent' },
+    ]);
+    const error = await refusal(send('parent', conversation));
+    expect(error).toMatchObject({ message: USER_BLOCK_RECIPIENT_UNAVAILABLE });
+    await expectNothingStored();
+    // The same three members of an explicitly managed group still send.
+    await asGroup(conversation);
+    await send('parent', conversation);
+    expect((await stored()).notifications).toHaveLength(2);
+  });
+
+  it(`${TITLE} tenant: an account of another tenant with no role here is refused although its participant row is stamped with this tenant`, async () => {
+    const conversation = await pair('parent', 'foreign');
+    const error = await refusal(send('parent', conversation));
+    expect(error).toMatchObject({ message: USER_BLOCK_RECIPIENT_UNAVAILABLE });
+    await expectNothingStored();
   });
 });
 

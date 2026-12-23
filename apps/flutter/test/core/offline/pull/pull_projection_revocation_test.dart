@@ -296,6 +296,60 @@ void main() {
     },
   );
 
+  DioException resyncRequired() => refusal(
+        '/sync',
+        409,
+        'SYNC.CURSOR.RESYNC_REQUIRED',
+        {'resync': 'FULL'},
+      );
+
+  test(
+    'BP-OFFLINE-PULL-001: a late resync refusal against a copy a preload '
+    'replaced neither purges nor marks it',
+    () async {
+      final held = await _heldPull(h);
+      await seed();
+      held.fail(resyncRequired());
+
+      expect(await held.outcome, PullOutcome.incomplete);
+      expect((await h.stored()).keys, ['students/old']);
+      expect(await h.checkpoints.read(partition()), isNull);
+      expect(await h.lockReason(), isNull);
+    },
+  );
+
+  test(
+    'BP-OFFLINE-PULL-001: a late resync refusal leaves a newer pull and its '
+    'cursor alone',
+    () async {
+      h.serve(_page('a', 'c1.sig'));
+      expect(await h.pull(tables: ['students']), PullOutcome.applied);
+      final held = await _heldPull(h);
+      h.serve(_page('b', 'c2.sig'));
+      expect(await h.pull(tables: ['students']), PullOutcome.applied);
+      held.fail(resyncRequired());
+
+      expect(await held.outcome, PullOutcome.incomplete);
+      expect((await h.stored()).keys, ['students/a', 'students/b']);
+      final checkpoint = (await h.checkpoints.read(partition()))!;
+      expect(checkpoint.cursor, 'c2.sig');
+      expect(checkpoint.resyncRequired, isFalse);
+    },
+  );
+
+  test(
+    'BP-OFFLINE-PULL-001: a late revocation against a replaced copy still '
+    'locks it',
+    () async {
+      final held = await _heldPull(h);
+      await seed();
+      held.fail(refusal('/sync', 403, _revoked));
+
+      expect(await held.outcome, PullOutcome.locked);
+      expect(await h.lockReason(), _revoked);
+    },
+  );
+
   test(
     'BP-OFFLINE-PULL-001: a bootstrap pull overtaken by a preload is dropped',
     () async {

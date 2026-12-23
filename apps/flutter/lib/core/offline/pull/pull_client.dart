@@ -5,6 +5,7 @@ import 'partition_switch.dart';
 import 'pull_currency.dart';
 import 'pull_page.dart';
 import 'pull_partition.dart';
+import 'pull_refusal.dart';
 import 'pull_stores.dart';
 import 'rate_limit_deferral.dart';
 import 'sync_api_error.dart';
@@ -113,7 +114,17 @@ class OfflinePullClient {
       if (rateLimits?.recordFailure(partition.principalId, e) ?? false) {
         return PullOutcome.deferred;
       }
-      return _onError(partition, SyncApiError.fromDio(e), generation);
+      return applyPullRefusal(
+        error: SyncApiError.fromDio(e),
+        partition: partition,
+        generation: generation,
+        sent: sent,
+        fence: fence,
+        transactions: transactions,
+        checkpoints: checkpoints,
+        descriptors: descriptors,
+        sink: sink,
+      );
     }
 
     final page = PullPage.tryParse(response.data);
@@ -166,31 +177,4 @@ class OfflinePullClient {
         generation: generation,
         body: body,
       );
-
-  Future<PullOutcome> _onError(
-    PullPartition partition,
-    SyncApiError error,
-    int generation,
-  ) async {
-    if (error.isConnectivity) return PullOutcome.offline;
-    // A foreign partition's answer never touches the new partition's state.
-    if (!fence.isActive(partition, atGeneration: generation)) {
-      return PullOutcome.fenced;
-    }
-    if (error.demandsFullResync) {
-      // Rows behind a refused cursor may miss tombstones: purge this partition
-      // and record the resync together.
-      final committed = await _whileActive(partition, generation, () async {
-        await sink.purgePartition(partition.key);
-        await checkpoints.requireResync(partition);
-        await descriptors.recordWrite(partition);
-      });
-      return committed ? PullOutcome.fullResyncRequired : PullOutcome.fenced;
-    }
-    if (error.locks) {
-      await descriptors.revoke(partition, error.code ?? 'ACCESS_REVOKED');
-      return PullOutcome.locked;
-    }
-    return PullOutcome.incomplete;
-  }
 }

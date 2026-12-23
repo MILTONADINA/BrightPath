@@ -159,7 +159,8 @@ async function main() {
   // adding only publication.policy.current.read; table pins await canonical inventory refresh.
   // 179 = 176 + the three DISABLED notification.inbox.* routes; 316 tables unchanged.
   // Joined with the three approver naming routes: 182 (measured on the joined tree).
-  assert.equal(census.operations.length, 182);
+  // Capability grant issue and withdraw (pull request 1003): 184 (measured on the joined tree).
+  assert.equal(census.operations.length, 184);
   // asset.alert.list adds stock_movements to the conservative import-closure census;
   // 302 = 238 + the tables reached by the scheduler.* entries' import closure. Measured 304: dev already measured 303
   // (this pin was stale at 302 on f2df2f0d68, matching preflight-g3-4.helper.mjs's 303), + learner_onboard_intents,

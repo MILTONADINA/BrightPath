@@ -107,7 +107,11 @@ def screen_row(tree, operation, traces):
             'status': status, 'traced_in': seen, 'calls': cites, 'routes': [r['cite'] for r in routes]}
 
 
-def classify(sources, earlier, registered, traces):
+def reach(root, cites):
+    return {}
+
+
+def classify(sources, earlier, registered, traces, reached_by=None):
     tree = Tree(sources, registered)
     handlers = [handler_row(tree, binding) for binding in earlier['bindings']]
     screens = [screen_row(tree, operation, traces) for operation in earlier['operations']]

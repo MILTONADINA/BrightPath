@@ -2,6 +2,7 @@
 import json
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -190,6 +191,69 @@ class Dispatch(unittest.TestCase):
             result = run(sources, bindings=['GET /api/v1/things'], jobs=jobs,
                          registered=[('GET', '/api/v1/things')])
             self.assertEqual(result['dispatch'], {'J1': verdict})
+
+
+PORTAL = {
+    'tsconfig.json': '{"compilerOptions": {"jsx": "preserve", "module": "esnext", "moduleResolution": "bundler",'
+                     ' "target": "es2022"}, "include": ["src"]}',
+    'src/api.ts': ("export function used() {\n  return api.get('/used');\n}\n"
+                   "export function unused() {\n  return api.get('/unused');\n}\n"
+                   "export const things = {\n  shown: () => api.get('/shown'),\n"
+                   "  hidden: () => api.get('/hidden'),\n};\n"),
+    'src/barrel.ts': "export { unused, used } from './api';\n",
+    'src/main.tsx': ("import App from './App';\nimport { things } from './api';\n"
+                     "things.shown();\nApp();\n"),
+    'src/App.tsx': ("import { used } from './barrel';\nconst Lazy = () => import('./Lazy');\n"
+                    "export default function App() {\n  used();\n  return Lazy;\n}\n"),
+    'src/Lazy.tsx': "export default function Lazy() {\n  return api.get('/lazy');\n}\n",
+    'src/Orphan.tsx': "export function Orphan() {\n  return api.get('/orphan');\n}\n",
+    'src/Orphan.test.tsx': "import { Orphan } from './Orphan';\nimport { unused } from './api';\nOrphan();\nunused();\n",
+}
+
+
+class Reach(unittest.TestCase):
+    JOBS = [{'id': 'J1', 'title': 'Resolve portal binding GET /api/v1/things'},
+            {'id': 'J2', 'title': 'Trace portal reachability for C_supersede'}]
+
+    def rows(self, sources, reached):
+        earlier = {'bindings': ['GET /api/v1/things'], 'operations': [SUPERSEDE], 'jobs': self.JOBS}
+        answer = lambda cites: {at: {'reached': reached, 'dead_ends': [] if reached else ['x#y']} for at in cites}
+        return census.classify(sources, earlier, set(), {}, answer)
+
+    def test_an_unreached_call_is_neither_built_nor_still_open(self):
+        source = ("export function listThings() {\n  return backendApi.get('/things');\n}\n"
+                  "export function supersede(id: string) {\n  return backendApi.post(`/things/${id}/supersede`);\n}\n")
+        result = self.rows({CTRL: SUPER, API: source, PAGE: 'supersede(row.id);\n'}, False)
+        self.assertEqual(result['dispatch'], {'J1': 'check_by_hand', 'J2': 'check_by_hand'})
+        for row in result['handlers'] + result['screens']:
+            self.assertEqual((row.get('reached'), row.get('dead_ends')), (False, ['x#y']))
+
+    def test_a_reached_call_keeps_its_verdict(self):
+        source = "export function supersede(id: string) {\n  return backendApi.post(`/things/${id}/supersede`);\n}\n"
+        result = self.rows({CTRL: SUPER, API: source + WRAP, PAGE: 'supersede(row.id);\n'}, True)
+        self.assertEqual(result['dispatch'], {'J1': 'still_open', 'J2': 'do_not_build'})
+        self.assertIs(result['screens'][0].get('reached'), True)
+
+    def test_references_from_the_entry_point_decide_reached(self):
+        with tempfile.TemporaryDirectory() as temp:
+            for name, text in PORTAL.items():
+                path = Path(temp, 'apps/portal', name)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text)
+            lines = {'used': 'src/api.ts:2', 'unused': 'src/api.ts:5', 'shown': 'src/api.ts:8',
+                     'hidden': 'src/api.ts:9', 'lazy': 'src/Lazy.tsx:2', 'orphan': 'src/Orphan.tsx:2'}
+            answer = census.reach(Path(temp), ['apps/portal/' + at for at in lines.values()])
+        got = {name: answer.get('apps/portal/' + at, {}).get('reached') for name, at in lines.items()}
+        self.assertEqual(got, {'used': True, 'unused': False, 'shown': True, 'hidden': False,
+                               'lazy': True, 'orphan': False})
+
+    def test_every_row_with_a_call_says_whether_it_is_reached(self):
+        result = census.current(ROOT)
+        rows = result['handlers'] + result['screens'] + result['new_missing']
+        self.assertTrue(any(r.get('reached') is True for r in rows))
+        for row in rows:
+            if row.get('calls') or row.get('at'):
+                self.assertIsInstance(row.get('reached'), bool, row['binding'])
 
 
 if __name__ == '__main__':

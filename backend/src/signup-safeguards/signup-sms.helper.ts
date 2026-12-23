@@ -16,16 +16,17 @@ export async function spendSignupSms(
     throw new Error('SIGNUP_SMS_COUNT_INVALID');
   }
   return database.transaction(async (sql) => {
-    await sql.query('SELECT pg_advisory_xact_lock(22133003)');
-    const replay = await sql.query<{ claim_id: string; amount: number }>(
-      `SELECT claim_id, amount FROM public.signup_safeguard_sms_spends
+    await sql.query('SELECT pg_advisory_xact_lock(22133003)::text');
+    // The column counts SMS units; it is not money.
+    const replay = await sql.query<{ claim_id: string; units: number }>(
+      `SELECT claim_id, amount AS units FROM public.signup_safeguard_sms_spends
        WHERE id = $1 AND tenant_id = $2 AND school_id = $3`,
       [input.id, input.tenantId, input.schoolId],
     );
     if (replay.rows[0]) {
       if (
         replay.rows[0].claim_id !== input.claimId ||
-        replay.rows[0].amount !== input.count
+        replay.rows[0].units !== input.count
       )
         throw new Error('SIGNUP_SMS_REPLAY_CONFLICT');
       return true;

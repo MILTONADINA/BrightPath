@@ -46,7 +46,8 @@ export class SignupContinuationService {
     const digest = this.identities.digest('mailbox', mailbox);
     const continuation = createCeremonyToken();
     const issued = await this.database.transaction(async (sql) => {
-      await sql.query('SELECT pg_advisory_xact_lock(22133002)');
+      // `::text`: Prisma cannot read a void column (INV-CONC-037).
+      await sql.query('SELECT pg_advisory_xact_lock(22133002)::text');
       // Claim the cost reservation once, even for absent mailboxes. A retry may
       // not rotate or deliver a second link for the same expensive-effect budget.
       const reservation = await sql.query<{ id: string }>(
@@ -112,7 +113,7 @@ export class SignupContinuationService {
     return this.database.transaction(async (sql) => {
       // Order matches issuance/reaping: never lock a continuation before its
       // registration (otherwise issue-vs-consume can deadlock).
-      await sql.query('SELECT pg_advisory_xact_lock(22133002)');
+      await sql.query('SELECT pg_advisory_xact_lock(22133002)::text');
       const { rows } = await sql.query<{ registration_id: string; id: string }>(
         `SELECT id, registration_id FROM public.signup_safeguard_continuations
          WHERE digest = $1 AND consumed_at IS NULL AND invalidated_at IS NULL

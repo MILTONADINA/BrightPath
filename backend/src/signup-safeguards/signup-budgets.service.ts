@@ -66,7 +66,8 @@ export class SignupBudgetsService {
     return this.database.transaction(async (sql) => {
       // A global budget already serializes admissions. Lock before loading clock
       // and counters so independent instances cannot oversubscribe any dimension.
-      await sql.query('SELECT pg_advisory_xact_lock(22133001)');
+      // `::text`: Prisma cannot read a void column (INV-CONC-037).
+      await sql.query('SELECT pg_advisory_xact_lock(22133001)::text');
       const policy = await readSignupPolicy(sql, input.policyVersion);
       const replay = await sql.query<{ fingerprint: string; expires_at: Date }>(
         'SELECT fingerprint, expires_at FROM public.signup_safeguard_reservations WHERE id = $1',

@@ -62,7 +62,11 @@ beforeEach(() => {
         : 'text' in sql
           ? sql.text
           : '';
-      if (text.includes('pg_advisory_xact_lock')) return Promise.resolve([]);
+      // As Prisma does: `$queryRaw` cannot read a void column (INV-CONC-037).
+      if (text.includes('pg_advisory_xact_lock'))
+        return Promise.reject(
+          new Error('Failed to deserialize column of type void'),
+        );
       if (text.includes('SELECT request, result')) return Promise.resolve([]);
       if (text.includes('school_signup_policy_versions'))
         return Promise.resolve(missingPolicy ? [] : [policy]);

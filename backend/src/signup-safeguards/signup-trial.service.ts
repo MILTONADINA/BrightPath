@@ -72,7 +72,7 @@ export class SignupTrialService {
     },
   ): Promise<SignupTrialClaim> {
     assertSignupPractice(this.runtime);
-    await sql.query('SELECT pg_advisory_xact_lock(22133003)');
+    await sql.query('SELECT pg_advisory_xact_lock(22133003)::text');
     const replay = await sql.query<SignupTrialClaim>(
       'SELECT * FROM public.signup_safeguard_trial_claims WHERE id = $1',
       [input.id],

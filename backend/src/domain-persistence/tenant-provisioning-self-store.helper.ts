@@ -47,7 +47,7 @@ export function signupTransaction(
     connection: tx,
     async lock(resources) {
       for (const resource of [...resources].sort()) {
-        await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${resource}, 0))`;
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${resource}, 0))`;
       }
     },
     async replay(subject, idempotencyKey) {

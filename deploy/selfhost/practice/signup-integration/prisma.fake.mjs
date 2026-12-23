@@ -9,7 +9,11 @@ export function prismaFake(pg) {
   }
   const query = async (statement, ...values) => {
     const sql = parts(statement, values);
-    return (await current.query(sql.text, sql.values)).rows;
+    const result = await current.query(sql.text, sql.values);
+    // Prisma `$queryRaw` cannot read a void column (INV-CONC-037); neither may this.
+    if (result.fields?.some((field) => field.dataTypeID === 2278))
+      throw new Error('Failed to deserialize column of type void');
+    return result.rows;
   };
   const execute = async (statement, ...values) => {
     const sql = parts(statement, values);

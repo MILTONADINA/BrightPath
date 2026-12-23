@@ -58,7 +58,7 @@ export class PrincipalApprovalsService {
     tenantId: string,
     organizationIds?: readonly string[] | null,
   ): Promise<{ count: number }> {
-    if (!tenantId) return { count: 0 };
+    requireTenantId(tenantId);
     const count = await this.prisma.assessments.count({
       where: {
         tenant_id: tenantId,
@@ -81,7 +81,7 @@ export class PrincipalApprovalsService {
    * omits this model, so use a parameterized tenant-scoped aggregate.
    */
   async expensesCount(tenantId: string): Promise<{ count: number }> {
-    if (!tenantId) return { count: 0 };
+    requireTenantId(tenantId);
     const [row] = await this.prisma.$queryRaw<Array<{ count: number }>>(
       Prisma.sql`
         SELECT COUNT(*)::int AS count
@@ -98,7 +98,7 @@ export class PrincipalApprovalsService {
     tenantId: string,
     organizationIds?: readonly string[] | null,
   ): Promise<{ count: number }> {
-    if (!tenantId) return { count: 0 };
+    requireTenantId(tenantId);
     const count = await this.prisma.leave_requests.count({
       where: pendingGovernedLeaveWhere(tenantId, organizationIds),
     });
@@ -115,7 +115,6 @@ export class PrincipalApprovalsService {
     leaveOrganizationIds:
       readonly string[] | null | undefined | 'unavailable' = organizationIds,
   ): Promise<PrincipalApprovalCountsDto> {
-    if (!tenantId) return { assessments: 0, expenses: 0, leaveRequests: 0 };
     const [assessments, expenses, leaveRequests] = await Promise.all([
       this.assessmentsCount(tenantId, organizationIds),
       organizationIds ? null : this.expensesCount(tenantId),

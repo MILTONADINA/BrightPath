@@ -21,8 +21,11 @@
           "G5.1 docs/evidence/preflight-v1-classification-20261217.md:90",
           "G5.4 docs/product/owner-decisions/LB-07-SCHOOL-POLICY.md:7",
           "G5.5 docs/evidence/preflight-v1-classification-20261217.md:94",
+          "G5.6 docs/evidence/preflight-v1-classification-20261217.md:95",
+          "G5.7 docs/evidence/preflight-v1-classification-20261217.md:96",
           "G5.8 apps/portal/src/lib/web-session/custody-quarantine.ts:48",
           "G6.5 docs/evidence/preflight-v1-classification-20261217.md:102",
+          "G6.6 docs/evidence/preflight-v1-classification-20261217.md:103",
           "G7.2 docs/product/owner-decisions/OWNER-ARTIFACT-001.md:7",
           "G7.4 docs/product/owner-decisions/OWNER-OPS-001.md:7",
           "G7.6 docs/architecture/ADR/ADR-012-AMENDMENT-A2-V1-NATIVE-AT-LAUNCH.md:10",
@@ -31,7 +34,7 @@
         "DOCKER": [
           "G0.3 docs/evidence/b85-backend-suite/README.md:14",
           "G2.6 scripts/run-r124-finance-postgres-regression.sh:1096",
-          "G3.1 apps/portal/src/integrations/supabase/client.ts:90",
+          "G3.1 docs/evidence/preflight-v1-classification-20261217.md:74",
           "G3.2 docs/evidence/preflight-v1-classification-20261217.md:75",
           "G4.3 docs/release/G4.3_IDEMPOTENCY_EVIDENCE.md:84",
           "G4.4 backend/src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts:737",
@@ -43,10 +46,14 @@
         ],
         "ENG": [
           "G1.2 docs/evidence/preflight-v1-classification-20261217.md:62",
+          "G1.5 docs/evidence/preflight-v1-classification-20261217.md:65",
           "G1.6 backend/src/common/separation-of-duty.census.spec.ts:152",
+          "G2.1 backend/release-catalogue-unmapped.baseline:1",
           "G2.2 scripts/ci-local-gates.sh:391",
           "G2.5 docs/evidence/preflight-g2-5-part4c-20261130.md:82",
           "G3.3 backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:779",
+          "G3.4 docs/evidence/preflight-v1-classification-20261217.md:77",
+          "G3.6 docs/evidence/preflight-v1-classification-20261217.md:79",
           "G4.1 backend/src/common/controller-dto-swagger-coverage.exceptions.json:4",
           "G4.2 backend/src/release-catalogue/release-catalogue-list-paging.census.spec.ts:206",
           "G5.2 apps/portal/src/tests/receipts/receipt-census.json:16",
@@ -56,12 +63,7 @@
         ],
         "REVIEW": [
           "G1.4 docs/architecture/BLUEPRINT_RECONCILIATION.md:7",
-          "G1.5 docs/evidence/preflight-v1-classification-20261217.md:65",
-          "G1.7 docs/product/receipts/profile-r1/ERRATA-2026-11-25.md:18",
-          "G2.1 backend/release-catalogue-unmapped.baseline:1",
-          "G3.4 docs/evidence/preflight-v1-classification-20261217.md:77",
-          "G3.6 docs/evidence/preflight-v1-classification-20261217.md:79",
-          "G6.6 docs/evidence/preflight-v1-classification-20261217.md:103"
+          "G1.7 docs/product/receipts/profile-r1/ERRATA-2026-11-25.md:18"
         ],
         "HOST": [
           "G3.7 docs/product/owner-decisions/LB-28-HOSTING.md:7",
@@ -72,10 +74,6 @@
         ],
         "BROWSER": [
           "G5.3 docs/evidence/preflight-v1-classification-20261217.md:92"
-        ],
-        "DEVICE": [
-          "G5.6 docs/evidence/preflight-v1-classification-20261217.md:95",
-          "G5.7 docs/evidence/preflight-v1-classification-20261217.md:96"
         ]
       }
     }

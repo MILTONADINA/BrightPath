@@ -26,12 +26,17 @@ export type AttendanceApproverFamily =
   | typeof CARD_REVOCATION_APPROVER_FAMILY
   | AttendanceRecordApproverFamily;
 
-/** Shared grant builder supplies the real issuer/binding. No role implies a grant. */
+/**
+ * Shared grant builder supplies the real issuer/binding. No role implies a grant.
+ * A caller that writes on the answer passes its own transaction (feature 30
+ * FR-026).
+ */
 export abstract class AttendanceNamedApprovers {
   abstract isNamedApprover(
     schoolOrInstitutionId: string,
     family: AttendanceApproverFamily,
     personId: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean>;
 }
 

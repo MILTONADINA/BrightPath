@@ -68,6 +68,19 @@ export class PrismaTertiaryAttendancePolicies {
     return this.db.$transaction(
       async (tx) => {
         await tx.$executeRaw(Prisma.sql`SET LOCAL TIME ZONE 'UTC'`);
+        // Again under the school grant lock: a revocation may have committed.
+        if (
+          !(await this.approvers.isNamedApprover(
+            scope.organizationId,
+            input.family,
+            input.actorId,
+            tx,
+          ))
+        )
+          policyUnavailable(
+            'Invite and name an approver for this policy family',
+            { action: 'invite_and_name_approver', ...prompt },
+          );
         const schools = await tx.$queryRaw<
           { organization_id: string }[]
         >(Prisma.sql`

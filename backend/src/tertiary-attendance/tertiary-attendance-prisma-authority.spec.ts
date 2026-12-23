@@ -261,7 +261,9 @@ class Named extends AttendanceNamedApprovers {
   constructor(private readonly person: string) {
     super();
   }
-  isNamedApprover(...args: [string, string, string]): Promise<boolean> {
+  isNamedApprover(
+    ...args: [string, string, string, unknown?]
+  ): Promise<boolean> {
     this.asked.push(args);
     return Promise.resolve(args[2] === this.person);
   }
@@ -341,8 +343,14 @@ describe('AC4 card revocation is authorised explicitly (FR-012)', () => {
         sessionId: null,
       }),
     ).resolves.toMatchObject({ revoked: true });
+    // FR-026: the question carries the revoking transaction.
     expect(t.approvers.asked).toEqual([
-      [scope.organizationId, 'attendance_card_revocation', 'approver-1'],
+      [
+        scope.organizationId,
+        'attendance_card_revocation',
+        'approver-1',
+        expect.anything(),
+      ],
     ]);
   });
 

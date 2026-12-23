@@ -52,16 +52,21 @@ export async function databaseNow(
   return new Date(rows[0].now);
 }
 
-/** Only a person the school named for this family; no role implies it. */
+/**
+ * Only a person the school named for this family; no role implies it. A write
+ * asks again on its own transaction, before it takes any row lock.
+ */
 export async function requireNamedApprover(
   approvers: AttendanceNamedApprovers,
   actor: TertiaryActor,
   family: AttendanceApproverFamily,
+  tx?: Prisma.TransactionClient,
 ): Promise<void> {
   const named = await approvers.isNamedApprover(
     actor.organizationId,
     family,
     actor.userId,
+    tx,
   );
   if (!named)
     policyUnavailable('Invite and name an approver for this record family', {

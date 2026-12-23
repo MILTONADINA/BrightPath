@@ -15,6 +15,9 @@ import {
 import { TertiaryAttendanceSessionsController } from './tertiary-attendance-sessions.controller';
 import { TertiaryAttendanceSessionsService } from './tertiary-attendance-sessions.service';
 import { TertiaryAttendanceStore } from './tertiary-attendance-store.port';
+import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
+import { SchoolNamedAttendanceApprovers } from './school-named-attendance-approvers';
+import { AttendanceNamedApprovers } from './tertiary-attendance-policy.helper';
 
 /**
  * Tertiary course attendance (features/feature-85). Every operation is denied
@@ -23,12 +26,18 @@ import { TertiaryAttendanceStore } from './tertiary-attendance-store.port';
  * release runtime keeps the providers that refuse every call.
  */
 @Module({
+  imports: [ApproverGrantsModule],
   controllers: [
     TertiaryAttendanceSessionsController,
     TertiaryAttendanceCaptureController,
     TertiaryAttendanceEvidenceController,
   ],
   providers: [
+    // Only a person the school named for the family approves.
+    {
+      provide: AttendanceNamedApprovers,
+      useClass: SchoolNamedAttendanceApprovers,
+    },
     TERTIARY_ATTENDANCE_FLAG_SOURCE_PROVIDER,
     TertiaryAttendanceAdmissionService,
     TertiaryAttendanceAdmissionGuard,

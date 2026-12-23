@@ -19,10 +19,9 @@ import { FEATURE_PHONE_PROVIDER_ADAPTERS } from './tertiary-feature-phone.adapte
 import { TertiaryNoticeDispatchService } from './tertiary-notice-dispatch.service';
 import { TertiaryNoticeDispatchCronController } from './tertiary-notice-dispatch-cron.controller';
 import { NOTICE_DISPATCH_ADAPTERS } from './tertiary-notice-dispatch.adapter';
-import {
-  AttendanceNamedApprovers,
-  RefusingAttendanceApprovers,
-} from '../tertiary-attendance/tertiary-attendance-policy.helper';
+import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
+import { SchoolNamedAttendanceApprovers } from '../tertiary-attendance/school-named-attendance-approvers';
+import { AttendanceNamedApprovers } from '../tertiary-attendance/tertiary-attendance-policy.helper';
 import { TertiaryCapabilityGrantsController } from './tertiary-capability-grants.controller';
 import { TertiaryGrantLifecycleService } from './tertiary-grant-lifecycle.service';
 import { TertiaryPolicyRulesController } from './tertiary-policy-rules.controller';
@@ -38,6 +37,7 @@ import { TertiaryEngagementComputeService } from './tertiary-engagement-compute.
  * registered.
  */
 @Module({
+  imports: [ApproverGrantsModule],
   controllers: [
     TertiaryAttendanceDecisionsController,
     TertiaryAttendancePolicyController,
@@ -51,10 +51,10 @@ import { TertiaryEngagementComputeService } from './tertiary-engagement-compute.
     TertiaryEngagementComputeController,
   ],
   providers: [
-    // No school-named approver grant exists yet: every approval refuses.
+    // Only a person the school named for the family approves.
     {
       provide: AttendanceNamedApprovers,
-      useClass: RefusingAttendanceApprovers,
+      useClass: SchoolNamedAttendanceApprovers,
     },
     TertiaryGrantLifecycleService,
     TertiaryRuleLifecycleService,

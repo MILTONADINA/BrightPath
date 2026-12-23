@@ -20,8 +20,10 @@ export class FakeApprovers extends AttendanceNamedApprovers {
     organizationId: string,
     family: string,
     personId: string,
+    tx?: unknown,
   ): Promise<boolean> {
-    this.asked.push(`${organizationId}|${family}|${personId}`);
+    const question = `${organizationId}|${family}|${personId}`;
+    this.asked.push(tx ? `${question}|on the transaction` : question);
     return Promise.resolve(
       organizationId === SCHOOL && this.named.has(personId),
     );

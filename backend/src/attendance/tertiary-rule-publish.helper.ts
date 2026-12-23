@@ -64,12 +64,14 @@ export function publishRule(
   actor: TertiaryActor,
   ruleId: string,
   dto: TertiaryPublishRuleDto,
+  authorize: (tx: Prisma.TransactionClient) => Promise<void>,
 ) {
   const scope = {
     tenant_id: actor.tenantId,
     organization_id: actor.organizationId,
   };
   return lifecycleTransaction(prisma, async (tx) => {
+    await authorize(tx);
     await lockSchool(tx, actor);
     const rules = tx.tertiary_attendance_policy_rules;
     const replay = await rules.findFirst({

@@ -51,6 +51,7 @@ export class TertiaryGrantLifecycleService {
       };
       const digest = tertiaryRequestDigest(dto);
       return lifecycleTransaction(this.prisma, async (tx) => {
+        await requireNamedApprover(this.approvers, actor, FAMILY, tx);
         await lockSchool(tx, actor);
         const grants = tx.tertiary_attendance_capability_grants;
         const stored = await grants.findFirst({
@@ -127,7 +128,9 @@ export class TertiaryGrantLifecycleService {
   ) {
     return withTertiarySchema(async () => {
       await requireNamedApprover(this.approvers, actor, FAMILY);
-      return revokeGrant(this.prisma, actor, grantId, dto);
+      return revokeGrant(this.prisma, actor, grantId, dto, (tx) =>
+        requireNamedApprover(this.approvers, actor, FAMILY, tx),
+      );
     });
   }
 

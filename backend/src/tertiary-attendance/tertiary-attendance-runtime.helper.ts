@@ -13,6 +13,7 @@ import {
   DisabledTertiaryAttendanceStore,
   TertiaryAttendanceStore,
 } from './tertiary-attendance-store.port';
+import { AttendanceNamedApprovers } from './tertiary-attendance-policy.helper';
 
 type Environment = Readonly<Record<string, string | undefined>>;
 
@@ -27,32 +28,37 @@ function persistenceRuntime(env: Environment): boolean {
   return label === 'node:development' || label === 'node:test';
 }
 
+/** Without approvers the stores keep their default, which names nobody. */
 export function attendanceStoreFor(
   db: PrismaClient,
   env: Environment,
+  approvers?: AttendanceNamedApprovers,
 ): TertiaryAttendanceStore {
   return persistenceRuntime(env)
-    ? new PrismaTertiaryAttendanceStore(db)
+    ? new PrismaTertiaryAttendanceStore(db, approvers)
     : new DisabledTertiaryAttendanceStore();
 }
 
 export function attendanceEvidenceStoreFor(
   db: PrismaClient,
   env: Environment,
+  approvers?: AttendanceNamedApprovers,
 ): TertiaryAttendanceEvidenceStore {
   return persistenceRuntime(env)
-    ? new PrismaTertiaryAttendanceEvidenceStore(db)
+    ? new PrismaTertiaryAttendanceEvidenceStore(db, approvers)
     : new DisabledTertiaryAttendanceEvidenceStore();
 }
 
 export const TERTIARY_ATTENDANCE_STORE_PROVIDER = {
   provide: TertiaryAttendanceStore,
-  useFactory: (db: PrismaClient) => attendanceStoreFor(db, process.env),
-  inject: [PrismaService],
+  useFactory: (db: PrismaClient, approvers?: AttendanceNamedApprovers) =>
+    attendanceStoreFor(db, process.env, approvers),
+  inject: [PrismaService, AttendanceNamedApprovers],
 };
 
 export const TERTIARY_ATTENDANCE_EVIDENCE_STORE_PROVIDER = {
   provide: TertiaryAttendanceEvidenceStore,
-  useFactory: (db: PrismaClient) => attendanceEvidenceStoreFor(db, process.env),
-  inject: [PrismaService],
+  useFactory: (db: PrismaClient, approvers?: AttendanceNamedApprovers) =>
+    attendanceEvidenceStoreFor(db, process.env, approvers),
+  inject: [PrismaService, AttendanceNamedApprovers],
 };

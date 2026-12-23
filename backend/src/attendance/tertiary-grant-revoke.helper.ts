@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { TertiaryRevokeCapabilityDto } from './dto/tertiary-capability-grant.dto';
 import {
@@ -52,12 +53,14 @@ export function revokeGrant(
   actor: TertiaryActor,
   grantId: string,
   dto: TertiaryRevokeCapabilityDto,
+  authorize: (tx: Prisma.TransactionClient) => Promise<void>,
 ) {
   const scope = {
     tenant_id: actor.tenantId,
     organization_id: actor.organizationId,
   };
   return lifecycleTransaction(prisma, async (tx) => {
+    await authorize(tx);
     await lockSchool(tx, actor);
     const grants = tx.tertiary_attendance_capability_grants;
     const replay = await grants.findFirst({

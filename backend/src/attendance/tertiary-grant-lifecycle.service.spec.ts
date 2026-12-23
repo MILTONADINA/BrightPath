@@ -73,6 +73,8 @@ describe('SL-GRANT tertiary attendance capability grants', () => {
     expect(prisma.audit_logs.create).toHaveBeenCalledTimes(1);
     expect(approvers.asked).toEqual([
       `${SCHOOL}|tertiary_attendance_capability_grant|${APPROVER}`,
+      // FR-026: asked again on the writing transaction.
+      `${SCHOOL}|tertiary_attendance_capability_grant|${APPROVER}|on the transaction`,
     ]);
   });
 

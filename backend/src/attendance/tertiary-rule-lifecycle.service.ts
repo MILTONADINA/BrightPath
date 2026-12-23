@@ -49,6 +49,7 @@ export class TertiaryRuleLifecycleService {
       };
       const digest = tertiaryRequestDigest(dto);
       return lifecycleTransaction(this.prisma, async (tx) => {
+        await requireNamedApprover(this.approvers, actor, FAMILY, tx);
         await lockSchool(tx, actor);
         const rules = tx.tertiary_attendance_policy_rules;
         const stored = await rules.findFirst({
@@ -96,7 +97,9 @@ export class TertiaryRuleLifecycleService {
   publish(actor: TertiaryActor, ruleId: string, dto: TertiaryPublishRuleDto) {
     return withTertiarySchema(async () => {
       await requireNamedApprover(this.approvers, actor, FAMILY);
-      return publishRule(this.prisma, actor, ruleId, dto);
+      return publishRule(this.prisma, actor, ruleId, dto, (tx) =>
+        requireNamedApprover(this.approvers, actor, FAMILY, tx),
+      );
     });
   }
 

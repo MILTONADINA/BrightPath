@@ -64,6 +64,7 @@ async function assertMayRevoke(
       scope.organizationId,
       CARD_REVOCATION_APPROVER_FAMILY,
       revokedBy,
+      tx,
     ))
   )
     return;

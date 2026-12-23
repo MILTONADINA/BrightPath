@@ -2,6 +2,7 @@ import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { AttendanceNamedApprovers } from '../tertiary-attendance/tertiary-attendance-policy.helper';
+import { SchoolNamedAttendanceApprovers } from '../tertiary-attendance/school-named-attendance-approvers';
 import {
   TertiaryGrantCapabilityDto,
   TertiaryRevokeCapabilityDto,
@@ -66,12 +67,14 @@ describe('SL-GRANT routes', () => {
     expect(guard.canActivate()).toBe(true);
   });
 
-  it('J147 the module binds an approver check that refuses everyone', async () => {
+  it('J147 the module binds the school-named check, which refuses everyone without a grant', async () => {
     const providers = Reflect.getMetadata(
       'providers',
       TertiaryAttendanceDecisionsModule,
     ) as Array<{ provide?: unknown; useClass?: new () => unknown }>;
     const bound = providers.find((p) => p.provide === AttendanceNamedApprovers);
+    expect(bound!.useClass).toBe(SchoolNamedAttendanceApprovers);
+    // Built without the grant adapter it names nobody.
     const approvers = new bound!.useClass!() as AttendanceNamedApprovers;
     await expect(
       approvers.isNamedApprover(

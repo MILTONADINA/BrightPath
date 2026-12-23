@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
+import { withoutBlockedRecipients } from './message-audience-block.helper';
 import { currentRecipients } from './message-audience-revalidate.helper';
 
 /**
@@ -71,7 +72,11 @@ export async function filterCurrentlyEntitled<T extends InboxCandidate>(
   const verdicts = new Map<string, boolean>();
   for (const row of rows) {
     if (verdicts.has(row.snapshot.id)) continue;
-    const current = await currentRecipients(prisma, row.snapshot, [userId]);
+    const current = await withoutBlockedRecipients(
+      prisma,
+      row.snapshot,
+      await currentRecipients(prisma, row.snapshot, [userId]),
+    );
     verdicts.set(row.snapshot.id, current.has(userId));
   }
   return rows.filter((row) => verdicts.get(row.snapshot.id) === true);

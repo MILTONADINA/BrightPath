@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { writeRecordAudit } from '../record-boundary-common.helper';
+import { withoutBlockedRecipients } from './message-audience-block.helper';
 import {
   currentRecipients,
   senderStillAuthorized,
@@ -112,10 +113,14 @@ export class RecordBoundariesMessageDispatchService {
     const claim = claimed[0].claim;
     const senderOk = await senderStillAuthorized(this.prisma, snapshot);
     const current = senderOk
-      ? await currentRecipients(
+      ? await withoutBlockedRecipients(
           this.prisma,
           snapshot,
-          claimed.map((row) => row.recipient_user_id),
+          await currentRecipients(
+            this.prisma,
+            snapshot,
+            claimed.map((row) => row.recipient_user_id),
+          ),
         )
       : new Set<string>();
     const allowed = claimed.filter((row) => current.has(row.recipient_user_id));

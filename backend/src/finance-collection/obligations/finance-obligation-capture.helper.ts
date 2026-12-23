@@ -28,6 +28,8 @@ export interface FrozenFeeLine {
 
 export interface PublishedVersion {
   id: string;
+  policyId: string;
+  versionNo: number;
   organizationId: string;
   academicYearId: string;
   cohortGradeLevelId: string | null;
@@ -106,6 +108,34 @@ async function withItemScopes(
   });
 }
 
+/**
+ * A new batch is issued only from the latest published version of its policy:
+ * a superseded version would charge a fee the school has replaced. A batch
+ * already captured keeps the version it froze (BP-BLUEPRINT-0252-R01-AC-001).
+ */
+export async function assertLatestVersion(
+  tx: Tx,
+  tenantId: string,
+  version: PublishedVersion,
+): Promise<void> {
+  const newer = await tx.fee_policy_versions.count({
+    where: {
+      tenant_id: tenantId,
+      organization_id: version.organizationId,
+      policy_id: version.policyId,
+      status: 'published',
+      version_no: { gt: version.versionNo },
+    },
+  });
+  if (newer > 0) {
+    throw new DomainException(
+      ErrorCode.FINANCE_FEE_POLICY_VERSION_CONFLICT,
+      'This fee-policy version has been replaced: issue the latest published version of its policy',
+      { policy_id: version.policyId },
+    );
+  }
+}
+
 /** A term-bound item line is charged only by a batch for its own term. */
 export function assertLinesMatchTerm(
   lines: readonly FrozenFeeLine[],
@@ -171,6 +201,8 @@ export async function loadPublishedVersion(
   }
   return {
     id: row.id,
+    policyId: row.policy_id,
+    versionNo: row.version_no,
     organizationId: row.organization_id,
     academicYearId: row.academic_year_id,
     cohortGradeLevelId: row.cohort_grade_level_id,

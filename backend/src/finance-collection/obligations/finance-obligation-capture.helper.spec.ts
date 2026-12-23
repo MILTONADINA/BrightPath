@@ -13,6 +13,7 @@ import {
 const scope = { tenantWide: false, organizationIds: ['school-1'] };
 const row = (over: Record<string, unknown> = {}) => ({
   id: 'v1',
+  policy_id: 'p1',
   organization_id: 'school-1',
   status: 'published',
   version_no: 1,
@@ -57,6 +58,8 @@ describe('loadPublishedVersion', () => {
     });
     expect(v).toEqual({
       id: 'v1',
+      policyId: 'p1',
+      versionNo: 1,
       organizationId: 'school-1',
       academicYearId: 'ay1',
       cohortGradeLevelId: 'g1',

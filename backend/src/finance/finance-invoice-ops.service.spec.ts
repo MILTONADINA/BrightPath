@@ -64,15 +64,14 @@ describe('FinanceInvoiceOpsService', () => {
       // (a fee retired since publication keeps its frozen line).
       fee_policy_versions: {
         findMany: jest.fn(
-          async ({
-            where,
-          }: {
-            where: { fee_structure_ids: { hasEvery: string[] } };
-          }) => {
+          async () => {
             const live: Array<{ id: string; name: string; amount: unknown }> =
               (await prisma.fee_structures.findMany.mock.results.at(-1)
                 ?.value) ?? [];
-            const ids = where.fee_structure_ids.hasEvery;
+            // The selected fees, as the preflight asked for them beside this read.
+            const ids: string[] =
+              prisma.fee_structures.findMany.mock.calls.at(-1)?.[0].where.id.in ??
+              [];
             return [
               {
                 id: 'fpv-1',
@@ -82,6 +81,7 @@ describe('FinanceInvoiceOpsService', () => {
                 cohort_all_grades: true,
                 cohort_grade_level_id: null,
                 fee_structure_ids: ids,
+                fee_item_ids: [],
                 lines: ids.map((id) => {
                   const fee = live.find((row) => row.id === id);
                   return {

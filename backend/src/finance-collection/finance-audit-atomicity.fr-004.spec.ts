@@ -874,6 +874,7 @@ describe('FR-004 behaviour: the obligation, bulk-issue and fee-structure writers
             due_offset: 7,
             lines: [{ fee_item_id: 'fi1', name: 'Tuition', amount: '10.00' }],
           }),
+          count: jest.fn().mockResolvedValue(0),
         },
         terms: { findFirst: jest.fn() },
         finance_fee_items: {

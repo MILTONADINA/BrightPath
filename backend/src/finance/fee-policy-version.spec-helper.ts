@@ -3,8 +3,8 @@
  * from a PUBLISHED fee-policy version of one school whose frozen lines cover
  * exactly the selected fees. This mock answers the
  * `fee_policy_versions.findMany` read `resolveFrozenFeeVersion` makes and
- * honours its tenant, academic-year, status, school-scope and fee-set
- * predicates, so a draft, a foreign school or another year never matches.
+ * honours its tenant, academic-year, status and school-scope predicates, so a
+ * draft, a foreign school or another year never matches.
  */
 export interface PublishedFeeVersionFixture {
   id?: string;
@@ -39,6 +39,7 @@ export function publishedFeeVersionRow(v: PublishedFeeVersionFixture) {
     cohort_all_grades: (v.cohortGradeLevelId ?? null) === null,
     cohort_grade_level_id: v.cohortGradeLevelId ?? null,
     fee_structure_ids: v.lines.map((l) => l.feeStructureId),
+    fee_item_ids: [] as string[],
     lines: v.lines.map((l) => ({
       fee_structure_id: l.feeStructureId,
       name: l.name,

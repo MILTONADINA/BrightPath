@@ -17,7 +17,6 @@ import request from 'supertest';
 import { mkdtempSync } from '../../../test/temp-root';
 import { configureApp } from '../../app-setup';
 import { ROLE_CAPABILITIES } from '../../auth/role-grants/first-school-role.catalogue';
-import { resolveFrozenFeeVersion } from '../../finance/bulk-invoice-preflight.helper';
 import { PrismaService } from '../../prisma/prisma.service';
 import { canonicalJson } from '../../release-authority/staging-boot-policy.loader';
 import {
@@ -29,8 +28,9 @@ import { SearchService } from '../../search/search.service';
 /**
  * features/feature-19 FR-015.a and FR-019.a through the shipped wiring: the
  * complete AppModule, every global and route guard, the validation pipe and the
- * real Prisma client over the whole migration chain (PGlite). The preparer and
- * the approver hold access_grants rows only: no user_roles row exists. The
+ * real Prisma client over the whole migration chain (PGlite). The preparers and
+ * the approver hold access_grants rows only. One further principal holds a
+ * user_roles label, used only on the legacy bulk route that reads labels. The
  * finance rows are admitted by the real staging boot policy loader reading a
  * manifest signed with a key generated for this run (ADR-007 section 2a). The
  * only override is the external search service (no Meilisearch here).
@@ -130,6 +130,15 @@ const preparer = randomUUID();
 const approver = randomUUID();
 /** The batch route allows five issues a principal in ten minutes. */
 const secondPreparer = randomUUID();
+/** The legacy bulk route admits role labels only; this holder has one. */
+const labelBursar = randomUUID();
+/** One structure per policy of the legacy bulk cases. */
+const [mixedLater, droppedLater, keptLater, untouched] = [
+  randomUUID(),
+  randomUUID(),
+  randomUUID(),
+  randomUUID(),
+];
 const year = randomUUID();
 const otherYear = randomUUID();
 const term1 = randomUUID();
@@ -205,7 +214,7 @@ async function seed(sql: ReleaseAuthorityDb['prisma']) {
         VALUES (${tenant}::uuid, ${id}::uuid, ${name}, 'k12', 'primary')`;
     });
   }
-  for (const id of [preparer, approver, secondPreparer]) {
+  for (const id of [preparer, approver, secondPreparer, labelBursar]) {
     await sql.$executeRaw`INSERT INTO auth.users (id) VALUES (${id}::uuid)`;
     await sql.$executeRaw`INSERT INTO public.users
       (id, tenant_id, email, first_name, last_name)
@@ -240,6 +249,9 @@ async function seed(sql: ReleaseAuthorityDb['prisma']) {
       },
     });
   }
+  await sql.$executeRaw`INSERT INTO public.user_roles
+    (user_id, tenant_id, organization_id, role)
+    VALUES (${labelBursar}::uuid, ${tenant}::uuid, ${school}::uuid, 'finance')`;
   await sql.$executeRaw`INSERT INTO public.tenant_subscription
     (tenant_id, status) VALUES (${tenant}::uuid, 'active')`;
   for (const [id, name, from, to] of [
@@ -319,6 +331,10 @@ async function seed(sql: ReleaseAuthorityDb['prisma']) {
   for (const [id, name, amount] of [
     [structure, 'Activity levy', '50.00'],
     [levyStructure, 'Building levy', '40.00'],
+    [mixedLater, 'Mixed later', '11.00'],
+    [droppedLater, 'Dropped later', '12.00'],
+    [keptLater, 'Kept later', '13.00'],
+    [untouched, 'Untouched', '14.00'],
   ]) {
     await sql.fee_structures.create({
       data: {
@@ -421,6 +437,7 @@ const draftBody = (overrides: object) => ({
 
 type Version = {
   id: string;
+  name: string;
   revision: number;
   fee_item_ids: string[];
   fee_structure_ids: string[];
@@ -640,17 +657,9 @@ it('FR-015.a BP-FEE-POLICY-PUBLISH-001 a legacy draft of fee structures still pu
     [learner2]: line,
     [learner3]: line,
   });
-  await expect(
-    resolveFrozenFeeVersion(
-      store,
-      tenant,
-      { tenantWide: false, organizationIds: [school] },
-      { academicYearId: year, feeIds: [structure] },
-    ),
-  ).resolves.toMatchObject({ id: version.id });
 });
 
-it('FR-019.a BP-INVOICE-ISSUE-001 a mixed version charges the structure to everyone and the item to its grade, and the legacy bulk route cannot use it', async () => {
+it('FR-019.a BP-INVOICE-ISSUE-001 a mixed version charges the structure to everyone and the item to its grade', async () => {
   const id = await item('Mixed G1', '100.25', { name: 'Mixed G1' });
   const version = await published({
     fee_structure_ids: [levyStructure],
@@ -669,12 +678,87 @@ it('FR-019.a BP-INVOICE-ISSUE-001 a mixed version charges the structure to every
     [learner2]: levy,
     [learner3]: levy,
   });
-  await expect(
-    resolveFrozenFeeVersion(
-      store,
-      tenant,
-      { tenantWide: false, organizationIds: [school] },
-      { academicYearId: year, feeIds: [levyStructure] },
-    ),
-  ).rejects.toThrow('published fee-policy version');
+});
+
+/** Edits the policy's working draft and publishes it as the next version. */
+async function republish(working: Version, patch: object) {
+  const response = await request(server())
+    .patch(`/api/v1/finance/fee-policy-drafts/${working.id}`)
+    .set('Authorization', bearer(preparer))
+    .set('Idempotency-Key', randomUUID())
+    .send({ expected_revision: working.revision, ...patch });
+  expect([response.status, response.body]).toMatchObject([200, {}]);
+  const revised = data<Version>(response);
+  const next = await publish(revised);
+  expect([next.status, next.body]).toMatchObject([201, {}]);
+  return data<Version & { policy_id: string }>(next);
+}
+
+/** One policy, published once from a draft holding these structures. */
+async function policyOf(structures: string[], named: object = {}) {
+  const working = await draft({ fee_structure_ids: structures, ...named });
+  const first = await publish(working);
+  expect([first.status, first.body]).toMatchObject([201, {}]);
+  return { working, first: data<Version & { policy_id: string }>(first) };
+}
+
+const bulk = (feeStructureId: string) =>
+  post(labelBursar, 'invoices/bulk', {
+    studentIds: [learner1],
+    academicYearId: year,
+    feeStructureIds: [feeStructureId],
+    dueDate: '2026-12-31',
+  });
+
+const billedFrom = (versionId: string) =>
+  store.invoices.count({
+    where: { tenant_id: tenant, fee_policy_version_id: versionId },
+  });
+
+it('FR-019.a BP-INVOICE-ISSUE-001 the legacy bulk route refuses a policy whose latest version holds fee items, and never falls back to its older one', async () => {
+  const { working, first } = await policyOf([mixedLater], {
+    name: 'Grade one fees',
+  });
+  const id = await item('Later item', '2.00', { name: 'Later item' });
+  const latest = await republish(working, { fee_item_ids: [id] });
+
+  const response = await bulk(mixedLater);
+  expect(response.status).toBe(409);
+  expect(JSON.stringify(response.body)).toContain('Grade one fees');
+  expect([await billedFrom(first.id), await billedFrom(latest.id)]).toEqual([
+    0, 0,
+  ]);
+});
+
+it('FR-019.a BP-INVOICE-ISSUE-001 the legacy bulk route bills only the latest version of a policy: a fee it dropped is refused', async () => {
+  const { working, first } = await policyOf([droppedLater]);
+  const latest = await republish(working, { fee_structure_ids: [keptLater] });
+
+  await bulk(droppedLater).expect(400);
+  expect(await billedFrom(first.id)).toBe(0);
+
+  const response = await bulk(keptLater);
+  expect([response.status, response.body]).toMatchObject([201, {}]);
+  expect(await billedFrom(latest.id)).toBe(1);
+});
+
+it('FR-019.a BP-INVOICE-ISSUE-001 the legacy bulk route still bills a structures-only policy', async () => {
+  const { first } = await policyOf([untouched]);
+  const response = await bulk(untouched);
+  expect([response.status, response.body]).toMatchObject([201, {}]);
+  expect(await billedFrom(first.id)).toBe(1);
+});
+
+it('FR-019.a BP-INVOICE-ISSUE-001 a new batch is issued only from the latest published version of its policy', async () => {
+  const id = await item('Versioned G1', '9.00', { name: 'Versioned G1' });
+  const working = await draft({ fee_item_ids: [id] });
+  const response = await publish(working);
+  expect([response.status, response.body]).toMatchObject([201, {}]);
+  const first = data<Version>(response);
+  const latest = await republish(working, { due_offset: 45 });
+
+  await issue(first, undefined, secondPreparer).expect(409);
+  expect(await billedFrom(first.id)).toBe(0);
+  await issue(latest, undefined, secondPreparer).expect(201);
+  expect(await billedFrom(latest.id)).toBe(1);
 });

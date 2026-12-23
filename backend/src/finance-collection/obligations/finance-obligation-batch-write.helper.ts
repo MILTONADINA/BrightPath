@@ -12,6 +12,7 @@ import {
 } from '../finance-collection-intent.helper';
 import { writeFinanceCollectionAudit } from '../fee-policy/finance-collection-audit.helper';
 import {
+  assertLatestVersion,
   assertLinesMatchTerm,
   captureCohort,
   cohortDigest,
@@ -84,6 +85,7 @@ export async function captureBatch(
         scope,
         dto.fee_policy_version_id,
       );
+      await assertLatestVersion(tx, tenantId, version);
       const termId = dto.term_id ?? null;
       if (termId) {
         const term = await tx.terms.findFirst({

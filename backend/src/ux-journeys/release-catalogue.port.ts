@@ -44,6 +44,11 @@ export interface UxOperationGrantPort {
     tenantId: string,
     actorUserId: string,
     surface: DeliverySurface,
+    /**
+     * The school the session is acting in (FR-009a). Named school capabilities
+     * are answered for it alone; null answers none.
+     */
+    actingSchoolId?: string | null,
   ): Promise<ReadonlySet<string>>;
 
   /**

@@ -132,6 +132,17 @@ Added 2026-12-23: module bindings on dev connect a permission to a source that r
 - **AS-SC2**: Each condition of FR-072 has a case answered no that is answered yes when that one condition is removed.
 - **AS-SC3**: A second-factor row refuses with `SECURITY.STEP_UP.REQUIRED` without the factor and admits with it; the route form reads for the request's own subject and reads nothing for an impersonated one; a revocation is seen by the next call.
 
+### List forms of the reader (FR-072a)
+
+- **FR-072a (lists)**: The reader MUST also answer, for one person of one tenant, the schools where a capability is held, and the catalogued capabilities held at one school. Each school and each capability in an answer is decided by the reader of FR-072; neither form caches, and an id outside the catalogue is never answered. More than 200 candidate schools, or more than 1000 rows at one school, answers none and logs `school_capability_list_over_bound_total`, so a refusal at that size leaves a trace. The school list refuses with `SECURITY.STEP_UP.REQUIRED`, naming no school, only when no school holds the capability without a second factor and one would with it. The capability list leaves out an id that needs a second factor the caller has not proved.
+- **AS-SC5**: The school list answers each school where the capability is held and not a sibling school without the grant, another tenant's school, a school whose grant ended or one where the person's staff role grant ended.
+- **AS-SC6**: The capability list answers the catalogued ids held at that school only; none for an administrator without a named grant; a revoked grant is gone at the next call.
+
+### Display form of the reader (FR-072b)
+
+- **FR-072b (display only)**: The reader MUST also answer which catalogued capabilities a screen may show a person at one school: the capability list of FR-072a with those needing a second factor included. It is never an admission decision; admission stays the reader of FR-072, which demands the step-up. Only the capability projection adapters may use it.
+- **AS-SC7**: A capability that needs a second factor is shown and still refused by the reader without the factor; no production file but the two projection adapters imports the display form.
+
 ### Named school capability grants (FR-080 to FR-086)
 
 PROVISIONAL: decided for dev by the CTO session, supervisor ruling 2026-12-23; the owner confirms before main (`docs/product/owner-decisions/OWNER-GRANT-001-PROVISIONAL-20261223.md`, ledger row BM-033). These clauses write the rows FR-072 reads.

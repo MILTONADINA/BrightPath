@@ -4,6 +4,8 @@ import {
   type SchoolCapabilityClient,
 } from '../auth/role-grants/school-capability-grants.helper';
 import type { RoleCapability } from '../auth/role-grants/first-school-role.catalogue';
+import { capabilitiesVisibleAt } from '../auth/role-grants/school-capability-holding.helper';
+import { SCHOOL_CAPABILITIES } from '../auth/role-grants/school-capability.catalogue';
 import {
   PLATFORM_SCOPE_PUBLISHED,
   platformOperatorOperations,
@@ -27,9 +29,15 @@ export class StagingUxReleaseCatalogue implements UxReleaseCataloguePort {
   constructor(private readonly projection: ReadonlySet<RoleCapability>) {}
 
   current(): Promise<UxReleaseCatalogue> {
+    // FR-009a: on this non-restricted stack the named school capabilities are
+    // published too; only the ones held at the acting school are ever answered.
+    const published = new Set<string>([
+      ...this.projection,
+      ...Object.keys(SCHOOL_CAPABILITIES),
+    ]);
     return Promise.resolve({
       releaseState: 'ADMITTED',
-      published: [...this.projection].sort().map((operationId) => ({
+      published: [...published].sort().map((operationId) => ({
         operationId,
         surfaces: ['portal'],
       })),
@@ -68,9 +76,20 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
     tenantId: string,
     actorUserId: string,
     surface: DeliverySurface,
+    actingSchoolId: string | null = null,
   ): Promise<ReadonlySet<string>> {
     if (surface !== 'portal' || this.projection.size === 0)
       return new Set<string>();
+    // FR-009a: display only, and only at the school the session acts in.
+    const named = actingSchoolId
+      ? await capabilitiesVisibleAt(
+          tenantId,
+          actingSchoolId,
+          actorUserId,
+          new Date(),
+          this.prisma,
+        )
+      : [];
     const grants = await schoolCapabilityGrants(this.prisma, {
       tenantId,
       principalId: actorUserId,
@@ -83,7 +102,7 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
       principalId: actorUserId,
       published: this.projection,
     });
-    return new Set<string>([...admitted, ...platform]);
+    return new Set<string>([...admitted, ...named, ...platform]);
   }
 
   /**

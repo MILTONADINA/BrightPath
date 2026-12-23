@@ -98,6 +98,16 @@
 - **FR-012** (BP-COMMUNITY-CAPABILITY-001): Graduation, guardian status or membership of a community family MUST NOT enrol a person in a public alumni/PTA directory, subscription or group, MUST NOT let a caller send to "all parents" or expose phone numbers (BLUEPRINT.md 12.9); fundraising, mentoring, recognition and publication each require separate current consent, lawful basis and resource authority, with revocation that takes effect at the next boundary. *Verified by:* BP-COMMUNITY-CAPABILITY-AC-001.
 - **FR-013** (BP-MANUAL-SUPPORT-HANDOFF-001): A manual support or fallback path MUST be an owned operational path with verified actor identity, minimum data, a durable handoff record and later reconciliation. It MUST NOT bypass a tenant/leaf predicate, a money approval or a custody record; offline human work records minimum identity and reconciles once when service returns. *Verified by:* BP-MANUAL-SUPPORT-HANDOFF-AC-001.
 
+### Named school capabilities in the projection (FR-009a, PROVISIONAL)
+
+PROVISIONAL (CTO ruling 2026-12-23): this file was silent on named school capabilities (feature 30 FR-072); without them no screen can be shown to the holder of one.
+
+- **FR-009a (named capabilities)**: `GET /me/capabilities` MUST also answer the catalogued school capabilities the person holds at the school the session is acting in (its leaf school), as the display reader of feature 30 FR-072b shows them, one that needs a second factor included: showing is never admission, and the act demands the step-up. It answers none for an impersonated session and never another school's.
+  - On a non-restricted runtime (signed local staging manifest), every such id is published and answered on the portal surface.
+  - On a release runtime (verified profiles), such an id is answered only where its catalogue row names a requirement id that the profile for that school and surface lists, on the surfaces that requirement is published for. No row names one today, so a release runtime answers none.
+- **AS-UX9a-1**: The holder of a named grant sees its id for that school; with the session at a sibling school, no grant, or an administrator without a named grant, it is absent; an ended or revoked grant is absent at the next call; the empty catalogue answers none.
+- **AS-UX9a-2**: A release runtime answers a named id only through its row's requirement in the school's profile; an impersonated session is answered none.
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.

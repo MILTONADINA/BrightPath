@@ -23437,7 +23437,8 @@
                 "FINANCE_PURCHASE_ORDER",
                 "national_exam_result",
                 "evidence_hold",
-                "employment.assignments"
+                "employment.assignments",
+                "cohort_section_link"
               ]
             }
           },
@@ -228854,7 +228855,8 @@
               "FINANCE_PURCHASE_ORDER",
               "national_exam_result",
               "evidence_hold",
-              "employment.assignments"
+              "employment.assignments",
+              "cohort_section_link"
             ]
           },
           "person_id": {
@@ -228984,7 +228986,8 @@
               "FINANCE_PURCHASE_ORDER",
               "national_exam_result",
               "evidence_hold",
-              "employment.assignments"
+              "employment.assignments",
+              "cohort_section_link"
             ]
           },
           "reason": {

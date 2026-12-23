@@ -93,6 +93,8 @@ export const APPROVER_FAMILIES = [
   'national_exam_result',
   'evidence_hold',
   'employment.assignments',
+  // Feature 96 FR-013: who publishes a cohort to class-section link.
+  'cohort_section_link',
 ] as const;
 export type ApproverFamily = (typeof APPROVER_FAMILIES)[number];
 export const APPROVER_OPERATION_PREFIX = 'school.named_approver.';

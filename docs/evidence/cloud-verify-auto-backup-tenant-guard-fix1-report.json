@@ -85,7 +85,7 @@
     },
     "changed_expectations": "Two tests in backup-restore.service.spec.ts now send a payload naming the caller's tenant ('t1', through the envelope helper) and keep their assertions; two new tests expect the refusal of the unnamed payload, as the CTO decision in the repair brief requires. No other existing expectation changed.",
     "tests_still_bite": "Restore service spec, one mutant at a time: deleteMany without the tenant filter 3 failed; row tenant_id taken from the payload row 1 failed; parent ownership lookup without the tenant filter 1 failed.",
-    "hygiene": "No added backend line holds an 'as' cast, eslint-disable, @ts directive, skip, only or todo. The diff touches no baseline, floor, count or generated file. tsc --noEmit exit 0 (spec files are excluded by tsconfig); eslint --max-warnings=0 on the six changed backend files exit 0; check-openapi-freshness PASS."
+    "hygiene": "No added backend line holds 'as any', 'as unknown as', eslint-disable, an @ts directive, skip, only or todo. The one added assertion is 'as const' on a table-name list in backup.service.spec.ts. The diff touches no baseline, floor, count or generated file. tsc --noEmit exit 0 (spec files are excluded by tsconfig); eslint --max-warnings=0 on the six changed backend files exit 0; check-openapi-freshness PASS."
   },
   "notes": [
     "The repair brief has no 'next round' section, so check 3 does not apply.",
@@ -95,6 +95,7 @@
   "not_done": [
     "Canonical Docker backend verification and whole-backend coverage: need Docker.",
     "Restore against real PostgreSQL: needs a database stack.",
-    "scripts/semgrep-invariants-ratchet.sh and scripts/ci-local-gates.sh were not run."
+    "scripts/semgrep-invariants-ratchet.sh and scripts/ci-local-gates.sh were not run.",
+    "The tenancy-invariants, security-inventories and backend jest mount-scope checks were not re-run."
   ]
 }

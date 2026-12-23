@@ -1,0 +1,232 @@
+{
+  "verdict": "ACCEPT",
+  "head": "1739dcc14cd25415a808098dad0370e7e531130a",
+  "criteria": [
+    {
+      "point": "1 AC1 - RLS policy and restore path on the two participation definition tables",
+      "result": "PASS",
+      "command": "node scripts/check-migration-review.mjs, green on the head; red with migration 20261222124000 put back to its pre-AC1 text (POLICY_MISSING and RESTORE_PATH_MISSING for both tables). node scripts/check-migration-rls.mjs: the only 3 red rows are tables with no tenant_id that wait for the joiner's allowlist; the mutant adds no-policy for both tables.",
+      "last_line": "PASS: migration review - 968 reviewed tables, 0 baselined findings, 42 named FR-015 history debt tables, 17 pinned STATE classifications, 1 pinned reviewed dynamic blocks"
+    },
+    {
+      "point": "1 AC2 - participation definition scope and history enforced by the database",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/analytics/participation-definition-db.repo-contract.test.ts --maxWorkers=2; red with migration 20261223022000 moved aside: 'Tests: 2 failed, 2 passed, 4 total' (a cross-school base and a history change are accepted).",
+      "last_line": "Tests: 4 passed, 4 total"
+    },
+    {
+      "point": "1 AC3 - subject catalogue and legal hold approver wiring, asked inside the transaction",
+      "result": "PASS",
+      "command": "jest src/billing/subject-catalogue.wiring.spec.ts and src/locale-policy/locale-policy-legal-hold.wiring.spec.ts, one per command, --maxWorkers=2. Each mutant turned at least one test red: binding replaced by a refusing value (both ports); subject ask outside the transaction; legal hold publish ask outside it; legal hold lift ask outside it.",
+      "last_line": "Tests: 3 passed, 3 total (each of the two files)"
+    },
+    {
+      "point": "1 AC4 - error contract rows for the wave",
+      "result": "PASS",
+      "command": "jest src/common/errors/error-contract-wave-a2.spec.ts --maxWorkers=2; red with VALIDATION.UNPROCESSABLE rebound to VALIDATION.FAILED: 'Tests: 4 failed, 114 passed, 118 total' (Expected 422, received 400).",
+      "last_line": "Tests: 118 passed, 118 total"
+    },
+    {
+      "point": "1 AC5 - no forbidden casts in the wave's added lines",
+      "result": "PASS",
+      "command": "Search of the added lines of git diff 7a0113f30a..1739dcc14c -- backend/src. The only hits for the forbidden strings are two test titles. The red state (an added 'as never') is visible in git diff 7a0113f30a..5b056c8724~1. The asPrisma/asTx helpers and the two plain 'as' narrowings in the wiring module spec are as the builder discloses.",
+      "last_line": "no forbidden cast in added lines"
+    },
+    {
+      "point": "1 AC6 - restore-note dependency lines",
+      "result": "PASS",
+      "command": "node scripts/check-restore-note-dependencies.mjs --check is red on the head (292 notes, 11 problems: lines owed to older migrations, none of which the wave edits). On a scratch copy of the declarations, --write --check writes 6 notes and passes; all 6 regenerated lines equal the owner-list lines.",
+      "last_line": "PASS ... 292 notes, 0 problems (scratch copy)"
+    },
+    {
+      "point": "2a route 1/11 POST subject-catalogue/drafts",
+      "result": "PASS",
+      "command": "backend/src/billing/subject-catalogue.controller.ts:80 @Roles(ADMIN), :93 assertSchool (:60) against the role scope; subject-catalogue.service.ts:62-63 school must belong to the principal's tenant. Disabling assertSchool turns subject-catalogue.controller.spec.ts red.",
+      "last_line": "Tests: 1 failed, 19 passed, 20 total (mutant; restored)"
+    },
+    {
+      "point": "2a route 2/11 POST subject-catalogue/drafts/:draftId/publish",
+      "result": "PASS",
+      "command": "Read: subject-catalogue.controller.ts:99-100 (@SkipRoles, authority is the named approver); subject-catalogue.service.ts:103-104 draft looked up by tenant and organization_id; :114-115 isNamedApprover for that school, on the transaction. The real approver service answers false for a sibling school and another tenant (point 3 probe).",
+      "last_line": "scoped by draft predicate and per-school approver"
+    },
+    {
+      "point": "2a route 3/11 GET subject-catalogue/drafts",
+      "result": "PASS",
+      "command": "subject-catalogue.controller.ts:123-124 @Roles(ADMIN, PRINCIPAL, DIRECTOR_OF_STUDIES), :131 assertSchool; subject-catalogue.service.ts:129-130 tenant and organization_id. Same controller spec mutant as route 1.",
+      "last_line": "Tests: 1 failed, 19 passed, 20 total (mutant; restored)"
+    },
+    {
+      "point": "2a route 4/11 POST university/programmes/drafts",
+      "result": "PASS",
+      "command": "backend/src/institution-rules/academic-programme.controller.ts:76-77 capability guard, :89 rulesContextOf; institution-rules-scope.helper.ts:56-58 answers 404 for a school outside the granted scope; academic-programme.service.ts:45-48 and :73-78 carry tenant and school. Removing the school check turns academic-programme.controller.spec.ts red.",
+      "last_line": "Tests: 1 failed, 14 passed, 15 total (mutant; restored)"
+    },
+    {
+      "point": "2a route 5/11 POST university/programmes/drafts/:draftId/publish",
+      "result": "PASS",
+      "command": "Read: academic-programme.controller.ts:95-97 (RolesGuard, @SkipRoles, authority is the named approver, tenant from the principal); academic-programme.service.ts:121 draft by id, tenant and organization_id; :128-129 isNamedApprover for that school.",
+      "last_line": "scoped by draft predicate and per-school approver"
+    },
+    {
+      "point": "2a route 6/11 GET university/programmes/drafts",
+      "result": "PASS",
+      "command": "academic-programme.controller.ts:117-118, :126 rulesContextOf; academic-programme-read.helper.ts:26-27 tenant and organization_id. Same mutant as route 4.",
+      "last_line": "Tests: 1 failed, 14 passed, 15 total (mutant; restored)"
+    },
+    {
+      "point": "2a route 7/11 GET university/programmes",
+      "result": "PASS",
+      "command": "academic-programme.controller.ts:130-131, :139 rulesContextOf; academic-programme-read.helper.ts:85 carries tenant_id with the school predicate. Same mutant as route 4.",
+      "last_line": "Tests: 1 failed, 14 passed, 15 total (mutant; restored)"
+    },
+    {
+      "point": "2a route 8/11 POST analytics/participation/definition-drafts",
+      "result": "PASS",
+      "command": "backend/src/analytics/participation-definition.controller.ts:62, :76 context(); participation-definition-request.helper.ts:23-27 tenant from the principal and assertSchoolOfTenant; participation-definition-lifecycle.service.ts draft() calls assertApprover for that school first; writes use definitionLeaf (persistence helper:6). Dropping organization_id from definitionLeaf turns the specs red.",
+      "last_line": "Tests: 8 failed, 20 passed, 28 total (mutant; restored)"
+    },
+    {
+      "point": "2a route 9/11 POST analytics/participation/definition-drafts/:draftId/publication",
+      "result": "PASS",
+      "command": "participation-definition.controller.ts:80, :94 context(); lifecycle.service.ts publish() calls assertApprover, finds the draft by scope, refuses self-approval and asks again on the transaction.",
+      "last_line": "Tests: 8 failed, 20 passed, 28 total (definitionLeaf mutant; restored)"
+    },
+    {
+      "point": "2a route 10/11 GET analytics/participation/definition-drafts",
+      "result": "PASS",
+      "command": "participation-definition.controller.ts:105, :113 context(); lifecycle.service.ts listDrafts() calls assertApprover. Removing that call turns the specs red.",
+      "last_line": "Tests: 2 failed, 26 passed, 28 total (mutant; restored)"
+    },
+    {
+      "point": "2a route 11/11 GET analytics/participation/definition-versions",
+      "result": "PASS",
+      "command": "participation-definition.controller.ts:118, :126 context(); lifecycle.service.ts listVersions() calls assertApprover; participation-definition-reads.helper.ts:74 starts from definitionLeaf.",
+      "last_line": "Tests: 8 failed, 20 passed, 28 total (definitionLeaf mutant; restored)"
+    },
+    {
+      "point": "2b field 1/8 subject-catalogue.dto.ts:18 organization_id - not trusted",
+      "result": "PASS",
+      "command": "Draft and list: assertSchool against the role scope. Publish: the draft must exist in that tenant and school and the actor must be that school's named approver.",
+      "last_line": "follow-up only"
+    },
+    {
+      "point": "2b field 2/8 academic-programme.dto.ts:29 organization_id - not trusted",
+      "result": "PASS",
+      "command": "Draft and reads: rulesContextOf against the guard's scope. Publish: draft predicate by tenant and school plus per-school named approver.",
+      "last_line": "follow-up only"
+    },
+    {
+      "point": "2b field 3/8 participation-definition.dto.ts:29 schoolId - not trusted",
+      "result": "PASS",
+      "command": "assertSchoolOfTenant with the principal's tenant, then the named approver for that school in every lifecycle method.",
+      "last_line": "follow-up only"
+    },
+    {
+      "point": "2b field 4/8 locale-policy-jurisdiction-lifecycle.dto.ts:30 tenant_id (draft) - not trusted",
+      "result": "PASS",
+      "command": "Control-plane route: platform operator grant guard (control-routes decorator:31-34), then authority.mayDraft in the service (:43). The bound NoControlPlaneAuthority (authority.ports.ts:23-31) answers false.",
+      "last_line": "refuses every caller today"
+    },
+    {
+      "point": "2b field 5/8 locale-policy-jurisdiction-lifecycle.dto.ts:76 tenant_id (approve) - not trusted",
+      "result": "PASS",
+      "command": "Same guards, then authority.mayApprove (service:70), which answers false.",
+      "last_line": "refuses every caller today"
+    },
+    {
+      "point": "2b field 6/8 locale-policy-jurisdiction-lifecycle.dto.ts:82 tenant_id (page query) - not trusted",
+      "result": "PASS",
+      "command": "Same guards; reads require mayDraft or mayApprove (service:121-122). Both answer false.",
+      "last_line": "refuses every caller today"
+    },
+    {
+      "point": "2b field 7/8 locale-policy-legal-hold.dto.ts:23 organization_id (draft) - not trusted",
+      "result": "PASS",
+      "command": "Capability guard (the capability service returns none), then assertSchoolInScope (locale-policy-request.ts:91-101) rejects tenant-wide and out-of-scope actors; tenant from the principal; every query carries tenant and school.",
+      "last_line": "refuses every caller today; school-scoped when a grant source is bound"
+    },
+    {
+      "point": "2b field 8/8 locale-policy-legal-hold.dto.ts:84 organization_id (page query) - not trusted",
+      "result": "PASS",
+      "command": "locale-policy-legal-hold.service.ts scoped(): assertSchoolInScope, then tenant and organization_id in the where clause.",
+      "last_line": "refuses every caller today; school-scoped when a grant source is bound"
+    },
+    {
+      "point": "2c participation_indicator_values.definition_id - follow-up, not blocking",
+      "result": "PASS",
+      "command": "The database gap is real: the foreign key (migration 20261110124004:66-68) has id and tenant only. The only writer of the table is participation-indicator-prisma.store.ts:163-177; its definition id comes from findDefinition, filtered by id, tenant and organization_id, and clients are denied direct access by RLS. No route lets another school's definition in.",
+      "last_line": "defence-in-depth gap only"
+    },
+    {
+      "point": "3 port privacy.legal_hold refuses until the family list lands",
+      "result": "PASS",
+      "command": "Temporary probe spec with the real family list and real modules (deleted afterwards): publish and lift by a named and by an unnamed person refuse with APPROVER_FAMILY_UNKNOWN; released_at stays null.",
+      "last_line": "PROBE hold APPROVER_FAMILY_UNKNOWN | APPROVER_FAMILY_UNKNOWN"
+    },
+    {
+      "point": "3 port academic.subject_catalogue refuses until the family list lands",
+      "result": "PASS",
+      "command": "Same probe: publish by a named and by an unnamed person refuses with APPROVER_FAMILY_UNKNOWN; no version row is written. The same run showed the two listed families answer true for the actor's own school only.",
+      "last_line": "PROBE subject APPROVER_FAMILY_UNKNOWN | APPROVER_FAMILY_UNKNOWN"
+    },
+    {
+      "point": "4 every catalogue entry of the wave is disabled and answers NOT_ADMITTED",
+      "result": "PASS",
+      "command": "jest src/release-catalogue/fragments/wave-a2.entries.spec.ts (4 passed) and src/wiring/wave-a2.wiring.module.spec.ts (3 passed). 24 mounted routes match 24 entries; no manifest or profile names their operation ids; no new @Public. Dropping one entry from the catalogue spread turns the spec red: 'Tests: 2 failed, 2 passed, 4 total'.",
+      "last_line": "Tests: 4 passed, 4 total"
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    {
+      "file": "backend/src/gdpr/gdpr-erasure.service.ts",
+      "line": 31,
+      "severity": "high",
+      "what": "No file under backend/src/gdpr reads privacy_legal_holds, so once holds can be published a held person can still be erased on this path. The new rights-case path does check holds. No hold can be published today (point 3), and the owner list already names this as code owed. Close it before the privacy.legal_hold family is listed."
+    },
+    {
+      "file": "supabase/migrations/20261110124004_19_20_engagement_recognition_persistence.sql",
+      "line": 66,
+      "severity": "medium",
+      "what": "participation_indicator_values definition foreign key has no organization_id, so the database accepts another school's definition (see point 2c). Match the school in the key."
+    },
+    {
+      "file": "backend/src/locale-policy/locale-policy-legal-hold.helper.ts",
+      "line": 133,
+      "severity": "low",
+      "what": "insertHoldDraft stores subject_ref without checking that it is a person of that tenant and school, and the column has no foreign key. The row stays in the caller's scope, but a mistyped id would give a hold that protects nobody."
+    },
+    {
+      "file": "supabase/migrations/20261223000002_24_legal_hold_lifecycle.sql",
+      "line": 29,
+      "severity": "low",
+      "what": "supersedes_hold_id and replaced_by_hold_id reference privacy_legal_holds(id) without tenant and school. The code checks the scope before writing, so this is defence in depth only."
+    },
+    {
+      "file": "backend/src/billing/subject-catalogue.controller.ts",
+      "line": 75,
+      "severity": "low",
+      "what": "G3.3 census: the 11 school routes of point 2a are scoped by a guard or a service check that the census does not recognise as a route-level decider. Give them a recognised form so the census can hold them."
+    },
+    {
+      "file": "backend/src/settings/settings-data-privacy.service.ts",
+      "line": 45,
+      "severity": "low",
+      "what": "The deletion-request hold check runs in an ordinary transaction, so a hold published at the same moment can be missed. Read from the code only; not proven against a database."
+    },
+    {
+      "file": "backend/src/billing/subject-catalogue.wiring.spec.ts",
+      "line": 31,
+      "severity": "low",
+      "what": "This spec and locale-policy-legal-hold.wiring.spec.ts:24 mock the approver family list. Remove the mocks when the two families are listed."
+    }
+  ],
+  "not_done": [
+    "No real-PostgreSQL regression and no canonical Docker backend run or coverage gate (needs Docker).",
+    "No whole-backend type check, build or lint.",
+    "G3.3, G3.4, G5.5, FR-007 and OpenAPI censuses not run: they wait for the joiner's regenerated files and pins.",
+    "Nothing run against staging or any hosted service.",
+    "No route-specific mutant for routes 2 and 5 (proven by reading the code and the approver probe) or for routes 9 and 11 (reading plus the shared definitionLeaf mutant)."
+  ]
+}

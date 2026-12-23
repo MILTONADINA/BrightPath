@@ -3,7 +3,7 @@
 -- values they authored and no values are published without a recorded author.
 -- Additive: one new table and INSERT guards on the three version tables. No
 -- existing row is changed; no policy value, appointment or admission is seeded.
--- Forward recovery only: disable the publisher and authorship callers, keep the
+-- Forward recovery: disable the publisher and authorship callers, keep the
 -- authorship rows and published versions, then replace the guards in a later
 -- migration. Do not drop the table: it is evidence of who authored a version.
 BEGIN;

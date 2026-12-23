@@ -114,6 +114,12 @@ PROVISIONAL (ledger BM-072): without it a bootstrap operator opens none of its o
 
 - **FR-009b (BP-UX-SURFACE-AUTHORITY-001, staging operator)**: In a runtime that is not release-restricted and has resolved a signed staging manifest, `GET /me/capabilities` MUST answer a tenant-less principal holding a live `platform_operator` grant, on the portal surface and in the platform scope only: the operation ids that role holds in the role catalogue for which a route guard admits the grant, and the operator route operation ids the manifest admits through the requirement its route gate names. It MUST NOT answer more than those guards admit: an id whose only route takes a school grant is absent, and an id whose routes also declare a role rule is answered only when the request's authorization snapshot satisfies that rule. An impersonated session is answered none, and nothing of the operator role enters a tenant's school scope.
 
+### Approve duties in the projection (FR-009c, PROVISIONAL)
+
+PROVISIONAL (ledger BM-072): the approval routes require `<id>:APPROVE`, and no projection ever answered it, so no approver is shown an approval action.
+
+- **FR-009c (BP-UX-SURFACE-AUTHORITY-001, approve duties)**: `GET /me/capabilities` MUST answer `<id>:APPROVE` to a person whose live school grant's role holds that approve duty in the role catalogue, and to nobody else: on a staging stack when the signed manifest names `<id>`, and on a release runtime only when the profile selected for that school lists `<id>`, on the surfaces `<id>` is published for. Holding `<id>` gives no approve id, and with no signed input none is answered.
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.

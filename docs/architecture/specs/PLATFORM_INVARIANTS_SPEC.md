@@ -4823,6 +4823,9 @@ role holds in the role catalogue for which a route guard admits the grant, and
 each operator route operation whose route gate the resolved admission set
 satisfies; never an id the guards would refuse that principal, nothing to an
 impersonated session, and nothing into a tenant scope (feature 41 FR-009b).
+The signed manifest naming `<id>` also names that row's approve duty
+`<id>:APPROVE`, which the projection answers only to a live school grant whose
+catalogue role holds it (feature 41 FR-009c).
 A resolved staging admission set MAY also carry the closed staging identity
 grant map (amendment 2026-11-24, P3 matrix Q-09, delegated decision): the school
 administrator (`admin`) holds `relationship.guardian.write`,

@@ -12,6 +12,8 @@ import { AttendanceStatsController } from './attendance-stats.controller';
 import { AttendanceSessionsController } from './attendance-sessions.controller';
 import { AttendanceMarkableClassesController } from './attendance-markable-classes.controller';
 import { AttendanceMarkableClassesService } from './attendance-markable-classes.service';
+import { AttendanceRegisterCorrectionController } from './attendance-register-correction.controller';
+import { AttendanceRegisterCorrectionService } from './attendance-register-correction.service';
 
 @Module({
   providers: [
@@ -23,6 +25,7 @@ import { AttendanceMarkableClassesService } from './attendance-markable-classes.
     AttendanceTrendsService,
     AttendanceSessionsService,
     AttendanceMarkableClassesService,
+    AttendanceRegisterCorrectionService,
   ],
   controllers: [
     AttendanceController,
@@ -30,6 +33,7 @@ import { AttendanceMarkableClassesService } from './attendance-markable-classes.
     AttendanceStatsController,
     AttendanceSessionsController,
     AttendanceMarkableClassesController,
+    AttendanceRegisterCorrectionController,
   ],
   exports: [AttendanceService],
 })

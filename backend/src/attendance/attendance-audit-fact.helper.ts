@@ -4,7 +4,9 @@ import type { AuditFactInput } from '../audit/integrity/audit-fact.types';
 export type AttendanceAuditOperation =
   | 'attendance.policy.publish'
   | 'attendance.session.commit'
-  | 'attendance.mark.correct';
+  | 'attendance.mark.correct'
+  | 'attendance.register.mark.correct'
+  | 'attendance.register.reopen';
 
 /**
  * The minimum MUTATION fact for an attendance write (feature 15 FR-003,

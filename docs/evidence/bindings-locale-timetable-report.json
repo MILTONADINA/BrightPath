@@ -2,7 +2,7 @@
   "verdict": "FOR VERDICT",
   "piece": "bind the locale-policy capability source to the shared reader (J049, J050); J086 stopped",
   "branch": "feature/bindings-locale-timetable-20261223",
-  "stacked_on": "feature/shared-capability-grant-reader-20261223 @ b096d322bf",
+  "stacked_on": "feature/shared-capability-grant-reader-20261223 @ 1f8c47a031 (merged; started at b729ca2410)",
   "provisional": "OWNER-GRANT-001 provisional table (4b9c5b52fe); owner confirms before main",
   "what": [
     "LocalePolicyCapabilityService asks the one reader for each school a stored grant names (new school-capability-schools.helper.ts; the reader file is unchanged)",
@@ -19,7 +19,7 @@
     "FR-001 and G2-6: the source now takes the store; FR-001's double holds no grant; two titles reworded"
   ],
   "red_on_the_base_not_mine": "G3.3.catalogue-scope-census.spec.ts 2 failed: 122 catalogued tenant routes against a pin of 119; this piece changes no catalogue entry",
-  "type_check": "backend tsc --noEmit (12288 MB heap): one error, in the reader's own file at b096d322bf and not in this piece: school-capability-holding.helper.ts(57,39) TS2345 CapabilityHoldingClient is not assignable to ApproverClient. Every other file compiles.",
+  "type_check": "backend tsc --noEmit (12288 MB heap) exit 0 on the merged head. At b096d322bf it failed in the reader file itself (school-capability-holding.helper.ts 57,39); 1f8c47a031 fixes that. The route test results are the same on both heads.",
   "J049": "not finished by this: it gives the capability its stored holder. Still lacks the catalogue entry for academic.level.write (and the issue route and portal id fix on dev), and the route's own release admission is closed (LOCALE_LEVEL_STRUCTURE_SUPERSEDE admitted: false), so LocalePolicyAdmissionGuard answers 404 in every runtime today. The route test opens that guard and says so.",
   "J050": "the same, with academic.subject.write and LOCALE_SUBJECT_SUPERSEDE",
   "J086": "not built: the provisional table lists no timetable capability; timetable.module.ts stays DENY_ALL. Check the student projection for a learner or guardian own-right before treating it as a staff grant.",

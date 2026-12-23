@@ -14,7 +14,7 @@
     {
       "criterion": "The write-outcome rule is applied everywhere it says, and a retry after 'could not confirm' cannot create a second record",
       "result": "HOLDS",
-      "evidence": "All writes of the two screens use writeOutcomeUnknown (degradedRules.ts:77-80) and re-read on unknown: level create (LevelStructuresPage.tsx:89-92), level and subject supersede (LocaleTransitionActions.tsx reportingUnknown), subject create (SubjectVersionsPage.tsx:114-117), archive (:82-84). Each sends intent_id and Idempotency-Key (lib/api/locale-policy.ts). The shared transport does not replay a write on timeout (backend-api-client.ts pre-marks __coldStartRetry) and mutation retry is false. The server stores the intent in the effect's transaction and replays it, or refuses a changed body (locale-policy-intent.helper.ts). Level and subject create keep the intent until success; the dialog locks its fields while unconfirmed; archive keeps one intent per subject. An intent lost by a remount is still covered by the duplicate, STRUCTURE_EXISTS and base-version checks. The FR-006 amendment matches the code for lost response, 5xx and refusal bodies; see follow_ups 5 for the edges. Judged as the deliberate BM-141 ruling."
+      "evidence": "All writes of the two screens use writeOutcomeUnknown (degradedRules.ts:77-80) and re-read on unknown: level create (LevelStructuresPage.tsx:89-92), level and subject supersede (LocaleTransitionActions.tsx reportingUnknown), subject create (SubjectVersionsPage.tsx:114-117), archive (:82-84). Each sends intent_id and Idempotency-Key (lib/api/locale-policy.ts). The shared transport does not replay a write on timeout (backend-api-client.ts pre-marks __coldStartRetry) and mutation retry is false. The server stores the intent in the effect's transaction and replays it, or refuses a changed body (locale-policy-intent.helper.ts). Level and subject create keep the intent until success; the dialog locks its fields while unconfirmed; archive keeps one intent per subject. An intent lost by a remount is still covered by the duplicate, STRUCTURE_EXISTS and base-version checks. The FR-006 amendment matches the code for lost response, 5xx and refusal bodies; see follow_ups 5 for the edges. Judged as the deliberate BM-141 ruling. One weakening comes from this delta's new re-read (by reading): if that re-read fails, the create form of either screen unmounts with its 'could not confirm' warning until a reload succeeds (follow_ups 3)."
     },
     {
       "criterion": "The changed pin loses no assertion",
@@ -39,7 +39,7 @@
   ],
   "tests_run": {
     "command": "pnpm --filter @brightpath/portal exec vitest run <file> --no-coverage --maxWorkers=2",
-    "total": "10 files, 132 tests, all passed",
+    "total": "12 files, 137 tests, all passed",
     "files": {
       "src/pages/settings/locale-policy/BP-ACADEMIC-LEVEL-001.AC-005.degraded.test.tsx": "Tests 22 passed (22)",
       "src/pages/settings/locale-policy/BP-ACADEMIC-SUBJECT-001.AC-005.degraded.test.tsx": "Tests 27 passed (27)",
@@ -50,7 +50,9 @@
       "src/tests/pages/settings/locale-policy/LocalePolicy.AC-005.test.tsx": "Tests 6 passed (6)",
       "src/tests/pages/settings/locale-policy/LocalePolicy.FR-006.test.tsx": "Tests 6 passed (6)",
       "src/tests/version-actions/portal-version-actions.test.tsx": "Tests 31 passed (31)",
-      "src/tests/version-actions/portal-version-actions-no-provider.test.tsx": "Tests 2 passed (2)"
+      "src/tests/version-actions/portal-version-actions-no-provider.test.tsx": "Tests 2 passed (2)",
+      "src/tests/unsaved-input/locale-round2.test.tsx": "Tests 2 passed (2)",
+      "src/tests/unsaved-input/pending-snapshots-round2.test.tsx": "Tests 3 passed (3)"
     }
   },
   "check_lines": {

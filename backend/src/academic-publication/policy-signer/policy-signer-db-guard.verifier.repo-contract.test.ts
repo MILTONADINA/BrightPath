@@ -1,6 +1,6 @@
 /**
  * VERIFIER (J004, AC1/AC2): direct SQL as service_role on the real migration
- * chain. Fails on 31520e0df6: the CHECK compares only the two stored values.
+ * chain (PPS-7). Failed on 31520e0df6, where only the CHECK existed.
  */
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
@@ -30,4 +30,40 @@ it.each([
   'rewriteDrafterAndSign',
 ])('the database refuses %s', (attempt) => {
   expect(results[attempt]).toBe('refused');
+});
+
+// PPS-7 siblings of the four attempts above.
+it.each([
+  'rewriteDrafterOnly',
+  'eraseDrafterOnly',
+  'recordDrafterAfterwards',
+  'replaceUnrecordedSignature',
+  'replaceUnrecordedSigner',
+  'redateUnrecordedSignature',
+])('the database refuses %s', (attempt) => {
+  expect(results[attempt]).toBe('refused');
+});
+
+it.each([['supersedeLegacySigned'], ['insertSignedBySecondPerson']])(
+  'control: the database accepts %s',
+  (attempt) => {
+    expect(results[attempt]).toBe('accepted');
+  },
+);
+
+// Each refusal comes from the guard that owns it, not from some other failure.
+it.each([
+  ['drafterSigns', 'academic_publication_policies_two_person'],
+  ['signUnrecordedDraft', 'drafter_unrecorded'],
+  ['insertSignedUnrecorded', 'drafter_unrecorded'],
+  ['replaceUnrecordedSignature', 'drafter_unrecorded'],
+  ['replaceUnrecordedSigner', 'drafter_unrecorded'],
+  ['redateUnrecordedSignature', 'drafter_unrecorded'],
+  ['eraseDrafterAndSign', 'drafter_immutable'],
+  ['rewriteDrafterAndSign', 'drafter_immutable'],
+  ['rewriteDrafterOnly', 'drafter_immutable'],
+  ['eraseDrafterOnly', 'drafter_immutable'],
+  ['recordDrafterAfterwards', 'drafter_immutable'],
+])('%s is refused by %s', (attempt, guard) => {
+  expect(results[`reason.${attempt}`]).toContain(guard);
 });

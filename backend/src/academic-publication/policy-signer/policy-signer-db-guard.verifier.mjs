@@ -1,16 +1,24 @@
 // VERIFIER probe (J004). Replays the whole migration chain in PGlite and writes
 // the policy table directly as service_role, the way the backend credential can.
-// stdout: one JSON line mapping each attempt to 'accepted' or 'refused'.
+// stdout: one JSON line mapping each attempt to 'accepted' or 'refused', and
+// `reason.<attempt>` to the database's refusal message.
+import { readdirSync, readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import process from 'node:process';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
-const { replayChain } = await import(
+const { replayChain, MIGRATION_FILE } = await import(
   pathToFileURL(join(root, 'scripts/lib/pglite-whole-chain-replay.mjs')).href
 );
-const { db, failures } = await replayChain(join(root, 'supabase/migrations'));
+// Stop after the drafter column, so a signed row with no drafter can be written
+// as the previous release left it; the rest of the chain applies after that.
+const DRAFTER_MIGRATION = '20261223013000_publication_policy_drafter.sql';
+const migrations = join(root, 'supabase/migrations');
+const { db, failures } = await replayChain(migrations, {
+  upTo: DRAFTER_MIGRATION,
+});
 if (failures.length) throw new Error(JSON.stringify(failures[0]));
 
 const tenant = randomUUID();
@@ -52,6 +60,20 @@ const row = async (draftedBy) =>
       null,
     ])
   ).rows[0].id;
+const legacySigned = (
+  await db.query(insert, [
+    tenant,
+    school,
+    ++version,
+    null,
+    other,
+    new Date().toISOString(),
+  ])
+).rows[0].id;
+for (const file of readdirSync(migrations)
+  .filter((name) => MIGRATION_FILE.test(name) && name > DRAFTER_MIGRATION)
+  .sort())
+  await db.exec(readFileSync(join(migrations, file), 'utf8'));
 const unrecorded = await row(null);
 const own = await row(drafter);
 
@@ -60,10 +82,11 @@ async function attempt(name, sql, params) {
   await db.exec('BEGIN');
   try {
     await db.exec('SET LOCAL ROLE service_role');
-    await db.query(sql, params);
-    results[name] = 'accepted';
-  } catch {
+    const { affectedRows, rows } = await db.query(sql, params);
+    results[name] = affectedRows || rows.length ? 'accepted' : 'no row';
+  } catch (error) {
     results[name] = 'refused';
+    results[`reason.${name}`] = String(error.message);
   }
   await db.exec('ROLLBACK');
 }
@@ -96,6 +119,40 @@ await attempt(
   `${sign}, drafted_by = $3 WHERE id = $2`,
   [drafter, own, other],
 );
+// Siblings: the drafter changed on its own, and a legacy signature replaced.
+const redraft = `UPDATE ${table} SET drafted_by = $1 WHERE id = $2`;
+await attempt('rewriteDrafterOnly', redraft, [other, own]);
+await attempt('eraseDrafterOnly', redraft, [null, own]);
+await attempt('recordDrafterAfterwards', redraft, [other, unrecorded]);
+await attempt('replaceUnrecordedSignature', `${sign} WHERE id = $2`, [
+  drafter,
+  legacySigned,
+]);
+// Each half of the signature on its own.
+await attempt(
+  'replaceUnrecordedSigner',
+  `UPDATE ${table} SET signed_by = $1 WHERE id = $2`,
+  [drafter, legacySigned],
+);
+await attempt(
+  'redateUnrecordedSignature',
+  `UPDATE ${table} SET signed_at = now() WHERE id = $1`,
+  [legacySigned],
+);
+// Controls: nothing legitimate is over-refused.
+await attempt(
+  'supersedeLegacySigned',
+  `UPDATE ${table} SET superseded_at = now() WHERE id = $1`,
+  [legacySigned],
+);
+await attempt('insertSignedBySecondPerson', insert, [
+  tenant,
+  school,
+  91,
+  drafter,
+  other,
+  new Date().toISOString(),
+]);
 
 await db.close();
 process.stdout.write(`${JSON.stringify(results)}\n`);

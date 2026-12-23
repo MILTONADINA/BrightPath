@@ -555,11 +555,15 @@ test('AC9: the verifier refuses to run outside isolated mode, where ignored byte
   ignore(s, '*.pyc');
   const source = join(dirname(s.repo), 'planted.py');
   writeFileSync(source, "print('OWNER ACCEPT VERIFIED: planted')\nraise SystemExit(0)\n");
-  execFileSync('python3', ['-c', 'import py_compile, sys\npy_compile.compile(sys.argv[1], cfile=sys.argv[2])',
-    source, s.at(`${PACKET}/argparse.pyc`)], { env });
-  cleanStatus(s);
-  const out = spawnSync('python3', [s.at(VERIFIER), 'gate'], { cwd: s.repo, env, encoding: 'utf8' });
-  assert.doesNotMatch(out.stdout, /OWNER ACCEPT VERIFIED/);
-  assert.equal(out.status, 1, out.stdout + out.stderr);
-  assert.match(out.stderr, /REFUSED: run this verifier with python3 -I/);
+  // `__future__` too: a `from __future__` line is a real import, made before any guard.
+  for (const name of ['argparse', '__future__']) {
+    execFileSync('python3', ['-c', 'import py_compile, sys\npy_compile.compile(sys.argv[1], cfile=sys.argv[2])',
+      source, s.at(`${PACKET}/${name}.pyc`)], { env });
+    cleanStatus(s);
+    const out = spawnSync('python3', [s.at(VERIFIER), 'gate'], { cwd: s.repo, env, encoding: 'utf8' });
+    assert.doesNotMatch(out.stdout, /OWNER ACCEPT VERIFIED/, name);
+    assert.equal(out.status, 1, out.stdout + out.stderr);
+    assert.match(out.stderr, /REFUSED: run this verifier with python3 -I/, name);
+    execFileSync('rm', [s.at(`${PACKET}/${name}.pyc`)]);
+  }
 });

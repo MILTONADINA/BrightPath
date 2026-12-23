@@ -59,7 +59,7 @@
     "Server: a correction path with a reason for a changed mark on a submitted, completed or approved register (sync-upsert.runners.ts:245-255); then link it from the reason text.",
     "Server, FR-020 other half: assertNoConflict still lets a base-less write win (sync-upsert.helpers.ts:59).",
     "Schema owner (app_database.dart): conflict_strategy column default changed from lastWriteWins to held with no schema version bump; installed databases keep the old SQL default, with no runtime effect because every write sets the column.",
-    "Spec owner: features/feature-57-api-sync.md lines 112, 552 and 1272 still describe the three modes as current.",
+    "Spec (done 2026-12-23, file added to this lane): features/feature-57-api-sync.md FR-020, reconciliation row 2 and the conformance line now state the implemented rule. check_specs.py output is identical before and after (19 anchor write-path problems, present without this change); check-spec-traceability.mjs PASS; check-third-party-source-text.test.mjs 19 of 19.",
     "Screens: requeueConflictById now returns false for a row that stays in review (register needing correction; an update or delete with no base and no known version). The retained server version (op.conflict.server.record) is not yet shown to the person."
   ],
   "not_done": [

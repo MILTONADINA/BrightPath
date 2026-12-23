@@ -8,6 +8,7 @@ export type MembershipStore = Pick<
   | 'cohort_section_link_versions'
   | 'academic_calendar_versions'
   | 'class_sections'
+  | 'classes'
   | 'students'
 >;
 

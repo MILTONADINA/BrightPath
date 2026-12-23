@@ -216,10 +216,13 @@ export async function loadMembershipFacts(
   return facts;
 }
 
-/** Ids of the learners that are live pupils of the school (not soft-deleted). */
+/**
+ * Ids of the learners that are live pupils of the school. On a dated read a
+ * learner removed after that day still counts.
+ */
 export async function liveLearnerIds(
   db: MembershipReader,
-  q: SchoolScope,
+  q: SchoolScope & { asOf?: Date },
   learnerIds: readonly string[],
 ): Promise<Set<string>> {
   if (!hasMembershipStore(db) || learnerIds.length === 0) return new Set();
@@ -228,7 +231,9 @@ export async function liveLearnerIds(
     where: {
       tenant_id: q.tenantId,
       organization_id: q.organizationId,
-      deleted_at: null,
+      ...(q.asOf
+        ? { OR: [{ deleted_at: null }, { deleted_at: { gte: q.asOf } }] }
+        : { deleted_at: null }),
       id: { in: ids },
     },
     select: { id: true },

@@ -1,6 +1,12 @@
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import {
+  membershipRoster,
+  schoolOfClass,
+} from '../enrolment-read/membership-roster.helper';
+import type { MembershipReader } from '../enrolment-read/membership-store';
+import { excludingSuperseded } from '../enrolment-read/superseded.helper';
 
 type AttendanceRecordReader = Pick<
   Prisma.TransactionClient,
@@ -9,7 +15,8 @@ type AttendanceRecordReader = Pick<
 type AttendanceEnrollmentReader = Pick<
   Prisma.TransactionClient,
   'student_enrollments'
->;
+> &
+  MembershipReader;
 
 /**
  * Enrolment guard for the DIRECT attendance-entry write endpoints
@@ -103,25 +110,41 @@ export async function validateStudentEnrollmentsForClass(
   attendanceDate: Date,
 ): Promise<void> {
   if (!studentIds.length) return;
+  const organizationId = await schoolOfClass(prisma, tenantId, classId);
+  const members = organizationId
+    ? await membershipRoster(
+        prisma,
+        {
+          tenantId,
+          organizationId,
+          learnerIds: studentIds,
+          asOf: attendanceDate,
+        },
+        (m) => m.classId === classId,
+      )
+    : { superseded: [], placed: [] };
   const enrolled = await prisma.student_enrollments.findMany({
     // INV-TRUTH-004: constrain the final enrolments through class_sections in
     // SQL; taking 200 section ids first silently lost students enrolled beyond
     // that arbitrary prefix and turned a valid write into STUDENT_NOT_ENROLLED.
-    where: {
-      student_id: { in: studentIds },
-      class_sections: { class_id: classId, tenant_id: tenantId },
-      tenant_id: tenantId,
-      enrollment_date: { lte: attendanceDate },
-      OR: [
-        { completion_date: null },
-        { completion_date: { gte: attendanceDate } },
-      ],
-      AND: [
-        {
-          OR: [{ deleted_at: null }, { deleted_at: { gte: attendanceDate } }],
-        },
-      ],
-    },
+    where: excludingSuperseded(
+      {
+        student_id: { in: studentIds },
+        class_sections: { class_id: classId, tenant_id: tenantId },
+        tenant_id: tenantId,
+        enrollment_date: { lte: attendanceDate },
+        OR: [
+          { completion_date: null },
+          { completion_date: { gte: attendanceDate } },
+        ],
+        AND: [
+          {
+            OR: [{ deleted_at: null }, { deleted_at: { gte: attendanceDate } }],
+          },
+        ],
+      },
+      members.superseded,
+    ),
     select: { student_id: true },
     // prisma-scan-allow-unbounded -- INV-TRUTH-004: Prisma's client-side
     // `distinct` runs after SQL row limiting. A `take` let duplicate enrolment
@@ -129,7 +152,10 @@ export async function validateStudentEnrollmentsForClass(
     // so this tenant/class-scoped input read must be complete.
     distinct: ['student_id'],
   });
-  const found = new Set(enrolled.map((e) => e.student_id));
+  const found = new Set([
+    ...enrolled.map((e) => e.student_id),
+    ...members.placed.map((m) => m.learnerId),
+  ]);
   const missing = studentIds.filter((id) => !found.has(id));
   if (missing.length) {
     throw new DomainException(

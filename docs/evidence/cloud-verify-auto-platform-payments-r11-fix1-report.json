@@ -1,0 +1,93 @@
+{
+  "verdict": "FIX",
+  "head": "a934006312c32a1d957d020d119ba125094f08aa",
+  "notes": [
+    "FIX rests on listed findings left open: F7 and F11. The next round named by the repair brief (settlement r12) is also not built. No new blocking finding.",
+    "The other ten findings (F1 to F6, F8, F9, F10, F12) are fixed, and each has a test that fails when the repair is removed. All eighteen F5 guards now have a failing test.",
+    "F7 was left by the repair builder as a money-rule decision, which its brief (rule 5) requires. It needs an owner decision (needs_decision option_a or option_b), not only more builder work."
+  ],
+  "criteria": [
+    { "finding": "F1", "result": "PASS", "command": "pnpm --filter backend exec jest src/finance/subscription-mpesa-provider.helper.spec.ts --maxWorkers=2 ; mutant: remove the 429/5xx unknown block in subscription-mpesa-provider.helper.ts", "last_line": "with repair: Tests: 58 passed, 58 total. Removed: helper Tests: 5 failed, 53 passed, 58 total; money suite Tests: 1 failed, 43 passed, 44 total" },
+    { "finding": "F2", "result": "PASS", "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/platform-payments/platform-payment-money.repo-contract.test.ts --maxWorkers=2 ; mutants: drop the provider amount limits; refuse the unclaimed cancel; allow a cancel after claim", "last_line": "with repair: Tests: 44 passed, 44 total. Removed: 1 failed (limits), 1 failed (cancel), 2 failed (cancel after claim)" },
+    { "finding": "F3", "result": "PASS", "command": "money suite and platform-payment-release.spec.ts ; mutants: drop the covered trigger; drop assertOutstanding in recover; drop it in checkout; drop the ledger hold", "last_line": "all four killed, each Tests: 1 failed (money 43 passed of 44; release 34 passed of 35 where run)" },
+    { "finding": "F4", "result": "PASS", "command": "money suite and platform-payment-release.spec.ts ; mutant: remove the provider query before the operator release", "last_line": "removed: money Tests: 1 failed, 43 passed, 44 total; release Tests: 1 failed, 34 passed, 35 total" },
+    { "finding": "F5", "result": "PASS", "command": "eighteen mutants, one per guard the earlier verifier saw survive, on the current definitions, each restored", "last_line": "18 killed, 0 survived. Guards 1 to 16 fail in the money suite; 17 and 18 (service guards) fail only in platform-payment-release.spec.ts: Tests: 1 failed, 34 passed, 35 total" },
+    { "finding": "F6", "result": "PASS", "command": "money suite and platform-payment-release.spec.ts ; mutant: remove the holdLateSuccess branch in callback", "last_line": "removed: money Tests: 1 failed, 43 passed, 44 total; release Tests: 2 failed, 33 passed, 35 total" },
+    { "finding": "F7", "result": "FAIL", "command": "tsx scratch probe on the replayed chain: cancelled prompt (1032) with non-object CallbackMetadata, then 25 hours", "last_line": "F7 {callback: indeterminate, reconcile: OPERATOR_ACTION_REQUIRED, retire: RELEASE_REFUSED, cancel: RELEASE_REFUSED, row: pending, financePath: in_progress}" },
+    { "finding": "F8", "result": "PASS", "command": "money suite ; mutants: drop the other-currency check at reserve; drop it at claim and dispatch", "last_line": "both killed: Tests: 1 failed, 43 passed, 44 total" },
+    { "finding": "F9", "result": "PASS", "command": "pnpm --filter backend exec jest src/platform-payments/platform-payment-separation.spec.ts --maxWorkers=2 ; mutant: census helper from b7324d6275", "last_line": "with repair: Tests: 16 passed, 16 total. Removed: Tests: 11 failed, 5 passed, 16 total" },
+    { "finding": "F10", "result": "PASS", "command": "money suite ; mutant: no age floor on a claim", "last_line": "removed: Tests: 1 failed, 43 passed, 44 total" },
+    { "finding": "F11", "result": "FAIL", "command": "grep -n process.env.STRIPE_SECRET_KEY backend/src/finance/stripe-settlement.queries.ts ; ls backend/src/platform-payment-settlement", "last_line": "189: const secret = process.env.STRIPE_SECRET_KEY?.trim() ?? ''; and ls: cannot access 'backend/src/platform-payment-settlement': No such file or directory" },
+    { "finding": "F12", "result": "PASS", "command": "money suite ; mutant: quotes.find always answers null", "last_line": "removed: Tests: 1 failed, 43 passed, 44 total" },
+    { "finding": "R12-AC1", "result": "FAIL", "command": "grep -rniE 'settlementport|unsettled' backend/src/platform-payments", "last_line": "no match: no settlement port, no call on a first paid read" },
+    { "finding": "R12-AC2", "result": "FAIL", "command": "ls backend/src/platform-payment-settlement", "last_line": "No such file or directory: no binding" },
+    { "finding": "R12-AC3", "result": "FAIL", "command": "as R12-AC2", "last_line": "not built: no exactly-once proof" },
+    { "finding": "R12-AC4", "result": "FAIL", "command": "as R12-AC2", "last_line": "not built: no settlement refusal to test" },
+    { "finding": "R12-AC5", "result": "FAIL", "command": "as R12-AC2", "last_line": "not built: no cache invalidation" },
+    { "finding": "R12-AC6", "result": "PASS", "command": "pnpm --filter backend exec jest src/platform-payments/platform-payment-separation.spec.ts --maxWorkers=2", "last_line": "Tests: 16 passed, 16 total (census and plants; the settlement binding it would guard is not built)" }
+  ],
+  "findings": [
+    { "kind": "not-fixed", "file": "supabase/migrations/20261223212000_platform_payment_collectable_reservation.sql", "line": 125, "severity": "low", "what": "F7: a held payment with a review reason has no exit. A cancelled prompt (1032) with malformed callback metadata leaves the claim used up, nothing paid, operator retire and cancel refused, and the school-finance path in_progress. INV-MONEY-271 says a school is not left with its claim used up without a payment going out." },
+    { "kind": "not-fixed", "file": "backend/src/finance/stripe-settlement.queries.ts", "line": 189, "severity": "low", "what": "F11: card provenance still comes from the school-side STRIPE_SECRET_KEY, and the retry of a failed settlement is only specified (Feature 93 S-1, S-2), not built. The file is outside the repair lane and is listed under owner_must_add by the builder." },
+    { "kind": "not-fixed", "file": "features/feature-93-workflow-account-release-recovery.md", "line": 108, "severity": "medium (once wired)", "what": "Next round (settlement r12) AC1 to AC5: only the specification is written. A platform-paid payment is never settled onto its subscription payment or invoice." }
+  ],
+  "follow_ups": [
+    { "file": "backend/src/financial/financial-mpesa-initiation.helper.ts", "line": 260, "severity": "medium", "what": "School fee collection still reads an HTTP 429 prompt answer as a definitive rejection (the F1 pattern). Outside this piece and unchanged by it; whether Daraja can queue a prompt and then answer 429 is unconfirmed, so it is not counted as blocking. 5xx is already kept unknown." },
+    { "file": "backend/src/finance/mpesa-stk-push.helper.ts", "line": 100, "severity": "medium", "what": "Same 429 treatment on the other fee collection path." },
+    { "file": "supabase/migrations/20261223212000_platform_payment_collectable_reservation.sql", "line": 125, "severity": "low", "what": "A success held as over_outstanding (new with F3) also has no resolution or refund route: operator retire is refused and the reservation row stays pending. Settle together with the F7 decision." },
+    { "file": "backend/src/platform-payments/platform-payment-operator.ts", "line": 49, "severity": "low", "what": "cancelReservation loads the quote first, so a reservation that was never quoted answers PLATFORM_PAYMENT_NOT_FOUND. Publishing a quote and then cancelling works." },
+    { "file": "docs/security/inventories/egress-inventory.json", "line": 0, "severity": "medium", "what": "Egress and crypto inventories are stale; 4 of 21 inventory tests fail, identically at b7324d6275. Integration owner regenerates; the gate is red until then." },
+    { "file": "supabase/migrations/tests/preflight-g3-4.helper.mjs", "line": 0, "severity": "low", "what": "Census pin is 307 and 316 is measured; all three G3.4 tests fail, identically at b7324d6275. Owner moves the pin." },
+    { "file": "backend/src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts", "line": 119, "severity": "low", "what": "1 of 35 fails (500 for 200), identically at b7324d6275, so the repair did not cause it." }
+  ],
+  "regression": {
+    "method": "one test file per command, --maxWorkers=2, on the unmodified head",
+    "backend_passed": {
+      "platform-payment-money.repo-contract.test.ts": 44,
+      "platform-payment-triggers.repo-contract.test.ts": 13,
+      "platform-payment-rls.repo-contract.test.ts": 10,
+      "mpesa-platform-callback.spec.ts": 17,
+      "mpesa-platform-settlement.spec.ts": 15,
+      "platform-payment-adapters.spec.ts": 99,
+      "platform-payment-bindings.spec.ts": 16,
+      "platform-payment-callback-boundary.spec.ts": 3,
+      "platform-payment-minor-units.spec.ts": 41,
+      "platform-payment-postgres.spec.ts": 16,
+      "platform-payment-release.spec.ts": 35,
+      "platform-payment-separation.spec.ts": 16,
+      "platform-payment-transport.spec.ts": 18,
+      "platform-payment-verification.spec.ts": 24,
+      "platform-payment.service.spec.ts": 30,
+      "stripe-platform-recovery.spec.ts": 6,
+      "subscription-mpesa-provider.helper.spec.ts": 58,
+      "subscription-mpesa-payment.service.spec.ts": 18,
+      "subscription-stripe-provider.helper.spec.ts": 34,
+      "subscription-stripe-payment.service.spec.ts": 22,
+      "payment-cleanup-subscriptions.helper.spec.ts": 16
+    },
+    "other_passed": {
+      "scripts/script-tests-registered.test.mjs": 15,
+      "scripts/pglite-whole-chain-replay.test.mjs": 5,
+      "supabase/migrations/tests/r93_migrations.test.mjs": 18
+    },
+    "red_and_also_red_at_b7324d6275": [
+      "ledger-settled-invoice.SEC-045-046.http.spec.ts: 1 failed, 34 passed",
+      "scripts/security-inventories.test.mjs: 17 pass, 4 fail",
+      "preflight_g3_4_finance, _academic, _identity_platform: 316 !== 307"
+    ],
+    "checks": {
+      "backend tsc --noEmit --incremental false": "exit 0",
+      "eslint --max-warnings=0 on the changed backend .ts files": "no problems reported",
+      "check-migration-review.mjs": "PASS, 957 reviewed tables, 0 baselined findings",
+      "check-spec-traceability.mjs": "PASS",
+      "check-tenancy-invariants.mjs": "436 findings, 114 current / 114 recorded identities (same as the earlier report)",
+      "casts, suppressions, skips added by the repair": "none found",
+      "assertions changed": "only the two the repair report lists (both for F10); no baseline, floor or pin file is in the diff"
+    }
+  },
+  "not_done": [
+    "No Docker, real PostgreSQL contention, staging or provider sandbox: PGlite is one session, so concurrent writers are not proven.",
+    "Provider behaviour not checked (no provider access): whether Daraja can queue a prompt and answer 429 or 5xx, and what result codes 1, 1037 and 2001 mean.",
+    "Module coverage, semgrep and the whole backend suite were not run."
+  ]
+}

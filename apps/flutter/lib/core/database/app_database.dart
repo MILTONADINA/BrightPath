@@ -48,6 +48,7 @@ part 'app_database.g.dart';
     SyncPullCheckpoints,
     OfflineDatasetDescriptors,
     PulledRows,
+    PulledCopyStates,
   ],
   daos: [
     AttendanceDao,
@@ -116,7 +117,10 @@ class AppDatabase extends _$AppDatabase {
             );
           }
           // Feature 57 FR-016: the pulled-row projection; empty until approved.
-          if (from < 10) await m.createTable(pulledRows);
+          if (from < 10) {
+            await m.createTable(pulledRows);
+            await m.createTable(pulledCopyStates);
+          }
         },
       );
 

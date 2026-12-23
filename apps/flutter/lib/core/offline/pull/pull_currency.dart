@@ -1,31 +1,49 @@
 import 'pull_partition.dart';
 import 'pull_stores.dart';
+import 'sync_api_error.dart';
 
 /// The cursor a pull resumes from; null means a full (bootstrap) pull.
 String? resumeCursor(PullCheckpoint? checkpoint) =>
     checkpoint == null || checkpoint.resyncRequired ? null : checkpoint.cursor;
 
-/// The partition moved on while the answer travelled; nothing of it applies.
-class PullOvertaken implements Exception {
-  const PullOvertaken({required this.locked});
+/// The reason given when another writer changed the copy under a preload.
+const reasonCopyChanged = 'CURSOR_GAP';
 
-  /// Lost authority was observed meanwhile.
-  final bool locked;
+/// An answer was asked for a copy that has since changed; nothing of it applies.
+class PullOvertaken implements Exception {
+  const PullOvertaken({this.revokedReason});
+
+  /// Why access is gone, when authority was lost meanwhile; null when the copy
+  /// was only written by someone else.
+  final String? revokedReason;
 }
 
-/// An answer applies only to the state it was asked from (FR-016): another
-/// pull, a resync, a preload purge or a revocation may have landed since. Call
-/// inside the transaction that applies the page.
-Future<void> requireUnchanged({
-  required PullCheckpointStore checkpoints,
+/// The one ordering rule (FR-003, FR-016): an answer applies only to the copy it
+/// was asked from. Whatever was committed or observed after the request was
+/// sent wins, whichever writer it was: lost authority, a new lock, or a page or
+/// purge. Returns null when [now] is still the copy of [sent].
+PullOvertaken? overtaken(CopyStamp sent, CopyStamp now) {
+  if (now.revocations != sent.revocations ||
+      (sent.lockReason == null && now.lockReason != null)) {
+    return PullOvertaken(revokedReason: now.lockReason ?? codeScopeRevoked);
+  }
+  return now.writes == sent.writes ? null : const PullOvertaken();
+}
+
+/// The copy as a run's own committed page leaves it.
+CopyStamp afterOwnWrite(CopyStamp sent) => CopyStamp(
+      writes: sent.writes + 1,
+      revocations: sent.revocations,
+      lockReason: sent.lockReason,
+    );
+
+/// Throws [PullOvertaken] unless the copy is still the one [sent] saw. Call
+/// inside the transaction that writes, before its first write.
+Future<void> requireSameCopy({
   required DatasetDescriptorStore descriptors,
   required PullPartition partition,
-  required String? sentCursor,
+  required CopyStamp sent,
 }) async {
-  if ((await descriptors.read(partition))?.isLocked ?? false) {
-    throw const PullOvertaken(locked: true);
-  }
-  if (resumeCursor(await checkpoints.read(partition)) != sentCursor) {
-    throw const PullOvertaken(locked: false);
-  }
+  final stale = overtaken(sent, await descriptors.stamp(partition));
+  if (stale != null) throw stale;
 }

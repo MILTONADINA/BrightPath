@@ -102,6 +102,8 @@ class LeaseHolder {
     }
     await store.write(partition, d, custody);
     _lastTick[partition.key] = _monotonic.elapsed();
+    final ended = custody?.lockReason;
+    if (ended != null) await store.revoke(partition, ended);
     if (d.status == DatasetStatus.stale) {
       await store.lock(
         partition,
@@ -142,7 +144,9 @@ class LeaseHolder {
       if (next == null) return RenewOutcome.failed;
       final renewed = custody.renewed(next);
       await store.writeCustody(partition, renewed);
-      return renewed.isLocked ? RenewOutcome.locked : RenewOutcome.renewed;
+      if (!renewed.isLocked) return RenewOutcome.renewed;
+      await store.revoke(partition, renewed.lockReason!);
+      return RenewOutcome.locked;
     } on DioException catch (e) {
       final error = SyncApiError.fromDio(e);
       if (error.isConnectivity) return RenewOutcome.offline;
@@ -153,7 +157,7 @@ class LeaseHolder {
       }
       _pendingIntent.remove(leaseId);
       if (error.locks && fence.isActive(partition, atGeneration: generation)) {
-        await store.lock(partition, error.code ?? 'LEASE_REVOKED');
+        await store.revoke(partition, error.code ?? 'LEASE_REVOKED');
         return RenewOutcome.locked;
       }
       return RenewOutcome.failed;

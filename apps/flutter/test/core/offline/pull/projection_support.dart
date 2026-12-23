@@ -4,7 +4,10 @@ import 'package:brightpath/core/offline/pull/drift_pull_stores.dart';
 import 'package:brightpath/core/offline/pull/pull_client.dart';
 import 'package:brightpath/core/offline/pull/pull_page.dart';
 import 'package:brightpath/core/offline/pull/pull_partition.dart';
+import 'package:brightpath/core/offline/pull/lease_holder.dart';
 import 'package:brightpath/core/offline/pull/pull_projection.dart';
+import 'package:brightpath/core/offline/pull/pull_stores.dart';
+import 'package:brightpath/features/offline_preload/data/offline_preload_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 
@@ -32,6 +35,20 @@ Map<String, dynamic> pack({
     {
       'success': true,
       'data': {'data': rows, 'deletes': gone, 'cursor': cursor},
+    };
+
+/// One preload page answer in the server's envelope.
+Map<String, dynamic> preloadBody(List<String> students, {String? next}) => {
+      'success': true,
+      'data': {
+        'dataset': descriptorJson(observedAt: DateTime.utc(2026)),
+        'collections': {
+          'students': [
+            for (final id in students) {'id': id, 'first_name': 'A'},
+          ],
+        },
+        'next_cursor': next,
+      },
     };
 
 /// The production client, Drift stores and Drift sink over one real SQLite
@@ -77,6 +94,30 @@ class ProjectionHarness {
     PullPageSink? through,
   }) =>
       client(through: through).pullOnce(at ?? partition(), tables);
+
+  /// The preload repository over the same stores; [get] is the server.
+  OfflinePreloadRepository preloader(
+    Future<Response<dynamic>> Function(String path) get, {
+    LocalTransactionRunner? through,
+  }) =>
+      OfflinePreloadRepository(
+        get: (path, {queryParameters}) => get(path),
+        descriptors: descriptors,
+        leases: LeaseHolder(
+          store: descriptors,
+          post: (path, {data, options}) async => ok(null, path),
+          fence: fence,
+          profileEnabled: true,
+          monotonic: FakeMonotonic(),
+        ),
+        transactions: through ?? transactions,
+        sink: sink,
+        fence: fence,
+        profileEnabled: true,
+      );
+
+  Future<String?> lockReason([PullPartition? at]) async =>
+      (await descriptors.read(at ?? partition()))?.lockReason;
 
   Future<String?> cursor([PullPartition? at]) async =>
       (await checkpoints.read(at ?? partition()))?.cursor;

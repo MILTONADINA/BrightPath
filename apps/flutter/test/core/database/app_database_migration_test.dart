@@ -174,6 +174,7 @@ void main() {
       "VALUES ('k', 'p', 't', 's', 'd', 1, 'c1.sig', 0)",
     );
     await db.customStatement('DROP TABLE IF EXISTS pulled_rows');
+    await db.customStatement('DROP TABLE IF EXISTS pulled_copy_states');
     await db.customStatement('PRAGMA user_version = 9');
     await db.close();
   }
@@ -203,6 +204,7 @@ void main() {
         ['c1.sig'],
       );
       expect(await db.select(db.pulledRows).get(), isEmpty);
+      expect(await db.select(db.pulledCopyStates).get(), isEmpty);
       final version = await db.customSelect('PRAGMA user_version').getSingle();
       expect(version.read<int>('user_version'), 10);
     },

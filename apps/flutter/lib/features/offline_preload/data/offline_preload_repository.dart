@@ -6,12 +6,14 @@ import '../../../core/offline/pull/journey_descriptor.dart';
 import '../../../core/offline/pull/lease_holder.dart';
 import '../../../core/offline/pull/preload_byte_budget.dart';
 import '../../../core/offline/pull/preload_row_budget.dart';
+import '../../../core/offline/pull/pull_currency.dart';
 import '../../../core/offline/pull/pull_page.dart';
 import '../../../core/offline/pull/pull_partition.dart';
 import '../../../core/offline/pull/pull_stores.dart';
 import '../../../core/offline/pull/rate_limit_deferral.dart';
 import '../../../core/offline/pull/sync_api_error.dart';
 import 'preload_page_commit.dart';
+import 'preload_refusal.dart';
 
 /// Hard ceiling on pages fetched in one preload run, whatever the descriptor
 /// says (pages are at most 100 rows per collection on the server).
@@ -108,7 +110,13 @@ class OfflinePreloadRepository {
     PreloadByteBudget? budget;
     PreloadRowBudget? rowBudget;
     String? cursor;
+    CopyStamp? left;
     for (var page = 1; page <= preloadMaxPages; page++) {
+      // [left] is the copy as this run's last page left it: anything since then
+      // (lost authority, another writer) ends the run without a further page.
+      final sent = await descriptors.stamp(partition);
+      final stale = left == null ? null : overtaken(left, sent);
+      if (stale != null) return stale.revokedReason ?? reasonCopyChanged;
       final Response<dynamic> res;
       try {
         res = await get(
@@ -123,7 +131,16 @@ class OfflinePreloadRepository {
         if (rateLimits?.recordFailure(partition.principalId, e) ?? false) {
           return reasonRateLimitedDeferred;
         }
-        return _onError(partition, SyncApiError.fromDio(e), generation);
+        return applyPreloadRefusal(
+          error: SyncApiError.fromDio(e),
+          transactions: transactions,
+          descriptors: descriptors,
+          leases: leases,
+          fence: fence,
+          partition: partition,
+          generation: generation,
+          sent: sent,
+        );
       }
       if (!fence.isActive(partition, atGeneration: generation)) {
         return reasonPartitionFenced;
@@ -164,33 +181,17 @@ class OfflinePreloadRepository {
         fence: fence,
         partition: partition,
         generation: generation,
+        sent: sent,
         first: page == 1,
         pages: pages,
+        observe: () => leases.observe(partition, d),
       );
       if (unwritten != null) return unwritten;
-      await leases.observe(partition, d);
+      left = afterOwnWrite(sent);
       final next = body?['next_cursor'];
       if (next is! String) return null;
       cursor = next;
     }
     return 'PAGE_LIMIT_REACHED';
-  }
-
-  Future<String?> _onError(
-    PullPartition partition,
-    SyncApiError error,
-    int generation,
-  ) async {
-    if (error.isConnectivity) return reasonFirstRunOffline;
-    if (!fence.isActive(partition, atGeneration: generation)) {
-      return reasonPartitionFenced;
-    }
-    final labelled = DatasetDescriptor.tryParse(error.details['dataset']);
-    if (labelled != null) await leases.observe(partition, labelled);
-    if (error.locks) {
-      await descriptors.lock(partition, error.code ?? 'ACCESS_REVOKED');
-    }
-    if (error.demandsFullResync) return 'CURSOR_GAP';
-    return error.code ?? 'PRELOAD_FAILED';
   }
 }

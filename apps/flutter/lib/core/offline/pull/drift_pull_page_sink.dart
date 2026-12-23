@@ -42,6 +42,14 @@ class DriftPullPageSink implements PullPageSink {
       updates: {_db.pulledRows},
       updateKind: UpdateKind.delete,
     );
+    // An earlier owner's counters carry its identifiers; its in-flight answers
+    // are stopped by the fence.
+    await _db.customUpdate(
+      'DELETE FROM pulled_copy_states WHERE instr(partition_key, ?) <> 1',
+      variables: [Variable.withString(keep.ownerKeyPrefix)],
+      updates: {_db.pulledCopyStates},
+      updateKind: UpdateKind.delete,
+    );
   }
 
   @override

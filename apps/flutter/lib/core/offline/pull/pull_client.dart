@@ -90,8 +90,8 @@ class OfflinePullClient {
     if (!fence.isActive(partition, atGeneration: generation)) {
       return PullOutcome.fenced;
     }
-    final stored = await descriptors.read(partition);
-    if (stored?.isLocked ?? false) return PullOutcome.locked;
+    final sent = await descriptors.stamp(partition);
+    if (sent.lockReason != null) return PullOutcome.locked;
     if (rateLimits?.waitSeconds(partition.principalId) != null) {
       return PullOutcome.deferred;
     }
@@ -124,11 +124,10 @@ class OfflinePullClient {
     // to a requested table (withinBounds) and are applied partition-keyed.
     try {
       final committed = await _whileActive(partition, generation, () async {
-        await requireUnchanged(
-          checkpoints: checkpoints,
+        await requireSameCopy(
           descriptors: descriptors,
           partition: partition,
-          sentCursor: cursor,
+          sent: sent,
         );
         if (full) await sink.purgePartition(partition.key);
         for (final entry in page.upserts.entries) {
@@ -138,12 +137,15 @@ class OfflinePullClient {
           await sink.tombstone(partition.key, entry.key, entry.value);
         }
         await sink.enforceBounds(partition.key);
+        await descriptors.recordWrite(partition);
         // Last write: the cursor commits with the page or not at all.
         await checkpoints.advance(partition, page.cursor!);
       });
       return committed ? PullOutcome.applied : PullOutcome.fenced;
-    } on PullOvertaken catch (overtaken) {
-      return overtaken.locked ? PullOutcome.locked : PullOutcome.incomplete;
+    } on PullOvertaken catch (stale) {
+      return stale.revokedReason != null
+          ? PullOutcome.locked
+          : PullOutcome.incomplete;
     } on PullProjectionRefusal catch (refusal) {
       // Capacity pressure (FR-001): the copy on the device is no longer shown
       // as complete or current.
@@ -181,11 +183,12 @@ class OfflinePullClient {
       final committed = await _whileActive(partition, generation, () async {
         await sink.purgePartition(partition.key);
         await checkpoints.requireResync(partition);
+        await descriptors.recordWrite(partition);
       });
       return committed ? PullOutcome.fullResyncRequired : PullOutcome.fenced;
     }
     if (error.locks) {
-      await descriptors.lock(partition, error.code ?? 'ACCESS_REVOKED');
+      await descriptors.revoke(partition, error.code ?? 'ACCESS_REVOKED');
       return PullOutcome.locked;
     }
     return PullOutcome.incomplete;

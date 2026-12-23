@@ -1,0 +1,125 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_basis": "ACCEPT judges the permission diff against feature 30 FR-071a (AS-R6-AC1, AS-R6-AC2) and feature 41 FR-009b/c: no tenant or school boundary, sign-in or permission bypass found, and no admitting-case FIX rule of b86-cloud-RULES.md is broken. It does NOT say the item is finished under the six-point bar (see six_points), that the guard's own tenant and liveness checks are pinned by a test (criterion f), or that this head can merge into dev as it stands (criterion e).",
+  "head": "4c11adaad7c506e72753103df94d68f3eb779b39",
+  "base_branch": "feature/owner-signal-20261223",
+  "judged_commits": [
+    "e7daf2f1", "804394c6", "50797013", "40bbd8c7", "d8b6764b", "13a6babc", "a31e05ae", "68d8135a", "729ee510",
+    "a0523413", "fff7243f", "5ac735c7", "d0134283", "ddc5f9e8", "38c6eb22", "c360fcc5", "4c11adaa",
+    "merges 5779f82c and d28d42a6 (not their bases 6d853c67, afb4b101, 1db79b11)"
+  ],
+  "criteria": {
+    "a_hook_reach": {
+      "result": "HOLDS",
+      "paths_that_return_true": [
+        "backend/src/auth/roles.guard.ts:232 (no role row in the tenant) and :291 (role rows that do not admit) are the only two calls of the hook (:214-220), through role-grants/route-admission.helper.ts.",
+        "The only true answer is role-grants/recorded-owner-route.helper.ts:50. It needs :34 (the route declares it, a session tenant is bound, not impersonated) and :47 (ownerRefusal answers STEP_UP_REQUIRED), which needs a record that is non-null, of the session tenant, of the authenticated subject and inside recordedAt..endedAt (authority-source.rules.helper.ts:97-101; tenant-owner-records.store.ts:20 tenant_id and ended_at null)."
+      ],
+      "before_the_hook": "No user: roles.guard.ts:174 (401). Subject mismatch, disabled profile, inactive tenant or revoked session: snapshotFor, :180 and :359-368. Tenant claim mismatch: :201. A guard refusal above the hook never reaches it.",
+      "route_restriction": "@AdmitsRecordedTenantOwner() is on exactly seven controller classes (slug-claim:55, domain-claim:60, school-create:44, school-move:59, staff-transfer:45, school-archive:52, school-rename:47), 13 handlers, the set in the FR-071a table. No class extends one of them. An undeclared route returns false before any database read. The four guards that wrap RolesGuard serve routes without the decorator.",
+      "second_layer": "All 13 handlers assert the TENANT_OWNER capability (record plus TENANT_LIFECYCLE step-up, authority-source.resolver.ts) before any service read: school-create.controller.ts:76, school-move.controller.ts:80-82 and :114, school-rename:74, school-archive:86, staff-transfer:72, slug-claim:65, domain-claim:70. So a wrong admission by the hook alone would still be refused on these routes.",
+      "unchanged_specs": "The builder's commits changed no RolesGuard spec. Run: roles.guard 28/28, roles-guard-organization-scope 17/17, roles-guard-cross-tenant-resource-target 8/8, roles-guard-registered-code 23/23, first-school-grant-legacy-roles-guard 3/3.",
+      "stated_behaviour": [
+        "The record has no revoked state, only ended_at, and nothing writes it yet (FR-070). Revoking the owner's school_administrator grant or role labels does NOT close the owner path: the hook and the capability check read the record, never access_grants. That is FR-071a as written, not a bypass of it (see owner_questions).",
+        "On a declared route a non-owner now costs one more read of tenant_owner_records; if that read fails the request ends as an error instead of the old 403. It is still refused.",
+        "A recorded owner whose label already authorises the route keeps the label's scope (recorded-owner-route.spec.ts, 3/3), so a school-scoped label stays school-scoped. Narrower, never wider."
+      ]
+    },
+    "b_admitting_tests": {
+      "result": "HOLDS against the rules file's admitting-case list; NOT under a literal reading of 'a session stub on SupabaseGuard, nothing else'",
+      "evidence": "backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts:608-704, 19/19. The invited holder has one school_administrator access_grants row, the owner record and zero user_roles rows (:609-621). RolesGuard, the capability resolver, the step-up verifier, factor and elevation stores and the services are real, on the replayed migration chain. No authorization guard is replaced, no controller is called directly.",
+      "stand_ins_beyond_SupabaseGuard": [
+        "BFF session lookup (fake WEB_CEREMONIES_RUNTIME context) and jest.mock of bff-request-intake.guard hasValidatedBffPrincipal: they supply the session to the step-up verifier; neither admits anybody.",
+        "The MFA factor binding row is inserted directly and the elevation is granted through the store, not through the enrolment and password ceremonies.",
+        "FakeDomainProof. Production binds UnconfiguredDomainProof (platform-tenant-lifecycle.module.ts:57), so domain request, verify and rotate are disabled there whoever asks.",
+        "Global APP_GUARDs are not mounted in the test module.",
+        "Provisioning and acceptance run the product's helpers (testing/provisioned-owner.spec-helper.ts), not their HTTP routes. The test does not seed the grant or the owner record by hand for the live holder."
+      ]
+    },
+    "c_tenant_and_school_predicates": {
+      "result": "HOLDS",
+      "evidence": [
+        "The owner scope is tenant-wide, so isolation rests on the services' tenant predicates. rename: school-rename.service.ts organizations.findFirst {id, tenant_id} before anything. archive and create: loadTenantNode (school-move.helper.ts) with tenant_id. move: leaf and destination both through loadTenantNode; reparent is compare-and-set with tenant_id. transfer: source, destination, staff, profiles and every write carry tenant_id (staff-transfer.helper.ts). topology: where tenant_id.",
+        "slug and domain claims: claim-event.helper.ts assertOwnTenant answers TENANT.NOT_FOUND for a foreign path tenant before any read; claim ids are read with {id, tenant_id} (slug-claim.helper.ts:80, domain-claim.helper.ts:53).",
+        "No oracle: the HTTP test compares a foreign id with an unknown one (status and code) for rename, archive, create root, move destination, transfer staff, source and destination, and the slug path tenant. Not compared by a test: the move leaf id and claim ids; by code they give the same not-found."
+      ]
+    },
+    "d_group_only": {
+      "result": "STATED",
+      "evidence": "See group_only. The fixture is grouped() in the contract test: it inserts a group organization and re-parents the provisioned school."
+    },
+    "e_inherited_reds": {
+      "result": "INHERITED, confirmed. 'Clear on dev' is true only because dev does not hold the owner-record stack",
+      "g2_6": "v1-effect-fence.G2-6.spec.ts:526 (one effectful binding with no pin): 1 failed, 16 passed at head 4c11adaa; identical at owner-record head afb4b101; 17/17 at reader-list head 6d853c67; 17/17 at dev d01e226a. The builder's commits touch neither the spec nor the catalogue.",
+      "push_check_1": "check-migration-order --base origin/dev: 20261223014000_operator_roster_marks.sql and 20261223030000_platform_operator_drafts.sql do not sort after the base. Added by 9b7dc86e and 7ca50a99, on afb4b101 and not on dev or the reader list.",
+      "push_check_2": "gate [72] check-domain-persistence-contract: 556 findings, 554 recorded; the two new ones are CLOSED_CLASS_CONTRACT_UNREVIEWED for the tables of those same two migrations.",
+      "join_note": "None of the three clears by merging this head into dev. The migrations would still sort before dev's newest (20261223215300 at c2d77b06), so the join must renumber them and settle the two reviews and the pin. A dry-run merge with dev c2d77b06 also conflicts in apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts and scripts/masterpiece/reachable_files.json. dev moved from d01e226a to c2d77b06 during this review; G2.6 was not re-run on c2d77b06."
+    },
+    "f_mutants": {
+      "result": "Route restriction: killed, but only incidentally. Tenant match: SURVIVES. Liveness: SURVIVES. No bypass follows, because of the second layer in criterion a",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js --testRegex='(tenant-owner-routes\\.repo-contract\\.test|recorded-owner-route\\.spec|roles\\.guard\\.spec|roles-guard-[a-z-]+\\.spec|first-school-grant-legacy-roles-guard\\.spec)\\.ts$' --maxWorkers=2 ; unmutated: 7 suites, 101 passed",
+      "mutated_file": "backend/src/auth/role-grants/recorded-owner-route.helper.ts only (shared rule and store left alone, so a kill is the hook's). Restored by reversing each edit; git status clean at 4c11adaad7 afterwards.",
+      "route_restriction": "Dropped 'declared !== true': 19 failed, 82 passed. The failures come from unit mocks that have no tenant_owner_records table (TypeError), not from an assertion that a live recorded owner is refused on an undeclared route. The contract test stays green.",
+      "tenant_match": "Hook looks the record up by person in any tenant and judges it under that record's tenant: 101 passed.",
+      "liveness": "Hook ignores ended_at: 101 passed. The ended-record HTTP case (:722) asserts a bare 403, which the capability check also answers."
+    }
+  },
+  "group_only": [
+    "POST /organization/schools",
+    "POST /organization/schools/:id/move",
+    "POST /organization/staff-transfers",
+    "POST /organization/schools/:id/archive (the success case; on the provisioned standalone school it is refused for topology)"
+  ],
+  "findings": [],
+  "six_points": {
+    "owner_routes": {
+      "1_real_route_test": "HOLDS for rename, topology, slug reserve and domain request on a provisioned tenant. create, move, transfer, archive only on the group fixture. Slug confirm and release and domain verify, rotate and remove are not exercised by a label-less owner.",
+      "2_stored_holder_real_wiring": "HOLDS, except domain request, verify and rotate (proof provider unconfigured in production)",
+      "3_bp_capability_ids": "DOES NOT HOLD literally: the screens ask for school.rename and tenant.slug.claim, which are not BP-* ids; a release runtime emits neither",
+      "4_record_written_by_product": "HOLDS in product (sign-up or bootstrap invitation acceptance); the test walks the helpers, not the HTTP routes",
+      "5_way_in": "HOLDS for a label-less owner (sidebar entries, nav-bound-screens.ts:23-24; only the topology entry is followed by a test). By code, useCapabilities.ts:40 reads the projection only with no role label or no tenant; a labelled founder was not run",
+      "6_target_record_producible": "HOLDS for rename, topology and slug claim. DOES NOT HOLD for create, move, transfer, archive on the operator chain: no product path makes a group there"
+    },
+    "owner_signal": {
+      "1_real_route_test": "HOLDS (GET /me/capabilities through the real UxJourneysModule; fake database)",
+      "2_stored_holder_real_wiring": "HOLDS by that module wiring; not run on the migration chain",
+      "3_bp_capability_ids": "DOES NOT HOLD literally (same ids as above); none on a release runtime (AS-UX9b-2)",
+      "4_record_written_by_product": "Same as routes",
+      "5_way_in": "Same as routes",
+      "6_target_record_producible": "Same as routes"
+    }
+  },
+  "owner_questions": [
+    "Should a person whose school_administrator grant is revoked keep the owner routes? Today they do until the profile or tenant is deactivated, because nothing can end an owner record. Default taken here: accept as FR-070/FR-071a write it (PROVISIONAL, owner confirms before main)."
+  ],
+  "follow_ups": [
+    "Add to recorded-owner-route.spec.ts: an undeclared role-gated route, with a readable live record for the caller, refuses with OPERATION.NOT_PERMITTED; and on a declared route an ended record, another person's record and another tenant's record refuse the same way. In the contract test, assert the code and not only 403, so the guard layer is told apart from the capability layer.",
+    "Compare foreign with unknown for the move leaf id and for slug and domain claim ids.",
+    "Claim page step-up is unproven: SlugClaim.FR-024 and TenantClaims.US-36.5 mock OwnerStepUpGate and the FR-009c ownerScreens test routes only the topology page.",
+    "SchoolTopologySettingsPage.tsx:115 shows 'Confirm identity' for every denial in BFF mode, so a denial that is not a lapsed step-up has no 'no access' answer there.",
+    "If the owner routes enter the release catalogue: the hook path attaches no authorizationSnapshot with no role row (and leaves a non-admitting one otherwise), so release-authority-execution-registry.helper.ts would skip or refuse the school check.",
+    "Older than this work, not run: staff transfer re-files user_roles only, so a grant-only person's access_grants at the source school stay live after a transfer.",
+    "Join step: criterion e (renumber the two migrations, gate [72] reviews, the G2.6 pin, two merge conflicts with dev)."
+  ],
+  "checks": {
+    "tenant_owner_routes_repo_contract": "Tests: 19 passed, 19 total",
+    "tenant_owner_record_repo_contract": "Tests: 18 passed, 18 total",
+    "recorded_owner_route_spec": "Tests: 3 passed, 3 total",
+    "named_capability_projection_FR_009a": "Tests: 19 passed, 19 total",
+    "staging_release_catalogue_adapter_spec": "Tests: 7 passed, 7 total",
+    "ux_journeys_capabilities_controller_cov_spec": "Tests: 2 passed, 2 total",
+    "portal_ownerScreens_FR_009c": "Tests 5 passed (5)",
+    "portal_SlugClaim_FR_024": "Tests 8 passed (8)",
+    "portal_TenantClaims_US_36_5": "Tests 4 passed (4)",
+    "portal_FR_010_prototypeModulesAbsent": "Tests 7 passed (7)",
+    "portal_capability_id_list_freshness": "Tests 3 passed (3)",
+    "subgate_unbounded_queries": "PASS: 8357 backend files, 1716 findMany calls, zero unbounded",
+    "subgate_god_files": "PASS: 8286 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "No type check (no product file changed), no whole suite, no gate sections beyond the two inherited push checks, no Docker, hosted service or browser.",
+    "No probe of my own beyond the three mutants the brief names.",
+    "G2.6 was not re-run on dev c2d77b06, and no merged tree was built or tested.",
+    "No MCP tool or connector was called. No pull request, no comment."
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "verdict": "FIX",
+  "head": "1c85701994",
+  "judged": "git diff eae4850c99..1c85701994 (35 files), plus the review readers and writers it relies on at the head. The brief file is named lead-held-*, but its title says wanted now and it was assigned, so it was worked.",
+  "summary": "The r3 HIGH and MEDIUM and the two automated-review points are closed; no HIGH or CRITICAL boundary or bypass finding. The verdict is FIX on one ground only, the rules file's admitting-case rule: both new route specs admit their reviewers through seeded user_roles rows, because the review routes are still behind RolesGuard, so a grant-only holder cannot use them.",
+  "verdict_basis": {
+    "rule": "b86-cloud-RULES.md, THE ADMITTING CASE: seeding a user_roles row for the admitted holder is a FIX in a verdict.",
+    "where": [
+      "backend/src/hod/review-row-school.FR-073.spec.ts, reviewer(): pushes user_roles 'principal' or 'admin' beside the grant",
+      "backend/src/departments/moved-department-marks.FR-073.spec.ts, reviewer(): pushes user_roles 'principal' beside the grant",
+      "backend/src/hod/hod-delegations.controller.ts and hod.controller.ts:30: @UseGuards(SupabaseGuard, RolesGuard)",
+      "backend/src/auth/roles.guard.ts: a caller with no user_roles row is refused 'No roles assigned to this user'",
+      "backend/src/hod/hod-headship.ts:358-363: departmentNarrowingAdmits is false with no role row (a service-level decision from label rows)"
+    ],
+    "scope": "Not introduced by this diff: the route guards are unchanged. A test edit alone cannot satisfy the rule; it needs the review routes bound to stored grants, which is a binding piece of its own. If the coordinator rules these legacy role-guarded routes outside the admitting-case rule for this re-check, nothing else here blocks ACCEPT."
+  },
+  "criteria": {
+    "HIGH_closed": "CLOSED for a department move. Rule: backend/src/hod/grade-row-school.helper.ts:9-23 (grade), :29-47 (assessment). Reads walked: pending queue hod-grades.service.ts:78; moved-department probe hod-headship.ts:499-510; grade review target grade-review-target.helper.ts:82; assessment target :185 and its live-grade count :203-206; department statistics departments/departments-stats.helper.ts:18-19; HOD statistics hod-pending-grades.helper.ts:77-92; HOD coverage hod-analytics.service.ts:105. Writes: publish batch grades-grading.service.ts:157; release stamp grades-assessment-transition.helper.ts:64; HOD verify hod-grades.service.ts:110-118, single and bulk publish, draft edit, correction, withdrawal and decision all pass the row-school read in grade-review-target.helper.ts:82 first. Writers that store no organization_id (teacher saveGrades, sync create) fall back to the class's school. Route result: after the move the new reviewer lists none of the old school's later marks and is refused on verify; the old reviewer (role row 'principal') lists and verifies both. See follow_ups for the old school's HOD-label holders, who cannot.",
+    "MEDIUM_closed": "CLOSED. backend/src/departments/department-scope.helper.ts:98-101 lower-cases the id once, used by all four ':id' routes of departments.controller.ts (the Param import is gone). department-move-guard.ts:60-62 matches staff.department by id or name without case. department-stored-grants.FR-073.spec.ts asks the move refusals in both id forms and adds a staff record naming the id in capitals.",
+    "a_stale_school": "CLOSED for stamped rows. assessment-tenant-guard.ts:265-286 refuses (400) a re-point to another school's class; both PATCH paths reach it (assessments-grades.service.ts:83, grades-assessment-update.guard.ts:37). grade-row-school.helper.ts:29-47 also requires stored school and class school to agree. One two-step path remains for a row with NULL organization_id (follow_ups).",
+    "b_gate_and_act": "CLOSED. grade-review-target.helper.ts:194-209 refuses (404) when any live grade of the named assessments is outside the reviewer's schools; the publish write carries the grade's school (grades-grading.service.ts:157) and so does the release stamp (grades-assessment-transition.helper.ts:64, schools from releaseSchools :27-39). The same gate also serves draft authoring, so it fails closed there too.",
+    "replaced_assertion_w008": "ACCEPTED. hod/hod-w008.spec.ts:101 and :172. The old pin was the department's school in the subject filter; the new one is toEqual on the whole where (department organization_id {not:null}, tenant predicates kept, plus the row-school AND), which is stricter than the old objectContaining and matches the boundary the HIGH ordered moved. The behavioural case beside it lists and verifies only the held school's mark of a sibling school's department. No hash pin on the file was found under scripts/.",
+    "other_changed_assertions": "hod.service.spec x2, hod-organization-authorization, grades.service publish and release: old filter plus the row-school clause only (plus mock return values). hod-analytics: old filter plus clause, and the fixture department school changed from null to 'school-1' (a school-less department now shows no coverage). departments.service stats x2: NOT a pure addition: the branch {organization_id: null} was replaced by null plus class school, and the assessment filter now requires agreement. That is strictly narrower and follows the new spec clause, so accepted. The other spec edits in the diff are fixtures, fake methods and added cases; no assertion was removed.",
+    "assertHodOwnsSubject_three_callers": "The builder's list is not in the commit messages; three callers were picked here. assessments/assessment-read.helper.ts:204: subjects come from a query already scoped by assessmentOrganizationScopeWhere (school of the class). assessments/assessment-ownership.ts:148 and :194: role rows are first narrowed to those effective in the class's school. assignments/assignment-organization-scope.helper.ts:153: the rows read and the branch pushed both carry ...organization. All three hold. They use the class's school or the role row's school, not the row's own organization_id."
+  },
+  "mutants": [
+    "Pending-queue row-school clause removed (hod-grades.service.ts:78): moved-department-marks 1 failed, 1 passed ('the new school reviewer sees none of them and verifies none').",
+    "Verify/review-target read clause removed (grade-review-target.helper.ts:82): moved-department-marks stayed 2 of 2 green (role-row narrowing also refuses that reviewer); hod-w008 2 failed, 13 passed.",
+    "Grade-school predicate removed from the publish write (grades-grading.service.ts:157): grades.service.spec 1 failed, 221 passed (the pinned where only; no route case reaches the write with a foreign grade because the gate refuses first).",
+    "Re-point refusal disabled (assessment-tenant-guard.ts:281): review-row-school 1 failed, 3 passed ('Expected: 400, Received: 200').",
+    "Each restored by reversing its own edit (a hook refuses git checkout); git diff was empty afterwards at 1c85701994."
+  ],
+  "findings": [],
+  "bar": [
+    {
+      "item": "Mark review and release decided by the row's school (HOD queue and verify, publish, owning-school assessment rule)",
+      "1_real_route_test": "HOLDS: supertest through HodModule, GradesModule and AssessmentsModule.",
+      "2_stored_holder_admitted_in_real_wiring": "DOES NOT HOLD for a grant-only holder: RolesGuard and departmentNarrowingAdmits need a user_roles row.",
+      "3_screen_ids_are_BP_ids": "NOT SHOWN: no screen in this piece.",
+      "4_admitting_record_written_through_product_routes": "DOES NOT HOLD: the specs seed user_roles and access_grants rows directly.",
+      "5_way_in": "DOES NOT HOLD: no screen in this piece.",
+      "6_record_the_act_needs": "NOT SHOWN."
+    },
+    {
+      "item": "Department move refusals and one-case department id",
+      "1_real_route_test": "HOLDS: supertest through DepartmentsModule.",
+      "2_stored_holder_admitted_in_real_wiring": "DOES NOT HOLD at this head: SCHOOL_CAPABILITIES is empty and the spec mocks it. origin/dev e686d7eb19 lists department.read and department.manage; a merged tree was not run.",
+      "3_screen_ids_are_BP_ids": "DOES NOT HOLD: no screen; the ids are department.read and department.manage.",
+      "4_admitting_record_written_through_product_routes": "DOES NOT HOLD: the test seeds the access_grants row.",
+      "5_way_in": "DOES NOT HOLD: no screen in this piece.",
+      "6_record_the_act_needs": "NOT SHOWN."
+    }
+  ],
+  "follow_ups": [
+    "Old school's HOD or delegate after a move: findAuthorizedDepartmentIds (hod-headship.ts) keeps only departments whose CURRENT school a role row covers, so only a principal or admin of the old school can review its marks there. Fails closed. By reading; not in the spec row's known limits.",
+    "Two-step re-point: PATCH {class_section_id: null} (IsOptional lets null through), then PATCH a class of another school: with organization_id NULL on the assessment, 'from' is null and nothing refuses (assessment-tenant-guard.ts:268-285). No marks cross (the release gate then refuses both schools once the old school has a grade), but the old school loses the row. Needs a caller who may author in both and an unstamped row. By reading.",
+    "Class move: PATCH /classes can change organization_id for a caller scoped to both schools (classes/class-scoped-write.helper.ts:40-74). Marks with NULL organization_id (teacher/teacher-grade-refs.guard.ts:115-135, sync create in sync/sync-upsert.runners.ts) then follow the class to the new school. This matches 'else its class's school', but it is r3's F1 one level down; stamping organization_id in those two writers would close it.",
+    "gradeAtSchools matches a section's class OR program school (grade-row-school.helper.ts:18) while schoolOfGrade takes the class first; whether a product route can put the two in different schools was not established.",
+    "HOD verify write (hod-grades.service.ts:110-118) carries no school predicate of its own, unlike the publish and release writes; it rests on the read just before it.",
+    "features/feature-30-principal-capabilities.md:152 still says grades and assessments with no school are counted until their writers set it; the new clause at :154 says a row with neither school is read by none.",
+    "The new route spec does not guard the review-target clause on its own (mutant 2 above); add a case with role rows in both schools and a grant in one."
+  ],
+  "owner_questions": [
+    "Do review routes that still require a role label (POST /hod/grades/verify, the pending queue, grade publish) fall under the admitting-case rule for this fix? Default taken: yes, as the rule is written, hence FIX."
+  ],
+  "spec_tests": {
+    "src/hod/review-row-school.FR-073.spec.ts": "Tests:       4 passed, 4 total",
+    "src/departments/moved-department-marks.FR-073.spec.ts": "Tests:       2 passed, 2 total",
+    "src/hod/hod-w008.spec.ts": "Tests:       15 passed, 15 total",
+    "src/departments/departments.service.spec.ts": "Tests:       37 passed, 37 total",
+    "src/grades/grades.service.spec.ts": "Tests:       222 passed, 222 total",
+    "src/departments/department-stored-grants.FR-073.spec.ts": "Tests:       29 passed, 29 total",
+    "src/hod/hod.service.spec.ts": "Tests:       59 passed, 59 total",
+    "src/hod/hod-organization-authorization.spec.ts": "Tests:       8 passed, 8 total",
+    "src/hod/hod-analytics.service.spec.ts": "Tests:       11 passed, 11 total",
+    "src/assessments/assessment-status-release-grade-stamp.spec.ts": "Tests:       3 passed, 3 total",
+    "src/common/applied-schema-contract.spec.ts": "Tests:       16 passed, 16 total",
+    "src/grades/grades-grading-publish-audit.spec.ts": "Tests:       2 passed, 2 total",
+    "src/grades/grades-write-authority.FR-004.spec.ts": "Tests:       47 passed, 47 total",
+    "src/hod/grade-release-target.FR-009.spec.ts": "Tests:       49 passed, 49 total",
+    "src/hod/grade-review-target.FR-014.spec.ts": "Tests:       50 passed, 50 total",
+    "src/hod/hod-capabilities-verify-equality.property.spec.ts": "Tests:       2 passed, 2 total",
+    "src/hod/hod-grade-verify-capability.FR-002.spec.ts": "Tests:       32 passed, 32 total",
+    "src/teacher/teacher-save-grades-draft-grant.FR-004.spec.ts": "Tests:       10 passed, 10 total"
+  },
+  "checks": {
+    "backend_tsc": "tsc --noEmit --incremental false: exit 0",
+    "unbounded-queries": "PASS: 8331 backend files, 1719 findMany calls, zero unbounded",
+    "god-files": "PASS: 8282 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "The builder's 69-file total was not reproduced; only the 18 spec files the diff adds or changes were run.",
+    "Gate sections [36], [43], [44] and a merge of origin/dev (e686d7eb19) were not run; the rules give those to the builder or joiner.",
+    "No route run of the follow-ups and no concurrency or real-database run; they are from reading.",
+    "No MCP tool or connector was called."
+  ]
+}

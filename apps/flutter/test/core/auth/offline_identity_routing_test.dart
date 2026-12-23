@@ -5,11 +5,19 @@ import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_identity_fetcher.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/auth/refresh_only_session.dart';
+import 'package:brightpath/core/capabilities/capability_admission.dart';
+import 'package:brightpath/core/capabilities/capability_destination_rules.dart';
+import 'package:brightpath/core/capabilities/capability_projection.dart';
+import 'package:brightpath/core/capabilities/capability_projection_source.dart';
+import 'package:brightpath/core/capabilities/capability_providers.dart';
+import 'package:brightpath/core/capabilities/capability_unavailable_screen.dart';
 import 'package:brightpath/core/router/app_router.dart';
+import 'package:brightpath/l10n/app_localizations_generated/l10n/app_localizations.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 
 import '../../helpers/fake_secure_storage.dart';
@@ -131,7 +139,119 @@ Session _session(String userId) => Session(
       ),
     );
 
+const _attendanceOperation = 'TEST-ATTENDANCE-VIEW';
+
+/// A test binding: production rules bind no operation to /attendance, so under
+/// them every identity is refused and a refusal would prove nothing.
+const _attendanceRule = CapabilityRouteRule(
+  routePrefix: '/attendance',
+  operationId: _attendanceOperation,
+);
+
+class _FixedAuth extends AuthNotifier {
+  _FixedAuth(this.fixed);
+  final AuthState fixed;
+
+  @override
+  AuthState build() => fixed;
+}
+
+/// Grants attendance to whoever has a principal: the most permissive answer a
+/// school profile could give, so only the identity can refuse.
+class _GrantingSource implements CapabilityProjectionSource {
+  int asked = 0;
+
+  @override
+  Future<CapabilityProjection> load(CapabilityPrincipal principal) async {
+    asked++;
+    return CapabilityProjection.fetched(
+      releaseState: CapabilityReleaseState.admitted,
+      reasonCode: 'admitted',
+      admittedOperationIds: const [_attendanceOperation],
+      complete: true,
+      principal: principal,
+      fetchedAtMs: 1000,
+    );
+  }
+}
+
+ProviderContainer _admissionContainer(AuthState auth, _GrantingSource source) =>
+    ProviderContainer(
+      overrides: [
+        authProvider.overrideWith(() => _FixedAuth(auth)),
+        nativeCapabilityRulesProvider.overrideWithValue([_attendanceRule]),
+        capabilityProjectionSourceProvider.overrideWithValue(source),
+        capabilityClockProvider.overrideWithValue(() => 1000),
+      ],
+    );
+
+/// Opens /attendance in the running router for [auth] and expects the refusal
+/// screen, with no grant ever requested.
+Future<void> _expectAttendanceRefused(
+  WidgetTester tester,
+  AuthState auth,
+) async {
+  final source = _GrantingSource();
+  final container = _admissionContainer(auth, source);
+  final router = container.read(routerProvider)..go('/attendance');
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp.router(
+        routerConfig: router,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+
+  expect(
+    router.routeInformationProvider.value.uri.path,
+    capabilityUnavailableRoute,
+  );
+  expect(find.byType(CapabilityUnavailableScreen), findsOneWidget);
+  expect(source.asked, 0);
+
+  await tester.pumpWidget(const SizedBox.shrink());
+  router.dispose();
+  container.dispose();
+}
+
 void main() {
+  test(
+      'control: the same binding and grant admit attendance for a signed-in '
+      'school member', () async {
+    final source = _GrantingSource();
+    final container = _admissionContainer(
+      AuthState(
+        status: AuthStatus.authenticated,
+        user: _session('user-1').user,
+        tenantId: 'tenant-1',
+      ),
+      source,
+    );
+    addTearDown(container.dispose);
+
+    final projection =
+        await container.read(capabilityProjectionProvider.future);
+
+    expect(source.asked, 1);
+    expect(
+      capabilityRedirect(
+        Uri.parse('/attendance'),
+        projection,
+        capabilityContextOf(
+          container.read(capabilityPrincipalProvider),
+          container.read(capabilityClockProvider),
+          container.read(capabilityMaxAgeProvider),
+        ),
+        rules: container.read(nativeCapabilityRulesProvider),
+      ),
+      isNull,
+    );
+  });
+
   test('notifier defers initialization until its initial state is installed',
       () async {
     final notifier = _BuildPathAuth();
@@ -223,8 +343,8 @@ void main() {
     expect(redirectForAuthState(auth, '/attendance'), isNull);
   });
 
-  test('over-age identity is empty and cannot admit attendance offline',
-      () async {
+  testWidgets('over-age identity is empty and cannot admit attendance offline',
+      (tester) async {
     final storage = FakeSecureStorage();
     final now = DateTime.utc(2026, 7, 26, 12);
     storage.seed(
@@ -247,18 +367,16 @@ void main() {
 
     expect(identity.roles, isEmpty);
     expect(identity.tenantId, isNull);
-    expect(
-      redirectForAuthState(
-        AuthState(
-          status: AuthStatus.authenticated,
-          roles: identity.roles,
-          tenantId: identity.tenantId,
-          // tenantClockProvider fails closed for a signed-in tenant with no zone
-          tenantTimezone: 'Africa/Nairobi',
-        ),
-        '/attendance',
+    await _expectAttendanceRefused(
+      tester,
+      AuthState(
+        status: AuthStatus.authenticated,
+        user: _session('user-1').user,
+        roles: identity.roles,
+        tenantId: identity.tenantId,
+        // tenantClockProvider fails closed for a signed-in tenant with no zone
+        tenantTimezone: 'Africa/Nairobi',
       ),
-      '/home',
     );
   });
 
@@ -482,17 +600,16 @@ void main() {
   });
 
   group('redirect during identity hydration', () {
-    test('last-known roles remain role-guarded', () {
-      expect(
-        redirectForAuthState(
-          AuthState(
-            status: AuthStatus.unknown,
-            user: _session('user-1').user,
-            roles: const ['parent'],
-          ),
-          '/attendance',
+    testWidgets('last-known roles and tenant admit nothing while loading',
+        (tester) async {
+      await _expectAttendanceRefused(
+        tester,
+        AuthState(
+          status: AuthStatus.unknown,
+          user: _session('user-1').user,
+          roles: const ['teacher'],
+          tenantId: 'tenant-1',
         ),
-        '/home',
       );
     });
 

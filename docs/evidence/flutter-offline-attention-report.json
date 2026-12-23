@@ -10,22 +10,30 @@
         "test": "apps/flutter/test/features/sync_repair/attention_school_scope_test.dart",
         "red": "Expected: Set:['this-school'] Actual: Set:['this-school', 'other-school', 'no-school']",
         "green": "00:00 +2: All tests passed!; mutant r3-screen-any-school +1 -1",
-        "note": "provider and test taken byte for byte from ddabedcd93"
+        "note": "provider and test taken byte for byte from ddabedcd93; git diff --stat ddabedcd93 HEAD on both paths prints nothing",
+        "commit": "1eac331b7e"
       },
       {
         "id": "F1 plain queued record waiting in the section, held on the screen",
         "test": "apps/flutter/test/features/offline_attention/held_and_unbound_records_test.dart",
         "red": "a queued record the release will not replay is held in both: Expected: '0/1' Actual: '1/0'",
         "green": "00:00 +4: All tests passed!; mutants r3-held-counted-waiting and r3-held-ignores-rule each +3 -1",
-        "rule": "a queued record whose operation the queue will not replay by itself is held and needs attention in both places"
+        "rule": "a queued record whose operation the queue will not replay by itself is held and needs attention in both places",
+        "commit": "7b4e7aaa75"
       },
       {
         "id": "F2 record with no school id",
         "test": "held_and_unbound_records_test.dart; attention_school_scope_test.dart",
         "red": "screen before the scope fix: Actual included 'no-school'; mutants r3-screen-shows-unbound and r3-section-counts-unbound each +3 -1",
         "green": "00:00 +4: All tests passed!",
-        "rule": "counted and shown in neither place"
+        "rule": "counted and shown in neither place (the CTO ruling; the verifier had suggested keeping it visible)",
+        "commit": "1eac331b7e, 7b4e7aaa75"
       }
+    ],
+    "reachable_suites": "sync_status_indicator, f15_legacy_queue, f7_typed_entry_points, fr_007_restore, app_root_typed_wake, all of test/features/sync_repair and the four test files of the dev fix: 00:20 +146: All tests passed!",
+    "after_this_round": [
+      "Every queued record now reads 'Needs attention'; 'n waiting to sync' cannot appear for records until a release admits an operation",
+      "A held record of unknown outcome is counted the same in both places, but the section's breakdown says 'unknown outcome' while the card carries the held message"
     ],
     "regression": "test/core/offline/unified_attention, test/features/offline, test/features/offline_attention, the scope test, both feature 27 files, test/offline, test/i18n: 00:58 +225: All tests passed!; flutter analyze: No issues found!",
     "test_setup_change": "unified_work_fixtures.dart states that the release replays everything unless a test asks for the app's default rule; no assertion changed",
@@ -165,7 +173,12 @@
     "fb022772c9 fix(flutter): queued work with a stored error needs attention",
     "b7579a52fc feat(flutter): Needs attention lists the work the section counts",
     "3054c4c750 docs(evidence): second round",
-    "plus the narrowed intent rule and this report (the two commits after 3054c4c750)"
+    "ded90e48e4 fix(flutter): an intent the dispatcher still retries is waiting",
+    "22a10d8df4 docs(evidence): report up to the head",
+    "fcd2169fb0 merge of the dev test fix (5bb81c0069)",
+    "1eac331b7e fix(flutter): Needs attention shows the signed-in school's rows only",
+    "7b4e7aaa75 fix(flutter): a queued record the queue will not replay is held in both places",
+    "da9b1342e3 docs(evidence): repair round 1, and the commit that follows it"
   ],
   "green_line_note": "The first-round green lines (+25, +11) were taken at 819b86661a; the current counts are +28 for unified_offline_counts_test.dart and +12 for offline_section_unified_test.dart",
   "picks_for_the_owner": [

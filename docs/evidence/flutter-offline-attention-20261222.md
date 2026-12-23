@@ -24,8 +24,8 @@ Work state of one stored row:
 
 | Work state | records | intents | outbox |
 | --- | --- | --- | --- |
-| waiting | queued, syncing (not acknowledged) | queued, sending, pending | pending, sending |
-| needs attention | conflict, attention | rejected, conflicted, unauthorized, unsupportedVersion, changedAuthority | conflict |
+| waiting | queued only if the queue will replay it and it has no stored error; syncing (not acknowledged) | sending; queued or pending unless its retries are used up | sending; pending with no stored error |
+| needs attention | conflict, attention; queued that is held (never replayed) or has a stored error | rejected, conflicted, unauthorized, unsupportedVersion, changedAuthority; queued or pending with retries used up | conflict; pending with a stored error |
 | unknown outcome | indeterminate | indeterminate, and any unrecognised state | indeterminate |
 | locked | quarantine, or a row the queue cannot restore | a row the store cannot open (operation, seal, corrupt) | locked, or a row the codec refuses |
 | not counted | syncing and acknowledged | committed | done |

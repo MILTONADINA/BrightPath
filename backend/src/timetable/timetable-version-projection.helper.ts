@@ -1,11 +1,18 @@
+import { offeringRegistrations } from '../course-enrolments/offering-registrations';
 import { PrismaService } from '../prisma/prisma.service';
 
 const REGISTRATION_STATUSES = ['enrolled', 'active'];
 
-/** The learner's exact current registrations (offering/section ids) and when each last changed. */
+/**
+ * The learner's exact current registrations (offering/section ids) and when each
+ * last changed: section registrations as stored, plus the offerings of the course
+ * enrolments in force (FR-020). An offering row is not a version signal, so it
+ * contributes no change time.
+ */
 export async function learnerRegistrations(
   prisma: PrismaService,
   tenantId: string,
+  org: string,
   studentId: string,
 ) {
   const rows = await prisma.course_enrollments.findMany({
@@ -20,8 +27,14 @@ export async function learnerRegistrations(
     },
     take: 100,
   });
+  const offerings = await offeringRegistrations(
+    prisma,
+    tenantId,
+    org,
+    studentId,
+  );
   return {
-    ids: rows.map((r) => r.section_id),
+    ids: [...rows.map((r) => r.section_id), ...offerings],
     updatedAt: rows
       .map((r) => r.course_sections.updated_at)
       .filter((d): d is Date => d !== null),

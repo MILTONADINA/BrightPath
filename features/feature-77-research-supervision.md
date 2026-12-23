@@ -706,6 +706,17 @@ All rows below are generated from the ac_map of each graph task; D1 rows use the
 | An undergraduate capstone label never weakens ethics or accessible assessment | PRODUCT-D5-BPB-RESEARCH-SUPERVISION | BP-BLUEPRINT-0608-001 | BP-BLUEPRINT-0608-AC-001 | `JEST-CASE backend/src/common/graph-research-supervision-acceptance.spec.ts::research supervision acceptance BP-BLUEPRINT-0608-AC-001 An undergraduate capstone label never weakens ethics or accessible assessment` |
 | Project presentation without an approved assessment result contributes no award | PRODUCT-D5-BPB-RESEARCH-SUPERVISION | BP-BLUEPRINT-0609-001 | BP-BLUEPRINT-0609-AC-001 | `JEST-CASE backend/src/common/graph-research-supervision-acceptance.spec.ts::research supervision acceptance BP-BLUEPRINT-0609-AC-001 Project presentation without an approved assessment result contributes no award` |
 
+### Research family catalogue: rows not yet registered
+
+| Scenario | Requirement | Executable anchor |
+|---|---|---|
+| FR-025: only the school-named research-catalogue approver changes the catalogue | FR-025 | `JEST-CASE backend/src/university/research-catalogue/research-catalogue.spec.ts::refuses activate, revoke and list for anyone not named, writing nothing` |
+| FR-025: nothing is admitted or bound | FR-025 | `JEST-CASE backend/src/university/research-catalogue/research-catalogue.http.spec.ts::with the unbound approver every route is 403 and nothing is written` |
+| FR-026: an activation is explicit, single and replay-safe | FR-026 | `JEST-CASE backend/src/university/research-catalogue/research-catalogue.spec.ts::refuses a second live activation of the family` |
+| FR-027: revocation appends and nothing is rewritten | FR-027 | `JEST-CASE backend/src/university/research-catalogue/research-catalogue.spec.ts::appends a revocation, rewrites nothing, and the family reads inactive` |
+| FR-027: the database refuses a rewrite | FR-027 | `JEST-CASE backend/src/university/research-catalogue/research-catalogue.pglite.spec.ts::research_family_activations refuses update, delete and truncate` |
+| FR-028: history is scoped, paged and audited | FR-028 | `JEST-CASE backend/src/university/research-catalogue/research-catalogue.spec.ts::lists only this tenant and school, newest first, one page at a time` |
+
 ---
 
 ## Agent implementation request

@@ -19,7 +19,7 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 686,
+    "files": 687,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
@@ -27,7 +27,7 @@
       "kdf": 7,
       "key-storage": 3,
       "mac": 27,
-      "random": 506,
+      "random": 508,
       "signature": 17,
       "webcrypto": 49
     },
@@ -906,6 +906,22 @@
       "key_sources": []
     },
     {
+      "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            131
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "backend/src/assessments/lms-quiz-journey-answer.service.ts",
       "surface": "backend",
       "uses": [
@@ -1228,7 +1244,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            142
+            138
           ]
         }
       ],
@@ -1656,7 +1672,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            46
+            56
           ]
         }
       ],
@@ -1722,7 +1738,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            47
+            52
           ]
         }
       ],
@@ -4629,16 +4645,17 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            36
+            13
           ]
         },
         {
           "category": "random",
           "operation": "csprng-uuid",
           "algorithm": null,
-          "count": 1,
+          "count": 2,
           "lines": [
-            35
+            35,
+            55
           ]
         }
       ],
@@ -6594,7 +6611,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            112
+            111
           ]
         }
       ],
@@ -9290,7 +9307,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            78
+            79
           ]
         }
       ],
@@ -9774,7 +9791,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            34
+            42
           ]
         },
         {
@@ -9783,7 +9800,7 @@
           "algorithm": "SHA-256",
           "count": 1,
           "lines": [
-            21
+            22
           ]
         }
       ],
@@ -9960,7 +9977,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            106
+            107
           ]
         }
       ],
@@ -12135,7 +12152,7 @@
           "algorithm": "UUIDV4",
           "count": 1,
           "lines": [
-            63
+            65
           ]
         }
       ],
@@ -12308,8 +12325,8 @@
           "algorithm": "UUIDV4",
           "count": 2,
           "lines": [
-            26,
-            27
+            45,
+            46
           ]
         }
       ],

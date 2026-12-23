@@ -89,9 +89,14 @@ export class SyncPushRecordDto {
   @Matches(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/)
   visit_time?: string;
 
+  // A timestamptz instant: without an offset the server would read it in its
+  // own timezone and store a different moment.
   @ApiPropertyOptional({ format: 'date-time' })
   @IsOptional()
-  @IsISO8601()
+  @IsISO8601({ strict: true, strictSeparator: true })
+  @Matches(/(Z|[+-]\d{2}:\d{2})$/, {
+    message: 'round_time must carry an explicit UTC offset',
+  })
   round_time?: string;
 
   @ApiPropertyOptional({

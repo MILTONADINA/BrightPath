@@ -1,0 +1,71 @@
+/* Probe, not part of the suite: the reverse duty order against the real
+ * issueGrantIn. It fails until that path reads the person's school grants.
+ */
+import { randomUUID } from 'node:crypto';
+import * as capabilities from '../auth/principal-capabilities.helper';
+import { issueGrantIn } from '../auth/principal-grant-issue.helper';
+import { createPrismaGrantStore } from '../auth/principal-grant.store';
+import { ErrorCode } from '../common/errors/error-codes';
+import { approverOperation } from './approver-families';
+import {
+  actor,
+  FAMILY,
+  NOW,
+  PERSON,
+  TENANT,
+  world,
+} from './approver-grants.spec-helper';
+
+const HELD = 'BP-FIN-CORRECTION-001:APPROVE';
+
+it('refuses a tenant-wide duty forbidden beside a school nomination', async () => {
+  const w = world();
+  w.nominated();
+  w.db.access_duty_conflicts.rows.push({
+    operation_a: HELD,
+    operation_b: approverOperation(FAMILY),
+    tenant_id: TENANT,
+    organization_id: null,
+  });
+  // The ceiling is not what is under test.
+  jest
+    .spyOn(capabilities, 'assertWithinCeiling')
+    .mockImplementation(() => undefined);
+  const deps = {
+    delegableSet: () =>
+      Promise.resolve({
+        scopeKind: 'TENANT' as const,
+        organizationId: null,
+        authorityStamp: 'stamp',
+        canIssue: true,
+        operations: [],
+      }),
+  };
+  await expect(
+    issueGrantIn(
+      deps,
+      createPrismaGrantStore(w.tx),
+      actor(),
+      {
+        intent_id: randomUUID(),
+        principal_id: PERSON,
+        grantor_authority_stamp: 'stamp',
+        scope_kind: 'TENANT',
+        operations: [HELD],
+      },
+      {
+        scope_kind: 'TENANT',
+        organization_id: null,
+        operations: [HELD],
+        purposes: [],
+        forbidden_purposes: [],
+        mfa_condition: 'NONE',
+        delegable: false,
+        effective_from: NOW,
+        effective_to: null,
+      },
+      'digest',
+      NOW,
+    ),
+  ).rejects.toMatchObject({ code: ErrorCode.ACCESS_GRANT_DUTY_CONFLICT });
+});

@@ -972,7 +972,7 @@ describe('UniversityService', () => {
       mockPrismaService.academic_programs.count.mockResolvedValue(20);
       mockPrismaService.university_courses.count.mockResolvedValue(100);
 
-      const result = await service.getVCStats(TENANT);
+      const result = await service.getVCStats(TENANT, null);
 
       expect(result.students).toBe(500);
       expect(result.staff).toBe(50);
@@ -1307,7 +1307,11 @@ describe('UniversityService', () => {
       mockPrismaService.faculties.count.mockResolvedValue(5);
       mockPrismaService.academic_departments.count.mockResolvedValue(15);
       mockPrismaService.research_projects.count.mockResolvedValue(10);
-      mockPrismaService.thesis_submissions.count.mockResolvedValue(20);
+      // FR-025: the two thesis figures come from the research submissions.
+      mockPrismaService.thesis_submissions.count.mockResolvedValue(99);
+      mockPrismaService.$queryRaw
+        .mockResolvedValueOnce([{ total: 20 }])
+        .mockResolvedValueOnce([{ total: 8 }]);
 
       const result = await service.getDVCStats(CONTEXT);
 
@@ -1315,7 +1319,8 @@ describe('UniversityService', () => {
       expect(result.researchProjects).toBe(10);
       expect(result.thesisSubmissions).toBe(20);
       expect(result.pendingResearch).toBe(10);
-      expect(result.pendingTheses).toBe(20);
+      expect(result.pendingTheses).toBe(8);
+      expect(mockPrismaService.thesis_submissions.count).not.toHaveBeenCalled();
       expect(
         mockPrismaService.research_projects.count,
       ).toHaveBeenLastCalledWith({
@@ -1360,19 +1365,27 @@ describe('UniversityService', () => {
   // getThesisSubmissions
   // =========================================================================
   describe('getThesisSubmissions', () => {
-    it('should return thesis submissions with includes', async () => {
-      mockPrismaService.thesis_submissions.findMany.mockResolvedValue([
+    it('should return theses from the research submissions', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValueOnce([
         {
-          id: 'ts1',
-          students: { first_name: 'X', last_name: 'Y' },
-          academic_programs: { name: 'MSc CS' },
+          project_id: 'rp1',
+          title: 'AI Research',
+          first_name: 'X',
+          last_name: 'Y',
+          submitted_at: new Date('2026-03-04T09:00:00Z'),
+          time_zone: 'Africa/Nairobi',
+          has_result: false,
+          has_examiner: false,
         },
       ]);
 
       const result = await service.getThesisSubmissions(CONTEXT);
 
       expect(result).toHaveLength(1);
-      expect(result[0].students.first_name).toBe('X');
+      expect(result[0]?.students.first_name).toBe('X');
+      expect(
+        mockPrismaService.thesis_submissions.findMany,
+      ).not.toHaveBeenCalled();
     });
   });
 

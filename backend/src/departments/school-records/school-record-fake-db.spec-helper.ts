@@ -42,6 +42,8 @@ const compare = (a: unknown, b: unknown): number => {
 
 const OPERATORS: Record<string, (value: unknown, arg: unknown) => boolean> = {
   in: (value, arg) => Array.isArray(arg) && arg.includes(value),
+  // A scalar list compared whole, as the approver nomination read sends it.
+  equals: (value, arg) => JSON.stringify(value) === JSON.stringify(arg),
   lte: (value, arg) => compare(value, arg) <= 0,
   gt: (value, arg) => compare(value, arg) > 0,
   endsWith: (value, arg) => String(value).endsWith(String(arg)),

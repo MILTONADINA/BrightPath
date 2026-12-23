@@ -52,6 +52,17 @@ export function addAcademicNavItems(addItem: AddItemFn, canAccessRoute: CanAcces
     });
   }
 
+  // Feature 01 FR-020: the mean score report, opened by a BP-REPORT-VIEW-001
+  // grant through the report projection binding.
+  if (canAccessRoute("/principal/reports/projections/assessment-mean-scores")) {
+    addItem({
+      label: "Mean Scores",
+      href: "/principal/reports/projections/assessment-mean-scores",
+      icon: BarChartIcon,
+      operationId: NAV_OPERATION_BINDINGS['/principal/reports/projections/assessment-mean-scores'],
+    });
+  }
+
   // Teacher
   if (canAccessRoute("/teacher/home")) {
     addItem({

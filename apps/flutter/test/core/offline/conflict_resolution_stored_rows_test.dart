@@ -152,6 +152,26 @@ void main() {
     expect(queue.all, isEmpty);
   });
 
+  test('AC4: an indeterminate old keep mine is held before it is sent',
+      () async {
+    final server = FakeSyncServer()
+      ..write('grade-1', gradeFields('grade-1', 55));
+    final queue = await load([
+      _row(
+        'op-1',
+        stored: 'clientWins',
+        state: 'indeterminate',
+        fields: _oldKeptGrade(),
+      ),
+    ]);
+
+    await service(server, queue).processQueue(force: true);
+
+    expect(server.sent, isEmpty);
+    expect(queue.all.single.status, SyncStatus.conflicted);
+    expect(queue.all.single.data, _oldKeptGrade());
+  });
+
   test('AC2: an overwrite intent with no recorded choice is never sent',
       () async {
     final server = FakeSyncServer()

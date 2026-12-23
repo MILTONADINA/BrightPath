@@ -74,6 +74,25 @@ void main() {
     });
   }
 
+  test('an approved register takes no entries, not even a new pupil', () async {
+    final server = FakeSyncServer()
+      ..write(
+        'register-1',
+        registerFields('register-1', 'present', register: 'approved'),
+      );
+    final queue = await makeQueue([
+      _register(registerFields('register-1', 'present', added: 'absent')),
+    ]);
+    await _drain(server, queue);
+
+    expect(await _keepMine(queue), isFalse);
+    await _drain(server, queue);
+
+    expect(server.sent, isEmpty);
+    expect(queue.all.single.status, SyncStatus.conflicted);
+    expect(queue.all.single.lastError, _wording);
+  });
+
   test('a row that carries no status of its own is still held', () async {
     final server = FakeSyncServer()
       ..write('register-1', registerFields('register-1', 'present'));

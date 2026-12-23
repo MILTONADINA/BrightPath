@@ -132,13 +132,7 @@ export class PlatformPaymentService {
     operator: PlatformPaymentOperator,
   ) {
     const provider = this.provider(providerId);
-    return cancelUnclaimed(
-      this.ledger,
-      this.quotes,
-      provider,
-      scope,
-      operator,
-    );
+    return cancelUnclaimed(this.ledger, this.quotes, provider, scope, operator);
   }
 
   async callback(

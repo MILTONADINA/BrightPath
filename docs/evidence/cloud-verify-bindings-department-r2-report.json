@@ -1,0 +1,83 @@
+{
+  "verdict": "FIX",
+  "head": "37ad129cb9",
+  "judged": "git diff d678e02ed0..37ad129cb9 (one commit, six files). Verdict on d678e02ed0: FIX, finding F1 (PATCH school_id).",
+  "criteria": {
+    "1_move_refusals": "HOLDS for a head (kept or new), an active member, a staff record holding the department ID, any head assignment and any delegation: 409, nothing written, checked in the write's transaction after SELECT ... FOR UPDATE (backend/src/departments/department-move-guard.ts:27-131, departments.service.ts:144-152). An empty department moves; spec 22 of 22. DOES NOT HOLD for a staff record naming the department by NAME (finding F1).",
+    "1_what_else_travels": "Timetable rows, assessments and grades have no department column; they reach a department only through subjects.department_id. Announcements keep their own organization_id and the announcement list predicates it (communication/announcement-organization-visibility.helper.ts:59), so they do not move to the new school's readers there. Grades and assessments under the department's subjects DO travel in effect: grade review follows the department's school (finding F2).",
+    "1_race_two_moves": "The row lock serializes two moves and each is checked against its own target on the locked row (department-move-guard.ts:113-130). One gap (by reading): `school` is read before the transaction (departments.service.ts:122,145), so a PATCH naming the department's earlier school during a concurrent move skips lock and check and writes it back. See follow_ups.",
+    "1_race_child_added_during_move": "Child rows with a foreign key (head assignment, delegation, membership) take KEY SHARE on the department row, which conflicts with FOR UPDATE. Writer first: the move waits, then counts the committed row and answers 409. Move first: the writer waits and then inserts; no constraint ties a child to the department's school, so only the writer decides. principal/principal-hod-assignment.helper.ts:142-148 locks FOR UPDATE and re-reads, so it decides correctly. The platform, staff-import and delegation writers check on an unlocked read and can land an old-school row after the move. staff.department has no foreign key, so nothing decides it. By reading; no real database.",
+    "2_stats_bounded_by_department": "HOLDS. All four grade and assessment counts keep tenant_id and subjects.is {tenant_id, department_id} beside the new OR (departments/departments-stats.helper.ts:22-31,78-103), and the department is checked in scope first (departments.service.ts:177). They are bounded by tenant and department, NOT by school for rows with no school: subjects are tenant-wide, so a single-school holder's numbers can include a sibling pupil's unset row. Numbers only, and the brief and FR-073 text accept it until the writers set the school.",
+    "3_grant_only_holder_on_two_routes": "HOLDS on the guard chain, with the catalogue mocked. Stubbed: SupabaseGuard (session), database, and SCHOOL_CAPABILITIES (spec lines 18-28). Real: DepartmentReleaseProfileGuard, DepartmentCapabilityGuard, StoredDepartmentCapabilityGrants and the holding reader. The committed spec empties user_roles only for the POST create case (spec:61); the other cases run with the helper's 'teacher' role row. Rerun with `world.rows('user_roles').length = 0` added to the second describe's beforeEach (temporary, removed): 'Tests:       22 passed, 22 total', which admits a grant-only holder on PATCH /departments/:id, GET /departments/:id and GET /departments/:id/stats too.",
+    "4_two_failing_cases_repeated": "Temporarily removed the lockAndAssertMovable call (departments.service.ts:146). -t 'is refused while a member is of the old school': 'expected 409 \"Conflict\", got 200 \"OK\"', 'Tests:       1 failed, 21 skipped, 22 total'. -t 'is refused while a head assignment is of the old school': same line, 'Tests:       1 failed, 21 skipped, 22 total'. Restored by reversing the edit; git status --porcelain empty; 22 passed again."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "MEDIUM",
+      "kind": "school boundary",
+      "title": "A department moves while old-school staff records name it by name",
+      "where": [
+        "backend/src/departments/department-move-guard.ts:39-46",
+        "apps/portal/src/components/staff/StaffDialog.tsx:107-112",
+        "backend/src/misc/misc-staff-import-write.service.ts:103,124",
+        "backend/src/hod/hod-announcement-write.helper.ts:62",
+        "backend/src/departments/department-stored-grants.FR-073.spec.ts:232-234"
+      ],
+      "scenario": "staff.department is free text. The portal's staff edit deliberately stores the department's NAME, and so does the CSV import; other code treats the name as naming the department (hod-announcement-write.helper.ts:62, hod-delegate-membership.helper.ts:38). The move check matches only `department: departmentId`. A department named by school A staff that way answers 200 to PATCH school_id B. Those A records then name a B department, and the next department announcement stores recipient rows for them (that query has no school predicate on staff). I found no reader that would show them that announcement. The spec case seeds the ID only.",
+      "against": "FR-073 as amended by this commit: MUST NOT move while 'a staff record naming it' is of a person not staff there.",
+      "proof": "By reading; not run.",
+      "fix": "Match department in [departmentId, current name] (read name on the locked row, so a rename in the same PATCH does not hide it). Add the case that seeds the name."
+    },
+    {
+      "id": "F2",
+      "severity": "HIGH",
+      "kind": "school boundary",
+      "title": "Moving a department hands review of the old school's grades to the new school",
+      "where": [
+        "backend/src/departments/department-move-guard.ts:27-99",
+        "backend/src/hod/hod-grade-verify-capability.helper.ts:143-152",
+        "backend/src/hod/hod-grades.service.ts:64-81",
+        "backend/src/hod/hod-pending-grades.helper.ts:35-45",
+        "backend/src/hod/hod-headship.ts:469-495"
+      ],
+      "scenario": "School A department with a subject holding school A pupils' grades; no head, member, record, assignment or delegation. PATCH school_id B answers 200. Grade review is scoped by the subject department's school, with no predicate on the grade's or assessment's own organization_id. A holder of BP-GRADE-APPROVE-001 with an admin or principal role at B can then call GET /hod/department/:id/grades/pending, which returns A pupils' names, admission numbers and marks, and may verify them; A's approver gets 404.",
+      "against": "The same clause's first sentence: a department granted at a school MUST stay inside it. The clause lists people only and does not name grades or assessments. The brief says subjects travel; it asks whether their grades should.",
+      "limits": "Latent: the move needs department.manage, which the empty catalogue refuses to everyone today. It needs manage at both schools. Needs the schema with subjects.department_id applied.",
+      "proof": "By reading; not run.",
+      "fix": "Safest default: 409 while any live grade or assessment under the department's subjects has an organization_id other than the new school (unset counts as other). Add the clause line and the case."
+    }
+  ],
+  "bar": {
+    "item": "Department routes bound to stored named grants (FR-073)",
+    "1_real_route_test": "HOLDS: supertest through DepartmentsModule.",
+    "2_stored_holder_admitted_in_real_wiring": "DOES NOT HOLD: SCHOOL_CAPABILITIES is empty (auth/role-grants/school-capability.catalogue.ts:7-9), here and on origin/dev d01e226abb. The spec mocks it.",
+    "3_screen_ids_are_BP_ids": "DOES NOT HOLD: no screen; the ids are department.read and department.manage.",
+    "4_admitting_record_written_through_product_routes": "DOES NOT HOLD: the test seeds the access_grants row.",
+    "5_way_in": "DOES NOT HOLD: no screen in this piece.",
+    "6_record_the_act_needs": "NOT SHOWN: the admitting grant cannot be produced while the catalogue is empty."
+  },
+  "follow_ups": [
+    "Old-school rows after a move (race): platform/platform-hod-audit-assignment.helper.ts:24-27,73, misc/misc-staff-assignment-write.helper.ts:75-131 (also sets the head) and hod/hod-delegate-membership.helper.ts:60-78 should lock the department row and re-check, as the principal writer does.",
+    "Concurrent PATCH: compare data.school_id with the school on the locked row (lock on every PATCH that names school_id or a head). A head-only PATCH checked against the old school can also apply after a move, for a holder of manage at both.",
+    "No spec case proves the lock: the fake's $queryRaw answers [] (auth/role-grants/named-grant-route.spec-helper.ts:180), so by reading, removing FOR UPDATE would keep the spec green.",
+    "Head assignments and delegations count whatever their end date or is_active, and I found no delete writer for either in backend/src. A department that ever had one at the old school can never move; 'remove or reassign them first' cannot be done. Fail-closed.",
+    "The null-school stats test asserts pendingGrades only, not activeAssessments or passRate.",
+    "Teachers assigned to the department's subjects (staff_subject_assignments) do not block a move and remain announcement recipients (hod-announcement-write.helper.ts:61).",
+    "Still open from the d678e02ed0 report: a soft-deleted staff member can be named head, on a move too (department-move-guard.ts:57-66); the step-up, staffCount and unique-name items there."
+  ],
+  "spec_tests": {
+    "src/departments/department-stored-grants.FR-073.spec.ts": "Tests:       22 passed, 22 total",
+    "src/departments/departments.service.spec.ts": "Tests:       37 passed, 37 total"
+  },
+  "checks": {
+    "unbounded-queries": "PASS: 8330 backend files, 1719 findMany calls, zero unbounded",
+    "god-files": "PASS: 8282 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "No type check: this branch changes no product file and jest is transpile-only.",
+    "No test beyond the two spec files, the grant-only rerun and the two repeated failing cases; no real database.",
+    "F1, F2 and the race answers come from reading the code (owner order: spec tests only).",
+    "The builder's list of five cases is not in the repository; I took them to be the five refused-move cases."
+  ]
+}

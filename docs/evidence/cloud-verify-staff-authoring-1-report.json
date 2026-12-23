@@ -1,0 +1,119 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_note": "ACCEPT covers the authorization code of the builder's commits. No HIGH or CRITICAL finding. It does NOT mean the spec tests are green at this head: two of the four files are red as committed, and one case stays red for a reason unrelated to the mocked ids (follow_ups 1).",
+  "head": "8d85b1134b6eccda51404684f1d0e7619e83a6db",
+  "scope": "092deb6b, ecfc1884, 56963fe3, 44501388, 8d85b113 on top of 188dd094b7 plus merge 9b1f8429 (d7133a8fce). The merge has an empty combined diff, so no hand resolution was judged.",
+  "criteria": {
+    "1_relationship_kind_used_by_accident": {
+      "answer": "HOLDS: no other route can take the 'relationship' kind by accident.",
+      "evidence": [
+        "backend/src/auth/role-grants/staff-grant-routes.census.spec.ts:57 pins the kind to exactly GET /api/v1/lms/quizzes",
+        "backend/src/auth/role-grants/staff-grant-routes.census.spec.ts:27 requires declared routes to equal listed routes, so a new decorated route cannot stay unlisted",
+        "backend/src/auth/role-grants/staff-grant-routes.census.spec.ts:49 is the only reader of .capability and skips non-guard entries first",
+        "Census spec run: 4 passed"
+      ],
+      "limits": [
+        "The kind has no runtime effect. admitStaffByGrant admits the same way for all three kinds; the check is whatever the service does.",
+        "The relationship text (staff-grant-routes.census.ts:25) is free text, and the pin is by route string. A changed list implementation passes the census; only the app repo-contract test would notice.",
+        "The census verifies nothing structural for 'service' entries (older than this piece)."
+      ]
+    },
+    "2_empty_list_versus_refusal": {
+      "answer": "HOLDS: the difference tells a caller only about their own membership of the school they named.",
+      "evidence": [
+        "Empty 200 (backend/src/assessments/lms-quiz-journey-read.service.ts:53) is reached only after admission: a live staff grant at that school (backend/src/auth/role-grants/staff-grant-route.ts:58) or a role label whose scope covers it",
+        "For a grant-only caller, a nonexistent school, another tenant's school, a sibling school, an ended grant and a missing or malformed organization_id all end at the same refusal (backend/src/auth/roles.guard.ts:233); its message does not depend on the school",
+        "A query or body naming two different schools is refused (staff-grant-route.ts:57), and the service separately checks the query school against the admitted scope (lms-quiz-journey-read.service.ts:44)",
+        "The list carries tenant, caller, live-assignment and school predicates (backend/src/assessments/lms-quiz-journey-publish.helper.ts:59-80)"
+      ],
+      "limits": [
+        "The 403 cases in the app test assert status only, not the body. Body sameness above is from reading, not run.",
+        "The label-holder refusal path (assertSnapshotCoversNamedOrganizations) is unchanged by this piece."
+      ]
+    },
+    "3_publish_asks_capability_before_any_read": {
+      "answer": "HOLDS inside the handler. NOT PROVED for 'replay included' through the whole application: a same-key HTTP replay never reaches the handler. Latent today (see follow_ups 2 and 3).",
+      "evidence": [
+        "backend/src/assessments/lms-quiz-journey-publish-write.helper.ts:62-69 asks and throws 404 before the transaction; line 72 is the first publication read. Before it, only authorization reads run.",
+        "Publish service spec run: 10 passed. Route spec: both FR-003 'without the named grant' cases (first call and service-level replay) passed.",
+        "backend/src/app.module.ts:520 registers IdempotencyInterceptor globally; backend/src/common/interceptors/idempotency.interceptor.ts:233-235 answers a completed key without calling the handler. The route spec boots the journey module only, so no test sees it."
+      ]
+    },
+    "4_mock_gap": {
+      "answer": "Stated in mock_gap."
+    }
+  },
+  "mock_gap": [
+    "At this head SCHOOL_CAPABILITIES is empty (backend/src/auth/role-grants/school-capability.catalogue.ts:9), so holdsCapability answers false for every lms id (school-capability-holding.helper.ts:104). In real wiring publish, attempts_read, extend and reconcile admit nobody, and the no-grant 404 cannot be told apart from 'refuses everyone'.",
+    "The builder's setup file is not in the repository and was not seen. The verifier used its own stand-in outside the repository: the four lms quiz ids plus lms.assignment.lateness.read, each with mfa NONE. Results obtained with it are not evidence about the builder's file or the real catalogue rows.",
+    "Unproven until the addendum lands: each id's real mfa value (these ports pass no second factor, so a REQUIRED row would answer step-up and admit nobody); whether any role carries the ids; any separation pair; whether the issue route can write the named grant (bar point 4); whether GET /me/capabilities emits these ids and whether their form satisfies the BP-* rule (bar point 3).",
+    "Publish cannot complete for anyone even with the ids: the draft source is unbound (backend/src/assessments/lms-quiz-journey.module.ts:35). 'held: true' is shown only by a spy on the port's answer.",
+    "The quiz list admission does not depend on the mock: its admit, sibling, ended-assignment and support-session cases passed with the committed catalogue."
+  ],
+  "bar_six_points": {
+    "publish": {
+      "1_real_route": "holds (journey module boot, not the whole application)",
+      "2_stored_holder_real_wiring": "fails (empty catalogue)",
+      "3_bp_capability_id": "not proved",
+      "4_designed_chain_writes_grant": "not proved",
+      "5_way_in": "not applicable: this piece ships no screen",
+      "6_record_producible": "fails (draft source unbound)"
+    },
+    "quiz_list": {
+      "1_real_route": "holds (whole application, only SupabaseGuard, PrismaService and SearchService replaced)",
+      "2_stored_holder_real_wiring": "holds",
+      "3_bp_capability_id": "not applicable: no capability, no screen",
+      "4_designed_chain_writes_grant": "partly: the own-list holder's role grant comes through invite and accept, as an administrator grant; the teacher grants, sibling school, assignments and publications are written by Prisma directly",
+      "5_way_in": "not applicable: this piece ships no screen",
+      "6_record_producible": "fails: no product route can produce a publication today"
+    },
+    "admitting_case_rule": "No forbidden shortcut seen: no authorization guard is overridden and the admitted holders have no user_roles row."
+  },
+  "test_results": [
+    {
+      "file": "backend/src/assessments/lms-quiz-journey-publish.service.spec.ts",
+      "as_committed": "Tests: 10 passed, 10 total"
+    },
+    {
+      "file": "backend/src/auth/role-grants/staff-grant-routes.census.spec.ts",
+      "as_committed": "Tests: 4 passed, 4 total"
+    },
+    {
+      "file": "backend/src/assessments/lms-quiz-journey.named-grant.route.spec.ts",
+      "as_committed": "Tests: 4 failed, 13 passed, 17 total (attempts list, extension, publish held:true, reconcile)",
+      "with_verifier_mock": "Tests: 17 passed, 17 total"
+    },
+    {
+      "file": "backend/src/auth/role-grants/testing/staff-grant-admission.app.repo-contract.test.ts (jest.repo-contract.config.js)",
+      "as_committed": "Tests: 2 failed, 6 passed, 8 total (lateness admit 403; ended-grant case 429)",
+      "with_verifier_mock": "Tests: 1 failed, 7 passed, 8 total (ended-grant case 429)",
+      "with_verifier_mock_and_THROTTLE_SHORT_100": "Tests: 8 passed, 8 total"
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "1. MEDIUM, fix before merge: 'refuses once the staff grant has ended' answered 429 instead of 403 in both default-throttle runs. It is the sixth call to the list handler within a second and the short tier allows 5 (backend/src/common/guards/throttler-tiers.helper.ts:27). 56963fe3 made five list calls; 44501388 added the support-session case as a sixth. The refusal itself is correct (8 of 8 with THROTTLE_SHORT=100). The claimed 8 of 8 did not reproduce at default limits; the result depends on machine speed.",
+    "2. MEDIUM, latent until the draft source is bound: after a completed publish, the same person replaying the same Idempotency-Key and body gets the stored publication even if the named lms.quiz.publish grant has been revoked, because the principal fingerprint (idempotency.interceptor.ts:437) does not include capability grants and the route has no @ReplayedThrough. No new effect and nothing they had not already received, but FR-003 says a revoked grant is answered not found. From reading, not run.",
+    "3. LOW: after a refused publish (404), a retry with the same key is answered 409 IDEMPOTENCY_OUTCOME_INDETERMINATE, not 404, because the refusal is not marked proven-no-effect (idempotency.interceptor.ts:372). The key also stays unusable if the grant is issued afterwards. From reading, not run.",
+    "4. LOW: the new publish refusal (lms-quiz-journey-publish-write.helper.ts:69) logs no authorization denial. assertStaffAuthority does for the same reason (lms-quiz-journey-attempt.helper.ts:152). CLAUDE.md rule 8 and feature 70 ask for the log. Suggested: signalAuthorizationDenied('lms.quiz.staff', 'CAPABILITY_MISSING') before the throw.",
+    "5. LOW, latent: FR-003a says an impersonated session is refused. That is enforced only on the grant path (route-admission.helper.ts:21). A support session targeting a role-label teacher would be admitted by the label and the list has no impersonation check. No impersonation or support-elevation controller is mounted in this build, and the label path is older than this piece. Either add the check or narrow the sentence.",
+    "6. LOW, older than this piece: the list and publish decide an assignment's end by the UTC date (lms-quiz-journey-publish.helper.ts:25), while the feature 31 effective-assignment reader uses the tenant-local day. East of UTC an ended assignment would still count for the first local hours of the next day. From reading, not run.",
+    "7. Merge readiness: the four route-spec cases and the lateness admit stay red until the lms ids are in the catalogue.",
+    "8. Spec text: FR-001 and the publish API row still list capability/authority among the 422 readiness reasons; a missing capability is now a 404 under FR-003."
+  ],
+  "changed_assertions": [
+    "Builder's change in backend/src/assessments/lms-quiz-journey-publish.service.spec.ts. Old: one case expected 422 reasons including authority:CAPABILITY_MISSING. New: a case expecting NotFoundException with no publication read or write, plus the old case without the capability reason. Replaced, not dropped."
+  ],
+  "owner_questions": [],
+  "required_checks": [
+    "unbounded-queries: PASS: 8376 backend files, 1722 findMany calls, zero unbounded",
+    "god-files: PASS: 8288 source files scanned with four per-tree floors"
+  ],
+  "not_done": [
+    "The builder's out-of-repository setup file was not available.",
+    "Red-first claims (503 and 409 for publish; 3 failed, 1 passed for the list) were not re-run.",
+    "No type check: the verifier changed no package.",
+    "No probes or mutants: follow_ups 2, 3, 5 and 6 are from reading the code.",
+    "No suite, gate section, Docker or browser run beyond the four spec files and the two required checks."
+  ]
+}

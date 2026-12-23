@@ -55,9 +55,9 @@
   "missing_sites": [
     { "site": "tvet/tvet-logbook.controller.ts:142-147", "effect": "Open below the guard. See M1." },
     { "site": "finance/payments-scope.util.ts:167-169 payerInvoiceRefusal", "effect": "Unchanged: zero roles returns null (proceed). Its only caller, finance-gateway-invoice.helper.ts:296, has already thrown on empty roles at :282. Closed; still contradicts FR-009.b 'payer scoping' by letter." },
-    { "site": "exams/exams-learner-visibility.helper.ts:26-31", "effect": "Zero roles reads as staff visibility, drafts included. Closed: an empty organization scope matches no row (common/organization-scope.helper.ts:304-310)." },
+    { "site": "exams/exams-learner-visibility.helper.ts:26-31", "effect": "Zero roles reads as staff visibility, drafts included. Closed: with no role scope, requestRoleScope (common/request-identity.ts:50-54, used by exams.controller) gives a not-tenant-wide empty school list, which matches no row (common/organization-scope.helper.ts:304-310)." },
     { "site": "messages/conversation-send-policy.helper.ts:49-55 and :74", "effect": "Zero roles is not relation-bound, so parent and teacher relationship limits do not apply. These routes are @SkipRoles, so RolesGuard does NOT close it; it is closed because every send asks communication.message.send and the bound source denies all (messages.module.ts:59). It opens when a real grant source is bound: treat as a must-fix for that piece." },
-    { "site": "communication/communication-policy.ts evaluateBroadcastPolicy", "effect": "Zero roles is allowed unless mass approval applies. Closed on the routes by RolesGuard and by the deny-all capability source (communication.module.ts:144)." },
+    { "site": "communication/communication-policy.ts evaluateBroadcastPolicy", "effect": "Zero roles is allowed unless mass approval applies. Closed: its caller is the broadcast route (communication-extended-messages.controller.ts:86-97), which has @Roles under RolesGuard and runs CommSendPermissionGuard, which asks the capability (comm-send-permission.guard.ts:202) of a source that denies all (communication.module.ts:144)." },
     { "site": "attendance/attendance-record-read.helper.ts:88-90, attendance-stats.service.ts:44-46", "effect": "Zero roles takes the staff branch, then 403: read branches come from role rows." },
     { "site": "grades/grades-route-caller.helper.ts:13-15", "effect": "Zero roles is not learner-only; the grade read authorization then refuses empty roles." },
     { "site": "institution/institution-pre-primary-logs.controller.ts:66-74", "effect": "Zero roles may omit studentId; the list scope then throws 403." },
@@ -100,6 +100,8 @@
     "Ratchets [36], [43] and [44] were not run.",
     "Nothing was run against a real database; M1 was not run.",
     "Binding of a second object id to the named learner on path routes was not re-audited.",
-    "The sweep is by text search plus reading; a differently written check could be missed."
+    "The sweep is by text search plus reading; a differently written check could be missed.",
+    "RolesGuard returns true on @SkipRoles routes (auth/roles.guard.ts:132-135). Only M1 and the messaging sites were traced with that in mind; for other @SkipRoles controllers only the controller files were searched for role reads, so services behind them that resolve roles themselves are covered by the text sweep alone.",
+    "Whether the x-impersonation-token path is release-gated was not verified."
   ]
 }

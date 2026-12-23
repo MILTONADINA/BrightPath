@@ -5,11 +5,9 @@ import {
   Patch,
   Delete,
   Body,
-  Param,
   Query,
   UseGuards,
   Req,
-  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -37,7 +35,7 @@ import {
   DepartmentRoute,
 } from './department-release-profile.guard';
 import {
-  DEPARTMENT_ID_FORM,
+  DepartmentId,
   requireDepartmentScope,
 } from './department-scope.helper';
 
@@ -107,10 +105,7 @@ export class DepartmentsController {
   @DepartmentRoute('department.read', 'department.read')
   @ApiOperation({ summary: 'Get a department by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  findOne(
-    @Param('id', ParseUUIDPipe, DEPARTMENT_ID_FORM) id: string,
-    @Req() req: DepartmentScopedRequest,
-  ) {
+  findOne(@DepartmentId() id: string, @Req() req: DepartmentScopedRequest) {
     return this.departmentsService.findOne(id, requireDepartmentScope(req));
   }
 
@@ -119,7 +114,7 @@ export class DepartmentsController {
   @ApiOperation({ summary: 'Update a department' })
   @ApiParam({ name: 'id', format: 'uuid' })
   update(
-    @Param('id', ParseUUIDPipe, DEPARTMENT_ID_FORM) id: string,
+    @DepartmentId() id: string,
     @Body() dto: DepartmentsUpdateDepartmentDto,
     @Req() req: DepartmentScopedRequest,
   ) {
@@ -132,10 +127,7 @@ export class DepartmentsController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 409, description: 'Department has dependents' })
   @ApiResponse({ status: 200, description: 'OK' })
-  remove(
-    @Param('id', ParseUUIDPipe, DEPARTMENT_ID_FORM) id: string,
-    @Req() req: DepartmentScopedRequest,
-  ) {
+  remove(@DepartmentId() id: string, @Req() req: DepartmentScopedRequest) {
     return this.departmentsService.remove(id, requireDepartmentScope(req));
   }
 
@@ -144,10 +136,7 @@ export class DepartmentsController {
   @ApiAssessmentReadUnavailable()
   @ApiOperation({ summary: 'Get department statistics' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  getStats(
-    @Param('id', ParseUUIDPipe, DEPARTMENT_ID_FORM) id: string,
-    @Req() req: DepartmentScopedRequest,
-  ) {
+  getStats(@DepartmentId() id: string, @Req() req: DepartmentScopedRequest) {
     return this.departmentsService.getStats(id, requireDepartmentScope(req));
   }
 }

@@ -2,6 +2,8 @@ import {
   BadRequestException,
   ForbiddenException,
   NotFoundException,
+  Param,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -90,9 +92,10 @@ export async function assertDepartmentInScope(
 }
 
 /**
- * The one form of a department id past the edge (after ParseUUIDPipe): the
- * column that names a department in text is compared as written.
+ * The `:id` of a department route: a UUID, in one letter case past the edge,
+ * since the column that names a department in text is compared as written.
  */
-export const DEPARTMENT_ID_FORM = {
-  transform: (id: string): string => id.toLowerCase(),
-};
+export const DepartmentId = () =>
+  Param('id', ParseUUIDPipe, {
+    transform: (id: string): string => id.toLowerCase(),
+  });

@@ -1,0 +1,97 @@
+{
+  "verdict": "FIX",
+  "head": "bf745b88f865ba2b4997db39fc73802c86f2d06e",
+  "base": "feature/bindings-locale-reads-20261223, diff judged against 4475ffd2d07e68f0f6718ee4a93d1be8e2662682; current origin/dev is e686d7eb190cc8599f5221ef47436c226555529b",
+  "reason": "Criterion 1 does not hold as written: the admitting case seeds a user_roles admin row for the admitted holder, which THE ADMITTING CASE rule makes a FIX. No tenant, school, sign-in or permission bypass was found.",
+  "criteria": {
+    "1_admitting_tests_real_guard_chain_access_grants_only": {
+      "holds": false,
+      "evidence": [
+        "backend/src/locale-policy/locale-policy-role-grant.route.spec.ts:143-156 stored() seeds user_roles (role 'admin', line 149) for PERSON in every world, the admitting case at :358 included. No case runs a holder who has only access_grants rows.",
+        "Same file :211 overrides LocalePolicyAdmissionGuard. It is a release gate, not an actor authority guard. At this head every catalogue row has admitted=false, so the real guard would answer 404 to every case here.",
+        "Both lines predate this diff (they are in the file at 4475ffd2d0).",
+        "Mitigation, by reading and not by running: the capability guard, locale-policy-capability.service.ts:25-48, school-capability-grants.helper.ts and live-grant-pages.helper.ts read no user_roles row, and the label-without-grant case (:373) is refused 403.",
+        "The real SupabaseGuard is replaced only to supply the session (:213). The capability guard and capability source are real; the database is an in-memory fake."
+      ],
+      "remedy": "In stored(), seed user_roles only in the world of the 'admin role label and no grant' case, so every admitting case holds access_grants rows alone. No product change."
+    },
+    "2_tenant_and_school_on_each_read": {
+      "holds": true,
+      "evidence": [
+        "Level structure list: locale-policy-level-structure.helper.ts:156-157. By id: :179.",
+        "Subject list: locale-policy-subject.helper.ts:156-157. By id: locale-policy-subject.service.ts:177.",
+        "All four first assert the school against the guard's scope: level service :125 and :140, subject service :165 and :175.",
+        "Settings view: school in scope (settings/locale-policy.controller.ts:66), then organizations by id and tenant_id (level-structure.helper.ts:64), then jurisdiction_profiles by tenant_id (settings/locale-policy.helper.ts:31). A jurisdiction profile is a tenant record with no school column. institution_schema_variants has no tenant_id column (global catalogue, prisma schema) and is filtered by the school's institution type.",
+        "Spec: the lists and by-id reads exclude a sibling school and another tenant (route spec :435, :442); a sibling school is 404 on all twelve routes (:365). The settings view fakes for jurisdiction and variants ignore the where clause, so its tenant predicate is proven by reading only."
+      ]
+    },
+    "3_impersonation_refused_before_grant_read": {
+      "holds": true,
+      "evidence": [
+        "locale-policy-capability.guard.ts:63 requestGrantPrincipalId(req) runs before organizationsWith at :69 and :76; common/request-identity.ts refuses on actorSub or impersonationSessionId.",
+        "Test limit: route spec :392 gets 403, but its 'touched' count (:345) covers writes and domain stores only, not access_grants, so it does not prove the order. Only impersonationSessionId is exercised, not actorSub."
+      ]
+    },
+    "4_entries_cite_rows_16_17_release_list_unchanged": {
+      "holds": true,
+      "evidence": [
+        "release-catalogue.entries.ts:3625 level list and :3663 level by id cite BP-ACADEMIC-LEVEL-001 (row 16); :3701 subject list and :3738 subject by id cite BP-ACADEMIC-SUBJECT-001 (row 17); :3775 the settings view cites BP-ACADEMIC-LEVEL-001.",
+        "No change to first-school-role.catalogue.ts (LIST_A_OPERATION_IDS) or to docs/product/release-profiles/: the release list is unchanged. What the list's rows carry does grow: see signed_profile_note."
+      ]
+    },
+    "5_no_profile_register_or_receipt_file_touched": {
+      "holds": true,
+      "evidence": [
+        "git diff --stat 4475ffd2d0..HEAD -- docs/product shows one file: docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md (3 lines). It is the generated exception the rules name; node scripts/profile-r2-per-id-traceability.mjs --check printed CHECK OK.",
+        "No release profile file and not PRODUCT_REQUIREMENT_REGISTER.csv."
+      ]
+    },
+    "6_effect_free_all_five": {
+      "holds": true,
+      "evidence": [
+        "Level list and by id: findMany (level-structure.helper.ts:154) and findFirst (:178). Subject list: findMany in listSubjects. Subject by id: findFirst (subject.service.ts:176-178). Settings view: organizations.findFirst, jurisdiction_profiles.findFirst, institution_schema_variants.findMany.",
+        "The capability guard only reads; on denial it logs the operation id. Each of the five entries declares effect_class NONE and idempotency NONE (release-catalogue.locale-reads.spec.ts, 5 passed)."
+      ]
+    }
+  },
+  "signed_profile_note": "Row 16 is BP-ACADEMIC-LEVEL-001. A signed manifest admits the operations in its own enabled_operations, so a manifest already signed gains nothing until it is generated and signed again. Both root generators pick catalogue entries by requirement_id in list A (backend/scripts/hosted-release-root.cjs:58 buildAllowlist; deploy/selfhost/practice/practice-root-core.cjs:113 allowlist), so a root generated from this tree enables the new entries with no further choice. Row 16 then admits six operations: academic.level_structure.create, .supersede, .in_force, .list, .read and academic.locale_policy.read. All pass the feature 24 register term (no PENDING cell). They admit a person with a live school_administrator role grant at that leaf school (the only role holding the requirement, first-school-role.catalogue.ts:205); not a role label, another tenant, a sibling school, an ended or revoked grant, or an impersonated request. New with this piece: level list, level by id, and the settings view, which returns the school's institution type, the tenant's jurisdiction profile (country, matrix version, rights-deadline and retention policy references) and up to 100 curriculum variants. Row 17 (subjects) carries six operations too, but LocalePolicyAdmissionGuard refuses every one in every runtime, manifest or not, because requirementActivatable is false for BP-ACADEMIC-SUBJECT-001 (BP-GLOBAL-AC-005 and -006 PENDING, locale-policy-operations.catalogue.ts:148,160). After a merge with dev, dev's ADM-1 also admits the level operations and the settings view in a runtime that is not release-restricted, with no manifest at all.",
+  "six_points": {
+    "scope": "The five reads. This piece adds no screen.",
+    "1_test_through_real_route": "Holds with a limit: HTTP through the real controllers and capability guard, release admission guard stubbed.",
+    "2_stored_holder_in_real_wiring": "Level list, level by id and settings view: the capability binding admits a stored grant; release admission still decides reachability, and no real database was used. Subject list and by id: does NOT hold, the real admission guard refuses them in every runtime (register cells, outside this diff).",
+    "3_screen_asks_bp_capability": "Not changed here. navOperationBindings.ts:116-117 binds the two pages to BP-ACADEMIC-LEVEL-001 and BP-ACADEMIC-SUBJECT-001. That GET /me/capabilities emits them was not verified.",
+    "4_grant_written_by_product_chain": "Not exercised by this piece; not verified.",
+    "5_way_in": "No new screen. LocalePolicyPage.tsx:27-28 links the two pages from the locale settings page. The menu entry to that page was not verified.",
+    "6_record_producible": "The same administrator holds the create routes (role-held, LG-5) behind the same release admission; not exercised end to end."
+  },
+  "findings": [],
+  "follow_ups": [
+    "Stale comment: locale-policy-capability.guard.ts:19-25 still says only the inForce handler is role-held and that no release entry names the list and by-id reads. Both are now false.",
+    "After the merge with dev: dev's school-capability.catalogue.ts:56-59 offers academic.level.read, academic.level.write, academic.subject.read and academic.subject.write as grantable, and this piece leaves no locale route that reads a named grant for them. By reading, a holder of a named academic.level.read grant who can list and read level structures by id on dev today (outside a release-restricted runtime) loses that. LG-5 states this intent; the owner should either withdraw the four ids from the catalogue or restate who holds them.",
+    "git merge-tree of origin/dev and this head conflicts in G3.3.catalogue-scope-census.spec.ts, PROFILE-R2-PER-ID-TRACEABILITY.md, portal-release-calls.json and both copies of production-mode-admission-census (.json and .md). The integration must resolve the spec and regenerate the rest, never hand-merge generated files.",
+    "Route spec: count access_grants reads in the impersonation case so that it proves the order LG-4 states, and add an actorSub case."
+  ],
+  "tests": [
+    "pnpm --filter backend exec jest <file> --maxWorkers=2, one file per command:",
+    "locale-policy-role-grant.route.spec.ts: Tests: 134 passed, 134 total",
+    "release-catalogue.locale-reads.spec.ts: Tests: 5 passed, 5 total",
+    "locale-policy.FR-001.spec.ts: Tests: 6 passed, 6 total",
+    "release-catalogue-fr-007.spec.ts: Tests: 6 passed, 6 total",
+    "G3.3.catalogue-scope-census.spec.ts: Tests: 10 passed, 10 total",
+    "G3.3.first-half-operations.spec.ts: Tests: 189 passed, 189 total",
+    "separation-of-duty.census.spec.ts: Tests: 6 passed, 6 total",
+    "release-operation-disabled.census.G5.5.spec.ts: Tests: 6 passed, 6 total",
+    "manifest-admission-class.inv-authz-190.spec.ts: Tests: 4 passed, 4 total",
+    "backend tsc --noEmit --incremental false: exit 0"
+  ],
+  "checks": [
+    "unbounded-queries: PASS: 8328 backend files, 1715 findMany calls, zero unbounded",
+    "god-files: PASS: 8282 source files scanned with four per-tree floors"
+  ],
+  "not_done": [
+    "The builder's '39 locale suites, 277 tests' and 'every catalogue census green' were not re-run as stated; only the nine spec files this diff adds or changes were run.",
+    "Freshness of backend/openapi.json, the Dart models, the admission census and the portal release-call inventory was not re-checked; only the traceability file was.",
+    "Nothing was run on the tree merged with dev.",
+    "No Docker, database, browser or mutation run."
+  ]
+}

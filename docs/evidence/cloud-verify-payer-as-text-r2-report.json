@@ -1,0 +1,90 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_scope": "The repair of finding H1 of docs/evidence/cloud-verify-payer-as-text-report.json only. The BM-084 item is not finished under the six-point bar (see not_done).",
+  "brief": "docs/evidence/cloud-tasks/lead-held-verify-payer-as-text-r2.md (read from chore/b86-cloud-briefs-20261222)",
+  "head": "9f0db370a7a035936958c7e4ccfa43f48c6670a5",
+  "base_branch": "feature/payer-as-text-r2-20261223",
+  "diff_judged": "c2d47799b035f983de5c8f82c507c70283f1ca7a..9f0db370a7 (finance-report-projection.helper.ts, payer-as-text.real-route.spec.ts, PAYER-TEXT-4). dev was c2d77b06cecd at verification time.",
+  "criteria": [
+    {
+      "n": 1,
+      "question": "No payer spelling or payer form changes a reported total",
+      "result": "HOLDS",
+      "detail": [
+        "backend/src/finance-adjustments/finance-report-projection.helper.ts:72-79: both payer filters narrow corrections, approved and pending, through one source clause. The payer stored on a correction is no longer read by any report.",
+        "Lines 57-58: settlements are filtered by their own payer_ref and payer_text, so the settlement side and the correction side now select by the same row.",
+        "Both filters together give an empty cohort, because a settlement holds exactly one form. The spec test asserts it.",
+        "Rows written before the base piece copied the source payer_ref (origin/dev finance-corrections.service.ts:105, the one ledger_corrections writer in backend/src), so their filtered totals do not move.",
+        "An empty, blank or repeated payer_text query is refused by the DTO (PayerText on an optional string), so it cannot fall back to an unfiltered cohort. Read only."
+      ]
+    },
+    {
+      "n": 2,
+      "question": "No payer spelling or payer form changes a limit",
+      "result": "HOLDS",
+      "detail": [
+        "Approval limit: finance-approval-policy-gate.helper.ts:57-68 sums by student_id, which the server copies from the source. No payer term.",
+        "Headroom: finance-corrections-headroom.helper.ts:24 and finance-collection/ledger/ledger-headroom.helper.ts:426 sum by source_id. No payer term."
+      ]
+    },
+    {
+      "n": 3,
+      "question": "No payer spelling or payer form changes an allocation",
+      "result": "HOLDS",
+      "detail": [
+        "A manual settlement's collection fact is written with payer_ref null in either form (finance-settlement-projection.helper.ts:61). assertSamePayer (ledger-allocation.service.ts:105) compares collection and obligation payers only. payer_text reaches neither. The repair does not touch these files."
+      ]
+    },
+    {
+      "n": 4,
+      "question": "Every report and sum that filters or groups by payer is followed",
+      "result": "HOLDS",
+      "detail": [
+        "Search of backend/src and supabase/functions at this head for payer_ref, payer_text, payerRef and payerText: the only report that filters by payer is finance-report-projection.helper.ts, fed by finance-reports.service.ts:60-61. No sum groups by payer.",
+        "Exports call the same projection with no payer filter (finance-exports.service.ts:55-64).",
+        "The corrections list filters by scope, state and cursor only (finance-corrections-read.service.ts)."
+      ]
+    },
+    {
+      "n": 5,
+      "question": "The repair's test passes and fails when the repair is undone",
+      "result": "HOLDS",
+      "detail": [
+        "src/finance-adjustments/payer-as-text.real-route.spec.ts: Tests: 16 passed, 16 total.",
+        "One mutation: corrections filtered by their own payer_ref again (H1 put back). Tests: 1 failed, 15 passed, 16 total: approved_adjustments expected 2000 received 0; net_settled expected 14000 received 16000; pending_adjustments expected 1000 received 0.",
+        "Restored by copying the saved file back: git status empty, Tests: 16 passed, 16 total."
+      ]
+    },
+    {
+      "n": 6,
+      "question": "Tenant and school boundary of the changed query",
+      "result": "HOLDS (by reading)",
+      "detail": [
+        "correctionWhere keeps leafWhere (tenant and school) on the correction, and the source relation is the composite key (source_id, tenant_id, organization_id) in backend/prisma/schema.prisma (model ledger_corrections) and in ledger_corrections_source_fkey."
+      ]
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "The amended PAYER-TEXT-4 clause is still in the PROVISIONAL section.",
+    "The filtered report no longer filters corrections by their own payer_ref, so idx_ledger_corrections_payer does not serve that query. Performance only; not measured.",
+    "The new test has no second school or second tenant row under the same payer reference or text.",
+    "Carried from the first verification, not re-verified: the approval limit is per learner, so a payer with several children gets one limit per child; no correction response returns payer_text; the database check does not refuse control characters; backend/openapi.json and its projections need regenerating; apply 20261223215400 before the new backend is deployed."
+  ],
+  "tests_run": [
+    {
+      "command": "pnpm --filter backend exec jest src/finance-adjustments/payer-as-text.real-route.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       16 passed, 16 total"
+    }
+  ],
+  "checks": {
+    "unbounded_queries": "PASS: 8329 backend files, 1714 findMany calls, zero unbounded",
+    "god_files": "PASS: 8285 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "No type check was run by this verifier (no product file changed). The repair report states a backend tsc exit 0.",
+    "The source relation filter ran only against the spec's in-memory Prisma; no PostgreSQL run.",
+    "No other test file, suite, gate section, e2e or Docker run (owner order). The base piece's migration and portal tests were not re-run.",
+    "Six-point bar, carried from the base piece and not re-verified: point 1 partial for the screen; points 3, 4 and 6 not proven; point 5 does not hold (no menu entry, link or command for the record-settlement screen). Point 2 holds: the spec runs the real guards with grant-only actors."
+  ]
+}

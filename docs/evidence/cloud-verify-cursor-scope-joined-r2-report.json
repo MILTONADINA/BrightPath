@@ -1,0 +1,50 @@
+{
+  "verdict": "ACCEPT",
+  "brief": "docs/evidence/cloud-tasks/lead-held-verify-cursor-join-r2.md",
+  "base": "feature/cursor-scope-joined-r2-20261223",
+  "head": "1d286b09d8043e0426c57d9759cbccf6b6bea92b",
+  "dev": "e686d7eb19 (current origin/dev; an ancestor of head, so head is the merged head and no merge commit was made)",
+  "scope": "Delta look at the gate repair (cc1b9377, one product file: backend/src/prisma/prisma.service.ts). Commits after it change only the repair report. The rest of the cursor join was not re-verified.",
+  "criteria": [
+    {
+      "criterion": "The pending-schema guard is restored around every assessments delegate call",
+      "holds": true,
+      "evidence": "prisma.service.ts:68 hands this to applyAssessmentSoftDelete; this is the cursor-scoped client returned at prisma.service.ts:23. The wrapper order is the same as before the repair, soft-delete outside and cursor scope inside, and the same holds in the interactive transaction client. The cursor lookups run inside requireAssessmentSoftDeleteSchema. The only consumer of CursorScopedPrismaClient in backend is PrismaService. assessment-soft-delete.proxy.ts does not differ from dev. Gate [43] selftest passes."
+    },
+    {
+      "criterion": "The scoped cursor still holds: a foreign id answers like an unknown one, and no cut list",
+      "holds": true,
+      "evidence": "src/prisma/prisma-cursor-scope.wiring.spec.ts: Tests: 2 passed, 2 total. src/common/keyset-cursor-seven-routes.route.spec.ts: Tests: 13 passed, 13 total. The route spec composes the two wrappers itself over a Prisma double; the wiring spec proves the cursor scope on the real PrismaService. This covers the lists the wrapper serves, not the raw-SQL lists in follow_ups."
+    },
+    {
+      "criterion": "No gate script or baseline edited",
+      "holds": true,
+      "evidence": "git diff --name-only origin/dev...HEAD -- scripts .github .claude backend/openapi.json packages .semgrep-baseline package.json pnpm-lock.yaml: no output."
+    },
+    {
+      "criterion": "Sections [36], [43], [44] green on the head with current dev",
+      "holds": true,
+      "evidence": "Every command of the three sections exit 0. [36] 'PASS: classifier selftest — 45 shapes classified correctly' and 'PASS: 671 Flutter test files — 0 orphans'. [43] 'PASS: 29 selftest cases' and 'applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8641 files' then 'PASS'. [44] 'PASS: behavioural-proof selftest — 32 shapes classified correctly', 'PASS', 'PASS: 34 cross-surface source-proof selftest cases', 'PASS'."
+    },
+    {
+      "criterion": "The changed package compiles",
+      "holds": true,
+      "evidence": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no output."
+    }
+  ],
+  "required_checks": {
+    "unbounded-queries": "PASS: 8346 backend files, 1719 findMany calls, zero unbounded",
+    "god-files": "PASS: 8289 source files scanned with four per-tree floors"
+  },
+  "six_points": "Not applicable: a gate repair. No route, screen, capability, grant or stored row changed.",
+  "findings": [],
+  "follow_ups": [
+    "API-PAGE-AC-002 records it is not yet met everywhere: some raw-SQL lists (households, moderation cases, support tickets, security audit events, warden allocations) still answer an empty page for a cursor row outside the scope. Not changed by this repair.",
+    "By reading (no mutant run): the wiring spec's second case would still pass if PrismaService did not apply the assessment soft-delete proxy. The behavioural proof of that wrapper on the real service is in src/prisma/prisma.service.spec.ts, and the repair report says no jest case drives a pending-schema error through the composed service.",
+    "Open owner question already marked PROVISIONAL in the spec: a row hidden only by a dropped status or is_active filter can still position a page for a caller who holds its id."
+  ],
+  "not_done": [
+    "src/prisma/prisma.service.spec.ts not run (owner order: spec tests only). By reading, the repair does not change what its cases assert.",
+    "No other suites, gate sections, mutants, Docker or browser sections."
+  ]
+}

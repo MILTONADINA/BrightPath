@@ -296,16 +296,10 @@ try {
   // Early payment through the real constraints, then the trial end.
   now = new Date('2026-01-10T12:00:00.000Z');
   const early = await service.openForTrialPayment(...as(C));
-  const effect = (
-    await db.query(
-      'SELECT effect_id FROM public.collection_intents WHERE tenant_id=$1',
-      [tenantC],
-    )
-  ).rows[0].effect_id;
   evidence = {
     ...C,
     periodId: early.id,
-    effectId: effect,
+    effectId: early.effectId,
     amountMinor: early.snapshot.amountMinor,
     currency: 'USD',
     evidenceRef: 'payment-c',

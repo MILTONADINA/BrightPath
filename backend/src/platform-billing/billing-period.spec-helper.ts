@@ -295,7 +295,11 @@ export function verified(
 }
 /** The evidence a provider holds for a charge made against a trial quote. */
 export function verifiedQuote(
-  quote: { id: string; effectId?: string; snapshot: PeriodSnapshotFigures },
+  quote: {
+    id: string;
+    effectId?: string;
+    snapshot: Pick<PeriodSnapshot, 'amountMinor' | 'price'>;
+  },
   over: Partial<VerifiedPayment> = {},
 ): VerifiedPayment {
   return {

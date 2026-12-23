@@ -16,7 +16,12 @@ import type { BillingDatabase, BillingSql } from './billing-database';
 import { BillingPeriodService } from './billing-period.service';
 import type { BillingLifecyclePort } from './billing-period.ports';
 import { SaasBillingLifecycleAdapter } from './saas-billing-lifecycle.adapter';
-import { fixture, scope, verified } from './billing-period.spec-helper';
+import {
+  fixture,
+  scope,
+  verified,
+  verifiedQuote,
+} from './billing-period.spec-helper';
 
 const school = { ...scope, tenantId: TENANT, subscriptionId: SUB_ID };
 
@@ -151,6 +156,15 @@ async function canonical(over: Record<string, unknown> = {}) {
     life,
     open,
     pay,
+    prepare: () =>
+      service.openForTrialPayment(school.tenantId, school.schoolId),
+    payId: (periodId: string) =>
+      service.verifiedPayment(
+        school.tenantId,
+        school.schoolId,
+        periodId,
+        'payment-1',
+      ),
     paid,
     settleByHand,
     refresh: () => service.refreshStanding(school.tenantId, school.schoolId),
@@ -234,6 +248,40 @@ describe('R-AC4: another term takes the number after the freeze', () => {
     // A replay finds its own term by intent id and keeps its number.
     await c.open();
     expect(c.life.terms).toHaveLength(2);
+  });
+});
+
+describe('PBR-2: an early payment through canonical renewal and collection', () => {
+  it('creates no term until paid, then one settled term at the quoted amount', async () => {
+    const trialEnd = '2026-02-15T00:00:00.000Z';
+    const c = await canonical({ current_period_end: new Date(trialEnd) });
+    c.f.scopes.resolve.mockImplementation(() =>
+      Promise.resolve({
+        ...school,
+        firstStartsAt: trialEnd,
+        trialEndsAt: trialEnd,
+      }),
+    );
+    const quote = await c.prepare();
+    expect(c.life.terms).toHaveLength(0);
+    expect(c.life.intents).toHaveLength(0);
+    c.f.payments.verify.mockResolvedValue(
+      verifiedQuote(quote, {
+        tenantId: school.tenantId,
+        subscriptionId: school.subscriptionId,
+      }),
+    );
+    await c.payId(quote.id);
+    await c.payId(quote.id);
+    expect(c.life.terms).toHaveLength(1);
+    expect(c.life.intents).toMatchObject([
+      { status: 'settled', provider_ref: 'provider-1' },
+    ]);
+    expect(String(c.life.intents[0].amount)).toBe('102');
+    expect(c.paid()).toHaveLength(1);
+    expect(c.life.state.sub.current_period_end?.toISOString()).toBe(
+      quote.snapshot.endsAt,
+    );
   });
 });
 

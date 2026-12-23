@@ -10,7 +10,10 @@ interface Observed {
   paidEvents: number;
   security: unknown[];
   immutable: string[];
+  foreignRow: string;
+  foreignQuote: string;
   foreignCharge: string;
+  foreignPeriods: number;
   proRata: string;
   stored: unknown;
   probes: Record<string, string>;
@@ -68,7 +71,12 @@ describe('provisional billing rules on the complete migration chain', () => {
     expect(seen.immutable).toHaveLength(4);
     for (const refusal of seen.immutable)
       expect(refusal).toContain('BILLING_IMMUTABLE');
-    expect(seen.foreignCharge).toContain('foreign key constraint');
+    expect(seen.foreignRow).toContain('foreign key constraint');
+  });
+  it('PBR-2: another school can neither pay a quote nor reuse its charge', () => {
+    expect(seen.foreignQuote).toBe('BILLING_PERIOD_NOT_FOUND');
+    expect(seen.foreignCharge).toBe('BILLING_PROVIDER_REF_REUSED');
+    expect(seen.foreignPeriods).toBe(0);
   });
   it('PBR-1: stores a pro-rata term period', () => {
     expect(seen.proRata).toBe('resolved');

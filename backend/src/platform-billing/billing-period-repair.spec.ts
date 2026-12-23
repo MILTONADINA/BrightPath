@@ -1,4 +1,10 @@
-import { fixture, price, scope, verified } from './billing-period.spec-helper';
+import {
+  fixture,
+  price,
+  scope,
+  verified,
+  verifiedQuote,
+} from './billing-period.spec-helper';
 import { BillingPeriodStore } from './billing-period.store';
 import type { BillingPeriod, PriceSnapshot } from './billing-period.types';
 
@@ -126,7 +132,23 @@ describe('R-AC8: guards', () => {
   it('does not remind for a prepared period that has not started', async () => {
     const { f, refresh, kinds } = inTrial();
     f.setNow('2026-01-10T00:00:00.000Z');
-    await f.service.openForTrialPayment(scope.tenantId, scope.schoolId);
+    const quote = await f.service.openForTrialPayment(
+      scope.tenantId,
+      scope.schoolId,
+    );
+    // Paid for, but canonical collection has not answered: the period is
+    // prepared and unpaid, and has not started.
+    f.payments.verify.mockResolvedValueOnce(verifiedQuote(quote));
+    f.lifecycle.reconcile.mockRejectedValueOnce(new Error('not collected'));
+    await expect(
+      f.service.verifiedPayment(
+        scope.tenantId,
+        scope.schoolId,
+        quote.id,
+        'payment-1',
+      ),
+    ).rejects.toThrow('not collected');
+    expect(f.periods).toHaveLength(1);
     await refresh();
     expect(kinds('reminder_due')).toHaveLength(0);
   });

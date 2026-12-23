@@ -220,6 +220,29 @@ try {
     )
   )[0].n;
 
+  // Another tenant's school sees none of A's quote, and cannot use its charge.
+  const D = await school(3);
+  now = new Date('2026-02-01T00:00:00.000Z');
+  await serviceRole();
+  out.foreignQuote = await code(() =>
+    service.verifiedPayment(...as(D), quote.id, 'evidence-a'),
+  );
+  const own = await service.openForTrialPayment(...as(D));
+  evidence = {
+    ...D,
+    periodId: own.id,
+    effectId: own.effectId,
+    amountMinor: own.snapshot.amountMinor,
+    currency: 'KES',
+    evidenceRef: 'evidence-d',
+    providerRef: 'prov-a',
+  };
+  out.foreignCharge = await code(() =>
+    service.verifiedPayment(...as(D), own.id, 'evidence-d'),
+  );
+  out.foreignPeriods = (await periodsOf(D)).length;
+  await superuser();
+
   // The quote evidence tables: immutable, scoped, closed to browsers.
   const tables = ['platform_billing_quotes', 'platform_billing_quote_charges'];
   out.security = await rows(
@@ -240,7 +263,7 @@ try {
       await code(() => db.exec(`DELETE FROM public.${table}`)),
     );
   }
-  out.foreignCharge = await code(() =>
+  out.foreignRow = await code(() =>
     db.query(
       `INSERT INTO public.platform_billing_quote_charges(tenant_id,school_id,quote_id,provider_ref,evidence_ref,amount_minor,currency)
        VALUES ($1,$2,$3,'prov-x','e',1,'KES')`,

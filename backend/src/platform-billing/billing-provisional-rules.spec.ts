@@ -252,6 +252,29 @@ describe('PBR-2: an early payment locks count and price only when paid', () => {
     expect(paid().map((e) => e.period_id)).toEqual([f.periods[0].id]);
     expect(f.current?.standing).toBe('full');
   });
+  it('honours a quoted charge verified late while no period is open', async () => {
+    const { f, roster, prepare, pay, paid } = trial();
+    const quote = await prepare();
+    roster(2000);
+    f.setNow('2026-02-01T00:00:00.000Z');
+    f.payments.verify.mockResolvedValue(verifiedQuote(quote));
+    await pay(quote.id);
+    expect(f.periods[0].snapshot.amountMinor).toBe('200');
+    expect(paid()).toHaveLength(1);
+  });
+  it('keeps a received charge from paying a later period', async () => {
+    const { f, prepare, pay, tick } = trial();
+    const quote = await prepare();
+    f.payments.verify.mockResolvedValueOnce(verifiedQuote(quote));
+    f.lifecycle.reconcile.mockRejectedValueOnce(new Error('not collected'));
+    await expect(pay(quote.id)).rejects.toThrow('not collected');
+    f.setNow(FIRST_END);
+    await tick();
+    f.payments.verify.mockResolvedValueOnce(verified(f.periods[1], f.link));
+    await expect(pay(f.periods[1].id)).rejects.toThrow(
+      'BILLING_PROVIDER_REF_REUSED',
+    );
+  });
   it('refuses unverified evidence and one charge on two quotes', async () => {
     const { f, roster, prepare, pay } = trial();
     const first = await prepare();

@@ -1,4 +1,4 @@
-import { fixture, scope, verified } from './billing-period.spec-helper';
+import { fixture, scope, verifiedQuote } from './billing-period.spec-helper';
 
 const TRIAL_END = '2026-01-31T00:00:00.000Z';
 const PAID_AT = '2026-01-10T12:00:00.000Z';
@@ -35,9 +35,10 @@ function trialFixture() {
 describe('early payment during a trial', () => {
   it('opens the first paid period at the trial end, not at the payment time', async () => {
     const { f, prepare, pay } = trialFixture();
-    const period = await prepare();
-    f.payments.verify.mockResolvedValue(verified(period, f.link));
-    await pay(period.id);
+    const quote = await prepare();
+    f.payments.verify.mockResolvedValue(verifiedQuote(quote));
+    await pay(quote.id);
+    const [period] = f.periods;
     expect(period.snapshot.startsAt).toBe(TRIAL_END);
     expect(period.snapshot.endsAt).toBe(FIRST_END);
     expect(period.snapshot.learners).toMatchObject({
@@ -51,9 +52,10 @@ describe('early payment during a trial', () => {
   });
   it('replaying the payment during and after the trial opens no second period', async () => {
     const { f, prepare, pay, tick, kinds } = trialFixture();
-    const period = await prepare();
-    f.payments.verify.mockResolvedValue(verified(period, f.link));
-    await pay(period.id);
+    const quote = await prepare();
+    f.payments.verify.mockResolvedValue(verifiedQuote(quote));
+    await pay(quote.id);
+    const [period] = f.periods;
     expect(await prepare()).toEqual(period);
     await pay(period.id);
     f.setNow(TRIAL_END);
@@ -70,19 +72,18 @@ describe('early payment during a trial', () => {
   });
   it('writes no payment for unverified or mismatched evidence', async () => {
     const { f, prepare, pay, kinds } = trialFixture();
-    const period = await prepare();
-    await expect(pay(period.id)).rejects.toThrow('BILLING_PAYMENT_UNVERIFIED');
-    f.payments.verify.mockResolvedValue({
-      ...verified(period, f.link),
-      amountMinor: '1',
-    });
-    await expect(pay(period.id)).rejects.toThrow('BILLING_PAYMENT_UNVERIFIED');
+    const quote = await prepare();
+    await expect(pay(quote.id)).rejects.toThrow('BILLING_PAYMENT_UNVERIFIED');
+    f.payments.verify.mockResolvedValue(
+      verifiedQuote(quote, { amountMinor: '1' }),
+    );
+    await expect(pay(quote.id)).rejects.toThrow('BILLING_PAYMENT_UNVERIFIED');
     expect(kinds('paid')).toHaveLength(0);
     expect(f.lifecycle.reconcile).not.toHaveBeenCalled();
     expect(f.standing.apply).not.toHaveBeenCalled();
   });
   it('gives a prepared but unpaid period no access past the trial end and no grace', async () => {
-    const { f, prepare, refresh, kinds } = trialFixture();
+    const { f, prepare, refresh, tick, kinds } = trialFixture();
     await prepare();
     await refresh();
     expect(f.current).toMatchObject({
@@ -95,6 +96,8 @@ describe('early payment during a trial', () => {
       standing: 'read_only',
       exportAllowed: true,
     });
+    await tick();
+    expect(f.current?.standing).toBe('read_only');
     expect(kinds('read_only')[0].payload).toMatchObject({
       effectiveAt: TRIAL_END,
     });

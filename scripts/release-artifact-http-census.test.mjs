@@ -123,9 +123,11 @@ assert.ok(
 // entry ed8da46331) and POST /api/v1/assets/stores/lots/quarantine-expired
 // asset.stock.lot.quarantine_expired (86ec3c0dc9). Nothing else moved: non-catalogued 2756 -> 2751;
 // typed 151 -> 158; probes and generic sync unchanged.
+// J063 FR-027 adds one new compiled typed binding, GET /api/v1/communication/capabilities
+// communication.capability.self.read: typed 158 -> 159, non-catalogued unchanged.
 const NON_CATALOGUED_BINDINGS = 2751;
 const GENERIC_SYNC_BINDINGS = 5;
-const TYPED_CATALOGUE_BINDINGS = 158;
+const TYPED_CATALOGUE_BINDINGS = 159;
 const PROBE_BINDINGS = 2;
 
 /** Placeholder environment (scripts/check-openapi-freshness.mjs), production. */

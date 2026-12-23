@@ -58,10 +58,15 @@ function setup() {
   };
   const prisma = {
     research_ethics_approvals: { findFirst: jest.fn().mockResolvedValue(null) },
+    // FR-064: the stored researcher account the approver is compared with.
+    staff: { findFirst: jest.fn().mockResolvedValue(null) },
+    students: {
+      findFirst: jest.fn().mockResolvedValue({ profile_id: 'u-researcher' }),
+    },
     $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
   };
   const capability = {
-    requireCapability: jest.fn().mockResolvedValue(undefined),
+    requireIndependentApproval: jest.fn().mockResolvedValue(undefined),
   };
   return {
     tx,
@@ -85,14 +90,17 @@ beforeEach(() => {
 describe('UniversityResearchEthicsService.recordApproval', () => {
   it('requires ETHICS_APPROVE in the project school before anything else', async () => {
     const { capability, prisma, svc } = setup();
-    capability.requireCapability.mockRejectedValue(new Error('denied'));
+    capability.requireIndependentApproval.mockRejectedValue(
+      new Error('denied'),
+    );
     await expect(svc.recordApproval(ctx, 'p1', dto())).rejects.toThrow(
       'denied',
     );
-    expect(capability.requireCapability).toHaveBeenCalledWith(
+    expect(capability.requireIndependentApproval).toHaveBeenCalledWith(
       ctx,
       expect.anything(),
       's1',
+      'u-researcher',
     );
     expect(prisma.research_ethics_approvals.findFirst).not.toHaveBeenCalled();
   });

@@ -45,6 +45,18 @@ export class CohortProfilesAdmitManifestDto extends CohortProfilesIntentDto {
   signatures!: CohortProfilesSignatureDto[];
 }
 
+/** Feature 30 FR-062: the manifest bytes one operator drafts for signing. */
+export class CohortProfilesDraftManifestDto extends CohortProfilesIntentDto {
+  @ApiProperty({
+    description:
+      'Exact manifest bytes (UTF-8 JSON text) as they will be signed',
+    maxLength: 65536,
+  })
+  @IsString()
+  @Length(2, 65_536)
+  manifest!: string;
+}
+
 export const MANIFEST_STATES = [
   'ADMITTED',
   'ACTIVE',

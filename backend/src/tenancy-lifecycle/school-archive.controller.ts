@@ -20,6 +20,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import type { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -77,10 +78,10 @@ export class SchoolArchiveController {
   async archive(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: TenancyLifecycleArchiveSchoolDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: RoleScopedRequest & Request,
   ): Promise<TenancyLifecycleSchoolArchiveResponseDto> {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assert(actor, 'school.archive');
+    await this.authority.assert(actor, 'school.archive', req);
     return this.archives.archive(
       requireTenantId(req.user?.tenant_id),
       id,

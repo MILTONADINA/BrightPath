@@ -19,6 +19,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import type { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -65,10 +66,10 @@ export class SchoolRenameController {
   async rename(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: TenancyLifecycleRenameSchoolDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: RoleScopedRequest & Request,
   ) {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assertGranted(actor, 'school.rename');
+    await this.authority.assertGranted(actor, 'school.rename', req);
     return this.renames.rename(
       requireTenantId(req.user?.tenant_id),
       id,

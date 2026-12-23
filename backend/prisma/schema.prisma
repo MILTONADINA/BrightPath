@@ -21745,6 +21745,15 @@ model platform_grant_revocations {
   @@schema("public")
 }
 
+/// Feature 30 FR-056: control plane, append-only; the highest row is the mark.
+model platform_operator_roster_marks {
+  sequence    BigInt   @id
+  digest      String   @db.VarChar(64)
+  recorded_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
 /// FEATURE-30 notification delivery facts, separate from grant state.
 model access_grant_deliveries {
   id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -29574,5 +29583,21 @@ model webhook_deliveries_legacy {
 
   @@index([endpoint_id], map: "idx_webhook_deliveries_legacy_endpoint")
   @@index([tenant_id], map: "idx_webhook_deliveries_legacy_tenant_id")
+  @@schema("public")
+}
+
+/// Feature 30 FR-062: control plane, append-only; who drafted what a platform
+/// approval takes.
+model platform_operator_drafts {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind           String
+  content_digest String   @db.VarChar(64)
+  content        String
+  drafted_by     String   @db.Uuid
+  intent_id      String   @unique(map: "platform_operator_drafts_intent_key") @db.VarChar(128)
+  request_digest String   @db.VarChar(64)
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([kind, content_digest, drafted_by], map: "idx_platform_operator_drafts_content")
   @@schema("public")
 }

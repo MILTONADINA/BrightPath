@@ -6,7 +6,13 @@ import {
   RELEASE_TRUST_REGISTRY,
 } from '../common/release-trust-registry';
 import { CohortProfilesAccessService } from './cohort-profiles-access.service';
-import { COHORT_PROFILE_CAPABILITY_GRANTS } from './cohort-profiles-capability.port';
+import {
+  COHORT_PROFILE_CAPABILITY_GRANTS,
+  COHORT_PROFILE_STEP_UP,
+} from './cohort-profiles-capability.port';
+import { SessionElevationTenancyLifecycleStepUp } from '../tenancy-lifecycle/session-elevation-step-up.adapter';
+import { OperatorDraftsController } from './operator-drafts.controller';
+import { OperatorDraftsService } from './operator-drafts.service';
 import { RoleGrantsModule } from '../auth/role-grants/role-grants.module';
 import { RoleGrantCohortProfilesGrants } from '../auth/role-grants/role-grant-module-adapters';
 import { OpsSignalEmitterService } from './ops-signal-emitter.service';
@@ -42,9 +48,17 @@ import { RELEASE_PROVENANCE_VERIFIER } from './release-provenance.port';
     ProfileEvidenceController,
     OpsSignalsController,
     CohortProfileReleaseControlController,
+    OperatorDraftsController,
   ],
   providers: [
     CohortProfilesAccessService,
+    // Feature 30 FR-062: the drafter records an approval compares against.
+    OperatorDraftsService,
+    // FR-061: admits only a platform elevation of the acting session.
+    {
+      provide: COHORT_PROFILE_STEP_UP,
+      useClass: SessionElevationTenancyLifecycleStepUp,
+    },
     ProfileClaimsService,
     ProfileBudgetsService,
     ProfileLocaleAdmissionService,

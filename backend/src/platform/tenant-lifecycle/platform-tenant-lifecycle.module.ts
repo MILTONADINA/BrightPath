@@ -8,8 +8,8 @@ import {
   TENANCY_LIFECYCLE_GRANTS,
   TENANCY_LIFECYCLE_STEP_UP,
   TenancyLifecycleAuthority,
-  UnverifiedTenancyLifecycleStepUp,
 } from '../../tenancy-lifecycle/tenancy-lifecycle-authority.port';
+import { SessionElevationTenancyLifecycleStepUp } from '../../tenancy-lifecycle/session-elevation-step-up.adapter';
 import { SlugClaimController } from './slug-claim.controller';
 import { SlugClaimService } from './slug-claim.service';
 import { DomainClaimController } from './domain-claim.controller';
@@ -34,7 +34,7 @@ import {
 /**
  * Feature 36 slug claims (FR-024), domain claims (FR-021) and deletion plans
  * (FR-019/FR-020). Every default provider fails closed: grants deny, step-up
- * is unverified, no domain-proof provider (O-36-3), no counsel retention row
+ * needs an elevation of the acting session, no domain-proof provider (O-36-3), no counsel retention row
  * (LB-08-RETENTION), holds unknown, execution not admitted (LB-06-F12).
  */
 @Module({
@@ -52,7 +52,7 @@ import {
     },
     {
       provide: TENANCY_LIFECYCLE_STEP_UP,
-      useClass: UnverifiedTenancyLifecycleStepUp,
+      useClass: SessionElevationTenancyLifecycleStepUp,
     },
     { provide: TENANT_DOMAIN_PROOF, useClass: UnconfiguredDomainProof },
     { provide: DELETION_RETENTION_POLICY, useClass: NoCounselRetentionPolicy },

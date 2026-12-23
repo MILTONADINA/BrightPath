@@ -80,7 +80,7 @@ export class EntitlementSuspensionController {
     @Req() req: Request,
   ) {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assert(actor, 'saas.suspend');
+    await this.authority.assert(actor, 'saas.suspend', req);
     return this.suspensions.suspend(tenantId, subscriptionId, actor, dto);
   }
 
@@ -106,7 +106,7 @@ export class EntitlementSuspensionController {
     @Req() req: Request,
   ) {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assert(actor, 'saas.suspend');
+    await this.authority.assert(actor, 'saas.suspend', req);
     return this.suspensions.lift(
       tenantId,
       subscriptionId,

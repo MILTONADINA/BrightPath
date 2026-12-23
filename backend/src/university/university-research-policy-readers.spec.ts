@@ -3,6 +3,10 @@
  * publication in force. A draft, another school's publication, a newer row
  * recorded outside the ledger and a withdrawn publication are not read.
  */
+import { Test } from '@nestjs/testing';
+import { PrismaService } from '../prisma/prisma.service';
+import type { AssignSupervisorDto } from './dto/university-research-supervisor.dto';
+import type { ResearchProjectInScope } from './university-research-project-scope.helper';
 import { supervisionVerdict } from './research-supervisor-facts.helper';
 import { capstonePresentationGate } from './university-research-capstone.helper';
 import { appointedExaminerRule } from './university-research-review-receipt.helper';
@@ -14,19 +18,32 @@ import {
 const now = new Date('2030-06-01T00:00:00Z');
 const start = new Date('2030-01-01T00:00:00Z');
 const leaf = { tenant_id: 'tenant', organization_id: 'school' };
-const project = {
+const project: ResearchProjectInScope = {
   id: 'project',
   tenantId: 'tenant',
   organizationId: 'school',
   programId: 'programme',
   studentId: 'student',
   supervisorId: 'supervisor',
+  proposalVersion: 1,
 };
-const dto = {
+const dto: AssignSupervisorDto = {
+  intent_id: 'intent',
   supervisor_id: 'supervisor',
   proposal_version: 1,
-  role: 'supervisor' as const,
+  role: 'supervisor',
+  reason: 'Institution appointment',
 };
+
+/** The in-memory double, resolved as the client the readers declare. */
+async function typed(
+  useValue: ReturnType<typeof buildTertiaryPrisma>,
+): Promise<PrismaService> {
+  const module = await Test.createTestingModule({
+    providers: [{ provide: PrismaService, useValue }],
+  }).compile();
+  return module.get(PrismaService);
+}
 
 const event = (
   family: string,
@@ -85,16 +102,16 @@ function database(events: Row[]) {
   });
 }
 
-const verdict = (events: Row[]) =>
+const verdict = async (events: Row[]) =>
   supervisionVerdict(
-    database(events) as never,
+    await typed(database(events)),
     'tenant',
-    project as never,
-    dto as never,
+    project,
+    dto,
     now.getTime(),
   );
-const gate = (events: Row[]) =>
-  capstonePresentationGate(database(events) as never, project as never, now);
+const gate = async (events: Row[]) =>
+  capstonePresentationGate(await typed(database(events)), project, now);
 
 const unpublished = (family: string) => [
   [] as Row[],
@@ -105,17 +122,19 @@ const unpublished = (family: string) => [
 
 describe('examiner rule of an appointment', () => {
   const family = 'examiner_rules';
-  const read = (events: Row[], version: number) =>
+  const read = async (events: Row[], version: number) =>
     appointedExaminerRule(
-      buildTertiaryPrisma({
-        research_policy_events: events,
-        examiner_rules: rows(family, {
-          external_examiner_required: true,
-          viva_required: true,
+      await typed(
+        buildTertiaryPrisma({
+          research_policy_events: events,
+          examiner_rules: rows(family, {
+            external_examiner_required: true,
+            viva_required: true,
+          }),
         }),
-      }) as never,
+      ),
       'tenant',
-      project as never,
+      project,
       version,
     );
 

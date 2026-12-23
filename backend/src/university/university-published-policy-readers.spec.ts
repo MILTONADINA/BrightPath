@@ -3,6 +3,8 @@
  * from the ledger. A draft, another school's or tenant's publication, a newer
  * row recorded outside the ledger and a withdrawn publication are not read.
  */
+import { Test } from '@nestjs/testing';
+import { PrismaService } from '../prisma/prisma.service';
 import { assertLoadKindsPublished } from './university-course-draft.helper';
 import { currentWorkloadRule } from './university-lecturer-assignment.helper';
 import { placementFacts } from './university-section-allocation.helper';
@@ -55,8 +57,9 @@ const versions = (value: (version: number) => Row): Row[] =>
     ...value(version),
   }));
 
-function database(family: string, facts: Row[]) {
-  return buildTertiaryPrisma({
+/** The in-memory double, resolved as the client the readers declare. */
+async function database(family: string, facts: Row[]): Promise<PrismaService> {
+  const useValue = buildTertiaryPrisma({
     tertiary_policy_facts: facts,
     tertiary_offering_publications: [
       { ...leaf, offering_id: 'offering', programme_key: 'bsc' },
@@ -71,35 +74,36 @@ function database(family: string, facts: Row[]) {
       load_limits: { [`kind${v}`]: 6 },
     })),
   });
+  const module = await Test.createTestingModule({
+    providers: [{ provide: PrismaService, useValue }],
+  }).compile();
+  return module.get(PrismaService);
 }
-type Db = ReturnType<typeof database>;
 
 const READERS = [
   {
     family: 'workload',
-    read: async (db: Db) =>
-      (await currentWorkloadRule(db as never, leaf, today)).version,
+    read: async (db: PrismaService) =>
+      (await currentWorkloadRule(db, leaf, today)).version,
     refused: 0,
   },
   {
     family: 'section',
-    read: async (db: Db) =>
-      (await placementFacts(db as never, leaf, 'offering', today)).policy
-        .version,
+    read: async (db: PrismaService) =>
+      (await placementFacts(db, leaf, 'offering', today)).policy.version,
     refused: 'SECTION_POLICY_UNCONFIGURED',
   },
   {
     family: 'waitlist',
-    read: async (db: Db) =>
-      (await waitlistPolicy(db as never, leaf, 'offering', today))
-        .offerExpiryHours,
+    read: async (db: PrismaService) =>
+      (await waitlistPolicy(db, leaf, 'offering', today)).offerExpiryHours,
     refused: 'WAITLIST_DISABLED',
   },
   {
     family: 'registration',
-    read: async (db: Db) => {
+    read: async (db: PrismaService) => {
       // Only the published version declares `kind1`.
-      await assertLoadKindsPublished(db as never, leaf, { kind1: 3 });
+      await assertLoadKindsPublished(db, leaf, { kind1: 3 });
       return 1;
     },
     refused: 'COURSE_LOAD_POLICY_UNCONFIGURED',
@@ -118,22 +122,22 @@ it.each([
 ] as const)(
   '%s: a draft or another school publication gives no version',
   async (family, programme_key) => {
-    const db = database(family, [
+    const db = await database(family, [
       fact(family, 1, 'draft', { programme_key }),
       ...elsewhere(family),
     ]);
     await expect(
-      publishedVersion(db as never, leaf, family, today, programme_key),
+      publishedVersion(db, leaf, family, today, programme_key),
     ).resolves.toBe(NOT_PUBLISHED);
-    await expect(
-      recordedPublishedVersion(db as never, leaf, family, 1),
-    ).resolves.toBe(NOT_PUBLISHED);
+    await expect(recordedPublishedVersion(db, leaf, family, 1)).resolves.toBe(
+      NOT_PUBLISHED,
+    );
   },
 );
 
 describe.each(READERS)('$family reader', ({ family, read, refused }) => {
   const expectUnavailable = async (facts: Row[]) => {
-    const result = read(database(family, facts));
+    const result = read(await database(family, facts));
     if (typeof refused === 'number')
       await expect(result).resolves.toBe(refused);
     else
@@ -143,7 +147,7 @@ describe.each(READERS)('$family reader', ({ family, read, refused }) => {
   };
 
   it('reads the published version, not a draft, another school or the newest row', async () => {
-    const db = database(family, [
+    const db = await database(family, [
       fact(family, 1, 'published'),
       fact(family, 7, 'draft'),
       ...elsewhere(family),

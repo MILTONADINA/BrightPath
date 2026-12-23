@@ -43,7 +43,13 @@ export class LocalePolicyCapabilityGuard implements CanActivate {
     const actorId = requestGrantPrincipalId(req);
     const needed = id ? localePolicyOperation(id).capability : null;
     const schools = needed
-      ? await this.capability.organizationsWith(tenantId, actorId, needed)
+      ? await this.capability.organizationsWith(
+          tenantId,
+          actorId,
+          needed,
+          false,
+          id,
+        )
       : [];
     if (schools.length === 0) {
       this.logger.warn(`capability_denied op=${id ?? 'undeclared'}`);

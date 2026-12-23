@@ -21,6 +21,13 @@ class UnsyncedIntentCount {
 
   static const none = UnsyncedIntentCount();
 
+  UnsyncedIntentCount operator +(UnsyncedIntentCount other) =>
+      UnsyncedIntentCount(
+        unsent: unsent + other.unsent,
+        sentUnacknowledged: sentUnacknowledged + other.sentUnacknowledged,
+        indeterminate: indeterminate + other.indeterminate,
+      );
+
   static UnsyncedIntentCount of(
     Iterable<SyncOperation> operations, {
     required String? userId,
@@ -53,6 +60,22 @@ class UnsyncedIntentCount {
     );
   }
 }
+
+/// The one rule for an owner's unsynced work: the legacy queue plus the typed
+/// stores. The logout sequence and the prompt's "Sync first" recount both use
+/// it. Throws when either cannot be read: unknown is never zero.
+Future<UnsyncedIntentCount> countUnsyncedWork({
+  required String? userId,
+  required String? tenantId,
+  required Future<List<SyncOperation>> Function() loadIntents,
+  required Future<UnsyncedIntentCount> Function() loadTypedCount,
+}) async =>
+    UnsyncedIntentCount.of(
+      await loadIntents(),
+      userId: userId,
+      tenantId: tenantId,
+    ) +
+    await loadTypedCount();
 
 /// Shown the count; returns true only on an explicit "discard and sign out".
 typedef DiscardConfirmer = Future<bool> Function(UnsyncedIntentCount count);

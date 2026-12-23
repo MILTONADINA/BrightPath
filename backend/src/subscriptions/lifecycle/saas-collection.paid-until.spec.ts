@@ -57,7 +57,13 @@ async function twoPendingTerms() {
 }
 
 describe('PBR-4: paying an older term after a newer one', () => {
-  it('keeps the paid-until date and still records the older settlement', async () => {
+  it('moves forward in order and never back, still recording the older settlement', async () => {
+    const inOrder = await twoPendingTerms();
+    await inOrder.settle(0);
+    expect(inOrder.period()).toEqual(FIRST);
+    await inOrder.settle(1);
+    expect(inOrder.period()).toEqual(SECOND);
+
     const { life, settle, period } = await twoPendingTerms();
     await settle(1);
     expect(period()).toEqual(SECOND);
@@ -69,12 +75,5 @@ describe('PBR-4: paying an older term after a newer one', () => {
       expect.objectContaining({ data: { status: 'active' } }),
     );
     expect(life.state.sub.version).toBe(version + 1);
-  });
-  it('moves the paid-until date forward in order', async () => {
-    const { settle, period } = await twoPendingTerms();
-    await settle(0);
-    expect(period()).toEqual(FIRST);
-    await settle(1);
-    expect(period()).toEqual(SECOND);
   });
 });

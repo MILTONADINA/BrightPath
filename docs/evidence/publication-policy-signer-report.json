@@ -21,14 +21,14 @@
       "clause": "PPS-2, features/feature-01-academic-publication.md",
       "test": "backend/src/academic-publication/policy-signer/policy-signer.spec.ts :: AC1 one person can no longer draft and sign the school policy",
       "red": "AC1 trace (base behaviour) after the fix: Rejected to value: [PolicySignerRefusalException: The person who drafted a policy cannot sign it]",
-      "green": "Tests: 25 passed, 25 total",
+      "green": "Tests:       25 passed, 25 total",
       "code": "backend/src/academic-publication/policy-signer/policy-signer.helper.ts"
     },
     {
       "criterion": "AC2",
       "clause": "PPS-1, PPS-2, PPS-3, features/feature-01-academic-publication.md",
       "test": "policy-signer.spec.ts :: AC2 the drafter never signs (PPS-1..PPS-3)",
-      "red": "Before code: records the drafter, refuses the drafter, refuses an unrecorded drafter failed (13 failed, 4 passed). Mutants: drafter not written, 5 failed; self check off, 2 failed; unrecorded check off, 1 failed.",
+      "red": "Before code: 'Tests:       13 failed, 4 passed, 17 total'. Mutants: '\u25cf AC2 ... records the drafter on a new draft' (Tests: 5 failed, 17 passed); '\u25cf AC2 ... refuses the drafter with SELF_SIGN_FORBIDDEN and changes nothing' (2 failed, 20 passed); '\u25cf AC2 ... refuses a draft with no recorded drafter with DRAFTER_UNRECORDED' (1 failed, 21 passed).",
       "green": "Tests: 25 passed, 25 total",
       "code": "academic-publication-policy.service.ts; policy-signer/policy-signer.helper.ts"
     },
@@ -36,7 +36,7 @@
       "criterion": "AC3",
       "clause": "PPS-4, PPS-2, features/feature-01-academic-publication.md",
       "test": "policy-signer.spec.ts :: AC3 the pending draft read (PPS-4); AC3 only a holder of the school capability (PPS-2, PPS-4)",
-      "red": "Before code: TypeError: service.pendingDraft is not a function. Mutants: each tenant or school predicate of both reads removed, 1 failed each; superseded filter, 1 failed; version filter, 1 failed; capability list widened, 2 failed.",
+      "red": "Before code: 'TypeError: service.pendingDraft is not a function'. Mutants on the final single read: tenant removed 'Tests:       2 failed, 23 passed, 25 total'; school removed '2 failed'; superseded filter removed '\u25cf AC3 ... never offers a superseded row'; signed check removed '\u25cf AC3 ... never offers an already signed row'. Capability list widened: 2 failed.",
       "green": "Tests: 25 passed, 25 total",
       "code": "policy-signer/pending-draft.helper.ts; academic-publication-policy.controller.ts"
     },
@@ -70,7 +70,7 @@
     "84c5958b509555d288de664eaef6bc4abf1493fa",
     "fad28c6ad8a42958f25f2e6d600ac84a064a2f35",
     "07f780c204aa814c00702449371cdfe2109ad505",
-    "plus the commit that adds this report"
+    "the report commit, then the single-read fix for the pending draft, then this report update"
   ],
   "migrations": ["supabase/migrations/20261223013000_publication_policy_drafter.sql"],
   "ports": [],
@@ -88,7 +88,7 @@
     "A database CHECK also forbids a row signed by its recorded drafter."
   ],
   "what_the_wiring_owner_must_add": [
-    "Release catalogue entry or census pins for GET /api/v1/academic-publication/policy/drafts/pending (G5.5: 3241->3242, 3070->3071, 3236->3237).",
+    "GET /api/v1/academic-publication/policy/drafts/pending must stay refused: the brief authorizes no admission. Move the G5.5 pins (3241->3242, 3070->3071, 3236->3237). check-release-catalogue reads the stale backend/operation-catalogue.json, so expect unmapped_new=1 after regeneration; the likely answer is a catalogue entry like publication.policy.current.read (release-catalogue.entries.ts:3554; listing is not enabling, :3609), not a raised unmapped baseline. The comment at entries.ts:3601 (writers lack durable intent) is now outdated.",
     "Regenerate backend/operation-catalogue.json, backend/openapi.json and the TypeScript and Dart clients (new route, two DTOs, Idempotency-Key header).",
     "Register ACADEMIC.POLICY.SELF_SIGN_FORBIDDEN (403) and ACADEMIC.POLICY.DRAFTER_UNRECORDED (409) in common/errors (error-codes, v1 rows); they are local codes in policy-signer today.",
     "Update deploy/selfhost/seed/e2e-principals.mjs: second signer and Idempotency-Key.",
@@ -101,12 +101,15 @@
     "module_academic_publication": "Test Suites: 54 passed; Tests: 267 passed (run before the last added test); policy-signer folder 100% statements, branches, lines",
     "tsc": "npx tsc --noEmit --incremental false: no errors, run again after the last spec edit",
     "eslint": "changed files, --max-warnings=0: clean",
-    "release_catalogue_specs": "Tests: 444 passed; check-release-catalogue: failures=0 unmapped_new=0",
+    "release_catalogue_specs": "Tests: 444 passed (check-release-catalogue is not counted: it reads the stale operation catalogue)",
+    "standing_answers_applied": "A2 (nobody acts on themselves; existing school capability, no approver port because the brief forbids new authority), A6 (new operation stays refused; catalogue not edited)",
+    "migration_declarations": "PASS: migration review declarations - 293 files, 0 differ from scripts/migration-review-declarations.json",
     "censuses": "response projection 3 passed; separation of duty 6 passed; error reachable 7; effect fence 17; G5.5 3 failed, 3 passed (above)",
     "gates": "tenancy invariants 114 current / 114 recorded; mount scope PASS; migration review PASS; migration RLS PASS; spec traceability PASS; security inventories unchanged from base"
   },
   "not_done": [
     "real-PostgreSQL regression: merge path",
+    "Commits were not made per criterion: one feature commit covers AC2 to AC5 code, a second the PGlite proof",
     "Full jest.repo-contract.config.js suite and node --test supabase/migrations/tests/preflight_g3_4_*: not run",
     "Module statement coverage on the base commit was not measured (no second checkout)",
     "Generated files and backend/test/fixtures were not touched"

@@ -129,6 +129,35 @@ test('NOT_PROVEN repair F10: earlier line citations into feature-12 still resolv
   assert.deepEqual(broken, []);
 });
 
+const ledgerRow = (id) => ledger.find((row) => row.id === id);
+
+/** Non-test portal files that import the generated provider client. */
+function generatedClientImporters() {
+  const source = path.join(ROOT, 'apps/portal/src');
+  return fs
+    .readdirSync(source, { recursive: true })
+    .filter((file) => /\.tsx?$/.test(file) && !/(\.(test|spec)\.|^tests\/|__tests__)/.test(file))
+    .filter((file) =>
+      fs
+        .readFileSync(path.join(source, file), 'utf8')
+        .split('\n')
+        .some(
+          (line) =>
+            !line.trim().startsWith('//') &&
+            /(from\s+|import\(\s*)['"][^'"]*integrations\/supabase\/client['"]/.test(line)
+        )
+    );
+}
+
+test('NOT_PROVEN repair F2: row G3.1 does not call an unimported client a persisting session', () => {
+  assert.deepEqual(generatedClientImporters(), []);
+  const row = ledgerRow('G3.1');
+  assert.doesNotMatch(row.missing, /persists/);
+  assert.notEqual(row.at.split(':')[0], 'apps/portal/src/integrations/supabase/client.ts');
+  assert.match(row.missing, /production-mode/);
+  assert.match(row.missing, /cookie, CSRF and mixed-credential/);
+});
+
 test('a dropped, duplicated, promoted or mis-cited entry is refused', () => {
   const [item] = map.items;
   const [first, ...rest] = ledger;

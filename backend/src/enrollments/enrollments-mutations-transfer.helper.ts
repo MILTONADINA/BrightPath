@@ -1,3 +1,4 @@
+import { canonicalId } from '../common/validation/canonical-uuid';
 import { ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AuditService } from '../audit/audit.service';
@@ -87,7 +88,8 @@ export async function transferEnrollment(
           : {};
       if (
         liveSource.status === 'transferred' &&
-        details.transferred_to === newClassSectionId
+        typeof details.transferred_to === 'string' &&
+        canonicalId(details.transferred_to) === canonicalId(newClassSectionId)
       ) {
         return liveTarget;
       }

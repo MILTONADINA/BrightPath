@@ -1,0 +1,48 @@
+{
+  "brief": "lead-build-p3-34",
+  "base": "44978dfb4c4b83b59349aa9ee7ee3e0e8043f573",
+  "rule": "A requirement row counts only when one test title holds its row label and one of its requirement ids and no NOT_PROVEN.",
+  "count": {
+    "rows": 55,
+    "spec_21_rows": 37,
+    "spec_30_rows": 18,
+    "covered": 51,
+    "open": ["US-21.5", "US-21.7", "FR-013", "FR-016"],
+    "method": "Every describe/it/test title in git-tracked *.spec, *.test and *.e2e-spec files was parsed with the TypeScript 5.9.3 compiler. Row labels and requirement ids were read from the two feature files. This checks titles only; it does not re-judge the body of the 51 covered proofs."
+  },
+  "items": [
+    {
+      "item": "P3#34 / US-21.5",
+      "clause": "features/feature-21-identity-relationships.md:57-65 (US-21.5), :819-839 (scenarios), :574-575 (OPEN DECISION::BP-ACCOUNT-STATUS-001)",
+      "criterion": "AC1 and AC2",
+      "test": "No proof written. Existing NOT_PROVEN titles: backend/src/identity/identity.row-proof-w15-feature-21.spec.ts:87-88; backend/src/identity/identity-feature-21-account-rows.spec.ts:234-261",
+      "code": "backend/src/identity/identity-account-status.rules.ts:23-25 (ALLOWED_STATUS_EDGES is empty); backend/src/identity/identity-account.service.ts:104-149 (transitionStatus has no write path)",
+      "missing": "Owner decision: the allowed edges, who may take each, and the appeal path. 0 of 30 edges are settled by the documents (docs/evidence/decision-proposal-account-status-20261218.md)."
+    },
+    {
+      "item": "P3#34 / FR-016",
+      "clause": "features/feature-21-identity-relationships.md:138 (FR-016, BP-ACCOUNT-STATUS-001), :574-575 (OPEN)",
+      "criterion": "AC1 and AC2",
+      "test": "No proof written. Existing NOT_PROVEN titles: backend/src/identity/identity.row-proof-w15-feature-21.spec.ts:160-161; backend/src/identity/identity-feature-21-account-rows.spec.ts:269-270",
+      "code": "backend/src/identity/identity-account.controller.ts:81 (route); backend/src/identity/identity-account.service.ts:104-149; backend/src/common/capabilities/identity.capabilities.ts:33-36 (no role holds account.status.transition)",
+      "missing": "The same DECISION::BP-ACCOUNT-STATUS-001. FR-016 also needs notice, appeal, staff exit and reactivation outcomes that no document states."
+    },
+    {
+      "item": "P3#34 / US-21.7",
+      "clause": "features/feature-21-identity-relationships.md:77-85 (US-21.7), :881-895 (scenarios), :573-574 (OPEN DECISION::BP-ACCOUNT-AGE-TRANSITION-001)",
+      "criterion": "AC1 and AC2",
+      "test": "No proof written. Existing NOT_PROVEN titles: backend/src/identity/identity.row-proof-w15-feature-21.spec.ts:265-266; backend/src/identity/identity-feature-21-account-rows.spec.ts:291-292",
+      "code": "backend/src/identity/identity-account.controller.ts:127 (route); backend/src/identity/identity-account.service.ts:87-102 (authorityTransition only refuses)",
+      "missing": "Counsel (LB-08): the age of adult authority per jurisdiction and the transition and custody rules. docs/product/release-profiles/P3_GUARDIAN_STUDENT_PAYER_MATRIX.md:144 (Q-01) records that no value exists."
+    },
+    {
+      "item": "P3#34 / FR-013",
+      "clause": "features/feature-21-identity-relationships.md:135 (FR-013, BP-ACCOUNT-AGE-TRANSITION-001), :573-574 (OPEN)",
+      "criterion": "AC1 and AC2",
+      "test": "No proof written. Existing NOT_PROVEN titles: backend/src/identity/identity.row-proof-w15-feature-21.spec.ts:323-324; backend/src/identity/identity-feature-21-account-rows.spec.ts:309-310",
+      "code": "backend/src/identity/identity-account.service.ts:87-102; backend/src/identity/identity-requirement-gate.ts:186-187 (nothing admitted)",
+      "missing": "The same DECISION::BP-ACCOUNT-AGE-TRANSITION-001."
+    }
+  ],
+  "note_for_row_counters": "A counter that joins describe and it text would count US-21.5 and FR-016 as covered. backend/src/identity/identity-US-21.1-21.4-21.5-21.6-21.7.spec.ts:95 holds the labels and :107 holds BP-ACCOUNT-STATUS-001 only inside 'DECISION::BP-ACCOUNT-STATUS-001 is made'. That test asserts that no edge is allowed, so it does not prove either row. No single title holds both, so under the rule above it does not count."
+}

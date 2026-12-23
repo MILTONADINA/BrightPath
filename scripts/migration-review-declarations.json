@@ -390,7 +390,7 @@
       "classification": "non-additive",
       "lines": [
         "Restore path: forward recovery. Removing the new objects is not a full restore, because this file also changes objects that existed before it.",
-        "Revert first the later migrations that mention these objects (20261110124053_tertiary_registration_transitions, 20261110124542_01_tertiary_registration_outcomes_waitlist_response, 20261110124555_02_tertiary_registration_accommodations, 20261126235000_scoped_access_path_indexes).",
+        "Revert first the later migrations that mention these objects (20261110124053_tertiary_registration_transitions, 20261110124542_01_tertiary_registration_outcomes_waitlist_response, 20261110124555_02_tertiary_registration_accommodations, 20261126235000_scoped_access_path_indexes, 20261223016000_tertiary_course_enrolments).",
         "Reversal is a new migration that runs these steps in this order, so that each object goes only after everything that depends on it.",
         "First it undoes the changes to earlier objects: remove index idx_course_offerings_tenant_organization, remove column course_offerings.organization_id (its values are lost).",
         "Then it removes the tables tertiary_course_reservations, tertiary_registration_aggregates.",
@@ -493,7 +493,7 @@
       "classification": "non-additive",
       "lines": [
         "Restore path: forward recovery. Removing the new objects is not a full restore, because this file also changes objects that existed before it.",
-        "Revert first the later migrations that mention these objects (20261110124454_tertiary_late_transition_override, 20261118200000_align_bounded_text_columns_to_prisma, 20261126235000_scoped_access_path_indexes).",
+        "Revert first the later migrations that mention these objects (20261110124454_tertiary_late_transition_override, 20261118200000_align_bounded_text_columns_to_prisma, 20261126235000_scoped_access_path_indexes, 20261223016000_tertiary_course_enrolments, 20261223016001_tertiary_course_enrolment_guards).",
         "Before the reversal: the earlier tertiary_course_reservations_outcome_check allows only reserved, so rows with outcome dropped or withdrawn make it fail, and the earlier full unique index uq_tertiary_reservation_student_offering fails when a student has a released row and a reserved row for the same offering. Export the dropped and withdrawn rows (the released-seat history) and remove them, or keep the widened check and the partial index.",
         "Rows created by a transition have a null tertiary_course_reservations.aggregate_id and no aggregate to fill it from, so export and remove those rows before aggregate_id is made required again.",
         "Reversal is a new migration that runs these steps in this order, so that each object goes only after everything that depends on it.",
@@ -2234,7 +2234,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables access_exit_work_items, access_exit_fences, access_custom_roles, access_duty_conflicts, access_grant_deliveries, access_grant_events, access_grants, then the function access_grant_events_append_only().",
-        "Revert first the later migrations that mention these objects (20261117200000_30_first_school_role_grants, 20261118120000_30_platform_grant_revocations, 20261118130000_30_grant_store_truncate_guard, 20261126235000_scoped_access_path_indexes, 20261208020000_profile_tenant_lifecycle_guard, 20261209110100_30_access_grants_release_owner_role, 20261209110300_30_release_owner_grant_revocation).",
+        "Revert first the later migrations that mention these objects (20261117200000_30_first_school_role_grants, 20261118120000_30_platform_grant_revocations, 20261118130000_30_grant_store_truncate_guard, 20261126235000_scoped_access_path_indexes, 20261208020000_profile_tenant_lifecycle_guard, 20261209110100_30_access_grants_release_owner_role, 20261209110300_30_release_owner_grant_revocation, 20261223121000_school_named_approver_grants).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },

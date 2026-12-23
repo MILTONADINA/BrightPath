@@ -26,6 +26,7 @@ SyncOperation _op(
       entityId: 'entity-$id',
       data: {'id': 'entity-$id'},
       tenantId: 'tenant-1',
+      organizationId: 'org-a',
       userId: 'user-a',
       status: status,
       lastError: lastError,
@@ -47,6 +48,7 @@ void main() {
       operations: ops,
       tenantId: 'tenant-1',
       userId: 'user-a',
+      schoolId: 'org-a',
     );
     final byId = {
       for (final item in scope.attention) item.operation.id: item.nextAction,

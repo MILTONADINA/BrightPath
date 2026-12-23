@@ -11,7 +11,7 @@ describe('INV-CONTRACT-023 payroll return matches its published DTO', () => {
       await f.pay();
       const dto = {
         returnId: 'ret-shape-1',
-        instructionId: `${f.runId}:emp-1`,
+        instructionId: `${f.runId}:e1111111-1111-4111-8111-111111111111`,
         ...signed('return:ret-shape-1', 'bank-return-shape-1'),
       };
       const first = await f.returns.recordReturn(f.req(APPROVER), f.runId, dto);

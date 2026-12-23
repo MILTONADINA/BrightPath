@@ -117,12 +117,14 @@ export class AuthoritySourceResolver {
     context: { tenantId: string; userId: string },
     capability: string,
     organizationId: string,
+    drafterId?: string,
   ): Promise<boolean> {
     const decision = await this.decide({
       capability,
       personId: context.userId,
       tenantId: context.tenantId,
       schoolId: organizationId,
+      drafterId,
     });
     return decision.granted;
   }

@@ -7,6 +7,7 @@ import {
   INTENT,
   LATER,
   ORG,
+  OTHER_ID,
   PROJECT,
   ROW_ID,
   TENANT,
@@ -47,11 +48,13 @@ describe('INV-CONTRACT-023 university research ethics response matches its publi
   it('recordApproval: first write, replay, and a closed, state-changed row', async () => {
     const fake = fakePrisma();
     seedProject(fake);
+    // FR-064: the project stores a researcher other than the caller.
+    fake.students.findFirst.mockResolvedValue({ profile_id: OTHER_ID });
     createReturns(fake.research_ethics_approvals, approval);
-    const service = new UniversityResearchEthicsService(
-      asPrisma(fake),
-      grantingCapability() as never,
-    );
+    const service = new UniversityResearchEthicsService(asPrisma(fake), {
+      ...grantingCapability(),
+      requireIndependentApproval: jest.fn().mockResolvedValue(undefined),
+    } as never);
     const dto = {
       intent_id: INTENT,
       scope: ['people'],

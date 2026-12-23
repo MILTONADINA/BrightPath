@@ -30,6 +30,7 @@ export class UniversityResearchCapabilityService {
     context: UniversityAuthorizationContext,
     capability: ResearchCapability,
     organizationId: string,
+    drafterId?: string,
   ): Promise<boolean> {
     const { tenantId, userId } = context;
     // Closed vocabulary: an id outside the catalogue is never held (fail closed).
@@ -54,6 +55,7 @@ export class UniversityResearchCapabilityService {
       context,
       capability,
       organizationId,
+      drafterId,
     );
     return named === true;
   }
@@ -62,9 +64,59 @@ export class UniversityResearchCapabilityService {
     context: UniversityAuthorizationContext,
     capability: ResearchCapability,
     organizationId: string,
+    drafterId?: string,
   ): Promise<void> {
+    const held = await this.holdsCapability(
+      context,
+      capability,
+      organizationId,
+      drafterId,
+    );
+    if (!held) await this.refuse(context, capability, organizationId);
+  }
+
+  /**
+   * FR-064: an approval needs a stored drafter and is never the drafter's own,
+   * whatever grant row or nomination the caller holds.
+   */
+  async requireIndependentApproval(
+    context: UniversityAuthorizationContext,
+    capability: ResearchCapability,
+    organizationId: string,
+    drafterId: string | null,
+  ): Promise<void> {
+    if (!drafterId) {
+      return this.refuse(
+        context,
+        capability,
+        organizationId,
+        'DRAFTER_UNKNOWN',
+      );
+    }
+    if (drafterId === context.userId) {
+      return this.refuse(
+        context,
+        capability,
+        organizationId,
+        'DRAFTER_CANNOT_APPROVE',
+      );
+    }
+    await this.requireCapability(
+      context,
+      capability,
+      organizationId,
+      drafterId,
+    );
+  }
+
+  /** The denial is audited without the protected payload. */
+  private async refuse(
+    context: UniversityAuthorizationContext,
+    capability: ResearchCapability,
+    organizationId: string,
+    reason?: 'DRAFTER_UNKNOWN' | 'DRAFTER_CANNOT_APPROVE',
+  ): Promise<never> {
     const { tenantId, userId } = context;
-    if (await this.holdsCapability(context, capability, organizationId)) return;
     await this.prisma.audit_logs.create({
       data: {
         tenant_id: tenantId,
@@ -80,7 +132,7 @@ export class UniversityResearchCapabilityService {
     throw new DomainException(
       ErrorCode.RESEARCH_AUTHORITY_MISSING,
       'The research capability for this action is not granted',
-      { missingCapability: capability },
+      { missingCapability: capability, ...(reason ? { reason } : {}) },
     );
   }
 }

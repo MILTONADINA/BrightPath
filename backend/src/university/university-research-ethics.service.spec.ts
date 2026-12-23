@@ -94,6 +94,9 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
 
   const mockPrisma = {
     research_projects: { findFirst: jest.fn() },
+    // FR-064: the drafter lookup; the researcher is another account than USER.
+    staff: { findFirst: jest.fn() },
+    students: { findFirst: jest.fn() },
     research_capability_grants: { findMany: jest.fn() },
     research_ethics_approvals: {
       findFirst: jest.fn(),
@@ -119,6 +122,10 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
     service = module.get(UniversityResearchEthicsService);
     prisma = module.get<PrismaService>(PrismaService);
     mockPrisma.research_projects.findFirst.mockResolvedValue(project);
+    mockPrisma.staff.findFirst.mockResolvedValue(null);
+    mockPrisma.students.findFirst.mockResolvedValue({
+      profile_id: 'user-researcher',
+    });
     mockPrisma.research_capability_grants.findMany.mockResolvedValue([
       capabilityGrantRow(),
     ]);

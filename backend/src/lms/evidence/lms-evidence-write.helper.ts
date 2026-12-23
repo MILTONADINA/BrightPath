@@ -1,3 +1,4 @@
+import { LMS_APPROVER_FAMILIES } from '../lms-approver-families';
 import {
   HttpException,
   HttpStatus,
@@ -140,7 +141,7 @@ export class LmsEvidenceWriter {
       if (
         !(await this.authority.isNamedApprover(
           command.organizationId,
-          family,
+          LMS_APPROVER_FAMILIES[family],
           actor.personId,
           actor.tenantId,
           tx,

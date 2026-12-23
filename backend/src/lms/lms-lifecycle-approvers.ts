@@ -2,33 +2,14 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import type { ApproverFamily } from '../approver-grants/approver-families';
 import { NamedApproverService } from '../approver-grants/named-approver.service';
+import type { NamedApproverPort } from './access-grants/access-governance';
+import type { NamedLmsApproverPort } from './governance/lms-governance.contract';
 import type {
-  AccessFamily,
-  NamedApproverPort,
-} from './access-grants/access-governance';
-import type {
-  GovernanceFamily,
-  NamedLmsApproverPort,
-} from './governance/lms-governance.contract';
-import type {
-  EvidenceFamily,
   EvidenceTx,
   LmsEvidenceAuthority,
 } from './evidence/lms-evidence-contract';
 
-/** Translate closed domain vocabularies to the issuer's canonical families.
- * Never grant a neighbouring family's authority or derive it from a role.
- */
-export const LMS_APPROVER_FAMILIES = {
-  lms_external_resource_registry: 'lms.external_resources',
-  lms_transfer_limits: 'lms.transfer_limits',
-  lms_guardian_material: 'lms.guardian_access',
-  lms_accommodation: 'lms.accommodations',
-  discussion: 'lms.discussion_policy',
-  completion: 'lms.completion_evidence',
-  measurement: 'lms.measurement_evidence',
-  media: 'lms.media_representations',
-} as const satisfies Record<string, ApproverFamily>;
+export { LMS_APPROVER_FAMILIES } from './lms-approver-families';
 
 @Injectable()
 export class LmsLifecycleApprovers
@@ -38,7 +19,8 @@ export class LmsLifecycleApprovers
 
   async isNamedApprover(
     schoolId: string,
-    family: AccessFamily | GovernanceFamily,
+    // The capability projection is not a school family; it is always refused.
+    family: ApproverFamily | 'lms_capability_profile',
     personId: string,
     transaction?: Prisma.TransactionClient,
   ): Promise<boolean> {
@@ -46,7 +28,7 @@ export class LmsLifecycleApprovers
     if (family === 'lms_capability_profile') return false;
     await this.named.requireNamedApprover(
       schoolId,
-      LMS_APPROVER_FAMILIES[family],
+      family,
       personId,
       // With a transaction the check reads the database clock itself.
       transaction,
@@ -61,7 +43,7 @@ export class LmsLifecycleEvidenceAuthority implements LmsEvidenceAuthority {
 
   async isNamedApprover(
     schoolId: string,
-    family: EvidenceFamily,
+    family: ApproverFamily,
     personId: string,
     tenantId: string,
     tx: EvidenceTx,
@@ -70,7 +52,7 @@ export class LmsLifecycleEvidenceAuthority implements LmsEvidenceAuthority {
       tx,
       tenantId,
       schoolId,
-      LMS_APPROVER_FAMILIES[family],
+      family,
       personId,
     );
     return true;

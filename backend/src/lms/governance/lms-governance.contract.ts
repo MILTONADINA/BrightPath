@@ -1,3 +1,4 @@
+import type { ApproverFamily } from '../../approver-grants/approver-families';
 import type { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../../common/organization-scope.helper';
 
@@ -66,7 +67,7 @@ export interface GovernanceSourcePort {
 export interface NamedLmsApproverPort {
   isNamedApprover(
     schoolOrInstitutionId: string,
-    family: GovernanceFamily,
+    family: ApproverFamily,
     personId: string,
     /** With a transaction, revalidate and lock the grant in THAT transaction. */
     transaction?: Prisma.TransactionClient,

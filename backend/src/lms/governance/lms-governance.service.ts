@@ -1,3 +1,4 @@
+import { LMS_APPROVER_FAMILIES } from '../lms-approver-families';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { scopeCoversOrganization } from '../../common/organization-scope.helper';
@@ -85,7 +86,7 @@ export class LmsGovernanceService {
         command.family !== 'lms_capability_profile' &&
         !(await this.approvers.isNamedApprover(
           actor.schoolId,
-          command.family,
+          LMS_APPROVER_FAMILIES[command.family],
           actor.personId,
           transaction,
         ))

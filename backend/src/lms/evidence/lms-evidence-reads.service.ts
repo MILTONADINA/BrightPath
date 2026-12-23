@@ -1,3 +1,4 @@
+import { LMS_APPROVER_FAMILIES } from '../lms-approver-families';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { pageWindow, type PageWindow } from '../../common/dto/page-window.dto';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -65,7 +66,7 @@ export class LmsEvidenceReads {
     return this.prisma.$transaction(async (tx) => {
       await authority.isNamedApprover(
         reader.schoolId,
-        family,
+        LMS_APPROVER_FAMILIES[family],
         reader.personId,
         reader.tenantId,
         tx,

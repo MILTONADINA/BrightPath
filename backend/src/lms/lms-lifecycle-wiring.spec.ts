@@ -129,11 +129,12 @@ describe('LMS joined lifecycle registration and real approver bindings', () => {
     it(`binding mutation sentinel: ${family} uses only its real school nomination`, async () => {
       const check = await module.resolve(LmsLifecycleApprovers, context);
       await expect(
-        check.isNamedApprover(SCHOOL, family, PERSON),
+        check.isNamedApprover(SCHOOL, expectedFamilies[family], PERSON),
       ).rejects.toMatchObject({
         response: {
           code: 'APPROVER_NOT_NAMED_YET',
-          message: 'No approver named yet. Invite a person and name them as an approver.',
+          message:
+            'No approver named yet. Invite a person and name them as an approver.',
         },
       });
       w.nominated({
@@ -141,15 +142,15 @@ describe('LMS joined lifecycle registration and real approver bindings', () => {
         effective_to: null,
       });
       await expect(
-        check.isNamedApprover(SCHOOL, family, PERSON, w.tx),
+        check.isNamedApprover(SCHOOL, expectedFamilies[family], PERSON, w.tx),
       ).resolves.toBe(true);
       await expect(
-        check.isNamedApprover(SCHOOL, family, ADMIN),
+        check.isNamedApprover(SCHOOL, expectedFamilies[family], ADMIN),
       ).rejects.toMatchObject({
         response: { code: 'APPROVER_NOT_NAMED' },
       });
       await expect(
-        check.isNamedApprover(SIBLING, family, PERSON),
+        check.isNamedApprover(SIBLING, expectedFamilies[family], PERSON),
       ).rejects.toMatchObject({
         response: { code: 'APPROVER_NOT_NAMED_YET' },
       });
@@ -164,11 +165,18 @@ describe('LMS joined lifecycle registration and real approver bindings', () => {
         context,
       );
       await expect(
-        check.isNamedApprover(SCHOOL, family, PERSON, TENANT, w.tx),
+        check.isNamedApprover(
+          SCHOOL,
+          expectedFamilies[family],
+          PERSON,
+          TENANT,
+          w.tx,
+        ),
       ).rejects.toMatchObject({
         response: {
           code: 'APPROVER_NOT_NAMED_YET',
-          message: 'No approver named yet. Invite a person and name them as an approver.',
+          message:
+            'No approver named yet. Invite a person and name them as an approver.',
         },
       });
       w.nominated({
@@ -176,10 +184,22 @@ describe('LMS joined lifecycle registration and real approver bindings', () => {
         effective_to: null,
       });
       await expect(
-        check.isNamedApprover(SCHOOL, family, PERSON, TENANT, w.tx),
+        check.isNamedApprover(
+          SCHOOL,
+          expectedFamilies[family],
+          PERSON,
+          TENANT,
+          w.tx,
+        ),
       ).resolves.toBe(true);
       await expect(
-        check.isNamedApprover(SCHOOL, family, PERSON, FOREIGN, w.tx),
+        check.isNamedApprover(
+          SCHOOL,
+          expectedFamilies[family],
+          PERSON,
+          FOREIGN,
+          w.tx,
+        ),
       ).rejects.toMatchObject({
         response: { code: 'APPROVER_NOT_NAMED' },
       });
@@ -206,9 +226,9 @@ describe('LMS joined lifecycle registration and real approver bindings', () => {
       // The fixture's window starts at the fixture database clock.
       await issuer.issue(actor(), input({ family }));
       const named = await module.resolve(NamedApproverService, context);
-      await expect(
-        named.isNamedApprover(SCHOOL, family, PERSON),
-      ).resolves.toBe(true);
+      await expect(named.isNamedApprover(SCHOOL, family, PERSON)).resolves.toBe(
+        true,
+      );
       expect(w.db.access_grant_events.rows).toHaveLength(1);
       expect(w.db.audit_logs.rows).toHaveLength(1);
     },
@@ -228,10 +248,10 @@ describe('LMS joined lifecycle registration and real approver bindings', () => {
     const second = await module.resolve(LmsLifecycleApprovers, otherContext);
     expect(first).not.toBe(second);
     await expect(
-      first.isNamedApprover(SCHOOL, 'lms_guardian_material', PERSON),
+      first.isNamedApprover(SCHOOL, 'lms.guardian_access', PERSON),
     ).resolves.toBe(true);
     await expect(
-      second.isNamedApprover(SCHOOL, 'lms_guardian_material', PERSON),
+      second.isNamedApprover(SCHOOL, 'lms.guardian_access', PERSON),
     ).rejects.toMatchObject({
       response: { code: 'APPROVER_NOT_NAMED' },
     });

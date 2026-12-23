@@ -48,7 +48,10 @@ export function lifecycleCases(family: GovernanceFamily) {
       else
         expect(f.approvers.isNamedApprover).toHaveBeenCalledWith(
           actor.schoolId,
-          family,
+          {
+            lms_external_resource_registry: 'lms.external_resources',
+            lms_transfer_limits: 'lms.transfer_limits',
+          }[family],
           actor.personId,
           undefined,
         );
@@ -335,7 +338,7 @@ export function defaultCases() {
     await expect(
       noNamedLmsApprovers.isNamedApprover(
         actor.schoolId,
-        'lms_transfer_limits',
+        'lms.transfer_limits',
         actor.personId,
       ),
     ).resolves.toBe(false);

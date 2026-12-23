@@ -1,3 +1,5 @@
+import { LMS_APPROVER_FAMILIES } from '../lms-approver-families';
+import type { ApproverFamily } from '../../approver-grants/approver-families';
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { lockSchoolGrants } from '../../auth/role-grants/role-grant-rules.helper';
@@ -13,7 +15,7 @@ export interface NamedApproverPort {
   /** With a transaction, revalidate/lock durable grants in THAT transaction. */
   isNamedApprover(
     schoolOrInstitutionId: string,
-    family: AccessFamily,
+    family: ApproverFamily,
     personId: string,
     transaction?: Prisma.TransactionClient,
   ): Promise<boolean>;
@@ -80,7 +82,7 @@ export async function assertApprover(
   if (
     !(await port.isNamedApprover(
       actor.organizationId,
-      family,
+      LMS_APPROVER_FAMILIES[family],
       actor.userId,
       transaction,
     ))

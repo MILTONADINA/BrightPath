@@ -61,7 +61,7 @@ describe('J183 signed discussion-policy lifecycle and common evidence boundary',
     expect(f.tables.audit_facts).toHaveLength(2);
     expect(f.authority.isNamedApprover).toHaveBeenCalledWith(
       's1',
-      'discussion',
+      'lms.discussion_policy',
       'approver',
       't1',
       expect.anything(),

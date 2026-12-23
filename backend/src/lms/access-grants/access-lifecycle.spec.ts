@@ -301,7 +301,7 @@ describe('J145 guardian publication lifecycle', () => {
     });
     expect(h.approvers.isNamedApprover.mock.calls[0].slice(0, 3)).toEqual([
       'school-1',
-      'lms_guardian_material',
+      'lms.guardian_access',
       'approver-1',
     ]);
     expect(h.prisma.lms_material_guardian_grants.create).toHaveBeenCalledWith({

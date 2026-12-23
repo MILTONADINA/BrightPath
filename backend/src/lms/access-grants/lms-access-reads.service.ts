@@ -1,3 +1,4 @@
+import { LMS_APPROVER_FAMILIES } from '../lms-approver-families';
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { pageWindow, type PageWindow } from '../../common/dto/page-window.dto';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -80,7 +81,7 @@ export class LmsAccessReads {
       unavailable('LMS.ACCESS.OPERATION_NOT_AVAILABLE');
     await this.approvers.isNamedApprover(
       actor.organizationId,
-      family,
+      LMS_APPROVER_FAMILIES[family],
       actor.userId,
     );
   }

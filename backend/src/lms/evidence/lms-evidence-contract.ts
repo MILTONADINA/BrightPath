@@ -1,3 +1,4 @@
+import type { ApproverFamily } from '../../approver-grants/approver-families';
 import type { Prisma } from '@prisma/client';
 import type { AuditLogWithFactTx } from '../../audit/integrity/audit-legacy-with-fact.helper';
 
@@ -34,7 +35,7 @@ export interface EvidenceReceipt {
 export interface LmsEvidenceAuthority {
   isNamedApprover(
     schoolOrInstitutionId: string,
-    family: EvidenceFamily,
+    family: ApproverFamily,
     personId: string,
     tenantId: string,
     tx: EvidenceTx,

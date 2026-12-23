@@ -1,0 +1,132 @@
+{
+  "verdict": "PARTIAL",
+  "summary": "J061 and J062 are NOT CONNECTED. No route admits a stored holder, so each item stops under the brief's missing-bindings rule. No product code and no test were written. One provisional open question was added to feature 63.",
+  "base": {
+    "used": "b197fcd8c6",
+    "branch": "feature/cloud-screens-analytics-risk-20261222"
+  },
+  "roadmap_entry": "Not found in the repository: `git grep -n -E \"J06[12]\" origin/dev` returns nothing. Earlier portal binding reports on origin/chore/cloud-base-wave-e-portal-20261222 record both as 'not available'. The item names used here are the brief's.",
+  "items": [
+    {
+      "item": "J061 risk scores list",
+      "status": "NOT CONNECTED",
+      "route": "No score list is published: backend/openapi.json has no GET /analytics/risk/scores. The nearest read is GET /analytics/risk/alerts (review cues, no score), label-gated at backend/src/analytics/analytics-risk.controller.ts:47,51-52.",
+      "screen": "/analytics/predictive (apps/portal/src/routes/admin.routes.tsx:161) lists alert cues and support cues. Its reads are closed by the bindings below, so it does not meet the bar.",
+      "missing": "missing_bindings 1 to 6"
+    },
+    {
+      "item": "J062 one risk score",
+      "status": "NOT CONNECTED",
+      "route": "No score read is published: backend/openapi.json has no GET /analytics/risk/scores/{studentId}. POST /analytics/risk/calculate/{studentId} answers one learner's review cue and is label-gated at backend/src/analytics/analytics-risk.controller.ts:47,75-77.",
+      "screen": "No routed screen shows one learner's cue.",
+      "missing": "missing_bindings 1 and 6, and a stored holder for any route that serves one learner"
+    }
+  ],
+  "bar": [
+    { "bar": "a. real route or routed screen test", "status": "BLOCKED", "why": "No admitting case can be written from a record a product route writes." },
+    { "bar": "b. binding admits a stored holder", "status": "NOT MET", "why": "The cue grant source refuses everyone (missing_bindings 2)." },
+    { "bar": "c. screen capability ids emitted by GET /me/capabilities", "status": "NOT MET", "why": "No BP-* id for a score or cue read has a holder (missing_bindings 6)." },
+    { "bar": "d. stored record written by product routes", "status": "NOT MET", "why": "The risk routes read role labels only and no route issues the named cue grants (missing_bindings 1 and 4)." }
+  ],
+  "spec_map": [
+    {
+      "criterion": "J061 risk scores list, THE BAR",
+      "clause": "feature 63 FR-002, FR-005, FR-007, open question 6; feature 30 FR-072",
+      "test": null,
+      "red": null,
+      "green": null,
+      "code": null
+    },
+    {
+      "criterion": "J062 one risk score, THE BAR",
+      "clause": "feature 63 FR-002, FR-005, FR-007, open question 6; feature 30 FR-072",
+      "test": null,
+      "red": null,
+      "green": null,
+      "code": null
+    }
+  ],
+  "missing_bindings": [
+    {
+      "n": 1,
+      "module": "AnalyticsModule",
+      "token": "RolesGuard with RISK_ROLES",
+      "where": "backend/src/analytics/analytics-risk.controller.ts:47 (alerts :51-52, calculate :75-77, calculate-bulk :94-96); backend/src/auth/request-authorization-snapshot.helper.ts:243",
+      "missing": "A grant source. The guard reads user_roles labels only, which the grant store does not write."
+    },
+    {
+      "n": 2,
+      "module": "AnalyticsModule",
+      "token": "AnalyticsCapabilityGrantSource",
+      "where": "backend/src/analytics/analytics.module.ts:187-190 (DenyAllAnalyticsCapabilityGrantSource)",
+      "missing": "A source that admits a holder of analytics.support_cue.review or analytics.support_cue.generate."
+    },
+    {
+      "n": 3,
+      "module": "shared school capability reader",
+      "token": "SCHOOL_CAPABILITIES",
+      "where": "backend/src/auth/role-grants/school-capability.catalogue.ts on origin/feature/shared-capability-grant-reader-20261223 (b096d322bf); the file is not in base b197fcd8c6",
+      "missing": "Catalogue rows. It ships empty, so the reader answers no for every id."
+    },
+    {
+      "n": 4,
+      "module": "school capability issue route",
+      "token": "/access/schools/{school}/capabilities",
+      "where": "backend/openapi.json publishes /api/v1/access/schools/{organizationId}/approvers and no .../capabilities",
+      "missing": "The route that writes the named grant."
+    },
+    {
+      "n": 5,
+      "module": "shared school capability reader",
+      "token": "AnalyticsCapabilityGrantSource.grantedScope",
+      "where": "backend/src/analytics/analytics-capability.guard.ts:28-32 against holdsCapability in school-capability-holding.helper.ts (reader branch)",
+      "missing": "The source asks in which schools a person holds a capability; the reader answers for one named school. grantedScope also passes no impersonation or second-factor input."
+    },
+    {
+      "n": 6,
+      "module": "release capability projection",
+      "token": "BP-* capability id",
+      "where": "backend/src/auth/role-grants/first-school-role.catalogue.ts; docs/product/PRODUCT_REQUIREMENT_REGISTER.csv:527-528 (BP-BLUEPRINT-0669-001, 0670-001, FULL_SCOPE_PROPOSAL_UNAPPROVED)",
+      "missing": "No role holds a BP-* id for a cue or risk read. The feature 63 ids are dotted names and the provisional grant table names none for the legacy /analytics/risk routes."
+    }
+  ],
+  "design_choices": [
+    "No score screen or score route: feature 63 FR-002, FR-007 and decision O-63-1 forbid a composite at-risk score.",
+    "The cue token was not bound to the shared reader: with an empty catalogue and no issue route it would still refuse everyone.",
+    "No 'not available' screen was built: the brief says it does not count.",
+    "No test seeds user_roles or access_grants: the bar says such a test proves nothing."
+  ],
+  "owner_questions": [
+    {
+      "question": "What do J061 and J062 present, given that automatic risk scores may not be shown?",
+      "default_taken": "No score, level or rank is listed or shown and no score route is added. Review-required cues stay the only presentation. Nobody new is admitted.",
+      "marked_in": "features/feature-63-lms-analytics-recognition.md, open question 6 (PROVISIONAL)"
+    }
+  ],
+  "outside_this_item": [
+    "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:74,85,201 still call three unpublished paths and answer [], null or zeros on failure (INV-TRUTH-001). Not edited: it is the lane of the held brief b86-cloud-risk-analytics, and origin/chore/cloud-base-wave-e-portal-20261222 already changes the file."
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "3fc86775f5 docs(feature-63): mark J061/J062 provisional: no score screen, cues only",
+    "the commit that adds this report"
+  ],
+  "checks": {
+    "unbounded-queries": "PASS: 8322 backend files, 1710 findMany calls, zero unbounded",
+    "god-files": "PASS: 8282 source files scanned with four per-tree floors",
+    "tests": "None run: no code changed and no criterion has a test.",
+    "typecheck": "Not run: no package changed.",
+    "dependency_install": "Not run: nothing needed it."
+  },
+  "owner_must_add": [
+    "A decision on what J061 and J062 mean now that scores are forbidden",
+    "analytics.support_cue.* rows in SCHOOL_CAPABILITIES and the /access/schools/{school}/capabilities issue route",
+    "A reader form that lists the schools where a person holds a capability",
+    "A named capability and grant gate for GET /analytics/risk/alerts and POST /analytics/risk/calculate/{studentId}, or their retirement"
+  ],
+  "not_done": [
+    "J061: route or screen that admits a stored holder, and its test",
+    "J062: per-learner cue screen, route binding and test",
+    "No migration was added"
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "verdict": "PARTIAL",
-  "summary": "The createdAt cursor helper's callers now resolve a caller cursor in scope. Routes that hand a caller cursor id to Prisma without that helper are listed under bypassing_callers and are still open, so API-PAGE-AC-002 does not yet hold on every list.",
+  "summary": "The createdAt cursor helper's callers now resolve a caller cursor in scope. Routes that hand a caller cursor id to Prisma without that helper are still open, including the boarding reconciliation list (boarding/boarding-reconciliation-items.helper.ts:217), in the area the finding names, and the clinical lists (health records). API-PAGE-AC-002 therefore does not yet hold on every list.",
   "base": "dev db162397a75c9f4f3fbd049c687ce484b5f3fef7 (current dev head at build time; not the older head the rules file names)",
   "branch": "fix/keyset-cursor-scope-20261223",
   "spec_map": [
@@ -10,15 +10,15 @@
       "test": "n/a (spec text)",
       "red": "n/a",
       "green": "n/a",
-      "code": "docs/architecture/specs/API_DESIGN_SPEC.md (below API-PAGE-AC-001)"
+      "code": "docs/architecture/specs/API_DESIGN_SPEC.md (API-PAGE-AC-002, below API-PAGE-AC-001)"
     },
     {
       "criterion": "AC2 helper: another tenant's row id answers as an id naming no row",
       "clause": "API-PAGE-AC-002",
       "test": "backend/src/common/keyset-cursor-scope.helper.spec.ts",
       "red": "Tests: 6 failed, 4 passed, 10 total (e.g. 'answers another tenant row id exactly as an id that names no row')",
-      "green": "Tests: 10 passed, 10 total",
-      "code": "backend/src/common/keyset-cursor-scope.helper.ts; backend/src/common/keyset-pagination.helper.ts (callerSupplied, createdAtCursorArgs)"
+      "green": "Tests: 13 passed, 13 total (10 at the fix; 3 passthrough cases added after)",
+      "code": "backend/src/common/keyset-cursor-scope.helper.ts:40 and :87; backend/src/common/keyset-pagination.helper.ts:19 and :98"
     },
     {
       "criterion": "AC3 route 1, another tenant and sibling school",
@@ -26,7 +26,7 @@
       "test": "backend/src/boarding/boarding-cursor-scope.route.spec.ts (GET /boarding/dormitories)",
       "red": "Tests: 2 failed, 1 passed, 3 total",
       "green": "Tests: 3 passed, 3 total",
-      "code": "backend/src/boarding/boarding-operational-list.helper.ts (listDormitories)"
+      "code": "backend/src/boarding/boarding-operational-list.helper.ts:198"
     },
     {
       "criterion": "AC4 route 2, another tenant and sibling school",
@@ -34,7 +34,7 @@
       "test": "backend/src/it-support/devices/ict-devices-cursor-scope.route.spec.ts (GET /it-support/devices; release and sign-in guards stubbed)",
       "red": "Tests: 2 failed, 1 passed, 3 total",
       "green": "Tests: 3 passed, 3 total",
-      "code": "backend/src/common/keyset-cursor-scope.helper.ts"
+      "code": "backend/src/it-support/devices/ict-devices-reads.helper.ts:28 (unchanged; inherits the check)"
     },
     {
       "criterion": "AC5 the injected PrismaService applies the check",
@@ -42,15 +42,15 @@
       "test": "backend/src/prisma/prisma-cursor-scope.wiring.spec.ts",
       "red": "Tests: 1 failed, 1 total (the soft-deleted assessment case was added after the code and was never seen red)",
       "green": "Tests: 2 passed, 2 total",
-      "code": "backend/src/prisma/prisma.service.ts"
+      "code": "backend/src/prisma/prisma.service.ts:56"
     },
     {
       "criterion": "AC6 page stability: a deleted or re-stated cursor row skips and repeats nothing",
       "clause": "API-PAGE-AC-002",
       "test": "keyset-cursor-scope.helper.spec.ts 'still positions the next page when the cursor row is ...'",
       "red": "none: a non-regression guard, green before the code (Prisma positions by id today)",
-      "green": "Tests: 10 passed, 10 total",
-      "code": "backend/src/common/keyset-cursor-scope.helper.ts (scopeOnly)"
+      "green": "Tests: 13 passed, 13 total (10 at the fix; 3 passthrough cases added after)",
+      "code": "backend/src/common/keyset-cursor-scope.helper.ts:28 and :52"
     }
   ],
   "caller_tests": {
@@ -160,7 +160,16 @@
       "security/security-lockouts.service.ts:90",
       "audit/audit-search-page.helper.ts:69"
     ],
-    "other_direct_sites": "The remaining direct cursor sites page server-side loops over ids the server read."
+    "other_direct_sites": {
+      "note": "The remaining direct cursor sites appear, from their variable names and loop shape, to page server-side loops over ids the server read; they were not each traced to their callers.",
+      "origin_not_traced": [
+        "exams/exams-missing-roster.util.ts:38",
+        "staff/payroll/payroll-complete-read.helper.ts:20",
+        "auth/principal-exit-fence.helper.ts:90",
+        "assets/journeys/asj-advisories-scope.helper.ts:21",
+        "assets/journeys/asj-alerts.service.ts:81"
+      ]
+    }
   },
   "changed_assertions": [],
   "commits": [
@@ -169,7 +178,9 @@
     "dbda314d fix(pagination)",
     "b2eb3c2e fix(boarding)",
     "439a3fa9 fix(analytics)",
-    "92ea7872 fix(finance)"
+    "92ea7872 fix(finance)",
+    "dc8d7138 docs(evidence)",
+    "75c8d6f1 test(pagination)"
   ],
   "owner_questions": [
     {
@@ -187,9 +198,17 @@
   ],
   "not_done": [
     "Every entry under bypassing_callers that is not marked scoped.",
+    "The wrapper has run only on doubles, never on a real PrismaClient delegate.",
     "A cursor row that leaves a filter other than deleted_at, is_active or status between two pages (a relation filter, a date window, read_at) now gives an empty next page; before, the list continued from it.",
     "The mark is held by object identity: a caller that rebuilds the cursor object is not checked.",
     "Not proven against PostgreSQL: the doubles model Prisma's cursor positioning. No browser, Docker or whole-suite run.",
     "CLAUDE.md calls fix/* a retired branch prefix; the brief names this branch, so it was used."
-  ]
+  ],
+  "code_head": "75c8d6f10d218bf4d1c80c9d1922366aa0637864",
+  "six_points": {
+    "item": "a caller page cursor is resolved in scope",
+    "1_real_route_test": "holds: GET /boarding/dormitories and GET /it-support/devices",
+    "2_stored_holder_in_real_wiring": "not shown: both route specs override the guards and use a Prisma double. No binding or capability changed.",
+    "3_to_6": "not applicable: no screen, capability id, way in or new record in this piece"
+  }
 }

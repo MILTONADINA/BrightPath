@@ -1,0 +1,86 @@
+{
+  "verdict": "FIX",
+  "head": "eae4850c99",
+  "judged": "git diff 37ad129cb9..eae4850c99 (one commit, seven files), with the department module and the readers it relies on at the head.",
+  "summary": "The exact case r2 named (marks already under the department) is closed. The builder implemented r2's suggested fix as written and it was not sufficient: the move check is point-in-time and grade review never looks at the mark's own school.",
+  "criteria": {
+    "1_every_path": "DOES NOT HOLD for marks written after a move (F1). PATCH: HOLDS for marks that exist at the check (backend/src/departments/department-move-guard.ts:40-45, 85-86, 109-110); the check runs on every PATCH naming school_id (departments.service.ts:145-147) and the school is compared on the locked row (department-move-guard.ts:145). Create and bulk create make new ids; no other writer in backend/src or supabase/functions changes departments.organization_id (principal-hod-assignment.helper.ts:250 and misc-staff-assignment-write.helper.ts:115 write the head only). Backup restore does rewrite organization_id with no move check (backup/backup-restore-allowlist.ts:21-33, backup-restore.service.ts:120-132), but ENABLED_BACKUP_OPERATIONS is empty (backup-profile.guard.ts:26-27). Delete and re-create: a new id, so no marks follow where the subjects foreign key (RESTRICT, 20260817021000; repo comments say that migration is not applied) is in place; staff records naming it by name do re-bind (follow_ups). Deleting the organization sets the school to NULL (20260504170000:90-93), which no leaf matches.",
+    "2_lock_order": "Department row FOR UPDATE, then the re-read and counts, all on the write's transaction (department-move-guard.ts:129-156, default isolation). Head assignments, delegations and memberships have a foreign key to the department, so an insert waits for the lock. YES, the others can be attached between check and write: a grade or assessment keys on subjects, not departments, and staff.department has no foreign key, so none of them waits. Re-activating an existing membership (left_at back to null) takes no parent lock either. By reading; the fake's $queryRaw answers [] (auth/role-grants/named-grant-route.spec-helper.ts:172), so no spec proves the lock or the locked-row comparison.",
+    "3_name_match": "HOLDS for case, whitespace and rename in the same request: the match is exact (department-move-guard.ts:58-60), as is every backend reader of staff.department (hod/hod-department-match.helper.ts, hod-delegate-membership.helper.ts:38, hod-announcement-write.helper.ts:62), and the name is read from the locked row before the update (spec case 'is refused while a staff record names it by name' renames too and passes). DOES NOT HOLD for the id half with an uppercase path id (F2).",
+    "4_fake_not_filter": "HOLDS for the scalar `not` (named-grant-route.spec-helper.ts:42). Checked against the generated Prisma 7.10 client on a throwaway local Postgres 16 (three rows: NULL, school 1, school 2): {organization_id:{not:school2}} emitted `\"organization_id\" <> $1` and counted 1; OR [null, not] emitted `IS NULL OR \"organization_id\" <> $1` and counted 2. A missing field is read as null by the fake (line 57), so it matches too. notIn (line 30) and NOT (line 55) still include nulls, unlike SQL.",
+    "5_spec_tests_and_mutant": "HOLDS. department-stored-grants spec 28 of 28; departments.service spec 37 of 37; the two other importers of the changed helper, comm-stored-grants 8 of 8 and comm-send-school-scope 7 of 7. Mutant: removed `{ organization_id: null }` from the marks OR (line 44): 'is refused while a grade written with no school hangs under it' and the assessment twin failed, 'expected 409 \"Conflict\", got 200 \"OK\"', 'Tests:       2 failed, 26 passed, 28 total'. Restored by reversing the edit; git status empty; 28 of 28 again.",
+    "admitting_case": "Department spec: HOLDS. The helper no longer seeds a role label, so every department case runs with access_grants rows only, through the real capability and release guards (only the session, database, Supabase, encryption and the capability catalogue are replaced). Comm specs: FIX under the rules. comm-stored-grants.FR-073.spec.ts:55 and comm-send-school-scope.FR-073.spec.ts:110 seed a user_roles row for the admitted holder because RolesGuard still refuses a grant-only one. This concerns the communication routes, not this department piece; it refuses, it does not admit."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "kind": "school boundary",
+      "title": "After an allowed move, the new school reviews marks the old school enters later",
+      "where": [
+        "backend/src/departments/department-move-guard.ts:40-45",
+        "backend/src/hod/hod-grades.service.ts:64-81",
+        "backend/src/hod/hod-grades.service.ts:105-113",
+        "backend/src/hod/grade-review-target.helper.ts:70-75",
+        "backend/src/hod/hod-grade-verify-capability.helper.ts:143-152",
+        "backend/src/hod/hod-headship.ts:469-486",
+        "backend/src/teacher/teacher-grade-refs.guard.ts:130-141",
+        "backend/src/grades/grade-upsert-one.helper.ts:100-105"
+      ],
+      "scenario": "School A has a department with a subject that school A classes take, and no live mark yet (a new department or newly attached subject). PATCH school_id B answers 200: nothing to count. School A teachers then enter marks. No writer compares a mark's school with the school of its subject's department (upsert stamps the class's school A; teacher saveGrades stamps none). The pending queue filters on subjects.department_id only, and verify on the department's school only. A holder of BP-GRADE-APPROVE-001 at B with the role that queue also requires reads school A pupils' names, admission numbers and marks (hod-pending-grades.helper.ts:35-45) and may verify them; school A's approver gets 404.",
+      "against": "FR-073: a department granted at a school MUST stay inside it. The clause's move sentence speaks of marks that exist, and the code meets that sentence; the harm r2 reported as F2 remains for later marks.",
+      "limits": "Latent today: SCHOOL_CAPABILITIES is empty, so nobody holds department.manage. Needs manage at both schools. The missing predicate in grade review is not from this branch (hod changes here are hod.module.ts only): subjects are tenant-wide, so a subject whose department already sits at B sends school A's marks to B without any move. That root needs its own piece.",
+      "proof": "By reading; not run.",
+      "fix": "Smallest, inside this piece (safest default, admits nobody): 409 on a school change while any subject sits under the department (tx.subjects.count on tenant_id + department_id), with the clause line and one case. Root, separate piece: stamp organization_id in every mark writer (teacher saveGrades writes none) and require the mark's own school among the reviewer's schools in the pending, verify and review-target reads."
+    },
+    {
+      "id": "F2",
+      "severity": "MEDIUM",
+      "kind": "school boundary",
+      "title": "An uppercase department id in the path skips the staff-record-by-id refusal",
+      "where": [
+        "backend/src/departments/department-move-guard.ts:58-60",
+        "backend/src/departments/departments.controller.ts:114-124",
+        "backend/src/departments/departments.service.ts:145-147"
+      ],
+      "scenario": "ParseUUIDPipe accepts uppercase and passes the string unchanged. PATCH /departments/<UPPERCASE ID> {school_id: B}: the uuid predicates and the row lock still match, but staff.department is text, so a school A record holding the lowercase id is not counted. The move answers 200 and that record then names a school B department.",
+      "against": "FR-073: MUST NOT move while a staff record naming it (by id or by name) is of a person not staff there.",
+      "proof": "By reading (pipe regex is /i; text comparison is case-sensitive); not run.",
+      "fix": "Select id on the locked row and pass current.id, not the path string. The fake compares ids exactly, so a route case with an uppercase id needs the fake or a real database to prove it."
+    }
+  ],
+  "bar": {
+    "item": "Department routes bound to stored named grants (FR-073)",
+    "1_real_route_test": "HOLDS: supertest through DepartmentsModule.",
+    "2_stored_holder_admitted_in_real_wiring": "DOES NOT HOLD: SCHOOL_CAPABILITIES is empty (auth/role-grants/school-capability.catalogue.ts:7-9), here and on origin/dev d01e226abb; the spec mocks it.",
+    "3_screen_ids_are_BP_ids": "DOES NOT HOLD: no screen; the ids are department.read and department.manage.",
+    "4_admitting_record_written_through_product_routes": "DOES NOT HOLD: the test seeds the access_grants row.",
+    "5_way_in": "DOES NOT HOLD: no screen in this piece.",
+    "6_record_the_act_needs": "NOT SHOWN: the admitting grant cannot be produced while the catalogue is empty."
+  },
+  "follow_ups": [
+    "Name re-binding: department-delete-guard.ts ignores staff.department, and rename, move, rename back passes the move check, so school A records can come to name a school B department by name. The HOD roster reads (hod-department-match.helper.ts) have no school predicate.",
+    "Backup restore rewrites a department's school with no move check; fix before any release profile admits backup.restore.",
+    "Race: a head-only PATCH is validated against the school read before the transaction and can land an old-school head after a concurrent move (departments.service.ts:122-139).",
+    "Race: platform, staff-import and delegation writers check on an unlocked read and can land an old-school row after a move (r2 follow-up, unchanged).",
+    "No spec proves the FOR UPDATE or the locked-row school comparison; the fake's notIn and NOT include nulls, unlike SQL.",
+    "Teacher saveGrades writes no organization_id, so any department with such a mark can never move. Head assignments and delegations count whatever their end date. Both fail closed.",
+    "Communication routes still need a role label row beside the grant (RolesGuard); their admitting case is not grant-only."
+  ],
+  "spec_tests": {
+    "src/departments/department-stored-grants.FR-073.spec.ts": "Tests:       28 passed, 28 total",
+    "src/departments/departments.service.spec.ts": "Tests:       37 passed, 37 total",
+    "src/communication/comm-stored-grants.FR-073.spec.ts": "Tests:       8 passed, 8 total",
+    "src/communication/comm-send-school-scope.FR-073.spec.ts": "Tests:       7 passed, 7 total"
+  },
+  "checks": {
+    "backend_tsc": "tsc --noEmit --incremental false: exit 0",
+    "unbounded-queries": "PASS: 8330 backend files, 1719 findMany calls, zero unbounded",
+    "god-files": "PASS: 8282 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "No route run of F1 or F2 and no concurrency run: both are from reading (owner order: spec tests only). The only database used was the throwaway local one for criterion 4.",
+    "The builder's 'four removed refusals each red' was not repeated; only the no-school mutant the brief asks for.",
+    "Judged at the pinned head; origin/dev d01e226abb was read only for the empty catalogue, not merged or compared further."
+  ]
+}

@@ -9,13 +9,24 @@ import 'package:brightpath/core/offline/sync_operation.dart';
 import 'package:brightpath/features/offline_attention/offline_attention_provider.dart';
 
 import '../../helpers/fake_secure_storage.dart';
-import 'conflict_exit_host.dart' show conflictedOp;
+
+SyncOperation _conflicted(String id, String school) => SyncOperation(
+      id: id,
+      type: SyncOperationType.update,
+      table: 'grades',
+      entityId: 'entity-$id',
+      tenantId: 'tenant-1',
+      organizationId: school,
+      userId: 'user-a',
+      status: SyncStatus.conflicted,
+      data: const {'marks_obtained': 88},
+    );
 
 /// The same teacher's conflicted rows of two schools, and one with no school.
 final _rows = <SyncOperation>[
-  conflictedOp('this-school'),
-  conflictedOp('other-school', schoolId: 'org-b'),
-  conflictedOp('no-school', schoolId: ''),
+  _conflicted('this-school', 'org-a'),
+  _conflicted('other-school', 'org-b'),
+  _conflicted('no-school', ''),
 ];
 
 Future<void> _signIn({String? school}) async {

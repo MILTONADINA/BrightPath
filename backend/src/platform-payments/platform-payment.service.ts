@@ -2,7 +2,6 @@ import type {
   PlatformPaymentLedger,
   PlatformPaymentProvider,
   PlatformPaymentQuotePort,
-  PlatformPaymentRecord,
   PlatformPaymentRuntime,
   PlatformPaymentScope,
 } from './platform-payment-contract';
@@ -14,6 +13,8 @@ import {
   validateExpected,
 } from './platform-payment-helper';
 import { assertNotStranded, releaseFor } from './platform-payment-failure';
+import { reconcileUnbound } from './platform-payment-recovery';
+import { assertRecord, assertScope } from './platform-payment-scope';
 
 /** Dormant practice coordinator; registering it alone enables no HTTP route. */
 export class PlatformPaymentService {
@@ -32,7 +33,7 @@ export class PlatformPaymentService {
   ) {
     const provider = this.provider(providerId);
     const expected = await this.quotes.load(scope);
-    this.assertScope(scope, expected);
+    assertScope(scope, expected);
     validateExpected(expected);
     if (
       (expected.country === 'KE' && provider.id !== 'mpesa') ||
@@ -44,7 +45,7 @@ export class PlatformPaymentService {
       provider.id,
       provider.merchant,
     );
-    this.assertRecord(scope, row, provider);
+    assertRecord(scope, row, provider);
     if (row.binding) return this.settled(scope);
     // Refusals known with nothing sent never consume the claim.
     await provider.preflight(expected, phone);
@@ -88,18 +89,9 @@ export class PlatformPaymentService {
   async reconcile(scope: PlatformPaymentScope, providerId: string) {
     const provider = this.provider(providerId);
     const row = await this.ledger.get(scope);
-    this.assertRecord(scope, row, provider);
-    if (!row.binding) {
-      if (row.released) return row;
-      // The ledger decides again inside its own transaction: this read is old.
-      if (row.status === 'pending' && row.claimed && !row.dispatchedAt)
-        return this.ledger.releaseUndispatched(scope);
-      assertNotStranded(row, this.runtime.now());
-      const recovered = await provider.recover?.(row.expected);
-      if (!recovered) return row;
-      await this.ledger.bind(scope, recovered, 'initiation');
-      return this.ledger.get(scope);
-    }
+    assertRecord(scope, row, provider);
+    if (!row.binding)
+      return reconcileUnbound(this.runtime, this.ledger, provider, scope, row);
     const observation = await provider.reconcile(row.expected, row.binding);
     await this.ledger.append(scope, observation);
     return this.settled(scope);
@@ -124,7 +116,7 @@ export class PlatformPaymentService {
     operator: { actorId: string; evidence: string },
   ) {
     const provider = this.provider(providerId);
-    this.assertRecord(scope, await this.ledger.get(scope), provider);
+    assertRecord(scope, await this.ledger.get(scope), provider);
     await this.ledger.release(scope, 'operator_no_intent', operator);
     return this.ledger.get(scope);
   }
@@ -143,7 +135,7 @@ export class PlatformPaymentService {
     const hint = provider.callback(raw, signature);
     const row = await this.ledger.locate(provider.id, provider.merchant, hint);
     const scope = row.expected;
-    this.assertRecord(scope, row, provider);
+    assertRecord(scope, row, provider);
     if (
       !row.binding ||
       row.binding.providerRef !== hint.providerRef ||
@@ -172,27 +164,5 @@ export class PlatformPaymentService {
     if (matches.length !== 1) return refuse('PROVIDER_NOT_CONFIGURED');
     matches[0].assertConfigured();
     return matches[0];
-  }
-
-  private assertScope(
-    scope: PlatformPaymentScope,
-    expected: PlatformPaymentScope,
-  ) {
-    if (
-      scope.tenantId !== expected.tenantId ||
-      scope.schoolId !== expected.schoolId ||
-      scope.paymentId !== expected.paymentId
-    )
-      refuse('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
-  }
-
-  private assertRecord(
-    scope: PlatformPaymentScope,
-    row: PlatformPaymentRecord,
-    provider: PlatformPaymentProvider,
-  ) {
-    this.assertScope(scope, row.expected);
-    if (row.provider !== provider.id || row.merchant !== provider.merchant)
-      refuse('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
   }
 }

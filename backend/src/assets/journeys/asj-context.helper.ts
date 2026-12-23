@@ -11,6 +11,7 @@ import {
   scopeCoversOrganization,
   type UserRoleScopeReader,
 } from '../../common/organization-scope.helper';
+import { requireTenantPerson } from '../../common/tenant-target.helper';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 
@@ -74,6 +75,21 @@ export async function resolveJourneyScope(
     throw new NotFoundException({ code: ErrorCode.RESOURCE_NOT_FOUND });
   }
   return { tenantId: profile.tenant_id, organizationId, actorId };
+}
+
+/** INV-TENANCY-100: a person named for this leaf's record is a user of it. */
+export function requireLeafPerson(
+  db: Parameters<typeof requireTenantPerson>[0],
+  scope: JourneyScope,
+  personId: string,
+): Promise<void> {
+  return requireTenantPerson(
+    db,
+    scope.tenantId,
+    personId,
+    'Not found',
+    scope.organizationId,
+  );
 }
 
 /** The tenant + leaf predicate every journey query spreads into `where`. */

@@ -421,8 +421,8 @@ void main() {
   });
 
   testWidgets(
-      'an unreachable server changes nothing: the link still opens and the '
-      'conflict stays', (tester) async {
+      'a registered refresh that would fail is never called: the link still '
+      'opens and the conflict stays', (tester) async {
     final storage = await establishSessionScope();
     final manager = SyncQueueManager(
       storage: storage,

@@ -1,13 +1,17 @@
 // Feature 57 (API sync / offline) native row proof: FR-025 end to end.
 //
 // The PRODUCTION SyncStatusBanner is mounted as the app mounts it
-// (MaterialApp.builder over the router and the production repair routes) with
-// the PRODUCTION
-// connectivityProvider -> isOnlineProvider -> syncDisplayStatusProvider chain,
-// the real authenticated reachability probe through ApiClient, and a real
-// Drift-backed SyncQueueManager. Only the platform interface report (Wi-Fi
-// present), the HTTP answers of NestJS (probe and repair advisory), the 409
-// answer and the release repair policy are substituted.
+// (MaterialApp.builder) with the PRODUCTION connectivityProvider ->
+// isOnlineProvider -> syncDisplayStatusProvider chain, the real authenticated
+// reachability probe through ApiClient, and a real Drift-backed
+// SyncQueueManager.
+//
+// Row proof (first test): the platform interface report (Wi-Fi present), the
+// HTTP answer of the NestJS probe, the 409 answer, the signed-in user and the
+// legacy secure storage are substituted; the repair policy is the release one.
+//
+// NOT_PROVEN (second test): it also substitutes the router, the HTTP answer of
+// the repair advisory and a repair policy that permits a reset.
 
 import 'dart:async';
 

@@ -6,6 +6,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:brightpath/core/offline/sync_next_action.dart';
 import 'package:brightpath/l10n/app_localizations_generated/l10n/app_localizations.dart';
 import 'package:brightpath/l10n/app_localizations_generated/l10n/app_localizations_en.dart';
 
@@ -96,6 +97,14 @@ void main() {
     expect(
       find.text('[loss 1] [kept 1] [copy first]\n\n[rpo]'),
       findsOneWidget,
+    );
+  });
+
+  test('the English recovery statement is the one the advisory discloses', () {
+    // The server is sent the constant as what the user was shown.
+    expect(
+      AppLocalizationsEn().syncRepairRpoStatement,
+      kUnsyncedDataRpoStatement,
     );
   });
 }

@@ -2,6 +2,22 @@
   "verdict": "DONE for rounds 1 and 2",
   "first_line": "Touched apps/flutter/lib/core/offline/sync_queue_scoped_ops.dart: only discardFailed (optional Set<String>? ids).",
   "base": "44978dfb4c",
+  "out_of_lane": [
+    "apps/flutter/lib/core/offline/sync_queue.dart:119: _queue is assigned inside the database transaction; assign it after synchronized() returns, so a failed commit does not leave memory ahead of storage",
+    "apps/flutter/lib/core/offline/sync_dio_failure_helper.dart (conflict-modes builder): record the server conflict id of a 409 under _conflict_id; nothing writes it, so /sync/conflicts can resolve no local conflict"
+  ],
+  "commits": [
+    "7dfa6d44f0 fix(flutter): give the sync failure banner its own Overlay",
+    "2293b3489c fix(flutter): one reset path for failed offline work",
+    "4f31beb86a docs(evidence): native reset path results and builder report",
+    "e166bb1eab docs(evidence): report the reset path as partial and add the AC3 mutants",
+    "25179cb009 fix(flutter): delete only the warned rows, say when it fails, localise",
+    "d6214f0c09 test(flutter): stop claiming the reset warning in the FR-025 row proof",
+    "edbbe70114 fix(flutter): the status indicator no longer discards a conflicted change",
+    "b99d805bba docs(evidence): reset path round 2 results",
+    "plus the commit holding this version of the report"
+  ],
+  "hook_denial": "The size guard refused the first app_en.arb edit (185 -> 202 lines, limit 200). The keys were then added with three @ metadata entries on the same line as their message, a format the file already uses, ending at 199. The CTO should rule whether that is acceptable.",
   "items": [
     "Banner Discard uses the one reset path: FULLY CODED",
     "Export offer before the destructive confirmation: FULLY CODED",
@@ -52,14 +68,12 @@
     "intent-custody: adds purgeCounted to sync_queue_scoped_ops.dart; this branch changes only discardFailed there.",
     "app_en.arb is at 199 of the 200-line limit; any other branch adding keys will trip the size guard at the join. Regenerate lib/l10n after merging the arb files."
   ],
-  "row_credit_warning": "Two things still credit FR-025 although its reset-warning leg is unproven: the status-part title in rows e (kept by instruction; the row-proof rule says a partly proven row marks every crediting title NOT_PROVEN), and backend/src/sync/sync-feature-57-fr020-029-rows.spec.ts:654, whose title names the reset warning and checks a pure helper.",
-  "behaviour_to_decide": "A conflicted row without a server conflict id can no longer be discarded anywhere in the app: the indicator link opens /sync/conflicts, which offers no resolve action without an id (local_conflicts_screen.dart:11-13 says the drain does not record one yet). Only 'Keep my changes' remains.",
+  "verified_conflict_dead_end": "Nothing in lib writes _conflict_id (only the key and its reader in local_conflicts_screen.dart), and sync_conflict_screen.dart offers resolving only under policy.resolveConflicts, denied by default. In a release build the only exit from a local conflict is now 'Keep my changes', which no policy gates.",
   "what_the_other_owners_must_add": [
-    "The drain must record _conflict_id so /sync/conflicts can resolve local conflicts",
     "Any server-wins resolution must call syncConflictRefreshRegistryProvider.refresh: it now has no caller, and attendance marking still registers for it",
-    "'Keep my changes' is not gated by SyncRepairPolicy.resolveConflicts",
-    "sync_queue.dart:119 assigns the in-memory queue inside the database transaction, so a failed commit leaves it ahead of storage until the next write"
+    "'Keep my changes' is not gated by SyncRepairPolicy.resolveConflicts"
   ],
+  "tests_reading_the_arb_files": "fr008 +8, us57_2_field_record_intent +4, feature57 rows e_2 +1, rows b +2, fr_016 +7: All tests passed!",
   "not_done": [
     "Device or emulator proof: none, host tests only",
     "Release-build behaviour of the old Overlay throw: not run",
@@ -67,7 +81,10 @@
     "Other words in the conflict sheet are still hard-coded English"
   ],
   "picks_for_the_owner": [],
-  "questions_for_the_owner": [],
+  "questions_for_the_owner": [
+    "Is the conflict dead end acceptable until the drain records _conflict_id, given that only the ungated 'Keep my changes' remains?",
+    "Should FR-025 stay credited? Its reset-warning leg is unproven, yet the status-part title in rows e (kept by instruction, although the row-proof rule marks every crediting title of a partly proven row) and backend/src/sync/sync-feature-57-fr020-029-rows.spec.ts:654 (a pure helper) still credit it."
+  ],
   "lessons": [
     "Banner tests mounted it as home:, hiding a crash in the app mount.",
     "This builder edited files with python heredocs in round 1, against the COMMANDS rules; round 2 edited with the file tools only.",

@@ -36,8 +36,9 @@ What a signature does and does not do to the running product:
   reads `APPLIES`. This is rule ADM-1 (`features/feature-24-locale-policy.md`),
   which is PROVISIONAL (ledger BM-057): you have not confirmed it yet.
 - It grants no authority to any person, role or school. A caller still needs
-  what the capability guard asks for, which today for these four operations is
-  the school administrator's role grant at that school (LG-5, PROVISIONAL).
+  the capability the route requires. For creating, superseding, archiving and
+  reading in force a subject, the school administrator's current role grant at
+  that school already holds it (LG-5, PROVISIONAL).
 - It changes no release profile, key, boot policy, host, school policy (LB-07)
   or privacy addendum, and signs no other receipt: PROFILE-R2 stays DRAFT.
 - It does not claim the offline or restart clauses of AC-005:

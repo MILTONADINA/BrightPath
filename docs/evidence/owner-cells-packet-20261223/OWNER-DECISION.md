@@ -32,7 +32,8 @@ It does open something in development and test runtimes. There the four subject
 operations (create, supersede, archive, read) are admitted without a manifest
 once the code holds your signed commit. That is rule ADM-1, PROVISIONAL (ledger
 BM-057), which you have not confirmed yet. There a school administrator can
-then use them (their role grant holds these acts, LG-5, also PROVISIONAL).
+then create, supersede, archive and read in force the school's subjects (their
+role grant holds these acts, LG-5, also PROVISIONAL).
 
 ## Engineering, before you are asked to sign
 

@@ -168,7 +168,7 @@ ROW17_CATALOGUE = "backend/src/locale-policy/locale-policy-operations.catalogue.
 ROW17_PRE_PATCH = ROW17_REGISTER + " (before cells.patch)"
 ROW17_BOUND = (ROW17_PATCH, ROW17_PACKET + "/rebind.patch", ROW17_PACKET + "/refresh-coverage-pin.py",
                "docs/evidence/owner-cells-packet-20261218/refresh-register-pin.py", ROW17_PRE_PATCH)
-ROW17_DRAFT_SHA256 = "e45463099ba5dc228b78626f69aafbb5cd277a5b91c33496a9ec367d189d5d5b"
+ROW17_DRAFT_SHA256 = "ae7fa2cbf68aa2ccfdfcc2fe53faaa203f2a7a74a5f5a1aa426e2dd52d4c2524"
 ROW17_PATCH_SHA256 = "51ba3e3e489c6f99ebfa52baea3891d05b79f98cc3a1589093aeb918c14dfba4"
 ROW17_STATUS = "Status: DRAFT, NOT SIGNED."
 

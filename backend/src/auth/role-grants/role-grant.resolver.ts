@@ -219,6 +219,26 @@ export async function livePlatformRoleGrants(
 }
 
 /**
+ * INV-AUTHZ-355: the one rule for who acts as platform operator, a principal
+ * with no tenant that holds a live operator grant. The issue writer refuses a
+ * school-bound profile (INV-AUTHZ-174); this refuses it at use too.
+ */
+export async function holdsLivePlatformOperator(
+  client: RoleGrantClient,
+  principalId: string,
+  now: Date = new Date(),
+): Promise<boolean> {
+  if (!principalId) return false;
+  const profile = await client.profiles.findUnique({
+    where: { id: principalId },
+    select: { tenant_id: true },
+  });
+  if (!profile || profile.tenant_id !== null) return false;
+  const grants = await livePlatformRoleGrants(client, { principalId, now });
+  return grants.length > 0;
+}
+
+/**
  * The same single-principal read with its completeness (INV-TRUTH-004):
  * `complete` is false when revoked rows used the page budget, so an empty
  * answer is then not "holds no platform grant".
@@ -426,7 +446,6 @@ export class RoleGrantResolver {
     client: RoleGrantClient = this.prisma,
   ): Promise<boolean> {
     if (!rolesHolding(capability).includes('platform_operator')) return false;
-    const rows = await livePlatformRoleGrants(client, { principalId, now });
-    return rows.length > 0;
+    return holdsLivePlatformOperator(client, principalId, now);
   }
 }

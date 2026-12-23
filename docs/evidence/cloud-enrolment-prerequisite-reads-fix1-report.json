@@ -1,0 +1,132 @@
+{
+  "verdict": "DONE",
+  "base_head": "ccb6907ac9f1b0b8fe45492ad28aca92eb80316f",
+  "code_head": "9ed29258dab1754e2da6f5c32d7295e4b523a984 (the commit carrying this report follows it)",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "high",
+      "status": "closed",
+      "test": "backend/src/common/fr-020-no-direct-secret-env.spec.ts :: no file outside config/ reads ENCRYPTION_KEY from process.env; every direct read is a recorded, still-present pre-existing call site",
+      "failing_line": "Tests:       2 failed, 6 passed, 8 total (on ccb6907a, listing enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads-db.repo-contract.test.ts::ENCRYPTION_KEY)",
+      "passing_line": "Tests:       8 passed, 8 total",
+      "commit": "a88fee404c3ca4291d879d557fec4585dcca754e",
+      "why_left": ""
+    },
+    {
+      "id": "F2",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads.http.spec.ts :: AC3 when no published kind is a decision and the learner holds such a record / holds no record, the list refuses as create does, never an empty page (FR-022)",
+      "failing_line": "expected 422 \"Unprocessable Entity\", got 200 \"OK\" (Tests: 2 failed, 41 passed, 43 total)",
+      "passing_line": "Tests:       43 passed, 43 total",
+      "commit": "1ad10a6a5b7cc2866eeaf253f1f9e2d3b47ccc9a",
+      "why_left": ""
+    },
+    {
+      "id": "F3",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads.http.spec.ts :: AC5 binds the cursor to the school it was minted for; binds the cursor to the tenant it was minted for",
+      "failing_line": "tenant removed from the binding (tenantId: ''): binds the cursor to the tenant it was minted for, expected 400 \"Bad Request\", got 409 \"Conflict\" (1 failed, 44 passed). school removed (filter: {learnerId}, schoolIds: null): binds the cursor to the school it was minted for, same line (1 failed, 44 passed)",
+      "passing_line": "Tests:       45 passed, 45 total",
+      "commit": "b09deac037fb2fcd404310051d1459bacb974a2c",
+      "why_left": ""
+    },
+    {
+      "id": "F4",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads-db.repo-contract.test.ts :: leaves out another tenant's and another school's record by its own predicates",
+      "failing_line": "tenant predicate removed: Tests: 1 failed, 2 passed, 3 total; school predicate removed: Tests: 1 failed, 2 passed, 3 total (both: this test, '+ Received  + 1')",
+      "passing_line": "Tests:       3 passed, 3 total",
+      "commit": "9ed29258dab1754e2da6f5c32d7295e4b523a984",
+      "why_left": ""
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "F1",
+      "clause": "feature 80 FR-020 (INV-SEC-005)",
+      "test": "backend/src/common/fr-020-no-direct-secret-env.spec.ts (existing guard, unchanged)",
+      "red": "Tests:       2 failed, 6 passed, 8 total",
+      "green": "Tests:       8 passed, 8 total",
+      "code": "backend/src/enrolment-prerequisite-reads/enrolment-prerequisite-reads.spec-helper.ts seedTestCursorRoot"
+    },
+    {
+      "criterion": "F2",
+      "clause": "FR-021 / FR-022, features/feature-31-record-boundaries.md",
+      "test": "FR-021.enrolment-prerequisite-reads.http.spec.ts :: when no published kind is a decision ...",
+      "red": "expected 422 \"Unprocessable Entity\", got 200 \"OK\"",
+      "green": "Tests:       43 passed, 43 total",
+      "code": "backend/src/enrolment-prerequisite-reads/enrolment-prerequisite-record-reads.service.ts decisionKinds"
+    },
+    {
+      "criterion": "F3 (AC5 stable cursor)",
+      "clause": "FR-021; API_DESIGN_SPEC list cursor binding (common/bound-list-cursor.helper.ts)",
+      "test": "FR-021.enrolment-prerequisite-reads.http.spec.ts :: binds the cursor to the school / tenant it was minted for",
+      "red": "expected 400 \"Bad Request\", got 409 \"Conflict\"",
+      "green": "Tests:       45 passed, 45 total",
+      "code": "backend/src/enrolment-prerequisite-reads/enrolment-prerequisite-record-reads.service.ts binding (unchanged)"
+    },
+    {
+      "criterion": "F4 (AC1 predicates)",
+      "clause": "FR-021, features/feature-31-record-boundaries.md",
+      "test": "FR-021.enrolment-prerequisite-reads-db.repo-contract.test.ts :: leaves out another tenant's and another school's record by its own predicates",
+      "red": "Tests:       1 failed, 2 passed, 3 total",
+      "green": "Tests:       3 passed, 3 total",
+      "code": "backend/src/enrolment-prerequisite-reads/enrolment-prerequisite-record-reads.service.ts findMany where (unchanged)"
+    }
+  ],
+  "design_choices": [
+    "F1: the test key is seeded by a function in the spec helper (the verifier's proposed repair). KNOWN_DIRECT_READS was not touched.",
+    "F2: when no published kind is a decision the list answers create's own 422 ENROLMENT_APPLICATION_DECISION_REQUIRED, after the policy, learner and status gates, whether or not the learner holds a record. The controller documents the 422.",
+    "F3: the school binding is carried twice (filter.organizationId and schoolIds), so removing only one of the two survives by design; the test fails when both are removed.",
+    "F4: added a case instead of narrowing the claim. The (tenant, school, learner) foreign key makes such rows impossible in normal operation, so the test writes them in the in-process database with SET LOCAL session_replication_role = replica, inside one transaction. The header says this."
+  ],
+  "sweep": [
+    "F1: the folder has one *.repo-contract.test.ts; the other env writes are in *.spec.ts, which the guard excludes. 98 source-scanning specs and 20 source-scanning repo-contract files were run.",
+    "F2: the kinds read still returns published kinds as published, including undecided ones (AC4: the published version); it is not a record list and answers no empty page. A closed calendar period or a missing cohort refuses create per chosen cohort, not per record, and the list returns records there, not an empty page.",
+    "F3: the kinds read has no cursor.",
+    "F4: the kinds read and the gates use loadPublishedPolicy and the create helpers, whose tenant and school predicates the HTTP spec covers."
+  ],
+  "needs_decision": [],
+  "changed_assertions": [],
+  "owner_must_add": [
+    "backend/src/app.module.ts: register EnrolmentPrerequisiteReadsModule (unchanged from the builder report)",
+    "backend/operation-catalogue.json: regenerate (stale: two new routes)",
+    "backend/openapi.json, packages/shared, packages/dart-sdk: regenerate after registration; the list route now also documents 422",
+    "backend/src/release-catalogue/release-catalogue.entries.ts: two entries, and the G3.4 census pin",
+    "features/feature-31-record-boundaries.md: add a clause (id to be assigned): \"(BP-ENROLMENT-CREATE-001): A holder of the enrolment capability at a school MUST be able to read that school's published prerequisite kinds, never a draft, and one learner's unused prerequisite records that enrolment would accept now, at most 100 per keyset page; where enrolment would refuse every record (no published policy, no published kind that is a decision, learner not at the school, or a status permitting no membership) the read MUST give a refusal enrolment gives and never an empty page.\"",
+    "backend/src/enrolment-create (another lane): publish and authorize still accept undecided-application kinds that create always refuses"
+  ],
+  "tests": [
+    "jest src/enrolment-prerequisite-reads (coverage on) -> Tests: 45 passed, 45 total; statements 100% (110/110), functions 100% (11/11), lines 100% (97/97), branches 82.35%",
+    "jest -c jest.repo-contract.config.js src/enrolment-prerequisite-reads -> Tests: 3 passed, 3 total (prints one pg 'Connection terminated unexpectedly' line at shutdown, as in the builder report)",
+    "jest src/release-catalogue + release-operation-disabled census + response-projection-route-wide + separation-of-duty census -> Tests: 459 passed, 459 total",
+    "jest on 98 specs that walk the source tree -> Tests: 1 failed, 1693 passed, 1694 total (the failure is reds_left[0])",
+    "jest -c jest.repo-contract.config.js on 20 source-scanning files -> Tests: 149 passed, 149 total",
+    "node --test supabase/migrations/tests/preflight_g3_4_*.test.mjs -> # pass 319, # fail 0",
+    "tsc --noEmit --incremental false -> exit 0; the folder's spec files with a temporary tsconfig outside the checkout -> exit 0",
+    "eslint src/enrolment-prerequisite-reads -> exit 0",
+    "check-tenancy-invariants: 114 current / 114 recorded identities; security-inventories --check: current; check-backend-jest-mount-scope: PASS; check-release-catalogue: unmapped_new=0; check-openapi-freshness: PASS (module unregistered)"
+  ],
+  "reds_left": [
+    "src/common/validation/openapi-projected-response.spec.ts :: publishes the schema of every @ProjectedResponse DTO (declared by the builder; clears when the module is registered and openapi.json regenerated)",
+    "node scripts/generate-operation-catalogue.mjs --check: STALE (declared by the builder; two new routes)"
+  ],
+  "commits": [
+    "a88fee404c3ca4291d879d557fec4585dcca754e test(enrolment): seed the reads' database test key from the spec helper (FR-020 guard)",
+    "1ad10a6a5b7cc2866eeaf253f1f9e2d3b47ccc9a fix(enrolment): refuse the prerequisite list when no published kind is a decision",
+    "b09deac037fb2fcd404310051d1459bacb974a2c test(enrolment): prove the prerequisite cursor is bound to its tenant and school",
+    "9ed29258dab1754e2da6f5c32d7295e4b523a984 test(enrolment): prove the list's tenant and school predicates on the real database",
+    "then the commit carrying this report"
+  ],
+  "not_done": [
+    "module registration, catalogue entries, openapi and generated clients (out of lane)",
+    "real multi-connection PostgreSQL regression (no Docker); PGlite is one connection",
+    "the whole backend suite, the whole repo-contract suite, scripts/ci-local-gates.sh and the semgrep ratchet",
+    "staging or device run; the routes are not reachable until registered",
+    "the re-verify of this repair"
+  ]
+}

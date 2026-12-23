@@ -2,8 +2,8 @@
 
 > CLOUD FORM (CTO, 2026-12-23). Rules: `docs/evidence/cloud-tasks/b86-cloud-RULES.md`; read it with
 > `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/b86-cloud-RULES.md`. This brief decides base, branch and delivery.
-> Base branch: `feature/assignment-by-grant-holder-20261223`, NOT the base the rules file names. `git rev-parse HEAD` must print `@@HEAD@@`
-> (short form); otherwise stop and report (base `origin/dev bda4527579`; no migration, no new field, no DTO change). Deliver ONE new branch
+> Base branch: `feature/assignment-by-grant-holder-20261223`, NOT the base the rules file names. Judge the branch HEAD as it is when you start (it must
+> contain `dee8db1304`; say which head; base `origin/dev bda4527579`; no migration, no new field, no DTO change). Deliver ONE new branch
 > `feature/cloud-verify-assignment-by-grant-20261222` cut from that head, holding ONLY
 > `docs/evidence/cloud-verify-assignment-by-grant-report.json`; push only that branch; open no pull request; merge nothing. Call no MCP tool.
 
@@ -22,6 +22,10 @@ tenant (`if (staff) return null`). The rule the repaired head must satisfy, in E
 only if the person has a non-deleted staff row at the SECTION'S school or a live staff role grant at that school.** Try to break exactly that,
 with the events in every order: assigned by grant, later a staff row at a sibling school, the grant here revoked; hired at the sibling school
 first, then granted here; staff row here ended, grant live; both gone.
+
+The fail-open is repaired at `dee8db1304` (the rule per school everywhere the helper decides; the drift case failed first, now 11 of 11); one more
+small commit may follow: the write also refuses a staff member of another school who holds no live staff grant at the section's school. If it is on
+the head, judge it too; if not, say so.
 
 ## Each with its own line in `criteria`, with file and line
 

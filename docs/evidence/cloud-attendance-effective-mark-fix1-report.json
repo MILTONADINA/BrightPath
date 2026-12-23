@@ -12,7 +12,7 @@
       "test": "backend/src/attendance/BP-ATTENDANCE-CORRECT-001.prior-read.spec.ts :: refuses the superseded stored mark of a corrected entry and writes nothing",
       "red": "expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected",
       "green": "Tests: 2 passed, 2 total",
-      "code": "backend/src/attendance/attendance-entry-transaction.helper.ts, the prior-mark findMany (OR of requested pairs, take: data.length)"
+      "code": "backend/src/attendance/attendance-entry-transaction.helper.ts:47-64"
     },
     {
       "criterion": "F1: the same batch carrying the effective mark leaves the stored entry and answers with the effective mark and original_status",
@@ -20,7 +20,7 @@
       "test": "backend/src/attendance/BP-ATTENDANCE-CORRECT-001.prior-read.spec.ts :: leaves the stored entry and answers with the effective mark when the batch carries it",
       "red": "expect(received).toContainEqual(expected) | Expected value: ObjectContaining {\"id\": \"entry-25-25\", \"original_status\": \"present\", \"status\": \"late\"}",
       "green": "Tests: 2 passed, 2 total",
-      "code": "backend/src/attendance/attendance-entry-transaction.helper.ts, the prior-mark findMany"
+      "code": "backend/src/attendance/attendance-entry-transaction.helper.ts:47-64"
     }
   ],
   "checks": {
@@ -47,7 +47,7 @@
     "69294183 test(attendance): a bulk write over more than 500 crossed rows must see every entry's correction",
     "8eaa2ed8 test(attendance): the legacy-leaf fake database understands an OR filter",
     "ed41d04a fix(attendance): the bulk entry write reads the prior mark of exactly the requested pairs",
-    "this report"
+    "this report (749519c3 and the line-reference fix on top)"
   ],
   "owner_questions": [],
   "owner_must_add": [],
@@ -56,5 +56,6 @@
     "The OR read was not run against a real PostgreSQL database; the tests use a fake client.",
     "The verifier's follow-up (a committed, never-corrected mark left out of the old read was rewritten with no correction_reason) reads through the same query and is closed by reading; it has no test of its own.",
     "The verifier's other follow-ups are outside this brief and untouched."
-  ]
+  ],
+  "join_steps": []
 }

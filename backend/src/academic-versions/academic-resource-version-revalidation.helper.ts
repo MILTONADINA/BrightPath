@@ -264,7 +264,7 @@ function pageStart(cursor?: string): { startsAt: string; id: string } {
   if (Number.isNaN(at.getTime()) || at.toISOString() !== startsAt) {
     throw new DomainException(
       ErrorCode.ACADEMIC_RESOURCE_VALUE_INVALID,
-      'The cursor is not a position of this list.',
+      'The cursor is not one this list issued.',
     );
   }
   return { startsAt, id };

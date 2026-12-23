@@ -164,7 +164,7 @@ TVET requests.
 | `library.return.record` | 23:210 "/ Record return / POST /library/loans/:id/return / Return independent of fines / library.return.record / ZERO_OR_ONE /" | named grant | NONE | - |
 | `library.loss.record` | 23:211 "/ Record / review loss / POST /library/losses, POST /library/losses/:id/review / Versioned custody fact / library.loss.record, library.lo..." | named grant | NONE | `library.loss.review` |
 | `library.loss.review` | 23:211 "/ Record / review loss / POST /library/losses, POST /library/losses/:id/review / Versioned custody fact / library.loss.record, library.lo..." | named grant | NONE | `library.loss.record` |
-| `library.loss.correct` | 23:211 "/ Record / review loss / POST /library/losses, POST /library/losses/:id/review / Versioned custody fact / library.loss.record, library.lo..." | named grant | NONE | `library.loss.record` |
+| `library.loss.correct` | 23:120 "- FR-018 (BP-LIBRARY-LOSS-001): A lost or damaged resource MUST be recorded by an explicit human operation as a versioned custody fact an..." | named grant | NONE | `library.loss.record` |
 | `library.fine.assess` | 23:212 "/ Assess fine / POST /library/fines / Obligation via finance ledger under approved policy version / library.fine.assess + finance obligat..." | named grant | REQUIRED | `library.fine.decide-appeal` |
 | `library.fine.decide-appeal` | 23:116 "- FR-014 (BP-LIBRARY-FINE-APPEAL-001): A library fine dispute MUST be recorded and resolved through a reasoned review by a holder of libr..." | named grant | REQUIRED | `library.fine.assess` |
 
@@ -784,7 +784,7 @@ TVET requests.
 | `clinical.read_purpose.configure` | 07:171 "/ Read scope / Clinical content (diagnosis, treatment, medication reason, screening values, free text) is readable only by principals hol..." | deferred, refused: a grant alone unblocks nothing, or no route asks the id | - | - |
 | `security.duty_rule.draft` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | deferred, refused: a grant alone unblocks nothing, or no route asks the id | - | - |
 | `activity.certificate.draft` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | deferred, refused: a grant alone unblocks nothing, or no route asks the id | - | - |
-| `lms.quiz.accommodation.record` | 71:133 "/ Accommodations / Separate partition; the attempt references the approved accommodation version by opaque id. /" | named grant | REQUIRED | `school.named_approver.quiz.accommodation` |
+| `lms.quiz.accommodation.record` | 70:69 "- Accommodation extension granted mid-attempt: recorded as an accommodation record with actor and reason; the deadline moves only by that..." | named grant | REQUIRED | `school.named_approver.quiz.accommodation` |
 | `lms.quiz.offline_source.configure` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | deferred, refused: a grant alone unblocks nothing, or no route asks the id | - | - |
 | `clinical.medication_policy.configure` | 07:173 "/ Delegation ceiling / Prescriber and administering roles are configured by the school's clinical authority policy; a delegator cannot gr..." | deferred, refused: a grant alone unblocks nothing, or no route asks the id | - | - |
 | `developmental_milestone.definition.draft` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | deferred, refused: a grant alone unblocks nothing, or no route asks the id | - | - |

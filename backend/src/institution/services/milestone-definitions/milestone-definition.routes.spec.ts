@@ -16,7 +16,6 @@ import { MilestoneDefinitionDraftDto } from './milestone-definition.dto';
 import { MilestoneDefinitionModule } from './milestone-definition.module';
 
 const draft = {
-  school_id: W.schoolA,
   intent_id: uuid(500),
   effective_from: '2026-01-01T00:00:00.000Z',
   reason: 'Review',
@@ -38,6 +37,7 @@ describe('milestone definition routes', () => {
       { ...draft, indicators: 'one' },
       { ...draft, milestone_id: 'first' },
       { ...draft, retention_days: 30 },
+      { ...draft, school_id: W.schoolB },
     ]) {
       await expect(validate(MilestoneDefinitionDraftDto, bad)).rejects.toThrow(
         'Bad Request',
@@ -78,17 +78,15 @@ describe('milestone definition routes', () => {
       },
     };
     const body = Object.assign(new MilestoneDefinitionDraftDto(), draft);
-    await expect(controller.draft(body, req)).rejects.toMatchObject({
+    await expect(controller.draft(W.schoolA, body, req)).rejects.toMatchObject({
       response: { code: 'SCHOOL_RECORD.DRAFT_NOT_ALLOWED' },
     });
     await expect(
-      controller.publish(uuid(501), body, req),
+      controller.publish(W.schoolA, uuid(501), body, req),
     ).rejects.toMatchObject({
       response: { code: 'SCHOOL_RECORD.APPROVER_NOT_NAMED' },
     });
-    await expect(
-      controller.list({ school_id: W.schoolA }, req),
-    ).rejects.toMatchObject({
+    await expect(controller.list(W.schoolA, {}, req)).rejects.toMatchObject({
       response: { code: 'SCHOOL_RECORD.READ_NOT_ALLOWED' },
     });
   });

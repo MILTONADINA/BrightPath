@@ -143,17 +143,17 @@ function waveA1SchoolRecord(
 export const WAVE_A1_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...waveA1SchoolRecord(
     'staffing.department_membership.version',
-    '/api/v1/staffing/department-memberships/versions',
+    '/api/v1/staffing/schools/:organizationId/department-memberships/versions',
     WAVE_A1_DEPARTMENT,
   ),
   ...waveA1SchoolRecord(
     'staffing.subject_assignment.version',
-    '/api/v1/staffing/subject-assignments/versions',
+    '/api/v1/staffing/schools/:organizationId/subject-assignments/versions',
     WAVE_A1_SUBJECT,
   ),
   ...waveA1SchoolRecord(
     'institution.milestone_definition.version',
-    '/api/v1/institution/pre-primary/milestone-definitions/versions',
+    '/api/v1/institution/schools/:organizationId/pre-primary/milestone-definitions/versions',
     WAVE_A1_MILESTONE,
   ),
   waveA1Entry(

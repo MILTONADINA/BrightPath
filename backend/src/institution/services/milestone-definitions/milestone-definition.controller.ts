@@ -34,7 +34,9 @@ import { MilestoneDefinitionService } from './milestone-definition.service';
 @ApiTags('Institution')
 @ApiBearerAuth('supabase-jwt')
 @ApiForbiddenResponse({ description: 'SCHOOL_RECORD.* refusal' })
-@Controller('institution/pre-primary/milestone-definitions')
+@Controller(
+  'institution/schools/:organizationId/pre-primary/milestone-definitions',
+)
 @UseGuards(SupabaseGuard)
 export class MilestoneDefinitionController {
   constructor(private readonly definitions: MilestoneDefinitionService) {}
@@ -42,25 +44,43 @@ export class MilestoneDefinitionController {
   @Post('versions')
   @ApiOperation({ summary: 'Draft a developmental milestone version' })
   @ProjectedResponse(SchoolRecordVersionDto, { created: true })
-  draft(@Body() dto: MilestoneDefinitionDraftDto, @Req() req: ActorRequest) {
-    return this.definitions.draft(requireActor(req), dto);
+  draft(
+    @Param('organizationId', ParseUUIDPipe) organizationId: string,
+    @Body() dto: MilestoneDefinitionDraftDto,
+    @Req() req: ActorRequest,
+  ) {
+    return this.definitions.draft(requireActor(req), {
+      ...dto,
+      school_id: organizationId,
+    });
   }
 
   @Post('versions/:versionId/publication')
   @ApiOperation({ summary: 'Publish a developmental milestone version' })
   @ProjectedResponse(SchoolRecordVersionDto, { created: true })
   publish(
+    @Param('organizationId', ParseUUIDPipe) organizationId: string,
     @Param('versionId', ParseUUIDPipe) versionId: string,
     @Body() dto: SchoolRecordPublishDto,
     @Req() req: ActorRequest,
   ) {
-    return this.definitions.publish(requireActor(req), versionId, dto);
+    return this.definitions.publish(requireActor(req), versionId, {
+      school_id: organizationId,
+      intent_id: dto.intent_id,
+    });
   }
 
   @Get('versions')
   @ApiOperation({ summary: 'List milestone versions of a school' })
   @ProjectedResponse(SchoolRecordPageDto)
-  list(@Query() query: SchoolRecordListQueryDto, @Req() req: ActorRequest) {
-    return this.definitions.list(requireActor(req), query);
+  list(
+    @Param('organizationId', ParseUUIDPipe) organizationId: string,
+    @Query() query: SchoolRecordListQueryDto,
+    @Req() req: ActorRequest,
+  ) {
+    return this.definitions.list(requireActor(req), {
+      ...query,
+      school_id: organizationId,
+    });
   }
 }

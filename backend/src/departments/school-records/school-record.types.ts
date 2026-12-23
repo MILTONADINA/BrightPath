@@ -70,6 +70,9 @@ export function canonicalIds<Input extends object>(input: Input): Input {
   return copy;
 }
 
+/** A request body plus the school the route's path names. */
+export type InSchool<Body> = Body & { school_id: string };
+
 /** The fields every draft carries, whatever the family. */
 export interface SchoolRecordDraftInput {
   school_id: string;

@@ -35,7 +35,6 @@ import {
 import { W, uuid } from './school-record-world.spec-helper';
 
 const draft = {
-  school_id: W.schoolA,
   intent_id: uuid(500),
   staff_id: W.member,
   department_id: W.deptA,
@@ -54,20 +53,20 @@ describe('department membership routes', () => {
       { ...draft, effective_from: 'soon' },
       { ...draft, intent_id: undefined },
       { ...draft, tenant_id: W.tenant },
+      { ...draft, school_id: W.schoolB },
     ]) {
       await expect(validate(DepartmentMembershipDraftDto, bad)).rejects.toThrow(
         'Bad Request',
       );
     }
     await expect(
-      validate(SchoolRecordPublishDto, { school_id: W.schoolA }),
+      validate(SchoolRecordPublishDto, {
+        intent_id: uuid(1),
+        school_id: W.schoolB,
+      }),
     ).rejects.toThrow('Bad Request');
     await expect(
-      validate(
-        SchoolRecordListQueryDto,
-        { school_id: W.schoolA, limit: '101' },
-        'query',
-      ),
+      validate(SchoolRecordListQueryDto, { limit: '101' }, 'query'),
     ).rejects.toThrow('Bad Request');
   });
 
@@ -140,13 +139,21 @@ describe('department membership routes', () => {
     };
     const who = { tenantId: W.tenant, userId: W.drafterUser };
     const body = Object.assign(new DepartmentMembershipDraftDto(), draft);
-    controller.draft(body, req);
-    controller.publish(uuid(501), body, req);
-    controller.list({ school_id: W.schoolA }, req);
-    expect(service.draft).toHaveBeenCalledWith(who, body);
-    expect(service.publish).toHaveBeenCalledWith(who, uuid(501), body);
+    controller.draft(W.schoolA, body, req);
+    controller.publish(W.schoolA, uuid(501), body, req);
+    controller.list(W.schoolA, {}, req);
+    expect(service.draft).toHaveBeenCalledWith(who, {
+      ...body,
+      school_id: W.schoolA,
+    });
+    expect(service.publish).toHaveBeenCalledWith(who, uuid(501), {
+      school_id: W.schoolA,
+      intent_id: body.intent_id,
+    });
     expect(service.list).toHaveBeenCalledWith(who, { school_id: W.schoolA });
-    expect(() => controller.list(body, {})).toThrow(ForbiddenException);
+    expect(() => controller.list(W.schoolA, {}, {})).toThrow(
+      ForbiddenException,
+    );
   });
 
   it('SR-AC3 the departments module serves the readers that see governed memberships', async () => {

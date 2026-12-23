@@ -97,9 +97,18 @@ const intent = () =>
 
 /** The three handlers every governed school record controller serves. */
 interface RecordController {
-  draft(dto: never, req: ActorRequest): Promise<{ id: string }>;
-  publish(id: string, dto: never, req: ActorRequest): Promise<unknown>;
-  list(query: never, req: ActorRequest): Promise<{ data: { id: string }[] }>;
+  draft(school: string, dto: never, req: ActorRequest): Promise<{ id: string }>;
+  publish(
+    school: string,
+    id: string,
+    dto: never,
+    req: ActorRequest,
+  ): Promise<unknown>;
+  list(
+    school: string,
+    query: never,
+    req: ActorRequest,
+  ): Promise<{ data: { id: string }[] }>;
 }
 
 interface SchoolFamily {
@@ -188,8 +197,8 @@ const SCHOOL_FAMILIES = new Map<unknown, SchoolFamily>([
 function schoolCalls(spec: SchoolFamily, w: RecordWorld) {
   const draft = (caller: Caller, school: string, build: Build = {}) =>
     spec.controller(w, caller, build).draft(
+      school,
       {
-        school_id: school,
         intent_id: intent(),
         effective_from: '2026-01-01T00:00:00.000Z',
         reason: 'Authority row',
@@ -200,15 +209,11 @@ function schoolCalls(spec: SchoolFamily, w: RecordWorld) {
   const publish = (caller: Caller, id: string, school: string) =>
     spec
       .controller(w, caller, {})
-      .publish(
-        id,
-        { school_id: school, intent_id: intent() } as never,
-        requestOf(caller),
-      );
+      .publish(school, id, { intent_id: intent() } as never, requestOf(caller));
   const list = (caller: Caller, school: string, build: Build = {}) =>
     spec
       .controller(w, caller, build)
-      .list({ school_id: school } as never, requestOf(caller));
+      .list(school, {} as never, requestOf(caller));
   return { draft, publish, list };
 }
 

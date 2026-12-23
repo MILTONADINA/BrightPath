@@ -17,7 +17,6 @@ import { SubjectAssignmentModule } from './subject-assignment.module';
 import { SubjectAssignmentService } from './subject-assignment.service';
 
 const draft = {
-  school_id: W.schoolA,
   intent_id: uuid(500),
   staff_id: W.member,
   subject_id: W.subject,
@@ -35,6 +34,7 @@ describe('staff subject assignment routes', () => {
       { ...draft, class_id: 'form one' },
       { ...draft, reason: undefined },
       { ...draft, published_by: W.approverUser },
+      { ...draft, school_id: W.schoolB },
     ]) {
       await expect(validate(SubjectAssignmentDraftDto, bad)).rejects.toThrow(
         'Bad Request',
@@ -73,17 +73,15 @@ describe('staff subject assignment routes', () => {
       },
     };
     const body = Object.assign(new SubjectAssignmentDraftDto(), draft);
-    await expect(controller.draft(body, req)).rejects.toMatchObject({
+    await expect(controller.draft(W.schoolA, body, req)).rejects.toMatchObject({
       response: { code: 'SCHOOL_RECORD.DRAFT_NOT_ALLOWED' },
     });
     await expect(
-      controller.publish(uuid(501), body, req),
+      controller.publish(W.schoolA, uuid(501), body, req),
     ).rejects.toMatchObject({
       response: { code: 'SCHOOL_RECORD.APPROVER_NOT_NAMED' },
     });
-    await expect(
-      controller.list({ school_id: W.schoolA }, req),
-    ).rejects.toMatchObject({
+    await expect(controller.list(W.schoolA, {}, req)).rejects.toMatchObject({
       response: { code: 'SCHOOL_RECORD.READ_NOT_ALLOWED' },
     });
     expect(service).toBeInstanceOf(SubjectAssignmentService);

@@ -34,7 +34,7 @@ import { SubjectAssignmentService } from './subject-assignment.service';
 @ApiTags('HOD')
 @ApiBearerAuth('supabase-jwt')
 @ApiForbiddenResponse({ description: 'SCHOOL_RECORD.* refusal' })
-@Controller('staffing/subject-assignments')
+@Controller('staffing/schools/:organizationId/subject-assignments')
 @UseGuards(SupabaseGuard)
 export class SubjectAssignmentController {
   constructor(private readonly assignments: SubjectAssignmentService) {}
@@ -42,25 +42,43 @@ export class SubjectAssignmentController {
   @Post('versions')
   @ApiOperation({ summary: 'Draft a staff subject assignment version' })
   @ProjectedResponse(SchoolRecordVersionDto, { created: true })
-  draft(@Body() dto: SubjectAssignmentDraftDto, @Req() req: ActorRequest) {
-    return this.assignments.draft(requireActor(req), dto);
+  draft(
+    @Param('organizationId', ParseUUIDPipe) organizationId: string,
+    @Body() dto: SubjectAssignmentDraftDto,
+    @Req() req: ActorRequest,
+  ) {
+    return this.assignments.draft(requireActor(req), {
+      ...dto,
+      school_id: organizationId,
+    });
   }
 
   @Post('versions/:versionId/publication')
   @ApiOperation({ summary: 'Publish a staff subject assignment version' })
   @ProjectedResponse(SchoolRecordVersionDto, { created: true })
   publish(
+    @Param('organizationId', ParseUUIDPipe) organizationId: string,
     @Param('versionId', ParseUUIDPipe) versionId: string,
     @Body() dto: SchoolRecordPublishDto,
     @Req() req: ActorRequest,
   ) {
-    return this.assignments.publish(requireActor(req), versionId, dto);
+    return this.assignments.publish(requireActor(req), versionId, {
+      school_id: organizationId,
+      intent_id: dto.intent_id,
+    });
   }
 
   @Get('versions')
   @ApiOperation({ summary: 'List subject assignment versions of a school' })
   @ProjectedResponse(SchoolRecordPageDto)
-  list(@Query() query: SchoolRecordListQueryDto, @Req() req: ActorRequest) {
-    return this.assignments.list(requireActor(req), query);
+  list(
+    @Param('organizationId', ParseUUIDPipe) organizationId: string,
+    @Query() query: SchoolRecordListQueryDto,
+    @Req() req: ActorRequest,
+  ) {
+    return this.assignments.list(requireActor(req), {
+      ...query,
+      school_id: organizationId,
+    });
   }
 }

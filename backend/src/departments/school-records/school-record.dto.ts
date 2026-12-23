@@ -13,11 +13,8 @@ import {
   Min,
 } from 'class-validator';
 
+/** The school is named in the path, never in a body or a query. */
 export class SchoolRecordPublishDto {
-  @ApiProperty({ format: 'uuid', description: 'School leaf organization id' })
-  @IsUUID()
-  school_id!: string;
-
   @ApiProperty({ format: 'uuid', description: 'Idempotency key of this write' })
   @IsUUID()
   intent_id!: string;
@@ -41,10 +38,6 @@ export class SchoolRecordDraftDto extends SchoolRecordPublishDto {
 }
 
 export class SchoolRecordListQueryDto {
-  @ApiProperty({ format: 'uuid' })
-  @IsUUID()
-  school_id!: string;
-
   @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 50 })
   @IsOptional()
   @Type(() => Number)

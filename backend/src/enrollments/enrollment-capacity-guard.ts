@@ -14,7 +14,7 @@ import {
 import { runEnrollmentSerializableTransaction } from './enrollment-serializable-transaction';
 import { lockAndAssertEnrollmentTargetsInTenant } from './enrollment-tenant-guard';
 import { findActiveYearEnrollment } from './enrollment-active-year-guard';
-import { enrolledInSection } from './enrollment-roster-count.helper';
+import { enrolledInSections } from './enrollment-roster-count.helper';
 
 type EnrollmentInput = {
   student_id: string;
@@ -48,7 +48,8 @@ export async function assertSectionHasCapacity(
   });
   if (!section) throw new NotFoundException('Target class section not found');
   if (section.capacity == null) return; // null capacity = unlimited
-  const active = await enrolledInSection(tx, tenantId, classSectionId);
+  const counts = await enrolledInSections(tx, tenantId, [classSectionId]);
+  const active = counts.get(classSectionId) ?? 0;
   if (active >= section.capacity) {
     throw new BadRequestException('Class section is at full capacity');
   }

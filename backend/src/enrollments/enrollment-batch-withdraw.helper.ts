@@ -1,10 +1,26 @@
 import { Prisma } from '@prisma/client';
 import type { AuditService } from '../audit/audit.service';
+import { hasMembershipStore } from '../enrolment-read/membership-store';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { HELD_BY_MEMBERSHIP, heldRowIds } from './enrollment-held-year.helper';
 import { auditEnrollmentChange } from './enrollment-status-audit.helper';
 
 type BatchWithdrawClient = Prisma.TransactionClient;
+
+/** The owned rows whose learner-year the membership store holds. */
+async function heldAmong(
+  tx: BatchWithdrawClient,
+  tenantId: string,
+  ids: string[],
+): Promise<Set<string>> {
+  if (!hasMembershipStore(tx) || ids.length === 0) return new Set();
+  const rows = await tx.student_enrollments.findMany({
+    where: { id: { in: ids }, tenant_id: tenantId, deleted_at: null },
+    select: { id: true, student_id: true, academic_year_id: true },
+    take: ids.length,
+  });
+  return heldRowIds(tx, tenantId, rows);
+}
 
 /**
  * Withdraw the active subset and report one result per requested id.
@@ -33,14 +49,14 @@ export async function batchWithdrawActiveEnrollments(
       id: { in: enrollmentIds },
       tenant_id: tenantId,
     },
-    select: { id: true, student_id: true, academic_year_id: true },
+    select: { id: true },
     // Bounded by the id `in` set (DTO caps at @ArrayMaxSize 100); explicit
     // take satisfies the unbounded-query gate.
     take: enrollmentIds.length,
   });
   const ownedIds = new Set(owned.map((e) => e.id));
-  // FR-018: a row of a held learner-year is refused, never changed.
-  const held = await heldRowIds(tx, tenantId, owned);
+  // FR-020: a row of a held learner-year is refused, never changed.
+  const held = await heldAmong(tx, tenantId, [...ownedIds]);
   const changeable = [...ownedIds].filter((id) => !held.has(id));
   const withdrawn =
     changeable.length === 0

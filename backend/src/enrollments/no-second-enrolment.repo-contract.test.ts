@@ -1,5 +1,5 @@
 /**
- * Feature 96 FR-017/FR-018: a learner the membership store holds is never
+ * Feature 96 FR-019/FR-020: a learner the membership store holds is never
  * enrolled a second time through the stored legacy table, and capacity counts
  * the placed members. Whole migration chain; the roster batch route runs over
  * HTTP through the real capability guard with access_grants rows.
@@ -12,6 +12,7 @@
 import { randomUUID } from 'node:crypto';
 import { type ExecutionContext, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { Prisma } from '@prisma/client';
 import request from 'supertest';
 import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
@@ -32,6 +33,9 @@ import {
   type SeededSchool,
 } from '../enrolment-read/enrolment-read-db.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { StudentsEnrollOpsService } from '../students/students-enroll-ops.service';
+import { StudentsMutationsService } from '../students/students-mutations.service';
+import { EnrollmentsBulkService } from './enrollments-bulk.service';
 import {
   currentEnrolmentOfLearner,
   learnersHeldByMembership,
@@ -58,6 +62,8 @@ describe('BP-ENROLMENT-CREATE-001 no second enrolment', () => {
   let prisma: PrismaService;
   let app: INestApplication;
   let audit: AuditService;
+  let bulk: EnrollmentsBulkService;
+  let assignments: StudentsEnrollOpsService;
   let session: NonNullable<AuthenticatedRequest['user']>;
 
   beforeAll(async () => {
@@ -70,6 +76,9 @@ describe('BP-ENROLMENT-CREATE-001 no second enrolment', () => {
         LearnerBatchService,
         EnrolmentPolicyService,
         AuditService,
+        EnrollmentsBulkService,
+        StudentsEnrollOpsService,
+        { provide: StudentsMutationsService, useValue: {} },
         { provide: PrismaService, useValue: prisma },
       ],
     })
@@ -82,6 +91,8 @@ describe('BP-ENROLMENT-CREATE-001 no second enrolment', () => {
         },
       })
       .compile();
+    bulk = module.get(EnrollmentsBulkService);
+    assignments = module.get(StudentsEnrollOpsService);
     app = module.createNestApplication();
     app.useGlobalPipes(new BrightPathValidationPipe());
     await app.init();
@@ -297,7 +308,7 @@ describe('BP-ENROLMENT-CREATE-001 no second enrolment', () => {
     });
   }
 
-  it('BP-ENROLMENT-CREATE-001 FR-017: the roster batch route writes no stored enrolment for a placed learner', async () => {
+  it('BP-ENROLMENT-CREATE-001 FR-019: the roster batch route writes no stored enrolment for a placed learner', async () => {
     const w = await world();
     await publishPolicy(w);
     const p = await placed(w);
@@ -309,7 +320,7 @@ describe('BP-ENROLMENT-CREATE-001 no second enrolment', () => {
     await expect(stored(p.learner)).resolves.toBe(0);
   });
 
-  it('BP-ENROLMENT-CREATE-001 FR-017: the batch committer refuses a placed learner and a withdrawn one, and enrols a free one', async () => {
+  it('BP-ENROLMENT-CREATE-001 FR-019: the batch committer refuses a placed learner and a withdrawn one, and enrols a free one', async () => {
     const w = await world();
     const p = await placed(w);
     const gone = await withdrawn(w);
@@ -325,7 +336,7 @@ describe('BP-ENROLMENT-CREATE-001 no second enrolment', () => {
     await expect(stored(gone.learner)).resolves.toBe(1);
   });
 
-  it('BP-ENROLMENT-CREATE-001 FR-017: the batch committer counts placed members and not the old row of a withdrawn learner', async () => {
+  it('BP-ENROLMENT-CREATE-001 FR-019: the batch committer counts placed members and not the old row of a withdrawn learner', async () => {
     const full = await world();
     await placed(full);
     await capacity(full.s, 1);
@@ -341,7 +352,7 @@ describe('BP-ENROLMENT-CREATE-001 no second enrolment', () => {
     ]);
   });
 
-  it('BP-ENROLMENT-CREATE-001 FR-017: single create refuses a held learner-year and counts placed members', async () => {
+  it('BP-ENROLMENT-CREATE-001 FR-019: single create refuses a held learner-year and counts placed members', async () => {
     const w = await world();
     const p = await placed(w);
     const gone = await withdrawn(w);
@@ -373,7 +384,7 @@ describe('BP-ENROLMENT-CREATE-001 no second enrolment', () => {
     await expect(stored(late)).resolves.toBe(0);
   });
 
-  it('BP-ENROLMENT-CREATE-001 FR-017: bulk enrolment skips held learner-years and counts placed members', async () => {
+  it('BP-ENROLMENT-CREATE-001 FR-019: bulk enrolment skips held learner-years and counts placed members', async () => {
     const w = await world();
     const p = await placed(w);
     const gone = await withdrawn(w);
@@ -392,7 +403,82 @@ describe('BP-ENROLMENT-CREATE-001 no second enrolment', () => {
     ).rejects.toMatchObject({ status: 400 });
   });
 
-  it('BP-ENROLMENT-CREATE-001 FR-017: the promotion guards treat a held learner as already enrolled in the year', async () => {
+  it('BP-ENROLMENT-CREATE-001 FR-019: bulk enrolment by learners skips a held learner-year', async () => {
+    const w = await world();
+    const p = await placed(w);
+    const other = await free(w);
+    await bulk.bulkEnrollStudents(
+      [p.learner, other],
+      w.s.sectionId,
+      w.s.gradeLevelId,
+      w.s.yearId,
+      w.s.tenantId,
+    );
+    await expect(stored(p.learner)).resolves.toBe(0);
+    await expect(stored(other)).resolves.toBe(1);
+  });
+
+  it('BP-PROGRESSION-WITHDRAW-001 FR-020: class assignment refuses a held year and leaves its old row', async () => {
+    const w = await world();
+    const gone = await withdrawn(w);
+    const profileId = randomUUID();
+    await prisma.$executeRaw(
+      Prisma.sql`INSERT INTO auth.users (id) VALUES (${profileId}::uuid)`,
+    );
+    await prisma.profiles.upsert({
+      where: { id: profileId },
+      create: {
+        id: profileId,
+        tenant_id: w.s.tenantId,
+        email: `${profileId}@example.test`,
+      },
+      update: { tenant_id: w.s.tenantId },
+    });
+    await prisma.students.update({
+      where: { id: gone.learner },
+      data: { profile_id: profileId },
+    });
+    await prisma.profiles.upsert({
+      where: { id: w.actorId },
+      create: {
+        id: w.actorId,
+        tenant_id: w.s.tenantId,
+        email: `${w.actorId}@example.test`,
+      },
+      update: { tenant_id: w.s.tenantId },
+    });
+    await expect(
+      assignments.assignToClass(profileId, w.s.classId, w.actorId, {
+        tenantWide: true,
+        organizationIds: [],
+      }),
+    ).rejects.toMatchObject({ status: 409 });
+    await expect(
+      prisma.student_enrollments.findFirstOrThrow({
+        where: { id: gone.row },
+        select: { status: true },
+      }),
+    ).resolves.toEqual({ status: 'enrolled' });
+  });
+
+  it('BP-PROGRESSION-WITHDRAW-001 FR-020: a promotion does not take the old row of a held source year', async () => {
+    const w = await world();
+    const gone = await withdrawn(w);
+    const other = await free(w);
+    const kept = await seedLegacy(prisma, w.s, other);
+    const split = await partitionAlreadyActiveInYear(
+      prisma,
+      w.s.tenantId,
+      { academicYearId: randomUUID(), toClassSectionId: randomUUID() },
+      [
+        { id: gone.row, student_id: gone.learner },
+        { id: kept, student_id: other },
+      ],
+    );
+    expect(split.blocked.map((c) => c.id)).toEqual([gone.row]);
+  });
+
+  it('BP-ENROLMENT-CREATE-001 FR-019: the promotion guards treat a held learner as already enrolled in the year', async () => {
     const w = await world();
     const p = await placed(w);
     const other = await free(w);
@@ -415,7 +501,7 @@ describe('BP-ENROLMENT-CREATE-001 no second enrolment', () => {
     expect(split.blocked.map((c) => c.student_id)).toEqual([p.learner]);
   });
 
-  it('BP-PROGRESSION-WITHDRAW-001 FR-018: the legacy routes refuse to change an old row of a held learner-year', async () => {
+  it('BP-PROGRESSION-WITHDRAW-001 FR-020: the legacy routes refuse to change an old row of a held learner-year', async () => {
     const w = await world();
     const gone = await withdrawn(w);
     const kept = await seedLegacy(prisma, w.s, await free(w));
@@ -450,7 +536,7 @@ describe('BP-ENROLMENT-CREATE-001 no second enrolment', () => {
     await expect(statusOf(kept)).resolves.toBe('withdrawn');
   });
 
-  it('BP-ENROLMENT-CREATE-001 FR-017: each read is one school of one tenant: a sibling and another tenant are neither read nor counted', async () => {
+  it('BP-ENROLMENT-CREATE-001 FR-019: each read is one school of one tenant: a sibling and another tenant are neither read nor counted', async () => {
     const tenant = await seedTenant(prisma);
     const mine = await seedSchool(prisma, tenant);
     const sibling = await seedSchool(prisma, tenant);

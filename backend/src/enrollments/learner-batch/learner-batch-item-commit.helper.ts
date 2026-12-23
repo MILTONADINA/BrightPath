@@ -182,7 +182,7 @@ async function decideItem(
       learner.id,
       ctx.academicYearId,
     );
-    // FR-017: a year the membership store holds takes no stored row.
+    // FR-019: a year the membership store holds takes no stored row.
     if (year.current || year.heldByMembership) {
       return refuse(CONFLICTED, LEARNER_BATCH_ITEM_CODES.ENROLMENT_EXISTS);
     }

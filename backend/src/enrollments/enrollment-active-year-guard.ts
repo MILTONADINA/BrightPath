@@ -1,9 +1,12 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { learnersHeldByMembership } from '../enrolment-read/current-enrolments.helper';
-import type { MembershipReader } from '../enrolment-read/membership-store';
+import {
+  hasMembershipStore,
+  type MembershipReader,
+} from '../enrolment-read/membership-store';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
-import { assertYearNotHeld } from './enrollment-held-year.helper';
+import { assertYearNotHeld, heldRowIds } from './enrollment-held-year.helper';
 import type { PromotionResult } from './enrollment-promotion-partition';
 
 /**
@@ -49,7 +52,7 @@ export async function findActiveYearEnrollment(
   academicYearId: string,
   status: string | string[] = ENROLLED_STATUSES,
 ) {
-  // FR-017: a held learner-year takes no stored row, enrolled or withdrawn.
+  // FR-019: a held learner-year takes no stored row, enrolled or withdrawn.
   await assertYearNotHeld(client, tenantId, studentId, academicYearId);
   return client.student_enrollments.findFirst({
     where: {
@@ -119,6 +122,22 @@ export function alreadyActiveResults(
   }));
 }
 
+/** The learners of those rows whose own academic year is held. */
+async function learnersOfHeldRows(
+  tx: ActiveYearClient,
+  tenantId: string,
+  rowIds: string[],
+): Promise<string[]> {
+  if (!hasMembershipStore(tx)) return [];
+  const rows = await tx.student_enrollments.findMany({
+    where: { id: { in: rowIds }, tenant_id: tenantId, deleted_at: null },
+    select: { id: true, student_id: true, academic_year_id: true },
+    take: rowIds.length,
+  });
+  const held = await heldRowIds(tx, tenantId, rows);
+  return rows.filter((r) => held.has(r.id)).map((r) => r.student_id);
+}
+
 /**
  * INV-CONC-017: split promotion candidates BEFORE the enrolled→completed claim.
  * `blocked` are candidates whose student already holds a live enrolment in the
@@ -163,6 +182,8 @@ export async function partitionAlreadyActiveInYear<
   const active = new Set([
     ...rows.filter((r) => !candidateIds.has(r.id)).map((r) => r.student_id),
     ...held,
+    // FR-020: an old row of a held source year is not completed or promoted.
+    ...(await learnersOfHeldRows(tx, tenantId, [...candidateIds])),
   ]);
   return {
     free: candidates.filter((c) => !active.has(c.student_id)),

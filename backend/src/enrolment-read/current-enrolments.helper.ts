@@ -148,7 +148,7 @@ export interface LearnerYearEnrolment {
 }
 
 /**
- * Feature 96 FR-015/FR-017: one learner's enrolment of one academic year at one
+ * Feature 96 FR-015/FR-019: one learner's enrolment of one academic year at one
  * school. A withdrawn membership wins over a legacy row that still says enrolled.
  */
 export async function currentEnrolmentOfLearner(
@@ -207,7 +207,7 @@ export async function currentEnrolmentOfLearner(
 }
 
 /**
- * The same question for many learners of one year (FR-017): which of them the
+ * The same question for many learners of one year (FR-019): which of them the
  * membership store holds. Each learner is read at its own school.
  */
 export async function learnersHeldByMembership(

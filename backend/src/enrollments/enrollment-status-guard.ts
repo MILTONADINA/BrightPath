@@ -38,7 +38,7 @@ export async function applyActiveTransition(
   tenantId: string,
   id: string,
   data: Record<string, unknown>,
-  /** FR-018. Only the FR-014 withdrawal, which ends the memberships, allows. */
+  /** FR-020. Only the FR-014 withdrawal, which ends the memberships, allows. */
   heldYear: 'refuse' | 'allow' = 'refuse',
 ): Promise<unknown> {
   if (heldYear === 'refuse' && hasMembershipStore(client)) {

@@ -281,6 +281,11 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'ict.ticket.list': { spec: '20:28', mfa: 'NONE' },
   'ict.ticket.read': { spec: '20:28', mfa: 'NONE' },
   'ict.ticket.status': { spec: '20:28', mfa: 'NONE' },
+  'institution-model.communication.compose': { spec: '62:113', mfa: 'NONE' },
+  'institution-model.communication.dispatch': {
+    spec: '62:113',
+    mfa: 'REQUIRED',
+  },
   'library.catalogue.write': { spec: '23:204', mfa: 'NONE' },
   'library.copy.write': { spec: '23:205', mfa: 'NONE' },
   'library.fine.assess': { spec: '23:211', mfa: 'REQUIRED' },

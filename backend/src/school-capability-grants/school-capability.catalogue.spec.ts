@@ -166,6 +166,9 @@ describe('FR-080 the closed school capability catalogue', () => {
     'lms.assignment.author',
     'communication.outbox.read',
     'staff.directory.read',
+    // Feature 62 FR-011: composing and dispatching are two capabilities.
+    'institution-model.communication.compose',
+    'institution-model.communication.dispatch',
   ])('lists %s', (id) => {
     expect(isSchoolCapability(id)).toBe(true);
   });

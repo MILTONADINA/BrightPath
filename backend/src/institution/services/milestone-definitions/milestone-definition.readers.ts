@@ -1,4 +1,8 @@
 import { NotFoundException } from '@nestjs/common';
+import {
+  EVERY_ROW_PAGE,
+  everyRow,
+} from '../../../departments/school-records/every-row.helper';
 import { inForceRecords } from '../../../departments/school-records/school-record-in-force.helper';
 import {
   resolveActorCapabilityOrganizationScope,
@@ -20,14 +24,19 @@ export async function governedDefinitions(
 ) {
   const versions = prisma.school_record_versions;
   const series = versions
-    ? await versions.findMany({
-        where: {
-          tenant_id: tenantId,
-          family: FAMILY,
-          publication: { isNot: null },
-        },
-        select: { record_key: true },
-      })
+    ? await everyRow('Governed milestone definitions', (after) =>
+        versions.findMany({
+          where: {
+            id: after,
+            tenant_id: tenantId,
+            family: FAMILY,
+            publication: { isNot: null },
+          },
+          select: { id: true, record_key: true },
+          orderBy: { id: 'asc' },
+          take: EVERY_ROW_PAGE,
+        }),
+      )
     : [];
   const ids = [...new Set(series.map((v) => v.record_key.toLowerCase()))];
   const records = ids.length

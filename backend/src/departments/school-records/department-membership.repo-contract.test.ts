@@ -2,6 +2,7 @@
  * feature-62 SR-AC2..SR-AC6 on the migrated database: the whole committed
  * migration chain in PGlite, the real Prisma client and the real service.
  */
+import { governedMemberships } from './department-membership.readers';
 import { departmentMembershipScenarios } from './department-membership.scenario.spec-helper';
 import { startSchoolRecordDb } from './school-record-pglite.spec-helper';
 import { W, seedWorld } from './school-record-world.spec-helper';
@@ -49,6 +50,39 @@ describe('feature-62 governed department membership (migrated database)', () => 
         },
       ]);
     }
+  });
+
+  it('SR-AC3 a legacy row beyond the first page still wins over the governed membership', async () => {
+    const version = '30000000-0000-4000-8000-000000000001';
+    const department = '30000000-0000-4000-8000-000000000002';
+    const asked = () =>
+      governedMemberships(db.prisma, {
+        tenantId: W.tenant,
+        staffId: W.member,
+        departmentId: department,
+      });
+    // Replica mode: the rows stand alone, without their departments.
+    const seed = (sql: string) => db.prisma.$executeRawUnsafe(sql);
+    await seed("SET session_replication_role = 'replica'");
+    await seed(`INSERT INTO public.school_record_versions
+      (id, tenant_id, organization_id, family, record_key, version_no, staff_id, department_id,
+       subject_user_id, effective_from, reason, drafted_by, intent_id, intent_digest)
+      VALUES ('${version}', '${W.tenant}', '${W.schoolA}', 'staff_department',
+       '${W.member}:${department}', 1, '${W.member}', '${department}', '${W.memberUser}',
+       now() - interval '1 day', 'probe', '${W.drafterUser}', '${version}', 'x')`);
+    await seed(`INSERT INTO public.school_record_publications
+      (version_id, tenant_id, organization_id, published_by, intent_id)
+      VALUES ('${version}', '${W.tenant}', '${W.schoolA}', '${W.approverUser}', '${version}')`);
+    await expect(asked()).resolves.toHaveLength(1);
+    // A full page of other rows that sort first, then the matching pair last.
+    await seed(`INSERT INTO public.staff_departments (id, tenant_id, staff_id, department_id)
+      SELECT ('00000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid,
+        '${W.tenant}', '${W.member}', gen_random_uuid()
+      FROM generate_series(1, 1000) AS n`);
+    await seed(`INSERT INTO public.staff_departments (id, tenant_id, staff_id, department_id)
+      VALUES ('ffffffff-ffff-4fff-bfff-ffffffffffff', '${W.tenant}', '${W.member}', '${department}')`);
+    await seed("SET session_replication_role = 'origin'");
+    await expect(asked()).resolves.toEqual([]);
   });
 
   it('SR-AC2 the database refuses UPDATE, DELETE and TRUNCATE of versions and publications', async () => {

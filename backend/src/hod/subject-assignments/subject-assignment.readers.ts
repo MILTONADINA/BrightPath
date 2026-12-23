@@ -1,3 +1,7 @@
+import {
+  EVERY_ROW_PAGE,
+  everyRow,
+} from '../../departments/school-records/every-row.helper';
 import { inForceRecords } from '../../departments/school-records/school-record-in-force.helper';
 import type { PrismaService } from '../../prisma/prisma.service';
 
@@ -52,16 +56,22 @@ export async function governedAssignments(
     prisma.staff.findMany({
       where: { tenant_id: tenantId, id: { in: ids }, deleted_at: null },
       select: { id: true, organization_id: true },
+      take: ids.length,
     }),
-    prisma.staff_subject_assignments.findMany({
-      where: { tenant_id: tenantId, staff_id: { in: ids } },
-      select: {
-        staff_id: true,
-        subject_id: true,
-        class_id: true,
-        academic_year_id: true,
-      },
-    }),
+    everyRow('Subject assignments of governed staff', (after) =>
+      prisma.staff_subject_assignments.findMany({
+        where: { id: after, tenant_id: tenantId, staff_id: { in: ids } },
+        select: {
+          id: true,
+          staff_id: true,
+          subject_id: true,
+          class_id: true,
+          academic_year_id: true,
+        },
+        orderBy: { id: 'asc' },
+        take: EVERY_ROW_PAGE,
+      }),
+    ),
   ]);
   const schoolOf = new Map(staff.map((s) => [s.id, s.organization_id]));
   const existing = new Set(legacy.map(assignmentKey));
@@ -87,6 +97,7 @@ export async function governedSubjectStaffIds(
       id: { in: held.map((a) => a.subject_id) },
     },
     select: { id: true },
+    take: held.length,
   });
   const inDepartment = new Set(subjects.map((s) => s.id));
   return [

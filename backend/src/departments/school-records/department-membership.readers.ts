@@ -1,4 +1,5 @@
 import type { PrismaService } from '../../prisma/prisma.service';
+import { EVERY_ROW_PAGE, everyRow } from './every-row.helper';
 import { inForceRecords } from './school-record-in-force.helper';
 
 export interface GovernedMembershipQuery {
@@ -62,11 +63,20 @@ export async function governedMemberships(
         department: true,
         profiles: { select: { full_name: true } },
       },
+      take: staffIds.length,
     }),
-    prisma.staff_departments.findMany({
-      where: { tenant_id: query.tenantId, staff_id: { in: staffIds } },
-      select: { staff_id: true, department_id: true },
-    }),
+    everyRow('Department memberships of governed staff', (after) =>
+      prisma.staff_departments.findMany({
+        where: {
+          id: after,
+          tenant_id: query.tenantId,
+          staff_id: { in: staffIds },
+        },
+        select: { id: true, staff_id: true, department_id: true },
+        orderBy: { id: 'asc' },
+        take: EVERY_ROW_PAGE,
+      }),
+    ),
   ]);
   const active = new Map(staff.map((s) => [s.id, s]));
   const existing = new Set(

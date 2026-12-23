@@ -11,6 +11,7 @@ import AlertTitle from '@mui/material/AlertTitle';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
+import { useLocation } from 'react-router-dom';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
 import { hasTypedInput } from '@/components/unsaved-input/typed-input';
@@ -36,6 +37,7 @@ import {
   type SettlementFormValues,
 } from './settlement-form-helper';
 import { useStatementLearners } from './useStatementLearners';
+import { carriedLearnerOf } from './carried-learner';
 
 type Step = 'edit' | 'confirm' | 'done';
 
@@ -43,14 +45,18 @@ export default function RecordSettlementPage() {
   const online = useOnlineStatus();
   const learners = useStatementLearners();
   const ledger = useRef(new IntentLedger());
-  const [values, setValues] = useState<SettlementFormValues>({ ...EMPTY_SETTLEMENT });
+  // PAYER-TEXT-7: the learner a statement link carries; nobody types it.
+  const carried = carriedLearnerOf(useLocation().state);
+  const [values, setValues] = useState<SettlementFormValues>({ ...EMPTY_SETTLEMENT, student_id: carried });
   const [errors, setErrors] = useState<SettlementFormErrors>({});
   const [step, setStep] = useState<Step>('edit');
   const [input, setInput] = useState<RecordSettlementInput | null>(null);
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<FinanceAdjustmentsFailure | null>(null);
   const [record, setRecord] = useState<SettlementRecord | null>(null);
-  useUnsavedInputGuard(step !== 'done' && hasTypedInput(values), JSON.stringify(values));
+  // A carried learner is not something the person typed: leaving loses nothing.
+  const typed = { ...values, student_id: values.student_id === carried ? '' : values.student_id };
+  useUnsavedInputGuard(step !== 'done' && hasTypedInput(typed), JSON.stringify(values));
 
   const onChange = (field: SettlementField, value: string) => {
     setValues((prev) => ({ ...prev, [field]: value }));

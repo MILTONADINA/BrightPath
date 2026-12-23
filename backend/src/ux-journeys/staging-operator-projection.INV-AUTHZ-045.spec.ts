@@ -372,13 +372,13 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
       return false;
     }
   };
-  const lifecycle = () =>
+  const lifecycle = (world: World = {}) =>
     new TenancyLifecycleAuthority(
-      new RoleGrantTenancyLifecycleGrants(new RoleGrantResolver(prisma())),
+      new RoleGrantTenancyLifecycleGrants(new RoleGrantResolver(prisma(world))),
       { hasFreshElevation: () => Promise.resolve(true) },
     );
-  const grantor = async (who: Who) =>
-    (await grantorAuthorized(prisma(), {
+  const grantor = async (who: Who, world: World = {}) =>
+    (await grantorAuthorized(prisma(world), {
       actorId: who.sub,
       role: 'school_administrator',
       tenantId: TENANT,
@@ -387,59 +387,72 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
       now: new Date(),
     })) !== null;
 
-  const WALK: Record<string, (who: Who) => Promise<boolean>> = {
-    'BP-TENANT-PROVISION-001': (who) =>
+  const WALK: Record<string, (who: Who, world?: World) => Promise<boolean>> = {
+    'BP-TENANT-PROVISION-001': (who, world) =>
       admits(() =>
-        new TenantProvisioningOperatorGuard(prisma()).canActivate(context(who)),
+        new TenantProvisioningOperatorGuard(prisma(world)).canActivate(context(who)),
       ),
-    'BP-TENANT-RESTRICT-001': (who) =>
+    'BP-TENANT-RESTRICT-001': (who, world) =>
       admits(async () => {
-        await new RolesGuard(new Reflector(), prisma()).canActivate(
+        await new RolesGuard(new Reflector(), prisma(world)).canActivate(
           context(who, TenantRestrictionController, 'restrict'),
         );
-        await lifecycle().assert(who.sub, 'tenant.restrict');
+        await lifecycle(world).assert(who.sub, 'tenant.restrict');
       }),
-    'BP-SAAS-ACTIVATE-001': (who) =>
-      admits(() => lifecycle().assert(who.sub, 'saas.activate')),
-    'BP-OPS-SIGNAL-001': (who) =>
+    'BP-SAAS-ACTIVATE-001': (who, world) =>
+      admits(() => lifecycle(world).assert(who.sub, 'saas.activate')),
+    'BP-OPS-SIGNAL-001': (who, world) =>
       admits(() =>
         new CohortProfilesAccessService(
-          new RoleGrantCohortProfilesGrants(new RoleGrantResolver(prisma())),
+          new RoleGrantCohortProfilesGrants(new RoleGrantResolver(prisma(world))),
         ).requirePlatform(who.sub, 'ops.signal.read'),
       ),
     'BP-GRANT-ISSUE-001': grantor,
     'BP-GRANT-REVOKE-001': grantor,
-    'BP-AUDIT-SEARCH-001': (who) =>
+    'BP-AUDIT-SEARCH-001': (who, world) =>
       admits(() =>
-        new AuditSearchAuthorityGuard(new Reflector(), prisma()).canActivate(
+        new AuditSearchAuthorityGuard(new Reflector(), prisma(world)).canActivate(
           context(who),
         ),
       ),
-    [INVITE]: async (who) =>
+    [INVITE]: async (who, world) =>
       (await admits(() =>
         new PlatformInvitationGate(staging()).canActivate(context(who)),
       )) &&
       (
-        await livePlatformRoleGrants(prisma(), {
+        await livePlatformRoleGrants(prisma(world), {
           principalId: who.sub,
           now: new Date(),
         })
       ).length > 0,
   };
 
-  it('INV-AUTHZ-045 FR-009b: every id published to the operator is admitted by its guard, and refused to a person with no grant', async () => {
-    const published = await answered(operator);
-    for (const id of published) {
-      expect([id, await WALK[id]?.(operator)]).toEqual([id, true]);
-      expect([id, await WALK[id]?.({ sub: NOBODY, tenant_id: null })]).toEqual([
-        id,
-        false,
-      ]);
-    }
-  });
+  const LABELLED: World = {
+    userRoles: [
+      { user_id: OPERATOR, tenant_id: null, role: 'platform_admin' },
+    ],
+  };
 
-  it('INV-AUTHZ-045 FR-009b: the two ids withheld from a bootstrap operator are refused by their guards', async () => {
-    await expect(WALK['BP-TENANT-RESTRICT-001'](operator)).resolves.toBe(false);
+  it.each([
+    ['a bootstrap operator', {}],
+    ['an operator who also holds the platform role row', LABELLED],
+  ] as [string, World][])(
+    'INV-AUTHZ-045 FR-009b: for %s an id is published exactly when its guard admits it, and no published id admits a person with no grant',
+    async (_case, world) => {
+      const published = await answered(operator, world);
+      expect(published.filter((id) => !(id in WALK))).toEqual([]);
+      for (const [id, walk] of Object.entries(WALK)) {
+        expect([id, await walk(operator, world)]).toEqual([
+          id,
+          published.includes(id),
+        ]);
+        const stranger = { sub: NOBODY, tenant_id: null };
+        expect([id, await walk(stranger, world)]).toEqual([id, false]);
+      }
+    },
+  );
+
+  it('INV-AUTHZ-045 FR-009b: session revoke is withheld because its only route refuses the operator', async () => {
     await expect(
       admits(() =>
         new SchoolCapabilityGuard(new Reflector(), prisma()).canActivate(
@@ -447,6 +460,20 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
         ),
       ),
     ).resolves.toBe(false);
+  });
+
+  it('INV-AUTHZ-045 FR-009b: nothing of the operator role enters a tenant school scope', async () => {
+    const grants = [
+      grant(ADMIN, {
+        tenant_id: null,
+        organization_id: null,
+        scope_kind: 'PLATFORM',
+        role: 'platform_operator',
+      }),
+    ];
+    await expect(
+      answered({ sub: ADMIN, tenant_id: TENANT }, { grants }),
+    ).resolves.toEqual([]);
   });
 
   const APPROVER_SESSION: Who = { sub: APPROVER, tenant_id: TENANT };
@@ -504,4 +531,20 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
       answered(APPROVER_SESSION, {}, EMPTY_RELEASE_ADMISSION),
     ).resolves.toEqual([]);
   });
+
+  it.each([
+    ['on a staging stack', staging(), undefined],
+    [
+      'on a verified release',
+      EMPTY_RELEASE_ADMISSION,
+      ['BP-PAYMENT-REVERSAL-001', 'BP-FIN-CORRECTION-001'],
+    ],
+  ] as [string, ReleaseAdmissionSet, string[] | undefined][])(
+    'INV-AUTHZ-045 FR-009c: an impersonated approver session is answered no approve id %s',
+    async (_case, release, listed) => {
+      const session = { ...APPROVER_SESSION, actorSub: ADMIN };
+      const ids = await answered(session, {}, release, listed);
+      expect(ids.filter((id) => id.endsWith(':APPROVE'))).toEqual([]);
+    },
+  );
 });

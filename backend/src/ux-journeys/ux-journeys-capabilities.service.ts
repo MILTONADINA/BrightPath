@@ -5,6 +5,7 @@ import {
   type PublishedOperation,
   type ReleaseState,
 } from '../common/graph-ux-journeys-policy-helper';
+import { rowOfCapability } from './approve-duty-publication.helper';
 import {
   UX_OPERATION_GRANTS,
   UX_RELEASE_CATALOGUE,
@@ -16,11 +17,14 @@ import type {
   UxJourneysCapabilityProjectionDto,
 } from './dto/ux-journeys-capabilities.dto';
 
-/** What the request itself says about a tenant-less caller. */
-export interface PlatformViewer {
-  /** A support session holds no grant authority: nothing is answered. */
+/** What the request itself says about the caller. */
+export interface ProjectionViewer {
+  /**
+   * A support session holds no grant authority: nothing is answered in the
+   * platform scope, and no approve duty (FR-009c) in a tenant scope.
+   */
   impersonated?: boolean;
-  /** Role rows of the request's authorization snapshot. */
+  /** Role rows of a tenant-less request's authorization snapshot. */
   roleRows?: readonly { role: string; organization_id: string | null }[];
 }
 
@@ -62,7 +66,7 @@ export class UxJourneysCapabilitiesService {
     userId: string,
     query: UxJourneysCapabilitiesQueryDto,
     actingSchoolId: string | null = null,
-    viewer: PlatformViewer = {},
+    viewer: ProjectionViewer = {},
   ): Promise<UxJourneysCapabilityProjectionDto> {
     const { releaseState, published, granted } = await this.admission(
       tenantId,
@@ -116,7 +120,7 @@ export class UxJourneysCapabilitiesService {
     userId: string,
     surface: DeliverySurface,
     actingSchoolId: string | null,
-    viewer: PlatformViewer,
+    viewer: ProjectionViewer,
   ): Promise<Admission> {
     if (tenantId === null) {
       const platform = await this.catalogue.currentPlatform();
@@ -142,18 +146,23 @@ export class UxJourneysCapabilitiesService {
       };
     }
     const catalogue = await this.catalogue.current(tenantId);
+    const held =
+      catalogue.releaseState === 'ADMITTED'
+        ? await this.grants.grantedOperations(
+            tenantId,
+            userId,
+            surface,
+            actingSchoolId,
+          )
+        : new Set<string>();
     return {
       releaseState: catalogue.releaseState,
       published: catalogue.published,
-      granted:
-        catalogue.releaseState === 'ADMITTED'
-          ? await this.grants.grantedOperations(
-              tenantId,
-              userId,
-              surface,
-              actingSchoolId,
-            )
-          : new Set<string>(),
+      // The grants read is by the effective subject, so a support session would
+      // otherwise be shown the subject's approve duties.
+      granted: viewer.impersonated
+        ? new Set([...held].filter((id) => rowOfCapability(id) === id))
+        : held,
     };
   }
 }

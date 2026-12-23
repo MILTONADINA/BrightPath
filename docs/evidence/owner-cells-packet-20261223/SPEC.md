@@ -27,5 +27,12 @@ cells; widening it to row 17 is a join step (`report.json`, `owner_must_add`).
   table) is rebound afterwards by the apply script.
 - `PROFILE-R2` (a draft receipt) is not edited by the apply script. Its section 5
   pins are re-bound separately; three were already stale on `dev` `d01e226abb`.
+- The apply run after the signature writes these paths under `docs/product`:
+  `BLUEPRINT_RECONCILIATION_TASKS.json`,
+  `receipts/PROFILE-R2-PER-ID-TRACEABILITY.md` (generated, by its script), and
+  under `release-profiles/`: `FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.json`
+  and `.md` (generated) and `k14-tools/reconcile.py` (a reviewed source change
+  in `rebind.patch`). Safest default: a person runs that step, not an agent.
+  This branch itself changes none of them.
 - `REJECT` stays available while the placeholder is unfilled: it records a "no"
   and changes no cell.

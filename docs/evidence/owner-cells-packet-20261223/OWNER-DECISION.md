@@ -50,7 +50,9 @@ or `rebind.patch` no longer applies, the packet has to be rebuilt.
    Yes makes one signed local commit with three files: your receipt under
    `docs/product/receipts/`, the requirement register and the code table that
    mirrors it. No writes the receipt only. Nothing is pushed.
-4. Engineering then runs, on that commit:
+4. A person (you or an engineer, not an AI agent) then runs, on that commit,
+   because it also writes generated files and one tool under
+   `docs/product/release-profiles/`:
    `bash docs/evidence/owner-cells-packet-20261223/apply-after-owner-decision.sh`
    It refuses unless the commit carries a valid signature of your registered key
    and names the exact bytes it would apply. It then makes one local commit that

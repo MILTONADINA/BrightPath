@@ -24,7 +24,7 @@
       "criterion": "AC3",
       "clause": "INV-AUTHZ-323",
       "test": "scripts/sign-owner-receipt.test.mjs :: OWNER-CELLS-ROW17 show and ACCEPT refuse while the degraded-network line is MISSING",
-      "red": "sign-owner-receipt.py: error: argument item: invalid choice: 'OWNER-CELLS-ROW17'",
+      "red": "not ok 1 - OWNER-CELLS-ROW17 show and ACCEPT refuse while the degraded-network line is MISSING, writing nothing",
       "green": "ok 1 - OWNER-CELLS-ROW17 show and ACCEPT refuse while the degraded-network line is MISSING, writing nothing",
       "code": "scripts/sign-owner-receipt.py:176 and :627"
     },
@@ -95,7 +95,7 @@
     "When the degraded-network test of SubjectVersionsPage.tsx is merged: python3 docs/evidence/owner-cells-packet-20261223/complete-packet.py <its apps/portal/src/...degraded.test.tsx path>, commit, then the owner runs the steps in docs/evidence/owner-cells-packet-20261223/OWNER-DECISION.md"
   ],
   "owner_questions": [
-    "PROVISIONAL: the apply script's local commit, made in the engineering run after the signature, includes generated reconciliation files under docs/product/release-profiles and the generated PROFILE-R2-PER-ID-TRACEABILITY file. It never writes the register or a signed receipt.",
+    "PROVISIONAL (also in SPEC.md): the apply run after the signature writes docs/product/BLUEPRINT_RECONCILIATION_TASKS.json, docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md (generated, by its script) and, under docs/product/release-profiles/, FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.json and .md (generated) and k14-tools/reconcile.py (a source change carried in rebind.patch, +19 -11). Safest default taken: a person runs that step, not an agent. The apply run never writes the register or a signed receipt. Confirm, or say an agent may run it.",
     "PROVISIONAL: PROFILE-R2 section 5 pins are not re-bound by this packet. After an apply, `show PROFILE-R2` lists 7 stale pins; 3 of them are already stale on dev d01e226abb."
   ],
   "design_choices": [
@@ -103,7 +103,8 @@
     "REJECT stays available while the evidence line is MISSING",
     "The verifier lives in the packet folder",
     "openssh-client was installed in the container (ssh-keygen was missing) and the shallow clone was unshallowed",
-    "The AC1 and AC2 draft and patch were written before their tests; their failing lines come from running the tests against an emptied draft and patch"
+    "The AC1 and AC2 draft and patch were written before their tests; their failing lines come from running the tests against an emptied draft and patch",
+    "The rebound 12-18 packet test reads base commit d01e226abb from git history once the row 17 receipt exists; the CI gate job already checks out full history, a shallow local clone would fail there"
   ],
   "not_done": [
     "The degraded-network portal test of SubjectVersionsPage.tsx is MISSING (none on any fetched branch, none on origin/dev c2d77b06ce), so the packet is not complete and show/ACCEPT refuse",

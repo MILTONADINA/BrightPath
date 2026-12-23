@@ -151,6 +151,10 @@ describe('FR-010 prototype modules stay absent', () => {
       // AC-SCREENS-J080-3: InvoiceReportPage calls only GET
       // /finance/invoices/:id/pdf-data, @SchoolCapability('BP-STATEMENT-VIEW-001').
       ['/finance/invoices/:invoiceId/report', 'BP-STATEMENT-VIEW-001'],
+      // Reviewed AC-SCREENS-ENTRY-3: the way in to the two pages above. Both
+      // records pages call only GET /finance/students/list-for-statements and
+      // .../:studentId/statement, @SchoolCapability('BP-STATEMENT-VIEW-001').
+      ['/finance/records', 'BP-STATEMENT-VIEW-001'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

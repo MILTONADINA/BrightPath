@@ -1,0 +1,129 @@
+{
+  "verdict": "ACCEPT",
+  "head": "ddc5f9e87127236393d0ea3f9175123f75068912",
+  "base_branch": "feature/owner-signal-20261223",
+  "base_note": "Head was unchanged on a second fetch before this report was committed. Judged the builder's own commits e7daf2f1..ddc5f9e8 and the two merges 5779f82c and d28d42a6, not the merged bases 6d853c6795, afb4b10130 and 1db79b1176.",
+  "criteria": {
+    "1_branch_before_role_check": {
+      "result": "HOLDS",
+      "evidence": [
+        "backend/src/auth/roles.guard.ts:214-220",
+        "backend/src/auth/role-grants/recorded-owner-route.helper.ts:29-50",
+        "features/feature-30-principal-capabilities.md:276",
+        "features/feature-36-tenancy-lifecycle.md:200"
+      ],
+      "note": "No widening beyond what FR-071a and FR-042 give the recorded owner. See scope_ruling."
+    },
+    "2_undecorated_routes_and_label_holders": {
+      "result": "HOLDS, with one stated difference for the labelled recorded owner",
+      "evidence": [
+        "backend/src/auth/role-grants/recorded-owner-route.helper.ts:34-35 (undeclared route returns false before any database read)",
+        "backend/src/auth/role-grants/recorded-owner-route.helper.ts:47 (a non-owner falls through with the request unchanged)",
+        "RolesGuard spec files: 7 suites, 146 passed; 14 other specs that construct RolesGuard: 14 suites, 334 passed; the builder changed none of them"
+      ],
+      "note": "On a declared route a non-owner label holder costs one more tenant-scoped read of tenant_owner_records, and a failed read now fails the request (closed). A recorded owner who also holds labels no longer gets request.userRoles, roleRows or authorizationSnapshot on these seven controllers, so the idempotency principal fingerprint for that person differs from before. No handler or service on these routes reads those fields. The brief's figure of 178 RolesGuard specs was not reproduced as a grouping; the counts above are what ran."
+    },
+    "3_tcb_closure": {
+      "result": "HOLDS",
+      "evidence": [
+        "backend/src/release-authority/tcb-import-closure.spec.ts:62-65 ('../auth/roles.guard' stays OUTSIDE)",
+        "TCB_MODULES in backend/src/release-authority/production-boot-probe.helper.ts names no roles.guard or role-grants file",
+        "tcb-import-closure.spec.ts: 6 passed"
+      ],
+      "note": "The health route does not use the new decorator."
+    },
+    "4_owner_check": {
+      "result": "HOLDS",
+      "evidence": [
+        "backend/src/auth/roles.guard.ts:180 (live principal snapshot), :201-206 (tenant claim mismatch refused), :218 (session tenant only)",
+        "backend/src/auth/role-grants/tenant-owner-records.store.ts (tenant_id and ended_at null)",
+        "backend/src/auth/role-grants/recorded-owner-route.helper.ts:34 (impersonation refused), :41-47 (record must be live and name this person in this tenant)",
+        "backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts:725-790 (not owner, ended record, impersonation, other tenant)"
+      ],
+      "cross_tenant_probe": "An uncommitted temporary copy of the builder's repo-contract file with one added block, run for an invited owner (no label) and a group founder of tenant A against tenant B, then deleted. Archive; move with a foreign school and with a foreign destination; staff transfer with a foreign person, source, destination and all three; create under a foreign group: each answered the same as an unknown id, 404 RESOURCE.NOT_FOUND. Slug confirm, slug release and domain remove with tenant B's claim id: 404 TENANT.CLAIM.NOT_FOUND, the same as unknown. Tenant B's school, staff row and slug claim were unchanged.",
+      "note": "The committed test compares foreign with unknown for rename only (follow_ups)."
+    },
+    "5_tenant_predicates": {
+      "result": "HOLDS",
+      "evidence": [
+        "school create, archive, move, rename, staff transfer and scoped topology services and helpers under backend/src/tenancy-lifecycle: every read and write traced carries tenant_id (or the tenant_id_intent_id key)",
+        "backend/src/platform/tenant-lifecycle/slug-claim.helper.ts:81 and the own-claim reads and compare-and-set writes are tenant predicated",
+        "the four global-namespace queries: see claim_ruling"
+      ]
+    },
+    "6_step_up": {
+      "result": "HOLDS",
+      "evidence": [
+        "backend/src/auth/role-grants/authority-source.resolver.ts:201 (TENANT_OWNER decides from record and latest step-up)",
+        "backend/src/auth/role-grants/authority-source.rules.helper.ts ownerRefusal (TOTP factor, at most 15 minutes)",
+        "backend/src/auth/role-grants/session-elevation-owner-step-up.ts:48 (TENANT_LIFECYCLE elevation of this session and person)",
+        "backend/src/auth/role-grants/role-grant-module-adapters.ts:178-193"
+      ],
+      "probe": "Same owner on a new session with no step-up: all 13 handlers on the seven controllers (rename, archive, topology, move, staff transfer, create, slug reserve, confirm and release, domain request, verify, rotate and remove) answered 403."
+    },
+    "7_admitting_tests": {
+      "result": "HOLDS, with one gap that loses no previous assertion",
+      "evidence": [
+        "backend/src/auth/role-grants/tenant-owner-routes.repo-contract.test.ts:520 (invited holder: access_grants row and owner record, no user_roles row), :633-718 (admitting cases), real RolesGuard, resolver, step-up verifier and services; 20 passed",
+        "apps/portal/src/pages/tenancy-lifecycle/organization/__tests__/SlugClaim.FR-024.test.tsx:15 and TenantClaims.US-36.5.test.tsx:13 (mock the step-up gate)"
+      ],
+      "note": "Stubs are SupabaseGuard, the BFF session lookup, the elevation row and the domain proof; no authorization guard is replaced. The two claim tests keep their assertions, so nothing they proved is lost. Their comment says the gate is proved by the ownerScreens FR-009c test, but that test routes only the topology page: nothing proves the claim page takes the step-up first."
+    }
+  },
+  "scope_ruling": "NOT a school or tenant boundary breach. Founder by school sign-up ('admin' label, NULL organization_id) and founder by group sign-up ('owner' label, NULL organization_id) were already tenant-wide, so the set of schools they can act on is the same before and after: every school of their own tenant. What is new for the school sign-up founder is passing the role gate on create, slug claim and domain claim, whose @Roles did not list ADMIN (school-create.controller.ts:43, slug-claim.controller.ts:54, domain-claim.controller.ts:59); FR-071a intends this. The one case that does grow: a recorded owner whose authorizing labels are school scoped (ADMIN or PRINCIPAL at school X) goes from X to the whole tenant on rename, archive, move, staff transfer and topology. That is granted by the record, not by the label: FR-042 (TENANT scope), FR-071a ('its school scope is derived from the record: the owner's tenant', feature-30:276) and feature 36 School scope (feature-36:200, the authorized group/tenant owner). One consequence for the owner to know: removing a recorded owner's role labels no longer removes access to these routes; only account or tenant deactivation stops it.",
+  "claim_ruling": "A caller cannot read another tenant's claim, take over a live one or learn its content through the four queries. slug-claim.helper.ts:68 updates only rows of the given slug that are 'reserved' and already past expires_at by server time: a caller can trigger the recording of another tenant's lapsed reservation as expired, nothing else, and a later slug conflict rolls it back. slug-claim.service.ts:81 and domain-claim-write.helper.ts:87 select id only and answer one uniform refusal, so the caller learns only that the name is unavailable, which a global namespace must disclose. domain-claim-write.helper.ts:131 reads another verified holder of the same domain only to refuse, with the same uniform refusal. All four are unchanged by this work; what changed is that a label-less recorded owner can now reach them for their own tenant.",
+  "findings": [],
+  "six_points": {
+    "routes": {
+      "1_real_route_test": "HOLDS",
+      "2_stored_holder_real_wiring": "HOLDS",
+      "3_bp_capability_ids": "HOLDS in substance, not in letter: the screens ask for 'school.rename' and 'tenant.slug.claim', which are the ids the real GET /me/capabilities emits for the owner on staging, but they are not BP-* ids",
+      "4_record_written_by_product": "HOLDS in product (school or group sign-up, or bootstrap invitation acceptance writes the owner record); the admitting test seeds the invited holder's grant and record directly instead of walking that chain",
+      "5_way_in": "HOLDS for a label-less owner and an 'owner'-labelled founder; DOES NOT HOLD for the school sign-up founder labelled 'admin' (no sidebar entry)",
+      "6_target_record_producible": "PARTLY VERIFIED: the founder cases create their records through sign-up; whether an invited standalone tenant can produce the group that move and create need was not verified"
+    },
+    "signal": {
+      "1_real_route_test": "HOLDS",
+      "2_stored_holder_real_wiring": "HOLDS",
+      "3_bp_capability_ids": "Same as routes; none is answered on a release runtime, as the brief says",
+      "4_record_written_by_product": "Same as routes",
+      "5_way_in": "Same as routes",
+      "6_target_record_producible": "Same as routes"
+    },
+    "evidence": [
+      "backend/src/auth/role-grants/tenant-owner-operations.catalogue.ts:8-16 (nine ids, tenant.delete left out)",
+      "backend/src/ux-journeys/tenant-owner-operations.helper.ts (live record of this person in this tenant)",
+      "backend/src/ux-journeys/ux-journeys-capabilities.controller.ts:65-66 (own session only; none when impersonated)",
+      "backend/src/ux-journeys/verified-release-catalogue.adapter.ts:266-270 (only the staging adapter receives the owner source)",
+      "backend/src/ux-journeys/named-capability-projection.FR-009a.spec.ts:299-306 (list equals the TENANT_OWNER map entries minus tenant.delete); 19 passed"
+    ]
+  },
+  "follow_ups": [
+    "Add the unknown-id equality assertion for archive, move, staff transfer and create; the committed test has it for rename only (tenant-owner-routes.repo-contract.test.ts:756-790).",
+    "A recorded owner who holds any role label never reads the capability projection (apps/portal/src/hooks/useCapabilities/useCapabilities.ts:35, older than this work), so the school sign-up founder ('admin') has no entry to the owner screens (FR-009c), and a non-owner labelled org_admin or owner can see them (presentation only; the server refuses). The FR-009c 'not the owner' case uses no label.",
+    "SchoolTopologySettingsPage.tsx:115 shows 'Confirm identity' for every denial in BFF mode, so a real non-owner loops and never sees DENIED_COPY.",
+    "No test proves the claim page (/owner/settings/domain) takes the step-up first, and the claim panels do not handle a lapsed step-up; correct the comment in the two mocked tests.",
+    "If these routes enter the release catalogue: the owner path attaches no authorizationSnapshot, so the execution registry's named-school check would be skipped for it (release-authority-execution-registry.helper.ts).",
+    "The TCB allowlist reason for roles.guard still says only 'Role check on the detailed health route only', while the guard now imports authority code.",
+    "Builder changed scripts/generate-portal-capability-ids.mjs, a generated shared package file and scripts/masterpiece/reachable_files.json; check them when joining.",
+    "Older than this work: expiring another tenant's lapsed slug reservation writes no audit event for that tenant, and a pending domain claim never expires."
+  ],
+  "not_done": [
+    "No test campaign beyond the spec tests, except the temporary cross-tenant and no-step-up probe, run because the brief asks to repeat the cross-tenant check for archive, move and staff transfer. The probe is not committed.",
+    "No Docker, hosted service or deployment was used; the canonical backend verification runner and coverage gate were not run.",
+    "push-checks, migration order and gate [72] were not run; the brief lists them as known failures of the base.",
+    "No MCP tool or connector was called."
+  ],
+  "checks": {
+    "tenant_owner_routes_repo_contract": "Tests: 20 passed, 20 total",
+    "named_capability_projection_FR_009a": "Tests: 19 passed, 19 total",
+    "tcb_import_closure": "Tests: 6 passed, 6 total",
+    "roles_guard_specs": "Test Suites: 7 passed; Tests: 146 passed",
+    "other_specs_constructing_roles_guard": "Test Suites: 14 passed; Tests: 334 passed",
+    "portal_ownerScreens_FR_009c": "5 passed",
+    "portal_SlugClaim_FR_024": "8 passed",
+    "portal_TenantClaims_US_36_5": "4 passed",
+    "subgate_unbounded_queries": "PASS: 8355 backend files, 1716 findMany calls, zero unbounded",
+    "subgate_god_files": "PASS: 8286 source files scanned with four per-tree floors"
+  }
+}

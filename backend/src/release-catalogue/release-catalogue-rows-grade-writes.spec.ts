@@ -139,6 +139,11 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 30, 32, 33 grade write release-catalogue e
     );
   });
 
+  /** Grant-admitted reads a row's duty also owns, listed after its write. */
+  const ALSO_OWNED: Readonly<Record<string, readonly string[]>> = {
+    'BP-GRADE-DRAFT-001': ['assessments.assessment.read'],
+  };
+
   it.each(ENTRIES)(
     'OPEN-2: row $row $requirement has exactly its read-back and its one write',
     ({ requirement, id, readBack }) => {
@@ -146,7 +151,7 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 30, 32, 33 grade write release-catalogue e
         RELEASE_CATALOGUE_ENTRIES.filter(
           (e) => e.requirement_id === requirement,
         ).map((e) => e.catalogue_operation_id),
-      ).toEqual([readBack, id]);
+      ).toEqual([readBack, id, ...(ALSO_OWNED[requirement] ?? [])]);
     },
   );
 

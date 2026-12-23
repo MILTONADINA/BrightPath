@@ -5761,6 +5761,37 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:operations.signal.journey.read',
   },
+  // The by-id assessment read a grant-only teacher is admitted to; a literal
+  // copy of fragments/teacher-grant-reads.entries.ts. Its label path holds only
+  // the tenant predicate, so the scope is TENANT. Listing is not enabling.
+  {
+    catalogue_operation_id: 'assessments.assessment.read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/assessments/:id',
+    client_versions: [],
+    requirement_id: 'BP-GRADE-DRAFT-001',
+    acceptance_ids: ['BP-GRADE-DRAFT-AC-001'],
+    scope_kind: 'TENANT',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: ['supabase-session', 'tenant-predicate', 'manifest-admission'],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the read after session or grant refresh',
+    purpose: 'read the one assessment a teacher is about to mark',
+    resource_scope:
+      'one assessment inside the caller tenant; a grant-only teacher reads it only for a granted school and a class and subject assigned now',
+    duty_separation:
+      'read-only; the draft grant admits no statistics, grade rows or other assessment operation',
+    projection:
+      'the assessment with its class, subject and term labels; no learner or grade row',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:assessments.assessment.read',
+  },
 ];
 
 /**

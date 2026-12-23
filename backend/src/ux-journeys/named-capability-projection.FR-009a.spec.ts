@@ -105,7 +105,7 @@ const grant = (overrides: Row = {}): Row => ({
 });
 
 /** The person is staff of both schools; the session acts at `acting`. */
-function database(grants: Row[], acting = SCHOOL) {
+function database(grants: Row[], acting = SCHOOL, owners: Row[] = []) {
   const school = (id: string) => ({
     id,
     tenant_id: TENANT,
@@ -141,13 +141,12 @@ function database(grants: Row[], acting = SCHOOL) {
         role: 'teacher',
       },
     ]),
-    tenants: table([
-      { id: TENANT, status: 'active', is_active: true },
-    ]),
+    tenants: table([{ id: TENANT, status: 'active', is_active: true }]),
     tenant_security_settings: table(),
     public_users: table(),
     user_sessions: table(),
     user_mfa: table(),
+    tenant_owner_records: table(owners),
     $queryRaw: () => Promise.resolve([]),
   };
   return tables;
@@ -159,6 +158,7 @@ interface Run {
   /** Requirement ids the verified profile of SCHOOL lists; absent: staging. */
   profile?: string[];
   user?: Row;
+  owners?: Row[];
 }
 
 describe('FR-009a named capabilities in the projection', () => {
@@ -179,7 +179,7 @@ describe('FR-009a named capabilities in the projection', () => {
   afterAll(() => jest.restoreAllMocks());
 
   const answered = async (run: Run = {}) => {
-    const db = database(run.grants ?? [grant()], run.acting);
+    const db = database(run.grants ?? [grant()], run.acting, run.owners);
     const reader = {
       installed: () => run.profile !== undefined,
       admittedProfiles: () =>
@@ -273,6 +273,65 @@ describe('FR-009a named capabilities in the projection', () => {
     await expect(
       answered({ profile: ['BP-ACADEMIC-SUBJECT-001'] }),
     ).resolves.toEqual([]);
+  });
+
+  const ownerRecord = (overrides: Row = {}): Row => ({
+    tenant_id: TENANT,
+    owner_person_id: PERSON,
+    recorded_at: PAST,
+    ended_at: null,
+    ...overrides,
+  });
+  const OWNER_IDS = [
+    'school.archive',
+    'school.create',
+    'school.move',
+    'school.rename',
+    'staff.school.transfer',
+    'tenant.cancel',
+    'tenant.domain.claim',
+    'tenant.lifecycle.read',
+    'tenant.slug.claim',
+  ];
+
+  it('AS-UX9b-1 answers the recorded owner the owner operations', async () => {
+    await expect(
+      answered({ grants: [], owners: [ownerRecord()] }),
+    ).resolves.toEqual(OWNER_IDS);
+  });
+
+  it.each([
+    [
+      'an administrator who is not the owner',
+      { grants: [grant({ role: 'school_administrator', operations: [] })] },
+    ],
+    [
+      'another person on record',
+      { owners: [ownerRecord({ owner_person_id: 'someone-else' })] },
+    ],
+    [
+      "another tenant's record",
+      { owners: [ownerRecord({ tenant_id: 'another-tenant' })] },
+    ],
+    ['an ended record', { owners: [ownerRecord({ ended_at: PAST })] }],
+    [
+      'an impersonated session of the owner',
+      { owners: [ownerRecord()], user: { actorSub: 'someone-else' } },
+    ],
+  ] as [string, Run][])(
+    'AS-UX9b-1 answers no owner operation with %s',
+    async (_c, run) => {
+      const ids = await answered(run);
+      expect(ids.filter((id) => OWNER_IDS.includes(id))).toEqual([]);
+    },
+  );
+
+  it('AS-UX9b-2 release: the recorded owner is answered none', async () => {
+    const ids = await answered({
+      owners: [ownerRecord()],
+      profile: ['BP-ACADEMIC-LEVEL-001', 'school.rename'],
+    });
+    expect(ids.filter((id) => OWNER_IDS.includes(id))).toEqual([]);
   });
 
   it('AS-SC7 only the projection adapters use the display form', () => {

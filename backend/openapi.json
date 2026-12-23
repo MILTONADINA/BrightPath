@@ -53999,16 +53999,6 @@
         "operationId": "EnrolmentPrerequisiteRecordReadsController_list",
         "parameters": [
           {
-            "name": "organization_id",
-            "required": true,
-            "in": "query",
-            "description": "School (organization)",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
             "name": "learner_id",
             "required": true,
             "in": "query",
@@ -54086,7 +54076,7 @@
             "description": "Coded refusal: ENROLMENT_PREREQUISITE_NOT_CONFIGURED, or ENROLMENT_PREREQUISITE_NOT_AUTHORIZED when the learner status permits no membership."
           },
           "422": {
-            "description": "Coded refusal: ENROLMENT_APPLICATION_DECISION_REQUIRED when no published kind is a decision."
+            "description": "Coded refusal: ENROLMENT_APPLICATION_DECISION_REQUIRED when no published kind is a decision; ENROLMENT_SCHOOL_AMBIGUOUS when the caller’s grants cover more than one school."
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -210380,18 +210370,7 @@
     "/api/v1/enrolment-prerequisite-policies/published-kinds": {
       "get": {
         "operationId": "EnrolmentPrerequisiteKindReadsController_published",
-        "parameters": [
-          {
-            "name": "organization_id",
-            "required": true,
-            "in": "query",
-            "description": "School (organization)",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "200": {
             "description": "Success",
@@ -210433,6 +210412,9 @@
           },
           "409": {
             "description": "Coded refusal: ENROLMENT_PREREQUISITE_NOT_CONFIGURED."
+          },
+          "422": {
+            "description": "Coded refusal: ENROLMENT_SCHOOL_AMBIGUOUS when the caller’s grants cover more than one school."
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"

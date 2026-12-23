@@ -11,6 +11,7 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { isLearnerOnly } from '../../grades/grades-learner-visibility.helper';
 import { learnerGradeChannelRefusal } from '../../grades/learner-grade-channel.guard';
+import { liveAssignmentOnly } from '../../teacher/teaching-assignee.helper';
 
 const PRIVILEGED_REPORT_ROLES = new Set<AppRole>([
   APP_ROLES.ADMIN,
@@ -255,6 +256,7 @@ export async function assertReportCardClassAccess(
           tenant_id: tenantId,
           class_section_id: classSectionId,
           teacher_id: userId,
+          ...(await liveAssignmentOnly(prisma, tenantId, userId)),
         },
         select: { id: true },
       }),

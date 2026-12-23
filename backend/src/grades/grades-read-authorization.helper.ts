@@ -17,6 +17,7 @@ import {
 } from '../identity/learner-relationship-path-narrowing.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { liveAssignmentOnly } from '../teacher/teaching-assignee.helper';
 
 export interface GradeReadCaller {
   userId: string;
@@ -108,7 +109,11 @@ async function hasTeachingRelationship(
         {
           class_sections: {
             class_subjects: {
-              some: { tenant_id: tenantId, teacher_id: userId },
+              some: {
+                tenant_id: tenantId,
+                teacher_id: userId,
+                ...(await liveAssignmentOnly(prisma, tenantId, userId)),
+              },
             },
           },
         },
@@ -257,6 +262,7 @@ async function teachingGradeWhere(
     where: {
       tenant_id: tenantId,
       teacher_id: userId,
+      ...(await liveAssignmentOnly(prisma, tenantId, userId)),
       class_sections: organizationWhere,
     },
     select: { class_section_id: true, subject_id: true },

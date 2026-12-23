@@ -1,0 +1,120 @@
+/**
+ * Feature 31 FR-001 (PROVISIONAL, BM-066): a teaching assignment at a school
+ * counts only while the person has a staff row AT THAT SCHOOL or holds a live
+ * staff role grant there. Decided per school: a staff row at a sibling school
+ * keeps nothing alive here.
+ *
+ * Every `class_subjects` reader that answers what a person may do, or who
+ * teaches a class, goes through one of the functions below. Outside it, since
+ * they name no teacher: the subject count of a student's section, the reads
+ * that only find sections or learners (head-of-department announcement and
+ * directory), and the delete, cascade and backup guards.
+ */
+import type { Prisma } from '@prisma/client';
+import {
+  isStaffMemberOfSchool,
+  type CapabilityHoldingClient,
+} from '../auth/role-grants/school-capability-holding.helper';
+
+export type AssignmentReaderClient = CapabilityHoldingClient &
+  Pick<Prisma.TransactionClient, 'staff'>;
+
+/** More grant or staff rows than this are not examined, so none counts. */
+const SCHOOL_BOUND = 200;
+
+/** The schools where the person's assignments count now. */
+export async function teachingSchoolsOf(
+  db: AssignmentReaderClient,
+  tenantId: string,
+  userId: string,
+  now: Date = new Date(),
+): Promise<string[]> {
+  const staff = await db.staff.findMany({
+    where: {
+      tenant_id: tenantId,
+      deleted_at: null,
+      OR: [{ user_id: userId }, { profile_id: userId }],
+    },
+    select: { organization_id: true },
+    take: SCHOOL_BOUND,
+  });
+  const schools = new Set(staff.map((row) => row.organization_id));
+  const rows = await db.access_grants.findMany({
+    where: {
+      tenant_id: tenantId,
+      principal_id: userId,
+      scope_kind: 'SCHOOL',
+      status: 'ACTIVE',
+    },
+    select: { organization_id: true },
+    distinct: ['organization_id'],
+    take: SCHOOL_BOUND + 1,
+  });
+  if (rows.length > SCHOOL_BOUND) return [...schools];
+  for (const { organization_id: school } of rows) {
+    if (!school || schools.has(school)) continue;
+    if (await isStaffMemberOfSchool(tenantId, school, userId, now, db)) {
+      schools.add(school);
+    }
+  }
+  return [...schools];
+}
+
+/**
+ * Spread into a `class_subjects` filter about one person: keeps only the
+ * sections of schools where their assignments count.
+ */
+export async function liveAssignmentOnly(
+  db: AssignmentReaderClient,
+  tenantId: string,
+  userId: string,
+): Promise<Pick<Prisma.class_subjectsWhereInput, 'AND'>> {
+  const schools = await teachingSchoolsOf(db, tenantId, userId);
+  return {
+    AND: [
+      {
+        class_sections: {
+          OR: [
+            { classes: { organization_id: { in: schools } } },
+            { programs: { organization_id: { in: schools } } },
+          ],
+        },
+      },
+    ],
+  };
+}
+
+/** Of several people, those whose assignments at `schoolId` count now. */
+export async function assigneesCountingAt(
+  db: AssignmentReaderClient,
+  tenantId: string,
+  schoolId: string,
+  userIds: readonly string[],
+  now: Date = new Date(),
+): Promise<ReadonlySet<string>> {
+  const asked = [...new Set(userIds)];
+  if (asked.length === 0 || !schoolId) return new Set();
+  const employed = await db.staff.findMany({
+    where: {
+      tenant_id: tenantId,
+      organization_id: schoolId,
+      deleted_at: null,
+      OR: [{ user_id: { in: asked } }, { profile_id: { in: asked } }],
+    },
+    select: { user_id: true, profile_id: true },
+    take: asked.length * 2,
+  });
+  const withStaff = new Set(
+    employed.flatMap((row) => [row.user_id, row.profile_id]),
+  );
+  const counting = new Set<string>();
+  for (const userId of asked) {
+    if (
+      withStaff.has(userId) ||
+      (await isStaffMemberOfSchool(tenantId, schoolId, userId, now, db))
+    ) {
+      counting.add(userId);
+    }
+  }
+  return counting;
+}

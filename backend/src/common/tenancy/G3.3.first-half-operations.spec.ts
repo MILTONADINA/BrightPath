@@ -111,6 +111,7 @@ import {
 } from './G3.3.row-kit.spec-helper';
 import {
   proveAcademicRead,
+  proveDrafterRead,
   proveLocalePolicy,
   proveSchoolCapability,
   proveTimetable,
@@ -145,6 +146,7 @@ const PROVERS = {
   LOCALE: proveLocalePolicy,
   TIMETABLE: proveTimetable,
   ACADEMIC_READ: proveAcademicRead,
+  DRAFTER_READ: proveDrafterRead,
   ROLE_GRANT: proveRoleGrant,
   APPROVER_NOMINATION: proveApproverNomination,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
@@ -338,6 +340,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'publication.grade.history.read',
     'publication.grade.awaiting.read',
   ],
+  DRAFTER_READ: ['publication.grade.draft.assessments.read'],
   ROLE_GRANT: ['access.role_grant.issue', 'access.role_grant.revoke'],
   APPROVER_NOMINATION: [
     'access.named_approver.read',

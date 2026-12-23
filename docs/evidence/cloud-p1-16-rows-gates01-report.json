@@ -2,6 +2,7 @@
   "verdict": "PARTIAL",
   "verdict_line": "PARTIAL: no row is proven in whole. G1.2 and G1.6 gained a counting title for one part each. 10 rows gained none. G1.2 has an open defect. All 12 rows stay PENDING.",
   "base": "938a1fcd82547c883754b551ed003e42eade0627",
+  "code_head_checked": "26d53567c8445ca49f26447e0eaf258055da505e",
   "branch": "feature/cloud-p1-16-rows-gates01-20261222",
   "rows_proven_in_whole": [],
   "rows_titled_for_one_part": {
@@ -33,7 +34,7 @@
       "severity": "medium, latent",
       "where": "backend/src/common/release-manifest-validation.helper.ts:237-240 (checkRequirements takes any requirement_id; it only refuses duplicates)",
       "what": "A manifest may name a family label (BP-DEPT-LIBRARY-001) or a retired parent alias (BP-PRIV-TELEM-001) as a requirement_id grouping catalogued operations. The validator returns ok with no refusal.",
-      "spec": "PRODUCT_SPEC.md:1729-1730: none of the retired aliases may appear as an enabled requirement or operation. PREFLIGHT_CHECKLIST Gate 1: parent family labels are not release switches.",
+      "spec": "For the family label BP-DEPT-LIBRARY-001: PRODUCT_SPEC.md:8415 (a family label cannot authorize columns or operations) and PREFLIGHT_CHECKLIST Gate 1 (parent family labels are not release switches). For the retired alias BP-PRIV-TELEM-001: PRODUCT_SPEC.md:1729-1730 (none of these aliases may appear as an enabled requirement or operation).",
       "latent_because": "release-control-runtime.helper.ts has an empty key registry and a required-requirement sentinel, so the running service refuses every manifest today.",
       "failing_line": "Expected: false  Received: true   (Tests: 2 failed, 2 total)",
       "why_not_fixed": "The brief says a defect-finding test stays failing only in this report. A fix also needs an approved atomic requirement register as a validator input, which does not exist as one.",
@@ -99,7 +100,8 @@
         "    },",
         "  );",
         "});"
-      ]
+      ],
+      "repro_reach": "The lines below call validateManifest directly with a hand-built context (empty required set, test key, verify returns true). The running service cannot reach this state today."
     }
   ],
   "rows_without_title": [
@@ -157,7 +159,8 @@
   "changed_assertions": [],
   "commits": [
     "a130aec851 test(release-control): G1.2 family label is not an operation switch at manifest admission",
-    "dd2e1b3bb3 test(academic-publication): G1.6 the preparer of a grade is refused at the decision route"
+    "dd2e1b3bb3 test(academic-publication): G1.6 the preparer of a grade is refused at the decision route",
+    "26d53567c8 docs(p1-16): report for the Gate 0 and Gate 1 row proofs, PARTIAL"
   ],
   "checks": {
     "tests": [
@@ -174,7 +177,8 @@
     "The runtime refuses every manifest, so G1.2 asserts the difference in typed reasons between a family label and a catalogued operation id.",
     "G1.6 runs the real controller, school-capability guard, actor admission and review service with seeded role grants. Only the session guard is replaced. The existing self-approval proofs call the service with a hand-built actor.",
     "Both committed tests pass on the base. Each carries a positive control instead of a red line.",
-    "Two new spec files only. No existing test, checklist, map, gate, baseline or product file was changed."
+    "Two new spec files only. No existing test, checklist, map, gate, baseline or product file was changed.",
+    "G1.2 is titled BP-RELEASE-ACTIVATION-001 because that is the stated owner of the criterion at PRODUCT_SPEC.md:8415; the admission code it runs is labelled BP-RELEASE-MANIFEST-001."
   ],
   "owner_questions": [
     {
@@ -185,7 +189,7 @@
   "owner_must_add": [
     "docs/evidence/cloud-build-p1-16-criteria-map.json, item P1#16/G1.2, existing_titles.with_row_label_and_requirement_id: \"backend/src/release-control/g12-family-label-admission.row-proof.spec.ts: G1.2 BP-RELEASE-ACTIVATION-001 a family label given as an operation id is refused UNKNOWN_OPERATION at manifest admission and nothing is stored, unlike a catalogued operation id\" (and count it in with_row_label).",
     "Same file, item P1#16/G1.6: \"backend/src/academic-publication/g16-grade-decision-self.row-proof.spec.ts: G1.6 BP-GRADE-APPROVE-001 the preparer of a grade who also holds an approving grant is refused at the decision route with nothing appended, and another approver is admitted\" (and count it in with_row_label).",
-    "In the same commit, docs/evidence/cloud-build-p1-16-report.json not_done line: '52 rows have no test title' becomes 50, and G1.2 and G1.6 join the list of titled rows in row order. The ledger test compares the two.",
+    "In the same commit, docs/evidence/cloud-build-p1-16-report.json not_done line: the '52 rows have no test title' count drops by two (the sibling briefs may lower it further), and G1.2 and G1.6 join the list of titled rows in row order. The ledger test compares the two.",
     "Add .claude/skills/row-proof/SKILL.md, or drop it from the lead-build-p1-16-rows-*.md briefs (four briefs name it).",
     "Decide how D1 is fixed: which approved atomic requirement register the validator checks requirement_id against."
   ],

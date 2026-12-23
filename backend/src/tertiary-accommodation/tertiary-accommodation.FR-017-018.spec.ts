@@ -427,5 +427,10 @@ describe('FR-018 release (J088, J104)', () => {
         new ExecutionContextHost([], controller, handler),
       ),
     ).toThrow(OPERATION_DISABLED_MESSAGE);
+    expect(
+      RELEASE_CATALOGUE_ENTRIES.find(
+        (e) => e.catalogue_operation_id === 'tertiary.hostel_allocation.charge',
+      )?.gates,
+    ).toContain('release-applicability');
   });
 });

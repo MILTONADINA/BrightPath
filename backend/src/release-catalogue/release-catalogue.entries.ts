@@ -523,7 +523,9 @@ function tertiaryAccommodationEntry(
     idempotency: intent ? 'INTENT_ID' : 'NONE',
     gates: [
       'supabase-session',
-      charge ? 'finance-capability' : 'tertiary-accommodation-capability',
+      ...(charge
+        ? ['release-applicability', 'finance-capability']
+        : ['tertiary-accommodation-capability']),
       'tenant-school-predicate',
       'manifest-admission',
       ...(intent ? ['intent-idempotency'] : []),

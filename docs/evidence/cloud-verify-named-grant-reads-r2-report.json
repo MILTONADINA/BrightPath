@@ -1,0 +1,98 @@
+{
+  "verdict": "ACCEPT",
+  "summary": "Under the CTO ruling the admitting case is valid: its only guard stand-in is SupabaseGuard, and it supplies who is signed in and their tenant, with no role or scope. The ten route tests pass. The verdict covers 4c4af65916 only.",
+  "head": "4c4af65916 (the brief's pinned head; this branch is cut from it and 'git log -1' printed 4c4af6591602e729ce9678e46db1e123da6cc242). Reads commit judged: 7c5845f347. The base branch feature/named-permissions-20261223 has moved to e1108fe3c9 (ae1a0c49 and e1108fe3, 8 files, all under apps/portal, no backend file). That product code was NOT judged.",
+  "criteria": [
+    {
+      "criterion": "1a. The SupabaseGuard stub supplies only the session",
+      "result": "PASS",
+      "evidence": "backend/src/school-capability-grants/school-capability-reads.repo-contract.test.ts:55-67 sets req.user to exactly { sub, tenant_id, actorSub }. It invents no role, roles, userRoles, organization scope, capability, app metadata or MFA state. The service reads sub, tenant_id, actorSub and impersonationSessionId only (school-capability-reads.service.ts:36-50) and hard-codes mfaVerified false. tenant_id in every call is the tenant under which that caller's profile row was seeded, which is what SupabaseStrategy takes from the stored profile."
+    },
+    {
+      "criterion": "1b. actorSub",
+      "result": "PASS",
+      "evidence": "Undefined in every admitting call (:253, :284, :325, :359, :366, :375). It is set for one refusal caller only (sub = administrator, actorSub = staff, :265), which expects 403. The shape matches the real writers (sub = effective identity, actorSub = real actor: auth/supabase.strategy.ts:314-330, auth/browser-support-elevation-context.helper.ts:60-65). The real writers also set impersonationSessionId; the service refuses on either field."
+    },
+    {
+      "criterion": "1c. No other authorization guard overridden and no direct controller call",
+      "result": "PASS",
+      "evidence": "The file has one overrideGuard (SupabaseGuard) and one overrideProvider (PrismaService, replaced by a real Prisma client on the replayed migration chain). ApproverPathSchoolGuard is the real one. Every request is HTTP through supertest."
+    },
+    {
+      "criterion": "1d. The admitted holder has no user_roles row",
+      "result": "PASS",
+      "evidence": "The administrator is seeded with a profile, a public_users row and an access_grants row only. The one user_roles seed (:211) is for 'Label Only', the negative person. The admission path (school-capability-reads.helper.ts assertCapabilityReader, liveSchoolRoleGrants, isStaffMemberOfSchool, assertLeafSchool) reads organizations, access_grants, revocations and profiles, never a label."
+    },
+    {
+      "criterion": "1. Admission with a grant-only holder, and the refusals",
+      "result": "PASS",
+      "evidence": "Rerun at this head: jest --config jest.repo-contract.config.js src/school-capability-grants/school-capability-reads.repo-contract.test.ts --maxWorkers=2: 'Tests:       10 passed, 10 total'. Administrator 200 on catalogue, grants and people; sibling-school administrator, staff and impersonated session 403; another tenant's administrator 404."
+    },
+    {
+      "criterion": "2. Tenant and school predicates; named grants only; live staff only, name only",
+      "result": "PASS",
+      "evidence": "Held in the earlier verdict; same commit, and school-capability-reads.helper.ts was re-read here."
+    },
+    {
+      "criterion": "3. Cursors and the HMAC key",
+      "result": "PASS",
+      "evidence": "Carried from the earlier verdict (same commit). The cursor-binding test is among the ten rerun. Tamper resistance was judged there by reading."
+    },
+    {
+      "criterion": "4. Labels: every catalogued id has a label and a group",
+      "result": "PASS",
+      "evidence": "Carried from the earlier verdict (one-way test 349/349, not rerun). The wording findings are in ledger_notes by the brief's instruction."
+    },
+    {
+      "criterion": "5. Catalogue untouched; three entries read-only and disabled; no shrink-only list grew; G3.3 rows and census",
+      "result": "PASS",
+      "evidence": "Carried from the earlier verdict (same commit, not rerun)."
+    },
+    {
+      "criterion": "6. Ten route tests, type check, two mutants",
+      "result": "PASS",
+      "evidence": "Ten route tests rerun here, 10/10. tsc exit 0 and the two mutants are carried from the earlier verdict and were not rerun (owner order: spec tests only)."
+    }
+  ],
+  "ledger_notes": [
+    "Label payroll.recovery ('Recover payroll after a failed run or payment') says more than the cited line 29:167.",
+    "Label alumni.event.attendance ('Check alumni in at events') names the wrong act: check-in is alumni.event.operate.",
+    "Label webhook.replay ('Send past webhook deliveries again') says more than 76:181, which allows failed deliveries only, at most 100 per call.",
+    "Label CURRICULUM_EDIT ('Edit and publish the curriculum') says more than feature-88 line 205 and FR-021, which separate the draft editor from the publisher.",
+    "Pre-existing, untouched catalogue: some listed ids are operation ids, not capabilities (for example ict.ticket.status, ict.ticket.get, ict.ticket.list), so granting them may admit nothing."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "The test mounts the controller guards only. The global APP_GUARDs in app.module.ts were not run for these routes. A text search of the subscription, MFA, must-change-password, lifecycle and authority-generation guard files found no role-label lookup; that is not a run of the chain.",
+    "Because SupabaseGuard is stood in, this file does not exercise what that layer refuses (disabled profile, revoked session, tenant archive admission). Allowed by the ruling.",
+    "Fixture fidelity: the test seeds the administrator grant with mfa_condition 'REQUIRED' (:139-140), while writeRoleGrant stores 'NONE' (auth/role-grants/role-grant-issue.helper.ts:134). These reads do not consult the column, so admission is unaffected.",
+    "No committed case for a platform operator (FR-082), for an administrator who is not staff (AS-CG4), or for a nomination row (AS-CG5).",
+    "Join step: backend/openapi.json and backend/operation-catalogue.json did not carry the three reads at this head (earlier verdict)."
+  ],
+  "six_points": {
+    "item": "the three named-grant reads",
+    "1_real_route_test": "holds: HTTP through the real controller and path guard; SupabaseGuard stub supplies the session only, as ruled",
+    "2_stored_holder_admitted_in_real_wiring": "holds on the controller chain: the holder has access_grants rows only; global guards not run",
+    "3_screen_capability_ids_emitted": "not judged: no screen at this head",
+    "4_admitting_record_written_by_product_routes": "not proved: the test seeds with Prisma. By reading, POST /access/role-grants writes a school administrator grant with the columns these reads consult; who may issue it was not traced",
+    "5_way_in": "not judged: no screen at this head (the portal screen is in the unjudged later commits)",
+    "6_record_the_act_needs": "partly: the named grant has a product route at this head; the administrator's role-grant chain was not traced"
+  },
+  "checks": {
+    "unbounded_queries": "PASS: 8344 backend files, 1719 findMany calls, zero unbounded",
+    "god_files": "PASS: 8287 source files scanned with four per-tree floors"
+  },
+  "owner_questions": [
+    "The base branch moved by product code. The rules' standing answer says to report that and end; the brief pins 4c4af65916, says to cut from that head, and was committed after the first of the two new commits. Default taken: judged the pinned commit only, admitted nothing from the later commits. The portal commits need their own verdict before the branch tip is treated as verified."
+  ],
+  "method_notes": [
+    "The brief's file name starts 'lead-held-'; its text carries no HELD mark and it was assigned by name.",
+    "The report branch was cut with 'git worktree add -b' in the session scratch directory.",
+    "Run: dependency install, the one route test file and the two subgates. No mutant or probe, no Docker, no MCP tool. No product file, test or check is changed on this branch."
+  ],
+  "not_done": [
+    "ae1a0c49 and e1108fe3 (portal screen).",
+    "Type check, mutants, label, entries, census and fr-007 specs were not rerun.",
+    "A run of the global guard chain."
+  ]
+}

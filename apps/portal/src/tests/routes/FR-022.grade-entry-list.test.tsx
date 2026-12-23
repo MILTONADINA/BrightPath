@@ -114,7 +114,8 @@ describe('BP-GRADE-DRAFT-001 FR-022 grade entry from the teacher own list', () =
 
     expect(await screen.findByText('Esi Asante', {}, PAGE_LOAD)).toBeInTheDocument();
     expect(calls()).toContain(COHORT);
-    expect(screen.getByRole('textbox', { name: 'Assessment ID' })).toHaveValue('');
+    // FR-022: no screen asks for a typed identifier.
+    expect(screen.queryByRole('textbox', { name: 'Assessment ID' })).toBeNull();
   }, SLOW);
 
   it('BP-GRADE-DRAFT-001 FR-022: a teacher without the assignment is shown no assessment', async () => {

@@ -20,8 +20,16 @@ import GradeEntry from '@/pages/grades/GradeEntry';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), post: vi.fn() }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: api }));
-// The teacher's own list (FR-022) is not under test here: not admitted.
-vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({ useIsOperationAdmitted: () => false }));
+// The teacher's own list (FR-022) is proven by its route test; here it only
+// chooses the assessment the entry under test then opens.
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({ useIsOperationAdmitted: () => true }));
+vi.mock('@/components/grades/lifecycle-entry/DraftAssessmentList', () => ({
+  DraftAssessmentList: ({ onOpen }: { onOpen: (chosen: object) => void }) => (
+    <>
+      <button type="button" onClick={() => onOpen({ id: '11111111-1111-4111-8111-111111111111', name: 'Assessment', subject_name: '', class_name: '', max_value: null })}>Open assessment</button>
+    </>
+  ),
+}));
 vi.mock('@/components/shared/ErrorState', () => ({
   ErrorState: ({ title }: { title?: string }) => <div data-testid="read-error">{title}</div>,
 }));
@@ -67,7 +75,6 @@ function renderPage() {
 async function openAssessment() {
   const user = userEvent.setup();
   renderPage();
-  await user.type(screen.getByLabelText('Assessment ID'), A);
   await user.click(screen.getByRole('button', { name: 'Open assessment' }));
 }
 

@@ -14,14 +14,15 @@
  * cap is refused, never silently shortened: a submission needs the complete
  * cohort. The assessment read only supplies the display name, and its failure
  * never blocks entry.
+ *
+ * FR-022: an assessment is chosen from the teacher's own list, never by a typed
+ * identifier.
  */
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
 import Paper from '@mui/material/Paper';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { ErrorState } from '@/components/shared/ErrorState';
@@ -38,18 +39,16 @@ import {
   type LifecycleLearner,
 } from '@/components/grades/lifecycle-entry/grade-entry-model';
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 export default function GradeEntry() {
-  const [assessmentInput, setAssessmentInput] = useState('');
   const [assessmentId, setAssessmentId] = useState('');
   const guardedLeave = useGuardedLeave();
-  const inputValid = UUID_PATTERN.test(assessmentInput.trim());
   // FR-022: the teacher's own list, offered on the admitted operation alone.
   // Its name also labels the entry, since the single read is role-admitted.
   const mayDraft = useIsOperationAdmitted('BP-GRADE-DRAFT-001');
   const [listed, setListed] = useState<DraftAssessment | null>(null);
   const openListed = (chosen: DraftAssessment) => {
+    // Opening the current assessment leaves a dirty editor mounted, unasked.
+    if (chosen.id === assessmentId) return;
     void guardedLeave(async () => {
       setListed(chosen);
       setAssessmentId(chosen.id);
@@ -89,7 +88,7 @@ export default function GradeEntry() {
             Choose an assessment
           </Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            Enter the assessment to draft and submit grades for its current roster.
+            Open one of your assessments to draft and submit grades for its current roster.
           </Typography>
         </Paper>
       );
@@ -139,31 +138,6 @@ export default function GradeEntry() {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Grade Entry" description="Draft grades and submit them for review" />
       {mayDraft && <DraftAssessmentList onOpen={openListed} />}
-      <Box
-        component="form"
-        sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', flexWrap: 'wrap' }}
-        onSubmit={(event) => {
-          event.preventDefault();
-          const nextAssessmentId = assessmentInput.trim();
-          if (inputValid && nextAssessmentId !== assessmentId) {
-            void guardedLeave(async () => setAssessmentId(nextAssessmentId));
-          }
-        }}
-      >
-        <TextField
-          id="grade-entry-assessment"
-          label="Assessment ID"
-          size="small"
-          value={assessmentInput}
-          onChange={(event) => setAssessmentInput(event.target.value)}
-          error={assessmentInput !== '' && !inputValid}
-          helperText={assessmentInput !== '' && !inputValid ? 'Enter a valid assessment ID' : ' '}
-          sx={{ minWidth: 320 }}
-        />
-        <Button type="submit" variant="contained" sx={{ minHeight: 48 }} disabled={!inputValid}>
-          Open assessment
-        </Button>
-      </Box>
       {body()}
     </Box>
   );

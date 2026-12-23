@@ -20635,3 +20635,29 @@ started inside a running test silently runs no file when it inherits `NODE_TEST_
 
 **Enforced by:** `scripts/lib/node-test-count.test.mjs` (gate [41]; parser, single-summary, floor,
 real-run, CLI and census cases with planted hand parsers of every listed shape).
+
+### INV-AUTHZ-355 — A platform grant MUST admit only a principal with no tenant
+
+**Applies to:** every read that admits on a live PLATFORM `platform_operator` grant:
+`PlatformOperatorGrantGuard` and `RoleGrantResolver.holdsOnPlatform`, which carries
+`TenancyLifecycleAuthority` (activation and its offer read) and the cohort-profile
+operator reads.
+
+**Normative:** A live platform grant MUST admit only a principal whose profile has no
+tenant. A school-bound account, or a principal with no profile, MUST be refused
+whatever grant row exists. One function states this,
+`holdsLivePlatformOperator`; a new platform decision MUST call it and MUST NOT
+decide on the grant read alone.
+
+**Falsified by:** a principal whose profile names a tenant being admitted to a
+platform act on a grant row; a second definition of the rule.
+
+**Why:** the issue writer refuses a grant to a school-bound profile
+(INV-AUTHZ-174), but the read side checked only that the profile was active. A grant
+can precede the school: a product route that gives a tenant to a tenant-less profile
+(organization initialization, invitation acceptance) does not pass through the issue
+writer, and neither does a direct write.
+
+**Enforced by:**
+`backend/src/auth/role-grants/platform-operator-tenantless.INV-AUTHZ-355.spec.ts`,
+discovered by backend Jest.

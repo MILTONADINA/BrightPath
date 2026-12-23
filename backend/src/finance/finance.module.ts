@@ -103,6 +103,10 @@ import { FinanceGovernanceController } from './finance-governance.controller';
 import { FinanceGovernanceService } from './finance-governance.service';
 import { ProcurementGovernanceController } from './procurement-governance.controller';
 import { ProcurementGovernanceService } from './procurement-governance.service';
+import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
+import { NamedApproverService } from '../approver-grants/named-approver.service';
+import { PROCUREMENT_APPROVER_PORT } from './procurement-governance-contract.helper';
+import { schoolNamedProcurementApprovers } from './procurement-approvers.helper';
 import { FinanceOrgMgmtController } from './finance-org-mgmt.controller';
 import { FinanceOrgMgmtService } from './finance-org-mgmt.service';
 import { FinanceInvoiceActionsController } from './finance-invoice-actions.controller';
@@ -148,6 +152,7 @@ import { ALUMNI_OEC_PROVIDERS } from '../alumni/alumni-oec.providers';
     FinanceCollectionModule,
     ApiReplayModule,
     IntegrationsModule,
+    ApproverGrantsModule,
   ],
   controllers: [
     // MUST precede FinanceInvoices/FinancePayments controllers so its static
@@ -195,8 +200,7 @@ import { ALUMNI_OEC_PROVIDERS } from '../alumni/alumni-oec.providers';
     PaymentsGatewayController,
     FinanceDocumentsController,
     FinanceProcurementController,
-    // Feature 19 FR-031/FR-032/FR-035: catalogued DISABLED. The procurement
-    // approver port is left unbound, so publication refuses (FR-031).
+    // Feature 19 FR-031/FR-032/FR-035: catalogued DISABLED.
     FinanceGovernanceController,
     ProcurementGovernanceController,
     FinanceOrgMgmtController,
@@ -255,6 +259,12 @@ import { ALUMNI_OEC_PROVIDERS } from '../alumni/alumni-oec.providers';
     FinanceProcurementService,
     FinanceGovernanceService,
     ProcurementGovernanceService,
+    // FR-031-AC-5: a published draft needs a person the school named.
+    {
+      provide: PROCUREMENT_APPROVER_PORT,
+      useFactory: schoolNamedProcurementApprovers,
+      inject: [NamedApproverService],
+    },
     FinanceOrgMgmtService,
     FinanceInvoiceActionsService,
     FinanceIdempotencyService,

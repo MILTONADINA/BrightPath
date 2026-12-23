@@ -37,8 +37,8 @@ import {
 import { publishProcurementDraft } from './procurement-governance-publish.helper';
 
 /**
- * Feature 19 FR-031/FR-032. Its routes are catalogued DISABLED; the approver
- * port refuses until the school-named grant binds it.
+ * Feature 19 FR-031/FR-032. Its routes are catalogued DISABLED; the finance
+ * module binds the approver port, and an unbound port refuses.
  * Pattern: finance-governance.service.ts (school lock, transactional audit).
  */
 @Injectable()

@@ -4,6 +4,7 @@ import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.he
 import { requestDigest } from '../auth/principal-capabilities.helper';
 import {
   type ProcurementActor,
+  type ProcurementApprovalWrite,
   type ProcurementApproverPort,
   type ProcurementDraft,
   type ProcurementPublishInput,
@@ -40,8 +41,10 @@ export async function publishProcurementDraft(
   const { tenantId, userId } = actor;
   const draft = await findDraft(tx, tenantId, actor.scope, draftId);
   const school = draft.organization_id;
+  // The check takes the school grant lock, so it runs before the school row
+  // lock: a grant writer holds that lock while its key share waits on the row.
+  await assertNamedApprover(approvers, draft, userId, { tx, tenantId });
   await lockProcurementSchool(tx, tenantId, school);
-  await assertNamedApprover(approvers, draft, userId);
 
   const digest = requestDigest({ ...input, draft_id: draftId });
   const replay = await findVersionIntent(
@@ -124,13 +127,12 @@ async function assertNamedApprover(
   approvers: ProcurementApproverPort,
   draft: ProcurementDraft,
   userId: string,
+  write: ProcurementApprovalWrite,
 ): Promise<void> {
   const family = PROCUREMENT_APPROVAL_FAMILY[draft.kind];
   const own = draft.created_by === userId;
-  if (
-    !own &&
-    (await approvers.isNamedApprover(draft.organization_id, family, userId))
-  )
+  const school = draft.organization_id;
+  if (!own && (await approvers.isNamedApprover(school, family, userId, write)))
     return;
   const why = own ? 'OWN_DRAFT' : 'NOT_NAMED_APPROVER';
   logger.warn(`denied family=${family} reason=${why}`);

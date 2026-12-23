@@ -19,12 +19,19 @@ export const PROCUREMENT_APPROVAL_FAMILY = {
 export type ProcurementApprovalFamily =
   (typeof PROCUREMENT_APPROVAL_FAMILY)[ProcurementKind];
 
-/** The school's named approvers. The shared approver-grant builder binds it. */
+/** The publication the answer is for: it holds only inside this transaction. */
+export interface ProcurementApprovalWrite {
+  tx: Prisma.TransactionClient;
+  tenantId: string;
+}
+
+/** The school's named approvers, bound in the finance module (feature 30). */
 export interface ProcurementApproverPort {
   isNamedApprover(
     schoolId: string,
     family: ProcurementApprovalFamily,
     personId: string,
+    write: ProcurementApprovalWrite,
   ): Promise<boolean>;
 }
 export const PROCUREMENT_APPROVER_PORT = Symbol('PROCUREMENT_APPROVER_PORT');

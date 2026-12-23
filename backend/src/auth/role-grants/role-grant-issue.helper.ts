@@ -2,6 +2,15 @@ import { ConflictException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { ErrorCode } from '../../common/errors/error-codes';
 import {
+  canonicalActor,
+  canonicalPersonId,
+  canonicalSchoolId,
+  canonicalTenantId,
+} from '../canonical-ids.helper';
+import { lockPersonDuties } from '../person-duty-lock.helper';
+import { assertNoHeldDutyConflict } from '../principal-grant-issue.helper';
+import { createPrismaGrantStore } from '../principal-grant.store';
+import {
   isSchoolRole,
   ROLE_CAPABILITIES,
   type SchoolRole,
@@ -76,8 +85,16 @@ export interface RoleGrantWrite {
  */
 export async function writeRoleGrant(
   tx: RoleGrantTx,
-  w: RoleGrantWrite,
+  given: RoleGrantWrite,
 ): Promise<RoleGrantRow> {
+  // One spelling before any comparison, lock key or query (feature-30 FR-034).
+  const w: RoleGrantWrite = {
+    ...given,
+    tenantId: canonicalTenantId(given.tenantId),
+    organizationId: canonicalSchoolId(given.organizationId),
+    principalId: canonicalPersonId(given.principalId),
+    grantedBy: canonicalPersonId(given.grantedBy),
+  };
   if (w.principalId === w.grantedBy) {
     refuse(
       ErrorCode.ACCESS_GRANT_SELF_ESCALATION,
@@ -85,12 +102,23 @@ export async function writeRoleGrant(
     );
   }
   await lockSchoolGrants(tx, w.tenantId, w.organizationId);
+  // School first, then person: the order of every grant writer (FR-037).
+  await lockPersonDuties(tx, w.tenantId, w.principalId);
   await assertNoDuplicateOrDutyConflict(tx, {
     tenantId: w.tenantId,
     organizationId: w.organizationId,
     principalId: w.principalId,
     role: w.role,
     now: w.now,
+  });
+  // The role's operations beside every duty held or scheduled, under the same
+  // lock and rules as the other grant writers (feature-30 FR-038).
+  await assertNoHeldDutyConflict(createPrismaGrantStore(tx), {
+    tenantId: w.tenantId,
+    principalId: w.principalId,
+    organizationId: w.organizationId,
+    operations: ROLE_CAPABILITIES[w.role],
+    at: w.now,
   });
   const grant = (await tx.access_grants.create({
     data: {
@@ -203,10 +231,18 @@ async function replay(
 
 export async function issueRoleGrant(
   prisma: RoleGrantRoot,
-  actor: RoleGrantActor,
-  dto: RoleGrantIssueDto,
+  caller: RoleGrantActor,
+  body: RoleGrantIssueDto,
   now: Date = new Date(),
 ): Promise<RoleGrantViewDto> {
+  // One spelling before any comparison, digest or query (feature-30 FR-034).
+  const actor = canonicalActor(caller);
+  const dto: RoleGrantIssueDto = {
+    ...body,
+    organization_id: canonicalSchoolId(body.organization_id),
+    principal_id: canonicalPersonId(body.principal_id),
+    tenant_id: body.tenant_id && canonicalTenantId(body.tenant_id),
+  };
   if (actor.impersonated) {
     refuse(ErrorCode.ACCESS_GRANT_SELF_ESCALATION, 'Not while impersonating');
   }

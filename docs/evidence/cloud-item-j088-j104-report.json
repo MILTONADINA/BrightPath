@@ -97,6 +97,7 @@
     "backend/src/tertiary-accommodation/tertiary-hostels.service.ts",
     "backend/src/tertiary-accommodation/tertiary-residency.helper.ts",
     "backend/src/tertiary-accommodation/tertiary-residency.service.ts",
+    "docs/evidence/cloud-item-j088-j104-report.json",
     "features/feature-06-boarding.md",
     "docs/evidence/cloud-item-j088-j104-report.json"
   ],
@@ -109,7 +110,9 @@
     "de4648cf fix(tertiary): distinct DTO component names; assert each view fits its response DTO",
     "80feb5c7 chore(contract): regenerate OpenAPI for the renamed tertiary DTOs",
     "a927b036 fix(tertiary): refuse the accommodation charge until invoice issue is applicable",
-    "a1015103 chore(contract): regenerate the operation catalogue for the charge route guard"
+    "a1015103 chore(contract): regenerate the operation catalogue for the charge route guard",
+    "283adc7e docs(evidence): report for tertiary hostels and allocations (J088, J104)",
+    "0f785bd1 fix(tertiary): name the applicability gate on the charge catalogue entry"
   ],
   "contract_check_last_lines": {
     "generate-operation-catalogue --check": "sha256:2358e1951697fea0dd102cf90282088e09879aab4c71cb17e805c900f5e79106 count=3340 unclassified=67 check",
@@ -132,7 +135,8 @@
     "Clauses live in features/feature-06-boarding.md (FR-014 to FR-018); its line that excluded university hostels is replaced.",
     "No migration: only existing columns are used. Legacy amount_due, amount_paid, payment_status and fee_per_semester are never used as money.",
     "Billing is an explicit act by a holder of finance.invoice.issue; no timing, proration or refund rule is invented. One live invoice per allocation, number ACC-{allocationId}-{n}.",
-    "The charge issues an invoice, so it declares BP-INVOICE-ISSUE-001 applicability like the ledger batch issue. Without it the route was a second way to create an invoice that skipped that gate.",
+    "The charge issues an invoice, so it declares BP-INVOICE-ISSUE-001 applicability like the ledger batch issue. Without it the route was a second way to create an invoice that skipped that gate. Two rows therefore govern this route: its catalogue entry sits under BP-BOARDING-PLACE-001 and names the release-applicability gate, and the applicability guard decides on BP-INVOICE-ISSUE-001.",
+    "The proposed duty census edit classifies all 14 ids single-actor, the charge included: its duty text states a capability separation (finance, not hostel) and names no second actor.",
     "All 14 catalogue entries sit under BP-BOARDING-PLACE-001 (no register row exists for tertiary accommodation). Filing the charge under BP-INVOICE-ISSUE-001 would have put it in the first-release population.",
     "No grant source exists for the four tertiary.hostel.* capabilities, so they are denied to everyone.",
     "One tenant-wide advisory lock serialises accommodation writes. Cancel clears bed_number (kept in the audit fact); a bed vacated by check-out stays held for that semester because of the existing unique key.",
@@ -165,6 +169,9 @@
     "Not run: full backend suite and coverage, canonical backend verification (Docker is forbidden here), semgrep ratchet (not installed), database integration tests. Concurrency is proven against an in-memory double, not PostgreSQL."
   ],
   "process_notes": [
+    "Mutation proofs for tests that had no failing run: with one property removed from each response DTO, FR-014, FR-015 and FR-016 each had 1 failed; with the applicability guard removed, the pending-row 404 test and the guard-order test failed (2 failed, 8 passed). Reversed afterwards.",
+    "Release-applicability gate name on the charge entry: red 1 failed, 9 passed; green 10 passed.",
+    "Final sweep on the code head: 69 specs that use the finance guard, its helpers or the operation catalogue: 64 passed, 5 failed (all listed in not_done); 1131 tests passed, 13 failed.",
     "The capability guard was written before its test; it was stubbed for the failing run and then restored.",
     "Some verification sweeps ran several spec files in one command; the rules ask for one file per command.",
     "A hook refused git restore on my temporary spec edits; they were removed by reverse-applying the saved patch."

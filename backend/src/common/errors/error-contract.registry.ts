@@ -168,6 +168,7 @@ export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
       'server_record',
       'fields',
       'tombstone_token',
+      'conflict_id',
     ],
     retryability: 'after_user_action',
     reconciliation: 'resolve_conflict',

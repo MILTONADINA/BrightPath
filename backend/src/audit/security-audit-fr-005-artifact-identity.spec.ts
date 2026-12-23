@@ -234,6 +234,21 @@ describe('feature 78 BP-AUDIT-EXPORT-001 BP-EXPORT-DOWNLOAD-001 FR-005 artifact 
     );
   });
 
+  it('refuses when only the row window end no longer matches the signed window', async () => {
+    await assertRefusedAsTampered(
+      snapshotRow(manifestOf(), {
+        window_end: new Date('2027-01-01T00:00:00Z'),
+      }),
+    );
+  });
+
+  it('refuses a validly signed manifest that names another tenant', async () => {
+    const foreign = manifestOf({
+      tenant_id: '77777777-7777-4777-8777-777777777777',
+    });
+    await assertRefusedAsTampered(snapshotRow(foreign));
+  });
+
   it('still releases the intact artifact, receipt first, after a key-reordered JSON round trip and an upper-case school id in the request', async () => {
     const signed = manifestOf({ organization_id: SCHOOL_ORG.toUpperCase() });
     // jsonb does not keep key order.

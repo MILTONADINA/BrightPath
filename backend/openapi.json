@@ -23437,7 +23437,8 @@
                 "FINANCE_PURCHASE_ORDER",
                 "national_exam_result",
                 "evidence_hold",
-                "employment.assignments"
+                "employment.assignments",
+                "cohort_section_link"
               ]
             }
           },
@@ -229034,7 +229035,8 @@
               "FINANCE_PURCHASE_ORDER",
               "national_exam_result",
               "evidence_hold",
-              "employment.assignments"
+              "employment.assignments",
+              "cohort_section_link"
             ]
           },
           "person_id": {
@@ -229164,7 +229166,8 @@
               "FINANCE_PURCHASE_ORDER",
               "national_exam_result",
               "evidence_hold",
-              "employment.assignments"
+              "employment.assignments",
+              "cohort_section_link"
             ]
           },
           "reason": {
@@ -239570,7 +239573,8 @@
               "no_payer_linkage",
               "stale_enrollment",
               "student_out_of_scope",
-              "existing_obligation"
+              "existing_obligation",
+              "withdrawn_membership_old_row_enrolled"
             ],
             "nullable": true
           },

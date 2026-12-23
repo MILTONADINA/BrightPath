@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every Dart file under lib and asserts new records are appended to the queue only by its own stamped entries.
 // test/features/sync_repair/school_binding_test.dart
 //
 // Feature 27 FR-005, school binding (ruled 2026-12-23): the device queue binds
@@ -183,8 +184,9 @@ void main() {
 
   test('only the queue adds a new record, at its three stamped entries', () {
     final append = RegExp(r'SyncQueueMutations\.enqueue(Batch)?\(');
+    final productionSources = Directory('lib').listSync(recursive: true);
     final callers = [
-      for (final entry in Directory('lib').listSync(recursive: true))
+      for (final entry in productionSources)
         if (entry is File &&
             entry.path.endsWith('.dart') &&
             append.hasMatch(entry.readAsStringSync()))

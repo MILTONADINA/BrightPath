@@ -1,83 +1,79 @@
 {
-  "verdict": "DONE for rounds 1 to 3, with the open points in out_of_lane and not_done",
-  "first_line": "Touched apps/flutter/lib/core/offline/sync_queue_scoped_ops.dart: only discardFailed (optional Set<String>? ids).",
-  "base": "44978dfb4c",
-  "correction": "As written to the CTO: in the production router /sync/conflicts and /sync/repair were unreachable for everyone (no capability rule). 'Review the conflict', the strip's 'Review' and, under a permitting policy, the banner's Discard all landed on the refusal page. My rounds 1-2 tests used a bare router and missed it; my earlier 'DONE' overstated what a person can reach. /offline and /offline/attention were refused too.",
-  "route_check": "None was closed on purpose: no rule, no intended note, no spec sentence. Closest sentence, read as backend HTTP routes and release rows: features/feature-57-api-sync.md Rollout, 'all BP-OFFLINE-* rows are disabled ... offline routes stay denied by ReleaseAdmissionGuard'. The CTO accepted that reading.",
-  "surface": "/sync/conflicts, approved by the CTO; a row gets 'Use the server version' when the server cannot resolve it",
+  "verdict": "DONE for rounds 1 to 4, with the open points in out_of_lane and not_done; not independently verified",
+  "base": "44978dfb4c, then stacked on offline attention d1a109c550 (merge 46b527c007)",
+  "correction": "Earlier: in the production router /sync/conflicts and /sync/repair were unreachable for everyone, and my rounds 1-2 tests used a bare router and missed it. Fixed in round 3.",
+  "route_admission": {
+    "admitted_by_exact_name": [
+      "/sync/conflicts", "/sync/repair", "/offline", "/offline/attention", "/offline/support",
+      "/offline/side-state/unauthorized", "/offline/side-state/revoked", "/offline/side-state/profileDisabled",
+      "/offline/side-state/unsupportedAppVersion", "/offline/side-state/providerDegraded"
+    ],
+    "still_refused": ["/offline/preload", "/sync/conflicts/:conflictId"],
+    "clause": "features/feature-41-ux-journeys.md, FR-009, local custody screens",
+    "tests": "sync_routes_admission_test.dart, custody_links_test.dart"
+  },
   "items": [
     "One reset path, export before confirmation, row-id fence, delete failure announced: FULLY CODED",
     "Way out of a conflict under the default deny policy: FULLY CODED",
     "Queue publishes only after commit: FULLY CODED",
     "Sync localisation set and tool/gen_l10n.sh: FULLY CODED, six locales untranslated",
-    "/sync/conflicts, /sync/repair, /offline, /offline/attention reachable, school-scoped: FULLY CODED",
+    "School binding at creation, school-less rows listed apart, truthful words after a failed send: FULLY CODED",
+    "Every link on the custody screens reaches a screen: FULLY CODED",
     "FR-025 row: not credited by the Flutter tests"
   ],
-  "spec_map": [
-    {"criterion": "AC1", "clause": "FR-023", "test": "reset_path_banner_test.dart", "red": "Found 0 widgets with text \"This action is not enabled for this release.\"", "green": "+347: All tests passed!", "code": "sync_failed_actions.dart"},
-    {"criterion": "AC2", "clause": "FR-023", "test": "reset_path_banner_test.dart", "red": "00:02 +0 -3: AC2 (offline) ... [E]", "green": "+347", "code": "sync_repair_providers.dart"},
-    {"criterion": "AC3", "clause": "FR-023, FR-028", "test": "reset_path_banner_test.dart, reset_path_fence_test.dart", "red": "Expected: Set:['own-pending'] Actual: Set:[]", "green": "+347", "code": "sync_failed_queue_mutations.dart, sync_queue_scoped_ops.dart"},
-    {"criterion": "AC4", "clause": "FR-023", "test": "reset_path_banner_test.dart", "red": "00:03 +0 -9: AC4 ... [E]", "green": "+347", "code": "sync_repair_reset_warning.dart"},
-    {"criterion": "AC5", "clause": "FR-023", "test": "reset_path_census_test.dart", "red": "Actual: ['lib/features/sync_repair/sync_failed_actions.dart']", "green": "+347", "code": "sync_repair_screen.dart"},
-    {"criterion": "AC6", "clause": "FR-023, FR-025", "test": "existing sync and banner tests", "red": "mutant: Expected: true Actual: <false>", "green": "+347", "code": "tests only"},
-    {"criterion": "R3 way out", "clause": "FR-023", "test": "conflict_exit_test.dart", "red": "Expected: '/sync/conflicts' Actual: '/capability-unavailable'", "green": "+12, then +347", "code": "sync_conflict_discard.dart, local_conflicts_screen.dart"},
-    {"criterion": "R3 queue", "clause": "FR-023", "test": "reset_path_commit_test.dart", "red": "Expected: Set:['own-failed'] Actual: Set:[]", "green": "+4", "code": "sync_queue.dart, sync_queue_commit.dart"},
-    {"criterion": "R3 locale tool", "clause": "CTO ruling", "test": "test/i18n/gen_l10n_freshness_test.dart", "red": "mutant: app_localizations_fr.dart is stale", "green": "+2", "code": "tool/gen_l10n.sh"},
-    {"criterion": "R3 routes", "clause": "FR-009 features/feature-41-ux-journeys.md, local custody screens", "test": "sync_routes_admission_test.dart", "red": "00:04 +2 -7 ... Actual: '/capability-unavailable'", "green": "+9: All tests passed!", "code": "capability_destination_rules.dart"},
-    {"criterion": "R3 school scope", "clause": "FR-009", "test": "attention_school_scope_test.dart, sync_routes_admission_test.dart", "red": "Actual: Set:['this-school', 'other-school', 'no-school'] ; not contains 'table_other-school'", "green": "+2, +9; mutant removed filter failed then passed", "code": "offline_attention_provider.dart, sync_repair_scope.dart"}
+  "round_4_spec_map": [
+    {"criterion": "stamp or refuse at creation", "clause": "feature 27 FR-005 school binding", "test": "school_binding_test.dart", "red": "Expected: 'org-a' Actual: ''", "green": "+14: All tests passed!", "code": "sync_school_stamp.dart, sync_queue_commit.dart", "commit": "44e96ca8c6"},
+    {"criterion": "true words, held at once, refusal said", "clause": "feature 27 FR-005 school binding", "test": "failed_send_words_test.dart", "red": "Actual: 'Incident saved offline — will sync when connected'", "green": "+10: All tests passed!", "code": "incident, observation, transport, upload writers", "commit": "44e96ca8c6"},
+    {"criterion": "school-less rows listed, copied, deleted, counted", "clause": "feature 27 FR-005 school binding", "test": "unmatched_work_test.dart", "red": "Found 0 widgets with text \"Cannot be matched to a school\"", "green": "all pass", "code": "offline_attention/unmatched_work_*.dart", "commit": "ceea8056e5"},
+    {"criterion": "no dead link", "clause": "feature 41 FR-009", "test": "custody_links_test.dart, sync_routes_admission_test.dart", "red": "Actual: '/capability-unavailable' on controls of /offline/attention, /sync/conflicts, support and side states", "green": "all pass", "code": "capability_destination_rules.dart, local_conflicts_screen.dart", "commit": "ceea8056e5"}
   ],
-  "changed_expectations_round_3": [
-    "census 'no production file discards a conflicted row' -> 'only the confirmed one-row path does': the confirmed action is that one caller",
-    "rows e first test title: credited FR-025 -> NOT_PROVEN (reset warning unproven): the row-proof rule",
-    "words test: one marked delegate -> two, and the parity check reads the sync set: keys moved",
-    "repair, wiring, attention, rows d, rows e, disclosure and banner test rows and sessions now carry a school; no assertion changed: rows without the current school are no longer offered"
+  "changed_expectations_round_4": [
+    {"test": "held_and_unbound_records_test, school-less case", "old": "counted and shown in neither", "new": "counted in neither; listed apart", "why": "ruling"},
+    {"test": "attention_school_scope_test, first case", "old": "a school-less row is not listed", "new": "listed apart", "why": "ruling"},
+    {"test": "attention_school_scope_test, no-school session", "old": "shown nothing", "new": "no school work; its school-less row apart", "why": "ruling"},
+    {"test": "sync_routes_admission_test, ungated list", "old": "support and side states refused", "new": "admitted by exact name", "why": "ruling on the dead links"},
+    {"test": "sync_routes_admission_test, listing screens", "old": "school-less rows nowhere", "new": "on Needs attention only", "why": "ruling"},
+    {"test": "behaviour: /sync/repair other-school count", "old": "included school-less rows", "new": "other schools only", "why": "they match no school"}
   ],
-  "changed_expectations_earlier": "Rounds 1 and 2 lists are in docs/evidence/flutter-reset-path-report.json at commit 3956c8e5c6.",
-  "decision_record": "Platform secure storage (Keychain/Keystore), key sync_conflict_decisions, JSON list, last 500, read through SyncConflictDecisionLog.read(). Nothing reads it yet. server_version is null: a conflicted row here carries none.",
-  "line_limit": "code-quality-subgates.py flutter-god-files: every file under apps/flutter/lib, .arb included, limit 200; exempts *.g.dart and headed gen-l10n output in app_localizations_generated/l10n/. PASS, 817 files. gen-l10n ignores flags while l10n.yaml exists.",
+  "fixtures_only_round_4": "Hosts write legacy rows past the queue; the indicator test publishes the school fence; the two /offline cases supply a database and the replay rule. Three source sweeps of mine and the freshness test now carry the INV-VERIFY-024-CLASS marker and the enumeration names the gate recognises.",
+  "gates_run": "flutter analyze; cross-surface source proofs (my four files were new debt from rounds 1-4, now marked as class sweeps: 3 debt files left, all pre-existing); behavioural proofs; spec traceability (557 clauses, 0 unenforced); masterpiece lifecycle; flutter god files; async test waits; release call census; transport trust",
   "commits": [
-    "7dfa6d44f0, 2293b3489c, 4f31beb86a, e166bb1eab (round 1)",
-    "25179cb009, d6214f0c09, edbbe70114, b99d805bba, 3956c8e5c6 (round 2)",
-    "8d194c71bb gen_l10n tool", "f08610307e queue publish", "b2cd67c6dc sync localisation set", "14e4ba16d6 FR-025 title",
-    "daad6f0567 conflict way out, routes, school filters", "ddabedcd93 self-contained school test",
-    "1504be42ab round 3 evidence", "73a5f6ca1a close-the-editor message, Copy school filter", "6a3404dace trailing comma", "6232fdec35 tool guard",
+    "rounds 1-3: 7dfa6d44f0 to 888f5d62c9",
+    "46b527c007 merge d1a109c550", "05ddce6f98 /offline fixtures", "44e96ca8c6 school binding and words", "ceea8056e5 school-less rows and links",
     "plus the commit holding this report"
   ],
-  "after_review": "Offline, with that attendance screen still open, the server-version action cannot complete until the screen is closed; it says so. The attendance reload reads the server, so the action can cause a read through an editor. 'Needs attention' has no unscoped mode in the app: the fence is marked before the first frame and authenticated follows all three fences.",
-  "tool_guard": "tool/gen_l10n.sh writes only into the checkout it lives in; refuses (exit 65) another checkout as cwd, a generated folder or file linking outside, a non-empty --out. 4 tests in test/i18n/gen_l10n_guard_test.dart, red first. It deletes only its own mktemp folder; no way found for it to have removed files in another checkout.",
-  "lane_additions_used": "sync_queue.dart (+ new part sync_queue_commit.dart, line cap), capability_destination_rules.dart, offline_attention_provider.dart, app_root.dart and startup_recovery.dart (delegate), offline_routes.dart and a new notice widget (preload line), local_conflicts_screen.dart, sync_conflict_row.dart, feature-41 spec, tool/gen_l10n.sh",
-  "hook_denials": "god-files-guard refused an app_en.arb edit (round 2; keys since moved out, app_*.arb are dev's bytes) and a sync_queue.dart edit (round 3; resolved by a new part file).",
   "out_of_lane": [
-    "lib/core/capabilities/capability_destination_rules.dart: /offline/support and /offline/side-state/:state are still refused, and /offline/attention links to both",
-    "lib/core/offline/sync_dio_failure_helper.dart (conflict modes): nothing records _conflict_id, so the server can resolve no local conflict"
+    "lib/core/offline/native_operation_catalogue.dart: no entry for any transport action, so the production store refuses every capture before it is sent (on dev too)",
+    "lib/features/security/screens/observation_save_service.dart: observations pass the offline gate even when online, which this release refuses (on dev too)",
+    "lib/core/offline/sync_dio_failure_helper.dart (conflict modes): nothing records _conflict_id"
+  ],
+  "behaviour_to_know": [
+    "A signed-in person with no school can no longer report an incident, capture transport or upload a file, even online",
+    "The support page's Copy details covers the school's work only; school-less rows are copied one by one",
+    "The versioned conflict screen has no capability rule: a release that turns conflict resolution on must add one"
   ],
   "join_checks": [
-    "conflict modes: a held row makes requeueConflictById return false; here that is the 'stays' case, so its register message must move there from 'failed'",
+    "captureGenerationOf is now boundAtCreation, in sync_queue_commit.dart; sync_queue.dart is 174 lines, so conflict modes' tryAgainAtomically fits",
+    "conflict modes: a held row makes requeueConflictById return false; that is the 'stays' case",
     "conflict modes: fill server_version from op.conflict.server?.updatedAt in sync_conflict_discard.dart",
-    "conflict modes: sync_queue.dart would reach about 202 lines at the join; move tryAgainAtomically into a part file",
-    "conflict modes: SyncConflictSheet now takes onReview, not onAcceptServer",
-    "intent custody: only discardFailed changed in sync_queue_scoped_ops.dart",
-    "offline attention: takes offline_attention_provider.dart and attention_school_scope_test.dart byte-identically from ddabedcd93",
-    "notification inbox: must take tool/gen_l10n.sh from 6232fdec35 (changed after 8d194c71bb); the join takes this one",
-    "offline attention (repaired at d1a109c550, not stacked yet): 'a record with no school is counted and shown in neither' does not match the banner count and Copy here; rerun the preload line and both /offline tests on its head"
+    "conflict modes: SyncConflictSheet takes onReview, not onAcceptServer",
+    "notification inbox: take tool/gen_l10n.sh from this branch, and its two tests from this head (marker and trailing comma)"
   ],
   "questions_for_the_owner": [
-    "A session with no school sees nothing on these screens, and a row with no school (held as failed) can be settled nowhere. Is that intended?",
-    "Under the release policy a failed change can be seen and retried but not deleted. Is that enough for 'settle'?"
+    "Under the release policy a failed change of this school can be seen and retried but not deleted, while a school-less one can be deleted. Is that intended?"
   ],
-  "picks_for_the_owner": [],
-  "what_the_other_owners_must_add": ["See out_of_lane and join_checks"],
-  "untranslated_keys": "All 22 keys of lib/l10n/sync/sync_en.arb, in am, ar, fr, ha, sw and yo",
+  "untranslated_keys": "All 30 keys of lib/l10n/sync/sync_en.arb, in am, ar, fr, ha, sw and yo",
   "not_done": [
     "Device, emulator or release-build proof: none",
     "Independent verification: not run by this builder",
-    "Older words in the conflict sheet and the row descriptions are hard-coded English",
+    "Observation, transport and upload words, the older conflict-sheet words and the row descriptions are hard-coded English",
     "Test hosts outside this lane have no SyncLocalizations.delegate and rely on the English fallback"
   ],
   "lessons": [
     "Screens tested on a bare router were unreachable in the app.",
     "A test that closed a Drift database while a watch stream was live hung; close it in tearDown.",
-    "A test boundary that rejected the reachability probe made it retry on a timer and look like a screen's call.",
-    "Admission tests that override connectivity and mount no banner cannot show what entering a screen calls."
+    "A Column used as a bottom bar took the whole screen; only the older exit tests noticed, so assert the size of anything placed in a bar.",
+    "Writer tests with a fake enqueue never met the production store's allowlist, which refuses every transport action.",
+    "Source sweeps were added without running the source-proof gate; run it whenever a test reads lib."
   ]
 }

@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every generated localisation file and every locale file, and compares them with a fresh run of the tool.
 // test/i18n/gen_l10n_freshness_test.dart
 //
 // tool/gen_l10n.sh is the one entry point for every localisation set. It must
@@ -14,7 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _generated = 'lib/l10n/app_localizations_generated/l10n';
 
-Map<String, String> _dartFiles(Directory dir) => {
+Map<String, String> collectSourceFiles(Directory dir) => {
       for (final file in dir.listSync().whereType<File>())
         if (file.path.endsWith('.dart'))
           file.uri.pathSegments.last: file.readAsStringSync(),
@@ -28,7 +29,7 @@ Future<Map<String, String>> _generate() async {
     ['tool/gen_l10n.sh', '--out', out.path],
   );
   expect(run.exitCode, 0, reason: '${run.stderr}');
-  return _dartFiles(out);
+  return collectSourceFiles(out);
 }
 
 /// Set name to (file prefix, folder): the main set and every `lib/l10n/<set>`.
@@ -59,7 +60,7 @@ void main() {
       () async {
     final first = await _generate();
     final second = await _generate();
-    final committed = _dartFiles(Directory(_generated));
+    final committed = collectSourceFiles(Directory(_generated));
 
     expect(second.keys.toSet(), first.keys.toSet());
     expect(committed.keys.toSet(), first.keys.toSet());

@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every Dart file under lib that registers the main localisation delegate and asserts each registers the sync one.
 // test/features/sync_repair/reset_path_words_test.dart
 //
 // The banner's and the reset warning's words come from the app localisation.
@@ -119,8 +120,9 @@ void main() {
 
   test('every app registration of the main delegate registers the sync one',
       () {
+    final productionSources = Directory('lib').listSync(recursive: true);
     final registering = [
-      for (final file in Directory('lib').listSync(recursive: true))
+      for (final file in productionSources)
         if (file is File &&
             file.path.endsWith('.dart') &&
             !file.path.contains('app_localizations_generated') &&

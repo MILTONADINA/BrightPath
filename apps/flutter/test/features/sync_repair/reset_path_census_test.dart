@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every Dart file under lib and asserts the queue delete is reached only through the one reset path.
 // test/features/sync_repair/reset_path_census_test.dart
 //
 // BP-OFFLINE-REPAIR-001 (FR-023): failed offline work has one way to be
@@ -56,7 +57,7 @@ List<String> conflictDiscarders(Map<String, String> sources) => [
           entry.key,
     ];
 
-Map<String, String> _productionSources() => {
+Map<String, String> productionSources() => {
       for (final file in Directory('lib').listSync(recursive: true))
         if (file is File && file.path.endsWith('.dart'))
           file.path: file.readAsStringSync(),
@@ -64,7 +65,7 @@ Map<String, String> _productionSources() => {
 
 void main() {
   test('AC5 no production file deletes failed work outside the reset path', () {
-    final sources = _productionSources();
+    final sources = productionSources();
 
     expect(secondCallers(sources), isEmpty);
     expect(sources[_resetPath], contains('resetOwnFailedIntents('));
@@ -72,7 +73,7 @@ void main() {
   });
 
   test('AC5 a second caller, tear-off or direct mutation fails the census', () {
-    final sources = _productionSources();
+    final sources = productionSources();
     for (final planted in [
       'Future<void> f(q) => q.discardFailed(userId: "u", tenantId: "t");',
       'final onTap = queue.discardFailed;',
@@ -101,7 +102,7 @@ void main() {
   });
 
   test('only the confirmed one-row path discards a conflicted row', () {
-    final sources = _productionSources();
+    final sources = productionSources();
 
     expect(conflictDiscarders(sources), isEmpty);
     expect(_conflictDiscard.allMatches(sources[_conflictPath]!), hasLength(1));
@@ -117,7 +118,7 @@ void main() {
   });
 
   test('a conflict discard call or tear-off fails the census', () {
-    final sources = _productionSources();
+    final sources = productionSources();
     for (final planted in [
       'f(q) => q.discardConflictById("id");',
       'f(q) => q.discardConflicted(userId: "u");',

@@ -40,6 +40,10 @@ by itself is held: it needs attention in both places, not "waiting to send". Und
 queued record. One school only: the section, the listed items and the queue's cards show the signed-in school's
 work; a record bound to no school is counted and shown in neither.
 
+**Superseded (ruled 2026-12-23).** "Shown in neither" hid unsent work for good. A record with no school is still no
+school's work and is not counted by the section, but "Needs attention" now lists it for its own person and tenant under
+"Cannot be matched to a school". See `flutter-reset-path-20261222.md`, round 4.
+
 A stored error (second round, FR-024). A queued record that an error already touched needs attention, as
 `needsAttention` in `sync_attention_state.dart` has it for the queue. A pending outbox row with a stored error does
 too: a refused sign-in (401) stays `pending` there and the error is its only trace. A typed intent needs attention

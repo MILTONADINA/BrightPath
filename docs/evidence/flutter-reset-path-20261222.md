@@ -161,19 +161,65 @@ the sync, attention, banner, localisation, capability and router tests: `+347: A
 - More mutants, each failing one test and restored: the owner check after the editor reload, and the
   repair screen's school filter.
 
+## Round 4: stacked on offline attention, and the school-less ruling
+
+Merged `d1a109c550` as `46b527c007`, no conflict. Both `/offline` cases then failed for want of a fixture, not a
+behaviour: the stacked section reads the database and states the replay rule a second time (`05ddce6f98`).
+
+**Clause first:** feature 27 FR-005, "School binding (ruled 2026-12-23)"; feature 41 FR-009 names the extra pages.
+
+**At the source** (`44e96ca8c6`). Every new record passes `boundAtCreation`, the one step under `enqueue`,
+`enqueueBatch` and `enqueueClaimed`: it stamps the signed-in school on the person's own record, or refuses it and
+stores nothing. A census test fails if anything else appends to the queue. An unpublished fence, reached only by
+tests, leaves a record as it is.
+
+**Words after a failed send.** This release replays nothing, so incident, observation, transport and upload no
+longer say a later send will happen, and the record is read as held at once. The offline upload message is left:
+only an admitted release reaches it. So are clinic, attendance, grades and rounds, whose offline paths are refused
+unless admitted, and the indicator's general offline line.
+
+**Records already there** (`ceea8056e5`). `isUnmatchedRow`: the signed-in person and tenant, no school, not
+committed. "Needs attention" lists them apart with Copy and a warned one-row delete, recorded as
+`delete_unmatched`; `/offline`, `/sync/repair` and `/sync/conflicts` say how many there are and open that list; the
+banner already counted them. They are no longer counted as "another school".
+
+**Links.** `/offline/support` and the five side-state pages are admitted by exact name: local text, no call on
+entry. A conflict row no longer links to the versioned screen unless the release resolves conflicts.
+`custody_links_test.dart` taps every control on the custody screens.
+
+### Changed expectations (old, new, why)
+
+| Test | Old | New | Why |
+|---|---|---|---|
+| `held_and_unbound_records_test`, school-less case | counted and shown in neither | counted in neither; listed apart | ruling |
+| `attention_school_scope_test`, first case | a school-less row is not listed | listed apart | ruling |
+| `attention_school_scope_test`, no-school session | shown nothing | no school work; its school-less row apart | ruling |
+| `sync_routes_admission_test`, ungated list | support and side states refused | admitted | ruling on the dead links |
+| `sync_routes_admission_test`, listing screens | school-less rows nowhere | on "Needs attention" only | ruling |
+| `/sync/repair` "not from your current school" | included school-less rows | other schools only | they match no school |
+
+Fixtures, with no expectation changed: hosts now write legacy rows past the queue, the indicator test publishes the
+school as sign-in does, and the two `/offline` cases supply a database and the replay rule.
+
+Mutants, each caught and restored: the banner not counting school-less rows, another person's rows listed, and the
+delete ignoring a change of person.
+
+**A gate I had not run.** The source-proof ratchet (`check-cross-surface-source-proofs.mjs`) counted four of my test
+files, three from earlier rounds, as new source-only debt. Each sweeps an enumerated set, so each now carries the
+documented `INV-VERIFY-024-CLASS` marker and the enumeration names the gate recognises. It passes with the three
+pre-existing integration files only.
+
 ## Left open
 
-- The offline-attention branch rewrites the `/offline` section: rerun the preload line and both
-  `/offline` tests on its head. Its rule "a record with no school is counted in neither" does not
-  match the banner count here.
+- A signed-in person with no school can no longer report an incident, capture transport or upload a file, even
+  online: the record is refused, as ruled.
+- The production store has no catalogue entry for any transport action, so a capture is refused there before it is
+  sent, on `dev` too. Observation passes the offline gate even when online, which this release refuses.
 - Test hosts outside this lane lack `SyncLocalizations.delegate` and rely on the English fallback.
-- `/offline/attention` links to `/offline/support` and `/offline/side-state/:state`, still refused.
-- A session with no school sees nothing on these screens, and a row with no school (the Drift store
-  holds such rows as failed) can be settled nowhere.
-- Under the release policy a failed change can be seen and retried, not deleted.
-- At the join `sync_queue.dart` would be about 202 lines: conflict modes adds `tryAgainAtomically`.
+- The support page's "Copy details" covers the school's work only; school-less rows are copied one by one.
+- Under the release policy a failed change of this school can be seen and retried, not deleted.
 - `core/debug/sync_debug_overlay.dart` clears the whole queue in debug builds.
-- Six locales carry the English text of the 22 sync keys.
+- Six locales carry the English text of the 30 sync keys.
 - The conflict sheet's older words are still hard-coded English.
 
 ## Limits

@@ -11,6 +11,12 @@ import type { LearnerMembershipCapabilityGrantPort } from '../learner-membership
  * the callback throws, so atomicity (effect + audit) is observable.
  */
 export const FEATURE_22_TABLES = [
+  'organizations',
+  'profiles',
+  'access_grants',
+  'access_grant_events',
+  'access_grant_revocations',
+  'progression_policy_intents',
   'students',
   'student_guardians',
   'academic_cohort_versions',
@@ -44,6 +50,9 @@ function comparable(value: unknown): unknown {
 function matches(row: FakeRow, where: FakeRow | undefined): boolean {
   if (!where) return true;
   return Object.entries(where).every(([key, expected]) => {
+    if (key === 'OR' && Array.isArray(expected)) {
+      return expected.some((branch: FakeRow) => matches(row, branch));
+    }
     const actual = row[key];
     if (expected === undefined) return true;
     if (expected === null) return actual === null || actual === undefined;
@@ -53,7 +62,14 @@ function matches(row: FakeRow, where: FakeRow | undefined): boolean {
       const operators = expected as FakeRow;
       if ('in' in operators)
         return (operators.in as unknown[]).includes(actual);
-      if ('gt' in operators) return String(actual) > String(operators.gt);
+      if ('equals' in operators)
+        return JSON.stringify(actual) === JSON.stringify(operators.equals);
+      if ('gt' in operators)
+        return comparable(actual)! > comparable(operators.gt)!;
+      if ('lt' in operators)
+        return comparable(actual)! < comparable(operators.lt)!;
+      if ('lte' in operators)
+        return comparable(actual)! <= comparable(operators.lte)!;
       if (actual && typeof actual === 'object')
         return matches(actual as FakeRow, operators);
       return false;
@@ -75,6 +91,7 @@ function sortRows(rows: FakeRow[], orderBy: FakeRow | undefined): FakeRow[] {
 }
 
 const UNIQUE_KEYS: Record<string, string[][]> = {
+  progression_policy_intents: [['tenant_id', 'organization_id', 'intent_id']],
   progression_decisions: [['tenant_id', 'intent_id']],
   progression_decision_corrections: [['tenant_id', 'intent_id']],
   progression_reentries: [['tenant_id', 'intent_id']],

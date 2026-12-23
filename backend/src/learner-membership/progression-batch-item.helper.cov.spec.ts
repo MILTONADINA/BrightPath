@@ -14,6 +14,10 @@ jest.mock('./learner-membership-audit.helper', () => ({
 }));
 jest.mock('./learner-membership-transition.helper', () => ({
   applyDecisionEffect: jest.fn(),
+  loadPolicyInForce: jest
+    .fn()
+    .mockResolvedValue({ id: 'policy-1', requiredEvidence: [] }),
+  evidenceGaps: jest.fn().mockReturnValue([]),
 }));
 
 const scope = { tenantId: 'tenant-1', organizationId: 'org-1' } as never;

@@ -139,8 +139,8 @@ describe('FR-010 prototype modules stay absent', () => {
       // /platform/tenants/:tenantId/administrator-invitations; the guard is SupabaseGuard,
       // PlatformInvitationGate, RecentReauthGuard, MFA and a live platform grant.
       // (ii) catalogued identity.platform_administrator.invitation_issue, initially
-      // disabled; this entry admits nothing. (iii) method and path come from the
-      // generated client. (iv) published only to a live platform grant, from the
+      // disabled; this entry admits nothing. (iii) the path comes from the
+      // generated operation (the call itself is backendApi.post). (iv) published only to a live platform grant, from the
       // PUBLICATION profile's admission of that route (INV-AUTHZ-343 / -344); no school
       // role can receive it. (v) FR-009/FR-010 name no approver; the supervisor ruled
       // the entry on 2026-12-22. OWNER-INVITE-002 and its requirement id are unchanged.

@@ -1,4 +1,6 @@
-import { Logger } from '@nestjs/common';
+import { Logger, type Type } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   ADMIN,
@@ -22,7 +24,10 @@ import { AdmissionsEvidenceRequestService } from './admissions-evidence-request.
 import { AdmissionsOfferService } from './admissions-offer.service';
 import { AdmissionsExpiryService } from './admissions-expiry.service';
 import { AdmissionsCapacityService } from './admissions-capacity.service';
-import { UnevaluatedAccommodationState } from './admissions-expiry-hold';
+import {
+  ADMISSIONS_ACCOMMODATION_STATE,
+  UnevaluatedAccommodationState,
+} from './admissions-expiry-hold';
 import { AdmissionsSchoolScope } from './admissions-school-scope.helper';
 
 // FR-022..FR-024 (J118, J119, J120): a school-named approver publishes values
@@ -45,21 +50,32 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-const scope = { assert: () => Promise.resolve() } as Pick<
-  AdmissionsSchoolScope,
-  'assert'
-> as AdmissionsSchoolScope;
+/** A dependent admissions service, built by the container over the same store. */
+async function consumer<T>(service: Type<T>, w: World): Promise<T> {
+  const moduleRef = await Test.createTestingModule({
+    providers: [
+      service,
+      { provide: PrismaService, useValue: w.approvers.prisma },
+      { provide: AuditService, useValue: w.audit },
+      {
+        provide: AdmissionsSchoolScope,
+        useValue: { assert: () => Promise.resolve() },
+      },
+      {
+        provide: ADMISSIONS_ACCOMMODATION_STATE,
+        useClass: UnevaluatedAccommodationState,
+      },
+    ],
+  }).compile();
+  return moduleRef.get(service);
+}
 
 /** The operation each published store feeds; resolves with what it read. */
-function dependent(kind: PublicationKind, w: World): Promise<unknown> {
-  const prisma = w.approvers.prisma as PrismaService;
-  const audit = w.audit as never;
+async function dependent(kind: PublicationKind, w: World): Promise<unknown> {
   switch (kind) {
     case 'EVIDENCE_CRITERIA':
-      return new AdmissionsEvidenceRequestService(
-        prisma,
-        audit,
-        scope,
+      return (
+        await consumer(AdmissionsEvidenceRequestService, w)
       ).requestEvidence(
         TENANT,
         APPLICATION,
@@ -72,7 +88,7 @@ function dependent(kind: PublicationKind, w: World): Promise<unknown> {
       );
     case 'OFFER_TERMS':
       w.tables.admission_applications[0].state = 'DECIDED';
-      return new AdmissionsOfferService(prisma, audit, scope).issueOffer(
+      return (await consumer(AdmissionsOfferService, w)).issueOffer(
         TENANT,
         DECISION,
         {
@@ -87,16 +103,16 @@ function dependent(kind: PublicationKind, w: World): Promise<unknown> {
       );
     case 'EXPIRY':
       seedOffer(w);
-      return new AdmissionsExpiryService(
-        prisma,
-        audit,
-        new UnevaluatedAccommodationState(),
-      ).evaluateOfferExpiry(TENANT, SCHOOL, OFFER);
+      return (await consumer(AdmissionsExpiryService, w)).evaluateOfferExpiry(
+        TENANT,
+        SCHOOL,
+        OFFER,
+      );
     case 'CAPACITY': {
       seedOffer(w);
       const capacity = command('CAPACITY');
       if (capacity.kind !== 'CAPACITY') throw new Error('fixture kind');
-      return new AdmissionsCapacityService(prisma, audit, scope).reserve(
+      return (await consumer(AdmissionsCapacityService, w)).reserve(
         TENANT,
         OFFER,
         {

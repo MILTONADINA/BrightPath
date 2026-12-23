@@ -1,0 +1,51 @@
+{
+  "verdict": "PARTIAL",
+  "piece": "wave c2 slice: boarding and HR staff assignments (J122, J123, J164)",
+  "tested_head": "b399dbed37",
+  "status": "PROVISIONAL, ledger BM-152; no roadmap credit until the tests are green with a mutation proof",
+  "rows": [
+    "features/feature-06-boarding.md FR-019, FR-020, AS-BA-AC1..AC9",
+    "features/feature-17-employment-relationships.md FR-018, AS-HA-AC1..AC9"
+  ],
+  "numbering": "FR-019/FR-020 (feature-06) and FR-018 (feature-17) are kept here; the two FR-014s on unmerged branches are settled at their joins, the second to land renumbers",
+  "tests": [
+    {
+      "file": "backend/src/boarding/assignment-routes.repo-contract.test.ts",
+      "grant_only": "24 failed, 3 passed, 27 total",
+      "control_with_role_rows": "27 passed, 27 total",
+      "mutation": "self check removed: 3 failed (AC9), 24 passed"
+    },
+    {
+      "file": "backend/src/boarding/placement-route-scope.repo-contract.test.ts",
+      "result": "1 failed: 404 'Student not found'",
+      "control_with_scope_supplied": "1 passed"
+    }
+  ],
+  "reds_left": [
+    {
+      "check": "assignment-routes, 24 cases",
+      "cause": "RolesGuard 403 'No roles assigned'; waits for the hook's membership declaration. The sibling-school cases also need the declared 404 'School not found' body"
+    },
+    {
+      "check": "placement-route-scope, 1 case",
+      "cause": "POST /boarding/placements is @SkipRoles, so nothing sets the school scope; no fix until ruled"
+    }
+  ],
+  "read_not_run": {
+    "claim": "six university research routes likely answer 403 to every caller: @SkipRoles leaves authorizedRoleRows unset and universityAuthorizationContext throws without it",
+    "outside_this_release_count_path": true,
+    "routes": [
+      "university-research-authority.controller.ts GET :id/authority-status",
+      "university-research-capstone.controller.ts GET :id/capstone",
+      "university-research-correction.controller.ts POST :id/corrections",
+      "university-research-defence.controller.ts POST :id/decisions",
+      "university-research-submission.controller.ts POST :id/submissions",
+      "university-research-supervision-read.controller.ts GET supervision/assigned"
+    ]
+  },
+  "not_done": [
+    "routes are not declared to the hook's census (the hook's owner sends the head)",
+    "eight boarding capabilities named by feature-06 have no catalogue id; the request goes to the catalogue's owner",
+    "assignment-approver.repo-contract.test.ts, its runner and the G3.3 assignment rows still seed role rows; assignment-http.spec.ts stubs RolesGuard"
+  ]
+}

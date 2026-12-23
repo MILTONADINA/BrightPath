@@ -38,7 +38,7 @@ abstract final class OfflineOperationRecordBuilder {
         superseded: operation.superseded,
         indeterminateReconciliation: operation.indeterminateReconciliation,
         acknowledged: operation.status == SyncStatus.committed,
-        conflictStrategy: operation.conflictStrategy,
+        conflict: operation.conflict,
         lastError: lastError == null || lastError.length <= maxLastErrorLength
             ? lastError
             : lastError.substring(0, maxLastErrorLength),

@@ -1,6 +1,11 @@
 import { ConflictException } from '@nestjs/common';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
+  canonicalActor,
+  canonicalPersonId,
+  canonicalSchoolId,
+} from './canonical-ids.helper';
+import {
   assertNoDutyConflict,
   assertWithinCeiling,
   grantKey,
@@ -19,15 +24,60 @@ import type { PrincipalCapabilitiesService } from './principal-capabilities.serv
  */
 export type GrantIssueDeps = Pick<PrincipalCapabilitiesService, 'delegableSet'>;
 
+/**
+ * The live read sees tenant-wide grants and, for a school grant, that school.
+ * It cannot see the schools a tenant-wide grant covers, nor a grant that has
+ * not started. So every duty held or scheduled is judged here, school by school
+ * against the pairs in force there (FEATURE-30 FR-038).
+ */
+export async function assertNoHeldDutyConflict(
+  s: GrantStore,
+  grant: {
+    tenantId: string;
+    principalId: string;
+    organizationId: string | null;
+    operations: readonly string[];
+    at: Date;
+  },
+): Promise<void> {
+  const held = await s.findHeldDuties(grant);
+  const dutiesAt = (school: string | null) =>
+    held
+      .filter((duty) => duty.organization_id === school)
+      .flatMap((duty) => duty.operations);
+  const tenantWide = dutiesAt(null);
+  const schools = grant.organizationId
+    ? [grant.organizationId]
+    : [null, ...new Set(held.flatMap((duty) => duty.organization_id ?? []))];
+  for (const school of schools) {
+    assertNoDutyConflict(
+      await s.dutyConflicts(grant.tenantId, school),
+      school === null ? tenantWide : [...tenantWide, ...dutiesAt(school)],
+      grant.operations,
+    );
+  }
+}
+
 export async function issueGrantIn(
   deps: GrantIssueDeps,
   s: GrantStore,
-  actor: PrincipalActor,
-  dto: PrincipalCapabilitiesIssueGrantDto,
-  shape: GrantShape,
+  caller: PrincipalActor,
+  body: PrincipalCapabilitiesIssueGrantDto,
+  given: GrantShape,
   digest: string,
   now: Date,
 ): Promise<{ grant: GrantRecord; replayed: boolean }> {
+  // One spelling before any comparison, lock key or query (FR-034).
+  const actor = canonicalActor(caller);
+  const dto = {
+    ...body,
+    principal_id: canonicalPersonId(body.principal_id),
+  };
+  const shape: GrantShape = {
+    ...given,
+    organization_id:
+      given.organization_id && canonicalSchoolId(given.organization_id),
+  };
   const prior = await s.findGrantByIntent(actor.tenantId, dto.intent_id);
   if (prior) {
     if (prior.request_digest !== digest) {
@@ -57,6 +107,8 @@ export async function issueGrantIn(
     );
   }
   assertWithinCeiling(delegable, shape);
+  // Before any read of what the person holds, to the end of the write (FR-037).
+  await s.lockPerson(actor.tenantId, dto.principal_id);
   const { grants: live, complete } = await s.findLiveGrantSet({
     tenantId: actor.tenantId,
     principalId: dto.principal_id,
@@ -80,6 +132,13 @@ export async function issueGrantIn(
     live.flatMap((g) => g.operations),
     shape.operations,
   );
+  await assertNoHeldDutyConflict(s, {
+    tenantId: actor.tenantId,
+    principalId: dto.principal_id,
+    organizationId: shape.organization_id,
+    operations: shape.operations,
+    at: now,
+  });
   const key = grantKey(dto.principal_id, shape);
   if (live.some((g) => g.grant_key === key)) {
     refuse(

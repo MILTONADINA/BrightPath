@@ -43,7 +43,18 @@ function schoolRoles(): string[] {
   return Array.from(body.matchAll(/'([a-z_]+)'/g), (match) => match[1]);
 }
 
+// The operator's own route operations, read from the backend's closed list itself.
+function routeOperations(): string[] {
+  const source = readFileSync(
+    resolve(process.cwd(), '../../backend/src/ux-journeys/platform-operator-operations.helper.ts'), 'utf8',
+  );
+  const body = source.match(/export const PLATFORM_ROUTE_OPERATION_IDS[^=]*= Object\.freeze\(\[([\s\S]*?)\]\)/)?.[1];
+  if (!body) throw new Error('Missing PLATFORM_ROUTE_OPERATION_IDS');
+  return Array.from(body.matchAll(/'([a-z_.]+)'/g), (match) => match[1]);
+}
+
 const INVITE_PAGE = '/platform-admin/administrator-invitations';
+const INVITE_OPERATION = 'identity.platform_administrator.invitation_issue';
 const SIGNALS_PAGE = '/platform-admin/signals';
 const ready = (ids: string[], fetchedAtMs = Date.now()): CapabilityProjection =>
   ({ status: 'ready', admitted: new Set(ids), fetchedAtMs });
@@ -63,12 +74,17 @@ describe('INV-AUTHZ-343 operator page grant admission', () => {
   beforeEach(() => { state.projection = { status: 'loading' }; });
 
   it('every platform-admin binding names an operation only the platform operator holds', () => {
-    const operator = held('platform_operator');
+    const operator = [...held('platform_operator'), ...routeOperations()];
     const school = new Set(schoolRoles().flatMap(held));
     expect(schoolRoles()).toContain('school_administrator');
     const bound = Object.entries(NAV_OPERATION_BINDINGS).filter(([route]) => route.startsWith('/platform-admin/'));
     expect(bound.length).toBeGreaterThan(0);
     expect(bound.filter(([, id]) => !operator.includes(id) || school.has(id))).toEqual([]);
+  });
+
+  it('binds the invitation page to the operation the backend publishes for it', () => {
+    expect(routeOperations()).toEqual([INVITE_OPERATION]);
+    expect(NAV_OPERATION_BINDINGS[INVITE_PAGE]).toBe(INVITE_OPERATION);
   });
 
   it('a school administrator holding BP-INVITATION-ISSUE-001 does not mount the invitation page', () => {
@@ -86,7 +102,7 @@ describe('INV-AUTHZ-343 operator page grant admission', () => {
   const unknown: ReadonlyArray<readonly [string, () => CapabilityProjection]> = [
     ['loading', () => ({ status: 'loading' })],
     ['unavailable', () => ({ status: 'unavailable', failure: 'load_failed', view: untrustedReadView(), atMs: Date.now() })],
-    ['stale', () => ready(['BP-OPS-SIGNAL-001'], Date.now() - PROJECTION_MAX_AGE_MS - 1_000)],
+    ['stale', () => ready(['BP-OPS-SIGNAL-001', INVITE_OPERATION], Date.now() - PROJECTION_MAX_AGE_MS - 1_000)],
   ];
   it.each(unknown)('mounts no operator page while admission is %s', (_name, projection) => {
     for (const path of [INVITE_PAGE, SIGNALS_PAGE]) {

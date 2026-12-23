@@ -69,6 +69,13 @@ function routeOwns(root: string, path: string): boolean {
   );
 }
 
+/** Pages no role label opens: only a live grant's own operation does (INV-AUTHZ-343). */
+const GRANT_ONLY_ROUTES: readonly string[] = ['/platform-admin/administrator-invitations'];
+
+export function isGrantOnlyRoute(path: string): boolean {
+  return GRANT_ONLY_ROUTES.some((root) => routeOwns(root, path));
+}
+
 /**
  * A `/platform-admin/` page that a ready, fresh projection admits. Every binding
  * under that prefix names an operation only a platform operator can hold

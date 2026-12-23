@@ -3,7 +3,7 @@
  * no role label. The real root guard, route guard, capability hook and
  * projection store; only the signed-in user and the transport are stubbed.
  */
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -40,7 +40,10 @@ vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get: state.get, post: vi.
 
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { RBACRoute } from '@/components/RBACRoute';
+import AdministratorInvitationPage from '@/pages/identity/AdministratorInvitationPage';
+import PlatformTenantLifecyclePage from '@/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage';
 import { __resetProjectionStoreForTests } from './capabilityProjectionStore';
+import { grantHomeRoute } from './grantRouting';
 
 const SIGNALS = '/platform-admin/signals';
 
@@ -119,5 +122,113 @@ describe('INV-AUTHZ-343 a tenant-less operator passes the root guard by grant', 
     admits(['BP-GRANT-REVOKE-001']);
     open('/admin/role-grants');
     expect(await screen.findByText('setup required')).toBeInTheDocument();
+  });
+});
+
+const INVITE = '/platform-admin/administrator-invitations';
+const LIFECYCLE = '/platform-admin/tenants/:id/lifecycle';
+const TENANT = '00000000-0000-4000-8000-000000000001';
+const OPERATION = 'identity.platform_administrator.invitation_issue';
+const INVITE_LINK = 'Invite school administrator';
+
+/** The two real operator screens behind the real guards. */
+function openScreens(path: string) {
+  const guarded = (route: string, page: JSX.Element) => (
+    <Route path={route} element={<RBACRoute path={route}>{page}</RBACRoute>} />
+  );
+  return render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route element={<ProtectedRoute />}>
+            {guarded(INVITE, <AdministratorInvitationPage />)}
+            {guarded(LIFECYCLE, <PlatformTenantLifecyclePage />)}
+          </Route>
+          <Route path="/setup-required" element={<p>setup required</p>} />
+          <Route path="*" element={<p>elsewhere</p>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+function serves(ids: string[]) {
+  state.get.mockImplementation(async (url: string) => {
+    if (url === '/me/capabilities') return projection(ids);
+    if (url === `/platform/tenants/${TENANT}`) return { data: { id: TENANT, name: 'Amani School' } };
+    if (url === `/platform/tenants/${TENANT}/lifecycle`) return { data: { items: [], next_cursor: null } };
+    throw new Error(`unexpected ${url}`);
+  });
+}
+const lifecyclePath = LIFECYCLE.replace(':id', TENANT);
+const inviteForm = () => screen.queryByRole('button', { name: 'Invite administrator' });
+
+describe('INV-AUTHZ-343 the first-administrator invitation page', () => {
+  beforeEach(() => { auth.profile.tenant_id = null; });
+
+  it('a grant-only operator sees the lifecycle link and follows it to the page', async () => {
+    serves(['BP-SAAS-ACTIVATE-001', OPERATION]);
+    openScreens(lifecyclePath);
+    fireEvent.click(await screen.findByRole('link', { name: INVITE_LINK }));
+    expect(await screen.findByRole('button', { name: 'Invite administrator' })).toBeInTheDocument();
+  });
+
+  it('a labelled operator with a live grant opens a direct link from a cold store', async () => {
+    state.roles = [{ role: 'platform_admin' }];
+    // The projection answers after every other guard read, as a real request can.
+    state.get.mockImplementation(async () => {
+      await new Promise((done) => setTimeout(done, 100));
+      return projection([OPERATION]);
+    });
+    openScreens(INVITE);
+    expect(await screen.findByRole('button', { name: 'Invite administrator' })).toBeInTheDocument();
+    expect(screen.queryByText('elsewhere')).not.toBeInTheDocument();
+  });
+
+  it('the platform_admin label with no live grant does not open the page', async () => {
+    state.roles = [{ role: 'platform_admin' }];
+    serves([]);
+    openScreens(INVITE);
+    expect(await screen.findByText('elsewhere')).toBeInTheDocument();
+    expect(inviteForm()).not.toBeInTheDocument();
+  });
+
+  it('the platform_admin label with no live grant sees no invite link on the lifecycle page', async () => {
+    state.roles = [{ role: 'platform_admin' }];
+    serves([]);
+    openScreens(lifecyclePath);
+    expect(await screen.findByRole('button', { name: 'Activate terms' })).toBeInTheDocument();
+    await waitFor(() => expect(state.get).toHaveBeenCalledWith('/me/capabilities', expect.anything()));
+    expect(screen.queryByRole('link', { name: INVITE_LINK })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['with a tenant and a role', 'school-tenant', [{ role: 'school_admin' }]],
+    ['with a tenant and no role', 'school-tenant', []],
+  ])('a school administrator holding BP-INVITATION-ISSUE-001 %s does not open the page', async (_name, tenant, roles) => {
+    auth.profile.tenant_id = tenant;
+    state.roles = roles;
+    serves(['BP-INVITATION-ISSUE-001']);
+    openScreens(INVITE);
+    expect(await screen.findByText('elsewhere')).toBeInTheDocument();
+    expect(inviteForm()).not.toBeInTheDocument();
+  });
+
+  it('mounts neither the page nor a redirect while admission is unknown', async () => {
+    state.roles = [{ role: 'platform_admin' }];
+    state.get.mockReturnValue(new Promise(() => undefined));
+    openScreens(INVITE);
+    await waitFor(() => expect(state.get).toHaveBeenCalled());
+    expect(inviteForm()).not.toBeInTheDocument();
+    expect(screen.queryByText('elsewhere')).not.toBeInTheDocument();
+    expect(screen.queryByText('setup required')).not.toBeInTheDocument();
+  });
+
+  it('is the home only of an operator admitted nothing bound before it', () => {
+    const ready = (ids: string[]) => ({ status: 'ready' as const, admitted: new Set(ids), fetchedAtMs: 10 });
+    expect(grantHomeRoute(ready([OPERATION]), undefined, 10)).toBe(INVITE);
+    expect(grantHomeRoute(ready(['BP-TENANT-PROVISION-001', OPERATION]), undefined, 10))
+      .toBe('/platform-admin/tenants/provisioning');
+    // The binding that was last before this one is still preferred to it.
+    expect(grantHomeRoute(ready(['BP-GRADE-DRAFT-001', OPERATION]), undefined, 10)).toBe('/grades/class-entry');
   });
 });

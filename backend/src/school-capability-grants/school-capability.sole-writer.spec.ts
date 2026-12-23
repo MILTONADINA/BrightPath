@@ -1,0 +1,85 @@
+/**
+ * Feature 30 FR-081. The FR-072 reader checks no issuer, so "a school
+ * administrator granted it" rests on this module being the only writer of a
+ * role-less, non-delegable school row that names a catalogue capability.
+ */
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative, resolve, sep } from 'node:path';
+import { assertCataloguedOperations } from '../auth/principal-capabilities.helper';
+import { PRINCIPAL_OPERATION_METADATA } from '../common/capabilities/principal-capabilities.capabilities';
+import {
+  SCHOOL_CAPABILITIES,
+  isSchoolCapability,
+} from '../auth/role-grants/school-capability.catalogue';
+
+const root = resolve(__dirname, '..');
+const ids = Object.keys(SCHOOL_CAPABILITIES);
+
+const sources = readdirSync(root, { recursive: true, encoding: 'utf8' })
+  .filter((file) => file.endsWith('.ts'))
+  .filter((file) => !/(\.spec|\.test|\.fixtures?|spec-helper)\.ts$/.test(file))
+  .filter((file) => !file.split(sep).includes('testing'))
+  .map((file) => ({
+    file: relative(root, join(root, file)).split(sep).join('/'),
+    text: readFileSync(join(root, file), 'utf8'),
+  }));
+
+const filesWith = (pattern: RegExp) =>
+  sources
+    .filter(({ text }) => pattern.test(text))
+    .map(({ file }) => file)
+    .sort();
+
+describe('FR-081 no other writer makes a capability grant', () => {
+  it('the generic issue route refuses every capability id', () => {
+    for (const id of ids) {
+      expect(PRINCIPAL_OPERATION_METADATA[id]).toBeUndefined();
+      expect(() => assertCataloguedOperations([id])).toThrow();
+    }
+  });
+
+  it('no approver naming operation is a capability id', () => {
+    expect(isSchoolCapability('school.named_approver.payroll')).toBe(false);
+    expect(ids.filter((id) => id.startsWith('school.named_approver.'))).toEqual(
+      [],
+    );
+  });
+
+  it('grant rows are inserted only by these files', () => {
+    expect(
+      filesWith(
+        /\baccess_grants\s*\.\s*(create|createMany|upsert)\b|INSERT INTO\s+(public\.)?access_grants\b/i,
+      ),
+    ).toEqual([
+      // The grant store: every role-less row goes through it.
+      'auth/principal-grant.store.ts',
+      // Role grants only: each writes a role.
+      'auth/role-grants/platform-grant-issue.helper.ts',
+      'auth/role-grants/platform-operator-bootstrap.helper.ts',
+      'auth/role-grants/release-owner-grant.helper.ts',
+      'auth/role-grants/role-grant-issue.helper.ts',
+    ]);
+  });
+
+  it('the grant store is asked to create only by these files', () => {
+    expect(filesWith(/\.createGrant\(/)).toEqual([
+      // The approver-naming store, which the capability route writes through.
+      'approver-grants/approver-grants-store.helper.ts',
+      'auth/principal-grant-issue.helper.ts',
+      // A narrowing copies a row it was given and may only remove access.
+      'auth/principal-grant-transition.helper.ts',
+      // A research funding grant, not an access grant.
+      'university/university-research-grants.controller.ts',
+    ]);
+  });
+
+  it('and the issue helper is called only by these three', () => {
+    expect(filesWith(/(?<!function )\bissueGrantIn\(/)).toEqual([
+      // Approver naming: operations are school.named_approver.<family>.
+      'approver-grants/approver-grants-lifecycle.helper.ts',
+      // The generic route: refuses a capability id before any read (above).
+      'auth/principal-capabilities.service.ts',
+      'school-capability-grants/school-capability-grants.lifecycle.helper.ts',
+    ]);
+  });
+});

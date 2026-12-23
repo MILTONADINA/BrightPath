@@ -4,6 +4,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { SCHOOL_CAPABILITY_KEY } from '../auth/role-grants/school-capability.guard';
 import type { SchoolCapabilityGrant } from '../auth/role-grants/school-capability-grants.helper';
 import { readCommittedSession } from './attendance-commit-read.helper';
+import { COMMIT_SELECT } from './attendance-configured-commit.helper';
 import { AttendanceCommitReadController } from './attendance-commit-read.controller';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
@@ -476,6 +477,62 @@ describe('committed register read: who committed (J045)', () => {
       display_name: null,
     });
   });
+
+  it.each([
+    ['left the school', null, 'Amina Otieno'],
+    ['moved to another tenant', TENANT_B, 'Amina Otieno'],
+    ['was erased', null, 'ERASED_0f1e2d3c4b5a'],
+  ])(
+    'shows no name and reads no other name source when the committer %s',
+    async (_, profileTenant, profileName) => {
+      const name = { full_name: 'Amina Otieno' };
+      const person = {
+        id: COMMITTER,
+        user_id: COMMITTER,
+        tenant_id: TENANT_A,
+      };
+      // Every other place that can still hold the name after erasure.
+      const tables = {
+        ...fixture(),
+        profiles: table([
+          { id: COMMITTER, tenant_id: profileTenant, full_name: profileName },
+        ]),
+        public_users: table([
+          { ...person, ...name, first_name: 'Amina', last_name: 'Otieno' },
+        ]),
+        auth_users: table([{ ...person, raw_user_meta_data: name }]),
+        staff: table([{ ...person, ...name }]),
+      };
+      const touched = new Set<string>();
+      const prisma = new Proxy(tables, {
+        get(target, property, receiver) {
+          if (typeof property === 'string') touched.add(property);
+          return Reflect.get(target, property, receiver) as unknown;
+        },
+      });
+
+      const view = await read(prisma);
+
+      expect(view.committed_by).toEqual({
+        person_id: COMMITTER,
+        display_name: null,
+      });
+      expect([...touched].sort()).toEqual([
+        'attendance_commit_marks',
+        'attendance_commits',
+        'attendance_corrections',
+        'attendance_sessions',
+        'classes',
+        'profiles',
+      ]);
+      expect(tables.profiles.findFirst).toHaveBeenCalledTimes(1);
+      // No relation joined onto the commit row can carry a name either.
+      expect(tables.attendance_commits.findFirst).toHaveBeenCalledWith({
+        where: expect.anything(),
+        select: { ...COMMIT_SELECT, committed_by: true },
+      });
+    },
+  );
 
   it('shows a blank stored name as no name', async () => {
     const prisma = fixture();

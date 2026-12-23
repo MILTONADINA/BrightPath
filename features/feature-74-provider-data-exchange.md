@@ -479,3 +479,12 @@ Detected by the signals and gates above; contained by the release-profile gate, 
 - **FIXED-NOT-LIVE** owner actions to name: LB-26 telemetry configuration in the hosting environment; subprocessor register entry for any diagnostics provider; OWNER-EXPORT-001 answer. None may be reported closed until recorded.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+### PROVISIONAL: wave l publication routes (2026-12-23)
+
+J193 and J194 (exchange connection and schema version publication) have no route. No
+person holds platform catalogue review. PROVISIONAL default: publication stays refused
+for everyone. J195 (identifier mappings) has no route either: a mapping publishes only
+after its connection has a J193 publication.
+
+The owner or CTO may change this default. Evidence: `docs/evidence/cloud-routes-wave-l-report.json`.

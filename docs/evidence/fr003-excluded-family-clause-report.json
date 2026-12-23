@@ -1,5 +1,7 @@
 {
-  "first_line": "OUT-OF-LANE: features/feature-39-typed-offline.md:66 (FR-008) and :131 (SC-002) still say startup fails on any unrecognized mapping; FR-003 now names one exception. Those two lines need it too.",
+  "first_line": "CORRECTION: startup never blocked waves b and c2. With no build allow-list the dev release build is already refused (MISSING_MAPPING=2759), and with an allow-list the new exemption is skipped, so this change alters no boot that starts today; \"the restricted runtime starts\" holds only for the planted, catalogue-complete fixture. OUT-OF-LANE: features/feature-39-typed-offline.md:66 (FR-008) and :131 (SC-002) still say startup fails on any unrecognized mapping and need the FR-003 exception.",
+  "for_the_joiner": "scripts/masterpiece/reachable_files.json will conflict with waves that add files: regenerate it with python3 scripts/masterpiece/reachability.py --write, do not hand-merge it",
+  "wave_heads_own_reds": "src/release-catalogue on the wave heads with this branch's files laid over: b 1 failed (release-catalogue-fr-007), c2 35 failed in 3 suites (fr-007 and the two adr007-unregistered-route specs). Each count is the same with the wave's own startup service restored, so they are not from this change",
   "job": "fr003 excluded family clause",
   "verdict": "DONE (clause, route contract, startup check, 22-entry proof on both real waves)",
   "branch": "fix/fr003-excluded-family-clause-20261223",
@@ -15,6 +17,8 @@
     "41c8e852b0 startup accepts only the excluded-family entries of (b); rule moved into production code",
     "14a29f8039 tests for family route discovery",
     "5afa47bea7 reachability manifest, one path",
+    "0e9ecd2ea5 report",
+    "the next commit: startup cases stay true after a wave merges (before: 11 of 44 failed on wave b, 2 of 44 on c2; after: 47 of 47 on both, with the cov spec)",
     "this report"
   ],
   "clause_text": {
@@ -135,6 +139,7 @@
     "startup check missed in the first report | built in this round | one rule encoded twice with no link | the drift guard in the route contract | two mutants red",
     "filtered a verdict to one defect and drew a conclusion about the whole boot | corrected here | my own habit | none built | before and after table",
     "heredoc used to write a script | not run | habit | none built | none",
+    "startup spec assumed the waves were not merged | base filtered of the planted bindings | the wave proofs overlaid the code but not the spec | none built: overlay every changed spec when proving on a wave | 11 and 2 red before, green after",
     "commit-graph warning in the checkout | git commit-graph write --reachable --split=replace | clone borrows the main repository's objects through alternates | none built | git status clean"
   ]
 }

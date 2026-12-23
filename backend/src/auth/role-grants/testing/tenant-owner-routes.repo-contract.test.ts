@@ -17,55 +17,55 @@ import {
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { SetupType } from '../../organization/dto/initialize-org.dto';
-import { PlatformTenantsService } from '../../platform/platform-tenants.service';
-import { DomainClaimController } from '../../platform/tenant-lifecycle/domain-claim.controller';
-import { DomainClaimService } from '../../platform/tenant-lifecycle/domain-claim.service';
-import { TENANT_DOMAIN_PROOF } from '../../platform/tenant-lifecycle/domain-proof.port';
-import { SlugClaimController } from '../../platform/tenant-lifecycle/slug-claim.controller';
-import { SlugClaimService } from '../../platform/tenant-lifecycle/slug-claim.service';
-import { FakeDomainProof } from '../../platform/tenant-lifecycle/testing/domain-proof.fake';
-import { PrismaService } from '../../prisma/prisma.service';
-import type { ReleaseAuthorityDb } from '../../release-authority/testing/release-authority-pglite.fixtures';
-import { LifecycleTimelineController } from '../../tenancy-lifecycle/lifecycle-timeline.controller';
-import { LifecycleTimelineService } from '../../tenancy-lifecycle/lifecycle-timeline.service';
-import { SchoolArchiveController } from '../../tenancy-lifecycle/school-archive.controller';
-import { SchoolArchiveService } from '../../tenancy-lifecycle/school-archive.service';
-import { SchoolCreateController } from '../../tenancy-lifecycle/school-create.controller';
-import { SchoolCreateService } from '../../tenancy-lifecycle/school-create.service';
-import { SchoolMoveController } from '../../tenancy-lifecycle/school-move.controller';
-import { SchoolMoveService } from '../../tenancy-lifecycle/school-move.service';
-import { SchoolRenameController } from '../../tenancy-lifecycle/school-rename.controller';
-import { SchoolRenameService } from '../../tenancy-lifecycle/school-rename.service';
-import { SessionElevationTenancyLifecycleStepUp } from '../../tenancy-lifecycle/session-elevation-step-up.adapter';
-import { StaffTransferController } from '../../tenancy-lifecycle/staff-transfer.controller';
-import { StaffTransferService } from '../../tenancy-lifecycle/staff-transfer.service';
+import { SetupType } from '../../../organization/dto/initialize-org.dto';
+import { PlatformTenantsService } from '../../../platform/platform-tenants.service';
+import { DomainClaimController } from '../../../platform/tenant-lifecycle/domain-claim.controller';
+import { DomainClaimService } from '../../../platform/tenant-lifecycle/domain-claim.service';
+import { TENANT_DOMAIN_PROOF } from '../../../platform/tenant-lifecycle/domain-proof.port';
+import { SlugClaimController } from '../../../platform/tenant-lifecycle/slug-claim.controller';
+import { SlugClaimService } from '../../../platform/tenant-lifecycle/slug-claim.service';
+import { FakeDomainProof } from '../../../platform/tenant-lifecycle/testing/domain-proof.fake';
+import { PrismaService } from '../../../prisma/prisma.service';
+import type { ReleaseAuthorityDb } from '../../../release-authority/testing/release-authority-pglite.fixtures';
+import { LifecycleTimelineController } from '../../../tenancy-lifecycle/lifecycle-timeline.controller';
+import { LifecycleTimelineService } from '../../../tenancy-lifecycle/lifecycle-timeline.service';
+import { SchoolArchiveController } from '../../../tenancy-lifecycle/school-archive.controller';
+import { SchoolArchiveService } from '../../../tenancy-lifecycle/school-archive.service';
+import { SchoolCreateController } from '../../../tenancy-lifecycle/school-create.controller';
+import { SchoolCreateService } from '../../../tenancy-lifecycle/school-create.service';
+import { SchoolMoveController } from '../../../tenancy-lifecycle/school-move.controller';
+import { SchoolMoveService } from '../../../tenancy-lifecycle/school-move.service';
+import { SchoolRenameController } from '../../../tenancy-lifecycle/school-rename.controller';
+import { SchoolRenameService } from '../../../tenancy-lifecycle/school-rename.service';
+import { SessionElevationTenancyLifecycleStepUp } from '../../../tenancy-lifecycle/session-elevation-step-up.adapter';
+import { StaffTransferController } from '../../../tenancy-lifecycle/staff-transfer.controller';
+import { StaffTransferService } from '../../../tenancy-lifecycle/staff-transfer.service';
 import {
   TENANCY_LIFECYCLE_GRANTS,
   TENANCY_LIFECYCLE_STEP_UP,
   TenancyLifecycleAuthority,
-} from '../../tenancy-lifecycle/tenancy-lifecycle-authority.port';
-import { TenantCancellationController } from '../../tenancy-lifecycle/tenant-cancellation.controller';
+} from '../../../tenancy-lifecycle/tenancy-lifecycle-authority.port';
+import { TenantCancellationController } from '../../../tenancy-lifecycle/tenant-cancellation.controller';
 import {
   TENANT_BILLING_STOP,
   UnconfiguredTenantBillingStop,
-} from '../../tenancy-lifecycle/tenant-cancellation.helper';
-import { TenantCancellationService } from '../../tenancy-lifecycle/tenant-cancellation.service';
-import { SupabaseGuard } from '../supabase.guard';
-import { PurposeElevationVerifier } from '../web-credentials/purpose-elevation.helper';
-import { SessionElevationStore } from '../web-credentials/session-elevation.store';
-import { MfaBindingStore } from '../web-ceremonies/mfa-binding.store';
-import { WEB_CEREMONIES_RUNTIME } from '../web-ceremonies/web-ceremonies.token';
-import { AuthoritySourceResolver } from './authority-source.resolver';
-import { RoleGrantTenancyLifecycleGrants } from './role-grant-module-adapters';
-import { RoleGrantsModule } from './role-grants.module';
-import { RoleGrantsService } from './role-grants.service';
+} from '../../../tenancy-lifecycle/tenant-cancellation.helper';
+import { TenantCancellationService } from '../../../tenancy-lifecycle/tenant-cancellation.service';
+import { SupabaseGuard } from '../../supabase.guard';
+import { PurposeElevationVerifier } from '../../web-credentials/purpose-elevation.helper';
+import { SessionElevationStore } from '../../web-credentials/session-elevation.store';
+import { MfaBindingStore } from '../../web-ceremonies/mfa-binding.store';
+import { WEB_CEREMONIES_RUNTIME } from '../../web-ceremonies/web-ceremonies.token';
+import { AuthoritySourceResolver } from '../authority-source.resolver';
+import { RoleGrantTenancyLifecycleGrants } from '../role-grant-module-adapters';
+import { RoleGrantsModule } from '../role-grants.module';
+import { RoleGrantsService } from '../role-grants.service';
 import {
   ownerRows,
   providerSubject,
   signUp,
   startWholeChain,
-} from './testing/tenant-owner.spec-helper';
+} from './tenant-owner.spec-helper';
 import {
   accept,
   platformInvite,
@@ -73,11 +73,11 @@ import {
   PROVISIONING_ENV,
   provisioningWorld,
   type ProvisioningWorld,
-} from './testing/provisioned-owner.spec-helper';
+} from './provisioned-owner.spec-helper';
 
 jest.setTimeout(180_000);
 
-jest.mock('../bff-request-intake.guard', () => ({
+jest.mock('../../bff-request-intake.guard', () => ({
   hasValidatedBffPrincipal: (req: { __bff?: boolean }) => req.__bff === true,
 }));
 

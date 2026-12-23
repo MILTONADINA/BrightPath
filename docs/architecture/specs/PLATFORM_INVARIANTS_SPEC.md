@@ -10248,8 +10248,8 @@ pending activation and session continuity proved by
 
 ### INV-SEC-268 — Invitation-bound step-up MUST NOT authorize unrelated role grants
 
-**Applies to:** BFF platform administrator invitation issuance and purpose-only
-platform role-grant verification (SEC-128).
+**Applies to:** BFF platform administrator invitation issuance, revocation and
+re-issue, and purpose-only platform role-grant verification (SEC-128).
 
 **Normative:** A PLATFORM_ROLE_GRANT elevation carrying an operation binding
 MUST NOT satisfy a purpose-only verifier. Invitation issuance MUST verify the
@@ -10260,6 +10260,12 @@ atomically consume and revoke that proof; substitution, concurrent reuse and
 replay MUST refuse. A later handler refusal does not restore the proof.
 The digest encoding MUST match the practice driver's operation/intent array
 and ordered invitation input; clients cannot choose the invited role.
+The operator's revoke and re-issue MUST spend a proof of the same kind, bound to
+`[operation, intent_id]` and to the ordered input `{operation, tenant_id,
+invitation_id, intent_id, expected_version}` with operation
+`identity.platform_administrator.invitation_revoke` or `..._reissue`; a
+purpose-only elevation MUST NOT satisfy either, and an intent replay needs its
+own fresh ceremony.
 
 The elevate route remains AUTHENTICATION_BFF / TENANT_SCHOOL / USER under
 INV-SEC-265 and INV-SEC-269. SCHOOL ceremonies require their enabled SCHOOL
@@ -20488,8 +20494,9 @@ real-run, CLI and census cases with planted hand parsers of every listed shape).
 and `.../:id/reissue`.
 
 **Normative:** Authority MUST be a live PLATFORM `platform_operator` grant read from
-the grant store in the same request, with a verified second factor, a live platform
-step-up (`PLATFORM_ROLE_GRANT`) and no impersonation; no role label is read. The
+the grant store in the same request, with a verified second factor, a single-use
+`PLATFORM_ROLE_GRANT` step-up bound to that exact request (INV-SEC-268) and no
+impersonation; no role label is read. The
 target MUST be predicated on the named tenant AND the `school_administrator` ceiling;
 anything else MUST be answered as not found, before any write. Revocation MUST be a
 compare-and-set on the invitation version, idempotent by intent and audited in the

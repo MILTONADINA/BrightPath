@@ -10810,6 +10810,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/support-tickets/{id}',
     tags: ['Platform Admin'],
   },
+  PlatformAdministratorInvitationLifecycleController_reissue: {
+    method: 'POST',
+    path: '/api/v1/platform/tenants/{tenantId}/administrator-invitations/{id}/reissue',
+    tags: ['Identity'],
+  },
+  PlatformAdministratorInvitationLifecycleController_revoke: {
+    method: 'POST',
+    path: '/api/v1/platform/tenants/{tenantId}/administrator-invitations/{id}/revoke',
+    tags: ['Identity'],
+  },
   PlatformAdministratorInvitationsController_issue: {
     method: 'POST',
     path: '/api/v1/platform/tenants/{tenantId}/administrator-invitations',

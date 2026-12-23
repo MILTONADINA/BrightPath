@@ -60,6 +60,8 @@ export class RecentReauthGuard implements CanActivate {
       await consumeInvitationElevation(
         this.ceremonies,
         context.switchToHttp().getRequest<Request>(),
+        context.getClass()?.name,
+        context.getHandler()?.name,
       );
       return true;
     }

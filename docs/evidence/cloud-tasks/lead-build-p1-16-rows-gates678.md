@@ -6,7 +6,7 @@
 > Deliver ONE new branch `feature/cloud-p1-16-rows-gates678-20261222`; push only that branch; open no pull request; merge nothing.
 > Commit `docs/evidence/cloud-p1-16-rows-gates678-report.json` on it. Nothing is admitted, enabled or activated. Call no MCP tool.
 
-Read `.claude/skills/row-proof/SKILL.md` and follow it. The ledger is the "V1 row ledger" in
+The ledger is the "V1 row ledger" in
 `docs/architecture/PREFLIGHT_CHECKLIST.md`; the map is `docs/evidence/cloud-build-p1-16-criteria-map.json`.
 
 ## Your rows: G6.1 to G6.6, G7.1 to G7.7, G8.1 to G8.3 (only those with no counting test title)
@@ -23,3 +23,8 @@ If you add a migration, name it after 20261223210000, one minute apart, and say 
 Every controller is registered in a module, and where routes changed the operation catalogue is regenerated with
 `node scripts/generate-operation-catalogue.mjs` (the OpenAPI file with `pnpm --filter backend swagger:export`), in their
 own commit. That is building, not testing.
+
+Title convention (the row-proof skill is not in the repository; these are its rules): a row earns credit only when ONE test title
+holds both a requirement id (`BP-...-NNN` or `INV-...-NNN`) and the row label, with no `NOT_PROVEN`. Exercise the real code path
+(services, helpers, guards); fake only the network boundary and the clock; a mock of the code under test proves nothing. A row is
+all or nothing: if any id of it is unproven, no title credits it.

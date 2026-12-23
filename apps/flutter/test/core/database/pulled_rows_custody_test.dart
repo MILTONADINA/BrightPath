@@ -17,7 +17,7 @@ final _wipeProvider = Provider<Future<void> Function()>(
 
 void main() {
   test(
-    'BP-OFFLINE-PRELOAD-001 FR-004: signing out empties the pulled-row table',
+    'BP-OFFLINE-PRELOAD-001: signing out empties the pulled-row table',
     () async {
       final db = AppDatabase(NativeDatabase.memory());
       final queue = isolatedSyncQueue(storage: FakeSecureStorage());

@@ -129,6 +129,10 @@ void main() {
           ]),
           throwsUnsupportedError,
         );
+        await expectLater(
+          h.sink.tombstone(partition().key, table, ['x']),
+          throwsUnsupportedError,
+        );
         expect(await h.totalRows(), 0);
         await h.db.close();
       }

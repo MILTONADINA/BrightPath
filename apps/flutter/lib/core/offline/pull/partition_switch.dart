@@ -16,8 +16,8 @@ Future<void> switchActivePartition({
 }) async {
   final previous = fence.activate(next);
   if (previous == null) {
-    // A first activation: rows another owner left behind (a sign-out wipe that
-    // failed) do not stay until the next switch.
+    // Nothing to switch from (first activation, or the same partition again):
+    // rows another owner left behind (a failed sign-out wipe) still go.
     if (next != null) await sink.purgeOtherOwners(next);
     return;
   }

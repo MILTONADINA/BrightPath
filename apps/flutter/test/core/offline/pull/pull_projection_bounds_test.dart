@@ -178,7 +178,7 @@ void main() {
     }
 
     test(
-      'BP-OFFLINE-PRELOAD-001 FR-001: a preload replaces the partition rows '
+      'BP-OFFLINE-PRELOAD-001: a preload replaces the partition rows '
       'and drops the pull cursor that described the old ones',
       () async {
         await seed();
@@ -195,7 +195,7 @@ void main() {
     );
 
     test(
-      'BP-OFFLINE-PRELOAD-001 FR-001: a preload over the approved bound writes '
+      'BP-OFFLINE-PRELOAD-001: a preload over the approved bound writes '
       'nothing and locks the partition',
       () async {
         await seed();
@@ -213,7 +213,25 @@ void main() {
     );
 
     test(
-      'BP-OFFLINE-PRELOAD-001 FR-003: a school switch while a preload page is '
+      'BP-OFFLINE-PRELOAD-001: a preload row without an id is refused '
+      'and keeps the stored copy',
+      () async {
+        await seed();
+        final refused = await repository(
+          students: [
+            {'id': 'new', 'name': 'n'},
+            {'name': 'nameless'},
+          ],
+        ).preload(partition());
+
+        expect(refused, 'DESCRIPTOR_UNREADABLE');
+        expect((await h.stored()).keys, ['students/old']);
+        expect(await h.cursor(), 'c1.sig');
+      },
+    );
+
+    test(
+      'BP-OFFLINE-PRELOAD-001: a school switch while a preload page is '
       'being written writes nothing',
       () async {
         await seed();

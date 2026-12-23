@@ -156,6 +156,17 @@ void main() {
   );
 
   test(
+    'BP-OFFLINE-PULL-001 FR-017: losing the session purges the active '
+    'partition rows and keeps only a resync mark',
+    () async {
+      await switchTo(null);
+      expect(await h.stored(), isEmpty);
+      expect((await h.checkpoints.read(partition()))!.resyncRequired, isTrue);
+      expect(await h.cursor(), isNull);
+    },
+  );
+
+  test(
     'BP-OFFLINE-PULL-001 FR-017: a first activation removes rows another owner '
     'left on the device',
     () async {

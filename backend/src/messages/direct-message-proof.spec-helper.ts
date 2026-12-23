@@ -147,37 +147,7 @@ export async function startProofDb(): Promise<ProofDb> {
   };
 }
 
-/**
- * The migration-replay stand-in for Supabase's `auth.users` holds only what the
- * migrations touch. The send path reads the author row through Prisma, which
- * selects every column of the provider table, so add the rest (all nullable).
- */
-function addProviderUserColumns(prisma: PrismaService) {
-  return prisma.$executeRaw`
-    ALTER TABLE auth.users
-      ADD COLUMN IF NOT EXISTS instance_id uuid,
-      ADD COLUMN IF NOT EXISTS invited_at timestamptz,
-      ADD COLUMN IF NOT EXISTS confirmation_sent_at timestamptz,
-      ADD COLUMN IF NOT EXISTS recovery_sent_at timestamptz,
-      ADD COLUMN IF NOT EXISTS email_change_sent_at timestamptz,
-      ADD COLUMN IF NOT EXISTS phone_confirmed_at timestamptz,
-      ADD COLUMN IF NOT EXISTS phone_change_sent_at timestamptz,
-      ADD COLUMN IF NOT EXISTS confirmed_at timestamptz,
-      ADD COLUMN IF NOT EXISTS reauthentication_sent_at timestamptz,
-      ADD COLUMN IF NOT EXISTS confirmation_token varchar(255),
-      ADD COLUMN IF NOT EXISTS recovery_token varchar(255),
-      ADD COLUMN IF NOT EXISTS email_change_token_new varchar(255),
-      ADD COLUMN IF NOT EXISTS email_change varchar(255),
-      ADD COLUMN IF NOT EXISTS phone_change varchar(255),
-      ADD COLUMN IF NOT EXISTS phone_change_token varchar(255),
-      ADD COLUMN IF NOT EXISTS email_change_token_current varchar(255),
-      ADD COLUMN IF NOT EXISTS reauthentication_token varchar(255),
-      ADD COLUMN IF NOT EXISTS is_super_admin boolean,
-      ADD COLUMN IF NOT EXISTS email_change_confirm_status smallint DEFAULT 0`;
-}
-
 export async function seedWorld(prisma: PrismaService): Promise<void> {
-  await addProviderUserColumns(prisma);
   for (const [id, slug] of [
     [T1, 'fr027-one'],
     [T2, 'fr027-two'],

@@ -74,14 +74,28 @@ final activePreloadPartitionProvider = Provider<PullPartition?>((ref) {
   );
 });
 
+/// A session being re-hydrated for the same person, tenant and school, as on
+/// every token refresh: it is not a switch, so the copy stays (FR-003).
+bool _isRefreshOf(AuthState auth, PullPartition? held) =>
+    held != null &&
+    auth.status == AuthStatus.unknown &&
+    auth.user?.id == held.principalId &&
+    auth.tenantId == held.tenantId &&
+    auth.organizationId == held.schoolId;
+
 /// Applies the fence whenever the session partition changes: another owner
 /// purges, another school/profile locks (FR-003, FR-017).
 final partitionFenceSyncProvider = FutureProvider<PullPartition?>((ref) async {
   final next = ref.watch(activePreloadPartitionProvider);
+  // Watched because a refresh that ends without a session leaves the partition
+  // null, as it was while loading, and must still be acted on.
+  ref.watch(authProvider.select((auth) => auth.status));
   if (!ref.watch(offlineProfileGateProvider)) {
     ref.read(partitionFenceProvider).activate(null);
     return null;
   }
+  final held = ref.read(partitionFenceProvider).active;
+  if (next == null && _isRefreshOf(ref.read(authProvider), held)) return held;
   await switchActivePartition(
     fence: ref.read(partitionFenceProvider),
     next: next,

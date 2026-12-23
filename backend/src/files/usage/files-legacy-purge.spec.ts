@@ -2,6 +2,7 @@
 import { Logger } from '@nestjs/common';
 import { asPrisma } from '../../release-control/governed/testing/governed-memory.spec-helper';
 import {
+  StorageRemoveClient,
   StorageRemoveListClient,
   purgeExpiredFileObjects,
   purgeStoredObject,
@@ -23,7 +24,7 @@ type Listing = 'present' | 'absent' | 'silent';
  * publishes a legal hold on the record's object once that commit is lost.
  */
 function setup(
-  failingCommit: number,
+  failingCommit: number | number[],
   listing: Listing = 'silent',
   heldAfterwards = false,
 ) {
@@ -46,7 +47,7 @@ function setup(
     $transaction: async (run: (client: unknown) => Promise<unknown>) => {
       const result = await run(tx);
       commits += 1;
-      if (commits === failingCommit) {
+      if ([failingCommit].flat().includes(commits)) {
         lost = true;
         throw new Error('commit lost');
       }
@@ -118,6 +119,30 @@ describe('GR-11 legacy purge after a lost commit', () => {
       failed: 1,
     });
     expect(s.dropped()).toEqual(['a', 'b']);
+  });
+
+  it('keeps the record when the second transaction fails too, and sweeps on', async () => {
+    const s = setup([3, 4], 'absent');
+    expect(await purgeExpiredFileObjects(s)).toEqual({
+      scanned: 2,
+      purged: 1,
+      failed: 1,
+    });
+    expect(s.logged.join('\n')).toContain('second failure');
+  });
+
+  it('keeps the record when the store cannot be listed', async () => {
+    const s = setup(3, 'absent');
+    const client: StorageRemoveClient = {
+      storage: { from: () => ({ remove: s.remove }) },
+    };
+    expect(await purgeExpiredFileObjects({ ...s, client })).toEqual({
+      scanned: 2,
+      purged: 1,
+      failed: 1,
+    });
+    expect(s.dropped()).toEqual(['a', 'b']);
+    expect(s.logged.join('\n')).not.toContain('second failure');
   });
 
   it('a single purge does not claim bytes it may have deleted are kept', async () => {

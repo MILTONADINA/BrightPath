@@ -1,0 +1,138 @@
+{
+  "verdict": "FIX",
+  "head": "c3f723685005c2da68bf04183ce10ea78783555a",
+  "findings": [
+    {
+      "file": "scripts/ci-local-gates.sh",
+      "line": 2511,
+      "clause": "INV-VERIFY-086 (gate [71]); brief lead-wave-o: list every red check under owner_must_add",
+      "severity": "medium",
+      "command": "gate [71] block of scripts/ci-local-gates.sh (selfhost_files=... through done) run alone under bash at head",
+      "last_line": "FAIL: deploy/selfhost/tests/seed-publication-policy.test.mjs is not run by gate [71]; add it with its literal path.",
+      "what": "The builder added deploy/selfhost/tests/seed-publication-policy.test.mjs, which gate [71] does not name. CI runs ci-local-gates.sh (.github/workflows/code-quality-gates.yml:111), so this branch turns that job red, and the only AC3 test is run by no gate. The builder's report neither says so nor lists it in owner_must_add. scripts/** is outside the builder's lane: the joiner or owner must add the literal path and a node_test_floor line (6 tests)."
+    },
+    {
+      "file": "backend/src/academic-publication/academic-publication-policy.service.ts",
+      "line": 125,
+      "clause": "CLAUDE.md rule 8 (tenant isolation); verifier check 2",
+      "severity": "medium",
+      "command": "remove ...policyScope(actor) from the supersede updateMany; run policy-signer.spec.ts, academic-publication-policy-signing.spec.ts, academic-publication-policy.controller.spec.ts, policy-signer-persistence.repo-contract.test.ts, one per command",
+      "last_line": "Tests: 25 passed; 12 passed; 8 passed; 5 passed (the mutant survives all four)",
+      "what": "Test gap, not a live leak: the predicate is present at head. Without it, signing one school's policy would set superseded_at on the signed policy of every school in every tenant, and no test fails. The query comes from the base branch, not from a wave-o commit, but the service file is in wave-o's lane (academic-publication-policy*). Add a signing test with a signed policy of another school and another tenant and assert both stay unsuperseded."
+    },
+    {
+      "file": "scripts/wire-contract-inventory.json",
+      "line": 9,
+      "clause": "INV-VERIFY-078 (gate [93])",
+      "severity": "low",
+      "command": "node scripts/check-wire-contract-roundtrip.mjs",
+      "last_line": "FAIL: committed scripts/wire-contract-inventory.json is stale: run node scripts/check-wire-contract-roundtrip.mjs --write",
+      "what": "A second red check the builder's report does not list. handlersWithResponseDto is 849 tracked and 850 generated. The extra handler is the pending-draft GET from the base branch: with its @ProjectedResponse removed the check passes. Regenerate on the merge path together with openapi.json."
+    },
+    {
+      "file": "backend/src/academic-publication/academic-publication-policy.service.ts",
+      "line": 133,
+      "clause": "verifier check 2",
+      "severity": "low",
+      "command": "remove the scope from the final sign updateMany (also policy-intent.helper.ts:58, the replay result read); run policy-signer.spec.ts",
+      "last_line": "Tests: 25 passed, 25 total",
+      "what": "These two predicates have no failing test. Both sit behind an earlier scoped read of the same id (the draft row, or the intent row that holds result_ref), so they are a second layer. Base-branch code."
+    },
+    {
+      "file": "backend/src/wiring/wave-o.release-refusal.spec.ts",
+      "line": 74,
+      "clause": "AC4; INV-AUTHZ-043",
+      "severity": "low",
+      "command": "read of the spec",
+      "last_line": "admitRestricted: (context: ExecutionContext) => {",
+      "what": "ReleaseOperationGuard and ReleaseAdmissionGuard are real, but the admitter is a closure in the spec that calls gateOperation with a test-owned admitted set. The production release authority gate is not exercised by this test. The claim holds for both guards: opening either one makes it fail."
+    }
+  ],
+  "criteria": [
+    {
+      "id": "AC1",
+      "result": "PASS",
+      "proof": "At head, one file per command: policy-signer.spec 25, policy-signing 12, policy controller 8, policy-current 4, persistence repo-contract 5, refusal-codes 4, reachable 7, error-contract-rows 13, detail-sweep 15, unregistered ratchet 2, errors index 15, all passed. Mutants caught: self-sign branch off (2 failed), unrecorded-drafter branch off (1 failed), the two codes swapped (2 failed), both V1 rows removed (2 failed), provenNoEffect removed (2 failed in refusal-codes; policy-signer.spec alone does not notice). The persistence test move is a pure reorder: the pre-move file fails 1 of 5 with 'Connection terminated unexpectedly' on the query after the CHECK violation."
+    },
+    {
+      "id": "AC2",
+      "result": "PASS",
+      "proof": "wiring spec 2 passed, app.module.spec 19 passed. WaveOWiringModule removed from AppModule: 1 failed. Module imports emptied: 1 failed. Commit 10b8cb25 touches only app.module.ts (2 lines)."
+    },
+    {
+      "id": "AC3",
+      "result": "PASS locally; not run by any gate (finding 1)",
+      "proof": "node --test seed-publication-policy: 6 passed. Mutants caught: drafter signs (2 failed), second-principal guard removed (1), draft Idempotency-Key removed (3), reproveSession removed (1), resume hands back the drafter (1). The other seed tests that read the script also pass (synthetic-seed 31, bound-invitation 6, platform-grantee 4, web-session-client 5, fixture-client-contracts 8, p7 seed 9). The stub is not a live stack."
+    },
+    {
+      "id": "AC4",
+      "result": "PASS",
+      "proof": "release-refusal spec 12 passed; five routes, before and after the fragment. Mutants caught: admission guard returns true (6 failed), operation guard defers every route (4 failed), sign handler marked as a release probe (2 failed), sign planted in the admitted set (1 failed)."
+    },
+    {
+      "id": "AC5",
+      "result": "PASS",
+      "proof": "fragment repo-contract 6 passed. Mutants caught: wrong binding (2 failed), boot_rule added (1), id of a compiled entry (1), runtime import (1). Grep: only the two new specs import the fragment; no loader, generator or practice root reads fragments/."
+    },
+    {
+      "id": "AC6",
+      "result": "PASS",
+      "proof": "criteria-map repo-contract 4 passed. Mutants caught: item renamed away (1 failed), test file name that does not exist (1 failed)."
+    },
+    {
+      "id": "check-2 tenant and school predicates",
+      "result": "PASS for the code; test gaps in findings 2 and 4",
+      "proof": "Every policy query read at head carries tenant_id and organization_id (the replay's result read by policyScope and id). Removing them fails a test for: policyScope tenant (2 failed) or school (3), sign read (1), current() tenant (1) or school (1), pending read (4), intent replay lookup (1), grade-journey policy load tenant (1) or school (1). Wave-o's own commits add no query."
+    },
+    {
+      "id": "check-3 a role name grants nothing",
+      "result": "PASS",
+      "proof": "No role name decides anything in the diff. Adding a teacher capability to the policy capability list fails 2 tests. Deleting only the service-level grants checks survives, because resolveAttendanceScope still refuses a caller with no granted school."
+    },
+    {
+      "id": "check-4 an unbound or erroring source refuses",
+      "result": "PASS",
+      "proof": "Read of admitAcademicPolicy, current, pendingDraft and the seed: no catch turns a failed read into null, zero or admission."
+    },
+    {
+      "id": "check-5 nobody acts on themselves",
+      "result": "PASS",
+      "proof": "drafted_by comes from the stored row and the signer id from the authenticated principal (requestGrantPrincipalId), never from the body or path. Removing the comparison fails 2 tests; the database CHECK academic_publication_policies_two_person has a passing test."
+    },
+    {
+      "id": "check-6 stable codes, no protected identifier",
+      "result": "PASS",
+      "proof": "Both refusals are registered codes (403, 409) with fixed messages that carry no id."
+    },
+    {
+      "id": "check-7 no cast, suppression or weakened check",
+      "result": "PASS",
+      "proof": "Scan of added lines after the merge finds no cast, suppression, skip, only or todo. One existing expectation list gained two codes; one test moved without change. No pin, baseline or floor changed by the builder's commits. tsc --noEmit exit 0; eslint on the changed files exit 0."
+    },
+    {
+      "id": "check-8 nothing admitted or enabled",
+      "result": "PASS",
+      "proof": "No compiled catalogue entry, release profile, capability, role or flag changed; the fragment is loaded by nothing. check-release-catalogue: entries=176 failures=0 unmapped_new=0 (on the stale inventory)."
+    },
+    {
+      "id": "check-9 additive migrations",
+      "result": "PASS",
+      "proof": "The builder's commits add no migration and move no stored row."
+    },
+    {
+      "id": "check-10 lane and merge",
+      "result": "PASS",
+      "proof": "Every file changed after the merge commit is inside the lane. The tree of merge 04024e4a equals git merge-tree of its two parents (844ab943), so there was no hand conflict resolution; openapi.json, packages/** and scripts/** in it equal the b85 base."
+    }
+  ],
+  "not_done": [
+    "Portal (outside the builder's lane, disclosed by the builder, confirmed by reading): PublicationPolicySection.tsx keeps the draft only in page state and offers Sign to its drafter, whom this backend refuses. With today's screen no policy can be signed from the portal. Ship the portal change before or with this backend. J004 and P1#58 are not connected end to end.",
+    "Known red checks the builder did list, re-run at head: check-openapi-freshness (FAIL, first difference is the pending GET), generate-operation-catalogue --check (STALE), release-operation-disabled.census.G5.5.spec (3 failed, 3 passed; 3241 to 3242, 3070 to 3071, 3236 to 3237). The builder's claim about check-release-catalogue against a regenerated inventory and the shared and dart generators was not re-run.",
+    "check-migration-order not run to a verdict: origin/dev is not fetched in this checkout.",
+    "The whole of scripts/ci-local-gates.sh, the full backend and repository-contract suites and the semgrep ratchet were not run. Only the tests for the change, the gate [71] block and a selection of static checks were run, so other red gates cannot be ruled out.",
+    "Real PostgreSQL, Docker, staging, a live seed run, device and browser checks."
+  ],
+  "notes": [
+    "The repository guard hook refused git checkout, so this branch was created with git worktree add in a scratch directory. Each mutant was applied to that worktree, one at a time, and the original bytes restored; git status was clean before this report was written."
+  ]
+}

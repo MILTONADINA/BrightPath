@@ -5761,7 +5761,321 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:operations.signal.journey.read',
   },
+  ...waveDEntries(),
 ];
+
+/**
+ * The wave d rows, all DISABLED: no boot rule, admitted by no manifest.
+ * Literal data, because the build checks evaluate this file alone; kept equal
+ * to fragments/wave-d.entries.ts by fragments/wave-d.entries.spec.ts.
+ */
+function waveDEntries(): CatalogueEntry[] {
+  type Family = Pick<
+    CatalogueEntry,
+    | 'requirement_id'
+    | 'acceptance_ids'
+    | 'scope_kind'
+    | 'authentication_class'
+    | 'data_class'
+    | 'audit_policy'
+    | 'recovery_path'
+    | 'resource_scope'
+    | 'duty_separation'
+  >;
+  // Not BP-GRANT-ISSUE-001: a list A id would put the rows in the first release.
+  const dutyPlatform: Family = {
+    requirement_id: 'BP-BLUEPRINT-0420-001',
+    acceptance_ids: ['BP-BLUEPRINT-0420-AC-001'],
+    scope_kind: 'CONTROL_PLANE',
+    authentication_class: 'CONTROL_PLANE',
+    data_class: 'CONTROL_PLANE',
+    audit_policy: 'append-only-draft-approval-publication-facts',
+    recovery_path:
+      'the same intent returns the first fact; a stale base is redrafted',
+    resource_scope: 'platform rule versions; no tenant or school selector',
+    duty_separation:
+      'the approver differs from the drafter and the publisher from the approver',
+  };
+  const dutySchool: Family = {
+    ...dutyPlatform,
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    data_class: 'TENANT_IDENTITY_ACCESS_RECORD',
+    resource_scope: 'one school of the session tenant',
+    duty_separation:
+      'approval and publication by a school-named approver, never the drafter',
+  };
+  const releaseEvidence: Family = {
+    requirement_id: 'BP-BLUEPRINT-0430-001',
+    acceptance_ids: ['BP-BLUEPRINT-0430-AC-001'],
+    scope_kind: 'CONTROL_PLANE',
+    authentication_class: 'CONTROL_PLANE',
+    data_class: 'CONTROL_PLANE',
+    audit_policy: 'atomic-record-and-control-plane-audit-fact',
+    recovery_path:
+      'the same intent returns the stored record; a correction supersedes it',
+    resource_scope: 'one admitted release manifest and surface',
+    duty_separation: 'only an authorised producer; no role label makes one',
+  };
+  const profileCells: Family = {
+    requirement_id: 'BP-BLUEPRINT-0022-001',
+    acceptance_ids: ['BP-BLUEPRINT-0022-AC-001'],
+    scope_kind: 'CONTROL_PLANE',
+    authentication_class: 'CONTROL_PLANE',
+    data_class: 'CONTROL_PLANE',
+    audit_policy: 'append-only-draft-publication-facts',
+    recovery_path:
+      'the same intent returns the first result; a new version supersedes',
+    resource_scope: 'one profile key; platform scope with no tenant',
+    duty_separation: 'a named approver publishes, never the drafter',
+  };
+  const cohortMembership: Family = {
+    ...profileCells,
+    requirement_id: 'BP-RELEASE-TRUST-001',
+    acceptance_ids: ['BP-RELEASE-AC-006'],
+    resource_scope: 'one tenant and cohort named by a platform-scope person',
+    duty_separation:
+      'a named approver with a verified change receipt, never the drafter',
+  };
+  const communication: Family = {
+    requirement_id: 'BP-COMMS-PROVIDER-CHANNEL-001',
+    acceptance_ids: ['BP-BLUEPRINT-0301-R02-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    data_class: 'TENANT_RECORD',
+    audit_policy: 'atomic-write-and-audit-row-no-recipient-identifiers',
+    recovery_path:
+      'the same intent returns the first result; a new version supersedes',
+    resource_scope: 'one school of the session tenant',
+    duty_separation: 'a school-named approver publishes, never the drafter',
+  };
+  const row = (
+    family: Family,
+    id: string,
+    binding: string,
+    purpose: string,
+    ...gates: string[]
+  ): CatalogueEntry => {
+    const write = binding.startsWith('POST ');
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: BACKEND_ARTIFACT_MEMBER,
+      binding,
+      client_versions: [],
+      ...family,
+      duty_separation: /\.(approve|publish|sign)$/.test(id)
+        ? family.duty_separation
+        : 'one authorised actor; this operation decides no draft',
+      dependencies: [],
+      effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+      idempotency: write ? 'INTENT_ID' : 'NONE',
+      gates: ['supabase-session', ...gates, 'manifest-admission'],
+      signals: [DENIAL_SIGNAL],
+      purpose,
+      projection: 'declared response fields only; no request digest or intent',
+      effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+      semantic_digest: `sem.v1:${id}`,
+    };
+  };
+  const platformRules = 'access/duty-rules/platform/drafts';
+  const schoolRules = 'access/duty-rules/school/drafts';
+  const cells = 'profile/cells';
+  const memberships = 'control/cohort-memberships';
+  const audiences = 'communication/audiences';
+  const quiet = 'communication/quiet-hours-policies';
+  return [
+    row(
+      dutyPlatform,
+      'access.duty_rules.platform.draft_list',
+      `GET /api/v1/${platformRules}`,
+      'read platform duty-rule drafts and their state',
+      'live-platform-operator',
+    ),
+    row(
+      dutyPlatform,
+      'access.duty_rules.platform.draft',
+      `POST /api/v1/${platformRules}`,
+      'draft a platform duty-rule version',
+      'live-platform-operator',
+      'recent-reauth',
+    ),
+    row(
+      dutyPlatform,
+      'access.duty_rules.platform.approve',
+      `POST /api/v1/${platformRules}/:id/approvals`,
+      'approve a platform duty-rule draft',
+      'live-platform-operator',
+      'recent-reauth',
+    ),
+    row(
+      dutyPlatform,
+      'access.duty_rules.platform.publish',
+      `POST /api/v1/${platformRules}/:id/publications`,
+      'publish an approved platform duty-rule version',
+      'live-platform-operator',
+      'recent-reauth',
+    ),
+    row(
+      dutySchool,
+      'access.duty_rules.school.draft_list',
+      `GET /api/v1/${schoolRules}`,
+      'read a school’s duty-rule drafts and their state',
+      'school-drafter-or-named-approver',
+    ),
+    row(
+      dutySchool,
+      'access.duty_rules.school.draft',
+      `POST /api/v1/${schoolRules}`,
+      'draft a school duty-rule version',
+      'school-drafting-authority',
+      'recent-reauth',
+    ),
+    row(
+      dutySchool,
+      'access.duty_rules.school.approve',
+      `POST /api/v1/${schoolRules}/:id/approvals`,
+      'approve a school duty-rule draft',
+      'school-named-approver',
+      'recent-reauth',
+    ),
+    row(
+      dutySchool,
+      'access.duty_rules.school.publish',
+      `POST /api/v1/${schoolRules}/:id/publications`,
+      'publish an approved school duty-rule version',
+      'school-named-approver',
+      'recent-reauth',
+    ),
+    row(
+      releaseEvidence,
+      'security.release_evidence.record',
+      'POST /api/v1/security/release-evidence',
+      'append one release evidence record',
+      'release-evidence-producer',
+    ),
+    row(
+      profileCells,
+      'profile.cells.draft',
+      `POST /api/v1/${cells}/drafts`,
+      'draft a profile cell set',
+      'named-platform-drafter',
+    ),
+    row(
+      profileCells,
+      'profile.cells.publish',
+      `POST /api/v1/${cells}/drafts/:draftId/publication`,
+      'publish a profile cell set as the next version',
+      'named-platform-approver',
+    ),
+    row(
+      profileCells,
+      'profile.cells.draft_list',
+      `GET /api/v1/${cells}/drafts`,
+      'read profile cell drafts',
+      'named-platform-drafter-or-approver',
+    ),
+    row(
+      profileCells,
+      'profile.cells.publication_list',
+      `GET /api/v1/${cells}/publications`,
+      'read profile cell publications',
+      'named-platform-drafter-or-approver',
+    ),
+    row(
+      cohortMembership,
+      'release.cohort_membership.draft',
+      `POST /api/v1/${memberships}/drafts`,
+      'draft a cohort membership change',
+      'named-platform-drafter',
+    ),
+    row(
+      cohortMembership,
+      'release.cohort_membership.publish',
+      `POST /api/v1/${memberships}/drafts/:draftId/publication`,
+      'publish a cohort membership change',
+      'named-platform-approver',
+      'verified-change-receipt',
+    ),
+    row(
+      cohortMembership,
+      'release.cohort_membership.draft_list',
+      `GET /api/v1/${memberships}/drafts`,
+      'read cohort membership drafts',
+      'named-platform-drafter-or-approver',
+    ),
+    row(
+      cohortMembership,
+      'release.cohort_membership.version_list',
+      `GET /api/v1/${memberships}/versions`,
+      'read cohort membership versions',
+      'named-platform-drafter-or-approver',
+    ),
+    row(
+      communication,
+      'communication.audience.draft',
+      `POST /api/v1/${audiences}/drafts`,
+      'draft a purpose-bound audience',
+      'communication-dispatch-capability',
+    ),
+    row(
+      communication,
+      'communication.audience.publish',
+      `POST /api/v1/${audiences}/drafts/:id/publish`,
+      'publish an audience a second person drafted',
+      'school-named-approver',
+    ),
+    row(
+      communication,
+      'communication.audience.draft_list',
+      `GET /api/v1/${audiences}/drafts`,
+      'read a school’s audience drafts',
+      'named-approver-or-author',
+    ),
+    row(
+      communication,
+      'communication.audience.draft_member_list',
+      `GET /api/v1/${audiences}/drafts/:id/members`,
+      'read the members of an audience draft',
+      'named-approver-or-author',
+    ),
+    row(
+      communication,
+      'communication.audience.list',
+      `GET /api/v1/${audiences}`,
+      'read a school’s published audiences',
+      'named-approver-or-author',
+    ),
+    row(
+      communication,
+      'communication.quiet_hours.draft',
+      `POST /api/v1/${quiet}/drafts`,
+      'draft a school quiet-hours policy',
+      'communication-dispatch-capability',
+    ),
+    row(
+      communication,
+      'communication.quiet_hours.sign',
+      `POST /api/v1/${quiet}/drafts/:id/sign`,
+      'sign a quiet-hours policy a second person drafted',
+      'school-named-approver',
+    ),
+    row(
+      communication,
+      'communication.quiet_hours.draft_list',
+      `GET /api/v1/${quiet}/drafts`,
+      'read a school’s quiet-hours drafts',
+      'named-approver-or-author',
+    ),
+    row(
+      communication,
+      'communication.quiet_hours.list',
+      `GET /api/v1/${quiet}`,
+      'read a school’s signed quiet-hours policies',
+      'named-approver-or-author',
+    ),
+  ];
+}
 
 /**
  * Legacy generic table sync (spec API table). Catalogued so the binding is

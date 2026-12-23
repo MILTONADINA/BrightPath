@@ -98,6 +98,7 @@ import { DisciplinaryModule } from './disciplinary/disciplinary.module';
 import { TvetModule } from './tvet/tvet.module';
 import { ActivitiesModule } from './activities/activities.module';
 import { CohortProfilesModule } from './cohort-profiles/cohort-profiles.module';
+import { WaveDWiringModule } from './wiring/wave-d.wiring.module';
 import { AssetsModule } from './assets/assets.module';
 import { CommonModule } from './common/common.module';
 import { SecurityContentModule } from './common/security-content/security-content.module';
@@ -409,6 +410,7 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     ReleaseAuthorityModule,
     ApiReplayModule,
     PrivacyRightsModule,
+    WaveDWiringModule,
   ],
   controllers: [AppController],
   providers: [

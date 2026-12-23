@@ -1,0 +1,213 @@
+{
+  "verdict": "DONE",
+  "verdict_note": "Every high, medium and blocker finding is closed (F1, F2), and so are the low findings F3, F4 and F5. F6 (low) is open because its file is outside the lane; by the brief's repair rule 2 an open listed finding can make the re-verify FIX until owner_must_add is applied.",
+  "base": "00ed65235854307dc6e26fc44a64b5a664eee7b1",
+  "branch": "feature/cloud-backup-tenant-guard-fix1-20261222",
+  "code_head": "48777158",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/backup/backup-restore.service.spec.ts :: tenant scoping of the restore writes > refuses an envelope with no tenantId field and changes no row; backend/src/backup/backup-tenant-refusal.INV-TENANCY-012.spec.ts :: refuses a payload with no tenantId field through the facade, and refuses a payload naming undefined",
+      "failing_line": "Received promise resolved instead of rejected (restore service spec: Tests: 2 failed, 30 passed, 32 total; refusal spec: Tests: 2 failed, 51 passed, 53 total)",
+      "passing_line": "Tests: 32 passed, 32 total; Tests: 53 passed, 53 total",
+      "commit": "4af1e4b7",
+      "why_left": ""
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/backup/dto/restore-backup.dto.spec.ts :: accepts the hand-assigned tenant id %s over HTTP (three ids, through BrightPathValidationPipe)",
+      "failing_line": "Received promise rejected instead of resolved (Tests: 3 failed, 12 passed, 15 total)",
+      "passing_line": "Tests: 15 passed, 15 total",
+      "commit": "0f7091bf",
+      "why_left": ""
+    },
+    {
+      "id": "F3",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/backup/backup.service.spec.ts :: getStatus > counts only the caller tenant rows in every table",
+      "failing_line": "With the tenant predicate removed from students, staff, invoices and grades, one at a time: Tests: 1 failed, 24 passed, 25 total (each of the four)",
+      "passing_line": "Tests: 25 passed, 25 total",
+      "commit": "48777158",
+      "why_left": ""
+    },
+    {
+      "id": "F4",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/backup/backup-tenant-refusal.INV-TENANCY-012.spec.ts :: AC2 assertBackupNamesCaller > refuses tenant %p before any database call",
+      "failing_line": "Expected constructor: ForbiddenException, Received constructor: TypeError (undefined, null) and BadRequestException (\"\"); Tests: 3 failed, 53 passed, 56 total",
+      "passing_line": "Tests: 56 passed, 56 total",
+      "commit": "76ddd5a8",
+      "why_left": ""
+    },
+    {
+      "id": "F5",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/backup/dto/restore-backup.dto.spec.ts :: names an empty tenant id as empty over HTTP, not only as a non-UUID",
+      "failing_line": "With @IsNotEmpty() removed: Tests: 1 failed, 15 passed, 16 total (then restored)",
+      "passing_line": "Tests: 16 passed, 16 total",
+      "commit": "2f9f21c6",
+      "why_left": ""
+    },
+    {
+      "id": "F6",
+      "severity": "low",
+      "status": "left",
+      "test": "",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md is outside the lane (backend/src/backup/**, docs/evidence/backup-tenant-guard-*) and the original brief makes it read only. Exact change is under owner_must_add."
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "F1",
+      "clause": "features/feature-81-security-operations-incidents.md 'Tenant restore scope'; INV-TENANCY-012; CTO decision in the repair brief",
+      "test": "backup-restore.service.spec.ts :: refuses an envelope with no tenantId field and changes no row",
+      "red": "Received promise resolved instead of rejected",
+      "green": "Tests: 32 passed, 32 total",
+      "code": "backend/src/backup/backup-restore-guard.helper.ts:347"
+    },
+    {
+      "criterion": "F2",
+      "clause": "Original brief 'What to do': restore behaviour with a valid tenant does not change",
+      "test": "dto/restore-backup.dto.spec.ts :: accepts the hand-assigned tenant id %s over HTTP",
+      "red": "Received promise rejected instead of resolved",
+      "green": "Tests: 15 passed, 15 total",
+      "code": "backend/src/backup/dto/restore-backup.dto.ts:85"
+    },
+    {
+      "criterion": "F3",
+      "clause": "INV-TENANCY-001",
+      "test": "backup.service.spec.ts :: counts only the caller tenant rows in every table",
+      "red": "Tests: 1 failed, 24 passed, 25 total",
+      "green": "Tests: 25 passed, 25 total",
+      "code": "backend/src/backup/backup.service.ts:61 (unchanged)"
+    },
+    {
+      "criterion": "F4",
+      "clause": "INV-TENANCY-012; original brief AC2",
+      "test": "backup-tenant-refusal.INV-TENANCY-012.spec.ts :: AC2 assertBackupNamesCaller",
+      "red": "Received constructor: TypeError",
+      "green": "Tests: 56 passed, 56 total",
+      "code": "backend/src/backup/backup-restore-guard.helper.ts:351"
+    },
+    {
+      "criterion": "F5",
+      "clause": "Each added check should be provable",
+      "test": "dto/restore-backup.dto.spec.ts :: names an empty tenant id as empty over HTTP, not only as a non-UUID",
+      "red": "Tests: 1 failed, 15 passed, 16 total",
+      "green": "Tests: 16 passed, 16 total",
+      "code": "backend/src/backup/dto/restore-backup.dto.ts:82"
+    }
+  ],
+  "design_choices": [
+    "F1: an unnamed payload gets the existing 400 'Backup tenant ID does not match the current tenant. Cross-tenant restore is not allowed.' No new code or message.",
+    "F1: the brief says the two tests are rewritten to expect the refusal; the verifier said keep their assertions. Both are done: two refusal tests use the unnamed payload, and the original assertions run unchanged with a payload naming the caller's tenant.",
+    "F2: @IsUUID('loose'), the verifier's proven repair. It still refuses '', blanks and 'tenant-1'.",
+    "F5: kept @IsNotEmpty and pinned it, not removed: the HTTP response lists both isNotEmpty and isUuid for an empty id, so removing it would change the wire answer."
+  ],
+  "needs_decision": [],
+  "changed_assertions": [
+    {
+      "file": "backend/src/backup/backup-restore.service.spec.ts",
+      "old_test": "envelope with no top-level tenantId > writes only the caller tenant and leaves every foreign row in place",
+      "old": "no-tenantId payload resolves {success:true,totalRecords:4}; each table's deleteMany calls equal [{where:{tenant_id:'t1'}}]; store equals [foreign row, new row stamped t1]",
+      "new_test": "tenant scoping of the restore writes > refuses an envelope with no tenantId field and changes no row",
+      "new": "no-tenantId payload rejects /Cross-tenant restore/; $transaction, deleteMany and createMany not called; store equals its seeded copy",
+      "old_assertions_now": "unchanged, in 'writes only the caller tenant and leaves every foreign row in place' with tenantId 't1' in the payload"
+    },
+    {
+      "file": "backend/src/backup/backup-restore.service.spec.ts",
+      "old_test": "envelope with no top-level tenantId > refuses a row that points at another tenant parent and writes nothing",
+      "old": "no-tenantId payload rejects 'Restore rejected: a referenced academic_years record does not belong to your tenant'; terms deleteMany and createMany not called; store.terms has 2 rows",
+      "new_test": "tenant scoping of the restore writes > refuses an unnamed envelope before looking up its parents",
+      "new": "no-tenantId payload rejects /Cross-tenant restore/; academic_years.findMany, terms.deleteMany and terms.createMany not called; store.terms has 2 rows",
+      "old_assertions_now": "unchanged, in 'refuses a row that points at another tenant parent and writes nothing' with tenantId 't1' in the payload"
+    }
+  ],
+  "retained_coverage_mutants": [
+    "restore deleteMany without the tenant predicate: restore service spec Tests: 3 failed, 29 passed, 32 total",
+    "row tenant_id taken from the payload row: Tests: 1 failed, 31 passed, 32 total",
+    "FK ownership lookup without the tenant predicate: Tests: 1 failed, 31 passed, 32 total"
+  ],
+  "tests": {
+    "command_form": "pnpm --filter backend exec jest <path> --maxWorkers=2, one file per command, at 48777158",
+    "last_lines": {
+      "src/backup/backup-tenant-refusal.INV-TENANCY-012.spec.ts": "Tests: 56 passed, 56 total",
+      "src/backup/dto/restore-backup.dto.spec.ts": "Tests: 16 passed, 16 total",
+      "src/backup/backup-restore-hardening.FR-003.spec.ts": "Tests: 3 passed, 3 total",
+      "src/backup/backup-restore.service.spec.ts": "Tests: 32 passed, 32 total",
+      "src/backup/backup.service.spec.ts": "Tests: 25 passed, 25 total",
+      "src/backup/backup-restore-fk-guard.spec.ts": "Tests: 11 passed, 11 total",
+      "src/backup/backup-restore-guard.helper.spec.ts": "Tests: 35 passed, 35 total",
+      "src/backup/backup-recovery-requirement.BP-BLUEPRINT-0436-001.spec.ts": "Tests: 11 passed, 11 total",
+      "src/backup/backup.controller.spec.ts": "Tests: 11 passed, 11 total",
+      "src/backup/backup-profile-disabled.FR-003.spec.ts": "Tests: 12 passed, 12 total",
+      "src/backup/backup-effect-reconciliation.FR-001.spec.ts": "Tests: 3 passed, 3 total",
+      "src/backup/backup-export.service.spec.ts": "Tests: 7 passed, 7 total",
+      "src/backup/backup-request-identity.controllers.spec.ts": "Tests: 4 passed, 4 total",
+      "src/backup/backup-restore-allowlist.spec.ts": "Tests: 4 passed, 4 total",
+      "src/backup/backup-restore-lock.helper.spec.ts": "Tests: 6 passed, 6 total",
+      "src/backup/backup-restore-reconcile.US-81.1.spec.ts": "Tests: 6 passed, 6 total",
+      "src/backup/backup.module.spec.ts": "Tests: 2 passed, 2 total",
+      "src/common/graph-security-operations-incidents-acceptance.spec.ts": "Tests: 11 passed, 11 total",
+      "src/common/raw-sql-identifier-guards.spec.ts": "Tests: 34 passed, 34 total",
+      "src/common/raw-sql-identifier-callsites.spec.ts": "Tests: 10 passed, 10 total",
+      "src/common/validation/dto-invariants.spec.ts": "Tests: 7 passed, 7 total",
+      "src/departments/FR-004.family-surface-sweep.spec.ts": "Tests: 1 passed, 1 total"
+    },
+    "tsc": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no output",
+    "eslint": "pnpm --filter backend exec eslint <file>, once for each of the 6 changed files: exit 0 (one Node synckit warning, no lint findings)",
+    "openapi": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+    "tenancy": "436 findings; 114 current / 114 recorded identities",
+    "security_inventories": "security inventories: current",
+    "jest_mount_scope": "PASS: 7073 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+  },
+  "sweep": [
+    "The absent-field pass existed only in assertBackupNamesCaller. Left as they are: metadata.complete absent still counts as complete (documented legacy export rule, not an identity); an absent or null foreign-key column in a row names no parent; non-string foreign-key values skip the ownership lookup and, by reading, would be refused by the column type at write time (not run on PostgreSQL); an absent __clear_tables clears nothing.",
+    "@IsUUID on a tenant id appears once in the lane (RestoreBackupDto.tenantId)."
+  ],
+  "owner_must_add": [
+    "F6, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md, INV-TENANCY-012 (heading at line 3058). (a) After line 3082 ('... are outside this clause.') add to Normative: \"A backup service or helper entry point that takes a tenant id MUST refuse a missing one (undefined, null or the empty string) itself with requireTenantId, before any database or provider call. A restore payload MUST name the caller's tenant: an absent tenantId field is refused like any other mismatch.\" (b) At the end of the Enforced by text (after line 3122, 'backend/src/auth/auth.controller.spec.ts'.) add: \"The backup module's service-layer refusal and the refusal of an unnamed restore payload are covered by `backend/src/backup/backup-tenant-refusal.INV-TENANCY-012.spec.ts`.\" Then run node scripts/check-spec-traceability.mjs (not run for this wording)."
+  ],
+  "commits": [
+    "4af1e4b7 fix(backup): refuse a restore payload that names no tenant",
+    "76ddd5a8 fix(backup): refuse a missing caller tenant in the payload name check",
+    "0f7091bf fix(backup): accept every uuid-column tenant id in the restore payload",
+    "2f9f21c6 test(backup): pin the empty tenant id refusal of the restore payload",
+    "48777158 test(backup): pin the tenant predicate of the backup status counts"
+  ],
+  "process_notes": [
+    "The tool instructions ask for the verify skill before each code commit. It was not run before these five commits; it was run after them and before this report.",
+    "The project hook refuses git checkout; the branch was created with git switch -c, which the hook's own source names as the way to do it, on a clean tree.",
+    "Mutation proofs applied one edit at a time with a script that restored the original bytes; git status showed no source change afterwards."
+  ],
+  "not_done": [
+    "F6 (outside the lane).",
+    "Canonical Docker backend verification and whole-backend coverage: the rules forbid Docker.",
+    "Restore against real PostgreSQL: needs a database stack.",
+    "Module coverage percentage, base against head: needs a folder-wide coverage run; this round ran one spec file per command."
+  ],
+  "failed_criteria_closed": [
+    "Point 1 (payload with no tenantId at service level): closed with F1.",
+    "Builder AC2 (every exported entry point that takes a tenant id refuses): closed with F4."
+  ],
+  "independent_review": {
+    "by": "verification-gatekeeper agent (same session, read-only, asked for by the verify skill) at 4877715883aa1cd46c864d183a252a77da00c556; it is not the supervisor's re-verify",
+    "result": "F1, F2, F3, F4, F5 PASS; F6 FAIL (still open). No test assertion weakened; no new cross-tenant, sign-in or permission bypass found.",
+    "checks": "17 spec files under backend/src/backup (244 tests) and four other referencing specs (56 tests) pass; tsc and eslint exit 0; mutants in a git-archive copy turned tests red for each closed finding.",
+    "not_appended": "docs/audit/findings/verification-log.md was not written (outside the lane)."
+  },
+  "for_the_reverify": [
+    "The F1 command in the earlier report, -t \"envelope with no top-level tenantId\", now matches no test and exits 0 with all tests skipped. Use: pnpm --filter backend exec jest src/backup/backup-restore.service.spec.ts -t \"tenant scoping of the restore writes\" --maxWorkers=2",
+    "docs/evidence/backup-tenant-guard-report.json is the first builder's record at e970576e: its decision_to_confirm and coverage_of_changed_lines still describe the absent-field pass. Left unedited as history; this report supersedes it."
+  ]
+}

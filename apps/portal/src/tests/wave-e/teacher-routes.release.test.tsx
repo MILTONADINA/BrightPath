@@ -133,6 +133,11 @@ describe('a shared entry no read opens', () => {
     h.state.role = 'admin';
     await expectMounted(path, name);
   });
+
+  it.each(OPEN_WITHOUT_A_READ)('%s: a non-release build mounts its screen', async (path, name) => {
+    h.state.mode = 'test';
+    await expectMounted(path, name);
+  });
 });
 
 describe('who the gate applies to', () => {

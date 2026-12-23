@@ -1,0 +1,155 @@
+{
+  "verdict": "FIX",
+  "head": "78a776920b6a3f1959251bef82c96bec8b5c0f06",
+  "findings": [
+    {
+      "file": "backend/src/communication/outbox/comm-outbox-reserve.helper.ts",
+      "line": 77,
+      "clause": "feature 09 FR-023 effect-time gate meaning (added by this piece): a new period MUST suppress queued rows until the remainder fits its period allowance",
+      "severity": "medium",
+      "command": "pnpm --filter backend exec jest src/communication/outbox/zz-verify-tmp.spec.ts --maxWorkers=2 --verbose (temporary probe, removed)",
+      "last_line": "Tests:       2 failed, 2 total  (both: Expected: <= 1, Received: 2)",
+      "what": "The period allowance is still exceeded after a new period starts. segmentsUsedInPeriod counts reserved rows only when created_at is inside the period (sms-budget.helper.ts:108), so rows queued before the period cannot see each other. Setup: two queued rows with created_at before the new period_start, covering version 2 with allowance 1. (a) One worker, first provider call throws (row indeterminate): the second row is still sent, 2 calls. (b) Two workers each holding one row, both rechecks before either acceptance: 2 calls, both accepted. The builder's test for this case (comm-dispatch-effect-gates.fr-023.spec.ts, 'newer budget period') passes only with one worker and successful responses. Base 44978dfb had no effect-time allowance check, so this is an incomplete fix, not a regression; nothing is enabled. The builder report does not list it."
+    },
+    {
+      "file": "backend/src/communication/outbox/comm-outbox-reserve.helper.ts",
+      "line": 77,
+      "clause": "feature 09 FR-023 effect-time gate meaning: the segments accepted and reserved in the period, counting the row about to be sent, must fit",
+      "severity": "low",
+      "command": "pnpm --filter backend exec jest src/communication/outbox/zz-verify-tmp.spec.ts --maxWorkers=2 (temporary probe, removed)",
+      "last_line": "no-cut newer version: {\"ok\":false,\"reason\":\"BUDGET_NOT_CURRENT\"}",
+      "what": "A message that fits is suppressed for good under a newer version that cuts nothing. Allowance 2, two rows, version 2 with the same allowance; row 1 has its acceptance recorded but is still 'dispatching'. Row 1 is counted twice (1 accepted + 1 reserved) and row 2 is refused. The window is narrow. The builder discloses concurrent over-suppression only 'after a budget cut'; it needs only a newer version."
+    },
+    {
+      "file": "backend/src/communication/outbox/comm-dispatch-effect-authority.helper.ts",
+      "line": 51,
+      "clause": "brief check 2: tenant and school predicates held by a test",
+      "severity": "low",
+      "command": "remove one predicate at a time, then run 18 covering spec files one per command",
+      "last_line": "P1 accepted-message lookup: drop tenant | SURVIVED all 18 spec files",
+      "what": "No test fails when tenant_id (line 51) or organization_id (line 52) is removed from the new accepted-message lookup. The same holds for both tenant_id predicates of segmentsUsedInPeriod (sms-budget.helper.ts:97 and 105), older lines that the effect path now also relies on; the in-memory acceptance aggregate ignores 'where', so it cannot hold one. All predicates are present in the code."
+    }
+  ],
+  "criteria": [
+    {
+      "id": "AC1",
+      "result": "PASS",
+      "proof": "Six changed source files put back to 44978dfb with the new spec kept: 'Tests: 6 failed, 6 total'. Restored: 6 passed. Mutants killed by that spec: no conversation check at acceptance (1 failed), none in the outbox recheck (1), never recount (3), always recount (1), own row not excluded (1). Titles carry FR-023 and both ids at run time through the ROWS template."
+    },
+    {
+      "id": "AC2",
+      "result": "PASS",
+      "proof": "Independent AST walk of describe plus it titles over 10642 spec files, counting each row's requirement and acceptance ids: every FR row of feature 09 has a title without NOT_PROVEN except FR-022 and FR-024, which carry no id (owner decision, spec line 400). Nothing to build for them."
+    },
+    { "id": "check-1 tests fail without the change", "result": "PASS", "proof": "See AC1." },
+    {
+      "id": "check-2 tenant and school predicates",
+      "result": "PASS",
+      "proof": "Predicates present on every query in the diff. Dropping tenant_id from the conversation restriction lookup fails 3 spec files. Untested predicates: finding 3."
+    },
+    { "id": "check-3 no role grants", "result": "PASS", "proof": "The diff reads no role; [37] PASS." },
+    {
+      "id": "check-4 erroring source refuses",
+      "result": "PASS",
+      "proof": "Temporary probe: restriction findMany rejects, and acceptance aggregate rejects under a newer version: nothing sent, 2 passed. The row's lease is left to expire."
+    },
+    { "id": "check-5 nobody acts on themselves", "result": "PASS", "proof": "Not applicable: no self-action surface is added or changed." },
+    {
+      "id": "check-6 stable refusals",
+      "result": "PASS",
+      "proof": "Acceptance uses the generic OPERATION_NOT_PERMITTED; suppressions use MODERATION_RESTRICTED and BUDGET_NOT_CURRENT; no identifier is added to a message or log."
+    },
+    {
+      "id": "check-7 no cast, suppression or weakened test",
+      "result": "PASS",
+      "proof": "No as any, as unknown as, eslint-disable, ts-ignore, skip, only or todo in added lines. One assertion gained budget_version: 1; with that column removed from the claim's RETURNING all 18 covering unit specs still pass, but the real-PostgreSQL worker-death spec fails 1 of 3. Two retired NOT_PROVEN titles: that spec passes 3/3 on local PostgreSQL 16 with all 735 migrations."
+    },
+    { "id": "check-8 nothing admitted or enabled", "result": "PASS", "proof": "No catalogue, profile, capability, role or flag file in the diff." },
+    { "id": "check-9 migrations", "result": "PASS", "proof": "No migration and no stored-row change." },
+    {
+      "id": "check-10 lane",
+      "result": "PASS",
+      "proof": "14 files, all under backend/src/communication/, features/feature-09-communication-moderation.md or docs/evidence/cloud-build-p5-37-*; nothing under the held email/ or audiences/."
+    }
+  ],
+  "standalone": {
+    "origin_dev": "08ccbd0a",
+    "merge_base": "44978dfb4c4b83b59349aa9ee7ee3e0e8043f573",
+    "commits": 4,
+    "files": 14,
+    "merge": "git merge-tree succeeds; no file overlaps what dev changed since the base",
+    "module": "No new module or provider. CommOutboxWorkerService and CommDispatchAcceptService are registered in backend/src/communication/communication.module.ts (lines 139 and 152)."
+  },
+  "checks": {
+    "covering_specs": "27 spec files, one command each: all passed, 339 tests",
+    "typecheck": "backend tsc --noEmit --incremental false: exit 0",
+    "lint": "eslint on the 11 changed backend files: exit 0"
+  },
+  "gate_sections": {
+    "36": "PASS: 7170 backend suites — 0 orphans | PASS: 627 Flutter test files — 0 orphans",
+    "43": "PASS",
+    "44": "PASS",
+    "1": "PASS (1329 files)",
+    "2": "PASS: 8231 source files scanned with four per-tree floors",
+    "5": "PASS (1/1, floor 1)",
+    "5a": "capped-result completeness ratchet: PASS (0 frozen finding(s), 0 resolved fingerprint(s))",
+    "6": "exit 1. Last line PASS (21/21, floor 21). One FAIL only: hosted operator bootstrap platform-lock contention, 'initdb: error: cannot be run as root' (container limit). Compile and module graph PASS.",
+    "8": "exit 0, semgrep 1.172.0: 0 findings / 0 fingerprints (baseline 0 / 0). Last line: REMAINING: apps/portal/src/tests/webhooks/stripe-webhook.test.ts: 1 references; lines 124",
+    "10": "PASS (15442 backend, 8409 portal, 797 flutter, 605 edge files scanned)",
+    "11": "PASS",
+    "14": "PASS",
+    "15a": "PASS: scripts/deploy zero-warning lint",
+    "26": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+    "34b": "PASS (improved — tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)",
+    "35": "PASS: all 109 gates parsed and 541 active gate sources scanned; every tree walk has a non-empty per-root floor",
+    "37": "PASS: 19819 source files — every role-rank call site is declared (16 allowed, all others use capabilities)",
+    "38": "exit 0. Last line: Ran all test suites within paths \"src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts\", \"src/finance/invoice-ledger-projection.SEC-045-046.pglite.spec.ts\".",
+    "41": "exit 1. Last line PASS: checklist, classification, inventory, dated record and the V1 completion record agree. One FAIL only: 4 of 141 detector contract tests ('profile auth home must be an absolute canonical directory'). The same 4 fail on base 44978dfb, so the piece does not cause them.",
+    "42": "PASS: 94 DTO->column bounds across 1193 DTO files",
+    "46": "PASS: 2224 whole request-object bindings across 1096 controllers use validated DTO classes",
+    "47": "PASS: 3090 Prisma date/money native types match 474 applied tables",
+    "51": "OK: unbounded=0 trim=0 (baseline matched)",
+    "52": "PASS: 0 supabase_tables / 0 supabase_columns / 0 prisma_include_columns (at baseline)",
+    "53": "OK: 0 advertised-but-rejected query keys (baseline 0)",
+    "54": "OK: 0 unvalidated binding(s) (baseline 0)",
+    "55": "PASS: 14575 executable sources contain no direct schema/privilege execution bypass",
+    "56": "PASS: 3205 operations / 3157 success responses; 1360 schema omissions (exact baseline sealed)",
+    "57": "PASS: 31 maintenance/proposal paths are registered and shrink-only",
+    "63": "PASS (18/18, floor 18)",
+    "64": "PASS (11/11, floor 11)",
+    "67": "PASS (17 tests, floor 17)",
+    "68": "PASS: no third-party source text in 1520 tracked Markdown files (floor 200); no reference names in tracked text or paths",
+    "74": "PASS (12/12, floor 12)",
+    "83": "PASS (2/2, floor 2)",
+    "84": "exit 0. Last line: Ran all test suites within paths \"src/files/upload-content-contract.spec.ts\", \"src/files/lifecycle/upload-content-contract.spec.ts\", \"src/files/files-proxy.controller.spec.ts\".",
+    "85": "PASS: INV-VERIFY-010 — 491 gate sources, 152 directory walkers",
+    "86": "PASS: INV-VERIFY-001 — 107 gates, 191 checker invocations, 82 mutation proofs",
+    "89": "PASS: 32 known guard(s) without admission evidence (baseline, shrink-only); no new guard lacks an admission proof.",
+    "90": "PASS: no suite mocks its own subject and no invoke double branches on the request payload.",
+    "91": "exit 0. Last line: Ran all test suites within paths \"src/finance/finance-user-organization.SEC-115.http.spec.ts\", \"src/feature-flags/feature-flags-overrides.SEC-116.http.spec.ts\".",
+    "92": "PASS (1/1, floor 1)",
+    "93": "PASS: wire-contract round-trip jest (6/6, floor 5)",
+    "94": "exit 0: mutation score: allowlist 5 files, baseline intact",
+    "96": "PASS (15/15, floor 15)",
+    "97": "PASS: repository root layout (70 tracked entries, all reviewed KEEP)",
+    "98": "exit 1. PASS: provider principal transport (16/16). FAIL: real provider per-account limiter isolation (0/1): needs the Docker API, which this run may not use.",
+    "99": "security inventories: current"
+  },
+  "notes": [
+    "For the owner: the piece wrote a new normative budget rule that suppresses accepted messages for good. The cloud rules say to stop on a money-rule change; the builder's picks_for_the_owner raise only the concurrency side effect, not the rule.",
+    "Behaviour change not listed by the builder (read from code, not run): the dispatch guard now refuses a restricted sender's replay of an already accepted intent, as it already did for a restricted message."
+  ],
+  "environment": [
+    "git switch -c was used to cut the branch because a repository hook refuses git checkout.",
+    "Added in the container only: semgrep 1.172.0 (scratch venv), openssh-client, full git history (fetch --unshallow). Gate sections were extracted unchanged from scripts/ci-local-gates.sh and run one at a time.",
+    "Moved aside .git/backend-build-receipt left by my own first run of [6] so it could run again.",
+    "The stopped throwaway cluster /var/lib/postgresql/bp-verify37 remains: a hook refused its removal.",
+    "Node 22.24.0 here; CI pins 24.21.0. No MCP tool or connector was called."
+  ],
+  "not_done": [
+    "Docker: canonical backend verification and coverage ([28], [28b]), gate [17] on PostgreSQL 17 (only the worker-death spec was run, on local PostgreSQL 16), the second suite of [98].",
+    "[6] platform-lock contention sub-step: initdb refuses to run as root.",
+    "Not run, changed files do not feed them or they need Flutter, Deno, the portal or a migration change: [3] [4] [7] [7b] [7c] [9] [12] [13] [16] [17] [18]-[25] [27] [29]-[34] [39] [40] [45] [45a] [48]-[50] [58]-[62] [65] [66] [69]-[73] [75]-[82] [87] [88] [95]. The preflight and graph-proof preamble were not run.",
+    "No live SMS provider, staging or hosted database."
+  ]
+}

@@ -1,0 +1,163 @@
+{
+  "verdict": "FIX",
+  "head": "4e56c392a0b3814c36b6802fa5f7b624e1d78c4b",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "PASS",
+      "command": "Lines 102, 103, 104 of message-class-audience.helper.ts each replaced by TRUE, one at a time; pnpm --filter backend exec jest src/record-boundaries/messages/message-class-audience.governed-sender.spec.ts --maxWorkers=2 (and the sibling repo-contract test with -c jest.repo-contract.config.js)",
+      "last_line": "All three lines turn the governed-sender spec red (1 failed, 1 total). Lines 102 and 104 also turn the repo-contract test red (1 failed, 1 passed, 2 total). Line 103 survives on rows (2 passed) because the outer query already pins the school; only the SQL-text assertion guards it."
+    },
+    {
+      "finding": "F2",
+      "result": "PASS",
+      "command": "Lines 194, 302, 420, 425 of conversation-recipient-directory.helper.ts each replaced by TRUE, one at a time; pnpm --filter backend exec jest -c jest.repo-contract.config.js src/messages/conversation-recipient-directory.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "194: 1 failed, 6 passed, 7 total. 302, 420, 425: 2 failed, 5 passed, 7 total each."
+    },
+    {
+      "finding": "F3",
+      "result": "PASS",
+      "command": "Holder predicate weakened in department-membership.readers.ts and in subject-assignment.readers.ts, one at a time; pnpm --filter backend exec jest src/departments/school-records/school-boundary.spec.ts --maxWorkers=2 (and school-boundary.repo-contract.test.ts with -c jest.repo-contract.config.js)",
+      "last_line": "1 failed, 4 passed, 5 total for each mutant in both suites. A temporary PGlite probe with a real staff transfer (not committed): the governed delegate check admits before the transfer and throws NotFoundException after. Fixed in the readers; hod-delegate-membership.helper.ts itself is unchanged."
+    },
+    {
+      "finding": "F4",
+      "result": "PASS",
+      "command": "Old check order restored in school-record.lifecycle.ts, then each OR ownOrNoSchool in milestone-definition.service.ts (lines 33, 74) removed, one at a time; same two school-boundary suites",
+      "last_line": "Order mutant: 2 failed, 3 passed, 5 total in both suites. Each milestone mutant: 1 failed, 4 passed, 5 total in both suites."
+    },
+    {
+      "finding": "check-2 assertion changes",
+      "result": "PASS",
+      "command": "git diff -U2 91eab7a860 4e56c392a0 -- backend/src/departments/school-records (and the changed_assertions block of cloud-wave-a1-r2-fix1-report.json)",
+      "last_line": "LEAD TO RULE: inline query-census counts moved, some down, which touches the letter of 'no lowered count'. Declared by the repair. staff_departments x19->x16 and staff_subject_assignments x14->x9 (foreign-school cases now stop at check() before the old-row read); departments x28->x29, staff x18->x19 and x13->x14, subjects x15->x16 (own-school cases now run check() first); developmental_milestones x40 -> x26 plus x14 of a new OR shape. No query shape lost a tenant or school field. No baseline, floor, pin, skip or cast changed."
+    },
+    {
+      "finding": "wave-ruling-i",
+      "result": "PASS",
+      "command": "git grep -nE \"'(SR-001|FR-011)'\" -- backend/src ':!*.spec.ts' ':!*.test.ts'",
+      "last_line": "Matches only in the wave catalogue fragment and release-catalogue.entries.ts; no release list holds either requirement id."
+    },
+    {
+      "finding": "wave-ruling-ii",
+      "result": "PASS",
+      "command": "Code read of the ten routes the scope census reports as undecided",
+      "last_line": "Each has a real in-service decider scoping tenant and school on the server: school and learner drafts and school publish decide before any domain read. Learner publish makes one tenant-scoped version read to derive the school, then asks isNamedApprover."
+    },
+    {
+      "finding": "wave-ruling-iii",
+      "result": "FAIL",
+      "command": "Code read of school-record-route.spec-helper.ts releaseAnswer and the four release specs; temporary probe with the real ReleaseAuthorityGate and test-signed manifests (not committed)",
+      "last_line": "The committed tests mount new ReleaseAdmissionGuard(new Reflector()) with no authority gate and have no manifest cases. Behaviour is correct in the probe (14 routes refused with no manifest, an unlisting manifest and an untrusted key; admitted at ingress only by a signed listing), but no committed test shows it."
+    },
+    {
+      "finding": "wave-ruling-iv",
+      "result": "FAIL",
+      "command": "Sections of scripts/ci-local-gates.sh fed by the new files, run at head and at wave base 7a0113f30a",
+      "last_line": "Red at head and caused by the wave: [5], [6], [17], [73], [84], [91], [99]. Section [43] passes. See findings."
+    },
+    {
+      "finding": "regression-run",
+      "result": "FAIL",
+      "command": "85 files: pnpm --filter backend exec jest <file> --maxWorkers=2, one command each (repo-contract files with -c jest.repo-contract.config.js; .mjs with node --test)",
+      "last_line": "Eleven files fail. Ten are caused by the wave (they pass at base): G5.5 census, separation-of-duty census, both G3.3 catalogue specs, dto-invariants, tcb-import-closure, release-catalogue-fr-007, openapi-projected-response (1 of 3), G3.6 route validation census (1 of 11), production-mode-admission-census (3 of 3). All ten are listed by the builder under reds_left. boot-baseline-v2.repo-contract also fails at base. approver-grants-lock-race fails as root (initdb) and passes 5/5 as OS user postgres."
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/departments/school-records/school-record-route.spec-helper.ts",
+      "line": 70,
+      "severity": "medium",
+      "what": "BUILDER CAN FIX. Ruling (iii): releaseAnswer and the four specs using it (department-membership.routes, subject-assignment.routes, milestone-definition.routes, learner-record-release) need both global guards with the real ReleaseAuthorityGate and three cases: no manifest refuses, a manifest not listing the route refuses, only a signed listing manifest admits. Pattern: setup() in release-authority/adr007-execution-envelope.spec.ts."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/departments/school-records/department-membership.readers.ts",
+      "line": 51,
+      "severity": "medium",
+      "what": "BUILDER CAN FIX, undeclared. Gate [5]: 8 unbounded findMany in wave files (zero at base): department-membership.readers.ts:51,66; subject-assignment.readers.ts:52,56,83; school-record-in-force.helper.ts:34; hod-staff-courses.helper.ts:28; milestone-definition.readers.ts:23."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "supabase/migrations/20261223000500_learner_records_core_achievements.sql",
+      "line": 0,
+      "severity": "medium",
+      "what": "BUILDER CAN FIX, undeclared. Gate [73] INDEX_MISSING on (tenant_id, organization_id): learner_record_publications and learner_achievement_details (this file), learner_certificate_details (20261223000510), learner_team_membership_details (20261223000520)."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "scripts/migration-review-declarations.json",
+      "line": 0,
+      "severity": "medium",
+      "what": "OUT OF BUILDER LANE (script file), undeclared. Gate [17] restore_note_dependencies, 2 tests: the restore note of 20261110124426_30_principal_capabilities_grants.sql must also say revert 20261222171000_school_named_approver_grants first. Add it to that declaration and regenerate the comment with scripts/add-migration-review-declarations.mjs."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/common/validation/authority-field-denylist.ts",
+      "line": 88,
+      "severity": "low",
+      "what": "DECLARED OUT OF LANE by the builder. dto-invariants FR-004: add SCHOOL_LEAF_SELECTOR declarations for SchoolRecordListQueryDto.school_id and SchoolRecordPublishDto.school_id. Review debt only; the DTOs whitelist the field and the deciders check it."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/operation-catalogue.json",
+      "line": 0,
+      "severity": "medium",
+      "what": "JOINER WORK, declared by the builders. Gate [6]: the backend production build (npm run build) fails in verify-build-catalogue.js because 14 routes are missing from the generated catalogue, and the catalogue, G2.1, G2.2, G5.5 HTTP census and portal release-call census suites fail with it. All pass at base. This head cannot ship until the join."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts",
+      "line": 0,
+      "severity": "medium",
+      "what": "JOINER OR CTO WORK, declared. Census reds in the regression run and gate [84]: G5.5 counts, separation-of-duty class for 14 ids, G3.3 deciders and first-half scenario rows, FR-007 list, TCB import closure (CTO decision), openapi-projected-response, G3.6 and production-mode admission census (openapi and inventory not regenerated), and the G3.4 preflight pins in gate [17] (academic, finance, identity-platform)."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "docs/security/inventories/crypto-inventory.json",
+      "line": 0,
+      "severity": "low",
+      "what": "JOINER WORK, declared. Gate [99]: crypto inventory stale. Gate [91]: stale tenancy triage citation for principal-approvals.service.ts:32. Both pass at base."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "backend/src/hod/hod-delegate-membership.helper.ts",
+      "line": 61,
+      "severity": "low",
+      "what": "Add organization_id to the second staff lookup as a second layer; today only the reader's holder predicate stops a transferred member."
+    },
+    {
+      "file": "backend/src/record-boundaries/messages/message-class-audience.helper.ts",
+      "line": 103,
+      "severity": "low",
+      "what": "The school tie is guarded only by an SQL-text assertion; no row-level case can fail while the outer query pins the school."
+    },
+    {
+      "file": "backend/src/messages/conversation-recipient-directory.helper.ts",
+      "line": 0,
+      "severity": "low",
+      "what": "Teacher recipient branch does not tie the enrolled learner's school to the class school. A school-scoped teacher was not offered a school B guardian in the probe (scope limits it); only a tenant-wide role sees it. The pre-wave branch has the same shape."
+    },
+    {
+      "file": "backend/src/departments/school-records/school-record-in-force.helper.ts",
+      "line": 34,
+      "severity": "low",
+      "what": "In-force reads load every matching record of the tenant into memory; bound them when fixing gate [5]."
+    },
+    {
+      "file": "backend/src/release-catalogue/fragments/wave-a1.entries.ts",
+      "line": 29,
+      "severity": "low",
+      "what": "Requirement ids SR-001 and FR-011 are generic and could collide with a later release list that admits by requirement id."
+    }
+  ],
+  "not_done": [
+    "Docker-based checks: the FR-014 leaf-scope test inside gate [17], migration replay [60], canonical backend verification and coverage.",
+    "Hosted or deployed services.",
+    "Full backend test suite and full backend lint; portal, Flutter and Edge gate sections the new files do not feed.",
+    "The post-authentication admission path of a signed manifest; the ruling (iii) probe stopped at guard ingress.",
+    "Inherited reds, seen at base too and not counted: gate [26] openapi drift (the wave adds its 14 routes to it), [98] per-account limiter, and in [6] the hosted concurrency (initdb as root), ADR-007 signing, owner receipt and owner-cells suites; also case 36 'population source' of the gate [73] mutation proof."
+  ]
+}

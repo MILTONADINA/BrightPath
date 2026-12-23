@@ -1,0 +1,88 @@
+{
+  "verdict": "ACCEPT",
+  "head": "e20de5678e28b8e7341e5c712ec0aff9f8c26309",
+  "criteria": [
+    {
+      "point": "1",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/common/errors/error-contract-wave-c1-rows --maxWorkers=2 ; pnpm --filter backend exec jest <src/tvet/tvet.module.approvers.spec.ts | src/alumni/alumni.module.approvers.spec.ts | src/alumni-outcomes/alumni-outcomes.module.approvers.spec.ts | src/release-catalogue/fragments> --maxWorkers=2",
+      "last_line": "Jest totals in that order: 724 passed, 724 total | 10 passed, 10 total | 8 passed, 8 total | 12 passed, 12 total | 19 passed, 19 total",
+      "proof": "Mutants run one at a time, each restored with git status --porcelain empty afterwards; every one made tests fail. AC1: adding organizationId and school_id to the shared CALLER_SCOPED_DETAIL_KEYS set fails for the registry codes; removing the four-code prompt map fails the four codes' tests. AC2: replacing the tvet, alumni and alumni-outcomes module factories with a refusing port fails 4, 4 and 10 tests. AC3: dropping the writing transaction from the alumni policy re-check makes cost approval, cost revocation, directory publication and quiet hours resolve instead of refuse; dropping it from each of the six TVET writers fails one test each; passing no guard transaction, or skipping whileHeld, fails 4 outcomes tests each. Wiring: removing a module from app.module.ts fails 1 test, removing a catalogue entry fails 1 test. AC4: three deliberately wrong string family calls added in a temporary spec and a full backend tsc --noEmit gave exactly those three TS2345 errors and no other error; the temporary file was removed. This covers the wave's approver ports; the merged approver-grants NamedApproverPort still types family as string (see follow_ups). AC5: no added line under backend/src with as never, as any, as unknown, as object, eslint-disable, @ts-ignore or @ts-expect-error. AC6: the 36 spec files changed or added since d1b0b6dd23, one jest run each: 1282 passed, 0 failed; no spec deleted; no skip, only or todo added. Emitter check: the only wave refusal details carrying a school id are in the two files the census names."
+    },
+    {
+      "point": "2",
+      "result": "PASS",
+      "command": "node rls.mjs (verifier's own PGlite probe, kept outside the repository, applying 20261222211000 and 20261223201000 over stub parent tables) ; node scripts/check-migration-rls.mjs ; git fetch origin dev ; git ls-tree -r --name-only origin/dev supabase/migrations",
+      "last_line": "authenticated visible rows: 0 | insert: new row violates row-level security policy for table \"tvet_producer_submissions\" || PASS: migration RLS lint — 1472 public tables in 743 migrations, 123 control-plane exemptions, 0 baselined violations || neither migration name is listed on origin/dev",
+      "proof": "All four tables have relrowsecurity true and exactly one PERMISSIVE policy FOR ALL TO anon, authenticated with USING false and WITH CHECK false. Even after SELECT and INSERT were granted to those roles in the probe, no row was visible and an insert was refused. No other migration on the head refers to the four tables. origin/dev was d6f879ef22c4297b4a79f2c607e81c10a2752d58 and holds neither migration. The PGlite process exits 100 after printing all results. Not proved through the full migration chain on a real Supabase."
+    },
+    {
+      "point": "3",
+      "result": "PASS",
+      "command": "npx tsx --tsconfig tsconfig.json probe.ts, run from backend with VERCEL=1 (verifier's own script, kept outside the repository: real PrismaService with a pool of 3, real NamedApproverService, evidenceApprovers and AlumniWirePrerequisitesService over a throwaway local PostgreSQL 16; admission faked, WIRE_PREREQUISITE appended to the family list, schema generated from the Prisma datamodel)",
+      "last_line": "S4 write stalled 18 s: {\"ok\":false,\"ms\":18032,\"why\":\"P2028\"} {\"publications\":0,\"wireRows\":0}",
+      "proof": "Judged, neither item blocking. (a) Guard: with 2 concurrent publications both succeeded; with 3 and with 6 every one failed with P2028 and wrote nothing. A revoke already in flight refused the publication (NAMED_APPROVER_REQUIRED, no rows); a revoke started during a publication waited for it to commit. No run left a published record without its approver check: it only fails closed. (b) TVET mapping: competency_rule_versions asks tvet.competency_rules and competency_outcome_invalidations asks tvet.evidence_invalidation; the code comment at tvet-producer-governance.helper.ts:19 says no owner document confirms those two rows. Both names are on the closed list, so a wrong mapping would ask a different school-named family of the same school, never admit an unnamed person, the author or another school. The head has no HTTP route that submits these two request types, and nothing is admitted."
+    },
+    {
+      "point": "4",
+      "result": "PASS",
+      "command": "node p4.mjs (verifier's own script, kept outside the repository: fragment ids against the shared catalogue, and every tracked file that names the wave's requirement ids)",
+      "last_line": "fragment ops 16 unique 16 | in shared once each: 16 (first line of output); the requirement ids appear only in registers, anchors, traceability documents, the coverage register, outcomes route metadata, a policy helper's result label, a migration comment and tests",
+      "proof": "16 catalogue lines added and none removed; the new controllers expose 3+4+3+3+3 = 16 routes. The release profile in the tree is the unsigned empty one, and no release, admission or staging list names the wave's requirement ids. No release, authority or deploy file is changed in the diff."
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    {
+      "file": "backend/src/alumni-outcomes/governed-evidence/evidence-approver.binding.ts",
+      "line": 40,
+      "severity": "medium",
+      "what": "Availability. Each governed outcomes publication holds one pool connection for the guard transaction and needs a second for the serializable write. At the serverless pool size of 3, three or more concurrent publications all failed (P2028), not just the excess ones. Fails closed; nothing is written."
+    },
+    {
+      "file": "backend/src/alumni-outcomes/governed-evidence/evidence-history.ts",
+      "line": 36,
+      "severity": "low",
+      "what": "serializableStep maps only P2034 and P2002 to RETRY_SAME_RECEIPT. The pool-starvation P2028 escapes unmapped, so the caller gets no retry-the-same-receipt answer."
+    },
+    {
+      "file": "backend/src/tvet/competency/tvet-producer-governance.helper.ts",
+      "line": 19,
+      "severity": "low",
+      "what": "Owner decision before admission: confirm the families for rule versions and outcome invalidations. No clause in feature-91 names them, and the notes file the builder cites (alumni-tvet-20261222.md) is not in the repository at this head, so its lines could not be checked."
+    },
+    {
+      "file": "backend/src/approver-grants/named-approver.service.ts",
+      "line": 30,
+      "severity": "low",
+      "what": "NamedApproverPort.isNamedApprover types family as plain string (from the merged approver-grants job, outside this wave's commits). A runtime closed-list check applies. Type it with the family union when the two branches join."
+    },
+    {
+      "file": "backend/src/tvet/tvet.module.approvers.spec.ts",
+      "line": 47,
+      "severity": "info",
+      "what": "Eight families are not on the closed list at this head, so they answer no until approver-grants round 4 joins (names match origin/feature/approver-grants-20261222 at fe42af5a1). Delete the simulated list here, in alumni.module.approvers.spec.ts:39 and in alumni-outcomes.module.approvers.spec.ts:35 at the join, and rerun."
+    },
+    {
+      "file": "backend/src/common/filters/error-envelope.helper.ts",
+      "line": 98,
+      "severity": "low",
+      "what": "An unregistered refusal code passes its details through unredacted (report-only rollout step). For this wave the only guard against a new school id in such details is the object-literal census spec, which would not see a payload built another way."
+    },
+    {
+      "file": "supabase/migrations/20261223201000_tvet_qualification_and_placement_records.sql",
+      "line": 30,
+      "severity": "low",
+      "what": "attachment_id and partner_id foreign keys are single-column, not tenant and school composite. assertPlacementRecordSource checks both in application code; the database does not."
+    }
+  ],
+  "not_done": [
+    "Policies and migrations through the full chain on a real Supabase (no hosted service, no Docker).",
+    "Canonical Docker backend verification and whole-suite coverage; PostgreSQL preflight and finance regression.",
+    "The builder's 18 census and pin reds and whole module directories were not rerun (joiner's work).",
+    "The family table kept on the builder's Mac is not available; names were compared with the approver-grants round 4 branch instead.",
+    "The concurrency probe used a schema generated from Prisma (no migration triggers) and drove the wire-prerequisite path only; the metric path shares the same guard code but was not driven against a real database.",
+    "Not reproduced: a COMMIT of the inner write that itself outlasted the 15 s guard could in theory release the school lock before the commit lands.",
+    "Behaviour behind the hosted connection pooler was not tested."
+  ]
+}

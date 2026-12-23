@@ -50,7 +50,7 @@
     },
     {
       "criterion": "Every writer refuses: legacy withdraw, complete, PATCH status",
-      "result": "Holds sequentially: student and year are read from the row. See other_races for concurrency.",
+      "result": "Holds sequentially: student and year are read from the row. EnrollmentsMutationsService.withdraw (:135) is called by no controller; the live withdraw route is the FR-014 exit. See other_races for concurrency.",
       "code": "backend/src/enrollments/enrollment-status-guard.ts:44-55; backend/src/enrollments/enrollments-mutations.service.ts:135,175; backend/src/enrollments/enrollment-status-audit.helper.ts:68"
     },
     {
@@ -60,11 +60,11 @@
     },
     {
       "criterion": "Missed-writer sweep",
-      "result": "No missed writer that creates a student_enrollments row. Creating writers are exactly: capacity guard :105, bulk capacity guard :73, new learner :185, class assignment :185, transfer :142, promotion writer :100, batch committer :222; plus backend/prisma/seed.ts (developer seed, no product route). Sync only reads the table. Edge functions only read it. No SQL function or trigger writes it. Backup restore does not list it as restorable (and its routes are disabled by profile). One route changes a held row and is not covered: DELETE (follow_ups). Lifecycle cascades are exempt by FR-021 (student-status-transition.helper.ts:146, student-soft-delete.helper.ts:51, gdpr-erasure.service.ts:108)."
+      "result": "No missed writer that creates a student_enrollments row. Creating writers are exactly: capacity guard :105, bulk capacity guard :73, new learner :185, class assignment :185, transfer :142, promotion writer :100, batch committer :222; plus backend/prisma/seed.ts (developer seed, no product route). Sync only reads the table. Edge functions only read it (four call sites, no insert, update, upsert or delete). No SQL function or trigger writes it. Backup restore does not list it as restorable (and its routes are disabled by profile). One route changes a held row and is not covered: DELETE (follow_ups). Lifecycle cascades are exempt by FR-021 (student-status-transition.helper.ts:146, student-soft-delete.helper.ts:51, gdpr-erasure.service.ts:108)."
     },
     {
       "criterion": "Tenant and school predicates on every new read",
-      "result": "Holds. No boundary finding. Membership facts carry tenant and organization on every query. The school is server-derived from the learner row (current-enrolments.helper.ts:222, tenant predicate) or the section's class (membership-roster.helper.ts schoolsOfSections, tenant predicate). The legacy row in currentEnrolmentOfLearner carries tenant and students.organization_id (:183). The stored capacity count carries tenant, section and class organization (membership-roster.helper.ts:86-117). The row re-reads by id carry tenant only (enrollment-status-guard.ts:45, enrollment-active-year-guard.ts:133, enrollment-batch-withdraw.helper.ts:17); school scope for those ids is enforced before them by EnrollmentWriteScopeGuard."
+      "result": "Holds. No boundary finding. Membership facts carry tenant and organization on every query. The school is server-derived from the learner row (current-enrolments.helper.ts:222, tenant predicate) or the section's class (membership-roster.helper.ts schoolsOfSections, tenant predicate). The legacy row in currentEnrolmentOfLearner carries tenant and students.organization_id (:183). The stored capacity count carries tenant, section and class organization (membership-roster.helper.ts:86-117). The row re-reads by id carry tenant only (enrollment-status-guard.ts:45, enrollment-active-year-guard.ts:133, enrollment-batch-withdraw.helper.ts:17); for enrolment ids, EnrollmentWriteScopeGuard enforces school scope before them on the mutations, batch-withdraw and exit withdraw controllers (bulk has the same guard). PATCH students/:id/class has no such guard and passes the actor's school scope into assignToClass instead."
     },
     {
       "criterion": "Capacity counts placed members inside the serializable transaction",
@@ -96,11 +96,12 @@
         "full section (1 seat, 1 placed member), lower-case section id: http=400 stored=0",
         "full section, UPPER section id: http=201 stored=1"
       ],
-      "fix": "Lower-case every client UUID once, before the services (DTO transform or one pipe) on the enrolment, promotion and transfer bodies, or compare canonical ids inside the helpers and their callers. Add one upper-case case per writer to the database test."
+      "fix": "Lower-case every client UUID once, before the services (DTO transform or one pipe) on the enrolment, promotion and transfer bodies, or compare canonical ids inside the helpers and their callers. Add one upper-case case per writer to the database test.",
+      "reach": "The probe module registered the same BrightPathValidationPipe the app does (app-setup.ts:155); a search of app-setup.ts and the middleware found no lower-casing of body ids. The global release guards were not in the probe: in a release-restricted runtime ReleaseAdmissionGuard refuses every unadmitted operation, these legacy routes included, so F1 is reachable wherever these writers themselves are."
     }
   ],
   "other_races": [
-    "Legacy status changes check, then update, at the default isolation level: withdraw and complete (enrollments-mutations.service.ts:135,175), PATCH status (enrollment-status-audit.helper.ts:68), batch withdrawal (enrollments-bulk.service.ts:139). A placement that commits between the two lets an old row of a now-held year be changed. No second enrolment; for an unplaced membership the learner drops off the rosters that still read that row.",
+    "Legacy status changes check, then update, at the default isolation level: complete (enrollments-mutations.service.ts:175; withdraw at :135 has no route), PATCH status (enrollment-status-audit.helper.ts:68), batch withdrawal (enrollments-bulk.service.ts:139). A placement that commits between the two lets an old row of a now-held year be changed. No second enrolment; for an unplaced membership the learner drops off the rosters that still read that row.",
     "Section capacity against placement: placement checks cohort capacity only (migration 20261110124411), never section capacity, so a legacy enrolment and a placement of a different learner can both take the last seat, sequentially as well as concurrently. Publishing a cohort-section link moves a cohort into a section with no section capacity check (cohort-section-link.service.ts publish).",
     "Note for the closing commit of known (a): single placement runs at read committed (enrolment-create.service.ts:37, common/natural-key-lock.helper.ts:10), so the Serializable legacy writers get no conflict detection against it.",
     "No other race found: legacy against legacy is serialised by the learner row lock and Serializable; against the exit, the year is held before and after."
@@ -128,9 +129,9 @@
     "withdrawal.repo-contract.test.ts": "Tests: 5 passed, 5 total",
     "withdrawal-route.repo-contract.test.ts": "Tests: 3 passed, 3 total",
     "backend_tsc": "exit 0",
-    "gate_36": "PASS: 671 Flutter test files — 0 orphans",
-    "gate_43": "PASS (applied-schema deps: 0 RPC / 0 table / 0 column unapplied)",
-    "gate_44": "PASS (both scripts)",
+    "gate_36": "PASS: 671 Flutter test files — 0 orphans; selftest PASS; run on this head, not merged with dev",
+    "gate_43": "PASS (applied-schema deps: 0 RPC / 0 table / 0 column unapplied); selftest PASS; run on this head, not merged with dev",
+    "gate_44": "PASS (both scripts); selftest PASS; run on this head, not merged with dev",
     "unbounded_queries": "PASS: 8336 backend files, 1732 findMany calls, zero unbounded",
     "god_files": "PASS: 8283 source files scanned with four per-tree floors"
   },

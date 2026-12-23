@@ -58,6 +58,22 @@ function build(named: string[] = ['approver', 'drafter']) {
 }
 
 describe('feature 33 FR-016/FR-017 visitor entry procedure lifecycle', () => {
+  it('AC4 a page cursor from another school is unknown (F9)', async () => {
+    const { db, service, publish } = build();
+    await publish(1);
+    const theirs = actorOf('drafter', SCHOOL_B, TENANT);
+    const [draft] = db.rows('security_entry_procedure_drafts');
+    const [version] = db.rows('security_entry_procedures');
+    for (const work of [
+      () => service.listDrafts(theirs, { cursor: draft.id as string }),
+      () => service.listVersions(theirs, { cursor: version.id as string }),
+    ]) {
+      expect(await refusalOf(work())).toMatchObject({
+        code: 'SECURITY.VERSION.INVALID',
+      });
+    }
+  });
+
   it('AC2 drafts, publishes and supersedes; the reader takes each published version', async () => {
     const { db, service, publish } = build();
     const first = await publish(1);

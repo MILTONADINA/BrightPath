@@ -252,6 +252,39 @@ describe('feature 33 FR-016/FR-018 retention policy lifecycle', () => {
     expect(db.rows('security_retention_policies')).toHaveLength(1);
   });
 
+  it('AC4 a page cursor from another school is unknown (F9)', async () => {
+    const { db, service, publish } = build();
+    await publish(1);
+    const theirs = actorOf('drafter', SCHOOL_B, TENANT);
+    const [draft] = db.rows('security_retention_policy_drafts');
+    const [version] = db.rows('security_retention_policies');
+    for (const work of [
+      () => service.listDrafts(theirs, { cursor: draft.id as string }),
+      () =>
+        service.listVersions(theirs, 'incident_evidence', {
+          cursor: version.id as string,
+        }),
+    ]) {
+      expect(await refusalOf(work())).toMatchObject({
+        code: 'SECURITY.VERSION.INVALID',
+      });
+    }
+  });
+
+  it('AC4 an intent id used in another tenant refuses nothing here (F9)', async () => {
+    const { service, publish } = build();
+    await publish(1);
+    const drafter = actorOf('drafter', SCHOOL_A, OTHER_TENANT);
+    const draft = await service.draft(drafter, content(1, { period_days: 30 }));
+    expect(draft).toMatchObject({ tenant_id: OTHER_TENANT, period_days: 30 });
+    await expect(
+      service.publish(actorOf('approver', SCHOOL_A, OTHER_TENANT), draft.id, {
+        intent_id: intent(501),
+        reason: 'approved',
+      }),
+    ).resolves.toMatchObject({ tenant_id: OTHER_TENANT, version: 1 });
+  });
+
   it('paginates drafts and versions', async () => {
     const { service, publish } = build();
     for (const n of [1, 2, 3]) await publish(n);

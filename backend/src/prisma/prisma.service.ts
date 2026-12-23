@@ -8,11 +8,25 @@ import { PrismaClient } from '@prisma/client';
 import { Pool } from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { resolvePoolConfig } from './pool-config.helper';
+import { applyCallerCursorScope } from '../common/keyset-cursor-scope.helper';
 import { applyAssessmentSoftDelete } from '../assessments/assessment-soft-delete.proxy';
+
+/**
+ * API-PAGE-AC-002: the caller cursor scope is applied here, below the
+ * assessment soft-delete proxy, so a cursor lookup sees the live-row filter too
+ * and stays inside its pending-schema guard. `PrismaService` receives this
+ * wrapped client as `this`.
+ */
+export class CursorScopedPrismaClient extends PrismaClient {
+  constructor(options: ConstructorParameters<typeof PrismaClient>[0]) {
+    super(options);
+    return applyCallerCursorScope(this);
+  }
+}
 
 @Injectable()
 export class PrismaService
-  extends PrismaClient
+  extends CursorScopedPrismaClient
   implements OnModuleInit, OnModuleDestroy
 {
   constructor() {

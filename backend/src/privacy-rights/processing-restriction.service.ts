@@ -21,6 +21,7 @@ import {
   PrivacyLiftRestrictionDto,
   PrivacyListRestrictionsQueryDto,
 } from './dto/privacy-restriction.dto';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 const VIEW = {
   id: true,
@@ -168,7 +169,7 @@ export class ProcessingRestrictionService {
         select: VIEW,
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         take: limit + 1,
-        ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+        ...callerCursorArgs(query.cursor, ['lifted_at']),
       }),
       this.prisma.processing_restrictions.count({ where }),
     ]);

@@ -23,6 +23,7 @@ import {
 import { RECRUITMENT_REFUSAL } from './recruitment-policy.helper';
 import { recruitmentRefusal } from './recruitment-refusal.helper';
 import type { RequisitionActor } from './recruitment-requisition-model.helper';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 
 /**
  * BPA-RECRUITMENT reference, background and safeguarding checks
@@ -169,7 +170,7 @@ export class RecruitmentChecksService {
       },
       orderBy: { id: 'asc' },
       take: limit + 1,
-      ...(query.after ? { cursor: { id: query.after }, skip: 1 } : {}),
+      ...callerCursorArgs(query.after),
     });
     const page = rows.slice(0, limit);
     return {

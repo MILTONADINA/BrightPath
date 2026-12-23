@@ -132,10 +132,10 @@ export async function insertStructureVersion(
       effective_from: new Date(`${data.effectiveFrom}T00:00:00.000Z`),
       prior_version_id: data.priorVersionId,
       created_by: data.actorId,
+      // tenant_id, organization_id and structure_id come from the composite
+      // relation to this row; Prisma refuses them in the nested input.
       academic_levels: {
         create: data.levels.map((l) => ({
-          tenant_id: data.tenantId,
-          organization_id: data.organizationId,
           code: l.code,
           name: l.name.normalize('NFC'),
           ordinal: l.ordinal,

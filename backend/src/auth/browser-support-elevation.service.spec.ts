@@ -7,6 +7,10 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  liveOperatorGrantReads,
+  tenantlessProfileReads,
+} from './live-operator.spec-helper';
+import {
   BrowserSupportElevationService,
   type BrowserElevationRow,
 } from './browser-support-elevation.service';
@@ -31,7 +35,12 @@ function fixture(roles: string[]) {
     ended_at: null,
   };
   const prisma = {
-    profiles: { findFirst: jest.fn().mockResolvedValue(target) },
+    // INV-AUTHZ-350: the actor is a live platform operator.
+    ...liveOperatorGrantReads('actor'),
+    profiles: {
+      findFirst: jest.fn().mockResolvedValue(target),
+      ...tenantlessProfileReads(),
+    },
     organizations: {
       findFirst: jest.fn().mockResolvedValue({ id: 'school-a' }),
     },
@@ -131,7 +140,12 @@ function elevationRow(
  */
 function lifecycleFixture(answers: unknown[], reason = 'support') {
   const prisma = {
-    profiles: { findFirst: jest.fn().mockResolvedValue(target) },
+    // INV-AUTHZ-350: the actor is a live platform operator.
+    ...liveOperatorGrantReads('actor'),
+    profiles: {
+      findFirst: jest.fn().mockResolvedValue(target),
+      ...tenantlessProfileReads(),
+    },
     organizations: {
       findFirst: jest.fn().mockResolvedValue({ id: 'school-a' }),
     },

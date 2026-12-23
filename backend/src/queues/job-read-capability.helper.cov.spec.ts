@@ -1,5 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import { APP_ROLES } from '../auth/app-roles';
+import { liveOperatorReads } from '../auth/live-operator.spec-helper';
 import { JOBS_CAPABILITIES } from '../common/capabilities/workflow-files-offline-jobs.capabilities';
 import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
 import {
@@ -74,7 +75,11 @@ describe('job read capability', () => {
       { role: 'teacher', organization_id: null },
       { role: APP_ROLES.PLATFORM_ADMIN, organization_id: null },
     ]);
-    const prisma = { user_roles: { findMany } } as never;
+    // INV-AUTHZ-350: u1 is a live platform operator.
+    const prisma = {
+      ...liveOperatorReads('u1'),
+      user_roles: { findMany },
+    } as never;
     expect(
       await holdsGlobalJobsCapability(
         prisma,

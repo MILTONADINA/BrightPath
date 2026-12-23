@@ -12,6 +12,7 @@ import {
   SCHOOL_A,
   SCHOOL_A2,
   SCHOOL_B,
+  TENANT_A,
   TENANT_B,
   admit,
   seedAssessment,
@@ -80,18 +81,16 @@ describe('FR-004 one assessment for a grant-only teacher', () => {
     await expect(read(w, 'own')).resolves.toMatchObject({ id: 'own' });
   });
 
-  it.each([
-    'other-class',
-    'own-class-other-subject',
-    'homeroom-only',
-    'ended',
-  ])('FR-004 refuses %s: not a class and subject they teach', async (id) => {
-    const w = world();
-    seedTeacherGrant(w);
-    await expect(read(w, id)).rejects.toThrow(
-      'You can only read an assessment for a class and subject you teach',
-    );
-  });
+  it.each(['other-class', 'own-class-other-subject', 'homeroom-only', 'ended'])(
+    'FR-004 refuses %s: not a class and subject they teach',
+    async (id) => {
+      const w = world();
+      seedTeacherGrant(w);
+      await expect(read(w, id)).rejects.toThrow(
+        'You can only read an assessment for a class and subject you teach',
+      );
+    },
+  );
 
   it.each(['sibling-school', 'other-tenant', 'missing'])(
     'FR-004 answers not found for %s',
@@ -101,6 +100,19 @@ describe('FR-004 one assessment for a grant-only teacher', () => {
       await expect(read(w, id)).rejects.toThrow(NotFoundException);
     },
   );
+
+  it.each([
+    ['another tenant assessment filed on their class', TENANT_B, TENANT_A],
+    ['an assessment on another tenant class', TENANT_A, TENANT_B],
+  ])('FR-004 answers not found for %s', async (_name, own, ofClass) => {
+    const w = world();
+    seedTeacherGrant(w);
+    seedAssessment(w, 'cross', 'class-own', 'maths');
+    const row = w.db.assessments.rows.find((r) => r.id === 'cross')!;
+    row.tenant_id = own;
+    (row.classes as { tenant_id: string }).tenant_id = ofClass;
+    await expect(read(w, 'cross')).rejects.toThrow(NotFoundException);
+  });
 
   it('FR-004 a grant in the sibling school reads only that school', async () => {
     const w = world();

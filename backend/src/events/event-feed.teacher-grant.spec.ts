@@ -5,6 +5,8 @@
  * service_role, so the predicates evaluated here are the only isolation.
  */
 import { ConfigService } from '@nestjs/config';
+import * as grantReads from '../auth/role-grants/school-capability-grants.helper';
+import { eventVisibilityWhere } from './event-feed-query.helper';
 import { EventFeedCursorService } from './event-feed-cursor.service';
 import { EventsController } from './events.controller';
 import { EventsService } from './events.service';
@@ -19,6 +21,7 @@ import {
   seedAssignment,
   seedClass,
   seedLabel,
+  seedSectionHomeroom,
   seedStaff,
   seedTeacherGrant,
   teacherRequest,
@@ -94,8 +97,9 @@ function publish(
 function register(
   w: TeacherWorld,
   classId: string,
-  school = SCHOOL_A,
+  school: string | null = SCHOOL_A,
   tenant = TENANT_A,
+  to: string | null = null,
 ): void {
   const entity = `register-${classId}`;
   w.db.attendance_records.rows.push({
@@ -106,7 +110,7 @@ function register(
   publish(w, 'attendance_record', entity, {
     tenant_id: tenant,
     organization_id: school,
-    user_id: null,
+    user_id: to,
   });
 }
 
@@ -160,6 +164,76 @@ describe('FR-007 event feed for a grant-only teacher', () => {
       'letter',
       'register-class-own',
     ]);
+  });
+
+  async function catchUp(w: TeacherWorld, publishHints: () => void) {
+    const anchor = await poll(w);
+    publishHints();
+    const page = await poll(w, anchor.next_cursor);
+    return page.events.map((event) => event.entity_id);
+  }
+
+  it('FR-007 delivers no hint addressed to somebody else, even of their class', async () => {
+    const w = world();
+    seedTeacherGrant(w);
+    await expect(
+      catchUp(w, () =>
+        register(w, 'class-own', SCHOOL_A, TENANT_A, OTHER_TEACHER),
+      ),
+    ).resolves.toEqual([]);
+  });
+
+  it.each([
+    ['in a school outside the grant', TENANT_A, SCHOOL_A2],
+    ['of another tenant', TENANT_B, SCHOOL_A],
+  ])(
+    'FR-007 delivers no unfiled register hint of a section class %s',
+    async (_name, tenant, school) => {
+      const w = world();
+      seedTeacherGrant(w);
+      seedClass(w, { id: 'class-elsewhere', tenant, school });
+      w.db.class_sections.rows.push({
+        id: 'section-elsewhere',
+        class_id: 'class-elsewhere',
+        tenant_id: TENANT_A,
+        class_teacher_id: seedStaff(w),
+      });
+      await expect(
+        catchUp(w, () => register(w, 'class-elsewhere', null)),
+      ).resolves.toEqual([]);
+    },
+  );
+
+  it('FR-007 never queries the grant feed tenant-wide', () => {
+    const reader = {
+      tenantId: TENANT_A,
+      userId: TEACHER,
+      teacherSchools: [SCHOOL_A],
+    };
+    expect(eventVisibilityWhere(reader, [])).toEqual({
+      OR: [
+        { user_id: TEACHER },
+        {
+          user_id: null,
+          OR: [
+            { organization_id: null },
+            { organization_id: { in: [SCHOOL_A] } },
+          ],
+        },
+      ],
+    });
+  });
+
+  it('FR-007 another role holding the duty would still not open the feed', async () => {
+    const w = world();
+    const grants = jest
+      .spyOn(grantReads, 'schoolCapabilityGrants')
+      .mockResolvedValueOnce([
+        { role: 'school_administrator', organizationId: SCHOOL_A } as never,
+      ]);
+    await expect(poll(w)).rejects.toThrow(NO_ACCESS);
+    expect(grants).toHaveBeenCalledTimes(1);
+    grants.mockRestore();
   });
 
   it('FR-007 delivers no register hint once the assignment has ended', async () => {

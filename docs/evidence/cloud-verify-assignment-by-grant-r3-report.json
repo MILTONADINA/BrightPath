@@ -1,0 +1,83 @@
+{
+  "verdict": "ACCEPT",
+  "head": "9d436fd862",
+  "base_branch": "feature/assignment-by-grant-holder-20261223",
+  "heads_note": "The base branch has not moved. The pinned head already holds dev e42243e27c as its second parent (the merge message names b1381a0371, which is that commit's first parent). dev moved to 69ac3027d (PR #1026) during this verification; it is not merged here, and every run below is on the pinned head.",
+  "criteria": {
+    "a_live_employment": {
+      "result": "HOLDS as the spec writes it (FR-001: live employment at the school OR a live staff role grant there). The brief's sentence 'a suspended or terminated person teaches nothing' is true only for a person with no such grant: see owner_questions.",
+      "code": "backend/src/teacher/teaching-assignee.helper.ts:26-61 (the predicate), 78-113 (per school, grant branch), 136-168 (list form)",
+      "date_edge": "The three end-date columns are @db.Date. Today is the tenant-zone calendar day at UTC midnight and the comparison is gte, so a person whose employment ends today still counts. The test covers both sides of the edge and a second time zone, for termination_date only; resignation_date and contract_end_date share the code path.",
+      "callers_of_liveStaffWhere": "Two. assigneesCountingAt adds tenant_id and organization_id. teachingSchoolsOf adds tenant_id and, by design, no organization_id: it returns each staff row's own school, and each consumer matches that list against the section's school.",
+      "spread_collisions": "No where-object that spreads liveAssignmentOnly or liveStaffWhere also carries a literal AND."
+    },
+    "b_grade_reads": {
+      "result": "HOLDS",
+      "code": "backend/src/grades/grades-read-authorization.helper.ts:88-148 (single read: section homeroom, class homeroom, timetable, class_subjects, subject_assignments all gated), 268-315 (list: class_subjects, homeroom, timetable all gated; the list has no subject_assignments branch)"
+    },
+    "c_report_card": {
+      "result": "HOLDS",
+      "code": "backend/src/academic/report-cards/report-card-class-authz.helper.ts:220-226: the gate sits before every teacher path, and assertReportCardStudentAccess reaches teaching only through this function. The new spec drives the student route; the class route shares the function."
+    },
+    "second_staff_row": "HOLDS: the save asks for the staff row of the section's own school (test 'finds the staff record of this school among several').",
+    "write_tenant_and_school": "HOLDS: backend/src/timetable/timetable-teacher-assignment.helper.ts takes the school from the tenant- and scope-predicated section and asks mayBeAssignedAt inside the transaction. The refusal answers the same 404 for every person the rule does not admit; the no-section path discloses nothing outside the granted schools.",
+    "behaviour_changes": "Accepted. A section with neither class nor programme refusing teachers fails closed and is a stated limit in FR-001. Refusing a staff member of the other school matches FR-001 (assignments never cross sibling leaves).",
+    "pinned_assertion": "Accepted. attendance-record-update-day: toHaveBeenCalledTimes(1) became (2) with the timezone select asserted, plus a future stored day that must still resolve. This is stronger than before. I found no script that pins the file's hash.",
+    "admitting_cases": {
+      "assign_route": "Real guard chain, only SupabaseGuard stubbed; the admitting caller and assignee hold access_grants rows only.",
+      "grade_and_report_card": "A user_roles row is seeded. It passes the pre-existing label gate; the new liveness predicate still runs for real, and labels at both schools make the refusals meaningful. It matters for the six-point bar (see follow_ups), not for the soundness of this change.",
+      "calendar": "Direct call to teachingSchoolsOf. A date-logic unit case; does not matter for admission.",
+      "mayTake_mayDraft": "Direct helper calls (mayTake with a hand-built grant list). They do exercise the real predicate through loadEffectiveTeachingAssignments, so they are evidence about the predicate, not about route admission."
+    }
+  },
+  "six_points": {
+    "assign_teacher": "1 holds. 2 holds. 3 not applicable (no screen in this piece). 4 holds in shape: the seeded role grants are a record product routes write, but these specs do not call the issuing route. 5 not judged (no screen change). 6 holds: the route itself writes the class_subjects row.",
+    "grade_and_report_card_reads": "1 holds. 2 does not hold in these specs (label-gated routes, user_roles seeded; pre-existing, not opened by this piece). 3 not applicable. 4 does not hold for the seeded label. 5 and 6 not judged."
+  },
+  "findings": [],
+  "follow_ups": [
+    "Recipient LIMIT counts duplicate rows (backend/src/messages/conversation-recipient-directory.helper.ts:192-213, introduced here). candidate.organization_id is now in SELECT DISTINCT, so a teacher of one parent's children in two schools is two rows against LIMIT max(targets, 1). With two or more targets a live one can be cut off; with one target the row kept can be the school where the teacher is stale. Both refuse a legitimate send (fail closed). Judged by reading the SQL; not run against PostgreSQL.",
+    "FR-001 says a read that offers teachers MUST ask the helper and MUST NOT require a staff profile. GET /timetables/options/teachers (backend/src/timetable/timetable-options.service.ts:109-160) requires a staff row and a subject_assignments row and does not ask it: grant holders are not offered and stale staff are. The save still refuses. Not in the FR-001 known limits.",
+    "isSenderAssignedToClass (backend/src/record-boundaries/messages/message-class-audience.helper.ts:42-110) is not under the rule, its subject_assignments and staff_subject_assignments branches included, and is not in the FR-001 known limits. Unreachable today (RECORD_BOUNDARY_GRANTS for class send is empty, so the route answers 403). Fix before class messaging is enabled.",
+    "Grade and report card reads are gated by role label, so a grant-only teacher on the operator chain cannot reach them. Pre-existing.",
+    "Join step: a trial merge with dev 69ac3027d conflicts in backend/src/sync/sync-upsert.service.spec.ts and backend/src/teacher/teacher-grades.service.spec.ts. Product files merge cleanly. Rerun those specs and the ratchets after the merge."
+  ],
+  "owner_questions": [
+    {
+      "question": "Should a live staff role grant keep a suspended or ended staff member teaching? FR-001 says yes and the spec pins it (teaching-liveness-routes.FR-001.spec.ts, 'names an ended member of staff who holds a live staff grant'). The exit routes end the person's grants at the school left, so this needs a grant issued afterwards, a status set outside those routes (I found no product route that writes 'suspended'), or an end date that passes with no recorded exit.",
+      "default_taken": "PROVISIONAL: judged against the spec as written; no code changed. The narrower rule, where an ended or suspended staff row at the school overrides the grant, admits fewer people and can be chosen before main."
+    }
+  ],
+  "changed_assertions": [],
+  "runs": {
+    "four_repaired_specs": {
+      "src/auth/school-object-opacity.http.spec.ts": "Tests: 2 passed, 2 total",
+      "src/attendance/attendance-stats-scope.INV-TENANCY-013.spec.ts": "Tests: 20 passed, 20 total",
+      "src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts": "Tests: 8 passed, 8 total",
+      "src/messages/conversation-send-policy.service.spec.ts": "Tests: 13 passed, 13 total"
+    },
+    "new_cases": {
+      "src/teacher/teaching-liveness-routes.FR-001.spec.ts": "Tests: 40 passed, 40 total",
+      "src/timetable/assignment-by-grant-holder.FR-001.spec.ts": "Tests: 13 passed, 13 total"
+    },
+    "changed_assertion_spec": {
+      "src/attendance/attendance-record-update-day.spec.ts": "Tests: 3 passed, 3 total"
+    },
+    "mutants": [
+      "Removed 'organization_id: schoolId' from assigneesCountingAt: assignment-by-grant-holder 2 failed, 11 passed (caught).",
+      "Removed 'organization_id: { in: schools }' from the subject_assignments branch of the single grade read: teaching-liveness-routes 4 failed, 36 passed (caught).",
+      "A repository hook refused git checkout, so each mutant was undone by putting its line back; git diff against the head is empty. The second mutant first ran with the first still applied and was rerun alone, with the same result."
+    ],
+    "gate_36": "PASS: classifier selftest — 45 shapes classified correctly / PASS: 671 Flutter test files — 0 orphans",
+    "gate_43": "PASS: 29 selftest cases / PASS",
+    "gate_44": "behavioural: PASS / cross-surface: PASS",
+    "unbounded_queries": "PASS: 8356 backend files, 1723 findMany calls, zero unbounded",
+    "god_files": "PASS: 8292 source files scanned with four per-tree floors",
+    "backend_tsc": "exit 0"
+  },
+  "not_done": [
+    "The builder's 888 related spec files and the 26-of-39 red-first record were not reproduced (owner order: spec tests only).",
+    "No Docker or PostgreSQL run.",
+    "The BM-169 homeroom and timetable branches were not re-reported, as the brief directs."
+  ]
+}

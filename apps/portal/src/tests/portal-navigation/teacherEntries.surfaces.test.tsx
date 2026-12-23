@@ -103,7 +103,8 @@ const pressed = (bar: React.ReactElement) => {
 
 /** What each navigation surface offers a teacher. */
 const offered = {
-  useRoleNavigation: () => {
+  // The entries useRoleNavigation builds, through the route check of useCapabilities.
+  roleMenu: () => {
     const { result } = renderHook(() => useCapabilities(), { wrapper: inApp });
     return buildNavigationItems(result.current.canAccessRoute, 'test', true).map((item) => item.href);
   },

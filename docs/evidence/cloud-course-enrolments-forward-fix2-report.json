@@ -1,0 +1,67 @@
+{
+  "verdict": "DONE",
+  "base": "feature/cloud-course-enrolments-forward-fix1-20261222 @ 6dc0b1e8ba2ff5dbab61de50df1ea550ef4da9b9",
+  "branch": "feature/cloud-course-enrolments-forward-fix2-20261222",
+  "summary": "The AC5 'only reads' case of offering-registrations.spec.ts now runs the read paths against a database client that records and throws on every call that is not a read. No production file, gate script or baseline changed. Nothing is admitted, enabled or activated.",
+  "section_44": {
+    "commands": "node scripts/check-behavioural-proofs.mjs --selftest && node scripts/check-behavioural-proofs.mjs; node scripts/check-cross-surface-source-proofs.mjs --selftest && node scripts/check-cross-surface-source-proofs.mjs",
+    "failing": "FAIL: cross-surface source-only proof debt increased (INV-VERIFY-024):   backend backend/src/course-enrolments/offering-registrations.spec.ts: 1 > 0 (exit 1; check-behavioural-proofs passed on the base too)",
+    "passing": "check-behavioural-proofs: PASS (exit 0). check-cross-surface-source-proofs: backend: 7170 tests (floor 1940); 2 debt files / 2 sites; 90 behavioural companions; 82 explicit exemptions ... PASS (exit 0)"
+  },
+  "mutant_red": [
+    {
+      "mutant": "offering-registrations.ts: an updateMany added before the empty-list return",
+      "red": "AC5 offering-registrations.ts only reads: tertiary_course_enrolments.updateMany is not a read; Tests: 3 failed, 10 passed, 13 total"
+    },
+    {
+      "mutant": "timetable-version-projection.helper.ts: await prisma.$executeRaw`SELECT 1` added to learnerRegistrations",
+      "red": "AC5 ../timetable/timetable-version-projection.helper.ts only reads: $executeRaw is not a read; Tests: 2 failed, 11 passed, 13 total"
+    },
+    {
+      "mutant": "timetable-version-projection.service.ts: a timetable_versions.update added inside try/catch, so the throw is swallowed",
+      "red": "AC5 ../timetable/timetable-version-projection.service.ts only reads: expected [] and received \"timetable_versions.update\" three times; Tests: 1 failed, 12 passed, 13 total"
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC5 (only reads)",
+      "clause": "INV-VERIFY-024 (FR-020)",
+      "test": "backend/src/course-enrolments/offering-registrations.spec.ts :: AC5 offering-registrations.ts only reads; AC5 ../timetable/timetable-version-projection.helper.ts only reads; AC5 ../timetable/timetable-version-projection.service.ts only reads",
+      "red": "the three mutants under mutant_red",
+      "green": "Tests: 13 passed, 13 total",
+      "code": "no production change: the code already only reads"
+    }
+  ],
+  "changed_assertions": [
+    {
+      "test": "offering-registrations.spec.ts :: AC5 %s only reads (same three files, same test names)",
+      "old": "readFileSync of each file; expect(source).toContain('prisma'); expect(source).not.toMatch(<write methods and $execute/$query raw>)",
+      "new": "each file's read paths run and return their expected results; the list of refused (non-read) client calls is empty"
+    }
+  ],
+  "design_choices": [
+    "The double allows four read methods by name (findMany, findFirst, findUnique, count) and refuses everything else, including every $ client member. A write method Prisma adds later is refused without editing the test. A future read through $transaction or another read method would turn it red until the double allows it.",
+    "The double records each refused call as well as throwing, so a write the code catches and discards still fails the test.",
+    "The double returns the given rows whatever the WHERE. The in-memory database cannot evaluate the gt, NOT and hasSome filters on these paths, and the filtering is already proved by the AC3 and AC4 cases and the projection spec.",
+    "Limit: a behavioural proof sees only the code that runs. The cases take the branches the three files have today; a write added later on a new branch that no case takes would not be seen."
+  ],
+  "commits": [
+    "54092138a test(course-enrolments): prove the AC5 only-reads claim by behaviour (INV-VERIFY-024)"
+  ],
+  "checks": [
+    "jest src/course-enrolments/offering-registrations.spec.ts: 13 passed, 13 total",
+    "jest src/timetable/FR-020.course-enrolment-projection.spec.ts: 3 passed, 3 total",
+    "jest src/course-enrolments --testRegex 'repo-contract\\.test\\.ts$': Test Suites: 3 passed; Tests: 40 passed, 40 total",
+    "eslint --max-warnings=0 on the spec: exit 0",
+    "backend tsc --noEmit --incremental false: exit 0"
+  ],
+  "notes": [
+    "The repository's guard hook refused git restore on the mutated files, so the first runs of the second and third mutants had earlier mutants still in place. Those runs are discarded. The planted lines were removed by ordinary edits, git status showed only the spec, and each mutant was run again alone; mutant_red holds those runs.",
+    "A mistyped jest command (--testRegex before the path) also ran repo-contract files outside this module and exited 1. Those failures were not investigated; the run was repeated for src/course-enrolments only."
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "Not run: the other sections of scripts/ci-local-gates.sh (the brief asks for section [44]).",
+    "Not run: the canonical backend verification (it needs Docker)."
+  ]
+}

@@ -1,5 +1,6 @@
-/// What an approval lets this device keep of pulled server data. The values are
-/// the approver's to supply; this file invents none (deny by default).
+/// What an approval lets this device keep of pulled server data (feature 57
+/// FR-030). The values are the approver's to supply; this file invents none
+/// (deny by default).
 class ApprovedPullTable {
   const ApprovedPullTable({required this.columns, required this.maxRows});
 

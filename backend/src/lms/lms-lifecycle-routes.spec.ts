@@ -291,9 +291,10 @@ const WRITES: [string, string, object, string][] = [
   ],
   [
     'access policy draft',
-    '/lms/access/policy-drafts',
+    '/lms/access/policies',
     {
       ...decision,
+      stage: 'draft',
       family: 'lms_accommodation',
       values: {
         purposes: [],
@@ -306,15 +307,16 @@ const WRITES: [string, string, object, string][] = [
   ],
   [
     'guardian decision draft',
-    '/lms/access/guardian-decision-drafts',
-    { ...decision, state: 'approved', target },
+    '/lms/access/guardian-decisions',
+    { ...decision, stage: 'draft', state: 'approved', target },
     'LMS.ACCESS.DRAFTER_MISMATCH',
   ],
   [
     'accommodation decision draft',
-    '/lms/access/accommodation-decision-drafts',
+    '/lms/access/accommodation-decisions',
     {
       ...decision,
+      stage: 'draft',
       state: 'approved',
       target: {
         studentId: STUDENT,
@@ -432,7 +434,7 @@ it('publishes through two signed-in people: the requester drafts, another decide
   const before = await post('/lms/access/policies', body);
   expect(before.body.code).toBe('LMS.ACCESS.DRAFT_REQUIRED');
   t.session.user = { sub: OTHER, tenant_id: TENANT };
-  await post('/lms/access/policy-drafts', body).expect(201);
+  await post('/lms/access/policies', { ...body, stage: 'draft' }).expect(201);
   t.session.user = { sub: PERSON, tenant_id: TENANT };
   const published = await post('/lms/access/policies', body);
   expect(published.status).toBe(201);

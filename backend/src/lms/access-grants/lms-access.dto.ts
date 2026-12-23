@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import type { Prisma } from '@prisma/client';
 import { Transform, Type } from 'class-transformer';
 import {
@@ -8,6 +8,7 @@ import {
   IsInt,
   IsNotEmpty,
   IsObject,
+  IsOptional,
   IsString,
   IsUUID,
   MaxLength,
@@ -22,8 +23,16 @@ export const ACCESS_FAMILIES = {
   lms_accommodation: 'lms_accommodation',
 } as const;
 
-/** The signed decision every access write carries; `requestedBy` drafted it. */
+/**
+ * The signed decision every access write carries. `requestedBy` sends it first
+ * with `stage: 'draft'`; a named approver then sends the same fields without it.
+ */
 export class LmsAccessDecisionDto extends LmsSchoolQueryDto {
+  @ApiPropertyOptional({ enum: ['draft'] })
+  @IsOptional()
+  @IsIn(['draft'])
+  stage?: 'draft';
+
   @ApiProperty({ format: 'uuid' }) @IsUUID() intentId!: string;
   @ApiProperty({ minimum: 0 }) @IsInt() @Min(0) baseVersion!: number;
   @ApiProperty({ format: 'uuid' }) @IsUUID() requestedBy!: string;

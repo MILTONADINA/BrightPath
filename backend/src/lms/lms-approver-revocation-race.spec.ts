@@ -44,6 +44,10 @@ function race(family: string, revokeInFlight: boolean) {
     lms_access_policy_versions: memoryTable(),
     lms_guardian_grant_decisions: memoryTable(),
     lms_accommodation_decisions: memoryTable(),
+    // The requester's draft is on file; these sentinels are about the grant.
+    lms_access_decision_drafts: {
+      findFirst: () => Promise.resolve({ id: 'd' }),
+    },
     students: memoryTable(),
   };
   Object.assign(w.db, tables);

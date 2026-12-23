@@ -38,6 +38,7 @@ function world() {
     student_enrollments: { id: 'enrolment' },
     lms_material_guardian_grants: null,
     lms_accommodation_partitions: null,
+    lms_access_decision_drafts: { id: 'draft' },
   };
   const calls: string[] = [];
   const created: string[] = [];
@@ -194,6 +195,12 @@ const common: Case[] = [
   ['school', 'schools', null, 'LMS.ACCESS.SCHOOL_NOT_FOUND'],
   ['drafter', 'profiles', null, 'LMS.ACCESS.DRAFTER_NOT_FOUND'],
   ['replayed intent', 'prior', { request: 'x' }, 'LMS.ACCESS.INTENT_CONFLICT'],
+  [
+    'stored draft',
+    'lms_access_decision_drafts',
+    null,
+    'LMS.ACCESS.DRAFT_REQUIRED',
+  ],
 ];
 const decisionCases: Case[] = [
   ['chain head', 'latest', { version_no: 4 }, 'LMS.ACCESS.BASE_VERSION_STALE'],

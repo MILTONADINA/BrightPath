@@ -582,6 +582,28 @@ describe('AC9 the final tenant owner keeps access', () => {
     untouched(w, before);
   });
 
+  it('does not count an owner who cannot act as a remaining owner', async () => {
+    const data = baseWorld();
+    data.user_roles.push(
+      role(ACTOR, 'platform_admin'),
+      role(SUBJECT, 'owner'),
+      role(BYSTANDER, 'owner'),
+    );
+    data.profiles = data.profiles.map((p) =>
+      p.id === BYSTANDER ? { ...p, status: 'suspended' } : p,
+    );
+    const w = statusWorld(data);
+    const before = structuredClone(w.data);
+    await expect(
+      service(w, EVERY_EDGE).applyStatusTransition(
+        request(),
+        SUBJECT,
+        body('suspended'),
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
+    untouched(w, before);
+  });
+
   it('does not ask it when access is restored', async () => {
     const w = statusWorld(withStatus('suspended'));
     await service(w, EVERY_EDGE).applyStatusTransition(

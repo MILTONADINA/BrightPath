@@ -89,5 +89,7 @@ export async function assertStatusChangeAdmissible(
     select: { id: true, status: true },
   });
   if (!profile) throw accountNotFound();
-  assertStatusEdge(caller.actorId === principalId, profile.status, to, edges);
+  const actorIsSubject =
+    caller.actorId.toLowerCase() === profile.id.toLowerCase();
+  assertStatusEdge(actorIsSubject, profile.status, to, edges);
 }

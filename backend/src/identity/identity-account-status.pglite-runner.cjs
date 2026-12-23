@@ -373,7 +373,7 @@ async function main() {
     async () => {
       const foreign = await state(FOREIGN);
       await assert.rejects(apply(FOREIGN, 'closed'), {
-        code: 'RESOURCE_NOT_FOUND',
+        code: 'RESOURCE.NOT_FOUND',
       });
       assert.deepEqual(await state(FOREIGN), foreign);
     },
@@ -394,6 +394,10 @@ async function main() {
         `INSERT INTO public.profiles (id, tenant_id, email, full_name, status)
        VALUES ($1, $2, 'caps@example.test', 'Test Person', 'restricted')
        ON CONFLICT (id) DO UPDATE SET tenant_id = EXCLUDED.tenant_id, status = 'restricted'`,
+        [caps, TENANT],
+      );
+      await db.query(
+        `INSERT INTO public.user_roles (user_id, tenant_id, role) VALUES ($1, $2, 'admin')`,
         [caps, TENANT],
       );
       await assert.rejects(
@@ -467,6 +471,32 @@ async function main() {
     );
     assert.deepEqual(await state(SOLE_OWNER), settled);
   });
+
+  await scenario(
+    'an owner who cannot act does not count as a remaining owner',
+    async () => {
+      await db.query(
+        `INSERT INTO public.user_roles (user_id, tenant_id, role) VALUES ($1, $2, 'owner')`,
+        [SECOND, TENANT],
+      );
+      await db.query(
+        `UPDATE public.profiles SET status = 'suspended' WHERE id = $1`,
+        [SECOND],
+      );
+      const settled = await state(SOLE_OWNER);
+      await assert.rejects(
+        apply(SOLE_OWNER, 'suspended', { intent: id(70) }),
+        (e) => e.getStatus() === 409,
+      );
+      assert.deepEqual(await state(SOLE_OWNER), settled);
+      await db.query(
+        `UPDATE public.profiles SET status = 'active' WHERE id = $1`,
+        [SECOND],
+      );
+      await apply(SOLE_OWNER, 'suspended', { intent: id(70) });
+      assert.equal((await state(SOLE_OWNER)).status, 'suspended');
+    },
+  );
 
   await db.close();
   process.stdout.write(JSON.stringify(results));

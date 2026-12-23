@@ -33,6 +33,7 @@ describe('FR-016 account status transition on the migration schema (PGlite)', ()
     'a failed audit write rolls back status, sessions, outbox and notice',
     'a status that changed after the read writes nothing',
     'the final tenant owner cannot be suspended',
+    'an owner who cannot act does not count as a remaining owner',
   ])('%s', (name) => {
     expect(results[name]).toBe('pass');
   });

@@ -30,7 +30,9 @@ through an injection token; no environment value, database row or request can ch
   (INV-TENANCY-002).
 - AC8. `profiles.status` is one value per identity, so an account holding any grant outside the
   actor's tenant is refused and nothing is written.
-- AC9. A transition that removes access from the final tenant owner is refused.
+- AC9. A transition that removes access from the final tenant owner is refused. An owner whose own
+  status is not `active` does not count as a remaining owner, so two owners cannot lock the tenant
+  out by suspending each other.
 - AC10. The subject gets one in-app notice for one applied transition, carrying no reason and no
   actor. An account with no `public.users` row gets none and the transition still applies.
 - AC11. The routed operation stays disabled for an allowed edge and writes nothing, until the route

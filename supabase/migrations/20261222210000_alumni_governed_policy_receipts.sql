@@ -1,4 +1,7 @@
 -- Additive receipts only: no historical policy, grant, response or dispatch is changed.
+-- Forward recovery: nothing existing is altered, so stop the writers (revoke the
+-- service_role insert) and correct with a later migration; retained receipts are
+-- not edited or deleted.
 CREATE TABLE public.alumni_governed_policy_receipts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id uuid NOT NULL,

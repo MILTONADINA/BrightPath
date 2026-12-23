@@ -1,6 +1,9 @@
 -- J160/J162, feature 91 FR-001/005/008/015/016; standing answers A1-A4.
 -- Requests are not effective rules or invalidations. Independent approval appends
 -- the effective record and its review in the same backend transaction.
+-- Forward recovery: two new tables and their triggers only, so stop the writers
+-- (revoke the service_role insert) and correct with a later migration; the
+-- append-only requests and reviews are not edited or deleted.
 BEGIN;
 CREATE TABLE public.tvet_producer_submissions (
   id uuid PRIMARY KEY,

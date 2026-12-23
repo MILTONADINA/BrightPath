@@ -80,7 +80,7 @@
       "backend/src/learner-membership/dto/progression-policy.dto.ts",
       "backend/src/wiring/wave-n.wiring.module.ts",
       "backend/src/release-catalogue/fragments/wave-n.entries.ts",
-      "supabase/migrations/20261223060700_progression_policy_drafter.sql"
+      "supabase/migrations/20261223214200_progression_policy_drafter.sql"
     ],
     "missing": [
       "Two-connection real-database proof of draft, approval and revocation races (needs Docker).",

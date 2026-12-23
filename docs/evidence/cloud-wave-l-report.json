@@ -1,6 +1,6 @@
 {
   "verdict": "PARTIAL",
-  "verdict_reason": "The six acceptance criteria have passing tests, but only J083 of the nine items is fully connected. The other eight each lack a reviewer, an approver family, a port binding, a route or a check, named under items.",
+  "verdict_reason": "The six acceptance criteria have passing tests, but only J083 of the nine items is connected. The other eight each lack a reviewer, an approver family, a port binding, a route or a check, named under items.",
   "base": "feature/module-build-platform-integrations-20261222 at 2eb2314e24bfeabff8b16e38e63263b56ff8fecd",
   "branch": "feature/cloud-wave-l-20261222",
   "merges": {
@@ -9,14 +9,14 @@
     "conflicted_files": []
   },
   "items": {
-    "J083": "CONNECTED (backend/src/platform/platform-audit-jobs.service.ts:26, provider-auth-audit-reader.helper.ts:14). Its HTTP route GET /api/v1/platform/audit-logs predates this wave, has no release catalogue entry and is refused in a release-restricted runtime.",
+    "J083": "CONNECTED (backend/src/platform/platform-audit-jobs.service.ts:26, provider-auth-audit-reader.helper.ts:14). Disposition of its route GET /api/v1/platform/audit-logs: denied, so no caller can use it today. It predates this wave, has an empty role set (backend/src/platform/platform-admin.controller.ts:73-75), has no release catalogue entry and is refused in a release-restricted runtime.",
     "J091": "MISSING: PlatformPriceListProjectionPort has no binding (backend/src/platform/catalogue-price-list-source.helper.ts:14); no platform reviewer source (backend/src/platform/catalogue-named-review.helper.ts:32).",
     "J135": "MISSING: PlatformPriceListProjectionPort has no binding (backend/src/platform/catalogue-price-list-source.helper.ts:14); no platform reviewer source (backend/src/platform/catalogue-named-review.helper.ts:32).",
     "J138": "MISSING: no platform reviewer source (backend/src/platform/catalogue-named-review.helper.ts:32), so no source can be staged or published.",
     "J192": "MISSING: no school-named approver family covers video provider evidence (backend/src/platform/catalogue-named-review.helper.ts:16). The actual provider, account and evidence choices stay with the owner and are not built.",
     "J193": "MISSING: no platform reviewer source (backend/src/platform/catalogue-named-review.helper.ts:32).",
     "J194": "MISSING: no platform reviewer source (backend/src/platform/catalogue-named-review.helper.ts:32).",
-    "J195": "MISSING: no HTTP route, so no production caller can reach the publication; no check that internalId belongs to the publishing school (backend/src/platform/catalogue-publication-validation.helper.ts:214, catalogue-publication-write.helper.ts:75); nothing binds actorId to the signed-in person (backend/src/platform/catalogue-publication.service.ts). The named approver is bound (backend/src/platform/catalogue-named-review.helper.ts:36) and publishes through the built module with an in-memory database.",
+    "J195": "MISSING: no HTTP route, so no production caller can reach the publication; no check that internalId belongs to the publishing school (backend/src/platform/catalogue-publication-validation.helper.ts:218, catalogue-publication-write.helper.ts:75); nothing binds actorId to the signed-in person (backend/src/platform/catalogue-publication.service.ts:42, 56); the source's scope.tenantId is not compared with the request tenant (backend/src/platform/catalogue-publication.helper.ts:33). The named approver is bound (backend/src/platform/catalogue-named-review.helper.ts:36) and publishes through the built module with an in-memory database.",
     "J197": "MISSING: no platform reviewer source (backend/src/platform/catalogue-named-review.helper.ts:32)."
   },
   "spec_map": [
@@ -99,7 +99,8 @@
     "db5f25f1df640a8e3c910646cd81dadb71e79481 criteria-to-test map",
     "df1319869e2de3cc5658a8e54e94c0775dc58dc7 test requiring AppModule to import the aggregate",
     "1b2fc6098ac18f25bb0ef2ba47d5b3fb1f0daeb0 connect the aggregate module in app.module.ts",
-    "this report, in the commit after 1b2fc609"
+    "6e229ef6 this report, first version",
+    "the commit after 6e229ef6 corrects this report and the criteria map"
   ],
   "checks": {
     "backend_type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: no output",
@@ -116,15 +117,19 @@
   },
   "stale": "backend/openapi.json and packages/** hold the merged base's content, as the brief requires. The OpenAPI and shared TypeScript checks pass; the Dart SDK generators were not run, so packages/dart-sdk freshness is unknown.",
   "owner_must_add": [
-    "Register docs/evidence/module-build-platform-integrations-persistence.test.mjs in CI: nothing under scripts/ or .github/ runs it. Command: node --test docs/evidence/module-build-platform-integrations-persistence.test.mjs; last line here: # fail 0.",
+    "No freshness or unmapped-route check that was run is red: this wave adds no route. Command: node scripts/check-release-catalogue.mjs; last line: release-catalogue: entries=176 failures=0 catalogue_unmapped_binding_total=3066 unmapped_new=0 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline)",
+    "Command: node scripts/check-openapi-freshness.mjs; last line: PASS: backend/openapi.json exactly matches a fresh deterministic export",
+    "Command: node scripts/shared-ts-projection.mjs --check; last line: PASS: packages/shared/src/api/generated/operations.ts matches backend/openapi.json",
+    "Command: node scripts/generate-operation-catalogue.mjs --check; exit 0; last line: sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf count=3326 unclassified=67 check",
+    "Register docs/evidence/module-build-platform-integrations-persistence.test.mjs in CI: nothing under scripts/ or .github/ runs it. Command: node --test docs/evidence/module-build-platform-integrations-persistence.test.mjs; summary lines here: # pass 1, # fail 0. The two approver-grants evidence tests from the other branch are not registered either.",
     "When the wave l fragment gets its first entry, the catalogue needs a way to load it: scripts/check-release-catalogue.mjs refuses a runtime import in release-catalogue.entries.ts.",
-    "The repo-contract floor (scripts/ci-local-gates.sh:2817, 439) was not moved; this wave adds 4 repo-contract tests."
+    "Not red: the repo-contract floor (scripts/ci-local-gates.sh:2817, 439) fails only below the floor. This wave adds 4 repo-contract tests and did not move it; the owner may raise it."
   ],
   "picks_for_the_owner": [
     "Who reviews platform catalogue families. No reviewer source exists, so J091, J135, J138, J193, J194 and J197 refuse.",
     "Which school-named approver family covers video provider evidence (J192). No lms family was borrowed.",
     "A school with one named approver can never publish: the publisher and the reviewer must be different named people.",
-    "Whether GET /api/v1/platform/audit-logs gets a release catalogue entry (register row BP-AUDIT-SEARCH-001 looks related)."
+    "Whether GET /api/v1/platform/audit-logs is ever admitted (register row BP-AUDIT-SEARCH-001 looks related). Today it is denied."
   ],
   "not_done": [
     "No HTTP route for publication. A route must take actorId from the signed-in person, never from the request body.",

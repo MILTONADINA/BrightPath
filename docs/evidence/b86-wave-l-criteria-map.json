@@ -205,6 +205,8 @@
     "missing": [
       "no HTTP route, so no production caller can reach the publication yet",
       "no test and no check that internal_id belongs to the publishing school",
+      "nothing binds actorId to the signed-in person",
+      "the source's scope.tenantId is not compared with the request tenant; only the composite foreign keys reject a mismatch",
       "no test against real PostgreSQL through the approver adapter"
     ]
   },

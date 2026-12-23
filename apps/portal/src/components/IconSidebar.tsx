@@ -15,6 +15,7 @@ import PeopleIcon from "@mui/icons-material/People";
 import SchoolIcon from "@mui/icons-material/School";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
+import { declaredEntryInRelease, teacherOnlyMenu } from "@/components/navigation/capability-projection/teacherEntries";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Box, type SvgIconProps } from "@mui/material";
 
@@ -79,7 +80,7 @@ interface IconSidebarProps {
 
 export function IconSidebar({ isExpanded }: IconSidebarProps) {
   const location = useLocation();
-  const { signOut } = useAuth();
+  const { signOut, roles } = useAuth();
   const { canAccessRoute } = useCapabilities();
 
   const isActive = (url: string) => location.pathname === url;
@@ -93,7 +94,7 @@ export function IconSidebar({ isExpanded }: IconSidebarProps) {
 
     // Check route access capability
     if (item.url !== "#") {
-      return canAccessRoute(item.url);
+      return canAccessRoute(item.url) && declaredEntryInRelease(item.url, { teacherOnly: teacherOnlyMenu(roles) });
     }
 
     return false;

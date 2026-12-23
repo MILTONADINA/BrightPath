@@ -16,6 +16,7 @@ import { NAV_OPERATION_BINDINGS } from './navOperationBindings';
 import { isProjectionStale } from './capabilityProjectionStore';
 import { untrustedReadView } from './capabilityProjectionClient';
 import { portalRouteInBuild } from '@/routes/release-profile-routes';
+import { declaredEntryInRelease } from './teacherEntries';
 
 export interface FilteredNavigation<T> {
   items: T[];
@@ -52,6 +53,8 @@ function filterAdmitted<T extends OperationBoundNavItem>(
   const out: T[] = [];
   for (const item of items) {
     if (!portalRouteInBuild(item.href, mode)) continue;
+    // P1-56: a teaching entry also needs every operation its screen calls.
+    if (!declaredEntryInRelease(item.href, { mode })) continue;
     const operationId = operationIdOf(item, bindings);
     if (!operationId || !admitted.has(operationId)) continue;
     if (item.children && item.children.length > 0) {

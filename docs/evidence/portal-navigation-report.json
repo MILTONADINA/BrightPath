@@ -1,0 +1,107 @@
+{
+  "verdict": "PARTIAL",
+  "read_first": "OUT-OF-LANE: apps/portal/src/routes (wrap the listed routes in TeacherEntryGate); features/feature-41-ux-journeys.md (clause below). EFFECT OF MERGING: in a release build no teaching entry is offered to anyone, including Mark Attendance and Grade Entry, and a grant-only first-school teacher can no longer open either by address, because each screen calls at least one uncatalogued operation. A teacher-only account is offered none of the 19 entries. Non-release builds are unchanged.",
+  "items": {
+    "P1-56": "PARTIAL: trace, declarations, source-read tests, release gate on every navigation surface, grant routing and the not-available component are coded. Still missing: routes do not use TeacherEntryGate, so an account with a teacher role row still mounts a withheld screen opened by URL. A grant-only principal is refused by the route guard (Access Denied), not by the not-available state.",
+    "J055": "NO-WORK: apps/portal/src/pages/identity/AdministratorInvitationPage.tsx:48 issues through apps/portal/src/lib/api/identity/administrator-invitation-api.ts:39-40 (POST /platform/tenants/{tenantId}/administrator-invitations, Idempotency-Key); routed at apps/portal/src/routes/identity.routes.tsx:56; release screen at apps/portal/src/release/enabled-screens.ts:26."
+  },
+  "navigation_table": "docs/evidence/portal-navigation-trace.md (19 entries: screen, surfaces, every operation and its requirement)",
+  "navigation_clause": {
+    "owner": "features/feature-41-ux-journeys.md, US-41.5 / FR-010 (not in this job's lanes, so not written)",
+    "proposed_text": "In a release build, a teaching navigation entry MUST be offered, and its route admitted by grant, only when every operation its screen can call is catalogued and its requirement is enabled for the release profile. An entry shared with other work is held to the same rule in the menu of a person whose only role is teacher. Every teacher entry MUST declare those operations, and the declaration MUST match the screen's source in both directions. Opening a withheld entry by address MUST NOT mount the screen. This filtering authorizes nothing."
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "FR-010, features/feature-41-ux-journeys.md (proposed text above)",
+      "test": "apps/portal/src/tests/portal-navigation/teacherEntries.declarations.test.ts :: declares every teacher entry of every navigation surface, and nothing else",
+      "red": "TypeError: Cannot convert undefined or null to object (before code); mutant: + \"/teacher/timetable-mutant\"",
+      "green": "Tests 53 passed (53) for src/tests/portal-navigation",
+      "code": "docs/evidence/portal-navigation-trace.md; capability-projection/teacherDeclarations.*.ts"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-010 (proposed text above)",
+      "test": "teacherEntries.declarations.test.ts :: <route> declares no operation its screen does not call, and every one it does; teacherEntries.release.test.tsx :: offers an entry only when each declared operation is catalogued and enabled; drops a teaching entry from the mounted sidebar projection whatever the role rows; BottomNavigation drops them for a teacher",
+      "red": "declared but not called: expected [ 'MutantController_notCalled' ]; called but not declared: [ 'OrganizationDetailController_getDetailedConfig' ]; every->some: expected false to be true; surface gate removed: expected [ 'Home', 'Students', 'Grades', 'Settings' ] to deeply equal []; before the mounted-projection gate: expected [ { href: '/grades/class-entry' } ] to deeply equal []",
+      "green": "Tests 53 passed (53)",
+      "code": "capability-projection/teacherEntries.ts, filterNavigation.ts; hooks/useRoleNavigation/useRoleNavigation.ts; AppSidebar.tsx; IconSidebar.tsx; mobile/BottomNav.tsx; mobile/BottomNavigation.tsx"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-010 (proposed text above)",
+      "test": "teacherEntries.release.test.tsx :: <route> opened by URL shows not-available and mounts nothing that could call (19 entries, component level); withholds a bound teaching route and its landing from a grant-only principal",
+      "red": "gate always mounts: 19 failed, Unable to find an accessible element with the role \"heading\" and name \"Not available\"; before grant routing: /teacher/attendance/configured: expected true to be false",
+      "green": "Tests 53 passed (53)",
+      "code": "capability-projection/grantRouting.ts (wired); TeacherEntryGate.tsx (not wired into routes)"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "J055 trace; no new behaviour",
+      "test": "apps/portal/src/tests/portal-navigation/administratorInvitation.trace.test.ts :: is already issued by a routed portal screen through the published operation",
+      "red": "traced against IdentityInvitationsPage: expected [ ... ] to include 'PlatformAdministratorInvitationsController_issue'",
+      "green": "Tests 53 passed (53)",
+      "code": "existing: pages/identity/AdministratorInvitationPage.tsx"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "not applicable: NO-WORK (AC4)",
+      "test": "apps/portal/src/tests/receipts/admin-invitation.g52.test.tsx (existing, passed)",
+      "red": "not applicable: nothing built",
+      "green": "not applicable: nothing built",
+      "code": "none"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "UX-A11Y-AC-001, docs/architecture/specs/UX_SPEC.md",
+      "test": "teacherEntries.release.test.tsx :: <route> opened by URL ... (level 1 heading and status role)",
+      "red": "same gate mutant as AC3",
+      "green": "Tests 53 passed (53)",
+      "code": "capability-projection/TeacherEntryGate.tsx"
+    }
+  ],
+  "commits": [
+    "3966d8c107 feat: teacher navigation declarations and release gate (P1-56)",
+    "5de3f42f36 test: administrator invitation screen exists (J055)",
+    "7aec941aa1 style: line split after a mutation restore",
+    "a1d5eaef38 docs: report, first issue",
+    "aa4e9eeef6 fix: teaching entries gated for everyone, grant routing, generator (P1-56)",
+    "this report's own commit"
+  ],
+  "checks": {
+    "tests": "portal-navigation: 53 passed. Affected set on aa4e9eeef6 (navigation, sidebars, mobile, layout, release, grants): 47 of 48 files, 374 of 375 tests.",
+    "inherited_red": "FR-010.prototypeModulesAbsent.test.ts 'ships exactly the reviewed list A bindings' lacks '/platform-admin/administrator-invitations', present at base 30bde52717 navOperationBindings.ts:134. git diff 30bde52717..HEAD on that file is two added lines (the declarations export), and the test is unchanged. It is in this job's lanes and was left deliberately: adding the entry to a reviewed snapshot belongs to whoever reviews that binding.",
+    "lint": "eslint on changed portal folders and files, --max-warnings=0: exit 0",
+    "typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0) ... PASS",
+    "not_run": "verification-gatekeeper review (this builder spawns no agents); no closure is claimed"
+  },
+  "routes_needed": [
+    "In apps/portal/src/routes wrap each element in <TeacherEntryGate href={entry}>: /teacher/home, /teacher/dashboard (entry /teacher/home), /teacher/my-classes, /teacher/attendance, /teacher/attendance/configured, /teacher/assessments, /teacher/grade-entry, /teacher/grade-entry/:assessmentId (entry /teacher/grade-entry), /grades/class-entry, /teacher/materials, /teacher/timetable, /teacher/messages, /teacher/analytics, and the shared /academic/assessment-definitions, /attendance/tracker, /grades/manager, /calendar, /communication, /dashboard, /students, /settings",
+    "Teacher routes that no menu lists (/teacher/assignments*, /teacher/lms*, /teacher/courses, /teacher/course-materials, /teacher/assignment-reminders) are not entries and have no declaration; the gate would refuse them in release if wrapped"
+  ],
+  "enabled_screens_needed": [],
+  "backend_operations_needed": [
+    "To offer Mark Attendance in release, catalogue: AttendanceMarkableClassesController_findMarkableClasses, ClassesController_findAll, OrganizationDetailController_getDetailedConfig, UxJourneysCapabilitiesController_project",
+    "To offer Grade Entry in release, catalogue: AcademicPublicationBulkController_preview, AcademicPublicationBulkController_confirm, AssessmentsReadController_findOne",
+    "The other 17 entries: every operation marked '-' in docs/evidence/portal-navigation-trace.md",
+    "Calls with no published operation at all (export downloads, some communication and integration reads) are marked UNPUBLISHED in the trace"
+  ],
+  "picks_for_the_owner": [
+    "J055 audit question (reuse the identity invitation ceremony, or bind the tenant-specific operation?): the existing screen already binds the tenant-specific operation and reuses InvitationLinkPanel.",
+    "The brief's rule is followed strictly, so release builds offer no teaching entry until the operations above are catalogued. To overrule: gate only on the operation that opens each screen.",
+    "'Catalogued and enabled' is read from the requirements of the release screen list (PORTAL_ENABLED_SCREENS), not from the person's grants; grants keep filtering as before.",
+    "Shared entries are gated only for an account whose every role row is teacher, so an administrator who also teaches keeps them.",
+    "The capability read (GET /me/capabilities) is counted as a screen call, as the reviewed release-call inventory does."
+  ],
+  "findings_not_fixed": [
+    "apps/portal/src/components/AppSidebar.tsx is imported only by its test; the mounted sidebar is components/layout/AppSidebar.tsx.",
+    "administrator-invitation-api.ts uses a hand-written path through backendApi rather than the generated client, and AdministratorInvitationPage shows one generic refusal, not one per code.",
+    "When the sidebar projection is ready but every teaching entry is withheld, a grant-only teacher sees an empty menu with no explanation (components/layout/AppSidebar.tsx, outside the lanes)."
+  ],
+  "not_done": [
+    "Route wiring of TeacherEntryGate (other owner)",
+    "Feature 41 clause (file not in lanes)",
+    "feature-21 states and refusal codes: not written, no screen was built",
+    "real-PostgreSQL regression: not applicable (no database change)"
+  ]
+}

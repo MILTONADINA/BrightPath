@@ -48,11 +48,13 @@
       {
         "criterion": "R2-4 a stored error is attention in the section as on the screen",
         "test": "apps/flutter/test/core/offline/unified_attention/unified_offline_counts_test.dart",
-        "red": "Expected: empty Actual: ['pending server said no']; Expected: {'grade.entry.record': '1/2', 'attendance.capture.commit': '1/1'} Actual: {'grade.entry.record': '3/0', 'attendance.capture.commit': '2/0'}",
-        "green": "00:00 +27: All tests passed!; in-flight mutants for records, intents and outbox each +26 -1",
-        "commit": "fb022772c9"
+        "red": "Expected: empty Actual: ['pending server said no']; narrowed intent rule: Expected: {'grade.entry.record': '2/1'} Actual: {'grade.entry.record': '0/3'}",
+        "green": "00:01 +28: All tests passed!; mutants r2-record-in-flight-stopped, r2-outbox-in-flight-stopped, r2-exhausted-ignored and r2-any-intent-code each +27 -1",
+        "rule": "records: queued with a stored error is attention, as on the screen; outbox: pending with a stored error is attention; typed intents: only SYNC.RETRY.EXHAUSTED",
+        "commit": "fb022772c9 and the commit after 3054c4c750"
       }
     ],
+    "locked_list_test": "apps/flutter/test/features/offline_attention/unified_attention_locked_test.dart (own file: the session fence is process-wide); +1 All tests passed!; list file +7 in random order (seed 2287691449)",
     "test_setup_change": "apps/flutter/test/features/offline_attention/attention_test_helpers.dart overrides the unified counts with an empty value, because appDatabaseProvider throws unless overridden; no assertion changed",
     "other_runs": "offline_section_screen_test.dart +5, us_27_4_offline_entry_test.dart +2, feature27_native_us_27_4_rows_test.dart +4, feature27_cross_surface_rows_test.dart +11, typed_operation_record_test.dart +9, feature_39_row_proofs_test.dart +15, fr_002_outbox_screen_test.dart +8, feature42 sync tests +1, +1, +8; flutter analyze: No issues found!; god-files: PASS"
   },
@@ -71,7 +73,7 @@
       "clause": "FR-025, features/feature-57-api-sync.md; US-27.4, features/feature-27-offline-boundaries.md",
       "test": "apps/flutter/test/core/offline/unified_attention/unified_offline_counts_test.dart :: AC1 (6 tests)",
       "red": "Expected: {'attendance.capture.commit': '2/0', 'grade.entry.record': '1/0'} Actual: {'attendance.capture.commit': '1/0'}; counted-once test passed before the code, red by mutant no-dedupe (+21 -4)",
-      "green": "00:00 +25: All tests passed!",
+      "green": "00:00 +25: All tests passed! (at 819b86661a; +28 at the head)",
       "code": "apps/flutter/lib/core/offline/unified_attention/unified_work_projection.dart",
       "commit": "8e060bed5d, 83e8029eea"
     },
@@ -126,19 +128,31 @@
     "8e060bed5d feat(flutter): count offline work across every durable mutation store",
     "17f2a4ed9c feat(flutter): show unchecked and unlisted saved work",
     "83e8029eea test(flutter): pin the merge order and the kept operation id",
-    "a708251937 test(flutter): wait on the condition instead of a fixed time"
+    "a708251937 test(flutter): wait on the condition instead of a fixed time",
+    "819b86661a docs(evidence): report and known limits",
+    "0a0be87e56 feat(flutter): localise the saved-work states",
+    "58aebf15b8 fix(flutter): the typed outbox store notifies its own writes",
+    "fb022772c9 fix(flutter): queued work with a stored error needs attention",
+    "b7579a52fc feat(flutter): Needs attention lists the work the section counts",
+    "3054c4c750 docs(evidence): second round",
+    "plus the narrowed intent rule and this report (the two commits after 3054c4c750)"
   ],
+  "green_line_note": "The first-round green lines (+25, +11) were taken at 819b86661a; the current counts are +28 for unified_offline_counts_test.dart and +12 for offline_section_unified_test.dart",
   "picks_for_the_owner": [
     "Typed intent attendance_records.upsert is counted under attendance.capture.commit, not attendance.configured_session.commit",
     "Typed intents are opened with the store's own sealer so a locked row is found; with the default refusing sealer every retained intent reads as locked",
-    "An unknown principal, tenant or school shows 'could not be checked' instead of the earlier 'Ready'"
+    "An unknown principal, tenant or school shows 'could not be checked' instead of the earlier 'Ready'",
+    "A stored error follows the attention screen, so a queued record deferred while offline reads 'Needs attention', not 'n waiting to sync'; a pending outbox row with any stored error (offline and rate limit included) reads the same",
+    "A typed intent is attention only when its retries are used up, not for every stored code",
+    "A session with no leaf school now gets 'could not be checked' on the attention screen too, with a Try again that cannot succeed until a school is bound"
   ],
   "questions_for_the_owner": [
     "A record with an empty organization_id matches no school and stays uncounted: show it as locked to its principal and tenant?",
     "Items without a queue card have no action on the attention screen and are not in 'copy details': should they be?"
   ],
   "what_the_other_owners_must_add": [
-    "Translators: the 14 new keys and offlineStatusNeedsAttention in am, ar, fr, ha, sw, yo"
+    "Translators: the 14 new keys and offlineStatusNeedsAttention in am, ar, fr, ha, sw, yo",
+    "Merge owner: another branch that appended ARB keys will conflict at the tails of the seven .arb files and in the eight generated files; keep one key order across all seven ARBs and rerun flutter gen-l10n, never hand-merge the generated Dart"
   ],
   "not_done": [
     "Device or emulator proof (TalkBack, VoiceOver, encrypted store)",
@@ -152,6 +166,7 @@
     "launch message said the checkout did not exist although it had been prepared",
     "brief cites a decision note at a removed checkout path; read from commit d5f2530375",
     "a survived merge mutant showed only one input order was tested",
-    "an unreadable-table test with no rows reads as an empty store"
+    "an unreadable-table test with no rows reads as an empty store",
+    "a red-first widget test hung because close() of a stream nothing listened to never completes; red runs now use --timeout 40s"
   ]
 }

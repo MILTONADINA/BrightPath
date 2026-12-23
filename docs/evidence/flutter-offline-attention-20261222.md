@@ -35,9 +35,11 @@ locked, then needs attention, then unknown outcome, then waiting.
 
 "Needs attention" in the section counts needs attention, unknown outcome and locked together.
 
-A stored error overrides "waiting" (second round): a queued record, a queued or pending intent, or a pending outbox
-row that an error already touched needs attention, as `needsAttention` in `sync_attention_state.dart` has it for the
-queue (FR-024). A send in flight stays waiting.
+A stored error (second round, FR-024). A queued record that an error already touched needs attention, as
+`needsAttention` in `sync_attention_state.dart` has it for the queue. A pending outbox row with a stored error does
+too: a refused sign-in (401) stays `pending` there and the error is its only trace. A typed intent needs attention
+only once its retry budget is used up (`SYNC.RETRY.EXHAUSTED`); queue-full, rate-limit and dependency deferrals also
+store a code but are retried by the dispatcher, so they stay waiting. A send in flight stays waiting.
 
 Screen states:
 

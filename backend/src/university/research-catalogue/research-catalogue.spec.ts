@@ -51,6 +51,7 @@ interface Page {
   items: View[];
   limit: number;
   next_cursor: string | null;
+  pagination: string;
 }
 
 describe('feature 77 research catalogue lifecycle', () => {
@@ -286,7 +287,11 @@ describe('feature 77 research catalogue lifecycle', () => {
       });
 
       const first = await list({ limit: 1 });
-      expect(first).toMatchObject({ limit: 1, next_cursor: newer.id });
+      expect(first).toMatchObject({
+        pagination: 'LIVE_KEYSET',
+        limit: 1,
+        next_cursor: newer.id,
+      });
       expect(first.items.map((row) => row.id)).toEqual([newer.id]);
       const second = await list({ limit: 1, cursor: newer.id });
       expect(second.next_cursor).toBeNull();

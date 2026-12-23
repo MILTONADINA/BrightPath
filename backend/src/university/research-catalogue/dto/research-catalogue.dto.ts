@@ -84,6 +84,9 @@ export class ResearchCatalogueActivationPageDto {
   @ApiProperty({ type: [ResearchCatalogueActivationDto] })
   items!: ResearchCatalogueActivationDto[];
 
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+
   @ApiProperty()
   limit!: number;
 

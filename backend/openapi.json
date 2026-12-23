@@ -319954,6 +319954,12 @@
               "$ref": "#/components/schemas/ResearchCatalogueActivationDto"
             }
           },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "limit": {
             "type": "number"
           },
@@ -319965,6 +319971,7 @@
         },
         "required": [
           "items",
+          "pagination",
           "limit",
           "next_cursor"
         ]

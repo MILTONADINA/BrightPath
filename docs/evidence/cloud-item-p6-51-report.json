@@ -1,0 +1,77 @@
+{
+  "verdict": "PARTIAL: two findings closed and one closed in part; item 51 is not finished",
+  "built_by": "a Mac builder (no cloud session pushed a branch for this item)",
+  "branch": "feature/p6-51-defense-findings-20261223",
+  "base": "8578a2ca79",
+  "findings_source": "the private findings ledger, read only, last changed 2026-12-19, and docs/security/FINDINGS_LEDGER_SUMMARY.md (2026-12-10). Reproduction detail of anything not fixed here stays in the private ledger",
+  "items": [
+    { "id": "SEC-135", "severity": "Medium (ledger: CANDIDATE)", "state": "FULLY CODED", "note": "report card email and approval request ask communication.message.send; approval review asks communication.broadcast.send. No grant source exists (OWNER-GRANT-001), so all three now refuse every caller, as the other send routes do. The portal calls the report card route" },
+    { "id": "SEC-126", "severity": "Low", "state": "FULLY CODED", "note": "lookup derives the step-up key from a non-digest intent id; no DTO or stored row changes" },
+    { "id": "SEC-132", "severity": "Medium", "state": "PARTIAL", "note": "active schemes are no longer reassembled and the length cap cuts cleanly; the rest of the finding waits on a renderer contract decision" }
+  ],
+  "spec_map": [
+    {
+      "criterion": "scheme reassembly and length cap (SEC-132)",
+      "clause": "features/feature-09 FR-025 acceptance line",
+      "test": "backend/src/common/security-content/G3.6.rich-text-property.spec.ts",
+      "red": "Tests: 11 failed, 4 passed, 15 total",
+      "green": "Tests: 15 passed, 15 total",
+      "code": "backend/src/common/rich-content-allowlist.helper.ts (sanitizer version 3)"
+    },
+    {
+      "criterion": "send steps need a capability (SEC-135)",
+      "clause": "features/feature-09 FR-024 acceptance line",
+      "test": "backend/src/communication/fr-024-outside-census-send-steps.spec.ts and fr-024-send-step-capability.census.spec.ts",
+      "red": "Tests: 9 failed, 5 passed, 14 total",
+      "green": "Tests: 16 passed, 16 total (with report-card-email.controller.spec.ts)",
+      "code": "report-card-email.controller.ts, report-card-email.module.ts, communication-approvals.controller.ts"
+    },
+    {
+      "criterion": "every recorded intent stays readable (SEC-126)",
+      "clause": "the INV sentence on intent read-back in docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "test": "backend/src/release-authority/adr007-control-plane.spec.ts",
+      "red": "Tests: 2 failed, 28 passed, 30 total",
+      "green": "Tests: 30 passed, 30 total",
+      "code": "release-authority-control.service.ts"
+    }
+  ],
+  "version_pins_moved": "messages-sanitized-send.spec.ts, conversation-message-history.spec.ts and fr-025-stored-rich-content.spec.ts: sanitizer version 2 to 3; with the sanitizer specs Tests: 69 passed, 69 total",
+  "other_checks": "backend tsc --noEmit clean; generate-operation-catalogue --check passes (count=3326); the catalogue change is one guard on three routes",
+  "fixed_on_dev_read_not_run": [
+    "SEC-095 (dc66d746d2)",
+    "SEC-114 (fd658bab8a, learner-number-commit-opacity.SEC-114.spec.ts)",
+    "SEC-119 (4844265d29, finance-settlement-custody-holder.SEC-119.spec.ts)",
+    "SEC-121 (3489af2df8, legacy-receipt-reference.SEC-121.repo-contract.test.ts)",
+    "SEC-133 (842b0830c5, mfa-replacement-refusal.spec.ts)",
+    "SEC-137 (ledger: no fix owed)",
+    "findings the ledger itself records as fixed or retested are not repeated here"
+  ],
+  "retest_not_done_needs_docker_staging_or_authority": [
+    "SEC-058", "SEC-059", "SEC-061", "SEC-062", "SEC-065", "SEC-088", "SEC-099", "SEC-102",
+    "SEC-028", "SEC-071", "SEC-072", "SEC-097", "SEC-103",
+    "SEC-130 (High): signed cells are on dev (9b7f4667d5); the ledger still owes admission rulings and a production-mode rehearsal from zero"
+  ],
+  "not_fixed": [
+    { "id": "SEC-094", "severity": "High, latent", "blocker": "owner action on the hosted project" },
+    { "id": "SEC-113", "severity": "Medium", "blocker": "owner decision" },
+    { "id": "SEC-108", "severity": "Medium", "blocker": "needs a design: four rounds were refuted" },
+    { "id": "SEC-132", "severity": "Medium", "blocker": "the remainder needs a renderer contract decision" },
+    { "id": "SEC-134", "severity": "Medium, contained", "blocker": "Edge Functions, not in the first release" },
+    { "id": "SEC-105", "severity": "Low", "blocker": "two ceiling values must be decided" },
+    { "id": "SEC-136", "severity": "Low", "blocker": "separation-of-duty adjudication" },
+    { "id": "SEC-096", "severity": "Low", "blocker": "needs an iOS Simulator" },
+    { "id": "SEC-120", "severity": "Low, unverified", "blocker": "none known; not taken in this piece" },
+    { "id": "SEC-131", "severity": "Low", "blocker": "development dependencies only" },
+    { "id": "SEC-082b", "severity": "Low", "blocker": "residual accepted; no upstream fix" },
+    { "id": "evidence hold placement (part of SEC-135)", "severity": "Medium", "blocker": "needs a capability name that does not exist" }
+  ],
+  "lane": "the files named in spec_map, their tests, operation-catalogue.json and one acceptance line each in feature 09",
+  "waits_on": "verifier ACCEPT: SEC-135 and SEC-126 are permission and step-up code",
+  "owner_must_add": "a grant source (OWNER-GRANT-001) before report card email and approvals work again; a renderer contract decision for SEC-132; the SEC-113 decision",
+  "not_done": [
+    "no retest on staging, no Docker, device or hosted run",
+    "no full suites; no end-to-end journey run for the two newly gated features",
+    "the private ledger and the generated summary were not edited"
+  ],
+  "environment": "the checkout was cloned from w-devtip; its copied backend/.env was moved to ~/.Trash unread; dependencies reinstalled and the Prisma client regenerated for the current lockfile and schema"
+}

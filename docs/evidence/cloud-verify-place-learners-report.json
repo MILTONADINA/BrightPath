@@ -26,7 +26,9 @@
         "backend/src/auth/role-grants/first-school-role.catalogue.ts:196-214 school_administrator holds BP-ENROLMENT-CREATE-001 and BP-ENROLMENT-BATCH-001; no other role holds BATCH, so no stored holder can have BATCH without CREATE today",
         "Second requirement checked at create (enrolment-batch.service.ts:57-64) and again at commit (enrolment-batch-existing-record.helper.ts:84-89); both read the grant store, neither reads user_roles",
         "The only refusal test (spec line 334) replaces enrolmentGrantScope with jest.spyOn and calls create only",
-        "Global APP_GUARDs (backend/src/app.module.ts:426-499) are not registered in either route spec; this delta does not change them"
+        "Global APP_GUARDs (backend/src/app.module.ts:426-499) are not registered in either route spec; this delta does not change them",
+        "The database spec also admits a grant-only holder: seedUser (backend/src/enrolment-read/enrolment-read-db.spec-helper.ts:250-266) writes auth.users and public_users, no user_roles",
+        "Capabilities come from the grant role (school-capability-grants.helper.ts liveSchoolGrantRows selects id, organization_id, role); the operations column is not read on this path"
       ]
     },
     {
@@ -65,26 +67,63 @@
       "criterion": "Mutants, one command each, restored",
       "result": "2 killed, 2 survived",
       "mutants": [
-        { "id": "1a", "change": "second requirement skipped at create (enrolment-batch.service.ts:57)", "result": "KILLED", "last_line": "Tests:       1 failed, 7 passed, 8 total" },
-        { "id": "1b", "change": "second requirement removed at commit (enrolment-batch-existing-record.helper.ts:84-89)", "result": "SURVIVED", "last_line": "Tests:       8 passed, 8 total" },
-        { "id": "2", "change": "duplicate-membership refusal removed (enrolment-batch-existing-record.helper.ts:70)", "result": "KILLED", "last_line": "Tests:       1 failed, 7 passed, 8 total" },
-        { "id": "3", "change": "organization_id removed from loadCurrentCohort (enrolment-create-helper.ts:124-143)", "result": "SURVIVED", "last_line": "Tests:       8 passed, 8 total" }
+        {
+          "id": "1a",
+          "change": "second requirement skipped at create (enrolment-batch.service.ts:57)",
+          "result": "KILLED",
+          "last_line": "Tests:       1 failed, 7 passed, 8 total"
+        },
+        {
+          "id": "1b",
+          "change": "second requirement removed at commit (enrolment-batch-existing-record.helper.ts:84-89)",
+          "result": "SURVIVED",
+          "last_line": "Tests:       8 passed, 8 total"
+        },
+        {
+          "id": "2",
+          "change": "duplicate-membership refusal removed (enrolment-batch-existing-record.helper.ts:70)",
+          "result": "KILLED",
+          "last_line": "Tests:       1 failed, 7 passed, 8 total"
+        },
+        {
+          "id": "3",
+          "change": "organization_id removed from loadCurrentCohort (enrolment-create-helper.ts:124-143)",
+          "result": "SURVIVED",
+          "last_line": "Tests:       8 passed, 8 total"
+        }
       ],
       "restore_note": "A repository hook refused git restore. Each mutant was undone by reversing its exact edit; git status --porcelain was empty after each."
     }
   ],
   "spec_tests_run": [
-    { "file": "backend/src/enrollments/enrolment-batch/feature96-FR-017.place-learners.http.spec.ts", "at": "b64d686ae3", "last_line": "Tests:       8 passed, 8 total" },
-    { "file": "backend/src/enrollments/enrolment-batch/BP-ENROLMENT-BATCH-001.spec.ts", "at": "b64d686ae3", "last_line": "Tests:       17 passed, 17 total" },
-    { "file": "backend/src/enrollments/enrolment-batch/enrolment-batch.service-branches.spec.ts", "at": "b64d686ae3", "last_line": "Tests:       11 passed, 11 total" },
-    { "file": "backend/src/enrollments/enrolment-batch/feature96-FR-017.place-learners.repo-contract.test.ts", "at": "file of 8d0cddd89b on the product code of b64d686ae3, jest.repo-contract.config.js, PGlite in process; the copy was removed afterwards", "last_line": "Tests:       4 passed, 4 total" }
+    {
+      "file": "backend/src/enrollments/enrolment-batch/feature96-FR-017.place-learners.http.spec.ts",
+      "at": "b64d686ae3",
+      "last_line": "Tests:       8 passed, 8 total"
+    },
+    {
+      "file": "backend/src/enrollments/enrolment-batch/BP-ENROLMENT-BATCH-001.spec.ts",
+      "at": "b64d686ae3",
+      "last_line": "Tests:       17 passed, 17 total"
+    },
+    {
+      "file": "backend/src/enrollments/enrolment-batch/enrolment-batch.service-branches.spec.ts",
+      "at": "b64d686ae3",
+      "last_line": "Tests:       11 passed, 11 total"
+    },
+    {
+      "file": "backend/src/enrollments/enrolment-batch/feature96-FR-017.place-learners.repo-contract.test.ts",
+      "at": "file of 8d0cddd89b on the product code of b64d686ae3, jest.repo-contract.config.js, PGlite in process; the copy was removed afterwards",
+      "last_line": "Tests:       4 passed, 4 total",
+      "note": "The run also printed 'Error: Connection terminated unexpectedly' beside 4 passed."
+    }
   ],
   "six_point_bar": {
     "1_real_route": "holds",
     "2_stored_holder_real_wiring": "holds for the capability guard; global guards not in the spec app",
-    "3_screen_capability_ids": "not applicable, no screen in this delta",
-    "4_designed_chain": "policy: holds (the database spec drafts and publishes it through the product routes); the access grant is seeded directly in both specs",
-    "5_way_in": "does not hold: no screen in this delta (FR-018 describes one)",
+    "3_screen_capability_ids": "does not hold yet: no screen in this delta",
+    "4_designed_chain": "holds by reading: the platform operator issues the school_administrator grant at POST access/role-grants/platform (backend/src/auth/role-grants/role-grants.controller.ts issuePlatform), and the database spec drafts and publishes the policy through the product routes. Both specs seed the grant row directly; the grant route was not run.",
+    "5_way_in": "does not hold yet: no screen in this delta (FR-018 describes one)",
     "6_record_producible": "holds for the policy through product routes; learners and cohorts are seeded in the specs and their routes were not examined"
   },
   "findings": [],
@@ -95,13 +134,13 @@
     "Spec line 311: also assert that sibling, foreign and unknown learners get the same error_code.",
     "Pre-existing, by reading: assertNoActiveDuplicate (enrolment-create-transaction.helper.ts:103-119) and uq_enrolment_membership_one_active ignore end facts, so a withdrawn learner cannot be placed again in the same cohort version (validation answers pending, commit answers ENROLMENT_DUPLICATE_ACTIVE). It refuses, so it admits nobody.",
     "Pre-existing, by reading: the capacity trigger (20261110124411) counts every membership with status active, ended ones included, so a withdrawn learner keeps a seat.",
-    "The one-per-year rule applies only to items with no record. An item that names a record, and the single membership route, can still add a second open membership in the same year. FR-017 keeps that behaviour; owner to confirm."
+    "The one-per-year rule applies only to items with no record. An item that names a record, and the single membership route, can still add a second open membership in the same year. FR-017 keeps that behaviour; owner to confirm.",
+    "Owner: the database spec's grant lists only BP-ENROLMENT-BATCH-001 in access_grants.operations and still passes the BP-ENROLMENT-CREATE-001 check, because the role decides. Confirm that the role, not that column, is meant to grant the second requirement (pre-existing behaviour)."
   ],
   "unproven": [
     "Two racing commits under true concurrency. PGlite serves one connection, so the added database spec runs them one after the other. The one-per-year rule has no database constraint and rests on Serializable isolation with retry on P2034.",
     "A hosted or multi-connection PostgreSQL run of the transaction.",
-    "The composed application: global APP_GUARDs and interceptors, and injection of AuditService from the @Global AuditModule (backend/src/audit/audit.module.ts:40, by reading).",
-    "Now shown by the added database spec, not by the builder's stand-in: record and membership in one transaction, consumed once, rollback leaves no record or audit row, same audit row as the single route, a later batch refused ENROLMENT_DUPLICATE_ACTIVE, a full class answers ENROLMENT_COHORT_FULL."
+    "The composed application: global APP_GUARDs and interceptors, and injection of AuditService from the @Global AuditModule (backend/src/audit/audit.module.ts:40, by reading)."
   ],
   "owner_questions": [],
   "checks": {
@@ -111,5 +150,7 @@
   "not_done": [
     "Builder claims not re-run: 8 red before the code, enrolment specs 220 of 220, tsc 0, eslint 0, and the 10 census-pin reds.",
     "No suite, gate section, Docker or browser run."
-  ]
+  ],
+  "verdict_scope": "ACCEPT is for the backend delta. The item is not finished under the six-point bar: points 3 and 5 wait for the screen.",
+  "shown_by_added_database_spec": "Now shown by the added database spec, not by the builder's stand-in: record and membership in one transaction, consumed once, rollback leaves no record or audit row, same audit row as the single route, a later batch refused ENROLMENT_DUPLICATE_ACTIVE, a full class answers ENROLMENT_COHORT_FULL."
 }

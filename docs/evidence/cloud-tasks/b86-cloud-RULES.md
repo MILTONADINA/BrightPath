@@ -50,9 +50,10 @@ CURRENT DEV HEAD (CTO, 2026-12-23): `bda4527579`. Where a brief says base `dev` 
 ## THE ADMITTING CASE (CTO, 2026-12-23; binding for every build and every verdict)
 
 A person on the operator chain has ONLY `access_grants` rows, never a `user_roles` row. The admitting case must run the REAL guard chain
-(every guard on the controller and the method) with a grant-only holder. A test that overrides `RolesGuard` (or any guard), calls the
-controller directly, or seeds a `user_roles` row for the admitted holder proves nothing: in a verdict it is a FIX. Look also for
-service-level lookups that decide from label rows.
+with a grant-only holder. ALLOWED: stubbing `SupabaseGuard` ONLY to supply the session (who is signed in), because a test cannot call the
+identity provider. NOT ALLOWED (in a verdict it is a FIX): overriding `RolesGuard`, a capability guard or any other authorization guard;
+calling the controller directly; seeding a `user_roles` row for the admitted holder. Look also for service-level lookups that decide from
+label rows.
 
 ## Delivery
 - Start from `chore/b85-cloud-base-20261222`. Run `git log -1 --format=%H` and check it starts with `584e3b74ee`. If not, stop and report.

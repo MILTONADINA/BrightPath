@@ -3,8 +3,19 @@ import CancelIcon from '@mui/icons-material/Cancel';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import {
-  Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Table, TableBody, TableCell,
-  TableContainer, TableHead, TableRow, TextField,
+  Button,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
 } from '@mui/material';
 import { CONDUCT_FAMILIES, type Nomination } from './approvers-api';
 
@@ -46,7 +57,9 @@ export function NominationList({ items, names, busy, onWithdraw }: Props) {
             <TableRow key={item.id}>
               <TableCell>{names.get(item.person_id) ?? item.person_id}</TableCell>
               <TableCell>{CONDUCT_FAMILIES[item.family] ?? item.family}</TableCell>
-              <TableCell>{item.effective_to ? new Date(item.effective_to).toLocaleDateString() : 'No end'}</TableCell>
+              <TableCell>
+                {item.effective_to ? new Date(item.effective_to).toLocaleDateString() : 'No end'}
+              </TableCell>
               <TableCell>
                 <Chip icon={STATES[item.state].icon} label={STATES[item.state].label} />
               </TableCell>
@@ -72,14 +85,26 @@ export function NominationList({ items, names, busy, onWithdraw }: Props) {
         >
           <DialogContent>
             <TextField
-              fullWidth required autoFocus margin="dense" label="Why it ends" value={reason}
+              fullWidth
+              required
+              autoFocus
+              margin="dense"
+              label="Why it ends"
+              value={reason}
               slotProps={{ htmlInput: { maxLength: 500 } }}
               onChange={(e) => setReason(e.target.value)}
             />
           </DialogContent>
           <DialogActions>
-            <Button sx={{ minHeight: 48 }} onClick={close}>Cancel</Button>
-            <Button sx={{ minHeight: 48 }} type="submit" variant="contained" disabled={!reason.trim()}>
+            <Button sx={{ minHeight: 48 }} onClick={close}>
+              Cancel
+            </Button>
+            <Button
+              sx={{ minHeight: 48 }}
+              type="submit"
+              variant="contained"
+              disabled={!reason.trim()}
+            >
               Confirm withdrawal
             </Button>
           </DialogActions>

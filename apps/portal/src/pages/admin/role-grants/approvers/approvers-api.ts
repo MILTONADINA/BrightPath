@@ -41,8 +41,10 @@ export async function fetchNominations(school: string, cursor?: string) {
 }
 
 export async function sendApproverRequest(school: string, request: ApproverRequest) {
-  const url = request.kind === 'name' ? base(school)
-    : `${base(school)}/${encodeURIComponent(request.id)}/withdrawals`;
+  const url =
+    request.kind === 'name'
+      ? base(school)
+      : `${base(school)}/${encodeURIComponent(request.id)}/withdrawals`;
   const { data } = await backendApi.post<Nomination>(url, request.body, {
     headers: { 'Idempotency-Key': request.body.intent_id },
   });
@@ -81,8 +83,10 @@ export function writeError(error: unknown): string {
   if (error instanceof Error && error.message === 'VERIFICATION_CANCELLED')
     return 'Verification was not completed. Nothing was changed.';
   const code = errorCode(error);
-  return (!isSaveOutcomeUnknown(error) && code && REFUSALS[code])
-    || 'The outcome could not be confirmed. Retry the same request before starting another.';
+  return (
+    (!isSaveOutcomeUnknown(error) && code && REFUSALS[code]) ||
+    'The outcome could not be confirmed. Retry the same request before starting another.'
+  );
 }
 
 /** Only an answered refusal permits a new intent; no answer or a 5xx never does. */

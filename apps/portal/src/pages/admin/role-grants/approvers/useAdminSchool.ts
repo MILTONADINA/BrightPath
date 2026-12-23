@@ -9,7 +9,8 @@ export function useAdminSchool(enabled: boolean) {
   const profileSchool = getCurrentOrganizationId();
   const own = useQuery({
     queryKey: ['grant-own-school', profile?.tenant_id, profile?.id],
-    queryFn: () => fetchGrants({ page: 1, limit: 100, principalId: profile?.id ?? '', status: 'active' }),
+    queryFn: () =>
+      fetchGrants({ page: 1, limit: 100, principalId: profile?.id ?? '', status: 'active' }),
     enabled: enabled && !profileSchool && !!profile?.id,
     retry: false,
   });

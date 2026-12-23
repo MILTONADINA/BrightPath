@@ -8,7 +8,12 @@ export function ApproversEntry() {
   const routed = useInRouterContext();
   if (!routed || !portalRouteInBuild(APPROVERS_PATH)) return null;
   return (
-    <Button component={Link} to={APPROVERS_PATH} variant="outlined" sx={{ minHeight: 48, alignSelf: 'flex-start' }}>
+    <Button
+      component={Link}
+      to={APPROVERS_PATH}
+      variant="outlined"
+      sx={{ minHeight: 48, alignSelf: 'flex-start' }}
+    >
       School approvers
     </Button>
   );

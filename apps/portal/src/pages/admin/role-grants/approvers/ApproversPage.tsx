@@ -10,7 +10,11 @@ import { grantAdmission } from '../grant-access';
 import { fetchGrantCandidates } from '../grants-api';
 import { useAdminSchool } from './useAdminSchool';
 import {
-  fetchNominations, isDefiniteRefusal, loadError, sendApproverRequest, writeError,
+  fetchNominations,
+  isDefiniteRefusal,
+  loadError,
+  sendApproverRequest,
+  writeError,
   type ApproverRequest,
 } from './approvers-api';
 import { NameApproverForm } from './NameApproverForm';
@@ -20,7 +24,8 @@ export default function ApproversPage() {
   const projection = useCapabilityProjection();
   const admitted = grantAdmission(projection).issue;
   const school = useAdminSchool(admitted);
-  if (projection.status === 'loading' || school.isLoading) return <Skeleton aria-label="Loading access" />;
+  if (projection.status === 'loading' || school.isLoading)
+    return <Skeleton aria-label="Loading access" />;
   if (school.isError)
     return (
       <Alert severity="error" action={<Button onClick={school.retry}>Retry</Button>}>
@@ -28,7 +33,11 @@ export default function ApproversPage() {
       </Alert>
     );
   if (!admitted || !school.id)
-    return <Alert severity="warning">Naming approvers is not available for this account or school.</Alert>;
+    return (
+      <Alert severity="warning">
+        Naming approvers is not available for this account or school.
+      </Alert>
+    );
   return <Approvers key={school.id} school={school.id} />;
 }
 
@@ -73,45 +82,62 @@ function Approvers({ school }: { school: string }) {
   return (
     <Box component="main" sx={{ p: { xs: 2, md: 3 }, maxWidth: 1000, mx: 'auto' }}>
       <Stack spacing={2}>
-        <Typography variant="h4" component="h1">School approvers</Typography>
+        <Typography variant="h4" component="h1">
+          School approvers
+        </Typography>
         <Typography>
-          Name the colleague who may take each conduct step. Nobody can name themselves, and being an
-          administrator does not let you take the step.
+          Name the colleague who may take each conduct step. Nobody can name themselves, and being
+          an administrator does not let you take the step.
         </Typography>
         {notice && <Alert severity="success">{notice}</Alert>}
         {write.isError && (
           <Alert
             severity="error"
-            action={unresolved && last
-              ? <Button onClick={() => write.mutate(last)}>Retry the same request</Button>
-              : undefined}
+            action={
+              unresolved && last ? (
+                <Button onClick={() => write.mutate(last)}>Retry the same request</Button>
+              ) : undefined
+            }
           >
             {writeError(write.error)}
           </Alert>
         )}
         {list.isLoading && <Skeleton aria-label="Loading approvers" />}
         {list.isError && (
-          <Alert severity="error" action={<Button onClick={() => void list.refetch()}>Retry</Button>}>
+          <Alert
+            severity="error"
+            action={<Button onClick={() => void list.refetch()}>Retry</Button>}
+          >
             {loadError(list.error)}
           </Alert>
         )}
-        {list.isSuccess && items.length === 0 && <Typography>No approver has been named at this school.</Typography>}
+        {list.isSuccess && items.length === 0 && (
+          <Typography>No approver has been named at this school.</Typography>
+        )}
         {items.length > 0 && (
           <NominationList
             items={items}
             names={names}
             busy={write.isPending || unresolved}
-            onWithdraw={(nomination, reason) => submit({
-              kind: 'withdraw', id: nomination.id,
-              body: { intent_id: newIntentId(), family: nomination.family, reason },
-            })}
+            onWithdraw={(nomination, reason) =>
+              submit({
+                kind: 'withdraw',
+                id: nomination.id,
+                body: { intent_id: newIntentId(), family: nomination.family, reason },
+              })
+            }
           />
         )}
         {list.hasNextPage && (
-          <Button sx={{ minHeight: 48 }} onClick={() => void list.fetchNextPage()}>Show more</Button>
+          <Button sx={{ minHeight: 48 }} onClick={() => void list.fetchNextPage()}>
+            Show more
+          </Button>
         )}
         {staff.isError && (
-          <Alert severity="error" action={<Button onClick={() => void staff.refetch()}>Retry staff</Button>}>
+          <Alert
+            severity="error"
+            action={<Button onClick={() => void staff.refetch()}>Retry staff</Button>}
+          >
             {loadError(staff.error)}
           </Alert>
         )}

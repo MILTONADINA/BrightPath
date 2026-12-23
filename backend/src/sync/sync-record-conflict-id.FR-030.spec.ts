@@ -105,7 +105,7 @@ function table(rows: Row[]) {
       return Promise.resolve(row ? { ...row } : null);
     }),
     create: jest.fn(({ data }: { data: Row }) => {
-      const row = { updated_at: new Date(), ...data };
+      const row = { created_at: new Date(), updated_at: new Date(), ...data };
       rows.push(row);
       return Promise.resolve({ ...row });
     }),

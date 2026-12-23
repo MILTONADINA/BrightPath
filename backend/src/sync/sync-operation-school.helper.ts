@@ -152,3 +152,33 @@ export async function assertOperationTargetInScope(
   }
   return { exists: existing.found, organizationId };
 }
+
+/**
+ * The school a retained conflict is filed under, so only that school reads or
+ * resolves it: the target record's leaf school, a new record's parent's school,
+ * and for a security round (no school column) the school of the round's officer.
+ */
+export async function readConflictSchool(
+  db: JoinableDbClient,
+  table: SyncableTable,
+  recordId: string,
+  payload: Record<string, unknown>,
+  tenantId: string,
+  userId: string,
+): Promise<string | null> {
+  if (table === 'security_rounds') {
+    const round = await db.security_rounds.findFirst({
+      where: { id: recordId, tenant_id: tenantId },
+      select: { officer_id: true },
+    });
+    const officer = await db.profiles.findFirst({
+      where: { id: round?.officer_id ?? userId, tenant_id: tenantId },
+      select: { organization_id: true },
+    });
+    return officer?.organization_id ?? null;
+  }
+  const existing = await readRecordSchool(db, table, recordId, tenantId);
+  return existing.found
+    ? existing.organizationId
+    : readNewRecordSchool(db, table, payload, tenantId);
+}

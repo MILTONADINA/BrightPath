@@ -80,7 +80,7 @@ export async function commitOperation(
       );
     }
     await assertDependenciesCommitted(tx, tenantId, dto.dependencies);
-    // FR-007 / CTO 09:18: an update of an existing record must carry a
+    // FR-007 / FR-030: an update or delete of an existing record must carry a
     // current base_version (missing -> REQUIRED, stale -> STALE). Both
     // answers depend on whether the record exists, so they, and the intent
     // claim after them, run only once the table's own authorization has
@@ -104,7 +104,7 @@ export async function commitOperation(
         serverUpdatedAt,
         dto.record_id,
         dto.base_version,
-        descriptor.action !== 'delete',
+        true, // FR-030: a delete follows the update rule
       );
       if (!(await claimOperationIntent(tx, tenantId, dto, author))) {
         throw new DomainException(

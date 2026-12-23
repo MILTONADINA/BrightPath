@@ -13,12 +13,15 @@ import type {
   BillingPeriod,
   RenewalLink,
   SchoolBillingScope,
+  TrialOffer,
 } from './billing-period.types';
 import { refuse } from './billing-period.types';
 import { assertPayment, instant } from './billing-period-policy.helper';
 import { freezePeriod } from './billing-period-freeze.helper';
 import { BillingPeriodStore } from './billing-period.store';
 import { applyVerifiedPayment } from './billing-payment.helper';
+import { applyQuotePayment, quoteTrial } from './billing-quote.helper';
+import { BillingQuoteStore } from './billing-quote.store';
 import { projectStanding } from './billing-standing.helper';
 
 /** Resumable saga: freeze -> existing renewal -> link -> existing reconciliation -> paid -> standing.
@@ -56,32 +59,31 @@ export class BillingPeriodService {
     expectedStart: string,
   ): Promise<BillingPeriod> {
     const scope = await this.scope(tenantId, schoolId);
-    return this.freezeAndLink(scope, expectedStart, false);
-  }
-  /** A school in its trial may pay early; the period still starts at the trial end. */
-  async openForTrialPayment(
-    tenantId: string,
-    schoolId: string,
-  ): Promise<BillingPeriod> {
-    const scope = await this.scope(tenantId, schoolId);
-    if (!scope.trialEndsAt) refuse('BILLING_NOT_IN_TRIAL');
-    return this.freezeAndLink(scope, scope.trialEndsAt, true);
-  }
-  private async freezeAndLink(
-    scope: SchoolBillingScope,
-    expectedStart: string,
-    early: boolean,
-  ): Promise<BillingPeriod> {
     const ports = {
       counts: this.counts,
       prices: this.prices,
       numbers: this.numbers,
     };
     const period = await this.db.transaction((sql) =>
-      freezePeriod(sql, scope, ports, expectedStart, early),
+      freezePeriod(sql, scope, ports, expectedStart),
     );
     await this.link(scope, period);
     return period;
+  }
+  /** A school in its trial may pay early; the period still starts at the trial
+   * end. Preparing only quotes: paying locks the count and price.
+   */
+  async openForTrialPayment(
+    tenantId: string,
+    schoolId: string,
+  ): Promise<TrialOffer> {
+    const scope = await this.scope(tenantId, schoolId);
+    const { trialEndsAt } = scope;
+    if (!trialEndsAt) refuse('BILLING_NOT_IN_TRIAL');
+    const ports = { counts: this.counts, prices: this.prices };
+    return this.db.transaction((sql) =>
+      quoteTrial(sql, scope, ports, trialEndsAt),
+    );
   }
   private async link(
     scope: SchoolBillingScope,
@@ -116,23 +118,41 @@ export class BillingPeriodService {
     evidenceRef: string,
   ): Promise<void> {
     const scope = await this.scope(tenantId, schoolId);
-    const period = await this.db.transaction(async (sql) =>
-      (await new BillingPeriodStore(sql, scope).periods()).find(
+    const { period, quote } = await this.db.transaction(async (sql) => ({
+      period: (await new BillingPeriodStore(sql, scope).periods()).find(
         (p) => p.id === periodId,
       ),
-    );
-    if (!period) refuse('BILLING_PERIOD_NOT_FOUND');
-    const link = await this.link(scope, period);
+      quote: (await new BillingQuoteStore(sql, scope).all()).find(
+        (q) => q.id === periodId,
+      ),
+    }));
+    if (!period && !quote) refuse('BILLING_PERIOD_NOT_FOUND');
+    const link = period && (await this.link(scope, period));
     const payment = await this.payments.verify(evidenceRef);
-    assertPayment(period, link, payment);
-    await applyVerifiedPayment(
-      this.db,
-      scope,
-      this.lifecycle,
-      period,
-      link,
-      payment,
-    );
+    // A charge made against a quote names the quote's effect, not the intent's.
+    if (quote && (!period || payment?.effectId === quote.effectId))
+      await applyQuotePayment(
+        {
+          db: this.db,
+          numbers: this.numbers,
+          lifecycle: this.lifecycle,
+          link: (p) => this.link(scope, p),
+        },
+        scope,
+        quote,
+        payment,
+      );
+    else if (period && link) {
+      assertPayment(period, link, payment);
+      await applyVerifiedPayment(
+        this.db,
+        scope,
+        this.lifecycle,
+        period,
+        link,
+        payment,
+      );
+    }
     await this.deliverStanding(scope, false);
   }
   async refreshStanding(tenantId: string, schoolId: string): Promise<void> {

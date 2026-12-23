@@ -8,6 +8,48 @@ import type {
 } from './billing-period.types';
 import { refuse } from './billing-period.types';
 import { BillingPeriodStore } from './billing-period.store';
+import { BillingQuoteStore } from './billing-quote.store';
+
+/** A charge already used for, or received for, another window is refused. */
+export async function assertRefUnused(
+  store: BillingPeriodStore,
+  providerRef: string,
+  startsAt: string,
+): Promise<void> {
+  const used = (await store.events())
+    .filter((e) => e.kind === 'paid' && e.payload.providerRef === providerRef)
+    .map((e) => e.period_id)
+    .concat(await store.excessPeriods(providerRef));
+  const periods = await store.periods();
+  const quotes = new BillingQuoteStore(store.sql, store.scope);
+  const quoteId = await quotes.chargedQuote(providerRef);
+  const quoted = quoteId
+    ? (await quotes.all()).find((q) => q.id === quoteId)
+    : undefined;
+  const windows = used.map(
+    (id) => periods.find((p) => p.id === id)?.snapshot.startsAt,
+  );
+  if (quoted) windows.push(quoted.snapshot.startsAt);
+  if (windows.some((window) => window !== startsAt))
+    refuse('BILLING_PROVIDER_REF_REUSED');
+}
+
+/** PBR-5: a payment for a current or coming period, made while the period that
+ * followed the trial is unpaid, ends the lapse.
+ */
+async function endsTrialLapse(
+  store: BillingPeriodStore,
+  period: BillingPeriod,
+  now: Date,
+): Promise<boolean> {
+  const [opening] = await store.periods();
+  if (!opening?.snapshot.scope.trialEndsAt || opening.id === period.id)
+    return false;
+  const openingPaid = (await store.events()).some(
+    (e) => e.kind === 'paid' && e.period_id === opening.id,
+  );
+  return !openingPaid && new Date(period.snapshot.endsAt) > now;
+}
 
 /** One verified charge against one period: it pays the period once, and any
  * other charge is kept as excess. Money already taken is never discarded.
@@ -23,14 +65,10 @@ export async function applyVerifiedPayment(
   const another = await db.transaction(async (sql) => {
     const store = new BillingPeriodStore(sql, scope);
     await store.lock(false);
-    const paid = (await store.events()).filter((e) => e.kind === 'paid');
-    const usedBy = paid
-      .filter((e) => e.payload.providerRef === payment.providerRef)
-      .map((e) => e.period_id)
-      .concat(await store.excessPeriods(payment.providerRef));
-    if (usedBy.some((id) => id !== period.id))
-      refuse('BILLING_PROVIDER_REF_REUSED');
-    const settled = paid.find((e) => e.period_id === period.id);
+    await assertRefUnused(store, payment.providerRef, period.snapshot.startsAt);
+    const settled = (await store.events()).find(
+      (e) => e.kind === 'paid' && e.period_id === period.id,
+    );
     return !!settled && settled.payload.providerRef !== payment.providerRef;
   });
   // No database lock is held while canonical collection runs.
@@ -39,7 +77,7 @@ export async function applyVerifiedPayment(
     : await lifecycle.reconcile(period, link, payment);
   const settles = await db.transaction(async (sql) => {
     const store = new BillingPeriodStore(sql, scope);
-    await store.lock(false);
+    const now = await store.lock(false);
     // A settlement that names no charge cannot choose between two charges
     // applied at once, so the record read under this lock does.
     const prior = (await store.events()).find(
@@ -53,6 +91,9 @@ export async function applyVerifiedPayment(
         evidenceRef: payment.evidenceRef,
         providerRef: payment.providerRef,
         ...(held === null ? { canonicalRef: 'unrecorded' } : {}),
+        ...((await endsTrialLapse(store, period, now))
+          ? { endsTrialLapse: 'yes' }
+          : {}),
       });
     else await store.recordExcess(period.id, payment);
     return pays;

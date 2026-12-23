@@ -1,6 +1,8 @@
 import type {
+  BillingQuote,
   CountSnapshot,
   PriceSnapshot,
+  Proration,
   RenewalLink,
   BillingPeriod,
   VerifiedPayment,
@@ -48,6 +50,29 @@ export function amountMinor(
     refuse('BILLING_AMOUNT_OUT_OF_RANGE');
   return amount.toString();
 }
+const DAY_MS = 86400000;
+/** PBR-1. Days are 24 hours counted back from the term end, a part day counting
+ * whole; the amount is rounded to the nearest minor unit, a half going up.
+ */
+export function proRata(
+  termAmountMinor: string,
+  termStartsAt: string,
+  startsAt: string,
+  endsAt: string,
+): { amountMinor: string; proration: Proration } {
+  const daysToEnd = (from: string) =>
+    Math.ceil((instant(endsAt).getTime() - instant(from).getTime()) / DAY_MS);
+  const billedDays = daysToEnd(startsAt);
+  const termDays = daysToEnd(termStartsAt);
+  const amount =
+    (2n * BigInt(termAmountMinor) * BigInt(billedDays) + BigInt(termDays)) /
+    (2n * BigInt(termDays));
+  if (amount <= 0n) refuse('BILLING_AMOUNT_OUT_OF_RANGE');
+  return {
+    amountMinor: amount.toString(),
+    proration: { termStartsAt, billedDays, termDays, termAmountMinor },
+  };
+}
 /** `day` is the anchor the schedule returns to after a shorter month. */
 export function nextMonth(start: string, day?: number): string {
   const date = instant(start);
@@ -63,23 +88,39 @@ export function nextMonth(start: string, day?: number): string {
 export function decimalAmount(minor: string, currency: string): string {
   return fromMinorUnits(BigInt(minor), currency);
 }
+/** The fields a verified charge must match, whatever it was made against. */
+function matches(
+  payment: VerifiedPayment | null,
+  id: string,
+  effectId: string,
+  figures: BillingQuote['snapshot'],
+): payment is VerifiedPayment {
+  const { scope, price, amountMinor } = figures;
+  return (
+    !!payment &&
+    payment.tenantId === scope.tenantId &&
+    payment.schoolId === scope.schoolId &&
+    payment.subscriptionId === scope.subscriptionId &&
+    payment.periodId === id &&
+    payment.effectId === effectId &&
+    payment.amountMinor === amountMinor &&
+    payment.currency === price.currency &&
+    !!payment.evidenceRef &&
+    !!payment.providerRef
+  );
+}
 export function assertPayment(
   period: BillingPeriod,
   link: RenewalLink,
   payment: VerifiedPayment | null,
 ): asserts payment is VerifiedPayment {
-  const { scope, price, amountMinor } = period.snapshot;
-  if (
-    !payment ||
-    payment.tenantId !== scope.tenantId ||
-    payment.schoolId !== scope.schoolId ||
-    payment.subscriptionId !== scope.subscriptionId ||
-    payment.periodId !== period.id ||
-    payment.effectId !== link.effectId ||
-    payment.amountMinor !== amountMinor ||
-    payment.currency !== price.currency ||
-    !payment.evidenceRef ||
-    !payment.providerRef
-  )
+  if (!matches(payment, period.id, link.effectId, period.snapshot))
+    refuse('BILLING_PAYMENT_UNVERIFIED');
+}
+export function assertQuotePayment(
+  quote: BillingQuote,
+  payment: VerifiedPayment | null,
+): asserts payment is VerifiedPayment {
+  if (!matches(payment, quote.id, quote.effectId, quote.snapshot))
     refuse('BILLING_PAYMENT_UNVERIFIED');
 }

@@ -29,7 +29,18 @@ export async function projectStanding(
   const trialEndsAt = opening
     ? opening.snapshot.scope.trialEndsAt
     : store.scope.trialEndsAt;
-  const unconverted = !!trialEndsAt && !(opening && paid.has(opening.id));
+  // PBR-5: the period whose payment ended a lapse; older debts stop nothing.
+  const recovered = periods.findLast((p) =>
+    events.some(
+      (e) =>
+        e.period_id === p.id && e.kind === 'paid' && e.payload.endsTrialLapse,
+    ),
+  );
+  const unconverted =
+    !!trialEndsAt && !(opening && paid.has(opening.id)) && !recovered;
+  const blocking = recovered
+    ? due.filter((p) => p.snapshot.startsAt > recovered.snapshot.startsAt)
+    : due;
   for (const period of due) {
     await store.event(period.id, 'reminder_due', {
       channel: 'in_app',
@@ -37,7 +48,7 @@ export async function projectStanding(
       dueAt: period.snapshot.startsAt,
     });
   }
-  const first = due[0];
+  const first = blocking[0];
   // A renewal that could not be issued yet is a missed renewal too: the same 14
   // days run from the last billed end. A cancellation ends with that period.
   const facts = await store.renewalFacts();

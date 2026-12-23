@@ -29,7 +29,15 @@ export interface CountSnapshot {
   /** Present only when the count was taken before the period started. */
   countedAt?: string;
 }
-export interface PeriodSnapshot {
+/** Set when a trial ends inside a term: the rest of that term, by days. */
+export interface Proration {
+  termStartsAt: string;
+  billedDays: number;
+  termDays: number;
+  termAmountMinor: string;
+}
+/** What a term costs, before it is numbered as a period. */
+export interface TermFigures {
   scope: SchoolBillingScope;
   price: PriceSnapshot;
   learners: CountSnapshot;
@@ -37,9 +45,25 @@ export interface PeriodSnapshot {
   endsAt: string;
   calendarVersion: string | null;
   amountMinor: string;
+  proration?: Proration;
+}
+export interface PeriodSnapshot extends TermFigures {
   invoiceNumber: string;
   practiceOnly: boolean;
   termNo: number;
+}
+/** An early payment as prepared. It confers nothing until it is paid. */
+export interface BillingQuote {
+  /** The period id the quoted figures take if paid while no period is open. */
+  id: string;
+  effectId: string;
+  snapshot: TermFigures;
+}
+/** A quote, or the period already open at the trial end (which has no quote effect). */
+export interface TrialOffer {
+  id: string;
+  effectId?: string;
+  snapshot: TermFigures;
 }
 export interface BillingPeriod {
   id: string;

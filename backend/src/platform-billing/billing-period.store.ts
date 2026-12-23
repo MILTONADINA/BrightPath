@@ -119,6 +119,29 @@ export class BillingPeriodStore {
     if (!row) refuse('BILLING_TERM_CALENDAR_UNPUBLISHED');
     return { endsAt: row.ends_at.toISOString(), version: row.version };
   }
+  /** The published term of the school's country that `instant` falls inside. */
+  async termContaining(
+    instant: string,
+    now: Date,
+  ): Promise<{ startsAt: string; endsAt: string; version: string }> {
+    const result = await this.sql.query<{
+      starts_at: Date;
+      ends_at: Date;
+      version: string;
+    }>(
+      `SELECT starts_at, ends_at, version FROM public.billing_term_calendars
+       WHERE country=$1 AND starts_at <= $2 AND ends_at > $2 AND published_at <= $3
+       ORDER BY published_at DESC, version DESC, starts_at DESC LIMIT 1`,
+      [this.scope.country, instant, now],
+    );
+    const row = result.rows[0];
+    if (!row) refuse('BILLING_TERM_CALENDAR_UNPUBLISHED');
+    return {
+      startsAt: row.starts_at.toISOString(),
+      endsAt: row.ends_at.toISOString(),
+      version: row.version,
+    };
+  }
   async insert(period: BillingPeriod): Promise<void> {
     const s = period.snapshot;
     await this.sql.query(

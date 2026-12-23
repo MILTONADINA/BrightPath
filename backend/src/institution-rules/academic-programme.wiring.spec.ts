@@ -125,7 +125,7 @@ describe('STRUCT-PROG-002 institution-rules wiring', () => {
       user(PERSON),
     );
     await expect(
-      port.isNamedApprover(SCHOOL, 'academic_programme', PERSON),
+      port.isNamedApprover(SCHOOL, 'institution.programme', PERSON),
     ).resolves.toBe(true);
     await expect(
       port.isNamedApprover(SCHOOL, 'subject_catalogue', PERSON),

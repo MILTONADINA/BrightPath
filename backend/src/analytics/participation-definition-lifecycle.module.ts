@@ -4,6 +4,7 @@ import { ApproverGrantsModule } from '../approver-grants/approver-grants.module'
 import { NamedApproverService } from '../approver-grants/named-approver.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import {
+  PARTICIPATION_DEFINITION_APPROVER_FAMILY,
   ParticipationDefinitionApprover,
   ParticipationDefinitionApproverDirectory,
 } from './participation-definition-approver.port';
@@ -11,12 +12,6 @@ import { ParticipationDefinitionController } from './participation-definition.co
 import { ParticipationDefinitionLifecycleStore } from './participation-definition-lifecycle.helper';
 import { ParticipationDefinitionLifecycleService } from './participation-definition-lifecycle.service';
 import { ParticipationDefinitionPrismaStore } from './participation-definition-prisma.store';
-
-/**
- * FR-013 calls the family `participation_indicator_definition`; the closed
- * grant list calls it `analytics.participation_definition`.
- */
-const GRANT_FAMILY = 'analytics.participation_definition';
 
 /** Imported by AnalyticsModule. Both ports ask the school-named approver grant. */
 @Module({
@@ -37,8 +32,11 @@ const GRANT_FAMILY = 'analytics.participation_definition';
           const caller = request.user?.sub;
           if (!caller) return false;
           return (
-            (await named.decision(schoolId, GRANT_FAMILY, caller)) !==
-            'APPROVER_NOT_NAMED_YET'
+            (await named.decision(
+              schoolId,
+              PARTICIPATION_DEFINITION_APPROVER_FAMILY,
+              caller,
+            )) !== 'APPROVER_NOT_NAMED_YET'
           );
         },
       }),
@@ -55,8 +53,8 @@ const GRANT_FAMILY = 'analytics.participation_definition';
       useFactory: (
         named: NamedApproverService,
       ): ParticipationDefinitionApprover => ({
-        isNamedApprover: (schoolId, _family, personId, tx) =>
-          named.isNamedApprover(schoolId, GRANT_FAMILY, personId, tx),
+        isNamedApprover: (schoolId, family, personId, tx) =>
+          named.isNamedApprover(schoolId, family, personId, tx),
       }),
     },
   ],

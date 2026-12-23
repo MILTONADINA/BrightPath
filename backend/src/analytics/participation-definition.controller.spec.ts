@@ -306,7 +306,7 @@ describe('Feature 63 FR-017/FR-018 definition ceremony routes', () => {
       }
       expect(directory.hasNamedApprover).toHaveBeenCalledWith(
         SCHOOL,
-        'participation_indicator_definition',
+        'analytics.participation_definition',
       );
       expect(tx.participation_definition_drafts.create).not.toHaveBeenCalled();
       expect(

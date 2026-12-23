@@ -111,7 +111,7 @@ describe('J117 governed participation definition lifecycle (A1-A4)', () => {
     });
     expect(approvers.isNamedApprover).toHaveBeenCalledWith(
       'school-1',
-      'participation_indicator_definition',
+      'analytics.participation_definition',
       'author-1',
     );
     expect(store.createDraft).toHaveBeenCalledWith(scope, {

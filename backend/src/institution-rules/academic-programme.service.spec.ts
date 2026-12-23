@@ -32,7 +32,7 @@ const namedInA = {
   isNamedApprover: jest.fn(
     async (schoolId: string, family: string, personId: string) =>
       schoolId === SCHOOL_A &&
-      family === 'academic_programme' &&
+      family === 'institution.programme' &&
       [APPROVER, DRAFTER].includes(personId),
   ),
 };

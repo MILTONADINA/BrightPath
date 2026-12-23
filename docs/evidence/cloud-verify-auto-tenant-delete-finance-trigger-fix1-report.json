@@ -43,6 +43,11 @@
       "last": "Tests: 2 failed, 6 passed, 8 total (ownWrites Expected 0 Received 13; otherWrites Expected 0 Received 15)"
     },
     {
+      "criterion": "Control: the scanner still reads the reflowed db.query call, so the pass comes from the pg_temp qualifier (scratch worktree)",
+      "command": "node scripts/check-applied-schema-deps.mjs with that SELECT respelled as FROM removal_probe",
+      "last": "Either apply the migration, or gate the call path until it is applied. (exit 1; TABLE removal_probe, finance-generation-tenant-removal-pglite-runner.mjs:400)"
+    },
+    {
       "criterion": "Extra, outside the one point: neighbouring gates on this head",
       "command": "node scripts/check-migration-only-ddl.mjs; node scripts/scan-unapplied-schema-deps.mjs",
       "last": "PASS: 14572 executable sources contain no direct schema/privilege execution bypass; PASS: 0 supabase_tables / 0 supabase_columns / 0 prisma_include_columns (at baseline)"

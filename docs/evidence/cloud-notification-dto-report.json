@@ -113,11 +113,16 @@
   "checks": {
     "passed": [
       "jest: communication-notification-list.http.spec.ts 4/4, communication.controller.spec.ts 41/41, communication.service.spec.ts 29/29, communication-request-identity.controllers.spec.ts 65/65, src/common/validation 356/356",
+      "jest, the other specs that name the controller, and the two nearby disclosure and coverage specs: fr-024-send-step-capability.census 4/4, comm-send-permission.guard 51/51, communication-disclosure-minimisation 14/14, communication-current-coverage-closure 24/24",
+      "no hash of either edited test file (as on the base) appears in the repository; features/ and feature anchors cite controller spec tests by name, and none of those names changed",
       "jest repo-contract wire-contract-roundtrip 6/6",
       "vitest: tests/lib/api/communication.test.ts 79/79, tests/hooks/queries/useCommunication.test.ts 13/13",
       "backend tsc --noEmit: no diagnostics; portal typecheck ratchet: 0 errors",
       "eslint on the changed source and test files",
-      "gates [2], [5], [5a], [11], [26], [34], [34b], [36], [43], [44], [53], [54], [63], [64], [91]; [27] shared projection and Dart name-collision parts"
+      "gates [2], [5], [5a], [11], [26], [34], [34b], [36], [42], [43], [44], [53], [54], [63], [64], [90], [91], [92]; [27] shared projection and Dart name-collision parts. For these, only each section's main checker was run on the tree, not its --selftest or node_test_floor suites."
+    ],
+    "expected_to_fail_not_run": [
+      "gate [27] legacy Dart SDK freshness: the operation's response went from void to a typed model, and dart is not installed here to run or regenerate it."
     ],
     "failed": [
       "gate [56] node scripts/check-openapi-response-schemas.mjs: '1 response-schema baseline entries are now closed' (GET /api/v1/communication/notifications 200). It passed on the base.",
@@ -134,7 +139,8 @@
   "not_done": [
     "The sibling GET /api/v1/notifications on this base (backend/src/notifications/notification.controller.ts:64) still returns the service rows, with tenantId, userId and metadata. It is the route the visible NotificationsPanel reads. It is outside this lane. The brief says commit f847c2c550 fixes it on another line, but that commit was not found: not in origin after a full fetch, and the GitHub API answers 'No commit found'. Confirm it was pushed.",
     "Gate [8] TypeScript semgrep ratchet not evaluated: semgrep is not installed here.",
-    "Gate [27] Dart SDK freshness not run: dart is not installed here.",
+    "Gate [27] Dart SDK freshness (mobile and legacy) not run: dart is not installed here.",
+    "For the record: to see what gate [93] would change, node scripts/check-wire-contract-roundtrip.mjs --write was run once on scripts/wire-contract-inventory.json. A safety hook refused git checkout, so the one changed number was set back by hand; the file matches the base and is in no commit.",
     "Full-suite sections ([9], [21], [32], the whole backend jest run) not run: the rules ask for tests of what changed only."
   ]
 }

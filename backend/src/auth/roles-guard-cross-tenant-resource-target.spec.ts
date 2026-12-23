@@ -117,8 +117,9 @@ describe('RolesGuard explicit cross-tenant resource targets', () => {
       body: { tenant_id: TENANT_B },
     });
 
+    // INV-AUTHZ-350: the tenant-filed label is dropped before any target check.
     await expect(guard.canActivate(context)).rejects.toThrow(
-      'Tenant context mismatch',
+      'No roles assigned to this user',
     );
   });
 

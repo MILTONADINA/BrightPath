@@ -77,7 +77,12 @@ export function admissionsFrom(admissionsText) {
         return [key, { id: columns.id, role: columns.role }];
       }),
     ),
-    approver_duties: Object.fromEntries(families.map(([family, row]) => [family, `${literal(row, family)}:APPROVE`])),
+    approver_duties: Object.fromEntries(
+      families.map(([family, row]) => {
+        const id = Object.fromEntries(entries(row, family)).id;
+        return [family, `${literal(id, family)}:APPROVE`];
+      }),
+    ),
   };
 }
 

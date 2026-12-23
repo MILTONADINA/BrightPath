@@ -1,4 +1,5 @@
 import type { RoleCapability } from '../auth/role-grants/first-school-role.catalogue';
+import { SCHOOL_CAPABILITIES } from '../auth/role-grants/school-capability.catalogue';
 import type { SchoolCapabilityClient } from '../auth/role-grants/school-capability-grants.helper';
 import type { ReleaseAuthorityProfileReader } from '../release-authority/release-authority-profile-read.service';
 import { EMPTY_RELEASE_ADMISSION } from '../release-authority/staging-boot-policy.loader';
@@ -61,14 +62,22 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
     expect(uxOperationGrantsFor(prisma, reader(false), staging)).toBeInstanceOf(
       StagingUxOperationGrants,
     );
+    // Vocabulary only, grants decide who is answered: the manifest's rows, the
+    // pending ids and duty (FR-009d, e) and the named capabilities (FR-009a).
+    const ids = [
+      'BP-ATTENDANCE-POLICY-001',
+      'BP-EMPLOYMENT-HIRE-001',
+      'BP-ENROLMENT-SECTION-LINK-001:APPROVE',
+      'BP-GRADE-PUBLISH-001',
+      'BP-NAMED-CAPABILITY-001',
+      ...Object.keys(SCHOOL_CAPABILITIES),
+    ].sort();
     await expect(catalogue.current('t1')).resolves.toEqual({
       releaseState: 'ADMITTED',
-      published: [
-        { operationId: 'BP-ATTENDANCE-POLICY-001', surfaces: ['portal'] },
-        // FR-009d: the pending hire id, vocabulary only; grants decide it.
-        { operationId: 'BP-EMPLOYMENT-HIRE-001', surfaces: ['portal'] },
-        { operationId: 'BP-GRADE-PUBLISH-001', surfaces: ['portal'] },
-      ],
+      published: ids.map((operationId) => ({
+        operationId,
+        surfaces: ['portal'],
+      })),
     });
   });
 

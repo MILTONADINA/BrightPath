@@ -3,7 +3,6 @@
  * /me/capabilities may show of an act a role grant or a nomination admits.
  * Presentation only: the guard decides every request, and both ask the same rule.
  */
-import type { RoleCapability } from '../auth/role-grants/first-school-role.catalogue';
 import {
   APPROVER_DUTY_FAMILIES,
   holdsSchoolRole,
@@ -19,7 +18,7 @@ const pendingRows = () => Object.values(PENDING_SCHOOL_ADMISSIONS);
 
 /** The pending vocabulary; none in a release-restricted runtime. */
 export function pendingVocabulary(): string[] {
-  return restricted() ? [] : pendingRows().map((row) => row.id);
+  return restricted() ? [] : [...new Set(pendingRows().map((row) => row.id))];
 }
 
 /** The pending ids the person is answered at the school the session acts in. */
@@ -31,22 +30,23 @@ export async function pendingPublishedTo(
 ): Promise<string[]> {
   if (!actingSchoolId || restricted()) return [];
   const scope = { tenantId, organizationId: actingSchoolId, actorId };
-  const ids: string[] = [];
+  const ids = new Set<string>();
   for (const role of new Set(pendingRows().map((row) => row.role))) {
     if (!(await holdsSchoolRole(client, scope, role))) continue;
-    ids.push(...pendingRows().flatMap((r) => (r.role === role ? [r.id] : [])));
+    for (const row of pendingRows()) if (row.role === role) ids.add(row.id);
   }
-  return ids;
+  return [...ids];
 }
 
 const families = () => Object.entries(APPROVER_DUTY_FAMILIES);
+const dutyOf = (id: string) => `${id}:APPROVE`;
 
-/** The approve duty of each family whose requirement row is listed. */
+/** Each family's row and approve duty, where the row is listed. */
 export function approverDutyVocabulary(
-  listed: (row: RoleCapability) => boolean,
-): [RoleCapability, RoleCapability][] {
-  return families().flatMap(([, row]) =>
-    listed(row) ? [[row, `${row}:APPROVE` as const]] : [],
+  listed: (row: string) => boolean,
+): [string, string][] {
+  return families().flatMap(([, { id }]) =>
+    listed(id) ? [[id, dutyOf(id)]] : [],
   );
 }
 
@@ -60,27 +60,29 @@ export async function approverDutiesOf(
   tenantId: string,
   actingSchoolId: string | null,
   actorId: string,
-  listed: (row: RoleCapability) => boolean,
-): Promise<RoleCapability[]> {
+  listed: (row: string) => boolean,
+): Promise<string[]> {
   if (!actingSchoolId) return [];
   const approvers = new NamedApproverService(client as PrismaService, {
     user: { tenant_id: tenantId },
   });
-  const duties: RoleCapability[] = [];
-  for (const [family, row] of families()) {
-    if (!listed(row)) continue;
+  const duties: string[] = [];
+  for (const [family, { id }] of families()) {
+    if (!listed(id)) continue;
     if (await approvers.isNamedApprover(actingSchoolId, family, actorId))
-      duties.push(`${row}:APPROVE`);
+      duties.push(dutyOf(id));
   }
   return duties;
 }
 
-/** The staging manifest path: nothing at all in a release-restricted runtime. */
-export function stagingDutyVocabulary(
-  projection: ReadonlySet<RoleCapability>,
-): RoleCapability[] {
-  if (restricted()) return [];
-  return approverDutyVocabulary((row) => projection.has(row)).map((d) => d[1]);
+/**
+ * The staging path (FR-009d): the ids are pending registration, so no manifest
+ * can name them. Nothing at all in a release-restricted runtime.
+ */
+export function stagingDutyVocabulary(): string[] {
+  return restricted()
+    ? []
+    : approverDutyVocabulary(() => true).map(([, duty]) => duty);
 }
 
 export function stagingDutiesOf(
@@ -88,10 +90,13 @@ export function stagingDutiesOf(
   tenantId: string,
   actingSchoolId: string | null,
   actorId: string,
-  projection: ReadonlySet<RoleCapability>,
-): Promise<RoleCapability[]> {
+): Promise<string[]> {
   if (restricted()) return Promise.resolve([]);
-  return approverDutiesOf(client, tenantId, actingSchoolId, actorId, (row) =>
-    projection.has(row),
+  return approverDutiesOf(
+    client,
+    tenantId,
+    actingSchoolId,
+    actorId,
+    () => true,
   );
 }

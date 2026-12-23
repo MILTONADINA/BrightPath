@@ -300,7 +300,7 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
     );
   });
 
-  it('INV-AUTHZ-045: the school administrator is answered what it was before and the pending hire id (FR-009d)', async () => {
+  it('INV-AUTHZ-045: the school administrator is answered what it was before and the pending ids (FR-009d)', async () => {
     await expect(answered({ sub: ADMIN, tenant_id: TENANT })).resolves.toEqual([
       'BP-ACADEMIC-COHORT-001',
       'BP-AUDIT-SEARCH-001',
@@ -309,6 +309,7 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
       'BP-GRANT-ISSUE-001',
       'BP-GRANT-REVOKE-001',
       'BP-INVITATION-ISSUE-001',
+      'BP-NAMED-CAPABILITY-001',
       'BP-SESSION-REVOKE-001',
     ]);
   });

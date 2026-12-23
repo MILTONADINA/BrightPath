@@ -49,7 +49,7 @@ export class StagingUxReleaseCatalogue implements UxReleaseCataloguePort {
       ...withApprovalDuties(this.projection),
       ...Object.keys(SCHOOL_CAPABILITIES),
       ...pendingVocabulary(), // FR-009d
-      ...stagingDutyVocabulary(this.projection), // FR-009e
+      ...stagingDutyVocabulary(), // FR-009e
     ]);
     return Promise.resolve({
       releaseState: 'ADMITTED',
@@ -116,7 +116,7 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
     const at = [tenantId, actingSchoolId, actorUserId] as const;
     const extra = [
       ...(await pendingPublishedTo(this.prisma, ...at)), // FR-009d
-      ...(await stagingDutiesOf(this.prisma, ...at, this.projection)), // FR-009e
+      ...(await stagingDutiesOf(this.prisma, ...at)), // FR-009e
     ];
     return new Set<string>([...admitted, ...named, ...extra]);
   }

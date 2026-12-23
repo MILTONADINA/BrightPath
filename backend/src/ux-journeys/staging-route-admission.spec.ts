@@ -21,6 +21,11 @@ import { buildProjectionAdmission } from '../release-authority/staging-projectio
 import { UxJourneysModule } from '../ux-journeys/ux-journeys.module';
 import { matches, Row } from '../staff/hire/hire-world.spec-helper';
 import {
+  APPROVER_DUTY_FAMILIES,
+  PENDING_SCHOOL_ADMISSIONS,
+} from '../auth/role-grants/pending-route-admissions';
+import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
+import {
   pendingPublishedTo,
   pendingVocabulary,
   stagingDutiesOf,
@@ -37,15 +42,11 @@ const TEACHER = '30000000-0000-4000-8000-000000000002';
 const SIBLING_ADMIN = '30000000-0000-4000-8000-000000000003';
 const APPROVER = '30000000-0000-4000-8000-000000000004';
 const DRAFTER = '30000000-0000-4000-8000-000000000005';
-const PENDING = [
-  'BP-EMPLOYMENT-HIRE-001',
-  'BP-NAMED-APPROVER-001',
-  'BP-NAMED-CAPABILITY-001',
-];
-const ROW = 'BP-ENROLMENT-CREATE-001';
+const PENDING = ['BP-EMPLOYMENT-HIRE-001', 'BP-NAMED-CAPABILITY-001'];
+const ROW = 'BP-ENROLMENT-SECTION-LINK-001';
 const DUTY = `${ROW}:APPROVE`;
 const NOMINATION = 'school.named_approver.cohort_section_link';
-const MANIFEST = ['BP-GRANT-ISSUE-001', ROW];
+const MANIFEST = ['BP-GRANT-ISSUE-001', 'BP-ENROLMENT-CREATE-001'];
 const HOUR = 3_600_000;
 
 const staging: ReleaseAdmissionSet = {
@@ -296,6 +297,29 @@ const RESTRICTED = [
   ['absent', undefined],
 ] as const;
 
+describe('FR-009d every published id is one a catalogue row cites', () => {
+  it.each(Object.entries(PENDING_SCHOOL_ADMISSIONS))(
+    'FR-009d: a catalogued route cites the id published for %s',
+    (_row, { id }) => {
+      const cited = RELEASE_CATALOGUE_ENTRIES.map((e) => e.requirement_id);
+      expect(cited).toContain(id);
+    },
+  );
+});
+
+describe('FR-009e the pending id of a family is the one its route cites', () => {
+  // Vacuous until the family's approve route is on the tree; then it binds.
+  it.each(Object.entries(APPROVER_DUTY_FAMILIES))(
+    'FR-009e: the approving rows of %s cite the id published for it',
+    (_family, { id, operation }) => {
+      const cited = RELEASE_CATALOGUE_ENTRIES.filter(
+        (e) => e.catalogue_operation_id === operation,
+      ).map((e) => e.requirement_id);
+      expect(cited).toEqual(cited.map(() => id));
+    },
+  );
+});
+
 describe('FR-009d the pending ids in the projection', () => {
   it('FR-009d: the school administrator is answered each of them', async () => {
     expect(pendingOf(await answered(ADMIN))).toEqual(PENDING);
@@ -360,15 +384,6 @@ describe('FR-009e the approve duty of a named approver', () => {
     await expect(answered(sub)).resolves.not.toContain(DUTY);
   });
 
-  it('FR-009e: nobody is answered it while the manifest does not name its row', async () => {
-    const without: ReleaseAdmissionSet = {
-      ...staging,
-      projection: buildProjectionAdmission(['BP-GRANT-ISSUE-001']),
-    };
-    const ids = await answered(APPROVER, { admission: without });
-    expect(ids).not.toContain(DUTY);
-  });
-
   it('FR-009e: under a signed profile the named person is answered it where the row is listed', async () => {
     const reader = signed([ROW]);
     await expect(answered(APPROVER, { reader })).resolves.toContain(DUTY);
@@ -382,10 +397,9 @@ describe('FR-009e the approve duty of a named approver', () => {
     'FR-009e: a staging runtime whose marker is %s publishes no duty',
     async (_why, marker) => {
       await under(marker, async () => {
-        const projection = buildProjectionAdmission([ROW]);
-        expect(stagingDutyVocabulary(projection)).toEqual([]);
+        expect(stagingDutyVocabulary()).toEqual([]);
         await expect(
-          stagingDutiesOf(database(), TENANT, SCHOOL, APPROVER, projection),
+          stagingDutiesOf(database() as never, TENANT, SCHOOL, APPROVER),
         ).resolves.toEqual([]);
       });
     },

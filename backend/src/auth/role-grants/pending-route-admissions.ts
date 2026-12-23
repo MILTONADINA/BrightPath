@@ -18,12 +18,21 @@ export const PENDING_SCHOOL_ADMISSIONS = {
     id: 'BP-NAMED-CAPABILITY-001',
     role: 'school_administrator',
   },
-  named_approver: { id: 'BP-NAMED-APPROVER-001', role: 'school_administrator' },
+  named_approver: {
+    id: 'BP-NAMED-CAPABILITY-001',
+    role: 'school_administrator',
+  },
 } as const;
 
-/** Approver families whose approve route has a registered requirement id. */
+/**
+ * Approver families whose approve route is catalogued under a PENDING
+ * REGISTRATION id: that id, and the catalogue operation that approves.
+ */
 export const APPROVER_DUTY_FAMILIES = {
-  cohort_section_link: 'BP-ENROLMENT-CREATE-001',
+  cohort_section_link: {
+    id: 'BP-ENROLMENT-SECTION-LINK-001',
+    operation: 'enrolment.cohort_section_link.publish',
+  },
 } as const;
 
 export type SchoolRoleClient = RoleGrantClient &

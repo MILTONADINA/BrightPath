@@ -1,11 +1,20 @@
 import { Injectable, Optional } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import { APPROVER_FAMILIES } from '../approver-grants/approver-families';
+import {
+  APPROVER_FAMILIES,
+  type ApproverFamily,
+} from '../approver-grants/approver-families';
 import { NamedApproverService } from '../approver-grants/named-approver.service';
 import {
   AttendanceNamedApprovers,
   type AttendanceApproverFamily,
 } from './tertiary-attendance-policy.helper';
+
+// Takes any string: no attendance family is on the closed list yet, and this
+// must go on compiling when the list gains them.
+function isListed(family: string): family is ApproverFamily {
+  return APPROVER_FAMILIES.some((known) => known === family);
+}
 
 /**
  * The attendance approver ports over the school-named grant. Without the grant
@@ -23,7 +32,7 @@ export class SchoolNamedAttendanceApprovers extends AttendanceNamedApprovers {
     personId: string,
     tx?: Prisma.TransactionClient,
   ): Promise<boolean> {
-    if (!this.named || !APPROVER_FAMILIES.some((known) => known === family))
+    if (!this.named || !isListed(family))
       return Promise.resolve(false);
     return this.named.isNamedApprover(
       schoolOrInstitutionId,

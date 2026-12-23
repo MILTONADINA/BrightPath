@@ -121,7 +121,7 @@
   "design_choices": [
     "Keyset paging on id (id > last id, 1000 a page) instead of skip or cursor, so a concurrent delete cannot make a page step over a row. Above 200,000 rows the read is refused, never cut.",
     "The in-force reader keeps its old output order by sorting the newest versions by school and record key.",
-    "The three indexes beyond the two the verifier named by file are one additive migration; no stored row changes. They are not declared in schema.prisma, which is outside the lane; extra indexes do not block the drift check."
+    "The four indexes the verifier asked for are one additive migration; no stored row changes. They are not declared in schema.prisma, which is outside the lane; extra indexes do not block the drift check."
   ],
   "commits": [
     "c8fc26b73e9ea0c6b968fec04b6bb9fe7b9bda69 fix(db): index the learner record tables by tenant and school",
@@ -131,6 +131,7 @@
     "then this report"
   ],
   "owner_must_add": [
+    "Follow-on to F3. backend/prisma/schema.prisma, models learner_record_publications (line 29626), learner_achievement_details (29641), learner_certificate_details (29660) and learner_team_membership_details (29675): declare `@@index([tenant_id, organization_id], map: \"idx_<model>_tenant_school\")` so the schema matches the new migration.",
     "F2. backend/src/hod/hod-staff-courses.helper.ts, the prisma.subjects.findMany at line 28: add `take: held.length,` after `select: { id: true, name: true },`. Result in trial: gate [5] passes.",
     "F4. scripts/migration-review-declarations.json line 2232, entry 20261110124426_30_principal_capabilities_grants.sql: add `20261222171000_school_named_approver_grants, ` at the start of the list in the \"Revert first the later migrations\" line, then run `node scripts/add-migration-review-declarations.mjs` (rewrites comment lines of that one migration). Result in trial: restore_note_dependencies 7 of 7, check-migration-review PASS.",
     "F5. backend/src/common/validation/authority-field-denylist.ts, end of the declarations object (about line 1512): add two SCHOOL_LEAF_SELECTOR entries, 'departments/school-records/school-record.dto.ts::SchoolRecordPublishDto.school_id' and 'departments/school-records/school-record.dto.ts::SchoolRecordListQueryDto.school_id'. Check to cite: publish runs drafters.draftingSchools for drafts and approvers.isNamedApprover (rechecked in the transaction) for publication; list runs draftingSchools or isNamedApprover and otherwise answers READ_NOT_ALLOWED; rows are predicated on the principal tenant and that school. Result in trial: dto-invariants 7 of 7.",
@@ -151,6 +152,8 @@
     "Not a listed finding, gate [41]. `node scripts/profile-r2-per-id-traceability.mjs` (one hash line in docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md). Trial: 3 of 3.",
     "Not a listed finding, gate [93]. After the openapi export: `node scripts/check-wire-contract-roundtrip.mjs --write`, then `--update`: floors 484 -> 487 and 34 -> 37, unmapped unchanged at 450. Trial: PASS."
   ],
+  "assertion_check": "git diff 4e56c392..HEAD over *.spec.ts, *.test.ts and *.spec-helper.ts: the only removed lines are two import lines and, in the helper, the setup and comment of releaseAnswer. No expect line was removed or altered, and the existing toMatchObject refusal cases run unchanged.",
+  "gates_not_run": "Sections [3], [4], [7], [7b], [7c], [9], [12], [13], [18] to [25], [28] to [30], [32] to [34], [39], [40], [45], [45a], [48] to [50], [58], [59], [65], [66], [70], [71], [74], [76] to [82] and [95]: portal, Flutter, Edge, package, workflow or ops sections. The whole piece changes only backend/src, backend/prisma, supabase/migrations, features and docs/evidence.",
   "gate_sections": [
     {
       "section": "1",
@@ -335,7 +338,7 @@
       "section": "91",
       "result": "red",
       "last_line": "Ran all test suites within paths \"src/finance/finance-user-organization.SEC-115.http.spec.ts\", \"src/feature-flags/feature-flags-overrides.SEC-116.http.spec.ts\".",
-      "note": "Red, same as the base head: stale triage citation (F8)."
+      "note": "Red, same as the base head: stale triage citation (F8). In the trial copy at e1fd6f3b, with that citation fixed, the whole section passes (114 current / 114 recorded identities), so nothing is hidden behind it."
     },
     {
       "section": "92",
@@ -386,10 +389,83 @@
       "section": "6",
       "result": "red",
       "last_line": "# duration_ms 21543.634418",
-      "note": "Red, FAIL and not-ok lines identical to the base head: F6 suites; plus initdb-as-root and owner signing suites."
+      "note": "Red, FAIL and not-ok lines identical to the base head: F6 suites; plus initdb-as-root and owner signing suites. The head type-checks (tsc exit 0); in the trial copy the build and catalogue check pass."
+    },
+    {
+      "section": "31",
+      "result": "pass",
+      "last_line": "PASS: vendored baseline carries the canonical public contract (395 tables, 4927 columns, 1036 foreign keys, 0 enums)."
+    },
+    {
+      "section": "56",
+      "result": "pass",
+      "last_line": "PASS: 3205 operations / 3157 success responses; 1360 schema omissions (exact baseline sealed)"
+    },
+    {
+      "section": "60",
+      "result": "red",
+      "last_line": "check-migration-replay: Docker daemon is not reachable (start Docker Desktop). Refusing to pass.",
+      "note": "Red only because there is no Docker: the replay on real PostgreSQL did not run. The Docker-free specs before it pass. Not run on the base head."
+    },
+    {
+      "section": "63",
+      "result": "pass",
+      "last_line": "PASS (18/18, floor 18)"
+    },
+    {
+      "section": "68",
+      "result": "pass",
+      "last_line": "PASS: no third-party source text in 1521 tracked Markdown files (floor 200); no reference names in tracked text or paths"
+    },
+    {
+      "section": "75",
+      "result": "pass",
+      "last_line": "public-secret-prefix: PASS files=8472 names=55"
+    },
+    {
+      "section": "83",
+      "result": "pass",
+      "last_line": "PASS (2/2, floor 2)"
+    },
+    {
+      "section": "85",
+      "result": "pass",
+      "last_line": "PASS: INV-VERIFY-010 \u2014 491 gate sources, 152 directory walkers; no absent-root fallback turns missing evidence into a pass"
+    },
+    {
+      "section": "87",
+      "result": "pass",
+      "last_line": "PASS (8/8, floor 8)"
+    },
+    {
+      "section": "88",
+      "result": "pass",
+      "last_line": "PASS: 741 migrations replayed; 1479 public tables, 1938 policies, 0 tables end with an authenticated write privilege, 0 gated by tenant identity alone (0 baselined, ceiling pinned)"
+    },
+    {
+      "section": "94",
+      "result": "pass",
+      "last_line": "mutation score: allowlist 5 files, sha256 ab7d807bcc403f2c6cc2c6af836096d086fcd6c7d95093b639b20111d5a2387a, baseline intact"
+    },
+    {
+      "section": "96",
+      "result": "pass",
+      "last_line": "PASS (15/15, floor 15)"
+    },
+    {
+      "section": "27",
+      "result": "red",
+      "last_line": "      A skipped check is the failure mode this file exists to prevent.",
+      "note": "Red only because this container has no dart: the two Dart freshness checks cannot run. The TypeScript projection matches openapi.json. Not run on the base head."
+    },
+    {
+      "section": "26",
+      "result": "red",
+      "last_line": "  generated:     \"/api/v1/learner-records/student-achievement/versions\": {",
+      "note": "Red: openapi.json lacks the 14 routes of the wave (inherited, as the verifier recorded). This repair changes no controller or DTO. F7."
     }
   ],
-  "gate_method": "Each section of scripts/ci-local-gates.sh was cut out with its helper functions and run alone, at this branch's code and at the untouched base head 4e56c392. Base runs of [41] and [67] were repeated after a runner fix; the base [15a] run was killed for memory and is not used.",
+  "gate_method": "Each section of scripts/ci-local-gates.sh was cut out with its helper functions and run alone, at this branch's code and at the untouched base head 4e56c392. Base runs of [41] and [67] were repeated after a runner fix; the base [15a] run was killed for memory and is not used. Sections [26], [27], [31], [56], [60], [63], [68], [75], [83], [85], [87], [88], [94] and [96] were run on the head only.",
   "tests": [
     {
       "command": "pnpm --filter backend exec jest src/departments src/hod src/institution src/students src/activities src/messages src/record-boundaries src/principal src/exams src/common/errors src/common/filters src/wiring src/release-catalogue/fragments --maxWorkers=2",
@@ -408,6 +484,10 @@
       "last": "exit 0"
     },
     {
+      "command": "pnpm --filter backend exec jest src/departments/school-records src/hod/subject-assignments src/institution/services/milestone-definitions src/students/learner-records --maxWorkers=2 --coverage, limited to the six changed source files",
+      "last": "Test Suites: 23 passed, 23 total; Tests: 172 passed, 172 total; statements 98.02, branches 91.78, functions 100, lines 100; the uncovered branches are on lines this repair did not change (three checked)"
+    },
+    {
       "command": "eslint on each changed backend file; gate [15a] on the whole backend",
       "last": "no diagnostics; gate [15a] passes"
     }
@@ -416,7 +496,6 @@
   "not_done": [
     "F2 (one site), F4, F5, F6, F7 and F8 are open: each needs a file outside the lane or a generated file.",
     "Docker checks: the FR-014 leaf-scope proof in gate [17], migration replay [60], canonical backend verification and coverage.",
-    "Coverage of the changed files was not measured.",
     "Hand edits listed for F7 were not trialled beyond the G3.4 preflight pin tool.",
     "Independent re-verification."
   ]

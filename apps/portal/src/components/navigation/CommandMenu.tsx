@@ -12,6 +12,7 @@ import DescriptionIcon from "@mui/icons-material/Description";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
 import ReceiptIcon from "@mui/icons-material/Receipt";
+import SecurityIcon from "@mui/icons-material/Security";
 import SettingsIcon from "@mui/icons-material/Settings";
 import { useNavigate } from "react-router-dom";
 import {
@@ -24,6 +25,7 @@ import {
 } from "@/components/ui/command";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
+import { portalRouteInBuild } from "@/routes/release-profile-routes";
 
 interface MenuCommand {
   label: string;
@@ -31,6 +33,8 @@ interface MenuCommand {
   icon: React.ComponentType<SvgIconProps>;
   action: () => void;
   keywords?: string[];
+  /** A page every signed-in person has: offered wherever the build serves it. */
+  everyone?: boolean;
 }
 
 export function CommandMenu() {
@@ -109,6 +113,15 @@ export function CommandMenu() {
       action: () => void navigate("/settings"),
       keywords: ["settings", "preferences", "configuration"],
     },
+    {
+      // Feature 42 FR-010.a: the page has no route role gate (universal route).
+      everyone: true,
+      label: "Security",
+      path: "/security/mfa",
+      icon: SecurityIcon,
+      action: () => void navigate("/security/mfa"),
+      keywords: ["security", "two-step", "two-factor", "authenticator", "mfa"],
+    },
   ];
   const handleSelect = (item: MenuCommand) => {
     setOpen(false);
@@ -117,7 +130,8 @@ export function CommandMenu() {
   };
 
   if (authLoading || isCapabilityLoading || !user) return null;
-  const visibleCommands = commands.filter((item) => canAccessRoute(item.path));
+  const visibleCommands = commands.filter((item) =>
+    item.everyone ? portalRouteInBuild(item.path) : canAccessRoute(item.path));
   const normalizedQuery = query.trim().toLowerCase();
   const filteredCommands = visibleCommands.filter((item) =>
     !normalizedQuery ||

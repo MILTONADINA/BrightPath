@@ -201,6 +201,10 @@ describe('assertCanMarkClass', () => {
             },
           },
         ],
+        OR: [
+          { effective_to: null },
+          { effective_to: { gte: expect.any(Date) } },
+        ],
       },
       select: { id: true },
     });

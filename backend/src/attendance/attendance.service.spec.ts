@@ -225,6 +225,7 @@ describe('AttendanceService', () => {
     tx.class_sections ??= mockPrismaService.class_sections;
     tx.class_subjects ??= mockPrismaService.class_subjects;
     tx.staff ??= mockPrismaService.staff;
+    // The class check reads the school's day (assignment end).
     tx.tenants ??= mockPrismaService.tenants;
     tx.user_roles ??= mockPrismaService.user_roles;
     // FR-002: the capture-grant read runs on the transaction client too.

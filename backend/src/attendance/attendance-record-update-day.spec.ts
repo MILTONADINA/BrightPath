@@ -98,9 +98,10 @@ describe('assertAttendanceRecordUpdatable — tenant-calendar day guard', () => 
       date: new Date('2026-04-01T00:00:00.000Z'),
     });
     await expect(update()).resolves.toBeUndefined();
-    // The one calendar read is the assignment check's (employment end dates,
-    // Feature 31 FR-001). A day bound would read it a second time.
-    expect(prisma.tenants.findUnique).toHaveBeenCalledTimes(1);
+    // Two calendar reads, both by the assignment check: the assignment end
+    // (Feature 31 FR-002) and the employment end dates (FR-001). A day bound
+    // would be a third.
+    expect(prisma.tenants.findUnique).toHaveBeenCalledTimes(2);
     expect(prisma.tenants.findUnique).toHaveBeenCalledWith({
       where: { id: 'tenant-1' },
       select: { timezone: true },

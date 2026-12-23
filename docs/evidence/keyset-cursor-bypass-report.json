@@ -1,0 +1,322 @@
+{
+  "verdict": "DONE",
+  "base": "fix/keyset-cursor-scope-20261223 dc8d7138d0",
+  "branch": "fix/keyset-cursor-bypass-20261223",
+  "spec_map": [
+    {
+      "criterion": "health records caller: foreign-tenant id and unknown id answer identically",
+      "clause": "API-PAGE-AC-002",
+      "test": "backend/src/clinic-visits/clinical-cursor-scope.spec.ts (list functions; the clinical routes answer release-disabled)",
+      "red": "Tests: 2 failed, 2 passed, 4 total (the 2 passing are the own-id controls)",
+      "green": "Tests: 4 passed, 4 total",
+      "code": "backend/src/clinic-visits/clinical.helper.ts:502"
+    },
+    {
+      "criterion": "one failing test per distinct shape (inline cursor, shared args builder, shared page runner, array transaction, own codec)",
+      "clause": "API-PAGE-AC-002",
+      "test": "backend/src/common/keyset-cursor-callers.spec.ts",
+      "red": "Tests: 14 failed, 14 total (this criterion and the next, one spec file)",
+      "green": "Tests: 14 passed, 14 total",
+      "code": "backend/src/common/keyset-pagination.helper.ts (callerCursorArgs)"
+    },
+    {
+      "criterion": "a cursor row re-stated by its list's own workflow still positions the page",
+      "clause": "API-PAGE-AC-002",
+      "test": "backend/src/common/keyset-cursor-callers.spec.ts 'a re-stated cursor row still positions its list'",
+      "red": "7 failed after the callers were patched, until the helper change",
+      "green": "Tests: 14 passed, 14 total",
+      "code": "backend/src/common/keyset-cursor-scope.helper.ts (locateCursorRow, skip 0 when the row has left)"
+    },
+    {
+      "criterion": "raw SQL lookups take the caller's own scope",
+      "clause": "API-PAGE-AC-002",
+      "test": "backend/src/common/keyset-cursor-raw-sql.spec.ts (statement text only)",
+      "red": "Tests: 3 failed, 3 total",
+      "green": "Tests: 3 passed, 3 total (after correcting the household assertion's placeholder to ?::uuid)",
+      "code": "see raw_sql_cursor_row_lookup"
+    }
+  ],
+  "open_route_supplied_id_no_scoped_lookup_seen": [
+    {
+      "entry": "clinic-visits/clinical.helper.ts:501",
+      "status": "patched",
+      "now": "clinic-visits/clinical.helper.ts:502",
+      "note": "encounter and medication-order lists; done first"
+    },
+    {
+      "entry": "identity/learner-relationship-read.helper.ts:107",
+      "status": "patched",
+      "now": "identity/learner-relationship-read.helper.ts:108"
+    },
+    {
+      "entry": "enrollments/learner-batch/learner-batch-options-helper.ts:56",
+      "status": "patched",
+      "now": "enrollments/learner-batch/learner-batch-options-helper.ts:56"
+    },
+    {
+      "entry": "auth/role-context-scope.helper.ts:65",
+      "status": "patched",
+      "now": "auth/role-context-scope.helper.ts:66"
+    },
+    {
+      "entry": "privacy-rights/processing-restriction.service.ts:171",
+      "status": "patched",
+      "now": "privacy-rights/processing-restriction.service.ts:172",
+      "note": "names lifted_at"
+    },
+    {
+      "entry": "privacy-rights/rights-case-intake.service.ts:163",
+      "status": "patched",
+      "now": "privacy-rights/rights-case-intake.service.ts:164"
+    },
+    {
+      "entry": "tvet/tvet-placement-case-read.helper.ts:43",
+      "status": "patched",
+      "now": "tvet/tvet-placement-case-read.helper.ts:44"
+    },
+    {
+      "entry": "alumni/alumni-job-moderation-queue.helper.ts:92",
+      "status": "patched",
+      "now": "alumni/alumni-job-moderation-queue.helper.ts:93",
+      "note": "names moderation_state"
+    },
+    {
+      "entry": "alumni/alumni-job-moderation-queue.helper.ts:211",
+      "status": "patched",
+      "now": "alumni/alumni-job-moderation-queue.helper.ts:212"
+    },
+    {
+      "entry": "finance/provider-operations-read.service.ts:79",
+      "status": "patched",
+      "now": "finance/provider-operations-read.service.ts:80"
+    },
+    {
+      "entry": "release-control/release-control-receipts.helper.ts:14",
+      "status": "patched",
+      "now": "release-control/release-control-receipts.helper.ts:15",
+      "note": "platform list with no where"
+    },
+    {
+      "entry": "misc/misc-email-whitelist.service.ts:102",
+      "status": "patched",
+      "now": "misc/misc-email-whitelist.service.ts:103",
+      "note": "array $transaction replaced by Promise.all"
+    },
+    {
+      "entry": "cohort-profiles/release-control-read.helper.ts:51",
+      "status": "patched",
+      "now": "cohort-profiles/release-control-read.helper.ts:52"
+    },
+    {
+      "entry": "cohort-profiles/release-control-read.helper.ts:75",
+      "status": "patched",
+      "now": "cohort-profiles/release-control-read.helper.ts:76",
+      "note": "platform list with no where"
+    },
+    {
+      "entry": "billing/bank-transfer-review-projection.helper.ts:105",
+      "status": "patched",
+      "now": "billing/bank-transfer-review-projection.helper.ts:106"
+    },
+    {
+      "entry": "students/students-record-page.helper.ts:14",
+      "status": "patched",
+      "now": "students/students-record-page.helper.ts:14",
+      "note": "certificates, achievements and transcript lists"
+    },
+    {
+      "entry": "tenancy-lifecycle/commercial-offer.service.ts:148",
+      "status": "patched",
+      "now": "tenancy-lifecycle/commercial-offer.service.ts:149",
+      "note": "platform operator list with no where"
+    },
+    {
+      "entry": "recruitment/recruitment-appeals.service.ts:103",
+      "status": "patched",
+      "now": "recruitment/recruitment-appeals.service.ts:104"
+    },
+    {
+      "entry": "recruitment/recruitment-application-inbox.service.ts:113",
+      "status": "patched",
+      "now": "recruitment/recruitment-application-inbox.service.ts:114"
+    },
+    {
+      "entry": "recruitment/recruitment-checks.service.ts:172",
+      "status": "patched",
+      "now": "recruitment/recruitment-checks.service.ts:173"
+    },
+    {
+      "entry": "recruitment/recruitment-offer-reads.service.ts:70",
+      "status": "patched",
+      "now": "recruitment/recruitment-offer-reads.service.ts:71",
+      "note": "names state"
+    },
+    {
+      "entry": "recruitment/recruitment-requisition-reads.service.ts:73",
+      "status": "patched",
+      "now": "recruitment/recruitment-requisition-reads.service.ts:74"
+    },
+    {
+      "entry": "university/university-appointments.service.ts:173",
+      "status": "patched",
+      "now": "university/university-appointments.service.ts:174"
+    },
+    {
+      "entry": "onboarding/onboarding-list-page.helper.ts:19",
+      "status": "patched",
+      "now": "onboarding/onboarding-list-page.helper.ts:20",
+      "note": "invitations and onboarding-state lists"
+    },
+    {
+      "entry": "counseling/counseling-case-notes.service.ts:161",
+      "status": "patched",
+      "now": "counseling/counseling-case-notes.service.ts:162"
+    },
+    {
+      "entry": "counseling/counseling-disclosure-received.helper.ts:69",
+      "status": "patched",
+      "now": "counseling/counseling-disclosure-received.helper.ts:70"
+    },
+    {
+      "entry": "counseling/counseling-referrals.service.ts:165",
+      "status": "patched",
+      "now": "counseling/counseling-referrals.service.ts:166"
+    },
+    {
+      "entry": "counseling/counseling-safeguarding-list.helper.ts:49",
+      "status": "patched",
+      "now": "counseling/counseling-safeguarding-list.helper.ts:50"
+    },
+    {
+      "entry": "hod/hod-pending-grades.helper.ts:68",
+      "status": "patched",
+      "now": "hod/hod-pending-grades.helper.ts:69",
+      "note": "names verified_at"
+    },
+    {
+      "entry": "security/security-session-page.helper.ts:47",
+      "status": "patched",
+      "now": "security/security-session-page.helper.ts:48",
+      "note": "names ended_at"
+    },
+    {
+      "entry": "assignments/journey/lms-assignment-lateness-facts.helper.ts:51",
+      "status": "patched",
+      "now": "assignments/journey/lms-assignment-lateness-facts.helper.ts:52"
+    },
+    {
+      "entry": "attendance/attendance-session-read.helper.ts:56",
+      "status": "patched",
+      "now": "attendance/attendance-session-read.helper.ts:57"
+    },
+    {
+      "entry": "attendance/tertiary-attendance-decisions.helper.ts:225",
+      "status": "patched",
+      "now": "attendance/tertiary-attendance-decisions.helper.ts:226",
+      "note": "eligibility, engagement and notices lists"
+    },
+    {
+      "entry": "tertiary/tertiary-db.helper.ts:155",
+      "status": "patched",
+      "now": "tertiary/tertiary-db.helper.ts:157",
+      "note": "keysetPage; ceremony registrations (tertiary-graduation-read-query.helper.ts:169) and alumni invitations (tertiary-graduation-read.service.ts:168) name state"
+    },
+    {
+      "entry": "record-boundaries/finance/finance-writeoff-write.helper.ts:308",
+      "status": "patched",
+      "now": "record-boundaries/finance/finance-writeoff-write.helper.ts:309",
+      "note": "route origin traced: finance-writeoff.service.ts list passes query.after"
+    },
+    {
+      "entry": "entitlements/plan-templates.service.ts:33",
+      "status": "patched",
+      "now": "entitlements/plan-templates.service.ts:34"
+    },
+    {
+      "entry": "boarding/boarding-reconciliation-items.helper.ts:217",
+      "status": "patched",
+      "now": "boarding/boarding-reconciliation-items.helper.ts:713 (callerPosition)",
+      "note": "names sign_in_time; the scan loop's own cursor at :753 is server-built"
+    }
+  ],
+  "raw_sql_cursor_row_lookup": [
+    {
+      "entry": "platform/platform-support-ticket-page.helper.ts:46",
+      "status": "patched",
+      "now": "platform/platform-support-ticket-page.helper.ts:46-60",
+      "note": "platform-wide list (no tenant or school predicate to add); the cursor row must now match the search. status is a row state and is left out"
+    },
+    {
+      "entry": "platform/platform-security-audit-pagination.helper.ts:65",
+      "status": "already scoped",
+      "now": "platform/platform-security-audit-pagination.helper.ts:61-68",
+      "note": "the list has no predicate at all besides the cursor: its scope is every row. Route platform/platform-admin.controller.ts:89 has @Roles() (empty set) and AuditDisclosureGuard scope 'platform'"
+    },
+    {
+      "entry": "finance/finance-household-scope.helper.ts:74",
+      "status": "patched",
+      "now": "finance/finance-household-scope.helper.ts:73-79",
+      "note": "cursor row passes visibleHouseholdSql (school visibility); the inner alias h shadows the page's h"
+    },
+    {
+      "entry": "communication/moderation/comm-moderation-case-list.helper.ts:69",
+      "status": "patched",
+      "now": "communication/moderation/comm-moderation-case-list.helper.ts:67-73",
+      "note": "conversations carry no school id; the missing scope was the conflict exclusion (reporter, sender)"
+    },
+    {
+      "entry": "boarding/boarding-warden-allocations.service.ts:49",
+      "status": "already scoped",
+      "now": "boarding/boarding-warden-allocations.service.ts:44-56",
+      "note": "tenant_id and boardingOrganizationScopeSql on the cursor subquery"
+    }
+  ],
+  "checks": {
+    "touched_specs": "All passing. Specs importing a changed Prisma caller, directly or through one helper, in one jest command: Test Suites: 214 passed, 214 total; Tests: 2273 passed, 2273 total. Specs of the raw SQL files, run after that change: all passing, after correcting one assertion in the new raw SQL spec (re-run: Tests: 3 passed, 3 total). Cursor specs re-run last, one file each: clinical 4 passed of 4, callers 14 passed of 14.",
+    "paging_census": "release-catalogue-list-paging.census.spec.ts: Tests: 17 passed, 17 total",
+    "type_check": "tsc --noEmit --incremental false: exit=0",
+    "unbounded_queries": "PASS: 8329 backend files, 1714 findMany calls, zero unbounded",
+    "god_files": "PASS: 8282 source files scanned with four per-tree floors"
+  },
+  "design_choices": [
+    "callerCursorArgs(id, rowState) wraps createdAtCursorArgs(callerCursor(id)), so each site is a one-line swap and hands the marked object on as it is.",
+    "A list may name the workflow-state column its own actions change (lifted_at, moderation_state, ended_at, verified_at, state, sign_in_time). Without it the patch would return an empty next page after the caller acts on the page's last row. Clause amended in API_DESIGN_SPEC.md, marked PROVISIONAL. Tenant, school, resource, conflict and visibility predicates are never named.",
+    "When the cursor row is in scope but no longer in the list, an exclusive cursor runs with skip 0. skip 1 there dropped an unseen row. This also applies to every existing caller of createdAtCursorArgs with a legacy exclusive cursor.",
+    "Platform lists with no where were patched too, so no listed entry keeps a direct cursor.",
+    "The API_DESIGN_SPEC.md clause amendment is in commit 458eb7e5 with the helper it describes."
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "458eb7e5 fix(clinical)",
+    "c334374e test(pagination)",
+    "82e41a86 fix(pagination) departed cursor row",
+    "42f777d1 fix(pagination) identity, role, privacy, placement, alumni, counseling",
+    "e351061d fix(pagination) finance, control-plane, student, onboarding",
+    "eb8a8d73 fix(pagination) recruitment, attendance, tertiary, boarding",
+    "a5ad3928 fix(pagination) raw SQL lookups",
+    "b3b8f581 docs(evidence): report",
+    "test(pagination): cast the doubles without the forbidden form (carries this report update)"
+  ],
+  "owner_questions": [
+    {
+      "question": "May a row that left a list by that list's own workflow still position the caller's page?",
+      "default_taken": "PROVISIONAL yes, only for the column each list names. The row stays inside the caller's tenant, school and resource predicates. Strict form: drop the names; those next pages then come back empty."
+    },
+    {
+      "question": "Should a health record restricted between two pages (clinic_visits.restricted_at) still position the next page?",
+      "default_taken": "No: restricted_at is treated as visibility. The next page is then empty with no next cursor. The same applies to a received disclosure that stops being APPROVED."
+    }
+  ],
+  "owner_must_add": [
+    "Join step: a PLATFORM_INVARIANTS_SPEC clause for API-PAGE-AC-002 (invariant specs are not edited by builders).",
+    "Join step, if wanted: a ratchet refusing a new direct Prisma cursor from route input."
+  ],
+  "not_done": [
+    "A cursor row that leaves by a filter no list names (restricted_at, disclosure state, admission conflict list, household school membership, a learner moved out of the caller's dormitory) gives an empty next page. Before, the list skipped a row and continued.",
+    "Where a server hard-codes status: 'published' (tertiary programme offerings, graduation ceremonies by default), the helper's inherited rule drops status on the second lookup, so an unpublished row id of the caller's own school positions the page and an unknown id does not. Tenant and school still bound it. This is the base report's open owner question on status used as visibility.",
+    "Alumni invitations name state as ceremony registrations do, but only registrations have a test of their own.",
+    "Not proven against PostgreSQL: the doubles model Prisma's cursor positioning and the raw SQL tests read statement text. No browser, Docker or whole-suite run.",
+    "The previous report's has_own_scoped_lookup_or_signed_cursor entries are outside this brief and were not re-reviewed."
+  ],
+  "six_points": "No point is claimed as a feature bar: this repair changes no route, screen, capability, grant or admission, so points 2 to 6 do not apply. Point 1 does not hold: the new tests run list functions over a wrapped double, not an HTTP route (the clinical routes are release-disabled)."
+}

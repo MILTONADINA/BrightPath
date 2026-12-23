@@ -82,6 +82,7 @@ describe('AttendanceBulkService', () => {
                 organizations: prisma.organizations,
                 staff: prisma.staff,
                 class_subjects: prisma.class_subjects,
+                tenants: prisma.tenants,
                 user_roles: prisma.user_roles,
                 student_enrollments: prisma.student_enrollments,
                 attendance_records: {

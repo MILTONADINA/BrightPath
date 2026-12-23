@@ -89,6 +89,7 @@ describe('AttendanceMarkService', () => {
                 classes: prisma.classes,
                 class_sections: prisma.class_sections,
                 class_subjects: prisma.class_subjects,
+                tenants: prisma.tenants,
                 staff: prisma.staff,
                 student_enrollments: prisma.student_enrollments,
                 attendance_records: {

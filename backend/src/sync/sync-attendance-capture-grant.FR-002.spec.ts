@@ -1,4 +1,13 @@
+import { generateKeyPairSync } from 'node:crypto';
+import { Test } from '@nestjs/testing';
+import { sign } from 'jsonwebtoken';
+import request = require('supertest');
+import { SupabaseStrategy } from '../auth/supabase.strategy';
 import { ErrorCode } from '../common/errors/error-codes';
+import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
+import { OfflineRecoveryAdmissionGuard } from '../offline/offline-recovery.helper';
+import { PrismaService } from '../prisma/prisma.service';
+import { SyncOperationStatusService } from './sync-operation-status.service';
 import { SyncUpsertService } from './sync-upsert.service';
 import { SyncDeleteAuthzService } from './sync-delete-authz.service';
 import { SyncOperationService } from './sync-operation.service';
@@ -305,6 +314,9 @@ function world() {
   );
   return {
     db,
+    prisma,
+    facade,
+    operations,
     helper,
     sync,
     direct: new AttendanceWriteController(facade),
@@ -704,6 +716,180 @@ describe('FR-002 BP-ATTENDANCE-CAPTURE-001: POST /sync/intents and /sync/intents
         code: ErrorCode.OPERATION_NOT_PERMITTED,
       }),
     ]);
+    untouched(db);
+  });
+});
+
+/**
+ * Feature 31 FR-002: "A teacher acting after assignment expiry ... MUST be
+ * denied". The holder has the label row and the capture grant, and is linked to
+ * class A1 by a subject assignment only. Both write paths run over HTTP with
+ * the real sign-in and role guards. The one guard admitted by the test is the
+ * release-profile gate of the sync routes, which the current profile closes.
+ */
+describe('BP-ACADEMIC-ASSIGNMENT-001 FR-002: an ended subject assignment writes nothing', () => {
+  const SUBJECT_TEACHER = 'u-subject';
+  const ISSUER_URL = 'https://ended-assignment-spec.supabase.co';
+  const signing = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+  const jwk = {
+    ...signing.publicKey.export({ format: 'jwk' }),
+    kid: 'ended',
+    alg: 'ES256',
+  };
+  const today = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`);
+  const yesterday = new Date(today.getTime() - 86_400_000);
+
+  const saved = { ...process.env };
+  beforeAll(() => {
+    process.env.SUPABASE_URL = ISSUER_URL;
+    delete process.env.SUPABASE_JWT_SECRET;
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(
+        async () => new Response(JSON.stringify({ keys: [jwk] })),
+      );
+  });
+  afterAll(() => {
+    process.env = { ...saved };
+    jest.restoreAllMocks();
+  });
+
+  async function send(effectiveTo: Date | null, path: string, body: object) {
+    const { db, prisma, facade, operations } = world();
+    db.access_grants.rows.push(grant(SUBJECT_TEACHER, 'org-A'));
+    db.user_roles.rows.push({
+      tenant_id: T,
+      user_id: SUBJECT_TEACHER,
+      role: 'teacher',
+      organization_id: 'org-A',
+    });
+    db.profiles.rows.push({ id: SUBJECT_TEACHER, tenant_id: T });
+    // Employed at the school whose class they are assigned to (FR-001).
+    db.staff.rows.push({
+      id: 'st-subject',
+      tenant_id: T,
+      organization_id: 'org-A',
+      user_id: SUBJECT_TEACHER,
+      employment_status: 'active',
+      deleted_at: null,
+    });
+    db.class_subjects.rows.push({
+      tenant_id: T,
+      teacher_id: SUBJECT_TEACHER,
+      class_sections: {
+        class_id: ID.clsA1,
+        tenant_id: T,
+        classes: { organization_id: 'org-A' },
+      },
+      effective_to: effectiveTo,
+    });
+    Object.assign(db.tenants.rows[0], { status: 'active', is_active: true });
+    // What sign-in reads about an ordinary live account.
+    Object.assign(prisma, {
+      public_users: {
+        findFirst: jest.fn(async () => ({
+          status: 'active',
+          deleted_at: null,
+          tenant_id: T,
+        })),
+      },
+      user_sessions: {
+        findFirst: jest.fn(async () => null),
+        findMany: jest.fn(async () => []),
+        upsert: jest.fn(async () => ({})),
+        create: jest.fn(async () => ({})),
+        updateMany: jest.fn(async () => ({ count: 0 })),
+      },
+      tenant_security_settings: {
+        findUnique: jest.fn(async () => ({ require_mfa: false })),
+      },
+      user_mfa: { findFirst: jest.fn(async () => null) },
+      $queryRaw: jest.fn(async () => []),
+    });
+    const module = await Test.createTestingModule({
+      controllers: [AttendanceWriteController, SyncOperationController],
+      providers: [
+        SupabaseStrategy,
+        { provide: PrismaService, useValue: prisma },
+        { provide: AttendanceService, useValue: facade },
+        { provide: SyncOperationService, useValue: operations },
+        {
+          provide: SyncOperationBatchService,
+          useValue: new SyncOperationBatchService(operations),
+        },
+        { provide: SyncOperationStatusService, useValue: {} },
+      ],
+    })
+      .overrideGuard(OfflineRecoveryAdmissionGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    const app = module.createNestApplication();
+    app.useGlobalPipes(new BrightPathValidationPipe());
+    await app.init();
+    try {
+      const token = sign(
+        { sub: SUBJECT_TEACHER, session_id: 's-1', role: 'authenticated' },
+        signing.privateKey,
+        {
+          algorithm: 'ES256',
+          keyid: 'ended',
+          issuer: `${ISSUER_URL}/auth/v1`,
+          audience: 'authenticated',
+          expiresIn: 600,
+        },
+      );
+      const response = await request(app.getHttpServer())
+        .post(path)
+        .set('Authorization', `Bearer ${token}`)
+        .send(body);
+      return { response, db };
+    } finally {
+      await app.close();
+    }
+  }
+
+  const register = () => ({ class_id: ID.clsA1, date: DAY_2 });
+
+  it.each([
+    ['ends today', today],
+    ['has no end', null],
+  ])(
+    'BP-ACADEMIC-ASSIGNMENT-001 FR-002: admits the legacy and the sync write while the assignment %s',
+    async (_name, end) => {
+      const legacy = await send(end, '/attendance/records', register());
+      expect(legacy.response.status).toBe(201);
+      expect(legacy.db.attendance_records.rows).toHaveLength(2);
+      const sync = await send(end, '/sync/intents', upsert(payload()));
+      expect(sync.response.status).toBe(201);
+      expect(sync.db.attendance_records.rows).toHaveLength(2);
+    },
+  );
+
+  it('BP-ACADEMIC-ASSIGNMENT-001 FR-002: POST /attendance/records refuses it the day after the end', async () => {
+    const { response, db } = await send(
+      yesterday,
+      '/attendance/records',
+      register(),
+    );
+    expect(response.status).toBe(403);
+    untouched(db);
+  });
+
+  it('BP-ACADEMIC-ASSIGNMENT-001 FR-002: POST /sync/intents refuses it the day after the end', async () => {
+    const { response, db } = await send(
+      yesterday,
+      '/sync/intents',
+      upsert(payload()),
+    );
+    expect(response.status).toBe(403);
+    untouched(db);
+  });
+
+  it('BP-ACADEMIC-ASSIGNMENT-001 FR-002: POST /sync/intents/batch refuses it per item', async () => {
+    const { response, db } = await send(yesterday, '/sync/intents/batch', {
+      items: [upsert(payload())],
+    });
+    expect(JSON.stringify(response.body)).toMatch(/UNAUTHORIZED|REJECTED/);
     untouched(db);
   });
 });

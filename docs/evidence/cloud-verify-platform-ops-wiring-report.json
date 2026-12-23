@@ -1,0 +1,131 @@
+{
+  "verdict": "FIX",
+  "head": "5e552d641c624d6e5d654045725b06f0deefc76b",
+  "judged_against": "git diff 8578a2ca79...HEAD (non-generated). origin/dev has since moved to b197fcd8c6; the brief pins 8578a2ca79 and nothing newer was judged.",
+  "criteria": [
+    {
+      "id": 1,
+      "title": "Six school routes: tenant and school predicate on every read and write; how each refuses",
+      "result": "PASS",
+      "refusal_order_common_to_all_six": [
+        "No valid session: 401 (SupabaseGuard).",
+        "Release-restricted runtime: the global ReleaseAdmissionGuard refuses; no manifest admits any of the six ids (common/guards/release-admission.guard.ts; both route specs assert servedInRelease() = []).",
+        "Role outside SCHOOL_ROUTE_ROLES: 403 (auth/roles.guard.ts).",
+        "School outside the caller's reach or tenant: 404 School not found (auth/authorization-snapshot.helper.ts assertSnapshotCoversNamedOrganizations, then release-control/governed/governed-http.ts:87-102 schoolActor, where {id, tenant_id}).",
+        "Otherwise the unbound SCHOOL_RECORD_AUTHORITY defaults to REFUSING_SCHOOL_AUTHORITY before any governed read or write. No provider of SCHOOL_RECORD_AUTHORITY exists in backend/src."
+      ],
+      "routes": [
+        {"route": "GET /schools/:organizationId/evidence-holds", "at": "files/usage/governed-evidence-holds.controller.ts:50", "refuses": "403 GOVERNED_DRAFTER_NOT_AUTHORIZED (service.ts:118 requireReader)", "behind": "page: tenant_id + organization_id (governed.stores.ts:172)"},
+        {"route": "POST /schools/:organizationId/evidence-holds/drafts", "at": "files/usage/governed-evidence-holds.controller.ts:66", "refuses": "403 GOVERNED_DRAFTER_NOT_AUTHORIZED (service.ts:54)", "behind": "byIntent, latest, createDraft, latestPublished scoped (governed.stores.ts:136-169); file_objects and file_records by tenant+school, message by tenant then sender profile tenant+school (governed-evidence-hold-apply.helper.ts:58-76)"},
+        {"route": "POST /schools/:organizationId/evidence-holds/drafts/:draftId/publication", "at": "files/usage/governed-evidence-holds.controller.ts:84", "refuses": "403 GOVERNED_APPROVER_NOT_NAMED (service.ts:90)", "behind": "byId, publicationByIntent, createPublication scoped; file lock, cleanup claims, evidence_holds updateMany and create carry tenant+school (apply.helper.ts:139, 197, 201, 245, 257). The message row lock at :127 is tenant-only and runs after assertHoldTarget matched the sender's school."},
+        {"route": "GET /schools/:organizationId/kcse-results", "at": "analytics/governed-kcse-results.controller.ts:49", "refuses": "403 GOVERNED_DRAFTER_NOT_AUTHORIZED (service.ts:117)", "behind": "page: tenant_id + organization_id"},
+        {"route": "POST /schools/:organizationId/kcse-results/drafts", "at": "analytics/governed-kcse-results.controller.ts:65", "refuses": "403 GOVERNED_DRAFTER_NOT_AUTHORIZED (service.ts:69)", "behind": "students by tenant+school (service.ts:36); subjects by tenant only (service.ts:46; the subjects model has no organization_id)"},
+        {"route": "POST /schools/:organizationId/kcse-results/drafts/:draftId/publication", "at": "analytics/governed-kcse-results.controller.ts:83", "refuses": "403 GOVERNED_APPROVER_NOT_NAMED (service.ts:99)", "behind": "scoped store calls; learner and subject rechecked inside the transaction"}
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Callback draft tenant and school: can a caller name one it has no authority over?",
+      "result": "PASS",
+      "detail": "No caller can name either: there is no callback route at this head (controller removed, module not imported). The target is a service argument (integrations/governed-callback-accounts.service.ts:42-55) and the service refuses everyone through the unbound operator port. The premise 'from the path' and the GR-10 sentence describe a route that does not exist yet. The service checks that the tenant and school exist and agree and that no other tenant holds the route (governed-callback-scope.helper.ts), not that the operator has authority over that tenant."
+    },
+    {
+      "id": 3,
+      "title": "Four removed operator controllers: nothing protected is served another way",
+      "result": "PASS",
+      "detail": "None of the four exists at 8578a2ca79 (added and removed inside this branch). app.module.ts adds only PlatformOpsWiringModule, which imports the two school modules. The four operator modules are imported nowhere; no other controller injects their services; backend/openapi.json has no path for them."
+    },
+    {
+      "id": 4,
+      "title": "GET /analytics/kcse/:year reads school_record_drafts: tenant and school predicates",
+      "result": "PASS",
+      "detail": "The query carries tenant_id (analytics/governed-kcse-rows.helper.ts:68-80) and publication <= now, so drafts are never read. It carries NO organization_id predicate. School restriction is applied afterwards by the learner's CURRENT school (kcse-analytics-scope.helper.ts: students where tenant_id, id in, organization scope). A school-scoped caller therefore gets only learners now in their schools; a result published by a learner's former school follows the learner. Read here as GR-09 'the existing student scope rules' (legacy kcse_results has no school column). If the CTO reads the brief's wording as 'only rows published by the caller's school', this criterion fails."
+    },
+    {
+      "id": 5,
+      "title": "Removed 'GR-AC5 routes' cases and callback controller spec: did real assertions go?",
+      "result": "FAIL",
+      "detail": "Yes. Real assertions were dropped with no replacement. None is a tenant or school boundary on a served route.",
+      "dropped": [
+        {"assertion": "Missing or non-UUID Idempotency-Key answers 400 (callback controller spec)", "still_proven": "NOT PROVEN. The same IdempotencyKey decorator (governed-http.ts) serves the four mounted school POST routes, and neither school route spec sends a missing or bad key."},
+        {"assertion": "Request without a BFF operator session answers 403 (platformActor)", "still_proven": "NOT PROVEN. platformActor now has no caller and no test."},
+        {"assertion": "Callback draft DTO: environment 'staging', an extra 'secret' field, three keyRefs each answer 400", "still_proven": "NOT PROVEN (DraftCallbackAccountDto is in no spec)"},
+        {"assertion": "Callback, job, webhook and catalogue routes: drafter and approver ids and the key are server-derived; draft and publish answer 201", "still_proven": "Service behaviour is proven in the four service specs; the HTTP mapping is not (no route)"},
+        {"assertion": "Job retention DTO: bad queue name, 0 days, non-date effectiveAt answer 400", "still_proven": "NOT PROVEN"},
+        {"assertion": "Webhook retention DTO: 0 days, blank decisionRef, missing fields answer 400", "still_proven": "NOT PROVEN"},
+        {"assertion": "Webhook retention: same key and body over HTTP returns the same record", "still_proven": "Replay is proven at service level (governed-callback-accounts.spec.ts GR-AC5); not for the webhook family over HTTP"},
+        {"assertion": "Catalogue draft: an extra 'authnClass' field and an ill-formed id answer 400 (GR-08: the request names only the id)", "still_proven": "NOT PROVEN"},
+        {"assertion": "Operator lists refuse limit=101", "still_proven": "Same GovernedPageQueryDto proven on both school routes"},
+        {"assertion": "Operator controllers serve no route in a release runtime", "still_proven": "Moot: no route"},
+        {"assertion": "governed-modules.spec: each module binds neither authority port", "still_proven": "Narrowed to the port that module injects; school modules still assert one controller, operator modules assert none"}
+      ]
+    },
+    {
+      "id": 6,
+      "title": "The piece's spec tests pass (one jest command per file)",
+      "result": "PASS",
+      "detail": "Every added or modified backend spec in the diff: 32 *.spec.ts files, each in its own jest command, all exit 0, 312 tests passed. governed-records.repo-contract.test.ts (jest.repo-contract.config.js): Tests: 16 passed, 16 total. Backend tsc --noEmit: exit 0.",
+      "checks": [
+        "unbounded-queries: PASS: 8335 backend files, 1709 findMany calls, zero unbounded",
+        "god-files: PASS: 8264 source files scanned with four per-tree floors"
+      ]
+    }
+  ],
+  "tables": [
+    {
+      "name": "platform_record_drafts",
+      "claims": [
+        {"claim": "row security on", "result": "PASS", "at": "20261223220500_nb_platform_ops_governed_records.sql:131"},
+        {"claim": "deny-direct policy", "result": "PASS", "at": "same file :136-137 (FOR ALL TO anon, authenticated, false/false)"},
+        {"claim": "client roles revoked", "result": "PASS", "at": "same file :145; replayed ACL holds only postgres and service_role"},
+        {"claim": "service_role has SELECT and INSERT only", "result": "FAIL", "at": "same file :150 grants SELECT, INSERT but never revokes; 20260420140000_grant_postgrest_access.sql:50-51 already gives service_role ALL on every new table. Replayed chain: SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER."},
+        {"claim": "append-only", "result": "PASS", "at": "same file :106-111 (row trigger on UPDATE and DELETE, statement trigger on TRUNCATE); refused in governed-records.repo-contract.test.ts:370-381"},
+        {"claim": "only governed.stores.ts touches it", "result": "PASS", "at": "release-control/governed/governed.stores.ts:75 is the only model access; no SQL or edge-function user (json-boundary.helper.ts names the column as a registry string)"},
+        {"claim": "no route reaches a writer", "result": "PASS", "at": "writers are reached only from the four operator services, whose modules are not imported; mounted routes pass a school scope object, never 'platform'"},
+        {"claim": "operator port refuses everyone", "result": "PASS", "at": "governed.ports.ts:41-42; PLATFORM_OPERATOR_AUTHORITY has no provider anywhere"}
+      ],
+      "ruling": "NOT SAFE",
+      "reason": "The claimed SELECT and INSERT only grant is not in effect."
+    },
+    {
+      "name": "platform_record_publications",
+      "claims": [
+        {"claim": "row security on", "result": "PASS", "at": "20261223220500_nb_platform_ops_governed_records.sql:132"},
+        {"claim": "deny-direct policy", "result": "PASS", "at": "same file :138-139"},
+        {"claim": "client roles revoked", "result": "PASS", "at": "same file :146"},
+        {"claim": "service_role has SELECT and INSERT only", "result": "FAIL", "at": "same file :151; same cause. Replayed chain: all seven privileges."},
+        {"claim": "append-only", "result": "PASS", "at": "same file :112-117; repo-contract test :374"},
+        {"claim": "only governed.stores.ts touches it", "result": "PASS", "at": "governed.stores.ts:76"},
+        {"claim": "no route reaches a writer", "result": "PASS", "at": "as above"},
+        {"claim": "operator port refuses everyone", "result": "PASS", "at": "governed.ports.ts:41-42"}
+      ],
+      "ruling": "NOT SAFE",
+      "reason": "The claimed SELECT and INSERT only grant is not in effect."
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "MEDIUM (permission grant; listed because it falsifies a required allowlist claim). No row can be changed today: the triggers refuse UPDATE, DELETE and TRUNCATE for every role, and no route reaches a writer.",
+      "title": "service_role keeps ALL on the governed record tables",
+      "where": "supabase/migrations/20261223220500_nb_platform_ops_governed_records.sql:145-153",
+      "also_affects": "school_record_drafts and school_record_publications (same lines; outside the two-table review)",
+      "fix": "Add REVOKE ALL ON public.<table> FROM service_role before each of the four GRANT lines (or in a new migration if 20261223220500 has been applied anywhere), and extend the GR-AC6 test (governed-records.repo-contract.test.ts:105-118, which checks only anon and authenticated, so it stays green today) to assert service_role has no UPDATE, DELETE, TRUNCATE, REFERENCES or TRIGGER."
+    }
+  ],
+  "follow_ups": [
+    "Add a school-route case for a missing and a non-UUID Idempotency-Key (mounted code, now unproven).",
+    "When the operator routes return, restore the BFF-session, DTO-validation and path-target assertions listed under criterion 5, and decide what authority an operator needs over the target tenant.",
+    "CTO to confirm the criterion 4 reading: published exam results follow a transferred learner to the new school.",
+    "The preflight tables pin in supabase/migrations/tests/preflight-g3-4.helper.mjs is unmeasured, as the builder's own comment there says; the two platform tables have no reviewed class yet."
+  ],
+  "method_notes": [
+    "No product file, test or check was changed. No MCP tool was called.",
+    "One read beyond the spec tests: a catalogue query (has_table_privilege, pg_policy, pg_trigger) on the migration chain replayed in PGlite with scripts/lib/pglite-whole-chain-replay.mjs, to settle the grant claim. The script lived in the session scratchpad and is not committed. Replay failures: 0."
+  ],
+  "not_done": [
+    "No gate section, whole suite, canonical Docker verification, coverage, preflight or live HTTP call against the booted application.",
+    "No check against a hosted Supabase database; grants were measured on the replayed chain only.",
+    "No merge check against the newer origin/dev."
+  ]
+}

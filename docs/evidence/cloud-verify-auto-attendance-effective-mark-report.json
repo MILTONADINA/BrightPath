@@ -43,7 +43,8 @@
       "result": "proven",
       "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/attendance/attendance-effective-mark.readers.repo-contract.test.ts --maxWorkers=2",
       "last_line": "Tests:       29 passed, 29 total",
-      "note": "The rules file's plain command finds no tests for this file (testRegex *.spec.ts); it needs the repo-contract config. An 'Postgres idle client error: Connection terminated unexpectedly' line is logged; the suite passes."
+      "note": "The rules file's plain command finds no tests for this file (testRegex *.spec.ts); it needs the repo-contract config. An 'Postgres idle client error: Connection terminated unexpectedly' line is logged; the suite passes.",
+      "assertions_read": "Expected values follow from the fixture (three corrected learners; learner 4's other-tenant and sibling-school versions ignored), including the four changed in 135720bf after the fixes. The approval case sends the current base_version_no, asserts the refusal, then the unchanged effective and stored marks."
     },
     {
       "criterion": "2 helper behaviour, fail closed without the corrections",
@@ -62,7 +63,8 @@
       "criterion": "3 edge report readers",
       "result": "proven with fake clients only",
       "command": "bash scripts/test-edge-functions.sh <file> (Deno 2.9.0; a scratch shim set DENO_CERT to the proxy CA bundle, wrapper unchanged)",
-      "last_line": "student report: ok | 9 passed | 0 failed; class report: ok | 17 passed | 0 failed; PDF report: ok | 9 passed | 0 failed; shared helper: ok | 3 passed | 0 failed"
+      "last_line": "student report: ok | 9 passed | 0 failed; class report: ok | 17 passed | 0 failed; PDF report: ok | 9 passed | 0 failed; shared helper: ok | 3 passed | 0 failed",
+      "client": "All three functions read with SUPABASE_SERVICE_ROLE_KEY, so the deny-all policy for anon and authenticated on the corrections table does not hide versions from them."
     },
     {
       "criterion": "4 correction and reopen disabled, on no release list or profile; approval route entry named",
@@ -93,6 +95,7 @@
     "The builder's inherited_red list was not rerun or judged (catalogue census pins, dto-invariants on base_version_no, response-projection ceiling and others): not spec tests of this piece, and no suite or gate section was run.",
     "The canonical Docker backend run, gate [84] and the OpenAPI freshness check were not run.",
     "The edge embedded read and its embedded tenant filter are not proven against a real PostgREST.",
+    "The named 503 is tested for the record read, the updated-record read and the weekly summary only; 135720bf moved the case to a unit spec and dropped its two raw-SQL readers. Their error mapping was read (backend/src/common/pg-error.util.ts), not run.",
     "The edge functions were not type checked (the test wrapper runs with --no-check).",
     "Deploy order remains as the builder states: migration 20261223120000 before this code, or backend attendance reads answer 503 and the three report functions 500."
   ],

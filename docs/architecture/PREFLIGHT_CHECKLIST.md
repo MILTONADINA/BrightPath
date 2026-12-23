@@ -308,7 +308,7 @@ device run; `OWNER` an owner decision or signature. The closer is the first bloc
 | G2.2 | PENDING | Gate [6] retains a clean-build receipt, but none is retained here for this commit and no candidate is selected. | `scripts/ci-local-gates.sh:391` | check | ENG |
 | G2.3 | PENDING | ADR-007 is Proposed; key custody, promotion and revocation ceremonies are not performed. | `docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md:3` | source | OWNER |
 | G2.4 | PENDING | No signed candidate manifest; it needs the PROFILE-R2 signature and owner keys. | `docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:3` | source | OWNER |
-| G2.5 | PENDING | No complete no-tenant-effect proof for every public route; two guard paths have no mutation proof. | `docs/evidence/preflight-g2-5-part4c-20261130.md:82` | record | ENG |
+| G2.5 | PENDING | No complete no-tenant-effect proof for every public and meta-control route: the cron and release-authority routes carry no proof link. | `docs/evidence/preflight-v1-classification-20261217.md:72` | record | ENG |
 | G2.6 | PENDING | The real-PostgreSQL fence proof exists and gate [17] runs it, but no run at this commit is retained; reconciliation readability is unproven. | `scripts/run-r124-finance-postgres-regression.sh:1096` | check | DOCKER |
 | G3.1 | PENDING | No production-mode sign-in, refresh, logout and MFA run with cookie, CSRF and mixed-credential negatives against a running artifact is retained. | `docs/evidence/preflight-v1-classification-20261217.md:74` | record | DOCKER |
 | G3.2 | PENDING | No enrolled-factor rehearsal against the auth provider of the local stack. | `docs/evidence/preflight-v1-classification-20261217.md:75` | record | DOCKER |

@@ -364,15 +364,18 @@
       "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:311",
       "disposition": "PENDING",
       "missing": {
-        "text": "No complete no-tenant-effect proof for every public route; two guard paths have no mutation proof.",
-        "at": "docs/evidence/preflight-g2-5-part4c-20261130.md:82",
-        "contains": "Not done: a mutation proof",
+        "text": "No complete no-tenant-effect proof for every public and meta-control route: the cron and release-authority routes carry no proof link.",
+        "at": "docs/evidence/preflight-v1-classification-20261217.md:72",
+        "contains": "meta-control route",
         "read_as": "record",
         "closer": "ENG"
       },
       "existing_titles": {
         "with_row_label": 29,
-        "with_row_label_and_requirement_id": []
+        "with_row_label_and_requirement_id": [
+          "backend/src/auth/public-surface-guard-paths.G25.spec.ts: G2.5 BP-PAYMENT-SETTLE-001 with no service-role key configured, every service-role machine route refuses every bearer, \"Bearer undefined\" included, before any read or write",
+          "backend/src/auth/public-surface-guard-paths.G25.spec.ts: G2.5 BP-PAYMENT-CALLBACK-001 a correctly signed callback is refused before any read or write when its operation contract is not declared"
+        ]
       }
     },
     {
@@ -802,7 +805,10 @@
       },
       "existing_titles": {
         "with_row_label": 46,
-        "with_row_label_and_requirement_id": []
+        "with_row_label_and_requirement_id": [
+          "apps/portal/src/tests/components/staff/g52-role-dialog-receipt.test.tsx: G5.2 BP-GRANT-REVOKE-001 manage roles: %s is unconfirmed, never a refusal, and the roles are read again",
+          "apps/portal/src/tests/components/staff/g52-role-dialog-receipt.test.tsx: G5.2 BP-GRANT-ISSUE-001 edit user: %s is unconfirmed, never a refusal, and the dialog stays open"
+        ]
       }
     },
     {

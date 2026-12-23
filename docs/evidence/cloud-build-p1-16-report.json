@@ -50,7 +50,7 @@
           "G1.6 backend/src/common/separation-of-duty.census.spec.ts:152",
           "G2.1 backend/release-catalogue-unmapped.baseline:1",
           "G2.2 scripts/ci-local-gates.sh:391",
-          "G2.5 docs/evidence/preflight-g2-5-part4c-20261130.md:82",
+          "G2.5 docs/evidence/preflight-v1-classification-20261217.md:72",
           "G3.3 backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:779",
           "G3.4 docs/evidence/preflight-v1-classification-20261217.md:77",
           "G3.6 docs/evidence/preflight-v1-classification-20261217.md:79",
@@ -243,7 +243,7 @@
       "command": "pnpm --filter backend exec jest src/auth/public-surface-allowlist.G25.spec.ts --maxWorkers=2",
       "last_line": "Ran all test suites matching src/auth/public-surface-allowlist.G25.spec.ts.",
       "exit": 0,
-      "why": "No complete no-tenant-effect proof for every public route; two guard paths have no mutation proof.",
+      "why": "No complete no-tenant-effect proof for every public and meta-control route: the cron and release-authority routes carry no proof link.",
       "summary": [
         "Tests:       8 passed, 8 total"
       ]

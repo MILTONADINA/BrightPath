@@ -138,9 +138,7 @@ function advisoryLocks() {
     if (lock.queue.length === 0 && compatible(lock, exclusive)) {
       take(lock, exclusive);
     } else {
-      await new Promise<void>((grant) =>
-        lock.queue.push({ exclusive, grant }),
-      );
+      await new Promise<void>((grant) => lock.queue.push({ exclusive, grant }));
     }
     return () => {
       if (exclusive) lock.exclusive = false;

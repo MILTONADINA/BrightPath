@@ -4,6 +4,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 import { assertConversationSendNotRestricted } from '../communication/moderation/comm-moderation-restriction-enforce.helper';
 import { resolveBlockSuppression } from '../communication/user-block-rules.helper';
+import { lockMembershipForSend } from './conversation-send-membership-lock.helper';
 
 /**
  * features/feature-31 FR-029 (BP-MESSAGE-GROUP-001): concurrent send and removal
@@ -21,30 +22,6 @@ interface SendScope {
   conversationId: string;
   senderId: string;
   tenantId: string;
-}
-
-/**
- * INV-CONC-001: share-locks every active membership row until the send commits.
- * A removal is an UPDATE of one of these rows, so it either commits before this
- * statement returns (the row is then skipped) or waits for the send. Concurrent
- * sends do not block each other. The count keeps the result to one row.
- */
-async function lockActiveMembers(
-  tx: Prisma.TransactionClient,
-  { conversationId, tenantId }: SendScope,
-): Promise<void> {
-  await tx.$queryRaw(Prisma.sql`
-    SELECT count(*)::int AS locked
-      FROM (
-        SELECT id
-          FROM public.conversation_participants
-         WHERE conversation_id = ${conversationId}::uuid
-           AND tenant_id = ${tenantId}::uuid
-           AND left_at IS NULL
-         ORDER BY id
-           FOR SHARE
-      ) AS members
-  `);
 }
 
 /** Membership, send restriction and recipient blocks as they stand now. */
@@ -108,7 +85,7 @@ async function assertStillAuthorized(
 }
 
 /**
- * Runs `insert` under the membership lock and then re-decides authority, so that
+ * Runs `insert` under the shared membership lock and then re-decides authority, so that
  * a restriction or block committed while the insert ran is still honoured. A
  * refusal throws and rolls the insert back. A duplicate intent fails in `insert`
  * (P2002) before any refusal, so a replay is never turned into one. Returns the
@@ -119,7 +96,7 @@ export async function insertUnderSendAuthority<T>(
   scope: SendScope,
   insert: () => Promise<T>,
 ): Promise<{ inserted: T; suppressed: ReadonlySet<string> }> {
-  await lockActiveMembers(tx, scope);
+  await lockMembershipForSend(tx, scope);
   const inserted = await insert();
   const suppressed = await assertStillAuthorized(tx, scope);
   return { inserted, suppressed };

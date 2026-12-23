@@ -10,10 +10,8 @@ import {
   linkMessageAttachment,
 } from './messages-attachment.helper';
 import { sanitizeMessageForHistory } from './conversation-message-sanitizer.helper';
-import {
-  notifyConversationRecipients,
-  recordBlockSuppressions,
-} from './messages-send-suppression.helper';
+import { notifyConversationRecipients } from './messages-send-suppression.helper';
+import { recordSuppressedDelivery } from './conversation-send-membership-delivery.helper';
 import { ConversationSendPolicyService } from './conversation-send-policy.service';
 import { insertUnderSendAuthority } from './conversation-send-membership.helper';
 import {
@@ -125,7 +123,7 @@ export class MessagesSendService {
           data: { last_message_at: new Date(), updated_at: new Date() },
         });
 
-        await recordBlockSuppressions(tx, {
+        await recordSuppressedDelivery(tx, {
           tenantId,
           conversationId: dto.conversationId,
           messageId: msg.id,

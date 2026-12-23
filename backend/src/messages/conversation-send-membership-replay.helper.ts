@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { MessagesConversationsService } from './messages-conversations.service';
 import type { MessageResponseDto } from './dto/message-response.dto';
+import { projectMessagesForViewer } from './message-visibility.helper';
 
 /**
  * Idempotent replay of a send (FR-029 with the replay rule of FR-028): an intent
@@ -32,17 +33,34 @@ export function findStoredSend(
   });
 }
 
+/** The row without its file id, so that no download capability is signed. */
+function withoutFile<T extends Record<string, unknown>>(row: T) {
+  const attachments = row['attachments'] as Record<string, unknown> | null;
+  return {
+    ...row,
+    attachments: { clientMessageId: attachments?.['clientMessageId'] },
+  };
+}
+
 /**
- * The response for a stored send. Someone who is no longer a participant gets
- * the message they wrote but no new attachment download capability: the file id
- * is withheld before the response is built, so nothing is signed.
+ * The response for a stored send. A retracted or deleted message is answered
+ * with no body and no file, as history hides it. Someone who is no longer a
+ * participant gets the message they wrote as history would show it now
+ * (features/feature-09 FR-006 moderation and restored versions) and no new
+ * attachment download capability.
  */
 export async function replayedSendResponse(
   prisma: PrismaService,
   conversations: Pick<MessagesConversationsService, 'toMessageResponse'>,
-  stored: Record<string, unknown>,
+  stored: Record<string, unknown> & { id: string },
   { conversationId, senderId, tenantId }: ReplayScope,
 ): Promise<MessageResponseDto> {
+  if (stored['is_deleted'] === true) {
+    return conversations.toMessageResponse(
+      withoutFile({ ...stored, content: '' }),
+      tenantId,
+    );
+  }
   const current = await prisma.conversation_participants.findFirst({
     where: {
       conversation_id: conversationId,
@@ -53,12 +71,12 @@ export async function replayedSendResponse(
     select: { id: true },
   });
   if (current) return conversations.toMessageResponse(stored, tenantId);
-  const attachments = stored['attachments'] as Record<string, unknown> | null;
-  return conversations.toMessageResponse(
-    {
-      ...stored,
-      attachments: { clientMessageId: attachments?.['clientMessageId'] },
-    },
+  const [response] = await projectMessagesForViewer(
+    prisma,
     tenantId,
+    [stored],
+    (row, moderated) =>
+      conversations.toMessageResponse(withoutFile(row), tenantId, moderated),
   );
+  return response;
 }

@@ -54,6 +54,9 @@ describe('MessagesSendService', () => {
     // FR-016: no report, so no restored version is projected.
     comm_message_reports: { findMany: jest.fn().mockResolvedValue([]) },
     $queryRaw: jest.fn().mockResolvedValue([]),
+    // FR-029: the membership lock, and the suppressed recipients' events.
+    $executeRaw: jest.fn().mockResolvedValue(1),
+    realtime_events: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
     $transaction: jest.fn((fn) => fn(mockPrismaService)),
   };
 

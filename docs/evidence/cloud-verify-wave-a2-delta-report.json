@@ -1,0 +1,133 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: the deny-only guard change and the real-route admitting case hold, but a merge resolution since 95bd2d8cc8 left the generated PROFILE-R2 per-ID traceability file stale, which turns a gate inside the required Local gates job red (INV-VERIFY-212). No HIGH or CRITICAL finding.",
+  "head": "bfafc9d993dd60885bd92701acce507cf8a30114",
+  "delta_from": "95bd2d8cc85275e3a8f4ec07929249250358b1a6",
+  "dev_head_seen": "e42243e27cd9b3ab8bfb74beb22c8619f33792d0 (pull request 1025; not contained in this head; git merge-tree of head with it exits 0)",
+  "fix_items": [
+    {
+      "id": "D1",
+      "file": "docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md:20",
+      "what": "The committed digest of release-catalogue.entries.ts is dev's (c7c8bc3372fa57228a09bc2af8fe610ef3eaba409180cca8e603adbf7903b0e0). The composed file on this head is ef9493a9eabcd2745f8a6b5530ea076c5ed9e7865890ee1c3c6cc32833a680fb. That line is the only difference from the derived output.",
+      "cause": "Merge d970096a5 resolved the conflict to dev's side. f83b7bdb0 and bfafc9d99 regenerated other files but not this one. It was fresh at 95bd2d8cc8 (ca52abcaa5b32ccd91ae61f8507af108d44a0732c545767df67994162a4c5709 on both sides).",
+      "evidence": [
+        "node scripts/profile-r2-per-id-traceability.mjs --check: CHECK DRIFT docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md (exit 1)",
+        "node --test scripts/profile-r2-per-id-traceability.test.mjs: tests 3, pass 1, fail 2",
+        "scripts/ci-local-gates.sh:2006 runs that test; .github/workflows/code-quality-gates.yml:111 runs ci-local-gates.sh"
+      ],
+      "needed": "After merging current dev: node scripts/profile-r2-per-id-traceability.mjs --write, commit the result, then --check prints CHECK OK."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "1. The admission guard now refuses the ten unmounted locale-policy operations: deny-only, nothing mounted among them",
+      "result": "TRUE",
+      "evidence": [
+        "backend/src/locale-policy/locale-policy-admission.guard.ts:40 returns false inside unrestrictedTerm only; canActivate (:65-80) uses that term through releaseTermAdmits, so it can only refuse.",
+        "locale-policy-operations.catalogue.ts:201-213 lists the ten. No admitted, requirement or capability value changed in the delta (the file diff is one comment and the set).",
+        "22 catalogue ids = 12 mounted + these 10, disjoint. Mounted: level structure create, supersede, read (locale-policy-level-structure.controller.ts:53-129); subject create, supersede, archive, read (locale-policy-subject.controller.ts:52-133, subject-in-force.controller.ts:27); LOCALE_POLICY_READ (settings/locale-policy.controller.ts:56); rights case open, read, plan approve, execute (locale-policy-rights.controller.ts:69-129). The lifecycle module for the other ten declares no controller.",
+        "ADM-1: 14 passed. That it was red without the line is by reading, not run: the three variant rows cite BP-ACADEMIC-LEVEL-001, which has no PENDING cell, and the ADM-1 spec is unchanged in the delta."
+      ]
+    },
+    {
+      "criterion": "2a. Admitting cases go through the real route with a signed token and grant-only holder",
+      "result": "TRUE",
+      "evidence": [
+        "backend/src/common/tenancy/G3.3.wave-a2-routes.http.spec.ts: 6 passed. Whole application module (:137-160); overrides are SearchService, PrismaService (memory store) and SupabaseGuard only. No RolesGuard, capability guard or approver port is overridden.",
+        "programme.publish 201, definition draft 201, publish 201, draft_list 200, version_list 200 (:170-231).",
+        "Each of the five answers 403 with the staff role grant removed and 403 with the nomination removed (:247-262); the removed row is the only difference between the runs.",
+        "No user_roles row: wave-a2-rows.spec-helper.ts approversOf splices them, asserted at the spec :255.",
+        "Expired subscription answers 402 SUBSCRIPTION.INACTIVE (:265-269), programme publish only, so the global guards do read the person."
+      ]
+    },
+    {
+      "criterion": "2b. programme draft, draft_list and list are not admitted and count for nothing",
+      "result": "TRUE",
+      "evidence": "At this head no non-spec file binds INSTITUTION_RULES_CAPABILITY_GRANTS (only the token, the guard that injects it and a module comment). Their positive rows call the controller with a test source (wave-a2-rows.spec-helper.ts programmeScope)."
+    },
+    {
+      "criterion": "2c. Under NODE_ENV=test the release guards only report; all eight entries cite ids on no release list",
+      "result": "TRUE",
+      "evidence": [
+        "common/guards/release-admission.guard.ts:95 returns true outside a restricted runtime; common/guards/release-operation.guard.ts reports and returns true there. Restricted also means VERCEL=1 or VERCEL_ENV set.",
+        "release-catalogue/fragments/wave-a2.entries.ts cites BP-TERTIARY-PROGRAMME-VERSION-001 and BP-BLUEPRINT-0669-001. Both are register rows; neither is in LIST_A_OPERATION_IDS or under docs/product/release-profiles (by grep)."
+      ]
+    },
+    {
+      "criterion": "3. Merge resolutions since 95bd2d8cc8 compose both sides",
+      "result": "FALSE for one generated file (fix item D1); TRUE for the named source and spec files",
+      "evidence": [
+        "G3.3.catalogue-scope-census.spec.ts: the one hand resolution in d970096a5 keeps CapabilityIssuerAuthority and the four wave deciders; CATALOGUED_TENANT_ROUTES 132 = 124 + 8. 10 passed.",
+        "separation-of-duty.census.spec.ts, G3.3.first-half-operations.spec.ts, release-catalogue-fr-007.spec.ts, release-catalogue.entries.ts, app.module.ts: no hand hunk in d970096a5, eb9c02f0e or b95eb812d, and every line each side added since the merge base is present. app.module differs from train 10 only by the WaveA2WiringModule import.",
+        "eb9c02f0e has an empty remerge diff. b95eb812d resolves only the G5.5 pins.",
+        "Other generated files resolved in d970096a5 are fresh here: generate-operation-catalogue --check exit 0; portal release calls --check-fresh exit 0; wire-contract inventory PASS; production-mode-admission-census.spec.ts 3 passed.",
+        "PROFILE-R2-PER-ID-TRACEABILITY.md: stale (D1)."
+      ]
+    }
+  ],
+  "test_lines": [
+    "G3.3.wave-a2-routes.http.spec.ts: Tests: 6 passed, 6 total",
+    "locale-policy.ADM-1.non-restricted-admission.spec.ts: Tests: 14 passed, 14 total",
+    "G3.3.catalogue-scope-census.spec.ts: Tests: 10 passed, 10 total",
+    "G3.3.first-half-operations.spec.ts: Tests: 194 passed, 194 total",
+    "G3.3.conflict-read-revocation.spec.ts: Tests: 4 passed, 4 total",
+    "G3.3.finance-declared-chain.spec.ts: Tests: 15 passed, 15 total",
+    "G3.3.finance-guard-scope-matrix.spec.ts: Tests: 7 passed, 7 total"
+  ],
+  "check_lines": [
+    "[36] check-portal-orphan-tests.mjs: exit 0, last line: PASS: 671 Flutter test files — 0 orphans",
+    "[43] check-applied-schema-deps.mjs: exit 0, applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8701 files; PASS",
+    "[44] check-behavioural-proofs.mjs and check-cross-surface-source-proofs.mjs: both exit 0, PASS",
+    "python3 scripts/code-quality-subgates.py unbounded-queries: PASS: 8404 backend files, 1741 findMany calls, zero unbounded",
+    "python3 scripts/code-quality-subgates.py god-files: PASS: 8300 source files scanned with four per-tree floors"
+  ],
+  "six_points": [
+    {
+      "item": "university.programme.publish",
+      "1_real_route_test": "yes",
+      "2_stored_holder_admitted": "yes",
+      "3_bp_capability_ids": "not applicable, no screen",
+      "4_record_from_product_chain": "by reading only: POST access/schools/:organizationId/approvers and POST access/role-grants write these rows; the spec seeds them",
+      "5_way_in": "no screen",
+      "6_record_producible": "no: the draft is seeded and university.programme.draft admits nobody"
+    },
+    {
+      "item": "university.programme.draft, draft_list, list",
+      "1_real_route_test": "no: controller called with a test grant source",
+      "2_stored_holder_admitted": "no",
+      "3_bp_capability_ids": "no screen; the routes ask university.curriculum_rule.version and .read, which are not BP ids",
+      "4_record_from_product_chain": "no",
+      "5_way_in": "no screen",
+      "6_record_producible": "no"
+    },
+    {
+      "item": "analytics.participation_definition.draft, publish, draft_list, version_list",
+      "1_real_route_test": "yes",
+      "2_stored_holder_admitted": "yes",
+      "3_bp_capability_ids": "not applicable, no screen",
+      "4_record_from_product_chain": "by reading only, as for programme publish",
+      "5_way_in": "no screen",
+      "6_record_producible": "by design with two named people (draft route, then publish); not run end to end"
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "F1: the set's comment says admission refuses the ten in every runtime. In a release-restricted runtime unrestrictedTerm is never consulted; the signed manifest decides (runtime-operation-admission.helper.ts releaseTermAdmits). No route exists today. A remount must remove its ids from the set, and no test pins the set against the mounted handlers.",
+    "F2: the three variant rows cite list-A BP-ACADEMIC-LEVEL-001, so outside a restricted runtime the set is all that closes them. A remount should give them a pending requirement id.",
+    "F3: approver-grants-read.helper.ts labelledAtSchool still makes a user_roles holder a member (transitional, FR-022).",
+    "F4: the admitting spec expects any 403 (/^403 /), no refusal code.",
+    "F5: the spec's seeded teacher grant carries world()'s default operations ['BP-GRANT-ISSUE-001'], which role-grant issue would not write for a teacher. Membership filters on role, so the answer does not rest on it.",
+    "F6: in the route spec the global guards read empty tables except profile, tenant and subscription.",
+    "F7: dev e42243e27c adds release-root-selected-ids.repo-contract.test.ts, which has not seen this branch's eight entries."
+  ],
+  "owner_questions": [],
+  "not_done": [
+    "tsc, the 172 related suites and the 8 repo-contract suites: not re-run.",
+    "The named dev-own red (api-dto-errors-fr-002.spec.ts): not run or compared with dev.",
+    "separation-of-duty census, FR-007 and entries specs: not run; composition judged from the diffs.",
+    "No mutant run.",
+    "Pins (G5.5 3254 and 182, G3.4 tables 334) and the BM-158 list entries: left to the Mac verifier, not judged.",
+    "The whole of ci-local-gates.sh: not run; only [36], [43], [44] and the one test behind D1. Other gates on this head are unknown; the head's GitHub check list shows the Local gates job as cancelled.",
+    "Current dev not merged into the head."
+  ]
+}

@@ -3,9 +3,9 @@ import { sameLmsId } from './lms-canonical-id';
 /**
  * The graph version each module is pinned to for this caller by a prerequisite
  * override (FR-014). Rows come oldest first. A pin applies only while the
- * newest graph version was recorded strictly before it: a graph its author
- * never saw ends it, and a tie or a missing time ends it too. A caller's own
- * pin never applies to that caller, so nobody lifts their own gate.
+ * newest graph version was recorded strictly before it: a graph saved after it
+ * ends it, and a tie or a missing time ends it too. A caller's own pin never
+ * applies to that caller, so nobody lifts their own gate.
  */
 export function lmsPrerequisitePins(
   overrides: readonly {

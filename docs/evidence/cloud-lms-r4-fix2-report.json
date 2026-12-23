@@ -37,7 +37,7 @@
       "code": "backend/src/lms/lms-prerequisite-pin.helper.ts:24"
     },
     {
-      "criterion": "F1 / lane AC2: an override never outlives a graph its author never saw",
+      "criterion": "F1 / lane AC2: a graph version saved after a prerequisite override ends it",
       "clause": "FR-014 versioned prerequisite graph, with lane AC2. No sentence states it yet: owner_must_add",
       "test": "backend/src/lms/lms-completion-override-order.spec.ts :: newer-graph, same-instant and database-stamp tests; backend/src/lms/evidence/lms-evidence-persistence-runner.mjs (real Prisma on the replayed chain)",
       "red": "Expected: false / Received: true",
@@ -92,18 +92,19 @@
       ]
     }
   ],
-  "changed_assertions": [],
-  "test_changes": [
+  "changed_assertions": [
     "No existing expectation changed, removed or skipped. No cast or suppression added.",
     "lms-completion-override-order.spec.ts: the seeded graph-1 and the versions 2..501 of the newest-500 test are dated before every override (GRAPH_SAVED), and pinModuleA names an actor_id, as a real row always does.",
     "lms-unlocking-graph.service.cov.spec.ts: the transaction double gains $executeRaw and $queryRaw. Without them all 5 tests failed with 'tx.$executeRaw is not a function'; with them 5 passed.",
     "lms-evidence-persistence-runner.mjs: assertions appended after the existing ones."
   ],
   "sweep": [
+    "Not changed: the override writer does not ask which graph version its author saw, so a graph saved between the author's reading and the write is still overridden by it. Closing that needs a seen-version field, which is a contract change. Code reading, not run.",
     "Not changed: the graph writer has no self check. A learner who also holds lms.unlocking.graph.write can save a graph without the requirement and so unlock themselves. It is a separate capability that defines the course for everyone. Code reading, not run.",
     "Not changed: two prerequisite overrides of one module stamped in the same millisecond and naming different versions are still ordered by random row id. Both are written under the school lock in separate transactions. Code reading, not run.",
     "Not changed: the override history read lists an ended or own override with no sign that it has no effect for the reader.",
-    "Completion overrides already refuse the learner concerned and a version the author has not seen; they are unchanged."
+    "Completion overrides already refuse the learner concerned and a version the author has not seen; they are unchanged.",
+    "A search of backend/src outside spec files finds lms_unlock_overrides read by the state service (applies them), the override writer and the read service (history list); only the state service turns them into an unlock decision."
   ],
   "owner_must_add": [
     "features/feature-67-lms-discussion-unlocking.md, after line 93, add: 'A prerequisite override applies only while the newest graph version was recorded strictly before it, and never to the unlock state of its own author. Graph versions and overrides are stamped with the database clock under the same school lock.'",
@@ -154,11 +155,13 @@
   },
   "commits": [
     "e2b6a2363 fix(lms): end a prerequisite override at a newer graph and never apply it to its author",
-    "dff60da33 test(lms): replay the prerequisite override rule through real graph saves"
+    "dff60da33 test(lms): replay the prerequisite override rule through real graph saves",
+    "a later commit: docs(lms) rewords the helper comment and corrects this report"
   ],
   "process_notes": [
     "The repository guard hook refused git checkout -b; the branch was created with git switch -c, which the hook's own comment names.",
     "Some read and housekeeping steps chained commands, against the one-plain-command rule. Mutations were applied by a scratch script, one mutation per command, restoring the original bytes; the tree was clean afterwards.",
+    "Two folder-wide jest runs (src/lms with src/approver-grants, and the repo-contract run over src/lms) went beyond the one-file-per-command rule.",
     "pnpm install ran the prepare script, which set core.hooksPath=.husky in this container; the pre-commit secret scan ran and passed on both commits."
   ],
   "not_done": [

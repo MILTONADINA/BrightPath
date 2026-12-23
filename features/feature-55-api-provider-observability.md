@@ -154,6 +154,9 @@ and which version a reader may use. It enables, admits and activates nothing.
   hold is in force until its expiry. A held record does not use up the purge's batch.
   A record whose purge transaction fails is counted failed and the sweep goes on. Its bytes may
   already be gone, so no log says they are still retrievable.
+  On the rejected-upload path the check is defence in depth only: the confirmation ends earlier when
+  a file record already names the path, and file objects use another key format, so no hold is known
+  to reach it. Its test uses a built state and is not evidence for GR-AC9.
 - **GR-12 Holds and retraction.** A retraction locks the message row before it reads anything,
   reads holds after that lock, and publishing a message hold takes the same lock. So a hold is
   either seen by the retraction or published after it. A hold on the exact message or its

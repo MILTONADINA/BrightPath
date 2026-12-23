@@ -1,0 +1,331 @@
+{
+  "verdict": "FIX",
+  "head": "bced5c0cc98d1d9f42d6d072127fe1c9db29d60a",
+  "criteria": [
+    {
+      "finding": "F01",
+      "result": "FAIL",
+      "command": "pnpm --filter backend exec jest src/common/validation/dto-invariants.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       1 failed, 6 passed, 7 total",
+      "note": "4 of 6 fields closed. Still listed: DraftCallbackAccountDto.tenantId and .organizationId. The four closed: dropping the school reach check, or the tenant predicate, in schoolActor fails governed-evidence-holds.controller.spec.ts (1 failed, 4 passed). Remaining repair is outside the lane (authority-field-denylist.ts)."
+    },
+    {
+      "finding": "F02",
+      "result": "FAIL",
+      "command": "pnpm --filter backend exec jest src/common/validation/openapi-projected-response.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       1 failed, 2 passed, 3 total",
+      "note": "Unchanged. Needs module registration and an OpenAPI export, outside the lane."
+    },
+    {
+      "finding": "F03",
+      "result": "FAIL",
+      "command": "node scripts/check-migration-rls.mjs; node scripts/check-domain-persistence-contract.mjs; node scripts/check-migration-review.mjs; node scripts/check-restore-note-dependencies.mjs; node scripts/generate-operation-catalogue.mjs --check",
+      "last_line": "STALE: backend/operation-catalogue.json does not match source",
+      "note": "All five still red: RLS lint 2 new violations; persistence contract 558 findings / 554 debt; migration review stale STATE entry webhook_retention_policies; restore notes 2 problems; catalogue STALE. No pin was moved, which is correct."
+    },
+    {
+      "finding": "F04",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/files/usage/governed-evidence-hold-safety.spec.ts --maxWorkers=2  (mutant: lapsed claim closes INDETERMINATE again)",
+      "last_line": "Tests:       1 failed, 13 passed, 14 total",
+      "note": "Mutants: refusal restored 5 failed; unverified flag removed 3 failed; replay flag removed 1 failed. Temporary probe of the original scenario: lapsed claim STATE_CHANGED, legal hold accepted, next run BLOCKED_HOLD, remove() never called. GR-13 and round 2 AC5 are reversed: builder needs_decision 1 is open for the owner."
+    },
+    {
+      "finding": "F05",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/files/usage/governed-evidence-hold-safety.spec.ts --maxWorkers=2  (mutant: a remove() error returns 'failed' without listing)",
+      "last_line": "Tests:       1 failed, 13 passed, 14 total",
+      "note": "The original scenario is closed. A related masking gap is in follow_ups."
+    },
+    {
+      "finding": "F06",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/integrations/governed-callback-accounts.spec.ts --maxWorkers=2  (mutant: publication recheck removed)",
+      "last_line": "Tests:       1 failed, 16 passed, 17 total",
+      "note": ""
+    },
+    {
+      "finding": "F07",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/files/usage/governed-evidence-hold-retraction.spec.ts --maxWorkers=2  (mutant: sender-school filter restored)",
+      "last_line": "Tests:       2 failed, 3 passed, 5 total",
+      "note": ""
+    },
+    {
+      "finding": "F08",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/files/usage/files-legacy-hold.helper.spec.ts --maxWorkers=2  (mutants: FOR UPDATE removed from both queries, then each alone)",
+      "last_line": "Tests:       1 failed, 12 passed, 13 total",
+      "note": "All three mutants fail on the assertion. The two-session PostgreSQL probe was not rerun."
+    },
+    {
+      "finding": "F09",
+      "result": "PASS",
+      "command": "one mutant at a time: pnpm --filter backend exec jest <spec> --maxWorkers=2 ; contract mutants: pnpm --filter backend exec jest -c jest.repo-contract.config.js src/release-control/governed/governed-records.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "Tests:       1 failed, 15 passed, 16 total",
+      "note": "Killed: H6 (contract), H7 (legacy hold spec), H8 (both), R4, R5 (retraction spec), A10 (targets spec), K2 (kcse spec), D5 D6 D7 D8 D10 D12 D14 (contract). The last_line is the D14 run."
+    },
+    {
+      "finding": "F10",
+      "result": "FAIL",
+      "command": "pnpm --filter backend exec jest src/files/usage/files-legacy-purge.spec.ts --maxWorkers=2  (mutant: per-record catch rethrows)",
+      "last_line": "Tests:       1 failed, 1 passed, 2 total",
+      "note": "Partly fixed: per-record catch and log wording, with a test. Not fixed (by reading): the functions remain, nothing is re-listed after a failure, and a row whose bytes are gone can still take a hold. Builder says left. Dead code, no runtime caller."
+    },
+    {
+      "finding": "F11",
+      "result": "PASS",
+      "command": "grep -n 'defence in depth' features/feature-55-api-provider-observability.md",
+      "last_line": "157:  On the rejected-upload path the check is defence in depth only: the confirmation ends earlier when",
+      "note": "Statement-only finding; the finding's own repair was to say so in GR-11 and not count the test for AC9. No test applies."
+    },
+    {
+      "finding": "F12",
+      "result": "FAIL",
+      "command": "git diff --name-only 40c3de2a12...bced5c0cc",
+      "last_line": "message-edit.helper.ts is not in the diff",
+      "note": "appendMessageEdit still takes no message row lock. The retry half now has a test (F09 R5). Deadlock neither reproduced nor disproved. Repair is outside the lane."
+    },
+    {
+      "finding": "F13",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest <4 draft specs> --maxWorkers=2  (mutant: state check moved back before the replay lookup)",
+      "last_line": "Tests:       1 failed, 8 passed, 9 total",
+      "note": "Fails in all four: evidence holds 2 failed, catalogue 1, callback accounts 1, KCSE 1 (last_line). Replay lookup is scoped by tenant and school (governed.stores.ts byIntent)."
+    },
+    {
+      "finding": "F14",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/integrations/governed-callback-accounts.spec.ts --maxWorkers=2  (mutants: published narrowing removed; each bound log removed)",
+      "last_line": "Tests:       1 failed, 16 passed, 17 total",
+      "note": "All three fail on the assertion. Signature verification still decides the route; narrowing only mirrors the verifier's own account filter. Legacy rows past 100 are still not tried, now logged."
+    },
+    {
+      "finding": "F15",
+      "result": "PASS",
+      "command": "git diff --stat 40c3de2a12...bced5c0cc",
+      "last_line": "36 files changed, 1283 insertions(+), 223 deletions(-)",
+      "note": "Report-only finding: the seven specs are named under F15 in the repair report and none is in the repair diff. No test applies."
+    },
+    {
+      "finding": "F16",
+      "result": "FAIL",
+      "command": "pnpm --filter backend exec jest src/communication/fr-016-report-rows.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       3 failed, 3 passed, 6 total",
+      "note": "NOT ADDRESSED. TypeError: tx.$queryRaw is not a function (BP-COMMS-REPORT-001, BP-BLUEPRINT-0060-R03-AC-001, BP-BLUEPRINT-0479-R02-AC-001)."
+    },
+    {
+      "finding": "F17",
+      "result": "FAIL",
+      "command": "pnpm --filter backend exec jest src/common/edge-function-registry.helper.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       1 failed, 5 passed, 6 total",
+      "note": "NOT ADDRESSED. The sweep still lists src/files/files-storage.service.ts:93."
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/communication/fr-016-report-rows.spec.ts",
+      "line": 215,
+      "severity": "HIGH",
+      "what": "F16: three FR-016 retraction proofs are red. The repair brief listed only F1-F15 although the earlier report holds 17 findings (ids F16 and F17 sit third and fourth in its array), and the repair report has no entry for either. Repair: add $queryRaw to the test double, without a cast, and assert it is called. The spec is outside the builder lane."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/files/files-storage.service.ts",
+      "line": 93,
+      "severity": "HIGH",
+      "what": "F17: the FR-012 discarded-result sweep is red. Omitted from the repair for the same reason as F16. The result is inspected, so no error is swallowed; the call needs a form the sweep recognises. This file is in the lane."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/integrations/dto/governed-callback-accounts.dto.ts",
+      "line": 32,
+      "severity": "HIGH",
+      "what": "F01: the FR-004 authority ratchet is still red on tenantId and organizationId (lines 32 and 37). Needs a reviewed PLATFORM_OPERATOR_TARGET exception or another shape."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/common/validation/openapi-projected-response.spec.ts",
+      "line": 0,
+      "severity": "HIGH",
+      "what": "F02: no schema published for the projected governed DTOs. Needs module registration, then the canonical OpenAPI export and generators."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "supabase/migrations/20261223002500_nb_platform_ops_governed_records.sql",
+      "line": 0,
+      "severity": "HIGH",
+      "what": "F03: four repository gates and the operation catalogue are red. Pin updates, restore notes and catalogue regeneration belong to their owners."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/files/files-storage-gc.helper.ts",
+      "line": 355,
+      "severity": "LOW",
+      "what": "F10: dead legacy purge kept; after a lost commit a row can stay with its bytes gone and accept a hold; no re-list."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/messages/message-versions/message-edit.helper.ts",
+      "line": 125,
+      "severity": "LOW",
+      "what": "F12: edit does not lock the message row before inserting a version."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "backend/src/files/usage/governed-evidence-hold-apply.helper.ts",
+      "line": 135,
+      "severity": "medium",
+      "what": "A later cleanup outcome hides an earlier INDETERMINATE. GR-13 reads only the latest attempt. Temporary probe: INDETERMINATE, provider down, hold A accepted with bytesUnverified; next run records BLOCKED_HOLD; provider back and listing the object absent: replaying A omits bytesUnverified and hold B is accepted with no listing and no flag. A claim that lapses after an INDETERMINATE now records STATE_CHANGED and would mask it the same way (by reading). Matches the letter of GR-13, not its purpose. No money, tenant or permission effect. Suggested: decide from the latest attempt that says something about the bytes, or list the object on every placement."
+    },
+    {
+      "file": "features/feature-55-api-provider-observability.md",
+      "line": 0,
+      "severity": "decision",
+      "what": "GR-13 and round 2 AC5 were reversed (a hold after an indeterminate cleanup is now accepted when the object is listed or no answer comes). The safety spec and contract assertions changed with it, and the builder lists this under changed_assertions and needs_decision 1. Owner to confirm or overrule."
+    },
+    {
+      "file": "docs/evidence/cloud-tasks/lead-repair-platform-ops-r2.md",
+      "line": 0,
+      "severity": "medium",
+      "what": "On the briefs branch: the generated repair brief counted 15 findings for a report holding 17 and dropped two HIGH ones (F16, F17). Check cloud-repair.py and other generated repair briefs for the same count."
+    },
+    {
+      "file": "backend/src/integrations/provider-callback-routing.helper.ts",
+      "line": 37,
+      "severity": "low",
+      "what": "The legacy routing read still takes 100 rows by id before narrowing by account; rows past it are logged and not tried. Declared by the builder."
+    }
+  ],
+  "regression": {
+    "how": "cd repo root; one jest process per spec file, --maxWorkers=2 (contract test with jest.repo-contract.config.js), started by a small runner script outside the repository",
+    "files": 100,
+    "passed": 96,
+    "failed": 4,
+    "failures": [
+      "src/common/edge-function-registry.helper.spec.ts: Tests: 1 failed, 5 passed, 6 total",
+      "src/common/validation/dto-invariants.spec.ts: Tests: 1 failed, 6 passed, 7 total",
+      "src/common/validation/openapi-projected-response.spec.ts: Tests: 1 failed, 2 passed, 3 total",
+      "src/communication/fr-016-report-rows.spec.ts: Tests: 3 failed, 3 passed, 6 total"
+    ],
+    "results": [
+      "src/analytics/governed-kcse-results-isolation.spec.ts: Tests: 1 passed, 1 total",
+      "src/analytics/governed-kcse-results.spec.ts: Tests: 9 passed, 9 total",
+      "src/analytics/kcse-analytics.controller.spec.ts: Tests: 2 passed, 2 total",
+      "src/analytics/kcse-analytics.helpers.spec.ts: Tests: 9 passed, 9 total",
+      "src/analytics/kcse-analytics.service.spec.ts: Tests: 5 passed, 5 total",
+      "src/auth/public-surface-part4c.G25.spec.ts: Tests: 9 passed, 9 total",
+      "src/common/edge-function-registry.helper.spec.ts: Tests: 1 failed, 5 passed, 6 total",
+      "src/common/feature-73-provider-custody-rows.spec.ts: Tests: 21 passed, 21 total",
+      "src/common/graph-api-provider-observability-acceptance.spec.ts: Tests: 4 passed, 4 total",
+      "src/common/graph-api-provider-observability-policy-helper.spec.ts: Tests: 4 passed, 4 total",
+      "src/common/graph-api-provider-observability-rows.spec.ts: Tests: 14 passed, 14 total",
+      "src/common/graph-lms-video-provider-acceptance.spec.ts: Tests: 5 passed, 5 total",
+      "src/common/graph-lms-video-provider-policy-helper.cov.spec.ts: Tests: 4 passed, 4 total",
+      "src/common/graph-lms-video-provider-policy-helper.spec.ts: Tests: 48 passed, 48 total",
+      "src/common/graph-policy-barrel-reexports.spec.ts: Tests: 18 passed, 18 total",
+      "src/common/graph-provider-custody-acceptance.spec.ts: Tests: 17 passed, 17 total",
+      "src/common/graph-provider-custody-policy-helper.spec.ts: Tests: 48 passed, 48 total",
+      "src/common/graph-provider-custody-policy.cov.spec.ts: Tests: 3 passed, 3 total",
+      "src/common/graph-provider-data-exchange-diagnostics-describe.spec.ts: Tests: 4 passed, 4 total",
+      "src/common/graph-provider-data-exchange-fr-001.spec.ts: Tests: 5 passed, 5 total",
+      "src/common/graph-provider-data-exchange-fr-002.spec.ts: Tests: 9 passed, 9 total",
+      "src/common/graph-provider-data-exchange-fr-003.spec.ts: Tests: 4 passed, 4 total",
+      "src/common/graph-provider-data-exchange-fr-004-legacy-export.spec.ts: Tests: 5 passed, 5 total",
+      "src/common/graph-provider-data-exchange-fr-004.spec.ts: Tests: 8 passed, 8 total",
+      "src/common/graph-provider-data-exchange-fr-005-import.spec.ts: Tests: 7 passed, 7 total",
+      "src/common/graph-provider-data-exchange-fr-005.spec.ts: Tests: 7 passed, 7 total",
+      "src/common/graph-provider-data-exchange-fr-006-legacy-export.spec.ts: Tests: 7 passed, 7 total",
+      "src/common/graph-provider-data-exchange-fr-006.spec.ts: Tests: 8 passed, 8 total",
+      "src/common/graph-provider-data-exchange-fr-007.spec.ts: Tests: 6 passed, 6 total",
+      "src/common/graph-provider-data-exchange-fr-008.spec.ts: Tests: 5 passed, 5 total",
+      "src/common/graph-provider-data-exchange-fr-009.spec.ts: Tests: 6 passed, 6 total",
+      "src/common/graph-provider-data-exchange-fr-010.spec.ts: Tests: 5 passed, 5 total",
+      "src/common/graph-provider-data-exchange-us-74-1.spec.ts: Tests: 7 passed, 7 total",
+      "src/common/graph-provider-data-exchange-us-74-2-import.spec.ts: Tests: 1 passed, 1 total",
+      "src/common/graph-provider-data-exchange-us-74-2.spec.ts: Tests: 3 passed, 3 total",
+      "src/common/graph-provider-data-exchange-us-74-3.spec.ts: Tests: 5 passed, 5 total",
+      "src/common/graph-provider-money-messages-identity-acceptance.spec.ts: Tests: 4 passed, 4 total",
+      "src/common/graph-provider-money-messages-identity-policy-helper.cov.spec.ts: Tests: 1 passed, 1 total",
+      "src/common/graph-provider-money-messages-identity-policy-helper.spec.ts: Tests: 10 passed, 10 total",
+      "src/common/graph-provider-webhook-delivery-acceptance.spec.ts: Tests: 4 passed, 4 total",
+      "src/common/graph-provider-webhook-delivery-policy-helper.ranges.spec.ts: Tests: 20 passed, 20 total",
+      "src/common/graph-provider-webhook-delivery-policy-helper.spec.ts: Tests: 21 passed, 21 total",
+      "src/common/graph-provider-webhook-delivery-policy-helper.ssrf.spec.ts: Tests: 84 passed, 84 total",
+      "src/common/graph-provider-webhook-delivery-policy.cov.spec.ts: Tests: 3 passed, 3 total",
+      "src/common/guards/machine-routes.http.spec.ts: Tests: 90 passed, 90 total",
+      "src/common/validation/dto-invariants.spec.ts: Tests: 1 failed, 6 passed, 7 total",
+      "src/common/validation/openapi-projected-response.spec.ts: Tests: 1 failed, 2 passed, 3 total",
+      "src/communication/fr-016-report-rows.spec.ts: Tests: 3 failed, 3 passed, 6 total",
+      "src/communication/provider-callback/comm-provider-callback-raw-bytes.spec.ts: Tests: 5 passed, 5 total",
+      "src/communication/provider-callback/comm-provider-callback-uniform-refusal.spec.ts: Tests: 7 passed, 7 total",
+      "src/communication/provider-callback/comm-provider-callback.controller.delegation.spec.ts: Tests: 1 passed, 1 total",
+      "src/communication/provider-callback/fr-013.spec.ts: Tests: 29 passed, 29 total",
+      "src/communication/verification/fr-019-provider-callback.spec.ts: Tests: 14 passed, 14 total",
+      "src/files/files-cron.controller.az053.spec.ts: Tests: 5 passed, 5 total",
+      "src/files/files-cron.controller.spec.ts: Tests: 5 passed, 5 total",
+      "src/files/files-management-scope.az-012.spec.ts: Tests: 14 passed, 14 total",
+      "src/files/files-storage-gc.cov.spec.ts: Tests: 8 passed, 8 total",
+      "src/files/files-storage-gc.helper.spec.ts: Tests: 18 passed, 18 total",
+      "src/files/files-storage-sign.cov.spec.ts: Tests: 4 passed, 4 total",
+      "src/files/files-storage.service.spec.ts: Tests: 6 passed, 6 total",
+      "src/files/files.service.spec.ts: Tests: 40 passed, 40 total",
+      "src/files/lifecycle/sec-upload-capability-lifetime.spec.ts: Tests: 8 passed, 8 total",
+      "src/files/usage/files-cleanup.controller.delegation.spec.ts: Tests: 1 passed, 1 total",
+      "src/files/usage/files-legacy-hold.helper.spec.ts: Tests: 13 passed, 13 total",
+      "src/files/usage/files-legacy-purge.spec.ts: Tests: 2 passed, 2 total",
+      "src/files/usage/files-usage.controller.cov.spec.ts: Tests: 4 passed, 4 total",
+      "src/files/usage/fr-006-file-attach.spec.ts: Tests: 24 passed, 24 total",
+      "src/files/usage/fr-008-file-cleanup.spec.ts: Tests: 19 passed, 19 total",
+      "src/files/usage/fr-010-file-read.spec.ts: Tests: 13 passed, 13 total",
+      "src/files/usage/governed-evidence-hold-isolation.spec.ts: Tests: 7 passed, 7 total",
+      "src/files/usage/governed-evidence-hold-retraction.spec.ts: Tests: 5 passed, 5 total",
+      "src/files/usage/governed-evidence-hold-safety.spec.ts: Tests: 14 passed, 14 total",
+      "src/files/usage/governed-evidence-hold-targets.spec.ts: Tests: 6 passed, 6 total",
+      "src/files/usage/governed-evidence-holds.controller.spec.ts: Tests: 5 passed, 5 total",
+      "src/files/usage/governed-evidence-holds.spec.ts: Tests: 9 passed, 9 total",
+      "src/files/usage/us-15-4-files-separate-authorities.spec.ts: Tests: 9 passed, 9 total",
+      "src/finance-collection/provider/G3.6.provider-raw-bytes.spec.ts: Tests: 12 passed, 12 total",
+      "src/finance-collection/provider/provider-callback.c24-forgery.spec.ts: Tests: 24 passed, 24 total",
+      "src/integrations/governed-callback-accounts.controller.spec.ts: Tests: 4 passed, 4 total",
+      "src/integrations/governed-callback-accounts.spec.ts: Tests: 17 passed, 17 total",
+      "src/integrations/provider-callback-contract.helper.spec.ts: Tests: 7 passed, 7 total",
+      "src/integrations/provider-callback-receipt.helper.cov.spec.ts: Tests: 2 passed, 2 total",
+      "src/integrations/provider-callback-receipts.controller.cov.spec.ts: Tests: 4 passed, 4 total",
+      "src/integrations/provider-callback-reconciliation.service.spec.ts: Tests: 12 passed, 12 total",
+      "src/integrations/provider-callback-route-scan.spec.ts: Tests: 3 passed, 3 total",
+      "src/integrations/provider-callback-verifier.helper.spec.ts: Tests: 13 passed, 13 total",
+      "src/integrations/provider-callback.service.spec.ts: Tests: 9 passed, 9 total",
+      "src/messages/message-versions/fr-013-message-edit.spec.ts: Tests: 9 passed, 9 total",
+      "src/messages/message-versions/fr-014-message-retract.spec.ts: Tests: 9 passed, 9 total",
+      "src/messages/message-versions/message-versions.controller.cov.spec.ts: Tests: 3 passed, 3 total",
+      "src/messages/message-versions/message-versions.service.cov.spec.ts: Tests: 15 passed, 15 total",
+      "src/queues/governed-job-retention.spec.ts: Tests: 4 passed, 4 total",
+      "src/queues/governed-webhook-retention.spec.ts: Tests: 4 passed, 4 total",
+      "src/release-control/governed-operation-catalogue.spec.ts: Tests: 7 passed, 7 total",
+      "src/release-control/governed/governed-modules.spec.ts: Tests: 6 passed, 6 total",
+      "src/release-control/governed/governed-records.repo-contract.test.ts: Tests: 16 passed, 16 total",
+      "src/release-control/governed/governed-records.service.spec.ts: Tests: 6 passed, 6 total",
+      "src/release-control/governed/governed.content.spec.ts: Tests: 8 passed, 8 total",
+      "src/release-control/governed/governed.stores.spec.ts: Tests: 7 passed, 7 total",
+      "src/release-control/release-control-adr007-subordination.spec.ts: Tests: 5 passed, 5 total"
+    ]
+  },
+  "other_checks": [
+    "backend tsc --noEmit --incremental false: exit 0",
+    "eslint on the backend files changed by the repair: exit 0",
+    "check-tenancy-invariants: 436 findings, 114 current / 114 recorded; check-release-catalogue: failures=0 unmapped_new=0; security-inventories --check: current",
+    "Repair diff: no added cast, suppression, skip, only or todo; no file outside backend/src, docs/evidence and features, so no pin, baseline or floor moved",
+    "Removed spec assertions reviewed: route paths, school-in-path and GR-13 changes, each listed by the builder under changed_assertions"
+  ],
+  "mutation_method": "Each mutant applied to the working tree alone, its specs run, the original bytes written back, git status --porcelain empty before the next. Temporary probe cases were removed the same way.",
+  "not_done": [
+    "Docker, canonical backend verification, coverage, staging and hosted services: not run.",
+    "Two-session PostgreSQL interleaving (hold against retraction, legacy purge lock) and the edit/retraction deadlock: not run.",
+    "Full backend unit suite: not run; the regression below is the piece's specs and those beside or importing the changed files.",
+    "*.integration.spec.ts suites (need a database).",
+    "OpenAPI freshness gate (needs a whole-backend build) and semgrep ratchet: not run."
+  ]
+}

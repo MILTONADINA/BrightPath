@@ -1,0 +1,153 @@
+{
+  "verdict": "FIX",
+  "head": "dae95ee2f6a7d459b4ba404d9f6aa1be6398f147",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/communication/fr-016-report-rows.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       6 passed, 6 total",
+      "note": "Original id F16. Mutants in message-retract.helper.ts, one at a time: lock removed, FOR UPDATE removed, tenant predicate removed; each gives 3 failed, 3 passed, on assertions, not on a TypeError."
+    },
+    {
+      "finding": "F2",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/common/edge-function-registry.helper.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       6 passed, 6 total",
+      "note": "Original id F17. Restoring the expression arrow gives 1 failed, 5 passed and lists files-storage.service.ts:93. The new form is a real binding: removeRejectedObject (path-safety.helper.ts) reads the outcome and its error."
+    },
+    {
+      "finding": "F3",
+      "result": "FAIL",
+      "command": "pnpm --filter backend exec jest src/common/validation/dto-invariants.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       1 failed, 6 passed, 7 total",
+      "note": "Original id F01. Not fixed. Still lists DraftCallbackAccountDto.tenantId and .organizationId. Left by the builder: the exception list is outside the lane."
+    },
+    {
+      "finding": "F4",
+      "result": "FAIL",
+      "command": "pnpm --filter backend exec jest src/common/validation/openapi-projected-response.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       1 failed, 2 passed, 3 total",
+      "note": "Original id F02. Not fixed. Left by the builder: module registration and the generated openapi.json are outside the lane."
+    },
+    {
+      "finding": "F5",
+      "result": "FAIL",
+      "command": "node scripts/check-migration-rls.mjs; node scripts/check-domain-persistence-contract.mjs; node scripts/check-migration-review.mjs; node scripts/check-restore-note-dependencies.mjs; node scripts/generate-operation-catalogue.mjs --check",
+      "last_line": "STALE: backend/operation-catalogue.json does not match source",
+      "note": "Original id F03. Not fixed. All five still red: RLS lint 2 new violations; persistence contract 558 findings / 554 recorded debt, 4 NEW; migration review stale STATE entry webhook_retention_policies; restore notes 2 problems; catalogue STALE. No pin moved."
+    },
+    {
+      "finding": "F6",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/files/usage/files-legacy-purge.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       9 passed, 9 total",
+      "note": "Original id F10, against its stated repair (keep: catch per row, re-list, drop the claim). Ten mutants of the re-list each fail at least one test: call removed (4 failed), listing answer ignored (3), no answer read as absent (1), held branch off (1), hold read off (1), list-support check off (1), second catch rethrows (1), only first path listed (2), unsafe-path skip removed (1), record delete removed (1). Dead code, no runtime caller. Remaining limits are in follow_ups."
+    },
+    {
+      "finding": "F7",
+      "result": "FAIL",
+      "command": "grep -c \"FOR UPDATE\" backend/src/messages/message-versions/message-edit.helper.ts",
+      "last_line": "0",
+      "note": "Original id F12. Not fixed. The file is not in the repair diff; the edit transaction takes no message row lock. Left by the builder: outside the lane. The deadlock probe was not rerun here."
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/integrations/dto/governed-callback-accounts.dto.ts",
+      "line": 32,
+      "severity": "HIGH",
+      "what": "F3 (F01): the FR-004 authority ratchet is still red on tenantId and organizationId (lines 32 and 37). Outside the builder lane: builder report owner_must_add 1 (a reviewed PLATFORM_OPERATOR_TARGET exception in authority-field-denylist.ts, plus a guard declaration it describes by reading only; not verified here)."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/common/validation/openapi-projected-response.spec.ts",
+      "line": 81,
+      "severity": "HIGH",
+      "what": "F4 (F02): no schema published for the projected governed DTOs. Outside the builder lane: owner_must_add 2 (register six modules in backend/src/app.module.ts, then the canonical OpenAPI export and generators)."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "supabase/migrations/20261223002500_nb_platform_ops_governed_records.sql",
+      "line": 0,
+      "severity": "HIGH",
+      "what": "F5 (F03): four repository gates and the operation catalogue are red. Outside the builder lane: owner_must_add 3a, 3b, 3c (pins, registries, restore notes, catalogue regeneration)."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/messages/message-versions/message-edit.helper.ts",
+      "line": 52,
+      "severity": "LOW",
+      "what": "F7 (F12): the edit does not lock the message row before it inserts a version. Outside the builder lane: owner_must_add 4 (lock first and use ReadCommitted; not verified here)."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "backend/src/common/validation/authority-field-denylist.ts",
+      "line": 0,
+      "severity": "note",
+      "what": "Loop risk: F3, F4, F5 and F7 cannot be closed from the lane, and the fix1 repair brief says round 2 of at most 2. They need an owner or join change, not another lane-bound builder round."
+    },
+    {
+      "file": "backend/src/communication/fr-016-report-rows.spec.ts",
+      "line": 163,
+      "severity": "decision",
+      "what": "The builder edited this spec outside the lane (flagged). No assertion removed or changed; test double plus added assertions that the mutants prove. No script, hook or workflow names the file, and no other brief claims it. The fix1 verifier said this needs CTO authorisation: owner to confirm."
+    },
+    {
+      "file": "backend/src/files/files-storage-gc.helper.ts",
+      "line": 366,
+      "severity": "low",
+      "what": "By reading: if the first purge transaction committed and only the reply was lost, the second one deletes a row that is already gone, throws, and logs 'record kept after a second failure' and counts it failed. Both are false. Dead code."
+    },
+    {
+      "file": "backend/src/files/files-storage-gc.helper.ts",
+      "line": 356,
+      "severity": "low",
+      "what": "By reading: a record with an unsafe promoted_path has that path neither removed nor listed, and the record, the only pointer to those bytes, is then dropped. The main sweep already did this before the repair; the re-list does the same."
+    },
+    {
+      "file": "features/feature-55-api-provider-observability.md",
+      "line": 160,
+      "severity": "low",
+      "what": "A record can still name gone bytes: second transaction fails, store gives no answer, a hold lands before the second transaction, or a delete finishes after the listing (the fix1 verifier's probe Q4, not part of the stated repair). The builder declares all four; the GR-11 'Limit' sentence names only the last two."
+    },
+    {
+      "file": "backend/src/files/usage/governed-evidence-hold-apply.helper.ts",
+      "line": 135,
+      "severity": "medium",
+      "what": "Carried from the fix1 verifier, not rechecked, file not in this repair: a later cleanup outcome hides an earlier INDETERMINATE."
+    },
+    {
+      "file": "features/feature-55-api-provider-observability.md",
+      "line": 0,
+      "severity": "decision",
+      "what": "Carried from the fix1 verifier, still open: GR-13 and round 2 AC5 were reversed; owner to confirm or overrule."
+    }
+  ],
+  "regression": {
+    "how": "One command per file, three at a time, from a runner outside the repository: every spec named by the four builder reports and the fix1 verifier report, and every spec in the directory of each file the repair changed.",
+    "files": 235,
+    "passed": 232,
+    "failed": 3,
+    "failures": [
+      "backend/src/common/validation/dto-invariants.spec.ts: Tests:       1 failed, 6 passed, 7 total",
+      "backend/src/common/validation/openapi-projected-response.spec.ts: Tests:       1 failed, 2 passed, 3 total",
+      "supabase/migrations/tests/restore_note_dependencies.test.mjs: # tests 7 | # pass 5 | # fail 2"
+    ]
+  },
+  "other_checks": [
+    "backend tsc --noEmit --incremental false: exit 0",
+    "eslint on the four backend code files the repair changed: exit 0",
+    "Repair diff: six files; no script, workflow, pin, baseline, floor or generated file; no cast, suppression, skip, only or todo in added lines; no expect() removed or changed in either edited spec",
+    "The repair brief (fix1) has no 'next round' section",
+    "Portal KCSEAnalytics test 4 passed; governed-records repo contract 16 passed; three mocked integration specs beside the changed files passed",
+    "Mutants: applied one at a time, original bytes written back, git status --porcelain empty after each"
+  ],
+  "not_done": [
+    "Docker, canonical backend verification, coverage, staging and hosted services: not run.",
+    "Two-session PostgreSQL probes (hold against retraction, legacy purge lock, edit against retraction deadlock): not run.",
+    "Full backend unit suite, OpenAPI freshness gate and semgrep ratchet: not run."
+  ]
+}

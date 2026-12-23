@@ -8,9 +8,24 @@ import {
   MODULE_METADATA,
   PATH_METADATA,
 } from '@nestjs/common/constants';
-import { ContextIdFactory } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, ContextIdFactory } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
+import request from 'supertest';
 import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
+import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
+import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
+import { ReleaseOperationGuard } from '../common/guards/release-operation.guard';
+import {
+  RELEASE_AUTHORITY_BOOT,
+  RELEASE_AUTHORITY_GATE,
+  uninstalledBootSource,
+} from '../release-authority/release-authority-gate.helper';
+import { ReleaseAuthorityGate } from '../release-authority/release-authority-gate.service';
+import { ReleaseAuthorityStore } from '../release-authority/release-authority-store.service';
+import { ReleaseCatalogueAdmissionService } from '../release-catalogue/release-catalogue-admission.service';
+import { ReleaseCatalogueGateService } from '../release-catalogue/release-catalogue-gate.service';
+import { RELEASE_CATALOGUE_ENTRIES_TOKEN } from '../release-catalogue/release-catalogue.tokens';
+import { ReleaseDisableStateService } from '../release-control/release-disable-state.service';
 import { BoardingAssignmentsModule } from '../boarding/boarding-assignments.module';
 import { BoardingPlacementAssignmentsController } from '../boarding/boarding-placement-assignments.controller';
 import { BoardingWelfareAssignmentsController } from '../boarding/boarding-welfare-assignments.controller';
@@ -57,28 +72,41 @@ const CONTROLLERS: Type<object>[] = [
 ];
 
 type Token = string | symbol | Type<object>;
-type Declared = Type<object> | { provide: Token };
 
-const tokens = (key: string, module: object): Token[] =>
-  ((Reflect.getMetadata(key, module) as Declared[] | undefined) ?? []).map(
-    (entry) => (typeof entry === 'function' ? entry : entry.provide),
-  );
+const isToken = (value: unknown): value is Token =>
+  typeof value === 'string' ||
+  typeof value === 'symbol' ||
+  typeof value === 'function';
+
+/** The provider or controller tokens a module declares under `key`. */
+function tokens(key: string, module: object): Token[] {
+  const declared: unknown = Reflect.getMetadata(key, module);
+  if (!Array.isArray(declared)) return [];
+  return declared
+    .map((entry: unknown) =>
+      typeof entry === 'object' && entry !== null && 'provide' in entry
+        ? entry.provide
+        : entry,
+    )
+    .filter(isToken);
+}
 
 /** `METHOD /api/v1/path` of every handler, read from the controller itself. */
 function routes(controller: Type<object>): string[] {
   const root = String(Reflect.getMetadata(PATH_METADATA, controller));
-  const prototype = controller.prototype as Record<string, unknown>;
+  const prototype: object = controller.prototype;
   return Object.getOwnPropertyNames(prototype).flatMap((name) => {
-    const handler = prototype[name];
+    const handler: unknown = Object.getOwnPropertyDescriptor(
+      prototype,
+      name,
+    )?.value;
     // `constructor` is the class itself and carries the controller's path.
     if (name === 'constructor' || typeof handler !== 'function') return [];
-    const path = Reflect.getMetadata(PATH_METADATA, handler) as
-      string | undefined;
-    if (path === undefined) return [];
-    const method =
-      RequestMethod[Reflect.getMetadata(METHOD_METADATA, handler) as number];
+    const path: unknown = Reflect.getMetadata(PATH_METADATA, handler);
+    const method: unknown = Reflect.getMetadata(METHOD_METADATA, handler);
+    if (typeof path !== 'string' || typeof method !== 'number') return [];
     const suffix = path === '/' ? '' : `/${path}`;
-    return [`${method} /api/v1/${root}${suffix}`];
+    return [`${RequestMethod[method]} /api/v1/${root}${suffix}`];
   });
 }
 
@@ -117,6 +145,92 @@ it('boots and resolves every provider and controller of the wave', async () => {
       ).resolves.toBeDefined();
   } finally {
     await module.close();
+  }
+});
+
+/** The application's two release guards in AppModule order, its authority
+ * gate over the production uninstalled boot source and the real catalogue
+ * (the composition of common/guards/release-enforce-answers.e2e.spec.ts).
+ */
+async function enforcingApp() {
+  const module = await Test.createTestingModule({
+    // As UniversityModule does, the university controllers take their services
+    // from the lifecycles module; the wave module mounts boarding and HR.
+    imports: [WaveC2WiringModule, UniversityLifecyclesModule],
+    controllers: [
+      UniversityResearchPoliciesController,
+      UniversityRegistrationPoliciesController,
+      UniversityResearchDecisionsController,
+      UniversityQualificationPoliciesController,
+      UniversityQualificationFactsController,
+    ],
+    providers: [
+      { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
+      { provide: APP_GUARD, useClass: ReleaseOperationGuard },
+      { provide: APP_FILTER, useClass: HttpExceptionFilter },
+      ReleaseAuthorityGate,
+      { provide: RELEASE_AUTHORITY_GATE, useExisting: ReleaseAuthorityGate },
+      {
+        provide: RELEASE_AUTHORITY_BOOT,
+        useValue: uninstalledBootSource({ NODE_ENV: 'production' }),
+      },
+      { provide: ReleaseAuthorityStore, useValue: {} },
+      {
+        provide: ReleaseDisableStateService,
+        useValue: { isDisabledFresh: () => Promise.resolve(false) },
+      },
+      {
+        provide: RELEASE_CATALOGUE_ENTRIES_TOKEN,
+        useValue: RELEASE_CATALOGUE_ENTRIES,
+      },
+      {
+        provide: ReleaseCatalogueAdmissionService,
+        useValue: {
+          admittedOperationIds: () => Promise.resolve(new Set<string>()),
+        },
+      },
+      ReleaseCatalogueGateService,
+    ],
+  })
+    .overrideProvider(PrismaService)
+    .useValue(lifecycleDatabase().prisma)
+    .compile();
+  const app = module.createNestApplication({ logger: false });
+  app.setGlobalPrefix('api/v1');
+  await app.init();
+  return app;
+}
+
+it('every wave route refuses under the release guards and authority gate of a restricted runtime', async () => {
+  const previous = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  const app = await enforcingApp();
+  try {
+    const admit = jest.spyOn(ReleaseAuthorityGate.prototype, 'admitRestricted');
+    const answers: string[] = [];
+    const bindings = WAVE_C2_CATALOGUE_ENTRIES.map((entry) => entry.binding);
+    for (const binding of bindings) {
+      const [method, pattern] = binding.split(' ');
+      const path = pattern
+        .replace(':schoolId', ids.school)
+        .replace(':family', 'lecturer_qualification')
+        .replace(':id', ids.programme);
+      const call = request(app.getHttpServer());
+      const response = await (
+        method === 'POST' ? call.post(path) : call.get(path)
+      ).send();
+      answers.push(`${binding} ${response.status} ${response.body.error.code}`);
+    }
+    expect(answers).toEqual(
+      bindings.map((binding) => `${binding} 503 RELEASE_AUTHORITY_UNAVAILABLE`),
+    );
+    // The gate decided each one; this is not the guard's no-gate fallback.
+    expect(admit).toHaveBeenCalledTimes(29);
+    admit.mockRestore();
+  } finally {
+    await app.close();
+    if (previous === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previous;
   }
 });
 

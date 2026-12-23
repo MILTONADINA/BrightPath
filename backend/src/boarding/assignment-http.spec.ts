@@ -467,7 +467,7 @@ describe('assignment fail-closed defaults and rate limits', () => {
   );
 
   it.each(httpFamilies)(
-    'refuses the $name routes only because they are uncatalogued: compiled entries are deferred, not refused',
+    'the operation guard alone defers a compiled typed $name entry, it does not refuse it',
     async (family) => {
       const path = `/api/v1/${family.route}/schools/${httpIds.school}/${family.name}-assignments`;
       const pattern = `/api/v1/${family.route}/schools/:schoolId/${family.name}-assignments`;

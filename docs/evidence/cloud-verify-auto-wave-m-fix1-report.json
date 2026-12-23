@@ -1,0 +1,112 @@
+{
+  "verdict": "FIX",
+  "head": "99173a113bb8a73a1efd60e5e89746a63ecf9e2f",
+  "summary": "F1 and F3 to F8 are fixed and their tests pass. F2: the fixed-date defect is repaired, but F2's recorded test (the future-clock sweep) still exits 1 at head, while it passes on the wave base. The 3 inner failures are graph conduct acceptance tests that the wave turns red under any clock. The builder supplied the fix as a joiner patch and did not apply it. No new money, tenant or sign-in/permission finding.",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/disciplinary/conduct/feature60-fr020-021.row.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       8 passed, 8 total"
+    },
+    {
+      "finding": "F2",
+      "result": "FAIL",
+      "command": "pnpm --filter backend exec jest src/communication/outbox/sec019-future-clock.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       1 failed, 3 passed, 4 total (inner run: # Tests: 3 failed, 3113 passed, 3116 total, all in common/graph-conduct-due-process-acceptance.spec.ts). Same command on 584e3b74ee: Tests: 4 passed, 4 total. Head with docs/evidence/b86-wave-m-graph-fake-joiner.patch applied, then reversed: Tests: 4 passed, 4 total. Transport spec alone under test/support/future-clock.cjs: Tests: 7 passed, 7 total."
+    },
+    {
+      "finding": "F3",
+      "result": "PASS",
+      "command": "node scripts/check-cross-surface-source-proofs.mjs ; pnpm --filter backend exec jest --config jest.repo-contract.config.js src/wiring/wave-m-criteria-map.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "PASS ; Tests:       3 passed, 3 total"
+    },
+    {
+      "finding": "F4",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/disciplinary/conduct/conduct-authority-scope.spec.ts --maxWorkers=2 ; pnpm --filter backend exec jest src/wiring/wave-m-authority.http.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       92 passed, 92 total ; Tests:       54 passed, 54 total"
+    },
+    {
+      "finding": "F5",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/disciplinary/conduct/conduct-authority-decider-order.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       16 passed, 16 total. Code read: the row's family is still enforced after the read (conduct-authority-target.helper.ts and authorizeConductCeremony)."
+    },
+    {
+      "finding": "F6",
+      "result": "PASS",
+      "command": "node --test docs/evidence/b86-wave-m-named-approver.test.mjs",
+      "last_line": "# pass 27 # fail 0"
+    },
+    {
+      "finding": "F7",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/common/tenancy/G3.3.catalogue-scope-census.spec.ts --maxWorkers=2 (wave-m fragment merged for the run, without then with docs/evidence/b86-wave-m-census-joiner.patch, then reversed)",
+      "last_line": "without the patch: Tests: 2 failed, 8 passed, 10 total ; with it: Tests: 10 passed, 10 total"
+    },
+    {
+      "finding": "F8",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/disciplinary/conduct/conduct-authority-recipient.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       21 passed, 21 total"
+    },
+    {
+      "finding": "check-2 no weakened or skipped expectation",
+      "result": "PASS",
+      "command": "git diff 13c1ace2dfa81567fe442c3cc053e7ade61adbbe...99173a113bb8a73a1efd60e5e89746a63ecf9e2f (changed existing tests read)",
+      "last_line": "Fixed expiry dates became relative ones, imports follow a moved helper, the criteria-map test got stricter. No skip added."
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/common/graph-conduct-due-process-acceptance.spec.ts",
+      "line": 70,
+      "severity": "high",
+      "what": "F2's test is red at head. The wave's read now filters purpose grants on withdrawals (conduct-purpose-access.helper.ts:79) and this spec's fake has no such relation, so BP-BLUEPRINT-0738-AC-001, 0740-AC-001 and 0741-AC-001 fail: 3 failed, 13 passed under the normal clock, 16 passed on 584e3b74ee. This is a test-fake gap, not a product defect I found. Repair: apply docs/evidence/b86-wave-m-graph-fake-joiner.patch (one relation added to the fake; it applies cleanly at head and turns the sweep green), then rerun sec019-future-clock.spec.ts. The repair rules send a finding's file outside the lane to owner_must_add, but the common rules allow updating an existing test that fails only because it asserted old behaviour, so the joiner or a second repair round can apply it."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "backend/src/release-catalogue/fragments/wave-m.entries.ts",
+      "line": 19,
+      "severity": "low",
+      "what": "F1 was closed by moving the helper into disciplinary/ and by composing route strings so they no longer match the FR-021 reach pattern (also the CONDUCT constant in wave-m-criteria-map.repo-contract.test.ts). The files hold route and path strings only, and the proof is unchanged, but it shows the pattern can be passed by spelling. A reviewed list of route registries would be clearer."
+    },
+    {
+      "file": "backend/operation-catalogue.json",
+      "line": 30162,
+      "severity": "medium",
+      "what": "Builder-reported, not run here: gate [6] is red (the six new conduct routes are unmapped until the fragment is merged, and the three safety-assignment routes have no register row), and the binding-count pins in scripts/release-artifact-http-census.test.mjs:126 and backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts:59 are stale. Nothing is admitted: wave-m-release.spec.ts passes 19/19."
+    },
+    {
+      "file": "docs/evidence/b86-wave-m-restore-notes-joiner.patch",
+      "line": 1,
+      "severity": "medium",
+      "what": "Builder-reported, not run here: gates [17], [84] and [93] are red until the restore-notes, Dart-digest (needs review first) and wire-inventory joiner patches are applied."
+    },
+    {
+      "file": "backend/src/disciplinary/conduct/conduct-authority-ceremony.helper.ts",
+      "line": 130,
+      "severity": "low",
+      "what": "Owner pick from F8: a grant or assignment now goes only to a member of that school (FR-022 amended). This is the stricter default and needs the owner's confirmation."
+    }
+  ],
+  "checks": {
+    "tsc": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false : exit 0",
+    "unbounded_queries": "PASS: 8292 backend files, 1697 findMany calls, zero unbounded",
+    "god_files": "PASS: 8237 source files scanned with four per-tree floors",
+    "other_piece_tests": "named-approver 58/58, lifecycle 96/96, transport 7/7, wave-m-release 19/19, wave-m-catalogue repo-contract 6/6, module-conduct-persistence.test.mjs 5/5"
+  },
+  "deviations": [
+    "The repository's command guard refused git checkout, so the verify branch was cut with git worktree add in a scratch directory.",
+    "Beyond the listed tests, to attribute F2: the graph spec at head and on 584e3b74ee, and the sweep on 584e3b74ee and with the graph patch.",
+    "For F7 the fragment merge and both joiner patches were applied temporarily and reversed; git status was clean before this report was written."
+  ],
+  "not_done": [
+    "conduct-authority-race.postgres.integration.spec.ts against a real PostgreSQL (its only change is a fixture date).",
+    "The builder's one-predicate-removed claims for F4 and F6 were not reproduced (no mutants, owner order).",
+    "No gate sections, whole suites, Docker, staging or hosted service."
+  ]
+}

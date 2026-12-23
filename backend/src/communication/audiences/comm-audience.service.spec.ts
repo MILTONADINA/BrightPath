@@ -1,5 +1,10 @@
 import { Logger } from '@nestjs/common';
+import { ErrorCode } from '../../common/errors/error-codes';
 import type { CommCapabilityGrantSource } from '../outbox/comm-capability-grants';
+import {
+  OUTBOX_AUDIENCE_LIMIT,
+  OUTBOX_AUDIENCE_TOO_LARGE,
+} from '../outbox/comm-outbox-rules.helper';
 import { DenyAllCommSchoolApprovers } from './comm-approver.port';
 import type { CommSchoolApprovers } from './comm-approver.port';
 import { CommAudienceDraftService } from './comm-audience-draft.service';
@@ -364,6 +369,50 @@ describe('AC2 audience publication', () => {
     });
     await w.publisher.publish(APPROVER, draft.id, publishDto(2));
     expect(w.rows.comm_dispatch_audience_members).toHaveLength(2);
+  });
+
+  /** Rows stored past the route's own bound, as only a direct write could. */
+  async function draftHolding(w: World, members: number) {
+    const draft = await w.drafts.draft(DRAFTER, draftDto());
+    for (let n = 2; n < members; n += 1) {
+      const link = `link-${n}`;
+      w.rows.comm_recipient_relationships.push(relationship(link));
+      w.rows.comm_audience_draft_members.push({
+        tenant_id: IDS.tenant,
+        organization_id: IDS.school,
+        draft_id: draft.id,
+        recipient_relationship_id: link,
+      });
+    }
+    return draft;
+  }
+
+  it('publishes every member of a draft at the audience limit', async () => {
+    const w = await world();
+    const draft = await draftHolding(w, OUTBOX_AUDIENCE_LIMIT);
+    await w.publisher.publish(APPROVER, draft.id, publishDto(2));
+    expect(w.rows.comm_dispatch_audience_members).toHaveLength(500);
+    expect(w.rows.audit_logs.at(-1)).toMatchObject({
+      changes: { member_count: 500 },
+    });
+  });
+
+  it('refuses a draft over the limit instead of publishing part of it', async () => {
+    const w = await world();
+    const draft = await draftHolding(w, OUTBOX_AUDIENCE_LIMIT + 1);
+    const audits = w.rows.audit_logs.length;
+    await expect(
+      w.publisher.publish(APPROVER, draft.id, publishDto(2)),
+    ).rejects.toMatchObject({
+      status: 422,
+      response: {
+        code: ErrorCode.COMMUNICATION_AUDIENCE_TOO_LARGE,
+        message: OUTBOX_AUDIENCE_TOO_LARGE,
+      },
+    });
+    expect(w.rows.comm_dispatch_audiences).toHaveLength(0);
+    expect(w.rows.comm_dispatch_audience_members).toHaveLength(0);
+    expect(w.rows.audit_logs).toHaveLength(audits);
   });
 
   it('publishes a draft once, replaying the same intent', async () => {

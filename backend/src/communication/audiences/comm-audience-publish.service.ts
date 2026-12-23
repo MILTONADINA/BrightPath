@@ -3,10 +3,15 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import type { comm_audience_drafts, Prisma } from '@prisma/client';
+import { ErrorCode } from '../../common/errors/error-codes';
 import { PrismaService } from '../../prisma/prisma.service';
-import { OUTBOX_AUDIENCE_LIMIT } from '../outbox/comm-outbox-rules.helper';
+import {
+  OUTBOX_AUDIENCE_LIMIT,
+  OUTBOX_AUDIENCE_TOO_LARGE,
+} from '../outbox/comm-outbox-rules.helper';
 import {
   assertSecondPerson,
   COMM_SCHOOL_APPROVERS,
@@ -110,6 +115,17 @@ export class CommAudiencePublishService {
         draft.purpose,
       );
     }
+    // Counted, not inferred from the capped read below: over the limit that
+    // read would be part of the draft, so none of it is published.
+    const memberCount = await tx.comm_audience_draft_members.count({
+      where: { draft_id: draft.id, ...scope },
+    });
+    if (memberCount > OUTBOX_AUDIENCE_LIMIT) {
+      throw new UnprocessableEntityException({
+        code: ErrorCode.COMMUNICATION_AUDIENCE_TOO_LARGE,
+        message: OUTBOX_AUDIENCE_TOO_LARGE,
+      });
+    }
     const members = await tx.comm_audience_draft_members.findMany({
       where: { draft_id: draft.id, ...scope },
       select: { recipient_relationship_id: true },
@@ -160,7 +176,7 @@ export class CommAudiencePublishService {
           draft_id: draft.id,
           purpose: draft.purpose,
           version: draft.version,
-          member_count: ids.length,
+          member_count: memberCount,
         },
         status: 'success',
       },

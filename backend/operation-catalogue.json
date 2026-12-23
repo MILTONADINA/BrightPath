@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:166462e4f013d7a5ef94b04f976e67e3a46a46bd7dc9382353cb2af117d1140b",
-  "count": 3327,
+  "digest": "sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf",
+  "count": 3326,
   "unclassified_count": 67,
   "operations": [
     {
@@ -2082,20 +2082,6 @@
       "surface": "backend-http",
       "method": "GET",
       "path": "/api/v1/academic/resources/:resourceKey/versions",
-      "owning_module": "academic-versions",
-      "auth_class": "supabase-session",
-      "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/academic-versions/academic-resource-version.controller.ts"
-    },
-    {
-      "id": "backend:GET /api/v1/academic/resources/:resourceKey/versions/:versionNo/invalidated-bookings",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/academic/resources/:resourceKey/versions/:versionNo/invalidated-bookings",
       "owning_module": "academic-versions",
       "auth_class": "supabase-session",
       "guards": [

@@ -58119,96 +58119,6 @@
         ]
       }
     },
-    "/api/v1/academic/resources/{resourceKey}/versions/{versionNo}/invalidated-bookings": {
-      "get": {
-        "operationId": "AcademicResourceVersionController_invalidatedBookings",
-        "parameters": [
-          {
-            "name": "resourceKey",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "versionNo",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "number"
-            }
-          },
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "description": "next_cursor of the previous page",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/AcademicResourceRevalidationDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "ACADEMIC_VERSION_NOT_FOUND"
-          },
-          "422": {
-            "description": "ACADEMIC_RESOURCE_VALUE_INVALID"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Bookings one superseding version invalidated, a page of at most 100; reads only",
-        "tags": [
-          "Academic versions"
-        ]
-      }
-    },
     "/api/v1/academic/resources/{resourceKey}/versions": {
       "get": {
         "operationId": "AcademicResourceVersionController_history",
@@ -248685,10 +248595,6 @@
           },
           "has_more": {
             "type": "boolean"
-          },
-          "next_cursor": {
-            "type": "string",
-            "description": "Present when has_more: the next page"
           },
           "bookings": {
             "type": "array",

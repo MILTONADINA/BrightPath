@@ -13,6 +13,11 @@ import {
   schoolCapabilityGrants,
   type SchoolCapabilityClient,
 } from '../auth/role-grants/school-capability-grants.helper';
+import {
+  capabilitiesVisibleAt,
+  releaseRequirementOf,
+} from '../auth/role-grants/school-capability-holding.helper';
+import { SCHOOL_CAPABILITIES as NAMED_CAPABILITIES } from '../auth/role-grants/school-capability.catalogue';
 import type { ReleaseAuthorityProfileReader } from '../release-authority/release-authority-profile-read.service';
 import {
   EMPTY_RELEASE_ADMISSION,
@@ -88,6 +93,13 @@ export class VerifiedUxReleaseCatalogue implements UxReleaseCataloguePort {
         surfaces.set(id, set);
       }
     }
+    // FR-009a: a named school capability is published only on the surfaces of
+    // the requirement its catalogue row names, when a profile lists it.
+    for (const id of Object.keys(NAMED_CAPABILITIES)) {
+      const requirement = releaseRequirementOf(id);
+      const on = requirement ? surfaces.get(requirement) : undefined;
+      if (on) surfaces.set(id, on);
+    }
     const published: PublishedOperation[] = [...surfaces.keys()]
       .sort()
       .map((operationId) => ({
@@ -142,6 +154,7 @@ export class LiveUxOperationGrants implements UxOperationGrantPort {
     tenantId: string,
     actorUserId: string,
     surface: DeliverySurface,
+    actingSchoolId: string | null = null,
   ): Promise<ReadonlySet<string>> {
     const read = await this.reader.admittedProfiles(tenantId);
     // The catalogue was admitted a moment ago; a refusal now is the registered
@@ -174,7 +187,37 @@ export class LiveUxOperationGrants implements UxOperationGrantPort {
     const school = grants
       .filter((g) => admittedAt.get(g.organizationId)?.has(g.capability))
       .map((g) => g.capability);
-    return new Set<string>([...school, ...platform]);
+    const named = await this.namedAt(
+      tenantId,
+      actorUserId,
+      actingSchoolId,
+      actingSchoolId ? admittedAt.get(actingSchoolId) : undefined,
+    );
+    return new Set<string>([...school, ...named, ...platform]);
+  }
+
+  /**
+   * FR-009a: named capabilities of the acting school, display only, each kept
+   * only through the requirement its row names in that school's profile.
+   */
+  private async namedAt(
+    tenantId: string,
+    actorUserId: string,
+    school: string | null,
+    admitted: ReadonlySet<string> | undefined,
+  ): Promise<string[]> {
+    if (!school || !admitted) return [];
+    const visible = await capabilitiesVisibleAt(
+      tenantId,
+      school,
+      actorUserId,
+      new Date(),
+      this.prisma,
+    );
+    return visible.filter((id) => {
+      const requirement = releaseRequirementOf(id);
+      return requirement !== undefined && admitted.has(requirement);
+    });
   }
 
   /**

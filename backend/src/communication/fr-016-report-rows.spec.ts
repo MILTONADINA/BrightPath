@@ -160,7 +160,14 @@ function build(grantTo: (req: CommCapabilityRequest) => boolean) {
     version(VERSION_3, 3),
     version(FOREIGN_VERSION, 1, OTHER_MSG),
   ];
+  // Feature 55 GR-12: the retraction row-locks the message before it reads holds.
+  const lock = jest.fn<
+    Promise<unknown[]>,
+    [TemplateStringsArray, ...unknown[]]
+  >(async () => []);
+  const holdRead = jest.fn(async () => null);
   const prisma: Record<string, unknown> = {
+    $queryRaw: lock,
     conversation_participants: table(
       [
         member(SENDER),
@@ -201,7 +208,7 @@ function build(grantTo: (req: CommCapabilityRequest) => boolean) {
     comm_evidence_holds: table([], 'hold'),
     comm_evidence_snapshots: table([], 'snap'),
     comm_evidence_hold_expiries: table([], 'expiry'),
-    evidence_holds: { findFirst: jest.fn(async () => null) },
+    evidence_holds: { findFirst: holdRead },
     message_versions: table([], 'mv'),
     profiles: { findFirst: jest.fn(async () => ({ organization_id: ORG })) },
     user_roles: {
@@ -217,6 +224,8 @@ function build(grantTo: (req: CommCapabilityRequest) => boolean) {
   const grants = { isGranted: async (r: CommCapabilityRequest) => grantTo(r) };
   const t = (name: string) => (prisma[name] as ReturnType<typeof table>).rows;
   return {
+    lock,
+    holdRead,
     prisma,
     message,
     reports: t('comm_message_reports'),
@@ -230,6 +239,19 @@ function build(grantTo: (req: CommCapabilityRequest) => boolean) {
     evidence: new EvidenceHoldService(prisma as never, grants),
     versionsService: new MessageVersionsService(prisma as never),
   };
+}
+
+/** GR-12: this tenant's message row was locked before the holds were read. */
+function expectLockBeforeHoldRead(h: ReturnType<typeof build>) {
+  expect(h.lock).toHaveBeenCalledTimes(1);
+  const [sql, ...values] = h.lock.mock.calls[0];
+  expect(sql.join('?')).toMatch(
+    /FROM public\.conversation_messages[\s\S]+FOR UPDATE/,
+  );
+  expect(values).toEqual([MSG, TENANT]);
+  expect(h.lock.mock.invocationCallOrder[0]).toBeLessThan(
+    h.holdRead.mock.invocationCallOrder[0],
+  );
 }
 
 const REVIEWER_CAPS = new Set([
@@ -302,6 +324,7 @@ describe('feature-09 report row proofs', () => {
       id: SENDER,
       tenantId: TENANT,
     });
+    expectLockBeforeHoldRead(h);
     expect(retraction).toMatchObject({
       retracted: true,
       evidence_preserved: true,
@@ -510,6 +533,7 @@ describe('feature-09 report row proofs', () => {
       id: SENDER,
       tenantId: TENANT,
     });
+    expectLockBeforeHoldRead(h);
     expect(h.message.is_deleted).toBe(true);
     expect(h.versions.map((v) => v.kind)).toEqual(['ORIGINAL', 'RETRACTION']);
     expect(h.versions[0]).toMatchObject({ content: ABUSIVE_BODY });
@@ -564,6 +588,7 @@ describe('feature-09 report row proofs', () => {
       id: SENDER,
       tenantId: TENANT,
     });
+    expectLockBeforeHoldRead(h);
     expect(h.versions.map((v) => v.version_no)).toEqual([1, 2, 3]);
     expect(h.versions[0].content).toBe(ABUSIVE_BODY);
     const held = await h.evidence.readSnapshot(

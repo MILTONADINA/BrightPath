@@ -18,8 +18,7 @@ import {
   requestDigest,
 } from '../alumni/alumni-onboarding-events-contribution.helper';
 import { minorUnitsFromMoney } from './exact-decimal.helper';
-import { governedPublicationCurrent } from './finance-governance-store.helper';
-import { governanceUnavailable } from './finance-governance-contract.helper';
+import { assertGovernedFundAdmits } from './finance-governance-store.helper';
 
 /**
  * Feature 48 FR-005 / FR-006 / US-48.3: allocate an exact settled
@@ -187,17 +186,13 @@ export async function allocateToRestrictedFund(
     const fund = await tx.restricted_funds.findFirst({
       where: { ...scope, id: body.fund_id },
     });
-    if (
-      fund?.governance_version_id &&
-      !(await governedPublicationCurrent(
+    if (fund?.governance_version_id)
+      await assertGovernedFundAdmits(
         tx,
-        actor.tenantId,
-        actor.organizationId,
+        actor,
         fund.governance_version_id,
         new Date(),
-      ))
-    )
-      governanceUnavailable();
+      );
     const verdict = allocationVerdict({
       settlement: settlement.facts,
       fund: fund
@@ -297,6 +292,21 @@ export async function correctFundAllocation(
     );
     if (!settlement || !settlement.facts.authentic)
       return { refused: ErrorCode.FINANCE_SETTLEMENT_NOT_AUTHENTIC } as const;
+    // A raising correction is new money for the fund (FR-035); a lowering one
+    // stays allowed after the fund is retired or superseded.
+    if (deltaMinor > 0n) {
+      const fund = await tx.restricted_funds.findFirst({
+        where: { ...scope, id: original.fund_id },
+        select: { governance_version_id: true },
+      });
+      if (fund?.governance_version_id)
+        await assertGovernedFundAdmits(
+          tx,
+          actor,
+          fund.governance_version_id,
+          new Date(),
+        );
+    }
     const corrections = await tx.alumni_fund_allocations.aggregate({
       where: { ...scope, corrects_id: original.id },
       _sum: { amount_minor: true },

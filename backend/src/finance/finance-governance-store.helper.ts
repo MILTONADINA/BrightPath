@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { financeForbidden } from './finance-refusal';
 import {
+  governanceUnavailable,
   type FinanceGovernanceActor,
   type FinanceGovernanceFamily,
   type GovernanceVersion,
@@ -123,4 +124,30 @@ export async function governedPublicationCurrent(
     current.effective_to > now &&
     current.content.evidence_state !== 'UNKNOWN'
   );
+}
+
+/**
+ * New money for a governed fund (an allocation or a raising correction). The
+ * school's record is share-locked first: a publication or retirement locks it
+ * FOR UPDATE, so neither can commit between this check and the money's commit.
+ */
+export async function assertGovernedFundAdmits(
+  tx: Prisma.TransactionClient,
+  actor: { tenantId: string; organizationId: string },
+  versionId: string,
+  now: Date,
+): Promise<void> {
+  await tx.$queryRaw`SELECT id FROM public.organizations
+    WHERE tenant_id = ${actor.tenantId}::uuid AND id = ${actor.organizationId}::uuid
+    FOR SHARE`;
+  if (
+    !(await governedPublicationCurrent(
+      tx,
+      actor.tenantId,
+      actor.organizationId,
+      versionId,
+      now,
+    ))
+  )
+    governanceUnavailable();
 }

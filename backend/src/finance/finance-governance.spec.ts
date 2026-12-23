@@ -17,7 +17,10 @@ import {
 } from './finance-governance-store.helper';
 import { loadExactDecisions } from './provider-operation-store.helper';
 import { gatewayOperationAdmissionStatus } from './gateway-operation-admission-status.helper';
-import { allocateToRestrictedFund } from './restricted-fund-allocation.helper';
+import {
+  allocateToRestrictedFund,
+  correctFundAllocation,
+} from './restricted-fund-allocation.helper';
 
 jest.mock('../audit/integrity/audit-legacy-with-fact.helper', () => ({
   writeAuditWithFact: jest.fn(async () => undefined),
@@ -709,5 +712,160 @@ describe('J175/J196 school policy values and independent publication', () => {
     expect(requestDigest({ rules: [fund] })).not.toEqual(
       requestDigest({ rules: [{ ...fund, currency: 'USD' }] }),
     );
+  });
+});
+
+/** A governed fund published under a current policy, plus the ledger reads. */
+async function governedFund() {
+  const f = fixture();
+  const p = await f.draft('FUND_POLICY', { rules: [fund] });
+  await f.service.publish(actor, f.input(p.id), now);
+  const d = await f.draft('FUND', fund, 'fund-1');
+  const v = await f.service.publish(actor, f.input(d.id), now);
+  const statements: string[] = [];
+  const original = {
+    id: 'allocation-original',
+    settlement_id: 'settlement-1',
+    contribution_family_id: 'family-1',
+    fund_id: 'fund-1',
+    currency: 'KES',
+    amount_minor: 100n,
+    fund_version: 1,
+    corrects_id: null,
+  };
+  const create = jest.fn(async ({ data }: { data: Row }) => ({
+    corrects_id: null,
+    ...data,
+    id: 'allocation-new',
+    created_at: now,
+  }));
+  const ledger = {
+    ...f.db,
+    $queryRaw: jest.fn(
+      async (
+        first: Prisma.Sql | TemplateStringsArray,
+        ...values: unknown[]
+      ) => {
+        const text = Array.isArray(first)
+          ? first.join('?')
+          : (first as Prisma.Sql).text;
+        statements.push(text);
+        if (text.includes('FROM payments')) return [{ id: 'settlement-1' }];
+        return f.query(first, ...values);
+      },
+    ),
+    payments: {
+      findFirst: jest.fn(async () => ({
+        amount: new Prisma.Decimal('2.00'),
+        currency: 'KES',
+        status: 'paid',
+      })),
+    },
+    alumni_contribution_families: {
+      findFirst: jest.fn(async () => ({ id: 'family-1' })),
+    },
+    refunds: { findMany: jest.fn(async () => []) },
+    payment_reversals: { findMany: jest.fn(async () => []) },
+    restricted_funds: {
+      findFirst: jest.fn(async () => ({
+        governance_version_id: v.id,
+        status: 'ACTIVE',
+        currency: 'KES',
+        purpose_ref: fund.purpose_ref,
+        version: v.version,
+      })),
+    },
+    alumni_fund_allocations: {
+      findFirst: jest.fn(async ({ where }: { where: { id?: string } }) =>
+        where.id ? original : null,
+      ),
+      aggregate: jest.fn(
+        async ({ where }: { where: { corrects_id?: string } }) => ({
+          _sum: { amount_minor: where.corrects_id ? 0n : 100n },
+        }),
+      ),
+      create,
+    },
+    $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn(ledger),
+  };
+  const deps = {
+    prisma: ledger,
+    audit: { logAwait: jest.fn(async () => undefined) },
+  };
+  const bursar = {
+    ...actor,
+    capabilities: new Set([
+      'finance.fund.allocate',
+      'finance.fund.correct',
+    ]),
+  };
+  return {
+    f,
+    d,
+    v,
+    create,
+    statements,
+    allocate: (intent: string) =>
+      allocateToRestrictedFund(deps as never, bursar as never, {
+        intent_id: intent,
+        settlement_id: 'settlement-1',
+        contribution_family_id: 'family-1',
+        fund_id: 'fund-1',
+        fund_version: '1',
+        purpose_ref: fund.purpose_ref,
+        currency: 'KES',
+        amount_minor: '50',
+      }),
+    correct: (delta: string) =>
+      correctFundAllocation(
+        deps as never,
+        bursar as never,
+        'allocation-original',
+        { intent_id: `correct-${delta}`, delta_minor: delta, reason: 'r-1' },
+      ),
+    retire: () =>
+      f.service.publish(
+        actor,
+        f.input(d.id, { event_kind: 'RETIRE', expected_previous_id: v.id }),
+        now,
+      ),
+  };
+}
+const unavailable = {
+  response: { code: 'FINANCE.GOVERNANCE.NOT_AVAILABLE' },
+};
+
+describe('FR-035 a retired governed fund takes no money', () => {
+  beforeEach(() => jest.useFakeTimers().setSystemTime(now));
+  afterEach(() => jest.useRealTimers());
+
+  it('refuses a raising correction after retirement and allows a lowering one', async () => {
+    const w = await governedFund();
+    await expect(w.correct('1')).resolves.toMatchObject({ amount_minor: '1' });
+    await w.retire();
+    await expect(w.correct('2')).rejects.toMatchObject(unavailable);
+    await expect(w.correct('-2')).resolves.toMatchObject({
+      amount_minor: '-2',
+    });
+    expect(w.create).toHaveBeenCalledTimes(2);
+  });
+
+  it('locks the school record before it asks whether the publication is current', async () => {
+    const w = await governedFund();
+    for (const act of [() => w.allocate('a-1'), () => w.correct('1')]) {
+      w.statements.length = 0;
+      await act();
+      const lock = w.statements.findIndex(
+        (sql) =>
+          sql.includes('FROM public.organizations') &&
+          sql.includes('tenant_id = ') &&
+          sql.includes('FOR SHARE'),
+      );
+      const read = w.statements.findIndex((sql) =>
+        sql.includes('finance_governance_versions'),
+      );
+      expect(lock).toBeGreaterThanOrEqual(0);
+      expect(read).toBeGreaterThan(lock);
+    }
   });
 });

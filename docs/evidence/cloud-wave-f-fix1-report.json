@@ -79,7 +79,7 @@
     {
       "criterion": "1.AC8 (list paging)",
       "what": "The eight LMS version histories are now LIVE_KEYSET pages (limit, after, nextAfter) instead of offset-paged bare arrays.",
-      "commit": "2350daee7",
+      "commit": "2350daee7, cc89a24c8",
       "red": "29 failed, 68 passed on the rewritten expectations",
       "green": "src/lms 1877 passed; with a freshly exported openapi.json the census reports no BARE_ARRAY and no NO_MODE, only NO_SOURCE (operation catalogue not regenerated)",
       "still_red": "release-catalogue-list-paging census stays red on the committed openapi.json (two tertiary reads whose DTOs already declare the mode) until the generated files are regenerated."
@@ -117,6 +117,14 @@
       "red": "29 failed",
       "green": "1877 passed",
       "code": "lms/lms-history-page.ts and the eight readers"
+    },
+    {
+      "criterion": "keyset paging is complete (unique cursor)",
+      "clause": "INV-VERIFY-202",
+      "test": "docs/evidence/lms-media-version-key-persistence.mjs",
+      "red": "Missing expected rejection",
+      "green": "PASS: a second row of one chain version is refused",
+      "code": "supabase/migrations/20261223026001_lms_media_version_key.sql, schema.prisma"
     }
   ],
   "design_choices": [
@@ -126,7 +134,8 @@
     "F4: reads that decide something refuse over a ceiling with the existing VALIDATION.COLLECTION.TOO_LARGE (session rows 10,000; versions 1,000; reader batches per session 1,000; sessions per batch 100, the DTO cap). Nothing truncates. QR signals are capped per session, so a session with more than 10,000 QR signals refuses further QR reads.",
     "F4: an NFC batch loads only the cards it tapped (at most 100) instead of every card of the school.",
     "F5: 10,000 keys per prefix, answering the existing PROVIDER.CALLBACK.UNAVAILABLE (503) so a provider retries.",
-    "Paging: the cursor is the version number, descending."
+    "Paging: the cursor is the version number, descending.",
+    "Media history: an additive unique index on (tenant, school, material, profile, version_no). The other seven histories were already unique on their filters. No row changes. The index cannot be created if duplicate versions already exist."
   ],
   "needs_decision": [
     "LMS governance reads (4 routes) check school scope and release admission for author roles, with no named-person or capability check. Is that enough?",
@@ -206,6 +215,10 @@
       "for": "F7 follow-up",
       "file": "backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts",
       "change": "add a decider case (or a guard) per controller named in census_undecided_deciders; CATALOGUED_TENANT_ROUTES 119 to 183"
+    },
+    {
+      "for": "before applying migration 20261223026001",
+      "change": "confirm no duplicates: SELECT tenant_id, organization_id, material_id, profile_id, version_no FROM public.lms_media_representations GROUP BY 1,2,3,4,5 HAVING count(*) > 1"
     }
   ],
   "sweep": [
@@ -223,7 +236,8 @@
     "persistence proofs": "all PASS except tertiary r8, which fails with the same FAIL lines on the base (superseded)",
     "tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
     "eslint and prettier on changed files": "exit 0",
-    "tenancy": "436 findings; 114 current / 114 recorded identities"
+    "tenancy": "436 findings; 114 current / 114 recorded identities",
+    "final HEAD, src/lms and src/approver-grants": "Test Suites: 184 passed, 184 total / Tests: 1985 passed, 1985 total"
   },
   "commits": [
     "dd2c46420 fix(lms): the requester of an access decision is the author of a stored draft",
@@ -233,13 +247,16 @@
     "1e2989db1 fix(release-control): the in-force governed read has a ceiling",
     "c1df0747e docs(wave-f): name the in-service decider of each census-undecided route",
     "906c57131 docs(wave-f): state who the session list returns rows to",
-    "2350daee7 fix(lms): the eight version histories are keyset pages, not offset arrays"
+    "2350daee7 fix(lms): the eight version histories are keyset pages, not offset arrays",
+    "13e94a0e1 docs(wave-f): repair round 1 report",
+    "755388ec6 docs(wave-f): quote the re-run figures in the repair report",
+    "cc89a24c8 fix(lms): one media version of a chain is one row"
   ],
   "not_done": [
     "F5 approver-grants site and F6, as above.",
     "Broad run of src/lms, src/common and src/release-catalogue: 51 failures on base and 51 on head, no new ones (censuses and generated-file checks, plus one SEC-F18 test).",
     "Static gates red on base and still red on head, with no new violation: container-iac-scan, cross-surface-source-proofs (error-contract-wave-f.spec.ts 1 > 0; in the lane, not a listed finding), domain-persistence-contract, edge-control-plane-rows, flutter-release-calls, migration-order, migration-review, migration-rls, mutation-score, release-catalogue, supply-chain-exceptions, wire-contract-roundtrip (committed inventory is stale; run on the base with this branch's schema.prisma, it regenerates the same counts, including handlersWithResponseDto 910, and the differing serializer files are none of this repair's).",
     "The full ci-local-gates.sh and the canonical Docker verification were not run (no Docker in this session). Coverage was not measured.",
-    "No independent review of this repair; the advisor was rate-limited near the end."
+    "No independent verification of this repair. An in-session advisor review was used near the end; it is not the re-verify."
   ]
 }

@@ -13,11 +13,17 @@
 2. MEDIUM: `backend/src/common/interceptors/idempotency.interceptor.ts:215`: after a message is restricted, a resend with the
    same `Idempotency-Key` returns the cached first response with its content, on both send routes; the same for a retried edit.
 
-## Task (spec first)
+## Task (spec first; CTO 12-23)
 
-Failing tests first, one per finding: the restricted message comes back `moderated`, empty content, no file, on every one of
-these paths; an unrestricted message is unchanged. Use the existing viewer projection; do not weaken idempotency (no second
-send). Sweep every other list or cached path that returns a message row, and list each with file and line.
+Failing tests FIRST:
+- the OTHER participant's parent-teacher list returns no text and no file id for a restricted message;
+- the cached resend (same `Idempotency-Key`) returns no text and no file id for a restricted message, and sends nothing twice;
+- the author, and a moderator holding the capability, still see exactly what the spec allows them to see (read the clause and
+  quote it; if it says nothing for the author or the moderator, keep what the normal read path gives them today and say so);
+- an unrestricted message is unchanged.
+Use the existing viewer projection; do not weaken idempotency.
+SWEEP every other reader of a restricted message: search, notifications, exports, unread previews, any list's last message,
+any cached or replayed response. List each with file and line; fix each that leaks inside the lane and name the rest.
 
 Lane: `backend/src/messages/**`, `backend/src/common/interceptors/idempotency.interceptor.ts` and its specs, the owning
 `features/` file. The merge bar in the rules file applies. Report `verdict`, `spec_map`, `sweep`, `gates_on_head`, `lane`,

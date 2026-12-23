@@ -1,0 +1,85 @@
+{
+  "verdict": "ACCEPT",
+  "brief": "lead-held-verify-cohort-section-options-r2.md",
+  "head": "4635c83b9df1a43a17b37bbe1b6333b0a1604787",
+  "judged": "git diff 0cdc614adf..4635c83b9d, without the pending-id commits up to 53834c308c",
+  "base_moved": {
+    "note": "After this branch was cut at the pinned head, origin/feature/cohort-derives-class-20261223 moved to a8b9f186dc (one commit, 'fix(enrolment): a withdrawn membership answers its end day as a date (FR-014)'). It changes product code. Under the rules for a moved base head it is recorded here and NOT judged. It changes none of the files judged here (files under backend/src/enrollments, membership-exit.helper and its spec, withdrawal-route test, feature 96). The verdict covers 4635c83b9d only.",
+    "current_head": "a8b9f186dc"
+  },
+  "criteria": [
+    {
+      "criterion": "1. Both lists use the scoped keyset helper, with no second cursor format",
+      "holds": true,
+      "evidence": "cohort-section-options.service.ts and cohort-section-link-view.helper.ts both spread callerCursorArgs(query.cursor) from common/keyset-pagination.helper. The wire cursor is still the bare row id from keysetPage; no new codec. PrismaService applies applyCallerCursorScope, so the cursor row is looked up under the list's own where before findMany runs."
+    },
+    {
+      "criterion": "1. Through the real routes: another school, another cohort year and an altered id are refused; a one-row walk meets every row once",
+      "holds": true,
+      "evidence": "jest -c jest.repo-contract.config.js src/enrolment-read/cohort-section-link.routes.repo-contract.test.ts: 'Tests: 9 passed, 9 total'."
+    },
+    {
+      "criterion": "1. Red first: 200 where 400 was due",
+      "holds": true,
+      "evidence": "With the old 'id: { gt: cursor }' line put back in both lists: 'Tests: 2 failed, 7 passed, 9 total', both API-PAGE-AC-002 cases 'Expected: 400 Received: 200'. Then restored: 9 of 9, git status clean."
+    },
+    {
+      "criterion": "1. Stated limit: a cursor carries between two cohort versions of one academic year",
+      "holds": true,
+      "evidence": "No row leak found, by reading. The cohort version only selects academic_year_id; the list where is then tenant, path school, that year and is_active. Two versions of one year give the same where and so the same list. The cohort and calendar lookups are school-scoped and answer 404 before any cursor is read. The cursor lookup runs under the list's where (row-state is_active dropped, school and year kept), and the returned rows are always filtered by the full where. A cursor can therefore only position on a row the same caller can already list, or on a deactivated section of that school and year (documented PROVISIONAL in API-PAGE-AC-002); deactivated rows are never returned."
+    },
+    {
+      "criterion": "2. A nomination withdrawn before the writing transaction is refused",
+      "holds": true,
+      "evidence": "Removed 'await this.requireNamed(input.organizationId, actorId, tx)' from cohort-section-link.service.ts: 'Tests: 1 failed, 4 passed, 5 total' ('AC1 a nomination withdrawn before the writing transaction publishes nothing', 'Received promise resolved instead of rejected'). Restored byte-exact (same blob as HEAD): 5 of 5. The spec fakes the approver port, so the real wiring was read: EnrolmentCreateModule binds SectionLinkApprovers to NamedApproverService, which with a tx takes the school grant lock and the person lock and then reads on that tx (named-approver.service.ts:75-80); nomination ending takes the same school lock (approver-grants-ending.helper.ts:181)."
+    },
+    {
+      "criterion": "Merge conflicts kept both sides in the three census specs; CATALOGUED_TENANT_ROUTES 128",
+      "holds": true,
+      "evidence": "Combined diff of 78106bb6 shows both sides kept. G3.3.catalogue-scope-census.spec.ts 10 of 10 (constant 128), G3.3.first-half-operations.spec.ts 190 of 190, separation-of-duty.census.spec.ts 6 of 6."
+    },
+    {
+      "criterion": "Merged branches are what was accepted",
+      "holds": true,
+      "evidence": "backend/src/common/keyset-* and backend/src/prisma are identical between 1d286b09d8 and 4635c83b9d. git show --remerge-diff 0e1091f4 (merge of dev c898248525) is empty. 78106bb6 has five hand-resolved files: the three census specs, the traceability receipt and the wire-contract inventory."
+    }
+  ],
+  "six_point_bar": {
+    "section_and_link_list_cursors": {
+      "1_real_route": "holds",
+      "2_real_binding_admits_stored_holder": "holds: real module and guards, holders have access_grants rows only; only the session guard is stubbed",
+      "3_capability_ids_on_screens": "not applicable: no screen in this delta",
+      "4_admitting_record_written_by_product_routes": "not shown: the test writes access_grants rows with Prisma",
+      "5_way_in": "not applicable: no screen in this delta",
+      "6_record_produced_through_product": "not shown: the test seeds year, calendar, cohort and section with Prisma"
+    },
+    "withdrawn_nomination_refusal": {
+      "1_real_route": "does not hold: no route case withdraws a nomination between the first check and the transaction; the case is a service spec with a faked port",
+      "2_real_binding_admits_stored_holder": "holds: the route test publishes (201) through NamedApproverService with a stored nomination",
+      "3_capability_ids_on_screens": "not applicable",
+      "4_admitting_record_written_by_product_routes": "not shown: the test writes the nomination rows with Prisma",
+      "5_way_in": "not applicable",
+      "6_record_produced_through_product": "not shown"
+    }
+  },
+  "findings": [],
+  "follow_ups": [
+    "LOW: add a case on the real adapter where the nomination ends before the publish transaction; today only the call shape is tested.",
+    "LOW: the route cursor cases cover a sibling school and another year, not another tenant. By reading, tenant_id is in both list wheres, so it is refused."
+  ],
+  "checks": [
+    "unbounded-queries: PASS: 8375 backend files, 1740 findMany calls, zero unbounded (exit 0)",
+    "god-files: PASS: 8292 source files scanned with four per-tree floors (exit 0)"
+  ],
+  "not_done": [
+    "'334 of 334 unit specs' was not reproduced: neither the brief nor the tree names the command or file set. Run instead: cohort-section-link.service.spec.ts (5) and the three census specs (10, 190, 6).",
+    "The wire-contract inventory and traceability receipt conflict resolutions were not checked for freshness.",
+    "The known reds listed in the brief (G5.5, operation-catalogue.json and census matrix, openapi.json, wire-contract roundtrip) were not run or judged.",
+    "The pending-id commits up to 53834c308c were excluded, as the brief says. The unit case for criterion 2 arrived in b3695919, inside that span, and was judged only because criterion 2 asks for it.",
+    "No gate sections, type check or whole suites (owner order; no package is changed by this branch).",
+    "a8b9f186dc is not judged."
+  ],
+  "notes": [
+    "Both temporary source changes were made and undone by hand in the working tree (the repository hook refuses git restore). Nothing but this report is committed."
+  ]
+}

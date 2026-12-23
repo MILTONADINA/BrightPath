@@ -276,6 +276,66 @@ const PINNED: Record<string, string> = {
   // FR-012 adds one immutable effect binding; it is not release admission.
   'asset.stock.lot.quarantine_expired':
     'POST /api/v1/assets/stores/lots/quarantine-expired',
+  // Wave c2 adds 29 immutable bindings (4 boarding assignment, 2 staff assignment,
+  // 23 university governance); none of them is release admission.
+  'boarding.placement_assignments.decide':
+    'POST /api/v1/boarding/schools/:schoolId/placement-assignments/decisions',
+  'boarding.placement_assignments.history':
+    'GET /api/v1/boarding/schools/:schoolId/placement-assignments',
+  'boarding.welfare_assignments.decide':
+    'POST /api/v1/boarding/schools/:schoolId/welfare-assignments/decisions',
+  'boarding.welfare_assignments.history':
+    'GET /api/v1/boarding/schools/:schoolId/welfare-assignments',
+  'staff.hr_assignments.decide':
+    'POST /api/v1/staff/schools/:schoolId/hr-assignments/decisions',
+  'staff.hr_assignments.history':
+    'GET /api/v1/staff/schools/:schoolId/hr-assignments',
+  'university.qualification_facts.current':
+    'GET /api/v1/university/governance/qualifications/:family/facts/current',
+  'university.qualification_facts.record':
+    'POST /api/v1/university/governance/qualifications/:family/facts',
+  'university.qualification_facts.version':
+    'GET /api/v1/university/governance/qualifications/:family/facts/versions/:id',
+  'university.qualification_policies.current':
+    'GET /api/v1/university/governance/qualifications/:family/policies/current',
+  'university.qualification_policies.draft':
+    'POST /api/v1/university/governance/qualifications/:family/policies/drafts',
+  'university.qualification_policies.publish':
+    'POST /api/v1/university/governance/qualifications/:family/policies',
+  'university.qualification_policies.version':
+    'GET /api/v1/university/governance/qualifications/:family/policies/versions/:id',
+  'university.registration_policies.current':
+    'GET /api/v1/university/governance/registration-policies/:family/current',
+  'university.registration_policies.draft':
+    'POST /api/v1/university/governance/registration-policies/:family/drafts',
+  'university.registration_policies.publish':
+    'POST /api/v1/university/governance/registration-policies/:family/publications',
+  'university.registration_policies.version':
+    'GET /api/v1/university/governance/registration-policies/:family/versions/:id',
+  'university.registration_policies.withdraw':
+    'POST /api/v1/university/governance/registration-policies/:family/withdrawals',
+  'university.research_decisions.appoint':
+    'POST /api/v1/university/governance/research-decisions/appointments',
+  'university.research_decisions.current':
+    'GET /api/v1/university/governance/research-decisions/current',
+  'university.research_decisions.end':
+    'POST /api/v1/university/governance/research-decisions/endings',
+  'university.research_decisions.issue_capability':
+    'POST /api/v1/university/governance/research-decisions/capability-issues',
+  'university.research_decisions.revoke_capability':
+    'POST /api/v1/university/governance/research-decisions/capability-revocations',
+  'university.research_decisions.version':
+    'GET /api/v1/university/governance/research-decisions/versions/:id',
+  'university.research_policies.current':
+    'GET /api/v1/university/governance/research-policies/:family/current',
+  'university.research_policies.draft':
+    'POST /api/v1/university/governance/research-policies/:family/drafts',
+  'university.research_policies.publish':
+    'POST /api/v1/university/governance/research-policies/:family/publications',
+  'university.research_policies.version':
+    'GET /api/v1/university/governance/research-policies/:family/versions/:id',
+  'university.research_policies.withdraw':
+    'POST /api/v1/university/governance/research-policies/:family/withdrawals',
   // Views (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50-54): all NOT_MAPPED,
   // so no id is pinned; release-catalogue-rows-views.spec.ts pins the absence.
 };

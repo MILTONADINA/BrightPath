@@ -5,6 +5,7 @@ import type { StoredPayrollRun } from './payroll-run-context';
 import type { PayrollRuleSet } from './payroll-policy';
 
 const vault = { seal: (value: string) => `sealed:${value}` };
+const STAFF1 = 'e1111111-1111-4111-8111-111111111111';
 
 function ruleSet(overrides: Partial<PayrollRuleSet> = {}): PayrollRuleSet {
   return {
@@ -43,10 +44,9 @@ function run(overrides: Partial<StoredPayrollRun> = {}): StoredPayrollRun {
     },
     members: [
       {
-        employeeId: 'emp-1',
+        employeeId: STAFF1,
         employmentVersionId: 'ev-1',
         compensationVersionId: 'cv-1',
-        payeeAccountId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaa7777',
         inputsDigest: 'in-1',
         userId: null,
         base: { amount: '100.00', currency: 'ZAR' },
@@ -71,7 +71,7 @@ function models() {
     'payroll_runs',
     'payroll_rule_sets',
     'payroll_run_grants',
-    'payroll_payee_accounts',
+    'staff',
     'payroll_cohort_members',
     'payroll_cohort_inputs',
     'payroll_calculations',
@@ -97,9 +97,7 @@ function models() {
         return { count: Array.isArray(data) ? data.length : 0 };
       }),
       findFirst: jest.fn(async () =>
-        name === 'payroll_payee_accounts'
-          ? { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaa7777' }
-          : null,
+        name === 'staff' ? { id: STAFF1 } : null,
       ),
       updateMany: jest.fn(async () => ({ count: 1 })),
     };
@@ -122,6 +120,24 @@ describe('writeRunState uncovered branches', () => {
     ).rejects.toMatchObject({ code: 'PAYROLL.RUN.CONCURRENT_UPDATE' });
   });
 
+  it('refuses a member whose spelling is not the stored one before any write', async () => {
+    const { db, calls } = models();
+    const [member] = run().members;
+    await expect(
+      writeRunState(
+        db,
+        run({
+          members: [{ ...member, employeeId: STAFF1.toUpperCase() }],
+        }),
+        null,
+        null,
+        'actor-1',
+        vault as never,
+      ),
+    ).rejects.toMatchObject({ code: 'PAYROLL.STORE.INTEGRITY_FAILED' });
+    expect(calls).toEqual([]);
+  });
+
   it('creates a run, optional rule-set columns, raw inputs and a frozen audit', async () => {
     const { db, calls, api } = models();
     const next = run({
@@ -136,10 +152,9 @@ describe('writeRunState uncovered branches', () => {
       grants: { 'prep-1': ['payroll.read'] },
       members: [
         {
-          employeeId: 'emp-1',
+          employeeId: STAFF1,
           employmentVersionId: 'ev-1',
           compensationVersionId: 'cv-1',
-          payeeAccountId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaa7777',
           inputsDigest: 'in-1',
           userId: 'user-1',
           base: { amount: '10.00' },

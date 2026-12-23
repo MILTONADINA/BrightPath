@@ -18644,8 +18644,8 @@ explicitly scoped export ownership, verifier escapes and hostile producer cases,
 no ignores or debt baseline), `apps/portal/src/tests/security/portal-export-boundary.test.ts`
 (native file/clipboard boundary, exact artifacts, format separation and fatal
 UTF-8 decoding), and `backend/src/staff/payroll/payroll-fr-027.spec.ts`
-(HTTP uppercase payee UUIDs through real in-process PostgreSQL conversion before
-initial/linked snapshot hashing and the next integrity check).
+(HTTP uppercase staff UUIDs match the spelling a real in-process PostgreSQL
+returns, before initial/linked snapshot hashing and the next integrity check).
 
 ### INV-AUTHZ-130 — Signed v2 boot MUST bootstrap the first publication baseline once per empty target
 

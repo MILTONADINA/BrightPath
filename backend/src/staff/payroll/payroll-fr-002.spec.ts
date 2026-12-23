@@ -59,7 +59,7 @@ describe('approval binds the exact version and is invalidated before export (FR-
 
     // A changed compensation invalidates the approval before export.
     const changedMembers = createRunDto().members.map((m) =>
-      m.employeeId === 'emp-1'
+      m.employeeId === 'e1111111-1111-4111-8111-111111111111'
         ? { ...m, base: { amount: '1200.00', currency: 'ZAR' } }
         : m,
     );
@@ -121,7 +121,7 @@ describe('approval binds the exact version and is invalidated before export (FR-
       run.runId,
       {
         members: dto.members.map((m) =>
-          m.employeeId === 'emp-1'
+          m.employeeId === 'e1111111-1111-4111-8111-111111111111'
             ? { ...m, base: { amount: '1200.00', currency: 'ZAR' } }
             : m,
         ),

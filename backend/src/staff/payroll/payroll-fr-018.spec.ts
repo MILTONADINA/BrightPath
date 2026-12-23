@@ -44,8 +44,8 @@ describe('restricted recovery authority survives profile disable and staff exit 
       'INSTRUCTED',
     ]);
     expect(view.instructions.map((i) => i.employeeId).sort()).toEqual([
-      'emp-1',
-      'emp-2',
+      'e1111111-1111-4111-8111-111111111111',
+      'e2222222-2222-4222-8222-222222222222',
     ]);
   });
 

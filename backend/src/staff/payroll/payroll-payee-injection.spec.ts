@@ -230,6 +230,7 @@ describe('SEC-013 cohort members resolve only within tenant, school and staff', 
       expect(
         await refusal(() => f.controller.createRun(f.req(PREPARER), dto)),
       ).toEqual(NOT_FOUND);
+      // Every id is checked for shape before any lookup starts.
       expect(lookup).not.toHaveBeenCalled();
       expect(f.db.__tables.payroll_runs).toHaveLength(0);
       expect(isPayrollUuid(payload)).toBe(false);

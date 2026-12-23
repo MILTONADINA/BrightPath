@@ -1,11 +1,8 @@
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { lockLiveBoardingStudent } from '../boarding/boarding-student-lock.helper';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import { isUniqueViolation } from '../finance-adjustments/finance-adjustments-intent.helper';
 import { lockFinanceTenantWriter } from '../finance/finance-exact-relation-guard.helper';
 import {
   computeDueDate,
@@ -24,7 +21,9 @@ import {
   ACCOMMODATION_INVOICE_LIMIT,
   accommodationInvoiceNumber,
   accommodationInvoices,
+  hasLiveFeeObligation,
 } from './tertiary-accommodation-invoice.helper';
+import { allocationStudent } from './tertiary-allocation-learner.helper';
 import { accommodationVersion } from './tertiary-accommodation-version.helper';
 import { calendarDay } from './tertiary-accommodation.view';
 import { asDate } from './tertiary-residency.helper';
@@ -47,27 +46,6 @@ function chargeView(
   };
 }
 
-/** The allocation's live learner of the hostel's school, row locked. */
-async function billedStudent(
-  tx: Tx,
-  tenantId: string,
-  schoolId: string,
-  enrolmentId: string,
-): Promise<string> {
-  const enrolment = await tx.student_program_enrollments.findFirst({
-    where: { id: enrolmentId, tenant_id: tenantId },
-    select: { student_id: true },
-  });
-  if (!enrolment) {
-    throw new NotFoundException('Programme enrolment not found');
-  }
-  await lockLiveBoardingStudent(tx, enrolment.student_id, tenantId, {
-    tenantWide: false,
-    organizationIds: [schoolId],
-  });
-  return enrolment.student_id;
-}
-
 /** Feature 06 FR-016 (J104, O81): the one explicit accommodation charge. */
 @Injectable()
 export class TertiaryAccommodationChargeService {
@@ -83,11 +61,16 @@ export class TertiaryAccommodationChargeService {
       const allocation = await findAllocation(tx, actor, allocationId);
       const schoolId =
         allocation.hostel_rooms.university_hostels.organization_id;
-      const { live, issued } = await accommodationInvoices(
+      const studentId = await allocationStudent(
         tx,
         actor.tenantId,
-        allocation.id,
+        allocation.student_program_enrollment_id,
       );
+      const { live, issued } = await accommodationInvoices(tx, actor.tenantId, {
+        allocationId: allocation.id,
+        schoolId,
+        studentId,
+      });
       if (live) {
         if (live.fee_policy_version_id === dto.fee_policy_version_id) {
           return chargeView(allocation.id, live);
@@ -106,12 +89,11 @@ export class TertiaryAccommodationChargeService {
           'The allocation has reached its invoice limit.',
         );
       }
-      const studentId = await billedStudent(
-        tx,
-        actor.tenantId,
-        schoolId,
-        allocation.student_program_enrollment_id,
-      );
+      // A withdrawn or moved learner is not billed; the row is held locked.
+      await lockLiveBoardingStudent(tx, studentId, actor.tenantId, {
+        tenantWide: false,
+        organizationIds: [schoolId],
+      });
       const version = await accommodationVersion(
         tx,
         actor,
@@ -119,9 +101,17 @@ export class TertiaryAccommodationChargeService {
         dto.fee_policy_version_id,
         allocation.semester_id,
       );
+      const owed = { schoolId, studentId, versionId: version.id };
+      if (await hasLiveFeeObligation(tx, actor.tenantId, owed)) {
+        throw new ConflictException(
+          'The learner already holds a live fee obligation from this fee-policy version; it is not charged again.',
+        );
+      }
       const issueDay = await resolveTenantLocalDate(tx, actor.tenantId);
       const total = linesTotal(version.lines);
-      const invoice = await tx.invoices.create({
+      // Numbers are single per tenant, so a row this allocation cannot see
+      // still holds its number.
+      const creating = tx.invoices.create({
         data: {
           tenant_id: actor.tenantId,
           organization_id: schoolId,
@@ -154,6 +144,12 @@ export class TertiaryAccommodationChargeService {
             })),
           },
         },
+      });
+      const invoice = await creating.catch((error: unknown) => {
+        if (!isUniqueViolation(error)) throw error;
+        throw new ConflictException(
+          'The accommodation invoice number of this allocation is already in use; finance must resolve it.',
+        );
       });
       await recordAccommodationFact(tx, actor, {
         schoolId,

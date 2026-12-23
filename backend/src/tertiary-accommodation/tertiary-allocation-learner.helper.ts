@@ -7,6 +7,25 @@ import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { lockLiveBoardingStudent } from '../boarding/boarding-student-lock.helper';
 
+/**
+ * The learner of an allocation's programme enrolment, whatever their state:
+ * an issued invoice stays theirs after withdrawal.
+ */
+export async function allocationStudent(
+  tx: Pick<Prisma.TransactionClient, 'student_program_enrollments'>,
+  tenantId: string,
+  enrolmentId: string,
+): Promise<string> {
+  const enrolment = await tx.student_program_enrollments.findFirst({
+    where: { id: enrolmentId, tenant_id: tenantId },
+    select: { student_id: true },
+  });
+  if (!enrolment) {
+    throw new NotFoundException('Programme enrolment not found');
+  }
+  return enrolment.student_id;
+}
+
 export async function lockActiveLearner(
   tx: Prisma.TransactionClient,
   tenantId: string,

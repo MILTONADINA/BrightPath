@@ -15,7 +15,10 @@ import {
 } from './tertiary-accommodation.helper';
 import { accommodationInvoices } from './tertiary-accommodation-invoice.helper';
 import { allocationView, calendarDay } from './tertiary-accommodation.view';
-import { lockActiveLearner } from './tertiary-allocation-learner.helper';
+import {
+  allocationStudent,
+  lockActiveLearner,
+} from './tertiary-allocation-learner.helper';
 import {
   asDate,
   assertNotFuture,
@@ -66,18 +69,20 @@ export class TertiaryResidencyService {
         allocation.student_program_enrollment_id,
       );
       // Residents of any semester: an earlier occupant who has not left yet.
-      const residents = await tx.hostel_allocations.findMany({
-        where: {
-          tenant_id: actor.tenantId,
-          hostel_room_id: room.id,
-          status: 'checked_in',
-        },
-        select: { bed_number: true },
+      const resident = {
+        tenant_id: actor.tenantId,
+        hostel_room_id: room.id,
+        status: 'checked_in',
+      };
+      const inBed = await tx.hostel_allocations.findFirst({
+        where: { ...resident, bed_number: allocation.bed_number },
+        select: { id: true },
       });
-      if (residents.some((r) => r.bed_number === allocation.bed_number)) {
+      if (inBed) {
         throw new ConflictException('That bed is still occupied.');
       }
-      if (residents.length >= room.capacity) {
+      const residents = await tx.hostel_allocations.count({ where: resident });
+      if (residents >= room.capacity) {
         throw new ConflictException('The room is still fully occupied.');
       }
       return {
@@ -133,11 +138,15 @@ export class TertiaryResidencyService {
           'Only an allocation that was never checked in can be cancelled.',
         );
       }
-      const { live } = await accommodationInvoices(
-        tx,
-        actor.tenantId,
-        allocation.id,
-      );
+      const { live } = await accommodationInvoices(tx, actor.tenantId, {
+        allocationId: allocation.id,
+        schoolId: allocation.hostel_rooms.university_hostels.organization_id,
+        studentId: await allocationStudent(
+          tx,
+          actor.tenantId,
+          allocation.student_program_enrollment_id,
+        ),
+      });
       if (live) {
         throw new ConflictException(
           'The accommodation invoice is still live; finance must void it first.',

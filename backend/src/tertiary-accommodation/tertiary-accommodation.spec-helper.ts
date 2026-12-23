@@ -57,6 +57,13 @@ interface FindArgs {
   cursor?: { id: string };
 }
 
+/** The error Prisma raises for a unique key. */
+const uniqueViolation = (table: string) =>
+  new Prisma.PrismaClientKnownRequestError(`unique ${table}`, {
+    code: 'P2002',
+    clientVersion: 'test',
+  });
+
 const tick = () => new Promise<void>((done) => setImmediate(done));
 
 /** Orders the only two kinds of sort key the services use: dates and ids. */
@@ -70,11 +77,39 @@ function compare(a: unknown, b: unknown): number {
   return 0;
 }
 
+/**
+ * The two filters these services send that the shared evaluator does not model:
+ * a literal case-insensitive `equals` (ILIKE with its metacharacters escaped)
+ * and `NOT` of a string prefix. Any other shape still reaches the evaluator,
+ * which throws rather than ignoring it.
+ */
+function accommodationMatches(view: Row, where: Row): boolean {
+  const { NOT, bed_number: bed, ...rest } = where;
+  if (NOT !== undefined) {
+    const [[field, filter]] = Object.entries(NOT as Row);
+    const { startsWith } = filter as { startsWith: string };
+    if (String(view[field] ?? '').startsWith(startsWith)) return false;
+  }
+  const insensitive = bed as { equals?: string; mode?: string } | null;
+  if (insensitive?.mode !== 'insensitive') {
+    return matches(view, { ...rest, bed_number: bed });
+  }
+  // An unescaped wildcard would match more than the literal: refuse to model it.
+  const literal = String(insensitive.equals);
+  if (/(?<!\\)[%_]/.test(literal)) throw new Error('Unescaped ILIKE wildcard');
+  return (
+    String(view.bed_number ?? '').toLowerCase() ===
+      literal.replace(/\\(.)/g, '$1').toLowerCase() && matches(view, rest)
+  );
+}
+
 export class AccommodationStore {
   readonly rows = Object.fromEntries(
     TABLES.map((name) => [name, [] as Row[]]),
   ) as Record<Table, Row[]>;
   readonly locks: string[] = [];
+  /** The table of every `findMany`, so a spec can prove none was needed. */
+  readonly listed: string[] = [];
   private readonly queues = new Map<string, Promise<void>>();
   private sequence = 0;
   /** Set to a table name to make its next create fail (atomicity proof). */
@@ -167,9 +202,8 @@ export class AccommodationStore {
 
   private select(table: Table, args: FindArgs = {}): Row[] {
     let found = this.rows[table]
-      .map((row) => ({ row, view: this.hydrate(table, row) }))
-      .filter(({ view }) => matches(view, args.where ?? {}))
-      .map(({ view }) => view);
+      .map((row) => this.hydrate(table, row))
+      .filter((view) => accommodationMatches(view, args.where ?? {}));
     const order = [args.orderBy ?? []].flat();
     found.sort((a, b) => {
       for (const clause of order) {
@@ -216,7 +250,7 @@ export class AccommodationStore {
       }
     }
     if (this.clash(table, next, row)) {
-      throw Object.assign(new Error(`unique ${table}`), { code: 'P2002' });
+      throw uniqueViolation(table);
     }
     const before = { ...row };
     undo?.push(() => Object.assign(row, before));
@@ -238,6 +272,7 @@ export class AccommodationStore {
           },
           findMany: async (args?: FindArgs) => {
             await tick();
+            this.listed.push(table);
             return this.select(table, args);
           },
           count: async (args?: FindArgs) => {
@@ -255,9 +290,7 @@ export class AccommodationStore {
               ...(items ? { invoiceItems: items.create } : {}),
             };
             if (this.clash(table, row)) {
-              throw Object.assign(new Error(`unique ${table}`), {
-                code: 'P2002',
-              });
+              throw uniqueViolation(table);
             }
             this.rows[table].push(row);
             undo?.push(() => {

@@ -13,6 +13,7 @@ import {
   ACTOR,
   enrolment,
   LINE_FEE,
+  NEXT_SEMESTER,
   OTHER_TENANT,
   OTHER_YEAR,
   SCHOOL,
@@ -243,6 +244,121 @@ describe('FR-016 the accommodation charge (J104, O81)', () => {
 
     expect(second.invoice_number).toBe(`ACC-${allocationId}-2`);
     expect(second.invoice_id).not.toBe(first.invoice_id);
+  });
+
+  /** An invoice some other writer put in the ledger, not this allocation's. */
+  const ledgerRow = (overrides: object) => ({
+    id: 'aaaaaaaa-0000-4000-8000-000000000001',
+    tenant_id: TENANT,
+    organization_id: SCHOOL,
+    student_id: student(1),
+    invoice_number: 'OB-aaaaaaaa-0000-4000-8000-000000000001',
+    fee_policy_version_id: VERSION,
+    term_id: null,
+    currency: 'KES',
+    total_amount: '999.00',
+    status: 'pending',
+    deleted_at: null,
+    ...overrides,
+  });
+
+  it.each([
+    [
+      'a sibling school for another learner',
+      { organization_id: SIBLING, student_id: student(2) },
+    ],
+    ['a sibling school for this learner', { organization_id: SIBLING }],
+    ['another learner of the school', { student_id: student(2) }],
+  ])(
+    'never returns an invoice of %s that holds the allocation number',
+    async (_, owner) => {
+      const { store, charges, allocationId } = await setup();
+      store.rows.invoices.push(
+        ledgerRow({ ...owner, invoice_number: `ACC-${allocationId}-1` }),
+      );
+
+      await expect(charges.charge(actor, allocationId, bill)).rejects.toThrow(
+        'The accommodation invoice number of this allocation is already in use',
+      );
+      expect(store.rows.invoices).toHaveLength(1);
+    },
+  );
+
+  it.each([
+    ['a sibling school', { organization_id: SIBLING }],
+    ['another learner', { student_id: student(2) }],
+  ])(
+    'does not let an invoice of %s block the cancellation',
+    async (_, owner) => {
+      const { store, residency, allocationId } = await setup();
+      store.rows.invoices.push(
+        ledgerRow({
+          ...owner,
+          invoice_number: `ACC-${allocationId}-1`,
+          fee_policy_version_id: null,
+        }),
+      );
+
+      await expect(
+        residency.cancel(actor, allocationId),
+      ).resolves.toMatchObject({ status: 'cancelled' });
+    },
+  );
+
+  it.each([
+    ['for the year', {}],
+    ['for one term', { term_id: LINE_FEE }],
+    ['already paid', { status: 'paid' }],
+  ])(
+    'refuses a version the learner already owes as a batch obligation %s',
+    async (_, change) => {
+      const { store, charges, allocationId } = await setup();
+      store.rows.invoices.push(ledgerRow(change));
+
+      await expect(charges.charge(actor, allocationId, bill)).rejects.toThrow(
+        'The learner already holds a live fee obligation from this fee-policy version; it is not charged again.',
+      );
+      expect(store.rows.invoices).toHaveLength(1);
+      expect(store.rows.audit_logs).not.toContainEqual(
+        expect.objectContaining({
+          action: 'tertiary.hostel_allocation.charged',
+        }),
+      );
+    },
+  );
+
+  it.each([
+    ['a voided obligation', { status: 'cancelled' }],
+    ['a deleted obligation', { deleted_at: new Date() }],
+    ["another learner's obligation", { student_id: student(2) }],
+    ["a sibling school's obligation", { organization_id: SIBLING }],
+    ["another tenant's obligation", { tenant_id: OTHER_TENANT }],
+    ['an obligation of another version', { fee_policy_version_id: LINE_FEE }],
+  ])('still charges past %s', async (_, change) => {
+    const { store, charges, allocationId } = await setup();
+    store.rows.invoices.push(ledgerRow(change));
+
+    await expect(
+      charges.charge(actor, allocationId, bill),
+    ).resolves.toMatchObject({ invoice_number: `ACC-${allocationId}-1` });
+  });
+
+  it('charges a second semester although the first hostel invoice is live', async () => {
+    const { store, charges, allocationId } = await setup();
+    await charges.charge(actor, allocationId, bill);
+    const next = await new TertiaryAllocationsService(
+      asPrisma(store.client),
+    ).allocate(actor, {
+      room_id: String(store.rows.hostel_rooms[0].id),
+      bed_number: 'A',
+      semester_id: NEXT_SEMESTER,
+      student_program_enrollment_id: enrolment(1),
+    });
+
+    await expect(charges.charge(actor, next.id, bill)).resolves.toMatchObject({
+      invoice_number: `ACC-${next.id}-1`,
+    });
+    expect(store.rows.invoices).toHaveLength(2);
   });
 
   it('changes no money at check-in or check-out and never writes the legacy money columns', async () => {

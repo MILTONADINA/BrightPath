@@ -116,6 +116,30 @@ describe('FR-015 allocation (J104)', () => {
     expect(store.rows.hostel_allocations).toHaveLength(1);
   });
 
+  it('decides the bed and the capacity without listing the room (bounded reads)', async () => {
+    const { store, allocations, residency, house } = await setup();
+    store.listed.length = 0;
+
+    const made = await allocations.allocate(actor, house(1));
+    await residency.checkIn(actor, made.id, ARRIVED);
+
+    expect(store.listed).toEqual([]);
+  });
+
+  it('matches a stored bed number literally, in any letter case', async () => {
+    const { store, allocations, house } = await setup(3);
+    await allocations.allocate(actor, house(1, 'B1'));
+    store.rows.hostel_allocations[0].bed_number = 'b1';
+
+    await expect(allocations.allocate(actor, house(2, 'B1'))).rejects.toThrow(
+      'That bed is already allocated for the semester.',
+    );
+    // `_` and `%` are characters of a bed number, not wildcards.
+    await expect(
+      allocations.allocate(actor, house(2, 'B_')),
+    ).resolves.toMatchObject({ bed_number: 'B_' });
+  });
+
   it('refuses a full room, a taken bed in any letter case, and a second bed for one learner', async () => {
     const { allocations, house } = await setup(2);
     await allocations.allocate(actor, house(1, 'A'));

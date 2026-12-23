@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
+import { exactInsensitive } from '../common/exact-identifier.helper';
 import {
   createdAtCursorArgs,
   decodeCreatedAtCursor,
@@ -28,8 +29,6 @@ import {
 } from './tertiary-accommodation.helper';
 import { allocationView } from './tertiary-accommodation.view';
 import { lockActiveLearner } from './tertiary-allocation-learner.helper';
-
-const RELEASED = new Set(['cancelled', 'checked_out']);
 
 /** Feature 06 FR-015 (J104): allocating a bed and reading allocations. */
 @Injectable()
@@ -80,23 +79,26 @@ export class TertiaryAllocationsService {
       if (room.is_available === false) {
         throw new ConflictException('The room is closed.');
       }
-      // Every row of the semester, released ones too: the unique key on
-      // (room, bed, semester) keeps a vacated bed taken for that semester.
-      const inRoom = await tx.hostel_allocations.findMany({
-        where: {
-          tenant_id: actor.tenantId,
-          hostel_room_id: room.id,
-          semester_id: semester.id,
-        },
-        select: { bed_number: true, status: true },
+      // The bed is looked for among every row of the semester, released ones
+      // too: the unique key on (room, bed, semester) keeps a vacated bed taken.
+      const inRoom = {
+        tenant_id: actor.tenantId,
+        hostel_room_id: room.id,
+        semester_id: semester.id,
+      };
+      const taken = await tx.hostel_allocations.findFirst({
+        where: { ...inRoom, bed_number: exactInsensitive(bed) },
+        select: { id: true },
       });
-      if (inRoom.some((row) => row.bed_number?.toUpperCase() === bed)) {
+      if (taken) {
         throw new ConflictException(
           'That bed is already allocated for the semester.',
         );
       }
-      const held = inRoom.filter((row) => !RELEASED.has(row.status ?? ''));
-      if (held.length >= room.capacity) {
+      const held = await tx.hostel_allocations.count({
+        where: { ...inRoom, ...HELD_ALLOCATION },
+      });
+      if (held >= room.capacity) {
         throw new ConflictException('The room is full for the semester.');
       }
       // The legacy money columns are not a ledger (FR-016): their database

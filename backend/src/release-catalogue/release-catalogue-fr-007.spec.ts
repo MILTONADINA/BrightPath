@@ -200,6 +200,7 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/schools/:organizationId/learner-onboarding',
   'academic.calendar.draft': 'POST /api/v1/academic/calendars',
   'academic.year.create': 'POST /api/v1/academic/calendar-years',
+  'academic.year.list': 'GET /api/v1/academic/calendar-years',
   'academic.calendar.publish': 'POST /api/v1/academic/calendars/:id/publish',
   'academic.level_structure.create': 'POST /api/v1/academic/level-structures',
   'academic.level_structure.supersede':
@@ -217,6 +218,7 @@ const PINNED: Record<string, string> = {
   'academic.cohort.supersede':
     'POST /api/v1/academic/cohorts/:cohortKey/supersede',
   'academic.assignment.assign': 'POST /api/v1/academic/assignments',
+  'academic.assignment.staff_choices': 'GET /api/v1/academic/staff-choices',
   'academic.assignment.supersede':
     'POST /api/v1/academic/assignments/:assignmentKey/supersede',
   'academic.assignment.end':

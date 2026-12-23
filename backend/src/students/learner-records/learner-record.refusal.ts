@@ -10,7 +10,7 @@ const REFUSALS = {
   ],
   'LEARNER_RECORD.APPROVER.NOT_NAMED': [
     HttpStatus.FORBIDDEN,
-    'The school has not named you to publish these records.',
+    'The school has not named you to publish these records. Invite a person and name them as an approver.',
   ],
   'LEARNER_RECORD.PUBLISH.SELF': [
     HttpStatus.FORBIDDEN,

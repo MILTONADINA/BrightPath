@@ -18,10 +18,7 @@ import {
 } from './staff-offboarding.helper';
 import { authorizeStaffExit } from './staff-offboarding-authorization.helper';
 import { notSchedulable } from './employment-relationships-exit.helper';
-import {
-  assertExitWithinCeiling,
-  assertSchoolKeepsAdministrator,
-} from './staff-exit-grants.helper';
+import { assertAdministratorRemovable } from '../auth/principal-exit-role-grants.helper';
 
 export interface ExitFenceFromTransition {
   tenantId: string;
@@ -155,16 +152,12 @@ export async function assertExitFenceable(
     staff.user_id,
     staff,
   );
-  const removal = {
+  await assertAdministratorRemovable(tx, {
     tenantId,
     organizationId: staff.organization_id,
     principalId: staff.user_id,
-    now: new Date(),
-  };
-  await assertSchoolKeepsAdministrator(tx, removal);
-  await assertExitWithinCeiling(tx, {
-    ...removal,
     actorId: input.actorUserId,
+    now: new Date(),
   });
   const employmentId = await resolveExitEmployment(
     tx,

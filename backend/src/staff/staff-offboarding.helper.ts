@@ -38,6 +38,7 @@ import { requireActorId } from '../common/require-actor-id';
 import { staffMutationIntent } from './staff-mutation-contract.helper';
 import { endDueGrants } from './staff-exit-grants.helper';
 import { isRetryableSerializationError } from '../users/user-role-membership-transaction.helper';
+import { assertAdministratorRemovable } from '../auth/principal-exit-role-grants.helper';
 
 const logger = new Logger('StaffOffboarding');
 
@@ -121,6 +122,14 @@ export async function scheduleStaffExit(
 
   // Ceiling at scheduling time: nobody schedules a fence they could not apply.
   await authorizeStaffExit(prisma, tenantId, actorUserId, staff.user_id, staff);
+  if (staff.user_id)
+    await assertAdministratorRemovable(prisma, {
+      tenantId,
+      organizationId: staff.organization_id,
+      principalId: staff.user_id,
+      actorId: actorUserId,
+      now,
+    });
 
   const employmentId = await resolveExitEmployment(
     prisma,
@@ -440,9 +449,33 @@ export async function processDueStaffExits(
       logger.error(
         `Staff exit fence refused for transition ${row.id}: ${name}`,
       );
+      await recordRefusedExit(prisma, row, name);
     }
   }
   return { fenced, refused };
+}
+
+/** An operator sees a refused exit in the school's audit trail (FR-019). */
+async function recordRefusedExit(
+  prisma: PrismaService,
+  row: { id: string; tenant_id: string },
+  cause: string,
+): Promise<void> {
+  try {
+    await prisma.audit_logs.create({
+      data: {
+        tenant_id: row.tenant_id,
+        action: 'staff.exit.fence_refused',
+        resource_type: 'hr_exit_transition',
+        resource_id: row.id,
+        status: 'failure',
+        changes: { cause },
+      },
+    });
+  } catch {
+    // The batch goes on; the transition stays 'scheduled' and is tried again.
+    logger.error(`Staff exit refusal not recorded for transition ${row.id}`);
+  }
 }
 
 /** End active memberships that point at the staff row; history is retained. */

@@ -20,7 +20,12 @@ import {
   SchoolCapabilityGuard,
 } from '../auth/role-grants/school-capability.guard';
 import { deprovisionProfile } from '../users/users-deprovision.helper';
-import { fenceStaffExit } from './staff-offboarding.helper';
+import {
+  fenceStaffExit,
+  processDueStaffExits,
+  scheduleStaffExit,
+} from './staff-offboarding.helper';
+import { scheduleExitFence } from '../auth/principal-access-admin.helper';
 import { offboardStaff } from './staff-offboarding-exit-report.helper';
 import { assertExitFenceable } from './employment-exit-fence.helper';
 import { runExitFence } from '../auth/principal-exit-fence.helper';
@@ -947,6 +952,125 @@ describe('FR-019 a removal ends a nomination by a record', () => {
         select: { status: true, version: true },
       }),
     ).toEqual({ status: 'ACTIVE', version: 1 });
+  });
+});
+
+describe('FR-019 the access exit fence keeps the administrator rules', () => {
+  /** An administrator with one other grant and a session; a second admin or not. */
+  async function fencedAdministrator(withSuccessor: boolean) {
+    const x = await onlyAdministrator();
+    const other = await grant(x.user, x.a, { role: 'teacher' });
+    if (withSuccessor)
+      await grant(await person(x.t), x.a, { role: 'school_administrator' });
+    await db.prisma.user_sessions.create({
+      data: {
+        user_id: x.user,
+        tenant_id: x.t,
+        session_token: randomUUID(),
+        expires_at: new Date(Date.now() + DAY),
+      },
+    });
+    return { ...x, other, fence: await dueFence(x.user, x.a) };
+  }
+
+  it.each([
+    ['is the last one', false],
+    ['has a successor but the recorder may not revoke the role', true],
+  ])(
+    'holds only the administrator grant when the leaver %s, and asks for attention',
+    async (_name, withSuccessor) => {
+      const x = await fencedAdministrator(withSuccessor);
+
+      const result = await runExitFence(db.prisma, x.fence, new Date());
+
+      expect(result.items).toMatchObject({
+        GRANTS: 'FAILED',
+        SESSIONS: 'DONE',
+      });
+      expect(await openGrants(x.user, x.t, x.a.id)).toEqual([x.only]);
+      expect(
+        await db.prisma.user_sessions.count({
+          where: { user_id: x.user, is_active: true },
+        }),
+      ).toBe(0);
+      expect(
+        await db.prisma.access_exit_fences.findFirst({
+          where: { id: x.fence.id },
+          select: { status: true },
+        }),
+      ).toEqual({ status: 'ATTENTION' });
+    },
+  );
+
+  it('ends the administrator grant too when the recorder may', async () => {
+    const x = await fencedAdministrator(true);
+    await platformOperator(x.fence.created_by);
+
+    const result = await runExitFence(db.prisma, x.fence, new Date());
+
+    expect(result.items.GRANTS).toBe('DONE');
+    expect(await openGrants(x.user, x.t, x.a.id)).toEqual([]);
+  });
+
+  it('refuses to schedule a fence for the last administrator', async () => {
+    const x = await onlyAdministrator();
+
+    await expect(
+      scheduleExitFence(
+        { prisma: db.prisma, grants: {} as never, logger: new Logger() },
+        { tenantId: x.t, principalId: await person(x.t) } as never,
+        {
+          principal_id: x.user,
+          organization_id: x.a.id,
+          effective_at: new Date(Date.now() + DAY).toISOString(),
+          intent_id: randomUUID(),
+        } as never,
+      ),
+    ).rejects.toMatchObject({ code: 'ACCESS.GRANT.LAST_ADMINISTRATOR' });
+    expect(
+      await db.prisma.access_exit_fences.count({
+        where: { principal_id: x.user },
+      }),
+    ).toBe(0);
+  });
+
+  it('refuses the direct staff exit before it is recorded', async () => {
+    const x = await onlyAdministrator();
+    const actor = await admin(x.t, null);
+    const { staffId } = await dueExit(x.user, x.a, actor);
+    const schedule = jest.fn();
+
+    await expect(
+      scheduleStaffExit(
+        { prisma: db.prisma, supabase, exitService: { schedule } as never },
+        {
+          tenantId: x.t,
+          actorUserId: actor,
+          staffId,
+          scope: { tenantWide: true, organizationIds: [] },
+          request: {
+            intentId: randomUUID(),
+            effectiveAt: new Date(Date.now() + DAY).toISOString(),
+            reason: 'Resigned',
+          },
+        },
+      ),
+    ).rejects.toMatchObject({ code: 'ACCESS.GRANT.LAST_ADMINISTRATOR' });
+    expect(schedule).not.toHaveBeenCalled();
+  });
+
+  it('records a refused due staff exit for attention', async () => {
+    const x = await onlyAdministrator();
+    const { transitionId } = await dueExit(x.user, x.a, await admin(x.t, null));
+
+    await processDueStaffExits(db.prisma, supabase, new Date(), 100);
+
+    expect(
+      await db.prisma.audit_logs.findFirst({
+        where: { tenant_id: x.t, action: 'staff.exit.fence_refused' },
+        select: { resource_id: true, status: true },
+      }),
+    ).toEqual({ resource_id: transitionId, status: 'failure' });
   });
 });
 

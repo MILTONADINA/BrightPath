@@ -14,6 +14,8 @@ export function noCanonicalGrants<T extends object>(client: T): T {
     $queryRaw?: jest.Mock;
   };
   double.access_grants = { findMany: jest.fn().mockResolvedValue([]) };
+  // The duty lock and write fence the removal takes for the person.
+  Object.assign(double, { $executeRaw: jest.fn().mockResolvedValue(1) });
   const rest: ((...args: unknown[]) => unknown) | undefined =
     double.$queryRaw?.getMockImplementation();
   double.$queryRaw?.mockImplementation(

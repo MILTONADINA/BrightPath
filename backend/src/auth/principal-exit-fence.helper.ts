@@ -20,6 +20,9 @@ import {
   derivedIntentId,
   narrowToPreserved,
 } from './principal-grant-transition.helper';
+import { assertAdministratorRemovable } from './principal-exit-role-grants.helper';
+import { lockSchoolGrants } from './role-grants/role-grant-rules.helper';
+import { DomainException } from '../common/errors/domain.exception';
 
 export { derivedIntentId };
 
@@ -137,7 +140,7 @@ export async function fenceGrants(
     created_by: string;
   },
   now: Date,
-  covers: Covers = () => true,
+  covers: Covers,
 ): Promise<number> {
   let fenced = 0;
   await store.lockPerson(fence.tenant_id, fence.principal_id);
@@ -176,6 +179,53 @@ export async function fenceGrants(
   }
   await assertNothingLeft(store, fence, now, covers);
   return fenced;
+}
+
+const isAdministrator = (row: GrantRecord & { role?: string | null }) =>
+  row.role === 'school_administrator';
+
+/** Whether the fence's creator may end the administrator grant, by both rules. */
+async function mayEndAdministrator(
+  tx: Prisma.TransactionClient,
+  fence: Parameters<typeof fenceGrants>[1],
+  now: Date,
+): Promise<boolean> {
+  try {
+    await assertAdministratorRemovable(tx, {
+      tenantId: fence.tenant_id,
+      organizationId: fence.organization_id,
+      principalId: fence.principal_id,
+      actorId: fence.created_by,
+      now,
+    });
+    return true;
+  } catch (error) {
+    // A refusal of either rule; a failed read must still fail the step.
+    if (error instanceof DomainException) return false;
+    throw error;
+  }
+}
+
+/**
+ * Whether the leaver holds an administrator grant here that this exit may not
+ * end. It takes the school lock first, as every grant writer does.
+ */
+async function administratorHeld(
+  tx: Prisma.TransactionClient,
+  store: GrantStore,
+  fence: Parameters<typeof fenceGrants>[1],
+  now: Date,
+): Promise<boolean> {
+  for await (const page of schoolGrantPages(store, fence))
+    if (
+      page.some(
+        (row) => isAdministrator(row) && toEnd(row, fence.organization_id, now),
+      )
+    ) {
+      await lockSchoolGrants(tx, fence.tenant_id, fence.organization_id);
+      return !(await mayEndAdministrator(tx, fence, now));
+    }
+  return false;
 }
 
 /** Whether the leaver has any nomination row at the fence's school. */
@@ -333,23 +383,46 @@ export async function runExitFence(
   };
   let grantsEnded = !pending.has('GRANTS');
   let nominationsLeft = false;
+  let held = false;
   if (pending.has('GRANTS')) {
     // Grants first, nominations apart: what one cannot do never undoes or
     // holds back the other. The item is DONE only when both are.
-    const grants = await step((tx) => fenceGrants(storeFor(tx), fence, now));
+    const grants = await step(async (tx) => {
+      const store = storeFor(tx);
+      held = await administratorHeld(tx, store, fence, now);
+      // Everything else ends; only a held administrator grant is left.
+      return fenceGrants(
+        store,
+        fence,
+        now,
+        (grant) => !(held && isAdministrator(grant)),
+      );
+    });
     const named = await step((tx) =>
       endExitNominations(tx, storeFor(tx), fence),
     );
     grantsEnded = grants !== null;
     nominationsLeft = named === null;
-    const done = grants !== null && named !== null;
+    held = held && grantsEnded;
+    const done = grants !== null && named !== null && !held;
     await setItem(
       prisma,
       fence,
       'GRANTS',
       done ? 'DONE' : 'FAILED',
-      done ? `FENCED_${grants + named}` : 'RETRY',
+      done ? `FENCED_${grants + named}` : held ? 'ADMINISTRATOR_HELD' : 'RETRY',
     );
+  }
+  if (held) {
+    // The job no longer takes it: someone who may end the grant must look.
+    await prisma.access_exit_fences.updateMany({
+      where: {
+        id: fence.id,
+        tenant_id: fence.tenant_id,
+        organization_id: fence.organization_id,
+      },
+      data: { status: 'ATTENTION', updated_at: now },
+    });
   }
   if (pending.has('SESSIONS') && !grantsEnded) {
     // Counting remaining grants before this school's are fenced would keep the
@@ -363,8 +436,9 @@ export async function runExitFence(
         const remaining = await countUnrevokedLiveGrants(tx, fence, now);
         // Sessions are tenant-wide; another school's live grant keeps them, and
         // the fenced grants already deny at this school's next boundary. A
-        // nomination that could not be ended keeps none: fail closed.
-        const revoke = nominationsLeft || remaining === 0;
+        // nomination or an administrator grant that could not be ended keeps
+        // none: fail closed.
+        const revoke = nominationsLeft || held || remaining === 0;
         if (revoke) {
           await revokeAllUserSessions(tx, fence.principal_id, {
             tenantId: fence.tenant_id,

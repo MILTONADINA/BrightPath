@@ -31,13 +31,13 @@
       "n": 3,
       "criterion": "Author and a capable moderator see what the spec allows and no more; nobody else does",
       "result": "NOT MET (nobody-else clause only, by finding F1)",
-      "evidence": "Author and moderator part holds on the conversation routes: both get the withheld view, and no role widens it. The FR-004 evidence read is unchanged by the branch: it requires communication.evidence.read before any row is read (communication/evidence-hold.service.ts:52-67) and predicates tenant_id (evidence-hold-rules.helper.ts:164-186). The spec's 'participant who moderates' is just another viewer id with no capability, and no test run here exercises the capable moderator's allowed read."
+      "evidence": "Author and moderator part holds on the conversation routes: both get the withheld view, and no role widens it. Moderator-facing reads carry no body: the moderation case (communication/moderation/comm-moderation-case.helper.ts:33-97), the case list (comm-moderation-case-list.helper.ts:68-105, digest only) and the report answer (message-report-rules.helper.ts:53-70; message-report.service.ts reads the content only for the digest). The FR-004 evidence read is unchanged by the branch: it requires communication.evidence.read before any row is read (communication/evidence-hold.service.ts:52-67) and predicates tenant_id (evidence-hold-rules.helper.ts:164-186). The spec's 'participant who moderates' is just another viewer id with no capability, and no test run here exercises the capable moderator's allowed read."
     },
     {
       "n": 4,
       "criterion": "Sweep: search, notifications, exports, unread previews, other last-message lists, cached responses; name every reader the builder missed",
       "result": "NOT MET",
-      "evidence": "Missed reader: the data export (F1). Open reader the builder named: the notification list (F1). Checked and clean: conversation list and detail previews, legacy history, unread counts (counts only, no content selected), sender and participant version history, retract/delete/mark-read answers, outbox dispatch (refuses a restricted message at accept and again before the effect; outbox list returns no body), realtime event payload (conversation id only). Direct database reads: the 2026-08-22 grant of SELECT on conversation_messages and notifications to authenticated is revoked, its policies dropped and the realtime publication emptied by supabase/migrations/20260904220000_emergency_supabase_boundary_containment.sql; no later migration grants them again (repository state only)."
+      "evidence": "Missed reader: the data export (F1). Open reader the builder named: the notification list (F1). Search: the message search reads the legacy messages table (messages/messages-inbox-query.service.ts:83), not conversation_messages. Checked and clean: conversation list and detail previews, legacy history, unread counts (counts only, no content selected), sender and participant version history, retract/delete/mark-read answers, outbox dispatch (refuses a restricted message at accept and again before the effect; outbox list returns no body), realtime event payload (conversation id only). Direct database reads: the 2026-08-22 grant of SELECT on conversation_messages and notifications to authenticated is revoked, its policies dropped and the realtime publication emptied by supabase/migrations/20260904220000_emergency_supabase_boundary_containment.sql; no later migration grants them again (repository state only)."
     },
     {
       "n": 5,
@@ -56,7 +56,7 @@
       "readers": [
         "GET /api/v1/notifications, the recipient: notifications/notification-records.service.ts:44 (message: n.body); controller notification.controller.ts:60. Named by the builder.",
         "POST /api/v1/gdpr/me/data-export, the recipient: gdpr/gdpr-data.service.ts:112 reads the rows, :172 (body: n.body), :198 returns them. Missed.",
-        "POST /api/v1/gdpr/data-export, ADMIN or PRINCIPAL exporting the recipient: same service; gdpr/gdpr.controller.ts:96-98. Missed. These roles get message text here with no evidence-read capability."
+        "POST /api/v1/gdpr/data-export, ADMIN or PRINCIPAL with authority over the recipient's school exporting the recipient: same service; gdpr/gdpr.controller.ts:96-98, authority check gdpr/gdpr-export-subject.helper.ts:16-23, notifications not stripped for staff. Missed. These roles get message text here with no evidence-read capability."
       ],
       "how_shown": "Static trace of the code at head. Not run against a database.",
       "why_it_blocks": "Restricted text reaches someone the spec does not allow (FR-006: unauthorized viewers see only the permitted projection). The new paragraph 'Not closed by this rule' in features/feature-09-communication-moderation.md was written by the build and records the gap; it does not authorize it.",

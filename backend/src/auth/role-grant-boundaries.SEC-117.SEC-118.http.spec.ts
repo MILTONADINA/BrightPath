@@ -131,7 +131,7 @@ describe('SEC-117 SEC-118 role grant HTTP boundaries', () => {
       return request(app.getHttpServer()).post('/user-roles').send(body);
     return request(app.getHttpServer())
       .put(`/user-roles/${target}${route === 'account' ? '/account' : ''}`)
-      .send({ roles: ['teacher'], organization_id });
+      .send({ roles: ['teacher'], expected_roles: [], organization_id });
   };
   const noWrites = () => {
     expect(db.profiles.updateMany).not.toHaveBeenCalled();

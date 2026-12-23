@@ -69,13 +69,17 @@ describe('UserRolesController', () => {
   });
 
   it('PUT replaces roles scoped to the caller tenant + actor sub', () => {
-    controller.setRoles(caller, 'u1', { roles: ['teacher', 'hod'] });
+    controller.setRoles(caller, 'u1', {
+      roles: ['teacher', 'hod'],
+      expected_roles: ['teacher'],
+    });
     expect(mockService.setRoles).toHaveBeenCalledWith(
       'u1',
       ['teacher', 'hod'],
       'tenant-1',
       'admin-1',
       undefined,
+      ['teacher'],
     );
   });
 
@@ -85,6 +89,7 @@ describe('UserRolesController', () => {
       email: 'tagged@example.test',
       phone: '+254700000001',
       roles: ['teacher'],
+      expected_roles: ['hod'],
     });
     expect(mockService.updateUserAccount).toHaveBeenCalledWith(
       'u1',
@@ -97,17 +102,20 @@ describe('UserRolesController', () => {
       'tenant-1',
       'admin-1',
       undefined,
+      ['hod'],
     );
   });
 
   it('PUTs forward the selected destination organization', () => {
     controller.setRoles(caller, 'u1', {
       roles: ['teacher'],
+      expected_roles: ['hod'],
       organization_id: 'school-b',
     });
     controller.updateAccount(caller, 'u1', {
       full_name: 'School B User',
       roles: ['teacher'],
+      expected_roles: ['admin'],
       organization_id: 'school-b',
     });
 
@@ -117,6 +125,7 @@ describe('UserRolesController', () => {
       'tenant-1',
       'admin-1',
       'school-b',
+      ['hod'],
     );
     expect(mockService.updateUserAccount).toHaveBeenCalledWith(
       'u1',
@@ -125,6 +134,7 @@ describe('UserRolesController', () => {
       'tenant-1',
       'admin-1',
       'school-b',
+      ['admin'],
     );
   });
 });

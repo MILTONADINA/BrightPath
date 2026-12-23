@@ -7,17 +7,19 @@ const inputFor = (
   prisma: PrismaService,
   desired: string[],
   profile?: { full_name: string },
+  expected: string[] = ['teacher'],
 ) => ({
   prisma,
   tenantId: 'tenant-1',
   userId: 'target-1',
   actorUserId: 'owner-1',
   desired,
+  expected,
   profile,
 });
 
 describe('replaceUserRoleSet W010 serialization', () => {
-  it('serializes concurrent full replacements so no hybrid role set survives', async () => {
+  it('serializes concurrent full replacements and refuses the one from a stale read', async () => {
     const roles = new Set(['teacher']);
     expect([...roles]).toEqual(['teacher']);
     let serialTail = Promise.resolve<unknown>(undefined);
@@ -78,12 +80,19 @@ describe('replaceUserRoleSet W010 serialization', () => {
     );
     const prisma = { $transaction: transaction } as unknown as PrismaService;
 
-    await Promise.all([
+    const outcomes = await Promise.allSettled([
       replaceUserRoleSet(inputFor(prisma, ['teacher', 'admin'])),
       replaceUserRoleSet(inputFor(prisma, [])),
     ]);
 
-    expect([...roles]).toEqual([]);
+    // BM-064: both were built on {teacher}; the second may not overwrite the
+    // first, so no hybrid and no stale set survives.
+    expect(outcomes.map((outcome) => outcome.status)).toEqual([
+      'fulfilled',
+      'rejected',
+    ]);
+    expect(outcomes[1]).toMatchObject({ reason: { status: 409 } });
+    expect([...roles].sort()).toEqual(['admin', 'teacher']);
     expect(transaction).toHaveBeenCalledTimes(2);
     expect(
       transaction.mock.calls.every(

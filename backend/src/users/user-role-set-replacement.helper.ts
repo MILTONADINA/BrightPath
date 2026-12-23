@@ -1,8 +1,7 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { endTenantAssuranceInTransaction } from '../security/factor-removal-revocation.helper';
-import { normalizeRole } from '../auth/app-roles';
 import { assertOwnerRemainsAfterUserRemoval } from '../auth/tenant-owner-continuity.guard';
 import { scopeFromRoleRows } from '../common/organization-scope.helper';
 import {
@@ -14,6 +13,10 @@ import { profileOrganizationAuthorityWhere } from './users-profile-organization-
 import { withUserRoleMembershipTransaction } from './user-role-membership-transaction.helper';
 import { assertUnchangedProfileEmail } from './users-profile-email-identity.helper';
 import { bumpPrincipalAuthority } from '../tenancy-lifecycle/authority-generation-bump.helper';
+import {
+  assertRoleSetAsRead,
+  canonicalStoredRole,
+} from './user-role-set-expectation.helper';
 
 export interface UserAccountProfilePatch {
   full_name?: string;
@@ -27,15 +30,10 @@ interface ReplacementInput {
   userId: string;
   actorUserId: string;
   desired: string[];
+  /** The set the caller read, canonical; see assertRoleSetAsRead. */
+  expected: string[];
   organizationId?: string;
   profile?: UserAccountProfilePatch;
-}
-
-function canonicalStoredRole(role: string): string {
-  const normalized = normalizeRole(role);
-  if (!normalized)
-    throw new BadRequestException(`Invalid stored role: ${role}`);
-  return normalized;
 }
 
 async function replaceInsideTransaction(
@@ -44,6 +42,7 @@ async function replaceInsideTransaction(
 ) {
   const { tenantId, userId, actorUserId, desired, organizationId, profile } =
     input;
+  const expected = new Set(input.expected);
 
   const target = await tx.profiles.findFirst({
     where: { id: userId, tenant_id: tenantId },
@@ -97,6 +96,8 @@ async function replaceInsideTransaction(
     currentRows.map((row) => canonicalStoredRole(row.role)),
   );
   const desiredSet = new Set(desired);
+  // Before any write, on rows read under this transaction's lock.
+  assertRoleSetAsRead({ current, expected, desired: desiredSet });
   const toAdd = desired.filter((role) => !current.has(role));
   const toRemove = [...current].filter((role) => !desiredSet.has(role));
   const rawRolesToRemove = currentRows

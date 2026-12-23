@@ -87,6 +87,7 @@ describe('replaceUserRoleSet profile write scope (c1r1, INV-TENANCY-002)', () =>
       userId: 'target-1',
       actorUserId: 'actor-1',
       desired: [],
+      expected: [],
       organizationId: SCHOOL_A,
       // full_name, not email: an email change is refused earlier by the
       // read-only sign-in email rule (INV-TENANCY-026), which would mask a

@@ -120,27 +120,31 @@ export class UsersRolesAdminService {
     });
   }
 
+  private canonicalRoleSet(roles: string[]): string[] {
+    return [...new Set(roles.map((role) => this.assertValidRole(role)))];
+  }
+
   /**
    * Replace the full set of a user's roles within the caller's tenant.
    * Inserts roles that are newly desired and removes ones no longer present.
+   * `expectedRoles` is the set the caller read (BM-064).
    */
   async setRoles(
     userId: string,
     roles: string[],
-    tenantId?: string,
-    actorUserId?: string,
-    organizationId?: string,
+    tenantId: string | undefined,
+    actorUserId: string | undefined,
+    organizationId: string | undefined,
+    expectedRoles: string[],
   ) {
     const tenant = this.assertTenant(tenantId);
-    const desired = Array.from(
-      new Set(roles.map((r) => this.assertValidRole(r))),
-    );
     const result = await replaceUserRoleSet({
       prisma: this.prisma,
       tenantId: tenant,
       userId,
       actorUserId: requireActorId(actorUserId),
-      desired,
+      desired: this.canonicalRoleSet(roles),
+      expected: this.canonicalRoleSet(expectedRoles),
       organizationId,
     });
     return result.roles;
@@ -150,20 +154,19 @@ export class UsersRolesAdminService {
     userId: string,
     roles: string[],
     profile: UserAccountProfilePatch,
-    tenantId?: string,
-    actorUserId?: string,
-    organizationId?: string,
+    tenantId: string | undefined,
+    actorUserId: string | undefined,
+    organizationId: string | undefined,
+    expectedRoles: string[],
   ) {
     const tenant = this.assertTenant(tenantId);
-    const desired = [
-      ...new Set(roles.map((role) => this.assertValidRole(role))),
-    ];
     return replaceUserRoleSet({
       prisma: this.prisma,
       tenantId: tenant,
       userId,
       actorUserId: requireActorId(actorUserId),
-      desired,
+      desired: this.canonicalRoleSet(roles),
+      expected: this.canonicalRoleSet(expectedRoles),
       organizationId,
       profile,
     });

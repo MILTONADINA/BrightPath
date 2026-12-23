@@ -295,6 +295,8 @@ describe('UsersRolesAdminService', () => {
         ['finance_officer'],
         'tenant-1',
         'owner-1',
+        undefined,
+        [],
       );
 
       expect(tx.user_roles.createMany).toHaveBeenCalledWith({
@@ -327,7 +329,14 @@ describe('UsersRolesAdminService', () => {
       );
 
       await expect(
-        service.setRoles('owner-1', ['admin'], 'tenant-1', 'owner-1'),
+        service.setRoles(
+          'owner-1',
+          ['admin'],
+          'tenant-1',
+          'owner-1',
+          undefined,
+          ['owner'],
+        ),
       ).rejects.toBeInstanceOf(ConflictException);
       expect(tx.user_roles.deleteMany).not.toHaveBeenCalled();
       expect(tx.user_roles.createMany).not.toHaveBeenCalled();
@@ -351,7 +360,9 @@ describe('UsersRolesAdminService', () => {
         async (callback: (client: typeof tx) => unknown) => callback(tx),
       );
 
-      await service.setRoles('owner-1', [], 'tenant-1', 'owner-1');
+      await service.setRoles('owner-1', [], 'tenant-1', 'owner-1', undefined, [
+        'school_owner',
+      ]);
 
       expect(tx.$queryRaw).toHaveBeenCalled();
       expect(tx.user_roles.deleteMany).toHaveBeenCalledWith({
@@ -367,7 +378,14 @@ describe('UsersRolesAdminService', () => {
 
     it('rejects without a tenant (tenant-scope guard)', async () => {
       await expect(
-        service.setRoles('user-1', ['teacher'], undefined, 'admin-1'),
+        service.setRoles(
+          'user-1',
+          ['teacher'],
+          undefined,
+          'admin-1',
+          undefined,
+          [],
+        ),
       ).rejects.toBeInstanceOf(ForbiddenException);
     });
 
@@ -375,7 +393,14 @@ describe('UsersRolesAdminService', () => {
       mockPrisma.profiles.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.setRoles('foreign-user', ['teacher'], 'tenant-1', 'admin-1'),
+        service.setRoles(
+          'foreign-user',
+          ['teacher'],
+          'tenant-1',
+          'admin-1',
+          undefined,
+          [],
+        ),
       ).rejects.toThrow('User not found in tenant');
 
       expect(mockPrisma.user_roles.findMany).not.toHaveBeenCalled();
@@ -410,6 +435,8 @@ describe('UsersRolesAdminService', () => {
         ['teacher', 'principal'],
         'tenant-1',
         'admin-1',
+        undefined,
+        ['teacher', 'hod'],
       );
 
       expect(tx.user_roles.deleteMany).toHaveBeenCalledWith({
@@ -448,6 +475,8 @@ describe('UsersRolesAdminService', () => {
           ['teacher', 'owner'],
           'tenant-1',
           'admin-1',
+          undefined,
+          [],
         ),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(mockPrisma.user_roles.deleteMany).not.toHaveBeenCalled();
@@ -469,7 +498,14 @@ describe('UsersRolesAdminService', () => {
         ),
       );
       await expect(
-        service.setRoles('owner-victim', ['admin'], 'tenant-1', 'admin-1'),
+        service.setRoles(
+          'owner-victim',
+          ['admin'],
+          'tenant-1',
+          'admin-1',
+          undefined,
+          ['admin', 'owner'],
+        ),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(mockPrisma.user_roles.deleteMany).not.toHaveBeenCalled();
       expect(mockPrisma.user_roles.createMany).not.toHaveBeenCalled();
@@ -486,7 +522,14 @@ describe('UsersRolesAdminService', () => {
         ),
       );
       await expect(
-        service.setRoles('pa-victim', ['admin'], 'tenant-1', 'admin-1'),
+        service.setRoles(
+          'pa-victim',
+          ['admin'],
+          'tenant-1',
+          'admin-1',
+          undefined,
+          ['admin', 'platform_admin'],
+        ),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(mockPrisma.user_roles.deleteMany).not.toHaveBeenCalled();
       expect(mockPrisma.user_roles.createMany).not.toHaveBeenCalled();
@@ -515,7 +558,14 @@ describe('UsersRolesAdminService', () => {
         async (cb: (t: typeof tx) => unknown) => cb(tx),
       );
 
-      await service.setRoles('user-2', ['admin'], 'tenant-1', 'admin-1');
+      await service.setRoles(
+        'user-2',
+        ['admin'],
+        'tenant-1',
+        'admin-1',
+        undefined,
+        ['admin', 'teacher'],
+      );
 
       expect(tx.user_roles.deleteMany).toHaveBeenCalledWith({
         where: {
@@ -553,7 +603,14 @@ describe('UsersRolesAdminService', () => {
         async (cb: (t: typeof tx) => unknown) => cb(tx),
       );
 
-      await service.setRoles('user-3', ['admin'], 'tenant-1', 'owner-1');
+      await service.setRoles(
+        'user-3',
+        ['admin'],
+        'tenant-1',
+        'owner-1',
+        undefined,
+        ['admin', 'owner'],
+      );
 
       expect(tx.user_roles.deleteMany).toHaveBeenCalledWith({
         where: {
@@ -580,7 +637,14 @@ describe('UsersRolesAdminService', () => {
 
       // actorUserId omitted -> resolved actor roles are empty -> no grant.
       await expect(
-        service.setRoles('victim-1', ['teacher'], 'tenant-1'),
+        service.setRoles(
+          'victim-1',
+          ['teacher'],
+          'tenant-1',
+          undefined,
+          undefined,
+          [],
+        ),
       ).rejects.toBeInstanceOf(UnauthorizedException);
 
       expect(tx.user_roles.createMany).not.toHaveBeenCalled();
@@ -632,6 +696,8 @@ describe('UsersRolesAdminService', () => {
           { full_name: 'Ada' },
           undefined,
           'admin-1',
+          undefined,
+          [],
         ),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(mockPrisma.$transaction).not.toHaveBeenCalled();
@@ -645,6 +711,8 @@ describe('UsersRolesAdminService', () => {
           { full_name: 'Ada' },
           'tenant-1',
           'admin-1',
+          undefined,
+          [],
         ),
       ).rejects.toBeInstanceOf(BadRequestException);
       expect(mockPrisma.$transaction).not.toHaveBeenCalled();
@@ -693,6 +761,8 @@ describe('UsersRolesAdminService', () => {
         },
         'tenant-1',
         'admin-1',
+        undefined,
+        ['teacher'],
       );
 
       expect(result.profile).toEqual(updatedProfile);
@@ -740,6 +810,9 @@ describe('UsersRolesAdminService', () => {
           ['teacher'],
           { full_name: 'Renamed By Nobody' },
           'tenant-1',
+          undefined,
+          undefined,
+          [],
         ),
       ).rejects.toBeInstanceOf(UnauthorizedException);
 

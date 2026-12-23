@@ -43,7 +43,7 @@ describe('replaceUserRoleSet organization scope (INV-TENANCY-002)', () => {
     return { tx, deleteMany, createMany, findMany };
   };
 
-  const run = (tx: unknown, desired: string[]) =>
+  const run = (tx: unknown, desired: string[], expected: string[]) =>
     replaceUserRoleSet({
       prisma: {
         $transaction: (cb: (client: unknown) => unknown) => cb(tx),
@@ -52,6 +52,7 @@ describe('replaceUserRoleSet organization scope (INV-TENANCY-002)', () => {
       userId: 'target-1',
       actorUserId: 'actor-1',
       desired,
+      expected,
     });
 
   it('deletes and creates ONLY inside the school the actor holds', async () => {
@@ -60,7 +61,7 @@ describe('replaceUserRoleSet organization scope (INV-TENANCY-002)', () => {
       [{ role: 'teacher', organization_id: SCHOOL_A }],
     );
 
-    await run(tx, ['librarian']);
+    await run(tx, ['librarian'], ['teacher']);
 
     expect(deleteMany).toHaveBeenCalledWith({
       where: {
@@ -92,7 +93,9 @@ describe('replaceUserRoleSet organization scope (INV-TENANCY-002)', () => {
       [],
     );
 
-    await expect(run(tx, ['admin'])).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(run(tx, ['admin'], [])).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
     expect(createMany).not.toHaveBeenCalled();
   });
 
@@ -102,7 +105,7 @@ describe('replaceUserRoleSet organization scope (INV-TENANCY-002)', () => {
       [{ role: 'teacher', organization_id: SCHOOL_A }],
     );
 
-    await run(tx, ['teacher']);
+    await run(tx, ['teacher'], ['teacher']);
 
     const currentRead = findMany.mock.calls.find(
       (call) => call[0].where.user_id === 'target-1',
@@ -118,7 +121,7 @@ describe('replaceUserRoleSet organization scope (INV-TENANCY-002)', () => {
       [{ role: 'teacher', organization_id: null }],
     );
 
-    await run(tx, ['librarian']);
+    await run(tx, ['librarian'], ['teacher']);
 
     expect(deleteMany).toHaveBeenCalledWith({
       where: {
@@ -158,6 +161,7 @@ describe('replaceUserRoleSet organization scope (INV-TENANCY-002)', () => {
       userId: 'target-1',
       actorUserId: 'actor-1',
       desired: ['teacher'],
+      expected: [],
       organizationId: SCHOOL_B,
     });
 
@@ -192,6 +196,7 @@ describe('replaceUserRoleSet organization scope (INV-TENANCY-002)', () => {
         userId: 'target-1',
         actorUserId: 'actor-1',
         desired: ['teacher'],
+        expected: [],
         organizationId: SCHOOL_B,
       }),
     ).rejects.toBeInstanceOf(ForbiddenException);

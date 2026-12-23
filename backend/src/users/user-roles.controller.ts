@@ -34,11 +34,9 @@ import {
 /**
  * Admin user/role management surface consumed by the portal:
  *   POST   /user-roles          (staff import — assign one role)
- *   GET    /user-roles/:id      (ManageRolesDialog — list a user's roles)
- *   PUT    /user-roles/:id      (Edit/Manage dialogs — replace the role set)
- *
- * Every operation is tenant-scoped to the caller's JWT tenant; the role-bearing
- * routes are restricted to tenant administrators.
+ *   GET    /user-roles/:id      (role dialogs — list a user's roles)
+ *   PUT    /user-roles/:id      (replace the role set the caller last read)
+ * Tenant-scoped to the caller's JWT tenant; administrators only.
  */
 @ApiTags('User Roles')
 @ApiBearerAuth('supabase-jwt')
@@ -100,6 +98,7 @@ export class UserRolesController {
   @ApiOperation({ summary: "Atomically update a user's profile and roles" })
   @ApiParam({ name: 'id', description: 'User UUID' })
   @ApiResponse({ status: 200, description: 'Profile and roles updated' })
+  @ApiResponse({ status: 409, description: 'Roles changed since read' })
   @ApiResponse({
     status: 403,
     description: 'Forbidden role change, or AUTH.REAUTH.REQUIRED step-up',
@@ -109,7 +108,7 @@ export class UserRolesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateUserAccountDto,
   ) {
-    const { roles, full_name, email, phone } = dto;
+    const { roles, expected_roles, full_name, email, phone } = dto;
     return this.rolesService.updateUserAccount(
       id,
       roles,
@@ -117,6 +116,7 @@ export class UserRolesController {
       user.tenant_id,
       user.sub,
       dto.organization_id,
+      expected_roles,
     );
   }
 
@@ -127,6 +127,7 @@ export class UserRolesController {
   @ApiParam({ name: 'id', description: 'User UUID' })
   @ApiResponse({ status: 200, description: 'Roles updated' })
   @ApiResponse({ status: 400, description: 'Invalid role in set' })
+  @ApiResponse({ status: 409, description: 'Roles changed since read' })
   @ApiResponse({
     status: 403,
     description:
@@ -143,6 +144,7 @@ export class UserRolesController {
       user.tenant_id,
       user.sub,
       dto.organization_id,
+      dto.expected_roles,
     );
   }
 }

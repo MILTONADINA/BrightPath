@@ -237,14 +237,17 @@ describe('AZ-021: /user-roles role-assignment ceiling', () => {
       [['principal']],
     ])('AZ-021: PUT /:id cannot include %p', async (roles) => {
       await expect(
-        controller.setRoles(caller, TARGET_A, { roles }),
+        controller.setRoles(caller, TARGET_A, { expected_roles: [], roles }),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expectNoWrite();
     });
 
     it('AZ-021: PUT /:id rejects an off-catalogue label with no write', async () => {
       await expect(
-        controller.setRoles(caller, TARGET_A, { roles: ['teacher', 'god'] }),
+        controller.setRoles(caller, TARGET_A, {
+          expected_roles: [],
+          roles: ['teacher', 'god'],
+        }),
       ).rejects.toBeInstanceOf(BadRequestException);
       expectNoWrite();
     });
@@ -252,18 +255,23 @@ describe('AZ-021: /user-roles role-assignment ceiling', () => {
     it('AZ-021: PUT /:id cannot replace roles in another school', async () => {
       await expect(
         controller.setRoles(caller, TARGET_A, {
+          expected_roles: [],
           roles: ['teacher'],
           organization_id: SCHOOL_B,
         }),
       ).rejects.toBeInstanceOf(ForbiddenException);
       await expect(
-        controller.setRoles(caller, TARGET_B, { roles: ['teacher'] }),
+        controller.setRoles(caller, TARGET_B, {
+          expected_roles: [],
+          roles: ['teacher'],
+        }),
       ).rejects.toBeInstanceOf(NotFoundException);
       expectNoWrite();
     });
 
     it('AZ-021: PUT /:id in-ceiling, in-school set succeeds', async () => {
       const roles = await controller.setRoles(caller, TARGET_A, {
+        expected_roles: [],
         roles: ['teacher', 'librarian'],
       });
       expect(roles.map((row) => row.role).sort()).toEqual([
@@ -280,6 +288,7 @@ describe('AZ-021: /user-roles role-assignment ceiling', () => {
       async (roles) => {
         await expect(
           controller.updateAccount(caller, TARGET_A, {
+            expected_roles: [],
             roles,
             full_name: 'Escalated Example',
           }),
@@ -290,10 +299,14 @@ describe('AZ-021: /user-roles role-assignment ceiling', () => {
 
     it('AZ-021: PUT /:id/account rejects off-catalogue and other-school', async () => {
       await expect(
-        controller.updateAccount(caller, TARGET_A, { roles: ['ownerx'] }),
+        controller.updateAccount(caller, TARGET_A, {
+          expected_roles: [],
+          roles: ['ownerx'],
+        }),
       ).rejects.toBeInstanceOf(BadRequestException);
       await expect(
         controller.updateAccount(caller, TARGET_A, {
+          expected_roles: [],
           roles: ['teacher'],
           organization_id: SCHOOL_B,
         }),
@@ -303,6 +316,7 @@ describe('AZ-021: /user-roles role-assignment ceiling', () => {
 
     it('AZ-021: PUT /:id/account in-ceiling, in-school succeeds', async () => {
       const result = await controller.updateAccount(caller, TARGET_A, {
+        expected_roles: [],
         roles: ['teacher'],
         full_name: 'Teacher Example',
       });
@@ -331,6 +345,7 @@ describe('AZ-021: /user-roles role-assignment ceiling', () => {
       ).rejects.toBeInstanceOf(ForbiddenException);
       await expect(
         controller.setRoles(caller, TARGET_A, {
+          expected_roles: [],
           roles: ['deputy_principal'],
           organization_id: SCHOOL_A,
         }),

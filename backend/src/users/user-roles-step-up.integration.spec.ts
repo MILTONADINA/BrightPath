@@ -195,7 +195,7 @@ describe('UserRolesController step-up HTTP contract', () => {
     const replacement = await request(app.getHttpServer())
       .put(`/user-roles/${targetUserId}`)
       .set('x-test-user-id', actor)
-      .send({ roles: ['teacher', 'hod'] })
+      .send({ roles: ['teacher', 'hod'], expected_roles: ['teacher'] })
       .expect(200);
 
     expect(replacement.body).toEqual({

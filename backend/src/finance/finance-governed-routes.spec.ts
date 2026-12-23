@@ -182,6 +182,7 @@ describe('FR-031/FR-032/FR-035 governed finance routes', () => {
       TENANT,
       { tenantWide: false, organizationIds: [ORG] },
       expect.objectContaining({ limit: 100 }),
+      { userId: USER, mfaVerified: false, impersonated: false },
     );
   });
 

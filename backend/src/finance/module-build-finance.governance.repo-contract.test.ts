@@ -136,6 +136,16 @@ try {
       await assert.rejects(()=>db.exec(sql),/append-only/);
     }
   }
+  // The database is the only defence against two concurrent publications.
+  const columns='tenant_id,organization_id,family,subject_ref,version,draft_id,policy_version_id,supersedes_id,event_kind,content,effective_from,effective_to,created_by,reason,evidence_ref,provenance_ref,intent_id,request_digest'.split(',');
+  const clone=(over)=>{
+    const keys=Object.keys(over);
+    return db.query('INSERT INTO finance_governance_versions(id,'+columns.join(',')+') SELECT gen_random_uuid(),'+columns.map(c=>keys.includes(c)?'$'+(keys.indexOf(c)+2):c).join(',')+' FROM finance_governance_versions WHERE id=$1',[fv.id,...Object.values(over)]);
+  };
+  const violates=(run,constraint)=>assert.rejects(run,e=>{ assert.ok(String(e.message).includes('"'+constraint+'"'),e.message); return true; });
+  await violates(()=>clone({intent_id:randomUUID()}),'finance_governance_versions_tenant_id_organization_id_famil_key');
+  await violates(()=>clone({intent_id:randomUUID(),version:99,supersedes_id:fv.id}),'finance_governance_versions_supersedes_id_key');
+  console.log('J175/J196 constraints: PASS one version per subject number and one successor per version');
   const security=(await db.query("SELECT relname,relrowsecurity FROM pg_class WHERE relname IN ('finance_governance_drafts','finance_governance_versions')")).rows;
   assert.equal(security.length,2); assert.ok(security.every(r=>r.relrowsecurity));
   await assert.rejects(()=>db.transaction(async tx=>{ await tx.exec('SET LOCAL ROLE authenticated'); await tx.query('SELECT * FROM public.finance_governance_versions'); }),/permission denied/);
@@ -152,11 +162,25 @@ try {
   assert.equal((await db.query('SELECT count(*)::int AS n FROM restricted_funds')).rows[0].n,fundsBefore);
   await db.query('INSERT INTO access_grant_revocations(tenant_id,organization_id,grant_id,revoked_by,reason,intent_id,request_digest,revoked_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)',[T,O,approverGrant,ADMIN,'school-revoked',randomUUID(),'digest-0002',now]);
   await refusal(()=>service.publish(actor(A),publication(rollbackDraft,{expected_previous_id:fp2.id}),now),'OPERATION.NOT_PERMITTED');
+  const reader=(userId)=>({ userId, mfaVerified:true, impersonated:false });
+  const inSchool={ tenantWide:false, organizationIds:[O] };
+  const listed=async (userId,s=inSchool)=>[...new Set((await service.listDrafts(T,s,{},reader(userId))).data.map(d=>d.family))].sort();
+  const FUNDONLY=randomUUID();
+  await db.query('INSERT INTO auth.users(id) VALUES ($1)',[FUNDONLY]);
+  await db.query('INSERT INTO public.users(id,tenant_id,email,first_name,last_name) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (id) DO NOTHING',[FUNDONLY,T,'governance-fund@example.test','Synthetic','Principal']);
+  await grant(FUNDONLY,['finance.governance.fund.draft']);
+  assert.deepEqual(await listed(OTHER),[]);
+  assert.deepEqual(await listed(ADMIN),[]);
+  assert.deepEqual(await listed(A),[]);
+  assert.deepEqual(await listed(FUNDONLY),['FUND']);
+  assert.deepEqual(await listed(FUNDONLY,{ tenantWide:true, organizationIds:[] }),['FUND']);
+  assert.deepEqual((await service.listDrafts(T,inSchool,{},{...reader(U),impersonated:true})).data,[]);
+  console.log('J175/J196 reading drafts: PASS only a current school grant lists a family; a revoked approver lists nothing');
   const paged=[];
   let after;
   const scope={ tenantWide:false, organizationIds:[O] };
   do {
-    const page=await service.listDrafts(T,scope,{limit:1,after});
+    const page=await service.listDrafts(T,scope,{limit:1,after},reader(U));
     assert.equal(page.data.length,1);
     paged.push(page.data[0].id);
     after=page.meta.nextCursor ?? undefined;
@@ -164,7 +188,7 @@ try {
   const held=(await db.query('SELECT id FROM finance_governance_drafts ORDER BY created_at DESC, id DESC')).rows.map(r=>r.id);
   assert.ok(held.length>2);
   assert.deepEqual(paged,held);
-  assert.deepEqual((await service.listDrafts(T,{ tenantWide:false, organizationIds:[OTHER] },{})).data,[]);
+  assert.deepEqual((await service.listDrafts(T,{ tenantWide:false, organizationIds:[OTHER] },{},reader(U))).data,[]);
   console.log('J175/J196 recovery: PASS audit failure rolled back publication; revoked school-named approver refused; drafts paged one at a time inside the school');
 } finally { await db.close(); }
 `;
@@ -187,5 +211,7 @@ it('J175/J196 replay the chain and exercise real policy, fund and provider write
     },
   );
   process.stdout.write(output);
+  expect(output).toContain('J175/J196 constraints: PASS');
+  expect(output).toContain('J175/J196 reading drafts: PASS');
   expect(output).toContain('J175/J196 recovery: PASS');
 }, 190_000);

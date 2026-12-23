@@ -88,11 +88,16 @@ export class FinanceGovernanceController {
     @Req() req: RoleScopedRequest,
     @Query() query: RequisitionPageQueryDto,
   ) {
-    requestGrantPrincipalId(req);
+    const userId = requestGrantPrincipalId(req);
     return this.governance.listDrafts(
       requestTenantId(req),
       requestRoleScope(req),
       query,
+      {
+        userId,
+        mfaVerified: mfaProven(req, userId),
+        impersonated: false, // requestGrantPrincipalId refused impersonation
+      },
     );
   }
 

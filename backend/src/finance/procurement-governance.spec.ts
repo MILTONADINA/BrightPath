@@ -447,6 +447,11 @@ describe('FR-031/FR-033 statements stay inside tenant and school', () => {
     effectiveFrom: new Date(),
     reason: 'r',
   };
+  const governanceReader = {
+    userId: 'u',
+    mfaVerified: false,
+    impersonated: false,
+  };
   // [statement, run it, tenant predicates, school predicates]
   const scoped: Array<[string, () => Promise<unknown>, number, number]> = [
     ['lock', () => real.lockProcurementSchool(raw, 't', SCHOOL), 1, 1],
@@ -486,8 +491,8 @@ describe('FR-031/FR-033 statements stay inside tenant and school', () => {
     ],
     [
       'listGovernanceDrafts',
-      () => listGovernanceDrafts(raw, 't', one, {}),
-      1,
+      () => listGovernanceDrafts(raw, 't', one, {}, governanceReader),
+      5,
       1,
     ],
     ['governedInForce', () => governedInForce(raw, 't', one, 'SUPPLIER'), 1, 1],
@@ -562,20 +567,28 @@ describe('FR-031/FR-033 statements stay inside tenant and school', () => {
                   : { version: 2, id: 'c' },
               ),
             ).toString('base64url');
-      await listGovernanceDrafts(raw, 't', one, { after: cursor, limit: 500 });
+      await listGovernanceDrafts(
+        raw,
+        't',
+        one,
+        { after: cursor, limit: 500 },
+        governanceReader,
+      );
     }
     expect(
       statements.every(
         (s) => s.values.includes('t') && s.values.includes(SCHOOL),
       ),
     ).toBe(true);
-    await listGovernanceDrafts(raw, 't', wide, {});
+    await listGovernanceDrafts(raw, 't', wide, {}, governanceReader);
     expect(last().values).not.toContain(SCHOOL);
     await expect(
-      listGovernanceDrafts(raw, 't', undefined, {}),
+      listGovernanceDrafts(raw, 't', undefined, {}, governanceReader),
     ).rejects.toMatchObject({ status: 403 });
     const governance = new FinanceGovernanceService(spy as never);
-    await expect(governance.listDrafts('t', one, {})).resolves.toMatchObject({
+    await expect(
+      governance.listDrafts('t', one, {}, governanceReader),
+    ).resolves.toMatchObject({
       data: [],
       meta: { total: 0 },
     });
@@ -936,5 +949,123 @@ describe('FR-033 an order keeps the name of a withdrawn supplier', () => {
     expect(listed[0].suppliers.name).toBe('Withdrawn Ltd');
     expect(statements[0]).toContain("event_kind = 'PUBLISH'");
     expect(statements[1]).not.toContain("event_kind = 'PUBLISH'");
+  });
+});
+
+describe('FR-031/FR-033 each predicate is in the statement, with its value', () => {
+  const statements: string[] = [];
+  const at = new Date('2026-12-22T00:00:00.000Z');
+  const show = (value: unknown) =>
+    value instanceof Date ? value.toISOString() : String(value);
+  const spy = {
+    $queryRaw: jest.fn(
+      async (first: Prisma.Sql | TemplateStringsArray, ...rest: unknown[]) => {
+        const sql = Array.isArray(first)
+          ? Prisma.sql(first as TemplateStringsArray, ...rest)
+          : (first as Prisma.Sql);
+        statements.push(
+          sql.text
+            .replace(/\$(\d+)/g, (_m, n) => `<${show(sql.values[n - 1])}>`)
+            .replace(/\s+/g, ' '),
+        );
+        return [{ id: 'x', total: 1 }];
+      },
+    ),
+  };
+  const raw = spy as never;
+  const tenant = 'tenant_id = <t>::uuid';
+  const school = `organization_id = <${SCHOOL}>::uuid`;
+  const inScope = `organization_id IN (<${SCHOOL}>::uuid)`;
+  const own = `${tenant} AND ${school}`;
+  const cases: Array<[string, () => Promise<unknown>, string[]]> = [
+    [
+      'the school lock',
+      () => real.lockProcurementSchool(raw, 't', SCHOOL),
+      [
+        `WHERE ${tenant} AND id = <${SCHOOL}>::uuid AND type = 'school' AND is_active AND archived_at IS NULL FOR UPDATE`,
+      ],
+    ],
+    [
+      'findDraft',
+      () => real.findDraft(raw, 't', one, 'd'),
+      [`WHERE ${tenant} AND id = <d>::uuid AND ${inScope}`],
+    ],
+    [
+      'findDraftIntent',
+      () => real.findDraftIntent(raw, 't', SCHOOL, 'u', 'i'),
+      [`WHERE ${own} AND created_by = <u>::uuid AND intent_id = <i>::uuid`],
+    ],
+    [
+      'findVersionIntent',
+      () => real.findVersionIntent(raw, 't', SCHOOL, 'u', 'i'),
+      [`WHERE ${own} AND created_by = <u>::uuid AND intent_id = <i>::uuid`],
+    ],
+    [
+      'latestVersion',
+      () => real.latestVersion(raw, 't', SCHOOL, 'SUPPLIER', 'r', at),
+      [
+        `WHERE ${own} AND kind = <SUPPLIER> AND record_id = <r>::uuid AND effective_from <= <${at.toISOString()}> ORDER BY version DESC LIMIT 1`,
+      ],
+    ],
+    [
+      'draftPublished',
+      () => real.draftPublished(raw, 't', SCHOOL, 'd'),
+      [`WHERE ${own} AND draft_id = <d>::uuid`],
+    ],
+    [
+      'orderNumberTaken',
+      () => real.orderNumberTaken(raw, 't', 'PO-1', 'r'),
+      [
+        `FROM public.purchase_orders WHERE ${tenant} AND po_number = <PO-1> UNION ALL`,
+        `FROM public.finance_procurement_versions WHERE ${tenant} AND kind = 'PURCHASE_ORDER' AND po_number = <PO-1> AND record_id <> <r>::uuid`,
+      ],
+    ],
+    [
+      'pendingDrafts',
+      () => real.pendingDrafts(raw, 't', one, 2, { id: 'c' }),
+      [
+        `WHERE d.tenant_id = <t>::uuid AND d.organization_id IN (<${SCHOOL}>::uuid)`,
+        'WHERE v.tenant_id = <t>::uuid AND v.draft_id = d.id',
+        'WHERE c.tenant_id = <t>::uuid AND c.id = <c>::uuid',
+      ],
+    ],
+    [
+      'governedInForce',
+      () => governedInForce(raw, 't', one, 'SUPPLIER', at),
+      [
+        `WHERE ${tenant} AND kind = <SUPPLIER> AND effective_from <= <${at.toISOString()}> AND ${inScope} ORDER BY record_id, version DESC`,
+        "WHERE event_kind = 'PUBLISH'",
+      ],
+    ],
+    [
+      'supplierInForce',
+      async () => {
+        // No governed version: the held row decides.
+        spy.$queryRaw.mockResolvedValueOnce([]);
+        await real.supplierInForce(raw, 't', SCHOOL, 's', at);
+      },
+      [
+        `FROM public.suppliers WHERE ${own} AND id = <s>::uuid AND is_active IS NOT FALSE`,
+      ],
+    ],
+  ];
+
+  it.each(cases)('%s', async (_name, run, predicates) => {
+    statements.length = 0;
+    await run();
+    const sent = statements.join('\n');
+    for (const predicate of predicates) expect(sent).toContain(predicate);
+  });
+
+  it('locks the school before drafting and before publishing', async () => {
+    await publish();
+    await service.draft(drafter, input());
+    expect(mocked.lockProcurementSchool.mock.calls).toEqual([
+      [db, 'tenant-1', SCHOOL],
+      [db, 'tenant-1', SCHOOL],
+    ]);
+    expect(
+      mocked.lockProcurementSchool.mock.invocationCallOrder[0],
+    ).toBeLessThan(mocked.latestVersion.mock.invocationCallOrder[0]);
   });
 });

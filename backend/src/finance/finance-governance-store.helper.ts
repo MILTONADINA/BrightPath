@@ -13,10 +13,53 @@ import {
 export type FinanceGovernanceDb = Pick<Prisma.TransactionClient, '$queryRaw'>;
 const logger = new Logger('finance.governance.denied');
 
-/** Existing access_grants/access_grant_revocations store, never role labels.
- * The generic issuer cannot issue these uncatalogued operations yet (A2/A6).
+/** A current, institution-issued school grant of one of `operations`, read
+ * from the existing access_grants store, never from role labels. The generic
+ * issuer cannot issue these uncatalogued operations yet (A2/A6).
  * Family-specific issuer wiring is a handoff, not a new bootstrap authority.
  */
+function currentGrantSql(grant: {
+  tenantId: string;
+  school: Prisma.Sql;
+  userId: string;
+  mfaVerified: boolean;
+  operations: Prisma.Sql;
+  now: Date;
+}): Prisma.Sql {
+  const { tenantId, school, userId, mfaVerified, operations, now } = grant;
+  return Prisma.sql`FROM public.access_grants g
+      JOIN public.organizations o
+        ON o.id = g.organization_id AND o.tenant_id = g.tenant_id
+      WHERE g.tenant_id = ${tenantId}::uuid
+        AND g.organization_id = ${school}
+        AND g.principal_id = ${userId}::uuid
+        AND g.scope_kind = 'SCHOOL' AND g.role IS NULL
+        AND g.status = 'ACTIVE' AND g.granted_by <> g.principal_id
+        AND g.operations ${operations}
+        AND cardinality(g.purposes) = 0
+        AND cardinality(g.forbidden_purposes) = 0
+        AND (g.mfa_condition = 'NONE' OR
+          (g.mfa_condition = 'REQUIRED' AND ${mfaVerified}))
+        AND g.effective_from <= ${now}
+        AND (g.effective_to IS NULL OR g.effective_to > ${now})
+        AND o.type = 'school' AND o.is_active AND o.archived_at IS NULL
+        AND NOT EXISTS (SELECT 1 FROM public.access_grant_revocations r
+          WHERE r.tenant_id = ${tenantId}::uuid AND r.grant_id = g.id)
+        AND EXISTS (
+          SELECT 1 FROM public.access_grants issuer
+          WHERE issuer.tenant_id = ${tenantId}::uuid
+            AND issuer.organization_id = ${school}
+            AND issuer.principal_id = g.granted_by
+            AND issuer.scope_kind = 'SCHOOL'
+            AND issuer.role = 'school_administrator'
+            AND issuer.status = 'ACTIVE'
+            AND issuer.effective_from <= ${now}
+            AND (issuer.effective_to IS NULL OR issuer.effective_to > ${now})
+            AND NOT EXISTS (SELECT 1 FROM public.access_grant_revocations ir
+              WHERE ir.tenant_id = ${tenantId}::uuid
+                AND ir.grant_id = issuer.id))`;
+}
+
 export async function requireGovernanceGrant(
   db: FinanceGovernanceDb,
   actor: FinanceGovernanceActor,
@@ -27,43 +70,47 @@ export async function requireGovernanceGrant(
   const operation = `finance.governance.${family.toLowerCase()}.${duty}`;
   const rows = actor.impersonated
     ? []
-    : await db.$queryRaw<{ id: string }[]>`
-      SELECT g.id FROM public.access_grants g
-      JOIN public.organizations o
-        ON o.id = g.organization_id AND o.tenant_id = g.tenant_id
-      WHERE g.tenant_id = ${actor.tenantId}::uuid
-        AND g.organization_id = ${actor.organizationId}::uuid
-        AND g.principal_id = ${actor.userId}::uuid
-        AND g.scope_kind = 'SCHOOL' AND g.role IS NULL
-        AND g.status = 'ACTIVE' AND g.granted_by <> g.principal_id
-        AND g.operations @> ARRAY[${operation}]::text[]
-        AND cardinality(g.purposes) = 0
-        AND cardinality(g.forbidden_purposes) = 0
-        AND (g.mfa_condition = 'NONE' OR
-          (g.mfa_condition = 'REQUIRED' AND ${actor.mfaVerified}))
-        AND g.effective_from <= ${now}
-        AND (g.effective_to IS NULL OR g.effective_to > ${now})
-        AND o.type = 'school' AND o.is_active AND o.archived_at IS NULL
-        AND NOT EXISTS (SELECT 1 FROM public.access_grant_revocations r
-          WHERE r.tenant_id = ${actor.tenantId}::uuid AND r.grant_id = g.id)
-        AND EXISTS (
-          SELECT 1 FROM public.access_grants issuer
-          WHERE issuer.tenant_id = ${actor.tenantId}::uuid
-            AND issuer.organization_id = ${actor.organizationId}::uuid
-            AND issuer.principal_id = g.granted_by
-            AND issuer.scope_kind = 'SCHOOL'
-            AND issuer.role = 'school_administrator'
-            AND issuer.status = 'ACTIVE'
-            AND issuer.effective_from <= ${now}
-            AND (issuer.effective_to IS NULL OR issuer.effective_to > ${now})
-            AND NOT EXISTS (SELECT 1 FROM public.access_grant_revocations ir
-              WHERE ir.tenant_id = ${actor.tenantId}::uuid
-                AND ir.grant_id = issuer.id))
-      ORDER BY g.id LIMIT 1`;
+    : await db.$queryRaw<{ id: string }[]>(Prisma.sql`
+      SELECT g.id ${currentGrantSql({
+        tenantId: actor.tenantId,
+        school: Prisma.sql`${actor.organizationId}::uuid`,
+        userId: actor.userId,
+        mfaVerified: actor.mfaVerified,
+        operations: Prisma.sql`@> ARRAY[${operation}]::text[]`,
+        now,
+      })}
+      ORDER BY g.id LIMIT 1`);
   if (!rows.length) {
     logger.warn(`denied family=${family} duty=${duty}`);
     throw financeForbidden('An institution-named grant is required.');
   }
+}
+
+/** Who is reading the draft list. */
+export type FinanceGovernanceReader = Pick<
+  FinanceGovernanceActor,
+  'userId' | 'mfaVerified' | 'impersonated'
+>;
+
+/**
+ * Restricts drafts (aliased `d`) to the schools and families the reader may
+ * draft or publish under a current grant (FR-035). No grant, no rows.
+ */
+export function readableDraftSql(
+  tenantId: string,
+  reader: FinanceGovernanceReader,
+  now: Date,
+): Prisma.Sql {
+  if (reader.impersonated) return Prisma.sql`AND FALSE`;
+  const family = Prisma.sql`'finance.governance.' || lower(d.family)`;
+  return Prisma.sql`AND EXISTS (SELECT 1 ${currentGrantSql({
+    tenantId,
+    school: Prisma.sql`d.organization_id`,
+    userId: reader.userId,
+    mfaVerified: reader.mfaVerified,
+    operations: Prisma.sql`&& ARRAY[${family} || '.draft', ${family} || '.publish']`,
+    now,
+  })})`;
 }
 
 /** Serialize version numbering, replay and authorization with the school row. */

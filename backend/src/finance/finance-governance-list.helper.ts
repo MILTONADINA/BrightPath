@@ -8,7 +8,11 @@ import {
 import { organizationIdScopeSql } from './finance-organization-scope.helper';
 import { procurementOrganizationWhere } from './procurement-organization-scope.helper';
 import type { GovernanceDraft } from './finance-governance-contract.helper';
-import type { FinanceGovernanceDb } from './finance-governance-store.helper';
+import {
+  type FinanceGovernanceDb,
+  type FinanceGovernanceReader,
+  readableDraftSql,
+} from './finance-governance-store.helper';
 
 type ListedDraft = GovernanceDraft & {
   organization_id: string;
@@ -24,19 +28,23 @@ function afterCursor(tenantId: string, cursor: CreatedAtCursor): Prisma.Sql {
     : Prisma.sql`AND (d.created_at, d.id) < ${row}`;
 }
 
-/** At most 100 drafts per page, newest first, inside the caller's schools. */
+/** At most 100 drafts per page, newest first, inside the caller's schools and
+ * only the families the reader holds a school grant for. */
 export async function listGovernanceDrafts(
   db: FinanceGovernanceDb,
   tenantId: string,
   scope: ActorOrganizationScope | undefined,
   query: { limit?: number; after?: string },
+  reader: FinanceGovernanceReader,
+  now: Date = new Date(),
 ) {
   procurementOrganizationWhere(scope); // refuses an absent scope
   const limit = Math.min(Math.max(query.limit ?? 20, 1), 100);
   const cursor = decodeCreatedAtCursor(query.after);
   const inScope = Prisma.sql`FROM public.finance_governance_drafts d
     WHERE d.tenant_id = ${tenantId}::uuid
-      ${organizationIdScopeSql(Prisma.sql`d.organization_id`, scope)}`;
+      ${organizationIdScopeSql(Prisma.sql`d.organization_id`, scope)}
+      ${readableDraftSql(tenantId, reader, now)}`;
   const [total, rows] = await Promise.all([
     db.$queryRaw<{ total: number }[]>(
       Prisma.sql`SELECT COUNT(*)::int AS total ${inScope}`,

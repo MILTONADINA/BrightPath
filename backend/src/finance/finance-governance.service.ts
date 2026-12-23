@@ -17,6 +17,7 @@ import {
 import {
   lockGovernanceSchool,
   requireGovernanceGrant,
+  type FinanceGovernanceReader,
 } from './finance-governance-store.helper';
 import { publishGovernanceVersion } from './finance-governance-publish.helper';
 import { listGovernanceDrafts } from './finance-governance-list.helper';
@@ -90,8 +91,9 @@ export class FinanceGovernanceService {
     tenantId: string,
     scope: ActorOrganizationScope | undefined,
     query: { limit?: number; after?: string },
+    reader: FinanceGovernanceReader,
   ) {
-    return listGovernanceDrafts(this.prisma, tenantId, scope, query);
+    return listGovernanceDrafts(this.prisma, tenantId, scope, query, reader);
   }
 
   async publish(

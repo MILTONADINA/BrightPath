@@ -13,6 +13,8 @@ const require = createRequire(resolve(root, 'backend/package.json'));
 require('ts-node/register/transpile-only');
 const { Prisma } = require('@prisma/client');
 const { ProcurementGovernanceService } = require(resolve(root, 'backend/src/finance/procurement-governance.service.ts'));
+const store = require(resolve(root, 'backend/src/finance/procurement-governance-store.helper.ts'));
+const { encodeCreatedAtCursor } = require(resolve(root, 'backend/src/common/keyset-pagination.helper.ts'));
 const { FinanceProcurementService } = require(resolve(root, 'backend/src/finance/finance-procurement.service.ts'));
 const { replayChain, compare, expectedColumns, actualColumns } = await import(pathToFileURL(resolve(root, 'scripts/lib/pglite-whole-chain-replay.mjs')).href);
 const { readFileSync } = await import('node:fs');
@@ -283,6 +285,61 @@ try {
   assert.deepEqual([await tally('finance_procurement_drafts'), await tally('finance_procurement_versions')], [d0, v0]);
   await assert.rejects(() => db.query("INSERT INTO finance_procurement_versions(tenant_id,organization_id,draft_id,version,effective_from,created_by,reason,intent_id,request_digest) VALUES ($1,$2,$3,1,now(),$4,'r',$5,'d')", [T, O, atomic.id, DRAFTER, randomUUID()]), /check constraint/);
   assert.equal(JSON.stringify([(await db.query('SELECT * FROM suppliers ORDER BY id')).rows, (await db.query('SELECT * FROM purchase_orders ORDER BY id')).rows]), heldBefore);
+  // FR-031/FR-032: a supplier not yet in force, or held as inactive, cannot be
+  // ordered from; a school that is not a live school publishes nothing.
+  const soon = await publish(approver, await supplierDraft(drafter, O, { name: 'Not yet' }), null, { effective_from: later() });
+  const early = await orderDraft(drafter, O, order(soon.record_id, 'PO-EARLY', lines));
+  await refusal(() => publish(approver, early), 'FINANCE.PROCUREMENT.SUPPLIER_NOT_IN_FORCE');
+  const INACTIVE = randomUUID();
+  await db.query('INSERT INTO suppliers(id,tenant_id,organization_id,name,is_active) VALUES ($1,$2,$3,$4,false)', [INACTIVE, T, O, 'Inactive held supplier']);
+  const onInactive = await orderDraft(drafter, O, order(INACTIVE, 'PO-INACTIVE', lines));
+  await refusal(() => publish(approver, onInactive), 'FINANCE.PROCUREMENT.SUPPLIER_NOT_IN_FORCE');
+  await db.query('DELETE FROM suppliers WHERE id=$1', [INACTIVE]);
+  const held = await supplierDraft(drafter, O, { name: 'Held back' });
+  for (const [change, undo] of [["is_active=false", "is_active=true"], ["archived_at=now()", "archived_at=NULL"]]) {
+    await db.query('UPDATE organizations SET ' + change + ' WHERE id=$1', [O]);
+    await refusal(() => publish(approver, held), 404);
+    await refusal(() => supplierDraft(drafter, O, { name: 'No live school' }), 404);
+    await db.query('UPDATE organizations SET ' + undo + ' WHERE id=$1', [O]);
+  }
+  await refusal(() => supplierDraft(who(DRAFTER, T, [G]), G, { name: 'A group is not a school' }), 404);
+  console.log('J109/J110 live school: PASS future and inactive suppliers and a school not live are refused');
+
+  // FR-033-AC-2: a page cursor is resolved inside the tenant.
+  const foreignCursor = (await db.query('SELECT id, created_at FROM finance_procurement_drafts WHERE organization_id=$1 ORDER BY created_at DESC LIMIT 1', [OX])).rows[0];
+  const ahead = encodeCreatedAtCursor({ id: foreignCursor.id, created_at: foreignCursor.created_at });
+  assert.deepEqual((await service.listDrafts(drafter, { after: ahead })).data, []);
+  console.log('J109/J110 cursor: PASS a foreign tenant cursor resolves to nothing');
+
+  // FR-032: an order number lost to a concurrent school is answered as taken,
+  // and a withdrawn supplier still names its order.
+  const taken2 = await orderDraft(drafter, O, order(sv.record_id, 'PO-S', lines));
+  const check = store.orderNumberTaken;
+  store.orderNumberTaken = async () => false;
+  await refusal(() => publish(approver, taken2), 'FINANCE.PROCUREMENT.ORDER_NUMBER_TAKEN');
+  store.orderNumberTaken = check;
+  assert.ok((await orders()).some((r) => r[0] === 'PO-S' && r[4] === 'Sibling supplier'));
+  console.log('J109 race: PASS the index answers as taken; a withdrawn supplier still names its order');
+
+  // The only defence against concurrent duplicates is the database: one
+  // violating row per constraint.
+  const version = async (over) => {
+    const source = { tenant_id: T, organization_id: O, draft_id: (await supplierDraft(drafter, O, { name: 'Constraint ' + randomUUID() })).id, version: 2, supersedes_id: randomUUID(), effective_from: new Date(), created_by: APPROVER, reason: 'r', intent_id: randomUUID(), request_digest: 'd', ...over };
+    const keys = Object.keys(source);
+    return db.query('INSERT INTO finance_procurement_versions(' + keys.join(',') + ') VALUES (' + keys.map((_, i) => '$' + (i + 1)).join(',') + ')', Object.values(source));
+  };
+  const violates = (run, constraint) => assert.rejects(run, (e) => { assert.ok(String(e.message).includes('"' + constraint + '"'), e.message); return true; });
+  const amend = async (record_id) => (await supplierDraft(drafter, O, { name: 'Amend ' + randomUUID() }, { record_id })).id;
+  await violates(async () => version({ draft_id: await amend(sv.record_id), version: 1, supersedes_id: null }), 'finance_procurement_versions_tenant_id_organization_id_reco_key');
+  await violates(() => version({ draft_id: sv.draft_id, version: 50, supersedes_id: foreignOrder.id }), 'finance_procurement_versions_draft_id_key');
+  await violates(async () => version({ draft_id: await amend(sv.record_id), version: 9, supersedes_id: sv.id }), 'finance_procurement_versions_supersedes_id_key');
+  await violates(() => version({ intent_id: sinput.intent_id }), 'finance_procurement_versions_tenant_id_organization_id_crea_key');
+  const again = await orderDraft(drafter, O, order(sv.record_id, 'PO-3', lines));
+  await violates(() => version({ draft_id: again.id, version: 1, supersedes_id: null }), 'finance_procurement_order_number_key');
+  await violates(() => version({ supersedes_id: null }), 'finance_procurement_versions_check1');
+  await violates(async () => db.query('INSERT INTO finance_procurement_drafts(tenant_id,organization_id,kind,record_id,event_kind,content,created_by,intent_id,request_digest) SELECT tenant_id,organization_id,kind,record_id,event_kind,content,created_by,intent_id,request_digest FROM finance_procurement_drafts WHERE id=$1', [sv.draft_id]), 'finance_procurement_drafts_tenant_id_organization_id_create_key');
+  console.log('J109/J110 constraints: PASS one violating row per constraint is refused');
+
   await db.exec('DROP TABLE finance_procurement_versions CASCADE');
   assert.deepEqual({ names: await names(), orders: await orders() }, { names: before.names, orders: before.orders });
   assert.equal((await readers.stats(DRAFTER, wide)).suppliers, before.stats.suppliers);
@@ -308,5 +365,7 @@ it('J109/J110 replay the chain and exercise the governed procurement lifecycle a
     },
   );
   process.stdout.write(output);
-  expect(output).toContain('J109/J110 history: PASS');
+  for (const step of ['live school', 'cursor', 'constraints', 'history'])
+    expect(output).toContain('J109/J110 ' + step + ': PASS');
+  expect(output).toContain('J109 race: PASS');
 }, 190_000);

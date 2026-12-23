@@ -21,7 +21,11 @@ import {
   SchoolRecordListQueryDto,
   SchoolRecordPublishDto,
 } from './school-record.dto';
-import { releaseAnswer, validate } from './school-record-route.spec-helper';
+import {
+  releaseAnswer,
+  releaseManifestScenarios,
+  validate,
+} from './school-record-route.spec-helper';
 import {
   DenyAllSchoolRecordApprovers,
   DenyAllSchoolRecordDrafters,
@@ -104,6 +108,12 @@ describe('department membership routes', () => {
       });
     }
   });
+
+  releaseManifestScenarios(DepartmentMembershipController, [
+    'draft',
+    'publish',
+    'list',
+  ]);
 
   it('SR-AC2 takes the actor from the verified principal and refuses one without a tenant', async () => {
     const service = {

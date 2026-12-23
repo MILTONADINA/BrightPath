@@ -1,4 +1,7 @@
-import { releaseAnswer } from '../../departments/school-records/school-record-route.spec-helper';
+import {
+  releaseAnswer,
+  releaseManifestScenarios,
+} from '../../departments/school-records/school-record-route.spec-helper';
 import { LearnerRecordController } from './learner-record.controller';
 
 /**
@@ -22,4 +25,6 @@ describe('learner record routes in a release runtime', () => {
       request: { response: { code: 'RELEASE_AUTHORITY_UNAVAILABLE' } },
     });
   });
+
+  releaseManifestScenarios(LearnerRecordController, handlers);
 });

@@ -4,6 +4,7 @@ import { SupabaseGuard } from '../../../auth/supabase.guard';
 import type { ActorRequest } from '../../../departments/school-records/school-record-actor.helper';
 import {
   releaseAnswer,
+  releaseManifestScenarios,
   validate,
 } from '../../../departments/school-records/school-record-route.spec-helper';
 import {
@@ -56,6 +57,12 @@ describe('milestone definition routes', () => {
       });
     }
   });
+
+  releaseManifestScenarios(MilestoneDefinitionController, [
+    'draft',
+    'publish',
+    'list',
+  ]);
 
   it('SR-AC2 takes the actor from the principal and refuses where nothing is granted', async () => {
     const moduleRef = await Test.createTestingModule({

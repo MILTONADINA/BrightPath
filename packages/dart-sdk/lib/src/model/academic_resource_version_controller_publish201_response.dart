@@ -4,7 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/record_boundary_resource_view_dto.dart';
+import 'package:brightpath_api/src/model/academic_resource_linked_view_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -26,7 +26,7 @@ abstract class AcademicResourceVersionControllerPublish201Response
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  RecordBoundaryResourceViewDto get data;
+  AcademicResourceLinkedViewDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -79,7 +79,7 @@ class _$AcademicResourceVersionControllerPublish201ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(RecordBoundaryResourceViewDto),
+      specifiedType: const FullType(AcademicResourceLinkedViewDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -130,8 +130,8 @@ class _$AcademicResourceVersionControllerPublish201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(RecordBoundaryResourceViewDto),
-          ) as RecordBoundaryResourceViewDto;
+            specifiedType: const FullType(AcademicResourceLinkedViewDto),
+          ) as AcademicResourceLinkedViewDto;
           result.data.replace(valueDes);
           break;
         case r'message':

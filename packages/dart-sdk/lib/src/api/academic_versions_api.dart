@@ -18,9 +18,13 @@ import 'package:brightpath_api/src/model/academic_calendar_version_controller_va
 import 'package:brightpath_api/src/model/academic_cohort_version_controller_history200_response.dart';
 import 'package:brightpath_api/src/model/academic_cohort_version_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/academic_cohort_version_controller_publish201_response.dart';
+import 'package:brightpath_api/src/model/academic_resource_publish_dto.dart';
+import 'package:brightpath_api/src/model/academic_resource_supersede_dto.dart';
 import 'package:brightpath_api/src/model/academic_resource_version_controller_history200_response.dart';
+import 'package:brightpath_api/src/model/academic_resource_version_controller_invalidated_bookings200_response.dart';
 import 'package:brightpath_api/src/model/academic_resource_version_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/academic_resource_version_controller_publish201_response.dart';
+import 'package:brightpath_api/src/model/academic_resource_version_controller_supersede201_response.dart';
 import 'package:brightpath_api/src/model/academic_year_create_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/academic_year_create_dto.dart';
 import 'package:brightpath_api/src/model/record_boundary_assignment_end_dto.dart';
@@ -30,8 +34,6 @@ import 'package:brightpath_api/src/model/record_boundary_calendar_draft_dto.dart
 import 'package:brightpath_api/src/model/record_boundary_calendar_publish_dto.dart';
 import 'package:brightpath_api/src/model/record_boundary_cohort_publish_dto.dart';
 import 'package:brightpath_api/src/model/record_boundary_cohort_supersede_dto.dart';
-import 'package:brightpath_api/src/model/record_boundary_resource_publish_dto.dart';
-import 'package:brightpath_api/src/model/record_boundary_resource_supersede_dto.dart';
 
 class AcademicVersionsApi {
   final Dio _dio;
@@ -1448,6 +1450,116 @@ class AcademicVersionsApi {
     );
   }
 
+  /// Bookings one superseding version invalidated, a page of at most 100; reads only
+  ///
+  ///
+  /// Parameters:
+  /// * [resourceKey]
+  /// * [versionNo]
+  /// * [cursor] - next_cursor of the previous page
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AcademicResourceVersionControllerInvalidatedBookings200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<
+          Response<
+              AcademicResourceVersionControllerInvalidatedBookings200Response>>
+      academicResourceVersionControllerInvalidatedBookings({
+    required String resourceKey,
+    required num versionNo,
+    String? cursor,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path =
+        r'/api/v1/academic/resources/{resourceKey}/versions/{versionNo}/invalidated-bookings'
+            .replaceAll(
+                '{' r'resourceKey' '}',
+                encodeQueryParameter(
+                        _serializers, resourceKey, const FullType(String))
+                    .toString())
+            .replaceAll(
+                '{' r'versionNo' '}',
+                encodeQueryParameter(
+                        _serializers, versionNo, const FullType(num))
+                    .toString());
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (cursor != null)
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AcademicResourceVersionControllerInvalidatedBookings200Response?
+        _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  AcademicResourceVersionControllerInvalidatedBookings200Response),
+            ) as AcademicResourceVersionControllerInvalidatedBookings200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+        AcademicResourceVersionControllerInvalidatedBookings200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Current resources of this school (max 100 per page)
   ///
   ///
@@ -1548,7 +1660,7 @@ class AcademicVersionsApi {
   ///
   ///
   /// Parameters:
-  /// * [recordBoundaryResourcePublishDto]
+  /// * [academicResourcePublishDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1560,7 +1672,7 @@ class AcademicVersionsApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AcademicResourceVersionControllerPublish201Response>>
       academicResourceVersionControllerPublish({
-    required RecordBoundaryResourcePublishDto recordBoundaryResourcePublishDto,
+    required AcademicResourcePublishDto academicResourcePublishDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1591,8 +1703,8 @@ class AcademicVersionsApi {
     dynamic _bodyData;
 
     try {
-      const _type = FullType(RecordBoundaryResourcePublishDto);
-      _bodyData = _serializers.serialize(recordBoundaryResourcePublishDto,
+      const _type = FullType(AcademicResourcePublishDto);
+      _bodyData = _serializers.serialize(academicResourcePublishDto,
           specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
@@ -1648,12 +1760,12 @@ class AcademicVersionsApi {
     );
   }
 
-  /// Append the next version of a resource; earlier versions stay referenceable
+  /// Append the next version of a resource; earlier versions stay referenceable. Reports the future bookings the change invalidates; rewrites none.
   ///
   ///
   /// Parameters:
   /// * [resourceKey]
-  /// * [recordBoundaryResourceSupersedeDto]
+  /// * [academicResourceSupersedeDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1661,13 +1773,12 @@ class AcademicVersionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [AcademicResourceVersionControllerPublish201Response] as data
+  /// Returns a [Future] containing a [Response] with a [AcademicResourceVersionControllerSupersede201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<AcademicResourceVersionControllerPublish201Response>>
+  Future<Response<AcademicResourceVersionControllerSupersede201Response>>
       academicResourceVersionControllerSupersede({
     required String resourceKey,
-    required RecordBoundaryResourceSupersedeDto
-        recordBoundaryResourceSupersedeDto,
+    required AcademicResourceSupersedeDto academicResourceSupersedeDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1703,8 +1814,8 @@ class AcademicVersionsApi {
     dynamic _bodyData;
 
     try {
-      const _type = FullType(RecordBoundaryResourceSupersedeDto);
-      _bodyData = _serializers.serialize(recordBoundaryResourceSupersedeDto,
+      const _type = FullType(AcademicResourceSupersedeDto);
+      _bodyData = _serializers.serialize(academicResourceSupersedeDto,
           specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
@@ -1727,7 +1838,7 @@ class AcademicVersionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    AcademicResourceVersionControllerPublish201Response? _responseData;
+    AcademicResourceVersionControllerSupersede201Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1736,8 +1847,8 @@ class AcademicVersionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                  AcademicResourceVersionControllerPublish201Response),
-            ) as AcademicResourceVersionControllerPublish201Response;
+                  AcademicResourceVersionControllerSupersede201Response),
+            ) as AcademicResourceVersionControllerSupersede201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1748,7 +1859,7 @@ class AcademicVersionsApi {
       );
     }
 
-    return Response<AcademicResourceVersionControllerPublish201Response>(
+    return Response<AcademicResourceVersionControllerSupersede201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

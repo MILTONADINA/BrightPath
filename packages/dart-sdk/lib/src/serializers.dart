@@ -80,9 +80,17 @@ import 'package:brightpath_api/src/model/academic_publication_review_version_dto
 import 'package:brightpath_api/src/model/academic_publication_save_grade_draft_dto.dart';
 import 'package:brightpath_api/src/model/academic_publication_submit_grades_dto.dart';
 import 'package:brightpath_api/src/model/academic_publication_withdraw_grade_dto.dart';
+import 'package:brightpath_api/src/model/academic_resource_booking_dto.dart';
+import 'package:brightpath_api/src/model/academic_resource_change_view_dto.dart';
+import 'package:brightpath_api/src/model/academic_resource_linked_view_dto.dart';
+import 'package:brightpath_api/src/model/academic_resource_publish_dto.dart';
+import 'package:brightpath_api/src/model/academic_resource_revalidation_dto.dart';
+import 'package:brightpath_api/src/model/academic_resource_supersede_dto.dart';
 import 'package:brightpath_api/src/model/academic_resource_version_controller_history200_response.dart';
+import 'package:brightpath_api/src/model/academic_resource_version_controller_invalidated_bookings200_response.dart';
 import 'package:brightpath_api/src/model/academic_resource_version_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/academic_resource_version_controller_publish201_response.dart';
+import 'package:brightpath_api/src/model/academic_resource_version_controller_supersede201_response.dart';
 import 'package:brightpath_api/src/model/academic_standing_appeal_controller_file201_response.dart';
 import 'package:brightpath_api/src/model/academic_standing_appeal_event_response_dto.dart';
 import 'package:brightpath_api/src/model/academic_standing_decision_controller_decide201_response.dart';
@@ -3457,10 +3465,8 @@ import 'package:brightpath_api/src/model/record_boundary_receipt_delivery_respon
 import 'package:brightpath_api/src/model/record_boundary_receipt_issue_dto.dart';
 import 'package:brightpath_api/src/model/record_boundary_receipt_response_dto.dart';
 import 'package:brightpath_api/src/model/record_boundary_resource_page_dto.dart';
-import 'package:brightpath_api/src/model/record_boundary_resource_publish_dto.dart';
 import 'package:brightpath_api/src/model/record_boundary_resource_safety_dto.dart';
 import 'package:brightpath_api/src/model/record_boundary_resource_safety_view_dto.dart';
-import 'package:brightpath_api/src/model/record_boundary_resource_supersede_dto.dart';
 import 'package:brightpath_api/src/model/record_boundary_resource_view_dto.dart';
 import 'package:brightpath_api/src/model/record_boundary_resource_window_dto.dart';
 import 'package:brightpath_api/src/model/record_boundary_statement_cohort_controller_export200_response.dart';
@@ -5311,9 +5317,17 @@ part 'serializers.g.dart';
   AcademicPublicationSaveGradeDraftDto,
   AcademicPublicationSubmitGradesDto,
   AcademicPublicationWithdrawGradeDto,
+  AcademicResourceBookingDto,
+  AcademicResourceChangeViewDto,
+  AcademicResourceLinkedViewDto,
+  AcademicResourcePublishDto,
+  AcademicResourceRevalidationDto,
+  AcademicResourceSupersedeDto,
   AcademicResourceVersionControllerHistory200Response,
+  AcademicResourceVersionControllerInvalidatedBookings200Response,
   AcademicResourceVersionControllerList200Response,
   AcademicResourceVersionControllerPublish201Response,
+  AcademicResourceVersionControllerSupersede201Response,
   AcademicStandingAppealControllerFile201Response,
   AcademicStandingAppealEventResponseDto,
   AcademicStandingDecisionControllerDecide201Response,
@@ -8688,10 +8702,8 @@ part 'serializers.g.dart';
   RecordBoundaryReceiptIssueDto,
   RecordBoundaryReceiptResponseDto,
   RecordBoundaryResourcePageDto,
-  RecordBoundaryResourcePublishDto,
   RecordBoundaryResourceSafetyDto,
   RecordBoundaryResourceSafetyViewDto,
-  RecordBoundaryResourceSupersedeDto,
   RecordBoundaryResourceViewDto,
   RecordBoundaryResourceWindowDto,
   RecordBoundaryStatementCohortControllerExport200Response,

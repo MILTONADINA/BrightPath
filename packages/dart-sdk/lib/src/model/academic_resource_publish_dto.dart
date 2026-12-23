@@ -9,9 +9,9 @@ import 'package:brightpath_api/src/model/record_boundary_resource_window_dto.dar
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'record_boundary_resource_supersede_dto.g.dart';
+part 'academic_resource_publish_dto.g.dart';
 
-/// RecordBoundaryResourceSupersedeDto
+/// AcademicResourcePublishDto
 ///
 /// Properties:
 /// * [intentId] - Client intent; a retry returns the same version
@@ -23,12 +23,11 @@ part 'record_boundary_resource_supersede_dto.g.dart';
 /// * [accessibility] - Declared accessibility attribute codes
 /// * [safetyAssertions]
 /// * [evidenceProvenance] - Where the declared values come from
-/// * [baseVersionNo] - Version number the editor reviewed
+/// * [facilityId] - Room record (facility) of this school that timetables book. Omitted on a superseding edit, the current link is kept; a link cannot be removed.
 @BuiltValue()
-abstract class RecordBoundaryResourceSupersedeDto
+abstract class AcademicResourcePublishDto
     implements
-        Built<RecordBoundaryResourceSupersedeDto,
-            RecordBoundaryResourceSupersedeDtoBuilder> {
+        Built<AcademicResourcePublishDto, AcademicResourcePublishDtoBuilder> {
   /// Client intent; a retry returns the same version
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -59,38 +58,38 @@ abstract class RecordBoundaryResourceSupersedeDto
   @BuiltValueField(wireName: r'evidence_provenance')
   String get evidenceProvenance;
 
-  /// Version number the editor reviewed
-  @BuiltValueField(wireName: r'base_version_no')
-  num get baseVersionNo;
+  /// Room record (facility) of this school that timetables book. Omitted on a superseding edit, the current link is kept; a link cannot be removed.
+  @BuiltValueField(wireName: r'facility_id')
+  String? get facilityId;
 
-  RecordBoundaryResourceSupersedeDto._();
+  AcademicResourcePublishDto._();
 
-  factory RecordBoundaryResourceSupersedeDto(
-          [void updates(RecordBoundaryResourceSupersedeDtoBuilder b)]) =
-      _$RecordBoundaryResourceSupersedeDto;
+  factory AcademicResourcePublishDto(
+          [void updates(AcademicResourcePublishDtoBuilder b)]) =
+      _$AcademicResourcePublishDto;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(RecordBoundaryResourceSupersedeDtoBuilder b) => b;
+  static void _defaults(AcademicResourcePublishDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<RecordBoundaryResourceSupersedeDto> get serializer =>
-      _$RecordBoundaryResourceSupersedeDtoSerializer();
+  static Serializer<AcademicResourcePublishDto> get serializer =>
+      _$AcademicResourcePublishDtoSerializer();
 }
 
-class _$RecordBoundaryResourceSupersedeDtoSerializer
-    implements PrimitiveSerializer<RecordBoundaryResourceSupersedeDto> {
+class _$AcademicResourcePublishDtoSerializer
+    implements PrimitiveSerializer<AcademicResourcePublishDto> {
   @override
   final Iterable<Type> types = const [
-    RecordBoundaryResourceSupersedeDto,
-    _$RecordBoundaryResourceSupersedeDto
+    AcademicResourcePublishDto,
+    _$AcademicResourcePublishDto
   ];
 
   @override
-  final String wireName = r'RecordBoundaryResourceSupersedeDto';
+  final String wireName = r'AcademicResourcePublishDto';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    RecordBoundaryResourceSupersedeDto object, {
+    AcademicResourcePublishDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'intent_id';
@@ -140,17 +139,19 @@ class _$RecordBoundaryResourceSupersedeDtoSerializer
       object.evidenceProvenance,
       specifiedType: const FullType(String),
     );
-    yield r'base_version_no';
-    yield serializers.serialize(
-      object.baseVersionNo,
-      specifiedType: const FullType(num),
-    );
+    if (object.facilityId != null) {
+      yield r'facility_id';
+      yield serializers.serialize(
+        object.facilityId,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override
   Object serialize(
     Serializers serializers,
-    RecordBoundaryResourceSupersedeDto object, {
+    AcademicResourcePublishDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(serializers, object,
@@ -163,7 +164,7 @@ class _$RecordBoundaryResourceSupersedeDtoSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required RecordBoundaryResourceSupersedeDtoBuilder result,
+    required AcademicResourcePublishDtoBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -235,12 +236,12 @@ class _$RecordBoundaryResourceSupersedeDtoSerializer
           ) as String;
           result.evidenceProvenance = valueDes;
           break;
-        case r'base_version_no':
+        case r'facility_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
-          result.baseVersionNo = valueDes;
+            specifiedType: const FullType(String),
+          ) as String;
+          result.facilityId = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -251,12 +252,12 @@ class _$RecordBoundaryResourceSupersedeDtoSerializer
   }
 
   @override
-  RecordBoundaryResourceSupersedeDto deserialize(
+  AcademicResourcePublishDto deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = RecordBoundaryResourceSupersedeDtoBuilder();
+    final result = AcademicResourcePublishDtoBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

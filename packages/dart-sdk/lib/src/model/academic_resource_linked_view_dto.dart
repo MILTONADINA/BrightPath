@@ -4,33 +4,44 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:brightpath_api/src/model/record_boundary_resource_safety_dto.dart';
 import 'package:brightpath_api/src/model/record_boundary_resource_window_dto.dart';
+import 'package:brightpath_api/src/model/record_boundary_resource_safety_view_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'record_boundary_resource_publish_dto.g.dart';
+part 'academic_resource_linked_view_dto.g.dart';
 
-/// RecordBoundaryResourcePublishDto
+/// AcademicResourceLinkedViewDto
 ///
 /// Properties:
-/// * [intentId] - Client intent; a retry returns the same version
+/// * [id]
+/// * [resourceKey]
+/// * [versionNo]
 /// * [name]
 /// * [resourceKind]
 /// * [capacity]
 /// * [effectiveFrom]
 /// * [availability]
-/// * [accessibility] - Declared accessibility attribute codes
+/// * [accessibility]
 /// * [safetyAssertions]
-/// * [evidenceProvenance] - Where the declared values come from
+/// * [evidenceProvenance]
+/// * [status]
+/// * [publishedAt]
+/// * [reservesCapacity] - Defining a resource never reserves capacity or grants access
+/// * [facilityId]
 @BuiltValue()
-abstract class RecordBoundaryResourcePublishDto
+abstract class AcademicResourceLinkedViewDto
     implements
-        Built<RecordBoundaryResourcePublishDto,
-            RecordBoundaryResourcePublishDtoBuilder> {
-  /// Client intent; a retry returns the same version
-  @BuiltValueField(wireName: r'intent_id')
-  String get intentId;
+        Built<AcademicResourceLinkedViewDto,
+            AcademicResourceLinkedViewDtoBuilder> {
+  @BuiltValueField(wireName: r'id')
+  String get id;
+
+  @BuiltValueField(wireName: r'resource_key')
+  String get resourceKey;
+
+  @BuiltValueField(wireName: r'version_no')
+  num get versionNo;
 
   @BuiltValueField(wireName: r'name')
   String get name;
@@ -47,51 +58,73 @@ abstract class RecordBoundaryResourcePublishDto
   @BuiltValueField(wireName: r'availability')
   BuiltList<RecordBoundaryResourceWindowDto> get availability;
 
-  /// Declared accessibility attribute codes
   @BuiltValueField(wireName: r'accessibility')
   BuiltList<String> get accessibility;
 
   @BuiltValueField(wireName: r'safety_assertions')
-  BuiltList<RecordBoundaryResourceSafetyDto> get safetyAssertions;
+  BuiltList<RecordBoundaryResourceSafetyViewDto> get safetyAssertions;
 
-  /// Where the declared values come from
   @BuiltValueField(wireName: r'evidence_provenance')
   String get evidenceProvenance;
 
-  RecordBoundaryResourcePublishDto._();
+  @BuiltValueField(wireName: r'status')
+  AcademicResourceLinkedViewDtoStatusEnum get status;
+  // enum statusEnum {  published,  superseded,  };
 
-  factory RecordBoundaryResourcePublishDto(
-          [void updates(RecordBoundaryResourcePublishDtoBuilder b)]) =
-      _$RecordBoundaryResourcePublishDto;
+  @BuiltValueField(wireName: r'published_at')
+  String get publishedAt;
+
+  /// Defining a resource never reserves capacity or grants access
+  @BuiltValueField(wireName: r'reserves_capacity')
+  bool get reservesCapacity;
+
+  @BuiltValueField(wireName: r'facility_id')
+  String? get facilityId;
+
+  AcademicResourceLinkedViewDto._();
+
+  factory AcademicResourceLinkedViewDto(
+          [void updates(AcademicResourceLinkedViewDtoBuilder b)]) =
+      _$AcademicResourceLinkedViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(RecordBoundaryResourcePublishDtoBuilder b) => b;
+  static void _defaults(AcademicResourceLinkedViewDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<RecordBoundaryResourcePublishDto> get serializer =>
-      _$RecordBoundaryResourcePublishDtoSerializer();
+  static Serializer<AcademicResourceLinkedViewDto> get serializer =>
+      _$AcademicResourceLinkedViewDtoSerializer();
 }
 
-class _$RecordBoundaryResourcePublishDtoSerializer
-    implements PrimitiveSerializer<RecordBoundaryResourcePublishDto> {
+class _$AcademicResourceLinkedViewDtoSerializer
+    implements PrimitiveSerializer<AcademicResourceLinkedViewDto> {
   @override
   final Iterable<Type> types = const [
-    RecordBoundaryResourcePublishDto,
-    _$RecordBoundaryResourcePublishDto
+    AcademicResourceLinkedViewDto,
+    _$AcademicResourceLinkedViewDto
   ];
 
   @override
-  final String wireName = r'RecordBoundaryResourcePublishDto';
+  final String wireName = r'AcademicResourceLinkedViewDto';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    RecordBoundaryResourcePublishDto object, {
+    AcademicResourceLinkedViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'intent_id';
+    yield r'id';
     yield serializers.serialize(
-      object.intentId,
+      object.id,
       specifiedType: const FullType(String),
+    );
+    yield r'resource_key';
+    yield serializers.serialize(
+      object.resourceKey,
+      specifiedType: const FullType(String),
+    );
+    yield r'version_no';
+    yield serializers.serialize(
+      object.versionNo,
+      specifiedType: const FullType(num),
     );
     yield r'name';
     yield serializers.serialize(
@@ -128,19 +161,41 @@ class _$RecordBoundaryResourcePublishDtoSerializer
     yield serializers.serialize(
       object.safetyAssertions,
       specifiedType: const FullType(
-          BuiltList, [FullType(RecordBoundaryResourceSafetyDto)]),
+          BuiltList, [FullType(RecordBoundaryResourceSafetyViewDto)]),
     );
     yield r'evidence_provenance';
     yield serializers.serialize(
       object.evidenceProvenance,
       specifiedType: const FullType(String),
     );
+    yield r'status';
+    yield serializers.serialize(
+      object.status,
+      specifiedType: const FullType(AcademicResourceLinkedViewDtoStatusEnum),
+    );
+    yield r'published_at';
+    yield serializers.serialize(
+      object.publishedAt,
+      specifiedType: const FullType(String),
+    );
+    yield r'reserves_capacity';
+    yield serializers.serialize(
+      object.reservesCapacity,
+      specifiedType: const FullType(bool),
+    );
+    yield r'facility_id';
+    yield object.facilityId == null
+        ? null
+        : serializers.serialize(
+            object.facilityId,
+            specifiedType: const FullType.nullable(String),
+          );
   }
 
   @override
   Object serialize(
     Serializers serializers,
-    RecordBoundaryResourcePublishDto object, {
+    AcademicResourceLinkedViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(serializers, object,
@@ -153,19 +208,33 @@ class _$RecordBoundaryResourcePublishDtoSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required RecordBoundaryResourcePublishDtoBuilder result,
+    required AcademicResourceLinkedViewDtoBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'intent_id':
+        case r'id':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
-          result.intentId = valueDes;
+          result.id = valueDes;
+          break;
+        case r'resource_key':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.resourceKey = valueDes;
+          break;
+        case r'version_no':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
+          result.versionNo = valueDes;
           break;
         case r'name':
           final valueDes = serializers.deserialize(
@@ -214,8 +283,8 @@ class _$RecordBoundaryResourcePublishDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-                BuiltList, [FullType(RecordBoundaryResourceSafetyDto)]),
-          ) as BuiltList<RecordBoundaryResourceSafetyDto>;
+                BuiltList, [FullType(RecordBoundaryResourceSafetyViewDto)]),
+          ) as BuiltList<RecordBoundaryResourceSafetyViewDto>;
           result.safetyAssertions.replace(valueDes);
           break;
         case r'evidence_provenance':
@@ -224,6 +293,36 @@ class _$RecordBoundaryResourcePublishDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.evidenceProvenance = valueDes;
+          break;
+        case r'status':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(AcademicResourceLinkedViewDtoStatusEnum),
+          ) as AcademicResourceLinkedViewDtoStatusEnum;
+          result.status = valueDes;
+          break;
+        case r'published_at':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.publishedAt = valueDes;
+          break;
+        case r'reserves_capacity':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.reservesCapacity = valueDes;
+          break;
+        case r'facility_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.facilityId = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -234,12 +333,12 @@ class _$RecordBoundaryResourcePublishDtoSerializer
   }
 
   @override
-  RecordBoundaryResourcePublishDto deserialize(
+  AcademicResourceLinkedViewDto deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = RecordBoundaryResourcePublishDtoBuilder();
+    final result = AcademicResourceLinkedViewDtoBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(
@@ -252,4 +351,23 @@ class _$RecordBoundaryResourcePublishDtoSerializer
     );
     return result.build();
   }
+}
+
+class AcademicResourceLinkedViewDtoStatusEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'published')
+  static const AcademicResourceLinkedViewDtoStatusEnum published =
+      _$academicResourceLinkedViewDtoStatusEnum_published;
+  @BuiltValueEnumConst(wireName: r'superseded')
+  static const AcademicResourceLinkedViewDtoStatusEnum superseded =
+      _$academicResourceLinkedViewDtoStatusEnum_superseded;
+
+  static Serializer<AcademicResourceLinkedViewDtoStatusEnum> get serializer =>
+      _$academicResourceLinkedViewDtoStatusEnumSerializer;
+
+  const AcademicResourceLinkedViewDtoStatusEnum._(String name) : super(name);
+
+  static BuiltSet<AcademicResourceLinkedViewDtoStatusEnum> get values =>
+      _$academicResourceLinkedViewDtoStatusEnumValues;
+  static AcademicResourceLinkedViewDtoStatusEnum valueOf(String name) =>
+      _$academicResourceLinkedViewDtoStatusEnumValueOf(name);
 }

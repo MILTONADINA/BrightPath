@@ -1,6 +1,6 @@
 {
   "verdict": "PARTIAL",
-  "verdict_line": "PARTIAL and NOT joinable as it stands: the piece is mounted and the operation catalogue check passes, but backend jest dto-invariants is red because of the piece (the one line that clears it is an exception entry this brief forbids), and some gate sections are red on the base too.",
+  "verdict_line": "PARTIAL and NOT joinable as it stands: the piece is mounted and the operation catalogue check passes, but backend jest dto-invariants is red (red on the base 65c83bb07c too, same offender: it is the piece's own field, and the one line that clears it is an exception entry this brief forbids). Some gate sections are red on the base too. For CTO review: the reviewed Dart tree digest in surface-repo-conformance.baseline.json was re-pinned for the regenerated tree.",
   "job": "J063 mount: register and catalogue the communication safety capability read",
   "base": "65c83bb07c44ca3fa158ca83037c98a239f9308e (feature/j063-comm-capability-projection-20261222)",
   "branch": "feature/cloud-j063-mount-20261222",
@@ -58,7 +58,8 @@
       "why_left": "the builder's joiner line 2 is an entry in AUTHORITY_FIELD_DECLARATION_EXCEPTIONS; this brief says no allow or baseline entry",
       "runtime": "not affected: AuthorityFieldGuard inspects request bodies only and this is a declared query property",
       "exact_change": "backend/src/common/validation/authority-field-denylist.ts, last member of AUTHORITY_FIELD_DECLARATION_EXCEPTIONS (the object that closes just above export function isDeclaredAuthorityInput, line 1514): 'communication/safety-capabilities/comm-safety-capabilities.dto.ts::CommSafetyCapabilitiesQueryDto.organization_id': { declarationClass: 'SCHOOL_LEAF_SELECTOR', check: 'communication/safety-capabilities/comm-safety-capabilities.service.ts CommSafetyCapabilitiesService.checkedSchool (tenant-predicated school row; each school capability is asked of the grant source at exactly this leaf, so a leaf with no grant publishes nothing; read only, no write)' },",
-      "checked": "with that line, in a scratch worktree: dto-invariants and authority-field-declaration-truth 252/252 passed"
+      "checked": "with that line, in a scratch worktree: dto-invariants and authority-field-declaration-truth 252/252 passed",
+      "on_base": "red on 65c83bb07c too: 1 failed, 6 passed, same offender. The base is the piece without its mount, so this is inherited from the piece and not cleared here."
     }
   ],
   "changed_assertions": [
@@ -130,7 +131,7 @@
     "Section [70]: a container-only symlink gave Playwright's expected chromium_headless_shell build the installed one.",
     "Section [15a] also runs portal lint, which scans apps/portal/test-results. That gitignored folder is left behind by section [32]; with it present [15a] went red for a reason unrelated to the code. It was moved out of the tree (the command guard refused removal) and [15a] then passed."
   ],
-  "heads_run": "Code is final at 34989dcfe9; the commit after it adds only this report. Every listed section ran on 34989dcfe9 except [27], which ran on a76942437a; the four later commits (a traceability receipt, one backend spec, the surface-conformance baseline, the reachability manifest) touch none of the Dart SDK inputs it reads.",
+  "heads_run": "Code is final at 34989dcfe9; later commits add and edit only this report. Sections ran on 34989dcfe9 except [27] (on a76942437a; the four later commits touch none of the Dart SDK inputs it reads). The sections that read docs or the tracked-file set, [1 2 3 8 14 36 41 48 64 67 68 76 87 97 99], ran again on 2c1de2b03c, the first report commit, with the same results.",
   "gates_on_head": "red: [6, 21, 30, 32, 41] (each red on the base too, see red_sections); red for want of Docker: [17, 71, 98]; green: [1, 2, 3, 4, 5, 5a, 7, 7b, 7c, 8, 9, 10, 11, 13, 14, 15a, 16, 18, 19, 19b, 20, 23, 24, 25, 26, 27, 29, 31, 33, 34, 34b, 35, 36, 37, 38, 39, 42, 43, 44, 45, 45a, 46, 47, 48, 49, 51, 52, 53, 54, 55, 56, 57, 59, 62, 63, 64, 65, 66, 67, 68, 69, 70, 72, 73, 74, 75, 76, 77, 78, 79, 80, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 99]",
   "red_sections": {
     "6": "red on base too. Only \"hosted operator bootstrap PostgreSQL platform-lock contention\": initdb refuses to run as root. scripts/hosted-operator-concurrency.test.mjs run as the postgres user on this head: 1/1 pass. The three catalogue reds of the base (operation catalogue completeness 21/24, edge and control-plane rows 17/18, unmapped-route ratchet 7/10) are green.",
@@ -393,7 +394,7 @@
     "48": {
       "exit": 0,
       "last_line": "PASS: control-plane proofs (115 tests, floor 114)",
-      "run": "head24"
+      "run": "final3"
     },
     "49": {
       "exit": 0,
@@ -453,7 +454,7 @@
     "64": {
       "exit": 0,
       "last_line": "PASS (11/11, floor 11)",
-      "run": "final"
+      "run": "final3"
     },
     "65": {
       "exit": 0,
@@ -468,12 +469,12 @@
     "67": {
       "exit": 0,
       "last_line": "PASS (17 tests, floor 17)",
-      "run": "head24"
+      "run": "final3"
     },
     "68": {
       "exit": 0,
       "last_line": "PASS: no third-party source text in 1520 tracked Markdown files (floor 200); no reference names in tracked text or paths",
-      "run": "final"
+      "run": "final3"
     },
     "69": {
       "exit": 0,
@@ -512,8 +513,8 @@
     },
     "76": {
       "exit": 0,
-      "last_line": "secret-canary-scan: PASS marketing files=327 canaries=17",
-      "run": "head24"
+      "last_line": "secret-canary-scan: PASS marketing files=330 canaries=17",
+      "run": "final3"
     },
     "77": {
       "exit": 0,
@@ -563,7 +564,7 @@
     "87": {
       "exit": 0,
       "last_line": "PASS (8/8, floor 8)",
-      "run": "final"
+      "run": "final3"
     },
     "88": {
       "exit": 0,
@@ -613,7 +614,7 @@
     "97": {
       "exit": 0,
       "last_line": "PASS: repository root layout (70 tracked entries, all reviewed KEEP)",
-      "run": "final"
+      "run": "final3"
     },
     "98": {
       "exit": 1,
@@ -623,7 +624,7 @@
     "99": {
       "exit": 0,
       "last_line": "security inventories: current",
-      "run": "final"
+      "run": "final3"
     }
   },
   "commits": [
@@ -642,7 +643,8 @@
     "d19a910084 docs(receipts): regenerate the PROFILE-R2 traceability input hash after the catalogue entry",
     "7eed364ce7 test(tenancy): prove the capability read through the live session guard in the first-half authority census",
     "19ff704941 test(surface): re-pin the reviewed Dart tree digest to the regenerated tree (FR-011)",
-    "34989dcfe9 chore(masterpiece): regenerate the reachability manifest for the mounted capability read"
+    "34989dcfe9 chore(masterpiece): regenerate the reachability manifest for the mounted capability read",
+    "2c1de2b03c docs(evidence): report the J063 mount: registered and catalogued, PARTIAL on the authority-field exception"
   ],
   "lane": [
     "backend/openapi.json",
@@ -656,6 +658,7 @@
     "backend/src/release-catalogue/release-catalogue.entries.ts",
     "backend/test/fixtures/canonical-mount/docs/security/inventories/production-mode-admission-census.json",
     "backend/test/fixtures/canonical-mount/docs/security/inventories/production-mode-admission-census.md",
+    "docs/evidence/cloud-j063-mount-report.json",
     "docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md",
     "docs/security/inventories/portal-release-calls.json",
     "docs/security/inventories/production-mode-admission-census.json",

@@ -7,10 +7,7 @@ import {
   PAYROLL_CAPABILITY_MISSING,
   PAYROLL_SELF_APPROVAL_DENIED,
 } from './payroll-approval';
-import {
-  PayrollProfileService,
-  PayrollRuntimeProfile,
-} from './payroll-profile';
+import { PayrollProfileService } from './payroll-profile';
 import {
   findVisibleRun,
   PayrollActor,
@@ -19,7 +16,6 @@ import {
   requireEnabled,
   requireFreshStepUp,
   runRef,
-  StoredPayrollRun,
 } from './payroll-run-context';
 
 @Injectable()
@@ -32,7 +28,7 @@ export class PayrollApprovalService {
 
   /**
    * FR-001 / FR-002: a second authorized approver binds the exact cohort and
-   * calculation digests. The preparer cannot approve under the profile policy.
+   * calculation digests. The preparer never approves (D29-OWN-WORK).
    * D29-APPROVER: the approver is one the stored run's school named, asked
    * again inside the transaction that records the approval.
    */
@@ -57,7 +53,7 @@ export class PayrollApprovalService {
         preparerId: run.preparerId,
         approverId: actor.principalId,
         approverCapabilities: [PAYROLL_CAPABILITY_APPROVE],
-        policy: { separationOfDuties: separationPolicy(profile, run) },
+        policy: { separationOfDuties: profile.separationOfDuties },
         approvedAt: new Date().toISOString(),
       },
       run.approvals,
@@ -88,17 +84,4 @@ export class PayrollApprovalService {
     }
     return { approval: outcome.approval, replay: outcome.replay };
   }
-}
-
-/**
- * The stricter of the current profile and the policy frozen with the run: a
- * profile relaxed after the freeze never admits a self-approval the run's row
- * (and its database trigger) forbids. A missing profile policy still refuses.
- */
-function separationPolicy(
-  profile: PayrollRuntimeProfile,
-  run: StoredPayrollRun,
-): boolean | undefined {
-  if (profile.separationOfDuties === undefined) return undefined;
-  return profile.separationOfDuties || run.separationRequired === true;
 }

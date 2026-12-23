@@ -57,10 +57,10 @@ export function approveRun(
   if (!request.approverCapabilities.includes(PAYROLL_CAPABILITY_APPROVE)) {
     return { ok: false, code: PAYROLL_CAPABILITY_MISSING };
   }
+  // D29-OWN-WORK: never the preparer, whatever the profile flag says.
   if (
-    request.policy.separationOfDuties &&
     canonicalPersonId(request.approverId) ===
-      canonicalPersonId(request.preparerId)
+    canonicalPersonId(request.preparerId)
   ) {
     return { ok: false, code: PAYROLL_SELF_APPROVAL_DENIED };
   }

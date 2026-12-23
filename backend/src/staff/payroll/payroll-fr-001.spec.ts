@@ -67,7 +67,7 @@ describe('US-29.3: independent approval binds the exact cohort and calculation (
     expect(approval.calculationDigest).toMatch(/^sha256:/);
   });
 
-  it('FR-001: where the profile permits it, the preparer may approve their own run', async () => {
+  it('FR-001 D29-OWN-WORK: a profile that switches separation off does not let the preparer approve', async () => {
     f = await createPayrollFixture({
       ...PAYROLL_ENV,
       PAYROLL_SEPARATION_OF_DUTIES: 'false',
@@ -78,11 +78,10 @@ describe('US-29.3: independent approval binds the exact cohort and calculation (
     );
     await f.controller.calculate(f.req(PREPARER), run.runId);
 
-    const { approval } = await f.controller.approve(f.req(PREPARER), run.runId);
-    expect(approval).toMatchObject({
-      approverId: PREPARER,
-      status: 'APPROVED',
-    });
+    expect(
+      await refusalOf(() => f.controller.approve(f.req(PREPARER), run.runId)),
+    ).toEqual({ status: 403, code: 'payroll.self_approval_denied' });
+    expect(f.db.__tables.payroll_approvals).toHaveLength(0);
   });
 
   it('FR-001: an approver without payroll.approve is refused through the route; a role label is not enough', async () => {

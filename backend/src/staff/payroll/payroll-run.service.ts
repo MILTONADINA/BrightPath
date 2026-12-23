@@ -5,7 +5,10 @@ import {
   PayrollRunCreateDto,
   PayrollSourceChangeDto,
 } from '../dto/payroll.dto';
-import { invalidateApproval } from './payroll-approval';
+import {
+  invalidateApproval,
+  PAYROLL_CAPABILITY_MISSING,
+} from './payroll-approval';
 import {
   detectSourceChange,
   freezeCohort,
@@ -88,8 +91,7 @@ export class PayrollRunService {
       approvals: [],
       ledgers: [],
       exports: [],
-      // FR-001: the policy in force at freeze is bound to the run row; unset means required.
-      separationRequired: profile.separationOfDuties !== false,
+      separationRequired: true, // D29-OWN-WORK
     };
     const saved = await this.store.put(run, actor.principalId);
     return summarizeRun(saved);
@@ -125,10 +127,7 @@ export class PayrollRunService {
     };
   }
 
-  /**
-   * FR-002: a source change after review invalidates every approval of the
-   * superseded version and opens a linked version. No change is a no-op.
-   */
+  /** FR-002: a source change invalidates approvals and opens a linked version. */
   async sourceChange(
     actor: PayrollActor,
     runId: string,
@@ -136,6 +135,9 @@ export class PayrollRunService {
   ) {
     requireEnabled(this.profiles.current());
     const run = await findVisibleRun(this.store, actor, runId);
+    if (run.preparerId !== actor.principalId) {
+      throw refuse(403, PAYROLL_CAPABILITY_MISSING); // D29-OWN-WORK: one preparer
+    }
     if (run.status === 'CLOSED') {
       // A superseded version cannot fork a second linked successor.
       throw refuse(409, 'payroll.run_state_invalid');

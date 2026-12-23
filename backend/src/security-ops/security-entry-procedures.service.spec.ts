@@ -299,11 +299,9 @@ describe('feature 33 FR-016/FR-017 visitor entry procedure lifecycle', () => {
   it('answers a publication that loses the version race as stale', async () => {
     const { db, service } = build();
     const draft = await service.draft(DRAFTER, content(1));
-    jest
-      .spyOn(db.client as never as { $transaction(): never }, '$transaction')
-      .mockImplementationOnce(() => {
-        throw Object.assign(new Error('lost'), { code: 'P2002' });
-      });
+    jest.spyOn(db.client, '$transaction').mockImplementationOnce(() => {
+      throw Object.assign(new Error('lost'), { code: 'P2002' });
+    });
     expect(
       await refusalOf(
         service.publish(APPROVER, draft.id, {

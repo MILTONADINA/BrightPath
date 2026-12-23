@@ -4,6 +4,7 @@ import {
 } from '../common/security-content/governed-fake-db.spec-helper';
 import { REFUSING_SCHOOL_APPROVERS } from '../common/security-content/governed-record.helper';
 import type { SchoolApproverPort } from '../common/security-content/governed-record.helper';
+import type { SecurityOperationsCapability } from '../common/capabilities/security-operations.capabilities';
 import { SecurityGovernanceAccess } from './security-governance-access.service';
 import { latestRetentionPolicy } from './security-incident-evidence.helper';
 import type { SecurityCapabilityGrantSource } from './security-operations-capability.guard';
@@ -39,7 +40,7 @@ const named: SchoolApproverPort = {
 
 function build(
   approvers: SchoolApproverPort = named,
-  held: string[] = [
+  held: SecurityOperationsCapability[] = [
     'security.incident.review',
     'security.visitor.record',
     'security.round.record',
@@ -48,7 +49,7 @@ function build(
   const db = new GovernedFakeDb();
   const grants: SecurityCapabilityGrantSource = {
     grantedCapabilities: (_tenant, user) =>
-      Promise.resolve(user === 'drafter' ? (held as never) : []),
+      Promise.resolve(user === 'drafter' ? held : []),
   };
   const service = new SecurityRetentionPoliciesService(
     db.client,
@@ -117,16 +118,17 @@ describe('feature 33 FR-016/FR-018 retention policy lifecycle', () => {
     expect(closed.db.rows('security_retention_policies')).toHaveLength(0);
   });
 
-  it.each([
+  it.each<[string, SecurityOperationsCapability]>([
     ['incident_evidence', 'security.incident.review'],
     ['visitor_entry', 'security.visitor.record'],
     ['round_observation', 'security.round.record'],
   ])('requires the capability of %s to draft it', async (kind, capability) => {
-    const without = [
+    const all: SecurityOperationsCapability[] = [
       'security.incident.review',
       'security.visitor.record',
       'security.round.record',
-    ].filter((c) => c !== capability);
+    ];
+    const without = all.filter((c) => c !== capability);
     expect(
       await refusalOf(
         build(named, without).service.draft(
@@ -325,11 +327,9 @@ describe('feature 33 FR-016/FR-018 retention policy lifecycle', () => {
   it('answers a publication that loses the version race as stale', async () => {
     const { db, service } = build();
     const draft = await service.draft(DRAFTER, content(1));
-    jest
-      .spyOn(db.client as never as { $transaction(): never }, '$transaction')
-      .mockImplementationOnce(() => {
-        throw Object.assign(new Error('lost'), { code: 'P2002' });
-      });
+    jest.spyOn(db.client, '$transaction').mockImplementationOnce(() => {
+      throw Object.assign(new Error('lost'), { code: 'P2002' });
+    });
     expect(
       await refusalOf(
         service.publish(APPROVER, draft.id, {

@@ -4,6 +4,7 @@
  * records every call so a spec can assert the predicates of each query. The
  * real constraints and triggers are proven by the repo-contract test.
  */
+import { PrismaService } from '../../prisma/prisma.service';
 import { matches } from '../../security-ops/security-ops-fake-db.spec-helper';
 
 type Row = Record<string, unknown>;
@@ -77,10 +78,13 @@ export class GovernedFakeDb {
   private sequence = 0;
 
   /** The object handed to a service as its PrismaService. */
-  readonly client: never;
+  readonly client: PrismaService;
 
   constructor() {
-    const root = {
+    // An instance of the service it stands in for; no real client is built.
+    const service: unknown = Object.create(PrismaService.prototype);
+    if (!(service instanceof PrismaService)) throw new Error('not a service');
+    const root = Object.assign(service, {
       $transaction: async <T>(work: (tx: unknown) => Promise<T>) => {
         const before = Object.entries(this.tables).map(
           ([name, rows]): [string, Row[]] => [name, [...rows]],
@@ -93,15 +97,18 @@ export class GovernedFakeDb {
           throw error;
         }
       },
-    };
+    });
     this.client = new Proxy(root, {
-      get: (target, property: string) =>
-        property in target
-          ? target[property as keyof typeof target]
-          : property === 'then'
-            ? undefined
-            : this.delegate(property),
-    }) as never;
+      get: (target, property) => {
+        if (Object.hasOwn(target, property) || property in Object.prototype) {
+          const own: unknown = Reflect.get(target, property);
+          return own;
+        }
+        return property === 'then'
+          ? undefined
+          : this.delegate(String(property));
+      },
+    });
   }
 
   rows(table: string): Row[] {

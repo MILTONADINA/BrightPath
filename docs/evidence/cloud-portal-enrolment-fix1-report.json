@@ -442,7 +442,8 @@
   },
   "gates_run_before_the_last_three_commits": "[6], [17], [27], [30], [73], [98]",
   "red_on_base_too": "[84] is this piece. Reproduced on a base: [32] on origin/dev; [41] on origin/dev and the helper head; [6], [17], [30], [48], [71], [73], [81], [93] on the helper head; the [9] file arrives with the helper head. Not reproduced on a base: [70] (Node version) and [98] (no Docker).",
-  "dev_reds": "none of [51], [68], [89] is red on origin/dev 5e4c37e812 itself: all three pass there",
+  "dev_reds": "none of [51], [68], [89] is red on origin/dev 5e4c37e812 itself: all three pass there. origin/dev has since moved to c2d77b06, where they were not run",
+  "dev_moved": "a trial merge of origin/dev c2d77b06 conflicts in docs/security/inventories/crypto-inventory.json only; regenerate it with node scripts/security-inventories.mjs --write and re-run the gates after joining.",
   "lane": [
     "apps/portal/src/lib/api/enrolment-memberships/reads.ts",
     "apps/portal/src/lib/api/enrolment-memberships/writes.ts",
@@ -480,6 +481,7 @@
     "03c9d21add6178fd20826057a60daa26b44d2f6a docs(spec): enrolment writes are censused receipt units (INV-VERIFY-191, INV-VERIFY-217)",
     "4c74b6e66e0c8c160670e4e6ac5d70179b86ec02 fix(portal): give the enrolment writes a G5.2 receipt suite and send them where their intent is minted",
     "e6e85251573aa29e30777d1676dea86b5096ef1a chore(security): move the recorded line of the enrolment intent id (INV-SEC-230)",
+    "227126a0007224e8664bd6a031a5ed505564a20a docs(evidence): portal enrolment repair report",
     "and the commit that adds this report"
   ],
   "waits_on": [

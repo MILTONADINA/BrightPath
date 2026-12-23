@@ -23,6 +23,14 @@ import {
   declaredResponseKeys,
   RESPONSE_DTO_KEY,
 } from '../common/validation/response-projection';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import { Reflector } from '@nestjs/core';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
+import {
+  FINANCE_COLLECTION_REQUIREMENT_KEY,
+  FinanceCollectionApplicabilityGuard,
+} from '../finance-collection/applicability/finance-collection-applicability.guard';
+import { OPERATION_DISABLED_MESSAGE } from '../identity/identity-requirement-gate';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
@@ -120,10 +128,14 @@ class FakeSession implements CanActivate {
   }
 }
 
-async function boot(grants?: {
-  hostel: TertiaryAccommodationCapability[];
-  finance: boolean;
-}) {
+async function boot(
+  grants?: {
+    hostel: TertiaryAccommodationCapability[];
+    finance: boolean;
+  },
+  // Models a signed invoice-issue row, so the capability behind it is reachable.
+  invoiceIssueApplicable = true,
+) {
   const store = AccommodationStore.seeded();
   const session = new FakeSession();
   const asked: string[] = [];
@@ -142,6 +154,11 @@ async function boot(grants?: {
     })
     .overrideGuard(SupabaseGuard)
     .useValue(session);
+  if (invoiceIssueApplicable) {
+    builder = builder
+      .overrideGuard(FinanceCollectionApplicabilityGuard)
+      .useValue({ canActivate: () => true });
+  }
   if (grants) {
     builder = builder.overrideProvider(TertiaryAccommodationGrants).useValue({
       schoolsWith: (
@@ -226,6 +243,23 @@ describe('FR-017 authority (J088, J104)', () => {
     expect(res.status).toBe(403);
     expect(financeAsked).toEqual(['finance.invoice.issue']);
     expect(asked).toEqual([]);
+    await app.close();
+  });
+
+  it('refuses the charge to a finance holder while the invoice-issue row is pending', async () => {
+    const { app, financeAsked, send } = await boot(
+      { hostel: EVERY, finance: true },
+      false,
+    );
+
+    const res = await send(
+      'post',
+      `/tertiary/hostel-allocations/${ID}/charge`,
+      { fee_policy_version_id: VERSION },
+    );
+
+    expect(res.status).toBe(404);
+    expect(financeAsked).toEqual([]);
     await app.close();
   });
 
@@ -362,5 +396,36 @@ describe('FR-018 release (J088, J104)', () => {
         expect(keys).not.toContain(column);
       }
     }
+  });
+
+  it('puts the charge behind the invoice-issue applicability decision', () => {
+    const controller = TERTIARY_ACCOMMODATION_CONTROLLERS.find(
+      (c) => c.name === 'TertiaryAccommodationChargeController',
+    ) as Type<unknown>;
+    const handler = Object.getOwnPropertyDescriptor(
+      controller.prototype as object,
+      'charge',
+    )?.value as () => unknown;
+    const guards = Reflect.getMetadata(
+      GUARDS_METADATA,
+      controller,
+    ) as Type<unknown>[];
+
+    expect(guards.map((guard) => guard.name)).toEqual([
+      'SupabaseGuard',
+      'FinanceCollectionApplicabilityGuard',
+      'FinanceCollectionCapabilityGuard',
+    ]);
+    expect(
+      Reflect.getMetadata(FINANCE_COLLECTION_REQUIREMENT_KEY, controller),
+    ).toBe('BP-INVOICE-ISSUE-001');
+    const applicability = new FinanceCollectionApplicabilityGuard(
+      new Reflector(),
+    );
+    expect(() =>
+      applicability.canActivate(
+        new ExecutionContextHost([], controller, handler),
+      ),
+    ).toThrow(OPERATION_DISABLED_MESSAGE);
   });
 });

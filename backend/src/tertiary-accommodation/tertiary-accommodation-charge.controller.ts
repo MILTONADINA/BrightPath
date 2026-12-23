@@ -20,6 +20,10 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { ProjectResponseOnto } from '../common/validation/response-projection';
 import { accommodationActor } from './tertiary-accommodation.actor';
 import {
+  FinanceCollectionApplicabilityGuard,
+  FinanceCollectionRequirement,
+} from '../finance-collection/applicability/finance-collection-applicability.guard';
+import {
   FinanceCollectionCapabilityGuard,
   RequiresFinanceCollectionCapability,
 } from '../finance-collection/finance-collection-capability.guard';
@@ -30,12 +34,18 @@ import { TertiaryAccommodationChargeService } from './tertiary-accommodation-cha
 /**
  * Feature 06 FR-016 (J104, O81): the only way accommodation money is created.
  * It is finance authority, not a hostel capability, so the person who
- * allocates a bed does not thereby bill it.
+ * allocates a bed does not thereby bill it. It issues an invoice, so it is
+ * refused until the ledger's invoice-issue row is applicable.
  */
 @ApiTags('Tertiary Accommodation')
 @ApiBearerAuth('supabase-jwt')
 @Controller('tertiary/hostel-allocations')
-@UseGuards(SupabaseGuard, FinanceCollectionCapabilityGuard)
+@FinanceCollectionRequirement('BP-INVOICE-ISSUE-001')
+@UseGuards(
+  SupabaseGuard,
+  FinanceCollectionApplicabilityGuard,
+  FinanceCollectionCapabilityGuard,
+)
 export class TertiaryAccommodationChargeController {
   constructor(private readonly charges: TertiaryAccommodationChargeService) {}
 

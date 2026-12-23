@@ -112,6 +112,8 @@ void main() {
     final storage = FakeSecureStorage();
     await writeSyncSessionUserFence(storage, 'user-1');
     await writeSyncSessionTenantFence(storage, 'tenant-1');
+    // As sign-in does: the queue binds each new record to this school.
+    await writeSyncSessionOrganizationFence(storage, 'org-1');
     addTearDown(() => clearSyncSessionFence(storage));
     return storage;
   }
@@ -526,6 +528,8 @@ void main() {
     final storage = FakeSecureStorage();
     await writeSyncSessionUserFence(storage, 'user-1');
     await writeSyncSessionTenantFence(storage, 'tenant-1');
+    // As sign-in does: the queue binds each new record to this school.
+    await writeSyncSessionOrganizationFence(storage, 'org-1');
     addTearDown(() => clearSyncSessionFence(storage));
     final manager = SyncQueueManager(
       storage: storage,

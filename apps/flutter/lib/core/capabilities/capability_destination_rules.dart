@@ -66,6 +66,13 @@ const capabilityUngatedRoutes = <String>{
   '/sync/repair',
   '/offline',
   '/offline/attention',
+  // The help and side-state pages those screens link to: local text only.
+  '/offline/support',
+  '/offline/side-state/unauthorized',
+  '/offline/side-state/revoked',
+  '/offline/side-state/profileDisabled',
+  '/offline/side-state/unsupportedAppVersion',
+  '/offline/side-state/providerDegraded',
 };
 
 /// Prefixes of account/identity ceremonies handled by the auth redirect.

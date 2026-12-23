@@ -14,8 +14,8 @@ class SyncAttentionItem {
 /// US-57.6). Only the principal's own intents of the current school are
 /// counted, listed or offered for export/reset. Another principal's intents are
 /// reported as a locked count only; the principal's own intents of another
-/// school, or with no school, as a second count. Neither is ever listed, sent,
-/// exported or purged here.
+/// school as a second count. Neither is ever listed, sent, exported or purged
+/// here. A row with no school is in neither: "Needs attention" lists it.
 class SyncRepairScope {
   const SyncRepairScope({
     required this.ownUnsynced,
@@ -36,7 +36,7 @@ class SyncRepairScope {
   /// The school this view was built for.
   final String? schoolId;
 
-  /// The principal's intents that are not of [schoolId].
+  /// The principal's intents of another school than [schoolId].
   final int otherSchoolCount;
 
   /// Own intents whose typed next action is not [SyncNextAction.none]
@@ -90,7 +90,7 @@ SyncRepairScope buildSyncRepairScope({
       foreign++;
     } else if (hasSchool && op.organizationId == schoolId) {
       own.add(op);
-    } else {
+    } else if (op.organizationId.isNotEmpty) {
       otherSchool++;
     }
   }

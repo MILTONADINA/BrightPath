@@ -8,6 +8,7 @@ import '../../../core/offline/sync_operation.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../sync_repair/data/sync_conflict_discard.dart';
 import '../../sync_repair/providers/sync_repair_providers.dart';
+import '../../offline_attention/unmatched_work_section.dart';
 import '../../sync_repair/sync_repair_policy.dart';
 import '../../sync_repair/widgets/sync_conflict_discard_button.dart';
 import '../../sync_repair/widgets/sync_next_action_label.dart';
@@ -49,6 +50,8 @@ class LocalConflictsScreen extends ConsumerWidget {
         .toList(growable: false);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.syncConflictLocalTitle)),
+      // A conflict with no school is not listed here; say where it is.
+      bottomNavigationBar: const SafeArea(child: UnmatchedWorkNotice()),
       body: conflicts.isEmpty
           ? Center(child: Text(l10n.syncConflictLocalEmpty))
           : ListView.separated(
@@ -69,10 +72,12 @@ class LocalConflictsScreen extends ConsumerWidget {
                             SyncNextAction.reviewConflict,
                           ),
                   ),
-                  trailing: conflictId == null
+                  trailing: conflictId == null || !resolves
                       ? null
                       : const Icon(Icons.chevron_right),
-                  onTap: conflictId == null
+                  // Offered only where the release resolves conflicts: the
+                  // versioned screen is refused otherwise.
+                  onTap: conflictId == null || !resolves
                       ? null
                       : () => context.push(
                             '/sync/conflicts/${Uri.encodeComponent(conflictId)}',

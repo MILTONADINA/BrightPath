@@ -31,7 +31,7 @@ bool ownsRow(ConflictOwner owner, SyncOperation row) =>
 String buildConflictCopyText(SyncOperation row) =>
     const JsonEncoder.withIndent('  ').convert({
       'operationId': row.id,
-      'outcome': 'conflicted',
+      'outcome': row.status.name,
       'operationType': row.type.name,
       'table': row.table,
       'entityId': row.entityId,

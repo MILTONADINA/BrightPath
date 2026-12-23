@@ -39,10 +39,20 @@ import 'conflict_exit_host.dart';
 /// The screens that list the person's own rows.
 const _listing = ['/sync/conflicts', '/sync/repair', '/offline/attention'];
 
-/// Every local custody screen; `/offline` shows counts, not rows.
-const _screens = [..._listing, '/offline'];
+/// The pages those screens link to: local text, no row.
+const _linked = [
+  '/offline/support',
+  '/offline/side-state/unauthorized',
+  '/offline/side-state/revoked',
+  '/offline/side-state/profileDisabled',
+  '/offline/side-state/unsupportedAppVersion',
+  '/offline/side-state/providerDegraded',
+];
 
-// `/offline/preload`, `/offline/support` and the side states are not listed.
+/// Every local custody screen; `/offline` shows counts, not rows.
+const _screens = [..._listing, '/offline', ..._linked];
+
+// `/offline/preload` is not listed.
 
 const _preloadUnavailable = 'Downloading data to use offline is not available.';
 
@@ -129,31 +139,25 @@ Future<ProviderContainer> _pump(
 
 /// One row of each kind the screens list: a conflict and a failed change, for
 /// the signed-in teacher and for everyone who is not them.
-Future<SyncQueueManager> _queue() async {
-  final queue = await emptyQueue();
-  for (final (who, userId, tenantId, schoolId) in const [
-    ('own', 'user-a', 'tenant-1', 'org-a'),
-    ('other-person', 'user-b', 'tenant-1', 'org-a'),
-    ('other-tenant', 'user-a', 'tenant-2', 'org-a'),
-    ('other-school', 'user-a', 'tenant-1', 'org-b'),
-    ('no-school', 'user-a', 'tenant-1', ''),
-    ('no-owner', '', 'tenant-1', 'org-a'),
-  ]) {
-    for (final status in [SyncStatus.conflicted, SyncStatus.failed]) {
-      await queue.enqueue(
-        conflictedOp(
-          '$who-${status.name}',
-          table: 'table_${who}_${status.name}',
-          userId: userId,
-          tenantId: tenantId,
-          schoolId: schoolId,
-          status: status,
-        ),
-      );
-    }
-  }
-  return queue;
-}
+Future<SyncQueueManager> _queue() => queueHolding([
+      for (final (who, userId, tenantId, schoolId) in const [
+        ('own', 'user-a', 'tenant-1', 'org-a'),
+        ('other-person', 'user-b', 'tenant-1', 'org-a'),
+        ('other-tenant', 'user-a', 'tenant-2', 'org-a'),
+        ('other-school', 'user-a', 'tenant-1', 'org-b'),
+        ('no-school', 'user-a', 'tenant-1', ''),
+        ('no-owner', '', 'tenant-1', 'org-a'),
+      ])
+        for (final status in [SyncStatus.conflicted, SyncStatus.failed])
+          conflictedOp(
+            '$who-${status.name}',
+            table: 'table_${who}_${status.name}',
+            userId: userId,
+            tenantId: tenantId,
+            schoolId: schoolId,
+            status: status,
+          ),
+    ]);
 
 String _location(ProviderContainer container) =>
     container.read(routerProvider).state.uri.path;
@@ -225,6 +229,35 @@ void main() {
       ]) {
         expect(shown, isNot(contains('table $who ')), reason: shown);
       }
+      // The teacher's school-less rows are listed apart on "Needs attention"
+      // only; no one else's school-less row is anywhere.
+      for (final status in ['conflicted', 'failed']) {
+        expect(
+          find.byKey(ValueKey('unmatched-no-school-$status')),
+          screen == '/offline/attention' ? findsOneWidget : findsNothing,
+          reason: shown,
+        );
+      }
+    });
+  }
+
+  for (final page in _linked) {
+    testWidgets('signed in: $page opens and calls nothing', (tester) async {
+      final api = RecordingBoundary();
+      final container = await _pump(
+        tester,
+        auth: signedIn,
+        queue: await _queue(),
+        api: api,
+      );
+      await tester.pumpAndSettle();
+      api.paths.clear();
+
+      container.read(routerProvider).go(page);
+      await tester.pumpAndSettle();
+
+      expect(_location(container), page);
+      expect(api.paths, isEmpty);
     });
   }
 

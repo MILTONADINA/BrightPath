@@ -7,6 +7,7 @@ import '../../../core/offline/sync_queue.dart' show SyncQueueScopedOps;
 import '../../../core/offline/sync_service.dart' show syncQueueProvider;
 import '../../../l10n/l10n_context.dart';
 import '../../../l10n/sync/sync_l10n.dart';
+import '../../offline_attention/unmatched_work_section.dart';
 import '../data/sync_repair_api.dart';
 import '../data/sync_repair_reset.dart';
 import '../providers/sync_repair_providers.dart';
@@ -128,6 +129,7 @@ class _SyncRepairScreenState extends ConsumerState<SyncRepairScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           SyncRepairDisclosureSection(scope: scope),
+          const UnmatchedWorkNotice(),
           const SizedBox(height: 24),
           SyncRepairAttentionSection(scope: scope),
           const SizedBox(height: 24),

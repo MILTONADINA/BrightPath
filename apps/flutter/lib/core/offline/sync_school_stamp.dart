@@ -32,4 +32,9 @@ SyncOperation stampOperationSchool(SyncOperation operation) {
 
 /// A row of this person and tenant that was written with no school.
 bool isUnmatchedRow(SyncOperation op, String? userId, String? tenantId) =>
-    false;
+    op.organizationId.isEmpty &&
+    op.status != SyncStatus.committed &&
+    userId != null &&
+    tenantId != null &&
+    op.userId == userId &&
+    op.tenantId == tenantId;

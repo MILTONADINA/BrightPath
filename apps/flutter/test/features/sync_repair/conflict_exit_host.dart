@@ -174,6 +174,22 @@ Future<SyncQueueManager> emptyQueue() async {
   return queue;
 }
 
+/// A device queue holding [rows] as earlier sessions left them: written past
+/// the school stamp, so a row may have no school or another owner.
+Future<SyncQueueManager> queueHolding(
+  List<SyncOperation> rows, {
+  FakeSecureStorage? storage,
+}) async {
+  final store = storage ?? FakeSecureStorage();
+  await SyncQueuePersistence(storage: store).persist(rows);
+  final queue = SyncQueueManager(
+    storage: store,
+    lock: InMemorySyncQueueLock(),
+  );
+  await queue.init();
+  return queue;
+}
+
 /// The signed-in teacher of school org-a.
 AuthNotifier signedIn() => SwitchingAuth(fakeOrganizationId: 'org-a');
 
@@ -194,27 +210,23 @@ Future<ConflictApp> pumpConflictApp(
   await writeSyncSessionUserFence(storage, 'user-a');
   await writeSyncSessionTenantFence(storage, 'tenant-1');
   addTearDown(() => clearSyncSessionFence(storage));
-  final queue = SyncQueueManager(
+  final queue = await queueHolding(
+    [
+      conflictedOp('grade-row', data: gradeData),
+      conflictedOp(
+        'attendance-row',
+        table: 'attendance_records',
+        data: {'date': '2026-11-12'},
+      ),
+      conflictedOp('waiting', status: SyncStatus.pending),
+      conflictedOp('foreign', userId: 'user-b'),
+      conflictedOp('other-tenant', tenantId: 'tenant-2'),
+      conflictedOp('other-school', schoolId: 'org-b'),
+      conflictedOp('no-school', schoolId: ''),
+      conflictedOp('no-owner', userId: ''),
+    ],
     storage: storage,
-    lock: InMemorySyncQueueLock(),
   );
-  await queue.init();
-  for (final op in [
-    conflictedOp('grade-row', data: gradeData),
-    conflictedOp(
-      'attendance-row',
-      table: 'attendance_records',
-      data: {'date': '2026-11-12'},
-    ),
-    conflictedOp('waiting', status: SyncStatus.pending),
-    conflictedOp('foreign', userId: 'user-b'),
-    conflictedOp('other-tenant', tenantId: 'tenant-2'),
-    conflictedOp('other-school', schoolId: 'org-b'),
-    conflictedOp('no-school', schoolId: ''),
-    conflictedOp('no-owner', userId: ''),
-  ]) {
-    await queue.enqueue(op);
-  }
   final api = RecordingBoundary();
   final container = ProviderContainer(
     overrides: [

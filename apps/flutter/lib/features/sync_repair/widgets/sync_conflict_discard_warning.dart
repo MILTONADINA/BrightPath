@@ -4,23 +4,26 @@ import '../../../l10n/l10n_context.dart';
 import '../../../l10n/sync/sync_l10n.dart';
 import 'sync_repair_reset_warning.dart';
 
-/// The warning before one conflicted change is dropped: it names the change
-/// and offers its copy first. Cancel and dismiss give null.
+/// The warning before one change is dropped: it names the change and offers
+/// its copy first. Cancel and dismiss give null. [title] and [warning] replace
+/// the conflict words for a row that is not a conflict.
 Future<SyncRepairResetChoice?> showSyncConflictDiscardWarning(
   BuildContext context, {
   required String change,
+  String? title,
+  String? warning,
 }) {
   final l10n = context.l10n;
   final syncL10n = context.syncL10n;
-  final warning = syncL10n.syncConflictDiscardWarning(change);
+  final body = warning ?? syncL10n.syncConflictDiscardWarning(change);
   return showDialog<SyncRepairResetChoice>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: Text(syncL10n.syncConflictDiscardTitle),
+      title: Text(title ?? syncL10n.syncConflictDiscardTitle),
       content: Semantics(
         liveRegion: true,
-        label: warning,
-        child: ExcludeSemantics(child: Text(warning)),
+        label: body,
+        child: ExcludeSemantics(child: Text(body)),
       ),
       actions: [
         TextButton(

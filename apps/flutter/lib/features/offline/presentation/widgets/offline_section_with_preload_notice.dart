@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../l10n/sync/sync_l10n.dart';
+import '../../../offline_attention/unmatched_work_section.dart';
 import '../screens/offline_section_screen.dart';
 
 /// The Offline section, saying that preloading data is not available. The
@@ -13,6 +14,7 @@ class OfflineSectionWithPreloadNotice extends StatelessWidget {
   Widget build(BuildContext context) => Column(
         children: [
           const Expanded(child: OfflineSectionScreen()),
+          const UnmatchedWorkNotice(),
           Material(
             child: SafeArea(
               top: false,

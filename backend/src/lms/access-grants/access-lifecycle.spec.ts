@@ -4,6 +4,8 @@ import { LmsAccessPolicyService } from './access-policy.service';
 import { LmsGuardianGrantService } from './guardian-grant.service';
 import { LmsAccommodationGrantService } from './accommodation-grant.service';
 import { LmsChannelAuthorizationService } from './channel-authorization.service';
+import { LmsAccessReads } from './lms-access-reads.service';
+import { LmsLifecycleApprovers } from '../lms-lifecycle-approvers';
 import {
   assertDecision,
   canonical,
@@ -827,6 +829,115 @@ describe('shared fail-closed boundaries', () => {
     ).rejects.toMatchObject({
       response: { code: 'LMS.ACCESS.SELF_APPROVAL_DENIED' },
     });
+  });
+  it('refuses self-approval typed in another case across ceremonies', async () => {
+    const h = harness();
+    const shouted = actor.userId.toUpperCase();
+    const refused = { response: { code: 'LMS.ACCESS.SELF_APPROVAL_DENIED' } };
+    await expect(
+      h.policies.publish(actor, { ...pi(), requestedBy: shouted }),
+    ).rejects.toMatchObject(refused);
+    await expect(
+      h.guardians.decide(actor, {
+        ...gi(),
+        target: { ...target, guardianUserId: shouted },
+      }),
+    ).rejects.toMatchObject(refused);
+    await expect(
+      h.guardians.decide(actor, {
+        ...gi(),
+        target: { ...target, studentId: shouted },
+      }),
+    ).rejects.toMatchObject(refused);
+    await expect(
+      h.accommodations.decide(actor, { ...ai(), requestedBy: shouted }),
+    ).rejects.toMatchObject(refused);
+    expect(h.prisma.lms_guardian_grant_decisions.create).not.toHaveBeenCalled();
+    expect(h.prisma.lms_material_guardian_grants.create).not.toHaveBeenCalled();
+  });
+  it('keeps one decision chain whatever case the target ids are typed in', async () => {
+    const h = harness();
+    const typed = {
+      ...target,
+      materialId: target.materialId.toUpperCase(),
+      studentId: target.studentId.toUpperCase(),
+      guardianUserId: target.guardianUserId.toUpperCase(),
+    };
+    await h.guardians.decide(actor, { ...gi(), target: typed });
+    const chain = JSON.stringify([
+      target.materialId,
+      target.studentId,
+      target.guardianUserId,
+      target.purpose,
+    ]);
+    expect(h.prisma.lms_guardian_grant_decisions.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        chain_id: chain,
+        request: canonical({ actor, input: gi() }),
+      }),
+    });
+    h.policy.values = accommodationValues;
+    await h.accommodations.decide(actor, {
+      ...ai(),
+      target: {
+        ...accommodation,
+        studentId: accommodation.studentId.toUpperCase(),
+      },
+    });
+    expect(h.prisma.lms_accommodation_decisions.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ chain_id: accommodation.studentId }),
+    });
+  });
+  it('reads the same chain whatever case the history ids are typed in', async () => {
+    const h = harness();
+    const reads = new LmsAccessReads(
+      h.prisma,
+      new LmsLifecycleApprovers({
+        requireNamedApprover: jest.fn().mockResolvedValue(undefined),
+      } as never),
+      h.admission,
+    );
+    const guardians = jest.fn().mockResolvedValue([]);
+    const learners = jest.fn().mockResolvedValue([]);
+    const learner = jest.fn().mockResolvedValue(stored(ai()));
+    h.prisma.lms_guardian_grant_decisions.findMany = guardians;
+    h.prisma.lms_accommodation_decisions.findMany = learners;
+    h.prisma.lms_accommodation_decisions.findFirst = learner;
+    const page = { page: 1, limit: 10 };
+    await reads.guardianDecisions(
+      actor,
+      {
+        materialId: 'MATERIAL-1',
+        studentId: 'STUDENT-1',
+        guardianUserId: 'GUARDIAN-1',
+        purpose: target.purpose,
+      },
+      page,
+    );
+    expect(guardians.mock.calls[0][0].where.chain_id).toBe(
+      JSON.stringify(['material-1', 'student-1', 'guardian-1', target.purpose]),
+    );
+    await reads.accommodations(actor, 'STUDENT-1', page);
+    await reads.accommodation(actor, 'STUDENT-1', 1);
+    await h.accommodations.current(actor, 'STUDENT-1', now);
+    for (const call of [learners.mock.calls[0], ...learner.mock.calls])
+      expect(call[0].where.chain_id).toBe('student-1');
+  });
+  it('serves a guardian their own grant when the target is typed in another case', async () => {
+    const h = harness();
+    jest
+      .mocked(h.prisma.lms_guardian_grant_decisions.findFirst)
+      .mockResolvedValue(stored(gi()));
+    jest
+      .mocked(h.prisma.lms_material_guardian_grants.findFirst)
+      .mockResolvedValue({ id: 'grant-1' });
+    await expect(
+      h.guardians.authorize(
+        { ...actor, userId: target.guardianUserId },
+        { ...target, guardianUserId: target.guardianUserId.toUpperCase() },
+        now,
+      ),
+    ).resolves.toMatchObject({ projection: 'summary' });
   });
   it.each([
     null,

@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
+import { canonicalLmsId } from '../lms-canonical-id';
 import {
   accessScope,
   assertApprover,
@@ -38,8 +39,12 @@ export class LmsAccessPolicyService {
     private readonly admission: AccessAdmissionPort = REFUSE_ACCESS_ADMISSION,
   ) {}
 
-  async publish(actor: AccessActor, input: PublishAccessPolicy) {
-    assertDecision(input);
+  async publish(actor: AccessActor, typed: PublishAccessPolicy) {
+    assertDecision(typed);
+    const input = {
+      ...typed,
+      requestedBy: canonicalLmsId(typed.requestedBy),
+    };
     if (!(await this.admission.isAdmitted(actor, policyOperation))) {
       unavailable('LMS.ACCESS.OPERATION_NOT_AVAILABLE');
     }

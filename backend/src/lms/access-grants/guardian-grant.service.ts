@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { canonicalLmsId } from '../lms-canonical-id';
 import { LMS_GUARDIAN_PURPOSE } from '../lms-content.helper';
 import {
   accessScope,
@@ -20,6 +21,7 @@ import {
 import { auditAccess, requireAccessPolicy } from './access-policy.service';
 import {
   assertGuardianContext,
+  canonicalGuardianTarget,
   guardianChain,
   type GuardianTarget,
 } from './guardian-context';
@@ -40,8 +42,13 @@ export class LmsGuardianGrantService {
     private readonly admission: AccessAdmissionPort = REFUSE_ACCESS_ADMISSION,
   ) {}
 
-  async decide(actor: AccessActor, input: GuardianDecisionInput) {
-    assertDecision(input);
+  async decide(actor: AccessActor, typed: GuardianDecisionInput) {
+    assertDecision(typed);
+    const input = {
+      ...typed,
+      requestedBy: canonicalLmsId(typed.requestedBy),
+      target: canonicalGuardianTarget(typed.target),
+    };
     if (!(await this.admission.isAdmitted(actor, guardianOperation)))
       unavailable('LMS.ACCESS.OPERATION_NOT_AVAILABLE');
     await assertApprover(
@@ -163,6 +170,12 @@ export class LmsGuardianGrantService {
     target: GuardianTarget,
     now = new Date(),
   ) {
-    return authorizeGuardian(this.prisma, this.admission, actor, target, now);
+    return authorizeGuardian(
+      this.prisma,
+      this.admission,
+      actor,
+      canonicalGuardianTarget(target),
+      now,
+    );
   }
 }

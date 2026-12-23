@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { ENROLLED_STATUSES } from '../../students/enrollment-status';
+import { canonicalLmsId } from '../lms-canonical-id';
 import {
   accessScope,
   unavailable,
@@ -15,6 +16,18 @@ export interface GuardianTarget {
   publicationVersion: number;
   releaseProfileVersion: string;
 }
+/** The ids of a target in one form: the chain key and request are built on it. */
+export const canonicalGuardianTarget = <
+  T extends Pick<GuardianTarget, 'materialId' | 'studentId' | 'guardianUserId'>,
+>(
+  target: T,
+): T => ({
+  ...target,
+  materialId: canonicalLmsId(target.materialId),
+  studentId: canonicalLmsId(target.studentId),
+  guardianUserId: canonicalLmsId(target.guardianUserId),
+});
+
 export const guardianChain = (input: GuardianTarget): string =>
   JSON.stringify([
     input.materialId,

@@ -1,6 +1,7 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { lockSchoolGrants } from '../../auth/role-grants/role-grant-rules.helper';
+import { sameLmsId } from '../lms-canonical-id';
 
 export type AccessFamily = 'lms_guardian_material' | 'lms_accommodation';
 export interface AccessActor {
@@ -51,7 +52,10 @@ export async function assertApprover(
   requestedBy: string,
   transaction?: Prisma.TransactionClient,
 ): Promise<void> {
-  if (actor.userId === subjectId || actor.userId === requestedBy) {
+  if (
+    sameLmsId(actor.userId, subjectId) ||
+    sameLmsId(actor.userId, requestedBy)
+  ) {
     throw new ForbiddenException({ code: 'LMS.ACCESS.SELF_APPROVAL_DENIED' });
   }
   if (transaction) {

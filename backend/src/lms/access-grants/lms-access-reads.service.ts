@@ -1,6 +1,7 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { pageWindow, type PageWindow } from '../../common/dto/page-window.dto';
 import { PrismaService } from '../../prisma/prisma.service';
+import { canonicalLmsId } from '../lms-canonical-id';
 import { LmsLifecycleApprovers } from '../lms-lifecycle-approvers';
 import {
   accessScope,
@@ -11,7 +12,11 @@ import {
   type AccessFamily,
 } from './access-governance';
 import { requireAccessPolicy } from './access-policy.service';
-import { guardianChain, type GuardianTarget } from './guardian-context';
+import {
+  canonicalGuardianTarget,
+  guardianChain,
+  type GuardianTarget,
+} from './guardian-context';
 
 type Chain = Pick<
   GuardianTarget,
@@ -113,7 +118,7 @@ export class LmsAccessReads {
   ) {
     await this.allowAccommodation(actor);
     const rows = await this.prisma.lms_accommodation_decisions.findMany({
-      where: { ...accessScope(actor), chain_id: studentId },
+      where: { ...accessScope(actor), chain_id: canonicalLmsId(studentId) },
       orderBy: { version_no: 'desc' },
       ...pageWindow(page.page, page.limit),
     });
@@ -125,7 +130,7 @@ export class LmsAccessReads {
     const row = await this.prisma.lms_accommodation_decisions.findFirst({
       where: {
         ...accessScope(actor),
-        chain_id: studentId,
+        chain_id: canonicalLmsId(studentId),
         version_no: version,
       },
     });
@@ -138,12 +143,14 @@ export class LmsAccessReads {
     const rows = await this.prisma.lms_guardian_grant_decisions.findMany({
       where: {
         ...accessScope(actor),
-        chain_id: guardianChain({
-          ...chain,
-          projection: 'summary',
-          publicationVersion: 0,
-          releaseProfileVersion: '',
-        }),
+        chain_id: guardianChain(
+          canonicalGuardianTarget({
+            ...chain,
+            projection: 'summary',
+            publicationVersion: 0,
+            releaseProfileVersion: '',
+          }),
+        ),
       },
       orderBy: { version_no: 'desc' },
       ...pageWindow(page.page, page.limit),

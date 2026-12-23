@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
+import { sameLmsId } from '../lms-canonical-id';
 import {
   accessScope,
   canonical,
@@ -22,7 +23,7 @@ export async function authorizeGuardian(
   target: GuardianTarget,
   now: Date,
 ) {
-  if (actor.userId !== target.guardianUserId)
+  if (!sameLmsId(actor.userId, target.guardianUserId))
     unavailable('LMS.ACCESS.GUARDIAN_SCOPE_DENIED');
   if (!(await admission.isAdmitted(actor, 'lms.access.guardian.read')))
     unavailable('LMS.ACCESS.OPERATION_NOT_AVAILABLE');

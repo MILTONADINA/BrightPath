@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { canonicalLmsId } from '../lms-canonical-id';
 import {
   accessScope,
   assertApprover,
@@ -43,8 +44,16 @@ export class LmsAccommodationGrantService {
     private readonly admission: AccessAdmissionPort = REFUSE_ACCESS_ADMISSION,
   ) {}
 
-  async decide(actor: AccessActor, input: AccommodationDecisionInput) {
-    assertDecision(input);
+  async decide(actor: AccessActor, typed: AccommodationDecisionInput) {
+    assertDecision(typed);
+    const input = {
+      ...typed,
+      requestedBy: canonicalLmsId(typed.requestedBy),
+      target: {
+        ...typed.target,
+        studentId: canonicalLmsId(typed.target.studentId),
+      },
+    };
     if (!(await this.admission.isAdmitted(actor, accommodationOperation)))
       unavailable('LMS.ACCESS.OPERATION_NOT_AVAILABLE');
     await assertApprover(
@@ -151,7 +160,8 @@ export class LmsAccommodationGrantService {
   }
 
   /** Only for NEW evaluations. An in-flight attempt retains its original id. */
-  async current(actor: AccessActor, studentId: string, now = new Date()) {
+  async current(actor: AccessActor, learnerId: string, now = new Date()) {
+    const studentId = canonicalLmsId(learnerId);
     if (
       !(await this.admission.isAdmitted(actor, 'lms.access.accommodation.read'))
     )

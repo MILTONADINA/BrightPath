@@ -239,16 +239,22 @@ describe('FR-023 provider key census (feature 80)', () => {
       'SUPABASE_SERVICE_ROLE_KEY',
       'DATABASE_URL',
       'MPESA_PASSKEY',
+      'KEYSTORE_BASE64',
+      'SLACK_WEBHOOK',
+      'ALERTS_WEBHOOK_URL',
     ])('treats %s as secret-shaped', (name) => {
       expect(isSecretShaped(name)).toBe(true);
     });
 
-    it.each(['PORT', 'SMTP_USER', 'PAYROLL_ENABLED', 'SUPABASE_URL'])(
-      'does not treat %s as secret-shaped',
-      (name) => {
-        expect(isSecretShaped(name)).toBe(false);
-      },
-    );
+    it.each([
+      'PORT',
+      'SMTP_USER',
+      'PAYROLL_ENABLED',
+      'SUPABASE_URL',
+      'WEBHOOK_DRAIN_BATCH',
+    ])('does not treat %s as secret-shaped', (name) => {
+      expect(isSecretShaped(name)).toBe(false);
+    });
 
     it('folds a key-version suffix into one name', () => {
       expect(custodyName('BFF_HANDLE_KEY_V12')).toBe('BFF_HANDLE_KEY');

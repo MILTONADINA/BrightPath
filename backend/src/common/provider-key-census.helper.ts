@@ -40,10 +40,12 @@ export interface CustodyGaps {
 const SECRET_WORDS = new Set(
   (
     'KEY KEYS APIKEY SECRET TOKEN PASS PASSWORD PASSWD PASSKEY PASSPHRASE ' +
-    'CREDENTIAL CREDENTIALS PRIVATE ENCRYPTION SIGNING SALT PEPPER DSN'
+    'CREDENTIAL CREDENTIALS PRIVATE ENCRYPTION SIGNING SALT PEPPER DSN KEYSTORE'
   ).split(' '),
 );
-const SECRET_PATTERN = /SERVICE_ROLE|(DATABASE|DIRECT|REDIS)_URL$/;
+/** Connection strings and webhook URLs carry their credential inside. */
+const SECRET_PATTERN =
+  /SERVICE_ROLE|(DATABASE|DIRECT|REDIS)_URL$|(^|_)WEBHOOK(_URL)?$/;
 
 export function isSecretShaped(name: string): boolean {
   return (

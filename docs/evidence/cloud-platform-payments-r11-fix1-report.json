@@ -216,7 +216,7 @@
       "clause": "Feature 93 settlement S-3, S-4; INV-MONEY-271, INV-MONEY-002; proposed clause in proposed_invariant",
       "test": "backend/src/platform-payment-settlement/platform-payment-settlement.repo-contract.test.ts \"AC2 a card reconcile ...\", \"AC2 an M-Pesa reconcile ...\", \"AC2 the reference is taken only from the marker of this payment\"",
       "red": "Received: \"... 'paid', + 'unsettled'\"; Tests: 15 failed, 3 passed, 18 total",
-      "green": "settlement replay suite: 19 passed",
+      "green": "settlement replay suite: 20 passed",
       "code": "backend/src/platform-payment-settlement/platform-payment-settlement.binding.ts:53"
     },
     {
@@ -224,7 +224,7 @@
       "clause": "Feature 93 settlement S-5; INV-MONEY-271, INV-MONEY-002; proposed clause in proposed_invariant",
       "test": "backend/src/platform-payment-settlement/platform-payment-settlement.repo-contract.test.ts the six \"AC3 ...: settled once\" sections and \"AC3 a crash between journal and settlement is settled by a later read\"",
       "red": "AC3 card reconcile, callback, callback: settled once: Received [] where one completed payment was expected",
-      "green": "settlement replay suite: 19 passed",
+      "green": "settlement replay suite: 20 passed",
       "code": "backend/src/platform-payment-settlement/platform-payment-settlement.queries.ts:23"
     },
     {
@@ -232,7 +232,7 @@
       "clause": "Feature 93 settlement S-6; INV-MONEY-271, INV-MONEY-002; proposed clause in proposed_invariant",
       "test": "backend/src/platform-payment-settlement/platform-payment-settlement.repo-contract.test.ts \"AC4 never across a tenant or a school\", \"AC4 a held or given-up attempt is never settled\", \"AC4 a contradicted success is never settled\", \"S-6 a row another path completed is never written again\"",
       "red": "Received: \"+ 'unsettled' - 'settled'\" (tenant and school). Held and contradicted cases pass on a refusing skeleton; red by mutation: \"another amount + 'settled' - 'unsettled'\" with the paid condition removed",
-      "green": "settlement replay suite: 19 passed",
+      "green": "settlement replay suite: 20 passed",
       "code": "backend/src/platform-payment-settlement/platform-payment-settlement.queries.ts:23"
     },
     {
@@ -240,7 +240,7 @@
       "clause": "Feature 93 settlement S-8",
       "test": "backend/src/platform-payment-settlement/platform-payment-settlement.repo-contract.test.ts \"AC5 the tenant cache is dropped after the commit and only then\"; backend/src/platform-payment-settlement/platform-payment-settlement.binding.spec.ts",
       "red": "Received [] where ['commit', 'invalidate:<tenant>'] was expected",
-      "green": "settlement replay suite: 19 passed",
+      "green": "settlement replay suite: 20 passed",
       "code": "backend/src/platform-payment-settlement/platform-payment-settlement.binding.ts:45"
     },
     {
@@ -302,30 +302,86 @@
       "change": "Same: exclude status 429 from the definitive rejection range."
     },
     {
-      "file": "backend/src/app.module.ts (or the module that hosts platform payments)",
+      "file": "docs/security/inventories/egress-inventory.json, crypto-inventory.json",
       "line": 0,
-      "finding": "r12 wiring",
-      "change": "When the platform path is wired: provide PlatformPaymentSettlementBinding (needs PrismaService and SubscriptionCacheService) and pass it as the sixth constructor argument of PlatformPaymentService. Without it every paid row reads unsettled. Nothing is registered by this branch."
+      "finding": "pre-existing",
+      "change": "security-inventories.mjs --check reports both stale (the verifier saw this on the base). The one egress entry it now shows for a file this branch touched is the unchanged /v1/account call in stripe-sandbox-subscription.ts."
     },
     {
-      "file": "the host that schedules jobs",
+      "file": "backend/src/app.module.ts",
+      "line": 241,
+      "finding": "r12 wiring",
+      "change": "After FinanceModule, import a platform payments module when the path is wired (none exists; nothing is registered by this branch). It provides PlatformPaymentSettlementBinding (needs PrismaService and SubscriptionCacheService) and passes it as the sixth constructor argument of PlatformPaymentService (backend/src/platform-payments/platform-payment.service.ts). Without it every paid row reads unsettled."
+    },
+    {
+      "file": "scripts/ci-local-gates.sh",
+      "line": 2810,
+      "finding": "gate [84] floor",
+      "change": "jest_repo_contract_floor 439: gate [84] collects every *.repo-contract.test.ts by pattern, so the new settlement suite runs with no list entry. This branch takes the platform repo-contract tests from 40 to 87 (+47, of which 20 are the new settlement suite). The floor is a minimum, so the gate passes unchanged; to keep it exact, raise it by 47. The whole-repository total was not measured here."
+    },
+    {
+      "file": "scripts/ (no pin, allowlist, inventory or explicit test list names backend/src/platform-payments or its suites)",
+      "line": 0,
+      "finding": "checked",
+      "change": "Searched scripts/, .github/, backend jest, eslint and tsconfig files and docs/security for platform-payment: only the platform_payment_settings table entries and two crypto-inventory entries for unchanged call sites. Nothing needs an entry for platform-payment-settlement or the two 212* migrations."
+    },
+    {
+      "file": "the scheduler host (none exists in this module)",
       "line": 0,
       "finding": "r12 wiring",
       "change": "Call reconcile for reservations still pending on platform-dispatched: whose journal reads paid. Nothing re-drives an unsettled row by itself."
     },
     {
       "file": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
-      "line": 0,
+      "line": 2163,
       "finding": "r12 clause",
-      "change": "Add the clause in proposed_invariant under the next free INV-MONEY id. The r12 brief reserves this file to the wiring owner."
-    },
-    {
-      "file": "docs/security/inventories/egress-inventory.json, crypto-inventory.json",
-      "line": 0,
-      "finding": "pre-existing",
-      "change": "security-inventories.mjs --check reports both stale (the verifier saw this on the base). The one egress entry it now shows for a file this branch touched is the unchanged /v1/account call in stripe-sandbox-subscription.ts."
+      "change": "Insert the clause in proposed_invariant under the next free INV-MONEY id, before the heading at this line (after INV-MONEY-271, line 1991). The r12 brief reserves this file to the wiring owner."
     }
   ],
+  "what_the_wiring_owner_must_add": [
+    {
+      "file": "backend/src/app.module.ts",
+      "line": 241,
+      "finding": "r12 wiring",
+      "change": "After FinanceModule, import a platform payments module when the path is wired (none exists; nothing is registered by this branch). It provides PlatformPaymentSettlementBinding (needs PrismaService and SubscriptionCacheService) and passes it as the sixth constructor argument of PlatformPaymentService (backend/src/platform-payments/platform-payment.service.ts). Without it every paid row reads unsettled."
+    },
+    {
+      "file": "scripts/ci-local-gates.sh",
+      "line": 2810,
+      "finding": "gate [84] floor",
+      "change": "jest_repo_contract_floor 439: gate [84] collects every *.repo-contract.test.ts by pattern, so the new settlement suite runs with no list entry. This branch takes the platform repo-contract tests from 40 to 87 (+47, of which 20 are the new settlement suite). The floor is a minimum, so the gate passes unchanged; to keep it exact, raise it by 47. The whole-repository total was not measured here."
+    },
+    {
+      "file": "scripts/ (no pin, allowlist, inventory or explicit test list names backend/src/platform-payments or its suites)",
+      "line": 0,
+      "finding": "checked",
+      "change": "Searched scripts/, .github/, backend jest, eslint and tsconfig files and docs/security for platform-payment: only the platform_payment_settings table entries and two crypto-inventory entries for unchanged call sites. Nothing needs an entry for platform-payment-settlement or the two 212* migrations."
+    },
+    {
+      "file": "the scheduler host (none exists in this module)",
+      "line": 0,
+      "finding": "r12 wiring",
+      "change": "Call reconcile for reservations still pending on platform-dispatched: whose journal reads paid. Nothing re-drives an unsettled row by itself."
+    },
+    {
+      "file": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "line": 2163,
+      "finding": "r12 clause",
+      "change": "Insert the clause in proposed_invariant under the next free INV-MONEY id, before the heading at this line (after INV-MONEY-271, line 1991). The r12 brief reserves this file to the wiring owner."
+    }
+  ],
+  "fixture_only_edits": {
+    "what": "Test doubles in these existing specs gained the new port methods (assertOutstanding on quotes; locateLost on the ledger stub). No expectation changed in them.",
+    "files": [
+      "backend/src/platform-payments/mpesa-platform-callback.spec.ts",
+      "backend/src/platform-payments/mpesa-platform-settlement.spec.ts",
+      "backend/src/platform-payments/platform-payment-bindings.spec.ts",
+      "backend/src/platform-payments/platform-payment-callback-boundary.spec.ts",
+      "backend/src/platform-payments/platform-payment-minor-units.spec.ts",
+      "backend/src/platform-payments/platform-payment-verification.spec.ts",
+      "backend/src/platform-payments/stripe-platform-recovery.spec.ts (quotes stub only; its assertion change is in changed_assertions)"
+    ]
+  },
   "commits": [
     "64a7e6c2 refactor(platform-payments): move record checks and unbound recovery out of the service",
     "b99a2f02 fix(payments): keep a Daraja 429 or 5xx prompt answer unknown (F1)",
@@ -344,7 +400,9 @@
     "a9340063 docs(feature-93): specify settlement of a platform-paid payment onto its invoice",
     "d7974079 feat(platform-payments): declare the settlement port and ask it on every paid read",
     "e494d36b feat(payments): settle a platform-paid payment onto its subscription invoice",
-    "d3147129 test(payments): prove each settlement and late-success guard can fail"
+    "d3147129 test(payments): prove each settlement and late-success guard can fail",
+    "383a31d5 docs(evidence): add the settlement round to the platform payments report",
+    "fd597140 test(payments): pin that a paid attempt is refused every release"
   ],
   "not_done": [
     "F7 is not built (needs_decision), so the verifier criteria AC3 (lock-out) and AC7 (the sentence \"never left ... with its claim used up without a payment going out\") stay open for a held payment. This is why the verdict is PARTIAL.",
@@ -387,10 +445,10 @@
   ],
   "proposed_invariant": "INV-MONEY-nnn: A paid platform payment MUST reach its subscription invoice exactly once, through the finance subscription settlement, or read as unsettled and be tried again on the next paid read. The reference, amount and currency MUST come from the platform journal and quote; the reference change and the money MUST commit in one transaction, only from the dispatch marker, for the quoting tenant and school. A held, contradicted or released attempt MUST NOT be applied. The tenant cache is dropped only after the commit. Falsified by: two completed payments or two invoice movements for one paid journal; a reference changed with no money applied; a settlement for another tenant or school or for a row another path completed; a failed settlement read as settled or losing the paid journal.",
   "checks": {
-    "replay suites (platform-payments, platform-payment-settlement)": "Tests: 86 passed, 86 total",
+    "replay suites (platform-payments, platform-payment-settlement)": "Tests: 87 passed, 87 total",
     "unit specs (the same two folders)": "Tests: 360 passed, 360 total",
     "coverage of the two folders": "statements 958/958, branches 696/705, functions 175/175 (the verifier measured 818/818 statements on the base head)",
-    "tsc --noEmit --incremental false (whole backend)": "no diagnostics",
+    "tsc --noEmit --incremental false (whole backend)": "exit 0, no diagnostics, at fd597140",
     "eslint on the changed .ts files": "clean; the .mjs runners are not in the lint project",
     "check-spec-traceability, check-migration-review, check-tenancy-invariants, check-backend-jest-mount-scope": "PASS; tenancy 436 findings, 114 current / 114 recorded, as on the base",
     "mutation": "the 18 guards the verifier found unproven and the new guards each fail a test when removed"
@@ -409,7 +467,7 @@
     "r12: the port takes the scope alone. Reference, amount and currency are read from the journal and quote, so a caller cannot choose them.",
     "r12: the M-Pesa callback is settled where the service receives the intake answer, not inside the intake, so one injection wires every path.",
     "r12: no database guard needed replacing and no migration was added: late callbacks, reconcile, retire, collect and reserve after settlement were tested on the replayed chain.",
-    "r12: the lock does not filter released attempts in the journal: a release fails the row and the database refuses a release once money was reported."
+    "r12: the lock does not filter released attempts in the journal (the filter could not be made to fail a test, so it was removed). Two database premises replace it. A release leaves the row failed, or the insert is refused (supabase/migrations/20261223212000_platform_payment_collectable_reservation.sql:131-137), and the lock takes only a pending row: settlement replay \"AC4 a held or given-up attempt is never settled\". A bound attempt that reads paid is refused every release reason: settlement replay \"AC4 a paid attempt is refused every release\" (red by removing the bound condition on not_sent/rejected: \"Missing expected rejection: stripe not_sent\"). The lock also requires a bound entry."
   ],
   "sibling_sweep": [
     "F1: two fee-collection STK paths treat 429 as rejected (owner_must_add). Card side: a Stripe 429 invalid_request_error rate_limit still releases; the verifier judged that correct.",

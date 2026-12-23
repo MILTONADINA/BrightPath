@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:c0768d2ae7d5e8ebc350c4901986a0502372d895a54be0d59923fa8ec42efe1b",
+  "digest": "sha256:2269881f0246fd87693abef3cd37c1e5c64421807bbbdfdc4a08addc1d3d6b5c",
   "count": 3328,
   "unclassified_count": 67,
   "operations": [
@@ -7445,6 +7445,7 @@
       "owning_module": "enrolment-prerequisite-reads",
       "auth_class": "supabase-session",
       "guards": [
+        "NoQueryKeysGuard",
         "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],

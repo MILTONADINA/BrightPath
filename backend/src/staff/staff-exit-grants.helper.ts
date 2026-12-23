@@ -7,13 +7,22 @@ import {
 } from '../auth/principal-exit-fence.helper';
 import {
   createPrismaGrantStore,
-  type GrantRecord,
   type GrantStore,
 } from '../auth/principal-grant.store';
 import {
-  applyNarrowing,
+  canonicalPersonId,
+  canonicalSchoolId,
+  canonicalTenantId,
+} from '../auth/canonical-ids.helper';
+import { grantorAuthorized } from '../auth/role-grants/role-grant-rules.helper';
+import {
   applyRevocation,
+  narrowToPreserved,
 } from '../auth/principal-grant-transition.helper';
+import {
+  appendNominationEnding,
+  isApproverNomination,
+} from '../approver-grants/approver-grants-ending.helper';
 import { liveSchoolRoleGrantRead } from '../auth/role-grants/role-grant.resolver';
 import {
   lockSchoolGrants,
@@ -143,25 +152,6 @@ export async function assertSchoolKeepsAdministrator(
   );
 }
 
-/**
- * The store fenceGrants sees: operation grants only. A role grant ends by an
- * appended fact below, never by fenceGrants rewriting its row.
- */
-function operationGrantStore(store: GrantStore): GrantStore {
-  return {
-    ...store,
-    async findLiveGrantSet(input) {
-      const read = await store.findLiveGrantSet(input);
-      return {
-        complete: read.complete,
-        grants: read.grants.filter(
-          (g: GrantRecord & { role?: string | null }) => !g.role,
-        ),
-      };
-    },
-  };
-}
-
 async function endRoleGrants(
   tx: Prisma.TransactionClient,
   input: ExitGrantRemoval,
@@ -209,14 +199,19 @@ async function endRoleGrants(
   });
 }
 
-/** Scheduled and TENANT-scope operation grants, which fenceGrants does not see. */
+/**
+ * What fenceGrants leaves: TENANT-scope operation grants, and nominations,
+ * which are append-only and end by a record.
+ */
 async function endOperationGrant(
+  tx: Prisma.TransactionClient,
   store: GrantStore,
   input: ExitGrantRemoval,
   open: OpenGrant,
 ): Promise<boolean> {
   const grant = await store.findGrant(input.tenantId, open.id);
   if (!grant) throw new Error('A grant of this exit disappeared');
+  const nomination = isApproverNomination(grant.operations);
   const disposition = exitDisposition(grant);
   if (disposition === 'KEEP') return false;
   const intentId = derivedIntentId(
@@ -225,36 +220,111 @@ async function endOperationGrant(
     grant.id,
     String(grant.version),
   );
+  const digest = intentId.replace(/-/g, '').padEnd(64, '0');
+  if (nomination) {
+    const organization_id = grant.organization_id;
+    if (!organization_id) throw new Error('A nomination without a school');
+    // endNominations refuses a serializable transaction, which this one is.
+    await appendNominationEnding(tx, {
+      tenantId: input.tenantId,
+      actorId: input.actorId,
+      grant: { ...grant, organization_id },
+      intentId,
+      digest,
+      reason: REASON,
+      now: input.now,
+    });
+    return true;
+  }
   const transition = {
     tenantId: input.tenantId,
     actorId: input.actorId,
     grant,
     expectedVersion: grant.version,
     intentId,
-    digest: intentId.replace(/-/g, '').padEnd(64, '0'),
+    digest,
     reason: REASON,
     now: input.now,
   };
-  // A narrowing takes effect now, so a not-yet-effective mixed grant is revoked
-  // whole rather than brought forward.
-  if (disposition === 'NARROW' && grant.effective_from <= input.now) {
-    await applyNarrowing(store, transition, {
-      operations: grant.operations.filter((o) =>
-        EXIT_PRESERVED_OPERATIONS.has(o),
-      ),
-      effective_at: input.now,
-    });
+  if (disposition === 'NARROW') {
+    await narrowToPreserved(
+      store,
+      transition,
+      grant.operations.filter((o) => EXIT_PRESERVED_OPERATIONS.has(o)),
+    );
   } else {
     await applyRevocation(store, transition, input.now);
   }
   return true;
 }
 
+/**
+ * BP-GRANT-ISSUE-001 ceiling: a removal ends a school_administrator grant, live
+ * or scheduled, only for someone who may revoke it. A legacy label is not one.
+ */
+async function assertMayEndAdministrator(
+  tx: Prisma.TransactionClient,
+  input: ExitGrantRemoval,
+  organizationId: string,
+): Promise<void> {
+  const grantor = await grantorAuthorized(tx, {
+    actorId: input.actorId,
+    role: 'school_administrator',
+    tenantId: input.tenantId,
+    organizationId,
+    sessionTenantId: input.tenantId,
+    now: input.now,
+  });
+  if (!grantor)
+    refuse(
+      ErrorCode.ACCESS_GRANT_CEILING_EXCEEDED,
+      'This grant exceeds your own authority',
+    );
+}
+
+/** The same ceiling, asked before an exit of one school is recorded (FR-008). */
+export async function assertExitWithinCeiling(
+  tx: Prisma.TransactionClient,
+  input: {
+    tenantId: string;
+    organizationId: string;
+    principalId: string;
+    actorId: string;
+    now: Date;
+  },
+): Promise<void> {
+  const removal: ExitGrantRemoval = {
+    tenantId: canonicalTenantId(input.tenantId),
+    principalId: canonicalPersonId(input.principalId),
+    actorId: canonicalPersonId(input.actorId),
+    schools: [canonicalSchoolId(input.organizationId)],
+    includeTenantScope: false,
+    flowRef: 'preflight',
+    now: input.now,
+  };
+  const open = await openGrants(tx, removal, leftScope(removal));
+  if (open.some((g) => g.role === 'school_administrator'))
+    await assertMayEndAdministrator(
+      tx,
+      removal,
+      canonicalSchoolId(input.organizationId),
+    );
+}
+
 /** Ends every live or scheduled grant at the scope left; returns how many. */
 export async function endExitGrants(
   tx: Prisma.TransactionClient,
-  input: ExitGrantRemoval,
+  given: ExitGrantRemoval,
 ): Promise<number> {
+  // One spelling before any comparison (feature-30 FR-034).
+  const input: ExitGrantRemoval = {
+    ...given,
+    tenantId: canonicalTenantId(given.tenantId),
+    principalId: canonicalPersonId(given.principalId),
+    actorId: canonicalPersonId(given.actorId),
+    schools:
+      given.schools === 'ALL' ? 'ALL' : given.schools.map(canonicalSchoolId),
+  };
   const scope = leftScope(input);
   const before = await openGrants(tx, input, scope);
   if (before.length === 0) return 0;
@@ -280,9 +350,17 @@ export async function endExitGrants(
         now: input.now,
       });
     }
-    // Live operation grants. A capped read is completed by the pass below.
-    const { fenced } = await fenceGrants(
-      operationGrantStore(store),
+    const endsAdministrator = before.some(
+      (g) =>
+        g.organization_id === organizationId &&
+        g.role === 'school_administrator',
+    );
+    if (endsAdministrator)
+      await assertMayEndAdministrator(tx, input, organizationId);
+    // Operation grants of this school, scheduled ones included. A role grant
+    // ends by an appended fact below, never by rewriting its row.
+    ended += await fenceGrants(
+      store,
       {
         id: input.flowRef,
         tenant_id: input.tenantId,
@@ -291,15 +369,15 @@ export async function endExitGrants(
         created_by: input.actorId,
       },
       input.now,
+      (grant) => !grant.role,
     );
-    ended += fenced;
   }
   const rest = await openGrants(tx, input, scope);
   const roleGrants = rest.filter((g) => g.role !== null);
   await endRoleGrants(tx, input, roleGrants);
   ended += roleGrants.length;
   for (const open of rest.filter((g) => g.role === null)) {
-    if (await endOperationGrant(store, input, open)) ended += 1;
+    if (await endOperationGrant(tx, store, input, open)) ended += 1;
   }
   return ended;
 }

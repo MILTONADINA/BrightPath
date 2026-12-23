@@ -106,6 +106,18 @@ export class MemoryGrantStore implements GrantStore {
     return fn(this);
   }
 
+  findActiveGrantByKey(tenantId: string, principalId: string, key: string) {
+    return Promise.resolve(
+      this.grants.find(
+        (g) =>
+          g.tenant_id === tenantId &&
+          g.principal_id === principalId &&
+          g.grant_key === key &&
+          g.status === 'ACTIVE',
+      ) ?? null,
+    );
+  }
+
   findLiveGrants(input: {
     tenantId: string;
     principalId: string;

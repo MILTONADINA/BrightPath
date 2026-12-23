@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import {
   EXIT_PRESERVED_OPERATIONS,
@@ -17,9 +16,12 @@ import {
   type GrantStore,
 } from './principal-grant.store';
 import {
-  applyNarrowing,
   applyRevocation,
+  derivedIntentId,
+  narrowToPreserved,
 } from './principal-grant-transition.helper';
+
+export { derivedIntentId };
 
 /**
  * Scheduled staff exit fence (FEATURE-30 FR-013, FR-017). Hiring and exit are
@@ -47,15 +49,9 @@ type ExitClient = GrantClient;
 
 /** The store's own list page. */
 const EXIT_LIST_PAGE = 100;
-/** One transaction ends every grant of the leaver: the client's 5 s default
- * would roll a large one back on every retry. */
+/** The two removal steps of the GRANTS item page every row of the leaver: the
+ * client's 5 s default would roll a large one back on every retry. */
 const EXIT_TRANSACTION_TIMEOUT_MS = 60_000;
-
-/** Deterministic UUID-shaped intent so a resumed run replays instead of duplicating. */
-export function derivedIntentId(...parts: string[]): string {
-  const h = createHash('sha256').update(parts.join('|')).digest('hex');
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
-}
 
 /** Splits one live grant into what the exit removes and what it must keep. */
 export function exitDisposition(
@@ -108,14 +104,20 @@ function toEnd(grant: GrantRecord, school: string, now: Date): boolean {
   );
 }
 
+/** Which of the leaver's grants a caller of the fence ends itself. */
+type Covers = (grant: GrantRecord & { role?: string | null }) => boolean;
+
 /** Throws unless nothing is left that the exit had to end. */
 async function assertNothingLeft(
   store: GrantStore,
   fence: Parameters<typeof schoolGrantPages>[1] & { organization_id: string },
   now: Date,
+  covers: Covers,
 ): Promise<void> {
   for await (const page of schoolGrantPages(store, fence))
-    if (page.some((row) => toEnd(row, fence.organization_id, now)))
+    if (
+      page.some((row) => covers(row) && toEnd(row, fence.organization_id, now))
+    )
       throw new Error('a grant the exit had to end is still unended');
 }
 
@@ -135,12 +137,13 @@ export async function fenceGrants(
     created_by: string;
   },
   now: Date,
+  covers: Covers = () => true,
 ): Promise<number> {
   let fenced = 0;
   await store.lockPerson(fence.tenant_id, fence.principal_id);
   for await (const page of schoolGrantPages(store, fence)) {
-    for (const grant of page.filter((row) =>
-      toEnd(row, fence.organization_id, now),
+    for (const grant of page.filter(
+      (row) => covers(row) && toEnd(row, fence.organization_id, now),
     )) {
       const intentId = derivedIntentId(
         'exit',
@@ -162,17 +165,16 @@ export async function fenceGrants(
       if (exitDisposition(grant) === 'REVOKE') {
         await applyRevocation(store, input, now);
       } else {
-        await applyNarrowing(store, input, {
-          operations: grant.operations.filter((o) =>
-            EXIT_PRESERVED_OPERATIONS.has(o),
-          ),
-          effective_at: now,
-        });
+        await narrowToPreserved(
+          store,
+          input,
+          grant.operations.filter((o) => EXIT_PRESERVED_OPERATIONS.has(o)),
+        );
       }
       fenced += 1;
     }
   }
-  await assertNothingLeft(store, fence, now);
+  await assertNothingLeft(store, fence, now, covers);
   return fenced;
 }
 
@@ -302,16 +304,18 @@ export async function runExitFence(
       .filter((i) => i.state === 'PENDING' || i.state === 'FAILED')
       .map((i) => i.kind),
   );
-  const run = async (fn: (tx: Prisma.TransactionClient) => Promise<void>) => {
+  const run = async (
+    fn: (tx: Prisma.TransactionClient) => Promise<void>,
+    timeout?: number,
+  ) => {
     const open = prisma.$transaction as
       | ((
           f: (tx: Prisma.TransactionClient) => Promise<void>,
-          options: { timeout: number },
+          options?: { timeout: number },
         ) => Promise<void>)
       | undefined;
-    return typeof open === 'function'
-      ? open.call(prisma, fn, { timeout: EXIT_TRANSACTION_TIMEOUT_MS })
-      : fn(prisma);
+    if (typeof open !== 'function') return fn(prisma);
+    return open.call(prisma, fn, timeout ? { timeout } : undefined);
   };
   /** One removal step in its own transaction: how many it ended, or null. */
   const step = async (
@@ -321,7 +325,7 @@ export async function runExitFence(
     try {
       await run(async (tx) => {
         ended = await fn(tx);
-      });
+      }, EXIT_TRANSACTION_TIMEOUT_MS);
       return ended;
     } catch {
       return null;

@@ -112,6 +112,14 @@ function store(grants: Row[], revoked: string[] = []) {
       create: jest.fn(async ({ data }) => events.push(data)),
       createMany: jest.fn(async ({ data }) => events.push(...data)),
     },
+    platform_grant_revocations: { findMany: jest.fn().mockResolvedValue([]) },
+    profiles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([
+          { id: 'actor', status: 'active', archived_at: null },
+        ]),
+    },
     $executeRaw: jest.fn().mockResolvedValue(1),
     $queryRaw: jest.fn().mockResolvedValue([]),
   };
@@ -174,15 +182,18 @@ describe('FR-019 endExitGrants', () => {
     );
     expect(statusOf(s.grants, live)).toBe('REVOKED');
     expect(statusOf(s.grants, scheduled)).toBe('REVOKED');
-    expect(statusOf(s.grants, scheduledMixed)).toBe('REVOKED');
-    expect(statusOf(s.grants, mixed)).toBe('SUPERSEDED');
-    expect(s.grants).toContainEqual(
+    // Both mixed grants narrow to one set: one grant keeps it, from now.
+    expect(statusOf(s.grants, scheduledMixed)).not.toBe('ACTIVE');
+    expect(statusOf(s.grants, mixed)).not.toBe('ACTIVE');
+    expect(
+      s.grants.filter((g) => g.parent_grant_id && g.status === 'ACTIVE'),
+    ).toEqual([
       expect.objectContaining({
-        parent_grant_id: mixed.id,
         operations: [PAYSLIP],
-        status: 'ACTIVE',
+        effective_from: NOW,
+        effective_to: null,
       }),
-    );
+    ]);
     for (const untouched of [preserved, elsewhere, tenantWide, otherTenant]) {
       expect(statusOf(s.grants, untouched)).toBe('ACTIVE');
     }
@@ -228,16 +239,35 @@ describe('FR-019 endExitGrants', () => {
     expect(s.facts).toEqual([]);
   });
 
-  it('removes an administrator who has a successor', async () => {
+  it('removes an administrator who has a successor, for a grantor of the role', async () => {
     const mine = grant({ role: 'school_administrator' });
     const successor = grant({
       role: 'school_administrator',
       principal_id: 'successor',
     });
-    const s = store([mine, successor]);
+    const operator = grant({
+      tenant_id: null,
+      organization_id: null,
+      scope_kind: 'PLATFORM',
+      role: 'platform_operator',
+      principal_id: 'actor',
+    });
+    const s = store([mine, successor, operator]);
 
     await expect(endExitGrants(s.client, removal())).resolves.toBe(1);
     expect(s.facts.map((f) => f.grant_id)).toEqual([mine.id]);
+  });
+
+  it('refuses to end an administrator grant for an actor who may not revoke it', async () => {
+    const s = store([
+      grant({ role: 'school_administrator' }),
+      grant({ role: 'school_administrator', principal_id: 'successor' }),
+    ]);
+
+    await expect(endExitGrants(s.client, removal())).rejects.toMatchObject({
+      code: 'ACCESS.GRANT.CEILING_EXCEEDED',
+    });
+    expect(s.facts).toEqual([]);
   });
 
   it('fails rather than revoke a role grant that names no school', async () => {
@@ -251,12 +281,13 @@ describe('FR-019 endExitGrants', () => {
   });
 
   it('fails when an open grant can no longer be read', async () => {
-    const s = store([grant({ effective_from: FUTURE })]);
+    // The TENANT-scope pass reads each grant again; the school fence pages them.
+    const s = store([grant({ scope_kind: 'TENANT', organization_id: null })]);
     s.tx.access_grants.findFirst.mockResolvedValue(null);
 
-    await expect(endExitGrants(s.client, removal())).rejects.toThrow(
-      'disappeared',
-    );
+    await expect(
+      endExitGrants(s.client, removal({ includeTenantScope: true })),
+    ).rejects.toThrow('disappeared');
   });
 });
 

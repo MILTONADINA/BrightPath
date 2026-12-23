@@ -86,6 +86,12 @@ export interface GrantStore {
     at: Date;
   }): Promise<{ grants: GrantRecord[]; complete: boolean }>;
   findGrant(tenantId: string, grantId: string): Promise<GrantRecord | null>;
+  /** The one ACTIVE row holding `grantKey`, whatever its window. */
+  findActiveGrantByKey(
+    tenantId: string,
+    principalId: string,
+    grantKey: string,
+  ): Promise<GrantRecord | null>;
   findGrantByIntent(
     tenantId: string,
     intentId: string,
@@ -208,6 +214,17 @@ export function createPrismaGrantStore(client: GrantStoreClient): GrantStore {
     async findGrant(tenantId, grantId) {
       const row = await client.access_grants.findFirst({
         where: { id: grantId, tenant_id: tenantId },
+      });
+      return row as unknown as GrantRecord | null;
+    },
+    async findActiveGrantByKey(tenantId, principalId, grantKey) {
+      const row = await client.access_grants.findFirst({
+        where: {
+          tenant_id: tenantId,
+          principal_id: principalId,
+          grant_key: grantKey,
+          status: 'ACTIVE',
+        },
       });
       return row as unknown as GrantRecord | null;
     },

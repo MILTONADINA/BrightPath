@@ -2,6 +2,7 @@ import { ForbiddenException, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { PrismaService } from '../prisma/prisma.service';
+import { canonicalPersonId } from '../auth/canonical-ids.helper';
 import { assertActorCanMutateRole } from '../auth/role-mutation-policy';
 import { assertOwnerRemainsAfterUserRemoval } from '../auth/tenant-owner-continuity.guard';
 import { revokeAllUserSessions } from '../auth/session-tracking.helper';
@@ -155,9 +156,12 @@ export async function deprovisionProfile(
   prisma: PrismaService,
   supabase: SupabaseClient,
   tenantId: string,
-  id: string,
+  targetId: string,
   actorUserId: string,
 ): Promise<{ id: string; removed: true }> {
+  // One spelling at the entry: the lock key and every comparison use it
+  // (feature-30 FR-034). A route's UUID pipe keeps the caller's letter case.
+  const id = canonicalPersonId(targetId);
   const outcome = await withUserRoleMembershipTransaction(
     prisma,
     tenantId,
@@ -299,7 +303,7 @@ export async function deprovisionProfile(
   }
   // Uniform tenant projection: the same bytes whether or not grants remained
   // elsewhere, so this route cannot report another tenant's membership.
-  return { id, removed: true as const };
+  return { id: targetId, removed: true as const };
 }
 
 /**

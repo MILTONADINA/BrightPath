@@ -23,6 +23,8 @@ import { deprovisionProfile } from '../users/users-deprovision.helper';
 import { fenceStaffExit } from './staff-offboarding.helper';
 import { offboardStaff } from './staff-offboarding-exit-report.helper';
 import { assertExitFenceable } from './employment-exit-fence.helper';
+import { runExitFence } from '../auth/principal-exit-fence.helper';
+import { grantKey } from '../auth/principal-capabilities.helper';
 
 jest.setTimeout(180_000);
 const saved = { ...process.env };
@@ -205,6 +207,32 @@ async function untouched(grantId: string): Promise<boolean> {
     row.effective_to === null &&
     facts === 0
   );
+}
+
+/** Who recorded an exit transition: the actor its fence runs as. */
+async function transitionActor(transitionId: string): Promise<string> {
+  const row = await db.prisma.hr_exit_transitions.findFirstOrThrow({
+    where: { id: transitionId },
+    select: { actor_id: true },
+  });
+  return row.actor_id;
+}
+
+async function platformOperator(principal: string): Promise<void> {
+  await db.prisma.access_grants.create({
+    data: {
+      scope_kind: 'PLATFORM',
+      principal_id: principal,
+      role: 'platform_operator',
+      operations: ['platform.operate'],
+      granted_by: randomUUID(),
+      effective_from: new Date(Date.now() - DAY),
+      status: 'ACTIVE',
+      intent_id: randomUUID(),
+      request_digest: 'e'.repeat(64),
+      grant_key: randomUUID(),
+    },
+  });
 }
 
 /** The real guard, asked for a teacher capability at one named school. */
@@ -564,8 +592,33 @@ describe('FR-019 a staff exit ends the grants at the school left', () => {
 
     const successor = await person(t);
     await grant(successor, a, { role: 'school_administrator' });
+    // Only a grantor of the role may end it: the recording admin is made one.
+    await platformOperator(await transitionActor(transitionId));
     await fence(t, transitionId);
     expect(await openGrants(user, t, a.id)).toEqual([]);
+  });
+
+  it('refuses before recording an exit that would end a school_administrator grant the actor may not revoke', async () => {
+    const t = await tenant();
+    const a = await school(t);
+    const user = await person(t);
+    await role(user, a);
+    await grant(user, a, { role: 'school_administrator' });
+    await grant(await person(t), a, { role: 'school_administrator' });
+    const actor = await admin(t, null);
+    const { staffId } = await dueExit(user, a, actor);
+
+    await expect(
+      db.prisma.$transaction((tx) =>
+        assertExitFenceable(tx, {
+          tenantId: t,
+          actorUserId: actor,
+          scope: { tenantWide: true, organizationIds: [] },
+          intentId: randomUUID(),
+          staff: { id: staffId, organization_id: a.id, user_id: user },
+        }),
+      ),
+    ).rejects.toMatchObject({ code: 'ACCESS.GRANT.CEILING_EXCEEDED' });
   });
 
   it('refuses the last administrator before an exit is recorded (FR-008 preflight)', async () => {
@@ -608,6 +661,330 @@ describe('FR-019 a staff exit ends the grants at the school left', () => {
     expect(await untouched(x.liveB)).toBe(true);
     expect(await untouched(x.liveOther)).toBe(true);
   });
+});
+
+/** A leaver who is the school's one current administrator. */
+async function onlyAdministrator() {
+  const t = await tenant();
+  const a = await school(t);
+  const user = await person(t);
+  await role(user, a);
+  const only = await grant(user, a, { role: 'school_administrator' });
+  return { t, a, user, only };
+}
+
+const PAYSLIP = 'payroll.payslip.read-own';
+
+interface Held {
+  operations: string[];
+  from?: number;
+  to?: number | null;
+  tenantScope?: boolean;
+}
+
+/** An operation grant under the key the issue path gives it. */
+async function held(
+  principal: string,
+  at: School,
+  options: Held,
+): Promise<string> {
+  const scope_kind = options.tenantScope ? 'TENANT' : 'SCHOOL';
+  const organization_id = options.tenantScope ? null : at.id;
+  const row = await db.prisma.access_grants.create({
+    data: {
+      tenant_id: at.tenant,
+      scope_kind,
+      organization_id,
+      principal_id: principal,
+      role: null,
+      operations: options.operations,
+      granted_by: randomUUID(),
+      effective_from: new Date(Date.now() + (options.from ?? -1) * DAY),
+      effective_to:
+        options.to == null ? null : new Date(Date.now() + options.to * DAY),
+      status: 'ACTIVE',
+      intent_id: randomUUID(),
+      request_digest: 'a'.repeat(64),
+      grant_key: grantKey(principal, {
+        scope_kind,
+        organization_id,
+        operations: options.operations,
+        purposes: [],
+        forbidden_purposes: [],
+        mfa_condition: 'NONE',
+      } as never),
+    },
+    select: { id: true },
+  });
+  return row.id;
+}
+
+/** The rows that can still admit the person, and what each one gives. */
+function unended(principal: string) {
+  return db.prisma.access_grants.findMany({
+    where: {
+      principal_id: principal,
+      status: 'ACTIVE',
+      OR: [{ effective_to: null }, { effective_to: { gt: new Date() } }],
+    },
+    select: { operations: true, effective_from: true, effective_to: true },
+    orderBy: { effective_from: 'asc' },
+  });
+}
+
+/** A scheduled-exit fence that is due, with the two items it acts on. */
+async function dueFence(principal: string, at: School) {
+  const fence = {
+    id: randomUUID(),
+    tenant_id: at.tenant,
+    organization_id: at.id,
+    principal_id: principal,
+    created_by: await person(at.tenant),
+    effective_at: new Date(Date.now() - 1000),
+  };
+  await db.prisma.access_exit_fences.create({
+    data: {
+      ...fence,
+      status: 'SCHEDULED',
+      intent_id: randomUUID(),
+      request_digest: 'c'.repeat(64),
+    },
+  });
+  await db.prisma.access_exit_work_items.createMany({
+    data: ['GRANTS', 'SESSIONS'].map((kind) => ({
+      tenant_id: at.tenant,
+      organization_id: at.id,
+      fence_id: fence.id,
+      kind,
+      state: 'PENDING',
+    })),
+  });
+  return fence;
+}
+
+describe('FR-036 grants that narrow to one preserved set end as one', () => {
+  it.each<[string, Held[]]>([
+    [
+      'a live and a scheduled grant',
+      [
+        { operations: [PAYSLIP, CAPABILITY] },
+        { operations: [PAYSLIP, 'files.read'], from: 1 },
+      ],
+    ],
+    [
+      'two live grants',
+      [
+        { operations: [PAYSLIP, CAPABILITY] },
+        { operations: [PAYSLIP, 'files.read'], to: 30 },
+      ],
+    ],
+    [
+      'a mixed grant beside a preserved-only grant',
+      [{ operations: [PAYSLIP] }, { operations: [PAYSLIP, CAPABILITY] }],
+    ],
+    [
+      'a mixed grant beside a preserved-only grant that is over',
+      [
+        { operations: [PAYSLIP], from: -9, to: -2 },
+        { operations: [PAYSLIP, CAPABILITY] },
+      ],
+    ],
+    [
+      'a mixed grant beside a preserved-only grant not started',
+      [
+        { operations: [PAYSLIP], from: 5 },
+        { operations: [PAYSLIP, CAPABILITY] },
+      ],
+    ],
+  ])(
+    '%s: the exit completes; the sessions item is DONE and the surviving payslip grant keeps the sessions (FR-013)',
+    async (_name, grants) => {
+      const t = await tenant();
+      const a = await school(t);
+      const user = await person(t);
+      for (const options of grants) await held(user, a, options);
+      await db.prisma.user_sessions.create({
+        data: {
+          user_id: user,
+          tenant_id: t,
+          session_token: randomUUID(),
+          expires_at: new Date(Date.now() + DAY),
+        },
+      });
+
+      const result = await runExitFence(
+        db.prisma,
+        await dueFence(user, a),
+        new Date(),
+      );
+
+      expect(result.items).toMatchObject({ GRANTS: 'DONE', SESSIONS: 'DONE' });
+      expect(await unended(user)).toEqual([
+        expect.objectContaining({
+          operations: [PAYSLIP],
+          effective_to: null,
+        }),
+      ]);
+      expect((await unended(user))[0].effective_from.getTime()).toBeLessThan(
+        Date.now(),
+      );
+      expect(
+        await db.prisma.user_sessions.count({
+          where: { user_id: user, is_active: true },
+        }),
+      ).toBe(1);
+    },
+  );
+
+  it('never covers days that no preserved grant covered', async () => {
+    const t = await tenant();
+    const a = await school(t);
+    const user = await person(t);
+    await held(user, a, { operations: [PAYSLIP, CAPABILITY], to: 1 });
+    await held(user, a, { operations: [PAYSLIP, 'files.read'], from: 10 });
+
+    const result = await runExitFence(
+      db.prisma,
+      await dueFence(user, a),
+      new Date(),
+    );
+
+    expect(result.items.GRANTS).toBe('DONE');
+    const left = await unended(user);
+    expect(left.map((g) => g.operations)).toEqual([[PAYSLIP]]);
+    expect(left[0].effective_to?.getTime()).toBeLessThan(Date.now() + 2 * DAY);
+  });
+
+  it('a deprovision ends two TENANT-scope grants that narrow to one set', async () => {
+    const t = await tenant();
+    const a = await school(t);
+    const user = await person(t);
+    await role(user, a);
+    const tenantScope = true;
+    await held(user, a, { operations: [PAYSLIP, CAPABILITY], tenantScope });
+    await held(user, a, { operations: [PAYSLIP, 'files.read'], tenantScope });
+
+    await deprovisionProfile(
+      db.prisma,
+      supabase,
+      t,
+      user,
+      await admin(t, null),
+    );
+
+    expect((await unended(user)).map((g) => g.operations)).toEqual([[PAYSLIP]]);
+  });
+});
+
+/** A school-named approver nomination, written as the naming path writes it. */
+async function nomination(principal: string, at: School): Promise<string> {
+  const actor = await person(at.tenant);
+  const effective_from = new Date(Date.now() - DAY);
+  const intent_id = randomUUID();
+  const request_digest = 'd'.repeat(64);
+  return db.prisma.$transaction(async (tx) => {
+    const row = await tx.access_grants.create({
+      data: {
+        tenant_id: at.tenant,
+        scope_kind: 'SCHOOL',
+        organization_id: at.id,
+        principal_id: principal,
+        role: null,
+        operations: ['school.named_approver.fee_waiver'],
+        delegable: false,
+        granted_by: actor,
+        effective_from,
+        effective_to: new Date(Date.now() + 30 * DAY),
+        status: 'ACTIVE',
+        intent_id,
+        request_digest,
+        grant_key: randomUUID(),
+      },
+      select: { id: true },
+    });
+    await tx.access_grant_events.create({
+      data: {
+        tenant_id: at.tenant,
+        organization_id: at.id,
+        grant_id: row.id,
+        kind: 'ISSUED',
+        to_version: 1,
+        effective_at: effective_from,
+        actor_id: actor,
+        intent_id,
+        request_digest,
+        reason: 'named',
+      },
+    });
+    return row.id;
+  });
+}
+
+describe('FR-019 a removal ends a nomination by a record', () => {
+  it('deprovisions a named approver and appends the ending, leaving the row', async () => {
+    const t = await tenant();
+    const a = await school(t);
+    const user = await person(t);
+    await role(user, a);
+    const named = await nomination(user, a);
+
+    await deprovisionProfile(
+      db.prisma,
+      supabase,
+      t,
+      user,
+      await admin(t, a.id),
+    );
+
+    expect(
+      await db.prisma.access_grant_revocations.count({
+        where: { grant_id: named },
+      }),
+    ).toBe(1);
+    expect(
+      await db.prisma.access_grants.findFirst({
+        where: { id: named },
+        select: { status: true, version: true },
+      }),
+    ).toEqual({ status: 'ACTIVE', version: 1 });
+  });
+});
+
+describe('FR-019 the refusals of a removal', () => {
+  it.each(['tenant-wide', 'school-scoped'])(
+    'keeps the last administrator when the id is sent in capitals (%s actor)',
+    async (kind) => {
+      const x = await onlyAdministrator();
+      const actor = await admin(x.t, kind === 'tenant-wide' ? null : x.a.id);
+
+      await expect(
+        deprovisionProfile(
+          db.prisma,
+          supabase,
+          x.t,
+          x.user.toUpperCase(),
+          actor,
+        ),
+      ).rejects.toMatchObject({ code: 'ACCESS.GRANT.LAST_ADMINISTRATOR' });
+      expect(await untouched(x.only)).toBe(true);
+    },
+  );
+
+  it.each(['tenant-wide', 'school-scoped'])(
+    'ends no school_administrator grant for an actor who may not revoke one (%s)',
+    async (kind) => {
+      const x = await onlyAdministrator();
+      const successor = await person(x.t);
+      await grant(successor, x.a, { role: 'school_administrator' });
+      // A legacy admin label only: no grantor of this role.
+      const actor = await admin(x.t, kind === 'tenant-wide' ? null : x.a.id);
+
+      await expect(
+        deprovisionProfile(db.prisma, supabase, x.t, x.user, actor),
+      ).rejects.toMatchObject({ code: 'ACCESS.GRANT.CEILING_EXCEEDED' });
+      expect(await untouched(x.only)).toBe(true);
+    },
+  );
 });
 
 describe('FR-019 a deprovision ends the grants at the schools left', () => {

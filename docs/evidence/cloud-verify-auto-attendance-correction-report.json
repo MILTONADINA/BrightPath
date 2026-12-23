@@ -1,7 +1,7 @@
 {
   "verdict": "FIX",
   "head": "d3a378682f93495fe3a07b3ab8bf55bc7d53a4c8",
-  "gates_on_head": "red: [6] (caused; base is also red on [6], for environment and owner-signature suites only), [17] (caused: 3 G3.4 proofs, green on base; 1 more needs PostgreSQL), [26] (caused), [41] (caused: PROFILE-R2 traceability; its other three reds are red on base too), [73] (red on base too: shallow clone), [84] (caused: 6 repo-contract tests and 2 census specs; 1 more repo-contract test is red on base), [93] (caused). This head is NOT joinable.",
+  "gates_on_head": "red: [6] (caused; base is also red on [6], for environment and owner-signature suites only), [17] (caused: 3 G3.4 proofs, green on base; 1 more needs PostgreSQL), [26] (caused; base not run, so whether base differs elsewhere is not known), [41] (caused: PROFILE-R2 traceability; its other three reds are red on base too), [73] (red on base too: shallow clone), [84] (caused: 6 repo-contract tests and 2 census specs; 1 more repo-contract test is red on base), [93] (caused; the base run was contaminated by the head Prisma client, so this rests on the regeneration diff, handlersWithResponseDto 849 to 851). This head is NOT joinable.",
   "findings": [
     {
       "file": "backend/src/attendance/attendance-register-correction.service.ts",
@@ -19,7 +19,7 @@
       "severity": "high",
       "command": "scratch copy: jest probe spec built from the http spec and its spec-helper, adding the students, student_enrollments and entry upsert doubles",
       "last_line": "P4 patch 200 draft / P4 edit 201 absent",
-      "what": "Reopen newly opens an unreasoned overwrite of an approved register. On the base an approved register could not be PATCHed (attendance-records.service.ts:125). After reopen it is \"submitted\", a capture teacher PATCHes it to \"draft\" (200), then POST /attendance/entries overwrites a mark with no reason and no prior value kept (201). The builder reported the submitted-to-draft path but not that reopen now leads approved registers into it."
+      "what": "Reopen newly opens an unreasoned overwrite of an approved register. On the base an approved register could not be PATCHed (attendance-records.service.ts:125). After reopen it is \"submitted\", a capture teacher PATCHes it to \"draft\" (200), then POST /attendance/entries overwrites a mark with no reason and no prior value kept (201). The builder reported the submitted-to-draft path but not that reopen now leads approved registers into it. Grant separation does not protect: the teacher role holds both CORRECT (reopen) and CAPTURE (PATCH and entries). Graded FIX, not REJECT: no role, grant or capability changed, tenant predicates are intact, both new operations are refused in release-restricted runtimes while unadmitted, and the repair is local (keep a reopened register out of draft and out of in-place edits). It must be repaired before reopen is enabled."
     },
     {
       "file": "docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md",
@@ -214,7 +214,7 @@
     {
       "check": "8 nothing admitted or enabled",
       "result": "PASS",
-      "proof": "Two catalogue entries, refused while unadmitted (spec and mutant); no capability, role or flag changed."
+      "proof": "Two catalogue entries, refused while unadmitted (spec and mutant); no capability, role or flag changed. Nothing is admitted here, but see the rule 9 finding: the practice generator would list both routes in a generated profile's enabled_operations."
     },
     {
       "check": "9 migration additive, RLS, no row moved",

@@ -15,7 +15,7 @@
         "name": "feature 14 BP-BLUEPRINT-0030-001 FR-002"
       },
       "code": "backend/src/sync/sync-operation-authority.helper.ts, backend/src/sync/sync-operation-validate.helper.ts, backend/src/sync/dto/",
-      "missing": "Server half proven on POST /sync/intents. NOT to be credited until a spec owner confirms that a terminal refusal for the intent id satisfies 'preserved'. A run of the Flutter client retention is also outstanding."
+      "missing": "NOT CONFIRMED. No spec owner has confirmed that a terminal refusal of the intent id satisfies 'legitimate intent MUST be preserved', so the row is not to be credited, although the title rule would count it. The server half passes on POST /sync/intents. Behaviour kept as built. The Flutter client retention run is also outstanding."
     },
     {
       "item": "P5#47",
@@ -58,7 +58,7 @@
       "criterion": "AC3",
       "test": null,
       "code": null,
-      "missing": "Not attempted. The static half (missing RLS, WITH CHECK, index or restore note fails review) is tested in scripts/fixtures/migration-review/FR-007.migration-review.test.mjs, whose titles lack the row label and requirement id (outside the lane). No test exercises the policies of new tables under non-bypass roles."
+      "missing": "No test added. No test inside the lane can prove it: the migration reviewer and its test are in scripts/ (scripts/fixtures/migration-review/FR-007.migration-review.test.mjs, titles lack the row label and requirement id), and the client roles hold no schema USAGE on public, so exercising a policy under them needs grants production never gives (the open question of 37:FR-005). A fixture-only test would pass before any change."
     },
     {
       "item": "P5#47",
@@ -98,7 +98,7 @@
       "criterion": "AC3",
       "test": null,
       "code": null,
-      "missing": "Not attempted. The product code is backend/src/audit (outside the lane). The row needs tamper detection across live storage, export, backup and restore plus separately authorised access audit, and no clause of it was verified here."
+      "missing": "No test added. No test inside the lane can prove it: the product code is backend/src/audit, and the row needs tamper detection across live storage, export, backup and restore plus separately authorised access audit. No clause of it was verified here."
     },
     {
       "item": "P5#47",
@@ -122,7 +122,7 @@
       "criterion": "AC3",
       "test": null,
       "code": null,
-      "missing": "The titles keep NOT_PROVEN for client custody criteria 0064, 0325 and 0327, which need Flutter and portal runs: client code is outside the lane and `which flutter` finds no SDK here. backend/src/files/usage/fr-006-file-attach.spec.ts:118 and :292."
+      "missing": "The titles keep NOT_PROVEN for client custody criteria 0064, 0325 and 0327 (backend/src/files/usage/fr-006-file-attach.spec.ts:118 and :292). No test inside the lane can prove it: those criteria are about what the Flutter and portal clients keep, so they need client tests and runs outside the lane. They were not run for this row."
     },
     {
       "item": "P5#47",
@@ -130,7 +130,7 @@
       "criterion": "AC3",
       "test": null,
       "code": null,
-      "missing": "A client persists a signed URL: apps/flutter/lib/core/services/file_upload_reconciler.dart:84. Outside the lane."
+      "missing": "The known violation is closed: the Flutter reconciler no longer sends the signed URL as the avatar and both user routes refuse one. Still unproven. No test inside the lane can prove it: the row covers every client store (Drift, preferences, queues, caches, logs, telemetry, crash reports, clipboard, notifications, backups) on Flutter and portal. Rows stored before the fix may still hold a signed URL."
     },
     {
       "item": "P5#47",
@@ -138,7 +138,7 @@
       "criterion": "AC3",
       "test": null,
       "code": null,
-      "missing": "The titles keep NOT_PROVEN for client custody criteria 0064, 0325 and 0327, which need Flutter and portal runs: client code is outside the lane and `which flutter` finds no SDK here. backend/src/files/lifecycle/fr-009-file-confirmation.spec.ts:40."
+      "missing": "The titles keep NOT_PROVEN for client custody criteria 0064, 0325 and 0327 (backend/src/files/lifecycle/fr-009-file-confirmation.spec.ts:40). No test inside the lane can prove it: those criteria are about what the Flutter and portal clients keep, so they need client tests and runs outside the lane. They were not run for this row."
     },
     {
       "item": "P5#47",
@@ -154,7 +154,7 @@
       "criterion": "AC3",
       "test": null,
       "code": null,
-      "missing": "The titles keep NOT_PROVEN for client custody criteria 0064, 0325 and 0327, which need Flutter and portal runs: client code is outside the lane and `which flutter` finds no SDK here. backend/src/files/lifecycle/feature-15-file-reserve-row.spec.ts:82."
+      "missing": "The titles keep NOT_PROVEN for client custody criteria 0064, 0325 and 0327 (backend/src/files/lifecycle/feature-15-file-reserve-row.spec.ts:82). No test inside the lane can prove it: those criteria are about what the Flutter and portal clients keep, so they need client tests and runs outside the lane. They were not run for this row."
     },
     {
       "item": "P5#47",
@@ -162,7 +162,7 @@
       "criterion": "AC3",
       "test": null,
       "code": null,
-      "missing": "The titles keep NOT_PROVEN for client custody criteria 0064, 0325 and 0327, which need Flutter and portal runs: client code is outside the lane and `which flutter` finds no SDK here. backend/src/files/lifecycle/fr-012-file-scan-result.spec.ts:33 and :136."
+      "missing": "The titles keep NOT_PROVEN for client custody criteria 0064, 0325 and 0327 (backend/src/files/lifecycle/fr-012-file-scan-result.spec.ts:33 and :136). No test inside the lane can prove it: those criteria are about what the Flutter and portal clients keep, so they need client tests and runs outside the lane. They were not run for this row."
     },
     {
       "item": "P5#47",
@@ -186,7 +186,7 @@
       "criterion": "AC1",
       "test": null,
       "code": null,
-      "missing": "Outside the lane and disabled in V1 (OWNER-COMMS-001). Proven by a throwaway probe: the direct branch of currentRecipients (backend/src/record-boundaries/messages/message-audience-revalidate.helper.ts:46-54) keeps a blocked party."
+      "missing": "Ruled: stays NOT_PROVEN in this piece; disabled in V1 (OWNER-COMMS-001). The user-block gap is closed (backend/src/record-boundaries/messages/message-audience-block.helper.ts, applied at dispatch and read), which does not prove the row."
     },
     {
       "item": "P5#47",
@@ -210,7 +210,7 @@
       "criterion": "AC3",
       "test": null,
       "code": null,
-      "missing": "Not attempted. The static review is tested under NOT_PROVEN titles at backend/src/common/bp-37-row-proofs.spec.ts:151 and rls-policy-review.row-proof-w15-37.spec.ts:4 (outside the lane). Exercising write policies under client roles needs a spec decision: on the replayed chain those roles hold no schema USAGE on public."
+      "missing": "No test added. No test inside the lane can prove it: it waits for a spec decision on what 'exercised under the actual client and maintenance roles' means when the client roles hold no schema USAGE on public. The static review is tested under NOT_PROVEN titles at backend/src/common/bp-37-row-proofs.spec.ts:151 and rls-policy-review.row-proof-w15-37.spec.ts:4."
     },
     {
       "item": "P5#47",
@@ -218,7 +218,7 @@
       "criterion": "AC3",
       "test": null,
       "code": null,
-      "missing": "A client violates the row: apps/flutter/lib/core/services/file_upload_reconciler.dart:84 sends a signed URL as avatar_url and backend/src/users/dto/update-profile.dto.ts:37 stores it. Outside the lane."
+      "missing": "The known violation is closed (backend/src/users/avatar-url-capability.spec.ts, apps/flutter/test/core/services/file_upload_reconciler_test.dart). Still unproven. No test inside the lane can prove it: 'clients never persist an authorization-bearing URL' needs Flutter and portal proof, and the whole ingest protocol was not re-checked against the legacy file routes."
     },
     {
       "item": "P5#47",

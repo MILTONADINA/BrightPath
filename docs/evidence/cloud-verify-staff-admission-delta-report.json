@@ -1,0 +1,111 @@
+{
+  "verdict": "ACCEPT",
+  "head": "143e8b0e4230873f82ed110ebf1e0c31038aeff9",
+  "judged_delta": "188dd094b7..143e8b0e42 (test commit 89fd06e47, fix ccfd56ee6, merge of dev c898248525)",
+  "base_note": "origin/feature/staff-admission-20261223 is still at the pinned head. origin/dev has moved to b1381a0371; it was not merged or judged here.",
+  "criteria": {
+    "a": {
+      "holds": true,
+      "statement": "No route outside the census changes its answer.",
+      "evidence": [
+        "backend/src/auth/role-grants/staff-grant-route.ts:99-103 reads handler metadata only; an undeclared handler returns false as before",
+        "backend/src/auth/role-grants/route-admission.helper.ts:21-27 still skips the recorded owner for an impersonated session",
+        "staff-grant-routes.census.spec.ts: the declared set equals the 13 census keys and each declared refuse is the census refuse",
+        "The extracted refusal factories build the same bodies as before: authorization-snapshot.helper.ts:141, lms-quiz-model.helper.ts:91 and :96, lms-assignment-model-capability.guard.ts:29"
+      ]
+    },
+    "b": {
+      "holds": true,
+      "statement": "On all 13 declared routes, a sibling-school label holder, a sibling-school grant holder and a grant holder naming an unknown school or record get one status and body.",
+      "evidence": [
+        "4 quiz journey routes: a label holder gets 404 'School not found' from authorization-snapshot.helper.ts:436 or :396, the same as the declared schoolNotFound",
+        "4 assignment routes: a label holder is refused by lms-assignment-model-capability.guard.ts:77 with the declared assignmentCapabilityDenied, for a sibling or an unknown assignment alike",
+        "POST /lms/quizzes: requireQuizCapability (lms-quiz-model.helper.ts:78) gives the declared quizCreateDenied",
+        "4 quiz :id routes: authorizeAuthorForQuiz (lms-quiz-authority.helper.ts:85-101) runs before any state or replay read and gives the declared quizNotFound",
+        "The three 'answer every outsider alike' blocks in the named-grant route specs cover all 13 through the real guards and pass"
+      ],
+      "limits": [
+        "A request that also names a sibling school in x-school-id or x-organization-id gives a label holder 404 'School not found' and a non-member grant holder the route's refusal. Neither depends on whether anything exists.",
+        "With the tenant's assessment module off, a label holder gets RELEASE.OPERATION_DISABLED from LmsCapabilityGuard and a non-member grant holder gets the route refusal. This is tenant-level, not per school or record."
+      ]
+    },
+    "c": {
+      "holds": true,
+      "statement": "An impersonated session is never admitted by the hook, is thrown the route's refusal and causes no admission grant read.",
+      "evidence": [
+        "staff-grant-route.ts:105-111: isImpersonatedRequest short-circuits before the school lookup and isStaffMemberOfSchool, then throws declared.refuse()",
+        "In real wiring at this head a support token is refused earlier with one 'Support access is not available in this release.' 403 (supabase.strategy.ts:279, browser-support-elevation-context.helper.ts:34), so the hook branch is defence in depth and the specs reach it by stubbing actorSub"
+      ],
+      "limits": [
+        "No test asserts that the grant tables are not read for an impersonated session; this rests on the code above."
+      ]
+    },
+    "d": {
+      "holds": true,
+      "statement": "The refusal does not replace an authorization failure for an admitted person.",
+      "evidence": [
+        "roles.guard.ts:232 and :291 call the hook only where the role gate is about to refuse, so an admitted label holder never reaches it",
+        "staff-grant-route.ts:104-112 has no catch: a database error in the school lookup or the membership read propagates and is not turned into the refusal",
+        "A grant holder is admitted with true and is then answered by the route's own capability check"
+      ],
+      "limits": [
+        "A refusal on a declared route no longer writes the authorization-denial log line (follow_ups 1)."
+      ]
+    },
+    "e": {
+      "holds": true,
+      "statement": "pathSchool takes the school from the named path parameter only; the membership proof is for that school; the moved lookups are unchanged. Judged on the mechanism only: no route declares it.",
+      "evidence": [
+        "staff-route-schools.ts:69-73 reads request.params[param] only; any other school named in query, body or header must equal it (staff-grant-route.ts:69-70)",
+        "isStaffMemberOfSchool (school-capability-holding.helper.ts:48) predicates tenant, operational leaf school, live profile of the tenant and a staff role grant at that school",
+        "role-grant.resolver.ts:52-58 requires status ACTIVE, effective_from <= now and effective_to null or > now; :61-82 removes revoked grants",
+        "git diff of lms/lms-staff-route-schools.ts against auth/role-grants/staff-route-schools.ts: the four record lookups are unchanged; only the header comment, the list name and the added pathSchool differ"
+      ],
+      "limits": [
+        "The census does not require a checkedBy 'membership' entry to use pathSchool (follow_ups 2)."
+      ]
+    }
+  },
+  "findings": [],
+  "follow_ups": [
+    "1. Denial log lost (medium; CLAUDE.md rule 8, log authorization denials). On a declared route the refusal is thrown inside admittedOtherwise() (roles.guard.ts:291), so the authzDenialLogLine(request, 'ROLE_INSUFFICIENT') at :293 no longer runs for a signed-in person with role rows who is refused. Before this delta it did. Write the same line before throwing declared.refuse().",
+    "2. Before the first membership route: staff-grant-routes.census.spec.ts:39-45 accepts any listed lookup for any kind, so an entry with checkedBy 'membership' and namedSchool (school from body or query) would pass. Assert that membership entries have a pathParam.",
+    "3. Before the first membership route: feature 30 FR-073 (features/feature-30-principal-capabilities.md:318) still says a route is declared only where a capability check follows and never on a route with no such check. The membership kind has none, and the declared refusal is not stated there either. Amend the clause.",
+    "4. For membership route builders: a path parameter outside ORGANIZATION_KEYS (for example {school}) is not school-checked by RolesGuard for label holders, so the service must check the school for them too. A grant holder has authorizedRoleRows [] (use reachRows or organizationScope).",
+    "5. pathSchool returns the id as typed and service code may compare organizationScope with the lower-case stored id; lower-case it. It fails closed. The census path check is also a prefix match (pathParam 'school' passes on '/:schoolId'), which would fail closed.",
+    "6. Not from this delta: on POST /lms/quizzes a label holder gets QUIZ_ANCHOR_INVALID for an unknown class and QUIZ_AUTHORITY_DENIED for a sibling school's class (lms-quiz-authoring-write.helper.ts:32-53). Tenant-scoped existence signal."
+  ],
+  "six_points": {
+    "1_real_route_test": "holds: supertest through the real modules; only SupabaseGuard and the database are replaced",
+    "2_stored_holder_admitted": "holds: grant-only holders are admitted; user_roles rows are seeded only for the sibling label comparator",
+    "3_screen_capability_ids": "not applicable: no screen in this delta",
+    "4_record_written_by_product_chain": "not assessed: outside this delta",
+    "5_way_in": "not applicable: no screen in this delta",
+    "6_act_record_producible": "not assessed: outside this delta"
+  },
+  "spec_tests": {
+    "src/lms/lms-assignment.named-grant.route.spec.ts": "Tests: 19 passed, 19 total",
+    "src/assessments/lms-quiz-journey.named-grant.route.spec.ts": "Tests: 19 passed, 19 total",
+    "src/assessments/lms-quiz-authoring.named-grant.route.spec.ts": "Tests: 17 passed, 17 total",
+    "src/auth/role-grants/staff-grant-route.spec.ts": "Tests: 12 passed, 12 total",
+    "src/auth/role-grants/staff-grant-routes.census.spec.ts": "Tests: 4 passed, 4 total",
+    "src/lms/lms-offline.named-grant.route.spec.ts": "Tests: 11 passed, 11 total",
+    "src/lms/lms-attempt-own-right.route.spec.ts": "Tests: 2 failed, 2 total (taken to be the brief's two known learner cases)"
+  },
+  "ratchets": {
+    "[36]": "exit 0; PASS: 671 Flutter test files — 0 orphans",
+    "[43]": "exit 0; applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8685 files; PASS",
+    "[44]": "exit 0; both checkers PASS"
+  },
+  "required_checks": {
+    "unbounded-queries": "exit 0; PASS: 8390 backend files, 1719 findMany calls, zero unbounded",
+    "god-files": "exit 0; PASS: 8292 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "No real route declares pathSchool or the membership kind at this head, so it has no route-level proof.",
+    "The brief's 'real chain 40 of 40' count was not matched; the per-file counts above are what ran.",
+    "tsc, gate [37], the full suite and the other known reds were not rerun.",
+    "The merge's hand-resolved catalogue digest and count pins (outside authorization code) were not re-verified.",
+    "No integration with current origin/dev (b1381a0371)."
+  ]
+}

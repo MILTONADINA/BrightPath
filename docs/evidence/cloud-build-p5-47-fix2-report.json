@@ -3,6 +3,7 @@
   "brief": "lead-repair-build-p5-47-fix1",
   "base": "a4da8205fd63b42320b004f724ae1389ef18b354",
   "branch": "feature/cloud-build-p5-47-fix2-20261222",
+  "head": "b871211c (last code commit; every later commit changes only docs/evidence)",
   "verdict_line": "PARTIAL: F7 and F8 closed with a failing test first; F3 and F4 left (F4 NOT CONFIRMED); F1 and F2 left as ruled. Own tests pass. [36], [43], [44]: not run (owner order 05:45).",
   "findings": [
     {
@@ -33,7 +34,7 @@
       "failing_line": "",
       "passing_line": "",
       "commit": "0d8070ee",
-      "why_left": "No open row could be proven by a test inside the lane, so none was added. Each row's reason is in docs/evidence/cloud-build-p5-47-criteria-map.json: client proof needed (15:FR-006, FR-007, FR-009, FR-011, FR-012, 54:FR-003), product code outside the lane (15:FR-001, FR-002, FR-003, FR-005, FR-010, FR-013, FR-014, 14:FR-004, FR-005), schema work (14:FR-006, FR-008, 31:FR-038), an owner, product or spec decision (14:FR-009, FR-011, 31:FR-029, 37:FR-005, 14:FR-007), ruled (31:FR-027), and the six rows with no requirement id. AC3 stays partial. With 14:FR-002 not credited, 25 rows with a requirement id and 6 without are open by the title rule."
+      "why_left": "No open row could be proven by a test inside the lane, so none was added. Each row's reason is in docs/evidence/cloud-build-p5-47-criteria-map.json: client proof needed (15:FR-006, FR-007, FR-009, FR-011, FR-012, 54:FR-003), cross-surface proof needed (14:FR-004, FR-005), product code outside the lane (15:FR-001, FR-002, FR-003, FR-005, FR-013, FR-014), a resolver from outside the lane plus admission and delivery evidence (15:FR-010), schema work (14:FR-006, FR-008, 31:FR-038), an owner, product or spec decision (14:FR-009, FR-011, 31:FR-029, 37:FR-005, 14:FR-007), ruled (31:FR-027), and the six rows with no requirement id. AC3 stays partial. With 14:FR-002 not credited, 25 rows with a requirement id and 6 without are open."
     },
     {
       "id": "F4",
@@ -53,7 +54,8 @@
       "failing_line": "backend: Tests: 14 failed, 6 passed, 20 total; Flutter: 00:00 +7 -2: Some tests failed.",
       "passing_line": "backend: Tests: 20 passed, 20 total; Flutter: 00:00 +9: All tests passed!",
       "commit": "b871211c",
-      "why_left": ""
+      "why_left": "",
+      "brief_id": "F5 in the brief header"
     },
     {
       "id": "F8",
@@ -63,7 +65,9 @@
       "failing_line": "Tests: 4 failed, 4 passed, 8 total",
       "passing_line": "Tests: 8 passed, 8 total",
       "commit": "ca782087",
-      "why_left": ""
+      "why_left": "",
+      "brief_id": "F6 in the brief header",
+      "note": "The file the finding names, message-audience-revalidate.helper.ts, is unchanged by design: its currentRecipients also serves the send path. The block is applied by its two effect-time callers, record-boundaries-message-dispatch.service.ts:116 and message-inbox-scope.helper.ts:75, through message-audience-block.helper.ts. See design_choices."
     }
   ],
   "spec_map": [
@@ -109,7 +113,8 @@
   "commits": [
     "ca782087 fix(messages): apply a user block to a direct message at dispatch and at read",
     "b871211c fix(users): never store a signed or token-bearing URL as the avatar",
-    "0d8070ee docs(evidence): give each open p5-47 row its current reason and mark FR-002 not confirmed"
+    "0d8070ee docs(evidence): give each open p5-47 row its current reason and mark FR-002 not confirmed",
+    "0e817511 docs(evidence): report the p5-47 second repair as partial"
   ],
   "checks": {
     "jest src/sync/feature-14-fr-002-reconnect-authority.row-proof.spec.ts": "Tests: 6 passed, 6 total",
@@ -131,6 +136,7 @@
     "F1, F2: ruled, not worked on. F3, F4: left, see findings.",
     "No section of scripts/ci-local-gates.sh was run, [36], [43] and [44] included: the owner order of 05:45 excludes gate sections.",
     "No related-test sweep and no lint run. Existing specs of the changed dispatch, inbox and user DTO files were not run, apart from FR-027.v1-disabled-guards.spec.ts.",
-    "No full Flutter analyze or test suite, and no portal test. No real database: the two new backend tests use a mocked Prisma client."
+    "No full Flutter analyze or test suite, and no portal test. No real database: the two new backend tests use a mocked Prisma client.",
+    "The commit that carries this final text is not in commits: a file cannot hold its own hash."
   ]
 }

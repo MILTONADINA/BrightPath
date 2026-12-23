@@ -6,11 +6,11 @@
   "criteria": {
     "AC1": "OPEN: 31 FR-027 and FR-029 are not proven. See items.",
     "AC2": "OPEN: 31 FR-038 is not proven. See items.",
-    "AC3": "PARTIAL: every open row is listed in docs/evidence/cloud-build-p5-47-criteria-map.json. Of 26 open rows with a requirement id, 14 FR-002 and 14 FR-003 now have a test. 24 rows with a requirement id and 6 without are open by the title rule. It is 25 if a spec owner rejects the F4 reading of 14:FR-002, and 26 if the reviewer also judges 14:FR-003 open because its backend half covers the sync paths only."
+    "AC3": "PARTIAL: every open row is listed in docs/evidence/cloud-build-p5-47-criteria-map.json. Of 26 open rows with a requirement id, 14 FR-002 and 14 FR-003 now have a test. 25 rows with a requirement id and 6 without are open (14:FR-002 is NOT CONFIRMED and not credited). It is 24 only once a spec owner confirms the F4 reading of 14:FR-002, and one more if the reviewer also judges 14:FR-003 open because its backend half covers the sync paths only."
   },
   "items": {
-    "P5#47": "NOT CONNECTED. Missing: 31 FR-027 (backend/src/record-boundaries/messages/message-audience-revalidate.helper.ts:46-54 and features/feature-31-record-boundaries.md:122), 31 FR-029 (features/feature-31-record-boundaries.md:125), 31 FR-038 (backend/prisma/schema.prisma:21801, no consumer) and the other open rows (24 rows with a requirement id and 6 without are open by the title rule. It is 25 if a spec owner rejects the F4 reading of 14:FR-002, and 26 if the reviewer also judges 14:FR-003 open because its backend half covers the sync paths only) (docs/evidence/cloud-build-p5-47-criteria-map.json).",
-    "P5#47 31:FR-027": "MISSING, outside the lane. (1) backend/src/record-boundaries/messages/message-audience-revalidate.helper.ts:46-54, direct branch of currentRecipients, does not apply user blocks, so a block made after a message is accepted does not stop dispatch or hide it at read. Found by reading the code; no test was run for it. (2) The row is disabled in V1 (OWNER-COMMS-001) and features/feature-31-record-boundaries.md:122 keeps its later-profile concurrency and read-history requirements open.",
+    "P5#47": "NOT CONNECTED. Missing: 31 FR-027 (backend/src/record-boundaries/messages/message-audience-revalidate.helper.ts:46-54 and features/feature-31-record-boundaries.md:122), 31 FR-029 (features/feature-31-record-boundaries.md:125), 31 FR-038 (backend/prisma/schema.prisma:21801, no consumer) and the other open rows (25 rows with a requirement id and 6 without are open (14:FR-002 is NOT CONFIRMED and not credited). It is 24 only once a spec owner confirms the F4 reading of 14:FR-002, and one more if the reviewer also judges 14:FR-003 open because its backend half covers the sync paths only) (docs/evidence/cloud-build-p5-47-criteria-map.json).",
+    "P5#47 31:FR-027": "MISSING: disabled in V1 (OWNER-COMMS-001) and features/feature-31-record-boundaries.md:122 keeps its later-profile concurrency and read-history requirements open. The user-block gap found here was closed by the second repair (dispatch and read).",
     "P5#47 31:FR-029": "MISSING: waits for a product decision (features/feature-31-record-boundaries.md:125). No group model exists; record-boundaries-message-group.service.ts only refuses.",
     "P5#47 31:FR-038": "MISSING a prerequisite that is not on dev: no booking or timetable record references academic_resource_versions (backend/prisma/schema.prisma:21801), so invalidated future bookings cannot be reported (features/feature-31-record-boundaries.md:134).",
     "P5#47 14:FR-002": "NOT CONFIRMED. Server half passes in backend/src/sync/feature-14-fr-002-reconnect-authority.row-proof.spec.ts. Outstanding: spec-owner confirmation of the terminal-refusal reading of 'preserved' and a run of the Flutter client retention (see cloud-build-p5-47-fix1-report.json).",
@@ -49,8 +49,8 @@
   },
   "owner_must_add": [
     "No check that was run is red. No pin, baseline, floor, count or generated file was moved.",
-    "SECURITY: apps/flutter/lib/core/services/file_upload_reconciler.dart:81-85 sends the signed download URL as avatar_url; backend/src/users/dto/update-profile.dto.ts:35-37 accepts any URL, backend/src/users/users-profile.service.ts:64 stores it and users-directory-page.helper.ts:25 returns it in the user directory. That persists a bearer URL (54 FR-003, 15 custody criteria). Latent while the file routes stay refused in a release runtime. Fix before files are admitted: stop the client sending a signed URL and have the server refuse one.",
-    "31 FR-027: in message-audience-revalidate.helper.ts, direct branch, take the result of directRecipientsInSchool, delete every id returned by findBlockedRecipientIds(prisma, snapshot.tenant_id, snapshot.sender_user_id, [...result]) (communication/user-block-rules.helper.ts), then return it. Write the failing dispatch and read tests first.",
+    "CLOSED by the second repair: the signed avatar URL is no longer sent by the client and both user routes refuse one (cloud-build-p5-47-fix2-report.json). Still open: rows stored before it may hold signed URLs.",
+    "CLOSED by the second repair: a user block now applies to a direct message at dispatch and at read.",
     "31 FR-027, once proven, retire the NOT_PROVEN titles at: record-boundaries/messages/FR-027.v1-disabled-guards.spec.ts:48, message-audience.row-proof-w15-31.spec.ts:47-48, message-v1-release-gate.spec.ts:95, and backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts:97 onwards.",
     "15 FR-013: retitle backend/src/messages/message-versions/fr-013-message-edit.spec.ts:106 from 'FR-013 message edit' to 'BP-MESSAGE-EDIT-001 FR-013 message edit', after checking it covers the whole row (not run here). apps/portal/e2e/full-communication.spec.ts:110 still carries NOT_PROVEN.",
     "15 FR-014: retitle backend/src/messages/message-versions/fr-014-message-retract.spec.ts:115 from 'FR-014 message retract' to 'BP-MESSAGE-RETRACT-001 FR-014 message retract', after checking it covers the whole row (not run here). The same e2e title applies."
@@ -71,10 +71,11 @@
   ],
   "not_done": [
     "31 FR-027, FR-029, FR-038: no test added. A crediting title would have claimed behaviour that does not exist or cannot be built inside the lane.",
-    "24 rows with a requirement id and 6 without are open by the title rule. It is 25 if a spec owner rejects the F4 reading of 14:FR-002, and 26 if the reviewer also judges 14:FR-003 open because its backend half covers the sync paths only. See the criteria map.",
+    "25 rows with a requirement id and 6 without are open (14:FR-002 is NOT CONFIRMED and not credited). It is 24 only once a spec owner confirms the F4 reading of 14:FR-002, and one more if the reviewer also judges 14:FR-003 open because its backend half covers the sync paths only. See the criteria map.",
     "14 FR-005 stays open. The repair made round_time require an explicit offset (see cloud-build-p5-47-fix1-report.json); that does not prove the row.",
     "The 14 FR-002 test uses a mocked Prisma client; no real database was used.",
     "Only sections [36], [43] and [44] of scripts/ci-local-gates.sh were run; no Flutter or portal test was run.",
-    "spec_map and checks above record the original build run; cloud-build-p5-47-fix1-report.json supersedes them where they differ."
+    "spec_map and checks above record the original build run; cloud-build-p5-47-fix1-report.json supersedes them where they differ.",
+    "cloud-build-p5-47-fix1-report.json and then cloud-build-p5-47-fix2-report.json supersede this file where they differ."
   ]
 }

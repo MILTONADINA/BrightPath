@@ -42,7 +42,7 @@
       "criterion": "AC3",
       "test": null,
       "code": null,
-      "missing": "Device-timezone and DST reads and the versioned school calendar across surfaces are not proven. The offset-less round_time gap is closed (backend/src/sync/dto/sync-push-round-time-offset.spec.ts). base_version, _base_updated_at and _client_created_at in backend/src/sync/dto still accept an instant with no offset."
+      "missing": "No test added: the row needs device-timezone, DST and versioned school-calendar proof across surfaces, which a test inside the lane cannot give. The offset-less round_time gap is closed (backend/src/sync/dto/sync-push-round-time-offset.spec.ts). A partial gap inside the lane is still open: base_version, _base_updated_at and _client_created_at in backend/src/sync/dto accept an instant with no offset; not tightened in this round (scope F3, F4, F7, F8)."
     },
     {
       "item": "P5#47",
@@ -146,7 +146,7 @@
       "criterion": "AC3",
       "test": null,
       "code": null,
-      "missing": "Guardian retrieval of a published report needs a report record resolver; backend/src/files/usage/files-usage.module.ts:44 binds none. NOT_PROVEN at backend/src/files/usage/fr-010-file-read.spec.ts:105 and :291."
+      "missing": "No test added. Guardian retrieval of a published report needs a report record resolver from outside the files module; backend/src/files/usage/files-usage.module.ts binds none, binding one would admit a record type that accepts files, and criterion 0188-R02 also needs publication and delivery evidence. NOT_PROVEN at backend/src/files/usage/fr-010-file-read.spec.ts:105 and :291."
     },
     {
       "item": "P5#47",

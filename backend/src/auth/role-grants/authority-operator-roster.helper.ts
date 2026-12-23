@@ -10,6 +10,8 @@ import {
   quorumFindings,
 } from '../../release-authority/manifest-admission.helper';
 import {
+  deploymentTargetFindings,
+  isPlainObject,
   sameTarget,
   signingPayload,
 } from '../../release-authority/release-authority-canonical.helper';
@@ -46,13 +48,12 @@ interface RosterEntry {
 }
 
 function isEntry(value: unknown): value is RosterEntry {
-  if (typeof value !== 'object' || value === null) return false;
+  if (!isPlainObject(value)) return false;
   if (Object.keys(value).sort().join() !== ENTRY_KEYS) return false;
-  const e = value as Record<string, unknown>;
   return (
-    typeof e.person_id === 'string' &&
-    Array.isArray(e.capabilities) &&
-    typeof e.revoked === 'boolean'
+    typeof value.person_id === 'string' &&
+    Array.isArray(value.capabilities) &&
+    typeof value.revoked === 'boolean'
   );
 }
 
@@ -76,8 +77,13 @@ function forThisDeployment(anchors: BootPolicy, target: unknown): boolean {
   const installed = anchors.deployment_targets;
   return (
     installed?.length === 1 &&
-    sameTarget(target as DeploymentTarget, installed[0])
+    isDeploymentTarget(target) &&
+    sameTarget(target, installed[0])
   );
+}
+
+function isDeploymentTarget(value: unknown): value is DeploymentTarget {
+  return deploymentTargetFindings(value, 'target').length === 0;
 }
 
 /** A roster that verifies now, with its signed order (FR-053), or null. */

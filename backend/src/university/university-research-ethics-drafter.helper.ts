@@ -4,6 +4,12 @@
  * the protocol submitter is research_proposal_versions.actor_id (a staff row)
  * of a `submitted` transition read as staff.user_id, and the researcher is the
  * enrolled student's account, students.profile_id.
+ *
+ * The staff and student lookups predicate the tenant and a stored row (or the
+ * user id, unique in staff) on purpose, not the project's school: a submitter
+ * since transferred, or a student recorded at another school, would be missed,
+ * and a miss here lets a person approve their own protocol. The project and
+ * version reads carry the school.
  */
 import type { PrismaService } from '../prisma/prisma.service';
 

@@ -1,5 +1,8 @@
 import 'reflect-metadata';
 import { CohortProfilesModule } from './cohort-profiles.module';
+import { COHORT_PROFILE_STEP_UP } from './cohort-profiles-capability.port';
+import { OperatorDraftsService } from './operator-drafts.service';
+import { SessionElevationTenancyLifecycleStepUp } from '../tenancy-lifecycle/session-elevation-step-up.adapter';
 import { RELEASE_PROVENANCE_VERIFIER } from './release-provenance.port';
 import { AncestryReleaseProvenance } from './release-ancestry.helper';
 import { RELEASE_OPERATION_ADMITTER } from '../common/decorators/release-operation.decorator';
@@ -11,6 +14,7 @@ import {
 
 type Provider = {
   provide?: unknown;
+  useClass?: unknown;
   useValue?: unknown;
   useExisting?: unknown;
   useFactory?: () => unknown;
@@ -35,6 +39,14 @@ describe('CohortProfilesModule', () => {
     );
     expect(byToken(RELEASE_OPERATION_ADMITTER)?.useExisting).toBe(
       ReleaseOperationAdmissionGuard,
+    );
+  });
+
+  // Without these two bindings every operator write silently refuses.
+  it('binds the drafter store and the platform step-up of the acting session', () => {
+    expect(providers).toContain(OperatorDraftsService);
+    expect(byToken(COHORT_PROFILE_STEP_UP)?.useClass).toBe(
+      SessionElevationTenancyLifecycleStepUp,
     );
   });
 

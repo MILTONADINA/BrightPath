@@ -10925,6 +10925,36 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/audit-logs/search',
     tags: ['Platform Admin'],
   },
+  PlatformPaymentCallbackController_mpesa: {
+    method: 'POST',
+    path: '/api/v1/platform-payments/callbacks/mpesa',
+    tags: ['Platform Payments'],
+  },
+  PlatformPaymentCallbackController_stripe: {
+    method: 'POST',
+    path: '/api/v1/platform-payments/callbacks/stripe',
+    tags: ['Platform Payments'],
+  },
+  PlatformPaymentController_cardCheckout: {
+    method: 'GET',
+    path: '/api/v1/platform-payments/{paymentId}/card-checkout',
+    tags: ['Platform Payments'],
+  },
+  PlatformPaymentController_start: {
+    method: 'POST',
+    path: '/api/v1/platform-payments/{paymentId}/start',
+    tags: ['Platform Payments'],
+  },
+  PlatformPaymentController_status: {
+    method: 'GET',
+    path: '/api/v1/platform-payments/{paymentId}',
+    tags: ['Platform Payments'],
+  },
+  PlatformPaymentReviewController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/payments/review',
+    tags: ['Platform Admin'],
+  },
   PlatformPoliciesController_createPolicy: {
     method: 'POST',
     path: '/api/v1/platform/policies',

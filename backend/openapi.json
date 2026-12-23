@@ -210270,6 +210270,464 @@
         ]
       }
     },
+    "/api/v1/platform-payments/callbacks/mpesa": {
+      "post": {
+        "operationId": "PlatformPaymentCallbackController_mpesa",
+        "parameters": [
+          {
+            "name": "s",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "correlation",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reservation",
+            "required": false,
+            "in": "query",
+            "description": "Echoed, never read",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reservation_id",
+            "required": false,
+            "in": "query",
+            "description": "Echoed, never read",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reservation_tenant",
+            "required": false,
+            "in": "query",
+            "description": "Echoed, never read",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reservation_invoice",
+            "required": false,
+            "in": "query",
+            "description": "Echoed, never read",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PlatformCallbackAckDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Retry later"
+          }
+        },
+        "summary": "Accept one M-Pesa platform payment callback",
+        "tags": [
+          "Platform Payments"
+        ]
+      }
+    },
+    "/api/v1/platform-payments/callbacks/stripe": {
+      "post": {
+        "operationId": "PlatformPaymentCallbackController_stripe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PlatformCallbackAckDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Retry later"
+          }
+        },
+        "summary": "Accept one signed Stripe platform callback",
+        "tags": [
+          "Platform Payments"
+        ]
+      }
+    },
+    "/api/v1/platform-payments/{paymentId}/start": {
+      "post": {
+        "operationId": "PlatformPaymentController_start",
+        "parameters": [
+          {
+            "name": "paymentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to this operation, caller and body (FR-016)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartPlatformPaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PlatformPaymentStatusDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "No such quote for this school"
+          },
+          "503": {
+            "description": "No provider is bound"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Start the school's platform payment against its server quote",
+        "tags": [
+          "Platform Payments"
+        ]
+      }
+    },
+    "/api/v1/platform-payments/{paymentId}": {
+      "get": {
+        "operationId": "PlatformPaymentController_status",
+        "parameters": [
+          {
+            "name": "paymentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PlatformPaymentStatusDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "No such quote for this school"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the status of a platform payment",
+        "tags": [
+          "Platform Payments"
+        ]
+      }
+    },
+    "/api/v1/platform-payments/{paymentId}/card-checkout": {
+      "get": {
+        "operationId": "PlatformPaymentController_cardCheckout",
+        "parameters": [
+          {
+            "name": "paymentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PlatformCardCheckoutDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "No such quote for this school"
+          },
+          "503": {
+            "description": "No provider is bound"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the transient card secret of a pending payment",
+        "tags": [
+          "Platform Payments"
+        ]
+      }
+    },
+    "/api/v1/platform/payments/review": {
+      "get": {
+        "operationId": "PlatformPaymentReviewController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque integrity-bound cursor: the next_cursor of the previous page of the same endpoint, filters and scope",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PlatformPaymentReviewPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Live platform operator only"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List attempted platform payments that are not finished",
+        "tags": [
+          "Platform Admin"
+        ]
+      }
+    },
     "/api/v1/admin/test-data/cleanup": {
       "delete": {
         "operationId": "AdminController_cleanupTestData",
@@ -356235,6 +356693,228 @@
           "missingFields",
           "health",
           "slo"
+        ]
+      },
+      "PlatformCallbackAckDto": {
+        "type": "object",
+        "properties": {
+          "received": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "received"
+        ]
+      },
+      "StartPlatformPaymentDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One intent, one effect"
+          },
+          "phone_number": {
+            "type": "string",
+            "description": "Required when the quote is paid by M-Pesa"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "PlatformPaymentStatusDto": {
+        "type": "object",
+        "properties": {
+          "payment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_started",
+              "pending",
+              "paid",
+              "failed",
+              "indeterminate",
+              "quarantined"
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "mpesa",
+              "stripe"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "KES"
+            ]
+          },
+          "amount_minor": {
+            "type": "string",
+            "description": "Exact minor units as a decimal string"
+          },
+          "settlement": {
+            "type": "string",
+            "enum": [
+              "settled",
+              "refund_required",
+              "unsettled"
+            ],
+            "nullable": true
+          },
+          "reconciliation_required": {
+            "type": "boolean"
+          },
+          "operator_action_required": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "payment_id",
+          "status",
+          "provider",
+          "currency",
+          "amount_minor",
+          "settlement",
+          "reconciliation_required",
+          "operator_action_required"
+        ]
+      },
+      "PlatformCardCheckoutDto": {
+        "type": "object",
+        "properties": {
+          "payment_intent_id": {
+            "type": "string"
+          },
+          "client_secret": {
+            "type": "string",
+            "description": "Transient; never stored or cached"
+          },
+          "publishable_key": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "payment_intent_id",
+          "client_secret",
+          "publishable_key"
+        ]
+      },
+      "PlatformPaymentReviewItemDto": {
+        "type": "object",
+        "properties": {
+          "payment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "school_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "mpesa",
+              "stripe"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "KES"
+            ]
+          },
+          "amount_minor": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_started",
+              "pending",
+              "paid",
+              "failed",
+              "indeterminate",
+              "quarantined"
+            ]
+          },
+          "reconciliation_required": {
+            "type": "boolean"
+          },
+          "reference_unconfirmed": {
+            "type": "boolean"
+          },
+          "operator_action_required": {
+            "type": "boolean"
+          },
+          "released_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "claimed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "dispatched_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "payment_id",
+          "tenant_id",
+          "school_id",
+          "provider",
+          "currency",
+          "amount_minor",
+          "status",
+          "reconciliation_required",
+          "reference_unconfirmed",
+          "operator_action_required",
+          "released_reason",
+          "claimed_at",
+          "dispatched_at"
+        ]
+      },
+      "PlatformPaymentReviewPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlatformPaymentReviewItemDto"
+            }
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page"
+          }
+        },
+        "required": [
+          "items",
+          "pagination",
+          "next_cursor"
         ]
       },
       "BrightPathResponseMeta": {

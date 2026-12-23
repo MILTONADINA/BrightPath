@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf",
-  "count": 3326,
+  "digest": "sha256:6288f35b1a33d020c14fbd5060cd033cbc335f02b7814d4884dbfbc0427577c6",
+  "count": 3332,
   "unclassified_count": 67,
   "operations": [
     {
@@ -15117,6 +15117,34 @@
       "source": "backend/src/entitlements/plan-templates.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/platform-payments/:paymentId",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform-payments/:paymentId",
+      "owning_module": "platform-payment-api",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform-payment-api/platform-payment.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform-payments/:paymentId/card-checkout",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform-payments/:paymentId/card-checkout",
+      "owning_module": "platform-payment-api",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform-payment-api/platform-payment.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/platform/api-keys",
       "surface": "backend-http",
       "method": "GET",
@@ -15472,6 +15500,21 @@
       ],
       "public_marker": false,
       "source": "backend/src/platform/platform.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/payments/review",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/payments/review",
+      "owning_module": "platform-payment-api",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform-payment-api/platform-payment-review.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/platform/plans",
@@ -37932,6 +37975,42 @@
       ],
       "public_marker": false,
       "source": "backend/src/entitlements/plan-templates.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform-payments/:paymentId/start",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform-payments/:paymentId/start",
+      "owning_module": "platform-payment-api",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform-payment-api/platform-payment.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform-payments/callbacks/mpesa",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform-payments/callbacks/mpesa",
+      "owning_module": "platform-payment-api",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": true,
+      "source": "backend/src/platform-payment-api/platform-payment-callback.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform-payments/callbacks/stripe",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform-payments/callbacks/stripe",
+      "owning_module": "platform-payment-api",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": true,
+      "source": "backend/src/platform-payment-api/platform-payment-callback.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/platform/bulk/email",

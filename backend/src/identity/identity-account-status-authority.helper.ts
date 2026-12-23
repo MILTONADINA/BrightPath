@@ -175,7 +175,7 @@ async function assertMayMutate(
  * Refuses unless the actor administers users where the subject is: a
  * school-scoped actor only an account wholly inside their schools (otherwise
  * the uniform not-found), and nobody an account holding access above their own
- * authority. Every read carries the caller's tenant.
+ * authority. No row another tenant holds is read.
  *
  * Returns the check that runs only for a new change: the last school
  * administrator.

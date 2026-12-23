@@ -224,8 +224,29 @@ describe('AC3 a transition that removes access ends the subject sessions', () =>
         reason: 'PROFILE_PERMISSION',
         actorUserId: ACTOR,
       });
+      expect(w.data.trusted_devices).toEqual([{ user_id: BYSTANDER }]);
     },
   );
+
+  it('takes the intent lock and the membership lock of the subject', async () => {
+    const w = statusWorld();
+    await service(w, EVERY_EDGE).applyStatusTransition(
+      request(),
+      SUBJECT,
+      body('suspended'),
+    );
+    const locks = w.tx.$executeRaw.mock.calls.map((call) =>
+      JSON.stringify((call as unknown[])[0]),
+    );
+    const { intent_id } = body('suspended');
+    expect(locks[0]).toContain(
+      JSON.stringify(
+        `identity-account-status:${JSON.stringify([T1, intent_id])}`,
+      ).slice(1, -1),
+    );
+    expect(locks[1]).toContain('brightpath-user-role-membership');
+    expect(locks[1]).toContain(`${T1}:${SUBJECT}`);
+  });
 
   it.each(['active', 'pending'] as const)(
     'into %s: no session is ended',
@@ -238,6 +259,7 @@ describe('AC3 a transition that removes access ends the subject sessions', () =>
       );
       expect(statusOf(w.data, SUBJECT)).toBe(to);
       expect(revoke).not.toHaveBeenCalled();
+      expect(w.data.trusted_devices).toHaveLength(2);
       expect(owed).not.toHaveBeenCalled();
       expect(bump).not.toHaveBeenCalled();
     },

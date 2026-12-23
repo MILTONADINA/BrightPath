@@ -97,6 +97,11 @@ function model(db, table) {
       const sql = `UPDATE ${table} SET ${sets.join(', ')} WHERE ${whereSql(where, values)}`;
       return { count: (await db.query(sql, values)).affectedRows ?? 0 };
     },
+    async deleteMany({ where }) {
+      const values = [];
+      const sql = `DELETE FROM ${table} WHERE ${whereSql(where, values)}`;
+      return { count: (await db.query(sql, values)).affectedRows ?? 0 };
+    },
     async create({ data }) {
       const keys = Object.keys(data).filter((k) => data[k] !== undefined);
       const sql = `INSERT INTO ${table} (${keys.join(', ')}) VALUES (${keys
@@ -139,6 +144,7 @@ function client(db) {
     'audit_facts',
     'notifications',
     'job_queue',
+    'trusted_devices',
   ])
     tx[name] = model(db, `public.${name}`);
   tx.public_users = model(db, 'public.users');
@@ -306,7 +312,16 @@ async function main() {
   await scenario(
     'an allowed edge changes that account and ends only its sessions',
     async () => {
+      for (const user of [SUBJECT, BYSTANDER])
+        await db.query(
+          `INSERT INTO public.trusted_devices (user_id, device_fingerprint) VALUES ($1, 'fp')`,
+          [user],
+        );
       first = await apply(SUBJECT, 'suspended', { intent: id(50) });
+      assert.deepEqual(
+        await rows(`SELECT user_id FROM public.trusted_devices`, []),
+        [{ user_id: BYSTANDER }],
+      );
       const subject = await state(SUBJECT);
       assert.equal(subject.status, 'suspended');
       assert.equal(subject.live, 0);

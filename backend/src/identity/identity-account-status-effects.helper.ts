@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { appendAuditFact } from '../audit/integrity/audit-fact-writer.helper';
 import { DISABLED_PROFILE_STATUSES } from '../auth/account-access-status';
+import { clearTrustedDevicesInTransaction } from '../auth/credential-change-fence.helper';
 import { recordProviderRevokeOwed } from '../auth/provider-session-revoke-owed.helper';
 import { revokeAllUserSessions } from '../auth/session-tracking.helper';
 import { bumpPrincipalAuthority } from '../tenancy-lifecycle/authority-generation-bump.helper';
@@ -43,10 +44,11 @@ export interface StatusChange {
 }
 
 /**
- * The same fence a credential change commits (feature 42 FR-016): the bearer
- * cutoff with every device and BFF session of the identity, the durable owed
- * provider revoke (retried by the job drain) and, for queued work, the
- * principal's authority generation. No session history is deleted.
+ * The fence a credential change commits (feature 42 FR-016): the bearer cutoff
+ * with every device and BFF session of the identity, every remembered device
+ * (deny by default: it must not keep skipping the second factor) and the
+ * durable owed provider revoke, retried by the job drain. Queued work is
+ * fenced by the principal's authority generation. No history is deleted.
  */
 export async function endSubjectAccess(
   tx: Prisma.TransactionClient,
@@ -59,6 +61,7 @@ export async function endSubjectAccess(
     custodyActor:
       actorId === subjectId ? 'SESSION_OWNER' : 'TENANT_ADMINISTRATOR',
   });
+  await clearTrustedDevicesInTransaction(tx, subjectId);
   await recordProviderRevokeOwed(tx, {
     authUserId: subjectId,
     cutoffMs: now.getTime(),

@@ -27,6 +27,7 @@ export interface World {
   public_users: Row[];
   audit_logs: Row[];
   notifications: Row[];
+  trusted_devices: Row[];
 }
 
 const profile = (id: string, tenant_id: string, status = 'active'): Row => ({
@@ -45,6 +46,7 @@ export const role = (
 
 export function baseWorld(): World {
   return {
+    trusted_devices: [{ user_id: SUBJECT }, { user_id: BYSTANDER }],
     profiles: [
       profile(ACTOR, T1),
       profile(SUBJECT, T1),
@@ -127,6 +129,13 @@ export function statusWorld(data: World = baseWorld()) {
       rows().push({ ...a.data });
       return Promise.resolve(a.data);
     }),
+    deleteMany: jest.fn((a: { where: Row }) => {
+      const all = rows();
+      const kept = all.filter((r) => !matches(r, a.where));
+      const count = all.length - kept.length;
+      all.splice(0, all.length, ...kept);
+      return Promise.resolve({ count });
+    }),
   });
   const tx = {
     $executeRaw: facts.$executeRaw,
@@ -145,6 +154,7 @@ export function statusWorld(data: World = baseWorld()) {
     public_users: table(() => data.public_users),
     audit_logs: table(() => data.audit_logs),
     notifications: table(() => data.notifications),
+    trusted_devices: table(() => data.trusted_devices),
   };
   const prisma = {
     ...tx,

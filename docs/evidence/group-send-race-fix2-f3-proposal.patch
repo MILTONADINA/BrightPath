@@ -1,0 +1,434 @@
+diff --git a/backend/src/communication/fr-025-whole-row.spec.ts b/backend/src/communication/fr-025-whole-row.spec.ts
+index 15b3c150..8bbc46a0 100644
+--- a/backend/src/communication/fr-025-whole-row.spec.ts
++++ b/backend/src/communication/fr-025-whole-row.spec.ts
+@@ -553,11 +553,13 @@ const conversationMessageSend: StorePath = async (content) => {
+     conversations: { update: jest.fn() },
+     comm_message_suppressions: { createMany: jest.fn() },
+     // FR-029: the send transaction locks, then re-reads authority.
++    $queryRaw: jest.fn().mockResolvedValue([]),
+     $executeRaw: jest.fn().mockResolvedValue(1),
+     comm_user_blocks: { findMany: jest.fn().mockResolvedValue([]) },
+     comm_moderation_restrictions: { findMany: jest.fn().mockResolvedValue([]) },
+     conversation_participants: {
+       findFirst: jest.fn().mockResolvedValue({ id: 'p-1' }),
++      findMany: jest.fn().mockResolvedValue([]),
+     },
+   };
+   const db = {
+@@ -654,6 +656,7 @@ describe('BP-COMMS-MESSAGE-LIFECYCLE-001 BP-FILE-ATTACH-001 feature-09 FR-025: s
+         conversations: { update: jest.fn() },
+         comm_message_suppressions: { createMany: jest.fn() },
+         // FR-029: the send transaction locks, then re-reads authority.
++        $queryRaw: jest.fn().mockResolvedValue([]),
+         $executeRaw: jest.fn().mockResolvedValue(1),
+         comm_user_blocks: { findMany: jest.fn().mockResolvedValue([]) },
+         comm_moderation_restrictions: {
+@@ -661,6 +664,7 @@ describe('BP-COMMS-MESSAGE-LIFECYCLE-001 BP-FILE-ATTACH-001 feature-09 FR-025: s
+         },
+         conversation_participants: {
+           findFirst: jest.fn().mockResolvedValue({ id: 'p-1' }),
++          findMany: jest.fn().mockResolvedValue([]),
+         },
+       };
+       // A throw inside the callback discards the staged rows (rollback).
+diff --git a/backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts b/backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts
+index 958bd75e..5b80de7b 100644
+--- a/backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts
++++ b/backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts
+@@ -69,6 +69,7 @@ function build(world: World) {
+         fn({
+           ...tx,
+           $executeRaw: jest.fn().mockResolvedValue(1),
++          $queryRaw: jest.fn().mockResolvedValue([]),
+           conversation_participants: prisma.conversation_participants,
+           comm_user_blocks: prisma.comm_user_blocks,
+           comm_moderation_restrictions: prisma.comm_moderation_restrictions,
+diff --git a/backend/src/messages/conversation-send-membership-audience.helper.ts b/backend/src/messages/conversation-send-membership-audience.helper.ts
+new file mode 100644
+index 00000000..a655767e
+--- /dev/null
++++ b/backend/src/messages/conversation-send-membership-audience.helper.ts
+@@ -0,0 +1,74 @@
++import { Prisma } from '@prisma/client';
++import { DomainException } from '../common/errors/domain.exception';
++import { ErrorCode } from '../common/errors/error-codes';
++import type { NotificationService } from '../notifications/notification.service';
++import type { PrismaService } from '../prisma/prisma.service';
++import { loadConversationRecipientIds } from './messages-participant-read.helper';
++
++/**
++ * INV-AUTHZ-014 / features/feature-31 FR-029: membership is delivery intent, not
++ * authority to contact somebody. The recipients read BEFORE the send policy
++ * decides are the ones it covers. Nobody else may receive the message.
++ */
++
++interface AudienceScope {
++  conversationId: string;
++  senderId: string;
++  tenantId: string;
++}
++
++/** Call before the policy check, never after it. */
++export async function loadCoveredRecipients(
++  prisma: PrismaService,
++  { conversationId, senderId, tenantId }: AudienceScope,
++): Promise<ReadonlySet<string>> {
++  return new Set(
++    await loadConversationRecipientIds(
++      prisma,
++      conversationId,
++      senderId,
++      tenantId,
++    ),
++  );
++}
++
++/**
++ * Refuses the insert when an active member is not covered. Run it after the
++ * insert, so it sees every member the insert trigger saw. One array parameter
++ * keeps any audience size inside the bind limit.
++ */
++export async function assertNoUncoveredMember(
++  tx: Pick<Prisma.TransactionClient, '$queryRaw'>,
++  { conversationId, senderId, tenantId }: AudienceScope,
++  covered: ReadonlySet<string>,
++): Promise<void> {
++  const uncovered = await tx.$queryRaw<unknown[]>(Prisma.sql`
++    SELECT 1 AS found
++      FROM conversation_participants
++     WHERE conversation_id = ${conversationId}::uuid
++       AND tenant_id = ${tenantId}::uuid
++       AND left_at IS NULL
++       AND user_id <> ALL(${[senderId, ...covered]}::uuid[])
++     LIMIT 1
++  `);
++  if (uncovered.length === 0) return;
++  throw new DomainException(
++    ErrorCode.STATE_CONFLICT,
++    'The conversation membership changed while sending. Try again.',
++    { conversationId },
++  );
++}
++
++/** The push fan-out reads members again; one who joined since gets no preview. */
++export function pushOnlyTo(
++  notifications: Pick<NotificationService, 'sendNotification'>,
++  covered?: ReadonlySet<string>,
++): Pick<NotificationService, 'sendNotification'> {
++  if (!covered) return notifications;
++  return {
++    sendNotification: (notification) =>
++      covered.has(notification.userId)
++        ? notifications.sendNotification(notification)
++        : Promise.resolve('suppressed'),
++  };
++}
+diff --git a/backend/src/messages/conversation-send-membership.helper.ts b/backend/src/messages/conversation-send-membership.helper.ts
+index 88ebc3e6..06a920e2 100644
+--- a/backend/src/messages/conversation-send-membership.helper.ts
++++ b/backend/src/messages/conversation-send-membership.helper.ts
+@@ -5,6 +5,7 @@ import { assertMaterializationWithinLimit } from '../common/materialization-limi
+ import { assertConversationSendNotRestricted } from '../communication/moderation/comm-moderation-restriction-enforce.helper';
+ import { resolveBlockSuppression } from '../communication/user-block-rules.helper';
+ import { lockMembershipForSend } from './conversation-send-membership-lock.helper';
++import { assertNoUncoveredMember } from './conversation-send-membership-audience.helper';
+ 
+ /**
+  * features/feature-31 FR-029 (BP-MESSAGE-GROUP-001): concurrent send and removal
+@@ -24,10 +25,13 @@ interface SendScope {
+   tenantId: string;
+ }
+ 
++/** `covered`: the recipients read before the send policy decided. */
++type InsertScope = SendScope & { covered: ReadonlySet<string> };
++
+ /** Membership, send restriction and recipient blocks as they stand now. */
+ async function assertStillAuthorized(
+   tx: Prisma.TransactionClient,
+-  { conversationId, senderId, tenantId }: SendScope,
++  { conversationId, senderId, tenantId, covered }: InsertScope,
+ ): Promise<ReadonlySet<string>> {
+   const sender = await tx.conversation_participants.findFirst({
+     where: {
+@@ -51,6 +55,11 @@ async function assertStillAuthorized(
+     senderId,
+     conversationId,
+   );
++  await assertNoUncoveredMember(
++    tx,
++    { conversationId, senderId, tenantId },
++    covered,
++  );
+   // The audience (up to the ceiling) is read only when there is a block to apply.
+   const anyBlock = await tx.comm_user_blocks.findMany({
+     where: {
+@@ -86,14 +95,14 @@ async function assertStillAuthorized(
+ 
+ /**
+  * Runs `insert` under the shared membership lock and then re-decides authority, so that
+- * a restriction or block committed while the insert ran is still honoured. A
++ * a restriction, block or new member committed while the insert ran is still honoured. A
+  * refusal throws and rolls the insert back. A duplicate intent fails in `insert`
+  * (P2002) before any refusal, so a replay is never turned into one. Returns the
+  * recipients whose delivery is suppressed, read at this point.
+  */
+ export async function insertUnderSendAuthority<T>(
+   tx: Prisma.TransactionClient,
+-  scope: SendScope,
++  scope: InsertScope,
+   insert: () => Promise<T>,
+ ): Promise<{ inserted: T; suppressed: ReadonlySet<string> }> {
+   await lockMembershipForSend(tx, scope);
+diff --git a/backend/src/messages/messages-sanitized-send.spec.ts b/backend/src/messages/messages-sanitized-send.spec.ts
+index a4d6ef80..52ceaa67 100644
+--- a/backend/src/messages/messages-sanitized-send.spec.ts
++++ b/backend/src/messages/messages-sanitized-send.spec.ts
+@@ -56,6 +56,7 @@ function buildService() {
+     conversations: { update: jest.fn().mockResolvedValue({}) },
+     // FR-029: the send transaction locks and re-reads authority.
+     $executeRaw: jest.fn().mockResolvedValue(1),
++    $queryRaw: jest.fn().mockResolvedValue([]),
+     comm_user_blocks: { findMany: jest.fn().mockResolvedValue([]) },
+     comm_moderation_restrictions: { findMany: jest.fn().mockResolvedValue([]) },
+     conversation_participants: {
+diff --git a/backend/src/messages/messages-send.membership-race.spec.ts b/backend/src/messages/messages-send.membership-race.spec.ts
+index 0a2749f2..bcb15dad 100644
+--- a/backend/src/messages/messages-send.membership-race.spec.ts
++++ b/backend/src/messages/messages-send.membership-race.spec.ts
+@@ -24,6 +24,7 @@ import { MessagesSendService } from './messages-send.service';
+  * - a transaction advisory lock is queued: a new shared request waits behind a
+  *   waiting exclusive one;
+  * - the message insert trigger writes one realtime event per active member;
++ * - the uncovered-member statement applies only the predicates its SQL states;
+  * - writes made inside a send transaction are visible only if it commits.
+  */
+ 
+@@ -234,6 +235,20 @@ async function buildWorld(initialBlocks: Block[] = []) {
+           row.client_message_id === where.attachments.equals),
+     ) ?? null;
+ 
++  const findUncovered = ({ sql, values }: Prisma.Sql) => {
++    const covered = values.find((value) => Array.isArray(value)) ?? [];
++    return participants
++      .filter(
++        (row) =>
++          (!/conversation_id = /.test(sql) ||
++            values.includes(row.conversation_id)) &&
++          (!/tenant_id = /.test(sql) || values.includes(row.tenant_id)) &&
++          (!/left_at IS NULL/.test(sql) || row.left_at === null) &&
++          !covered.includes(row.user_id),
++      )
++      .slice(0, 1);
++  };
++
+   const updateParticipants = async ({
+     where,
+     data,
+@@ -273,6 +288,7 @@ async function buildWorld(initialBlocks: Block[] = []) {
+       },
+       $queryRaw: async (query: Prisma.Sql) => {
+         await statement();
++        if (/user_id <> ALL/.test(query.sql)) return findUncovered(query);
+         if (!/FOR (SHARE|UPDATE)/.test(query.sql)) return [];
+         const rows = participants.filter(
+           (row) =>
+@@ -1054,3 +1070,87 @@ describe('FR-006: a replay never returns a withheld body', () => {
+     },
+   );
+ });
++
++describe('FR-029 repair: a member the send check did not cover never receives the message', () => {
++  const join = (w: World, other: Partial<Participant> = {}) => {
++    w.participants.push({ ...member('parent-4'), ...other });
++  };
++
++  const sendWithFile = (w: World) =>
++    w.send.sendMessage(
++      dto({ attachmentFileId: 'file-1' }),
++      'teacher-a',
++      TENANT,
++    );
++
++  it.each<[string, (w: World) => void]>([
++    [
++      'while the policy decides',
++      (w) => {
++        w.prisma.communication_role_permissions.findMany = async () => {
++          join(w);
++          return [];
++        };
++      },
++    ],
++    ['before the lock is taken', (w) => w.during(0, () => join(w))],
++    ['as the insert runs', (w) => w.during(1, () => join(w))],
++    ['after the insert wrote its events', (w) => w.onInserted(() => join(w))],
++  ])(
++    'F3: a member added %s refuses the send and nothing is stored',
++    async (_label, arrange) => {
++      const w = await buildWorld();
++      arrange(w);
++
++      await expect(sendWithFile(w)).rejects.toMatchObject({
++        code: ErrorCode.STATE_CONFLICT,
++      });
++
++      await expectNothingStored(w);
++      expect(w.events).toEqual([]);
++    },
++  );
++
++  it('F3: the retry is checked with the new member and stored once', async () => {
++    const w = await buildWorld();
++    w.during(0, () => join(w));
++    await expect(sendWithFile(w)).rejects.toMatchObject({
++      code: ErrorCode.STATE_CONFLICT,
++    });
++
++    await sendWithFile(w);
++
++    expect(w.messages).toHaveLength(1);
++    expect(await w.pushed()).toEqual([
++      'parent-1',
++      'parent-2',
++      'parent-3',
++      'parent-4',
++    ]);
++  });
++
++  it.each<[string, Partial<Participant>]>([
++    ['to another conversation', { conversation_id: 'g2' }],
++    ['in another tenant', { tenant_id: 't2' }],
++    ['and already gone', { left_at: new Date('2026-12-22T08:00:00Z') }],
++  ])('F3: a row added %s does not refuse the send', async (_label, other) => {
++    const w = await buildWorld();
++    w.during(0, () => join(w, other));
++
++    await sendWithFile(w);
++
++    expect(w.messages).toHaveLength(1);
++  });
++
++  it('F3: a member added after the audience check and before the push gets no push', async () => {
++    const w = await buildWorld();
++    const release = w.holdNextSend();
++    const open = sendWithFile(w);
++    await settle();
++    join(w);
++    release();
++    await open;
++
++    expect(await w.pushed()).toEqual(['parent-1', 'parent-2', 'parent-3']);
++  });
++});
+diff --git a/backend/src/messages/messages-send.service.spec.ts b/backend/src/messages/messages-send.service.spec.ts
+index d6f54ea7..e89fafb6 100644
+--- a/backend/src/messages/messages-send.service.spec.ts
++++ b/backend/src/messages/messages-send.service.spec.ts
+@@ -513,9 +513,9 @@ describe('MessagesSendService', () => {
+       );
+       mockPrismaService.conversations.update.mockResolvedValue({});
+       // Make the in-flight notify reject after sendMessage returns.
+-      mockPrismaService.conversation_participants.findMany.mockRejectedValueOnce(
+-        new Error('participant lookup down'),
+-      );
++      mockPrismaService.conversation_participants.findMany
++        .mockResolvedValueOnce([])
++        .mockRejectedValueOnce(new Error('participant lookup down'));
+ 
+       const result = await service.sendMessage(dto as any, senderId, tenantId);
+       expect(result.id).toBe('msg-1');
+diff --git a/backend/src/messages/messages-send.service.ts b/backend/src/messages/messages-send.service.ts
+index ff02507d..47af0a12 100644
+--- a/backend/src/messages/messages-send.service.ts
++++ b/backend/src/messages/messages-send.service.ts
+@@ -14,6 +14,10 @@ import { notifyConversationRecipients } from './messages-send-suppression.helper
+ import { recordSuppressedDelivery } from './conversation-send-membership-delivery.helper';
+ import { ConversationSendPolicyService } from './conversation-send-policy.service';
+ import { insertUnderSendAuthority } from './conversation-send-membership.helper';
++import {
++  loadCoveredRecipients,
++  pushOnlyTo,
++} from './conversation-send-membership-audience.helper';
+ import {
+   findStoredSend,
+   replayedSendResponse,
+@@ -75,6 +79,7 @@ export class MessagesSendService {
+     // FR-001 / US-09.1: a block suppresses delivery to that recipient only; the
+     // group's send proceeds and each suppression is recorded with the message.
+     // This early answer can be stale by the insert, which re-decides it.
++    const covered = await loadCoveredRecipients(this.prisma, scope);
+     await this.sendPolicy.assertCanSend(dto.conversationId, senderId, tenantId);
+ 
+     // FR-025 (BP-COMMS-SMS-DISCLOSURE-001 family, features/feature-09): rich
+@@ -92,8 +97,9 @@ export class MessagesSendService {
+     let suppressed: ReadonlySet<string> = new Set();
+     try {
+       message = await this.prisma.$transaction(async (tx) => {
+-        // FR-029: removal, restriction and block are re-decided with the insert.
+-        const sent = await insertUnderSendAuthority(tx, scope, () =>
++        // FR-029: removal, joiners, restriction and block are re-decided here.
++        const authority = { ...scope, covered };
++        const sent = await insertUnderSendAuthority(tx, authority, () =>
+           tx.conversation_messages.create({
+             data: {
+               tenant_id: tenantId,
+@@ -167,15 +173,12 @@ export class MessagesSendService {
+       tenantId,
+       content,
+       suppressed,
++      covered,
+     ).catch((e) =>
+       this.logger.warn(`Message notification failed (non-fatal): ${e}`),
+     );
+ 
+-    const response = await this.conversationsService.toMessageResponse(
+-      message,
+-      tenantId,
+-    );
+-    return response;
++    return this.conversationsService.toMessageResponse(message, tenantId);
+   }
+ 
+   async notifyConversationParticipants(
+@@ -184,10 +187,11 @@ export class MessagesSendService {
+     tenantId: string,
+     content: string,
+     suppressedRecipientIds: ReadonlySet<string> = new Set(),
++    covered?: ReadonlySet<string>,
+   ) {
+     await notifyConversationRecipients(
+       this.prisma,
+-      this.notificationService,
++      pushOnlyTo(this.notificationService, covered),
+       { conversationId, senderId, tenantId, content },
+       suppressedRecipientIds,
+     );
+diff --git a/backend/src/messages/messages.service.spec.ts b/backend/src/messages/messages.service.spec.ts
+index 439f5c41..17140340 100644
+--- a/backend/src/messages/messages.service.spec.ts
++++ b/backend/src/messages/messages.service.spec.ts
+@@ -92,6 +92,10 @@ describe('RealTime MessagesService', () => {
+     service = module.get<MessagesService>(MessagesService);
+   });
+ 
++  beforeEach(() => {
++    mockPrismaService.$queryRaw.mockResolvedValue([]);
++  });
++
+   afterEach(() => {
+     jest.clearAllMocks();
+   });
+@@ -188,9 +192,9 @@ describe('RealTime MessagesService', () => {
+       mockPrismaService.conversations.update.mockResolvedValue({});
+ 
+       // Make the in-flight notify reject (after sendMessage returns).
+-      mockPrismaService.conversation_participants.findMany.mockRejectedValueOnce(
+-        new Error('participant lookup down'),
+-      );
++      mockPrismaService.conversation_participants.findMany
++        .mockResolvedValueOnce([])
++        .mockRejectedValueOnce(new Error('participant lookup down'));
+ 
+       const result = await service.sendMessage(dto as any, senderId, tenantId);
+       expect(result.id).toBe('msg-1');

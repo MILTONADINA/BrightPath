@@ -64,10 +64,15 @@ export async function fetchClassTeachers(cursor: string | null) {
   return unwrapEnvelope<VersionPage<ClassTeacherSection>>(data);
 }
 
-export async function assignClassTeacher(sectionId: string, staffId: string) {
-  await backendApi.put(`/academic/class-teachers/${encodeURIComponent(sectionId)}`, { staff_id: staffId });
+export async function assignClassTeacher(sectionId: string, staffId: string, intentId: string) {
+  await backendApi.put(`/academic/class-teachers/${encodeURIComponent(sectionId)}`, {
+    staff_id: staffId,
+    intent_id: intentId,
+  });
 }
 
-export async function clearClassTeacher(sectionId: string) {
-  await backendApi.delete(`/academic/class-teachers/${encodeURIComponent(sectionId)}`);
+export async function clearClassTeacher(sectionId: string, intentId: string) {
+  await backendApi.delete(`/academic/class-teachers/${encodeURIComponent(sectionId)}`, {
+    params: { intent_id: intentId },
+  });
 }

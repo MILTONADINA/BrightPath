@@ -110,15 +110,19 @@ describe('class teachers on the assignment screen', () => {
     await user.click(screen.getByRole('combobox', { name: `Class teacher of ${NAME}` }));
     await user.click(await screen.findByRole('option', { name: 'Amina Otieno' }));
     await user.click(screen.getByRole('button', { name: 'Save class teacher' }));
-    await waitFor(() => expect(transport.put).toHaveBeenCalledWith(`/academic/class-teachers/${SECTION}`, { staff_id: STAFF }));
+    await waitFor(() => expect(transport.put).toHaveBeenCalledWith(`/academic/class-teachers/${SECTION}`, {
+      staff_id: STAFF, intent_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+    }));
     expect(await within(await row()).findByText('Amina Otieno')).toBeInTheDocument();
 
     await user.click(within(await row()).getByRole('button', { name: `Clear class teacher of ${NAME}` }));
-    await waitFor(() => expect(transport.delete).toHaveBeenCalledWith(`/academic/class-teachers/${SECTION}`));
+    await waitFor(() => expect(transport.delete).toHaveBeenCalledWith(`/academic/class-teachers/${SECTION}`, {
+      params: { intent_id: expect.stringMatching(/^[0-9a-f-]{36}$/) },
+    }));
     expect(await within(await row()).findByText('No class teacher')).toBeInTheDocument();
   });
 
-  it('says why a refused choice was not saved', async () => {
+  it('says why a refused choice was not saved, and retries the same intent', async () => {
     const user = userEvent.setup();
     admits(['BP-ACADEMIC-ASSIGNMENT-001']);
     transport.put.mockRejectedValue({ response: { status: 404, data: { success: false, error: { code: 'RESOURCE.NOT_FOUND', message: 'Class section or staff member not found' } } } });
@@ -129,6 +133,11 @@ describe('class teachers on the assignment screen', () => {
     await user.click(screen.getByRole('button', { name: 'Save class teacher' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Class section or staff member not found');
     expect(within(await row()).getByText('No class teacher')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save class teacher' }));
+    await waitFor(() => expect(transport.put).toHaveBeenCalledTimes(2));
+    const [first, second] = transport.put.mock.calls.map(([, body]) => (body as { intent_id: string }).intent_id);
+    expect(first).toMatch(/^[0-9a-f-]{36}$/);
+    expect(second).toBe(first);
   });
 
   it('shows no class teacher list and asks for none without the grant', async () => {

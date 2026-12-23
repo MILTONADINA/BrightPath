@@ -21,7 +21,7 @@ import {
   fetchClassTeachers,
   type ClassTeacherSection,
 } from '@/lib/api/academic-setup';
-import { academicFailure } from '@/lib/api/academic-versions';
+import { academicFailure, newAcademicIntentId } from '@/lib/api/academic-versions';
 import { AcademicEmpty, AcademicFailureNotice, AcademicLoading } from './AcademicVersionStates';
 import { StaffChoiceField } from './AssignmentChoices';
 import { SignedInOnly } from './SignedInOnly';
@@ -91,12 +91,23 @@ function SectionRow({ row, online }: { row: ClassTeacherSection; online: boolean
   const [choosing, setChoosing] = useState(false);
   const [staffId, setStaffId] = useState('');
   const name = sectionName(row);
+  // One intent per reviewed action: a retry reuses it, a new choice replaces it.
+  const [assignIntent, setAssignIntent] = useState(newAcademicIntentId);
+  const [clearIntent, setClearIntent] = useState(newAcademicIntentId);
+  const choose = (next: string) => {
+    setStaffId(next);
+    setAssignIntent(newAcademicIntentId());
+  };
   const write = useMutation({
     mutationFn: (next: string | null) =>
-      next ? assignClassTeacher(row.section_id, next) : clearClassTeacher(row.section_id),
+      next
+        ? assignClassTeacher(row.section_id, next, assignIntent)
+        : clearClassTeacher(row.section_id, clearIntent),
     onSuccess: () => {
       setChoosing(false);
       setStaffId('');
+      setAssignIntent(newAcademicIntentId());
+      setClearIntent(newAcademicIntentId());
       void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
   });
@@ -114,7 +125,7 @@ function SectionRow({ row, online }: { row: ClassTeacherSection; online: boolean
           {write.isError && <AcademicFailureNotice failure={academicFailure(write.error)} />}
           {choosing ? (
             <>
-              <StaffChoiceField value={staffId} onChange={setStaffId} online={online} label={`Class teacher of ${name}`} />
+              <StaffChoiceField value={staffId} onChange={choose} online={online} label={`Class teacher of ${name}`} />
               <Button variant="contained" disabled={busy || !staffId} onClick={() => write.mutate(staffId)}>
                 Save class teacher
               </Button>

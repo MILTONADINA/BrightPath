@@ -6,6 +6,7 @@ import {
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
+  ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import {
@@ -45,14 +46,18 @@ export class EnrolmentPrerequisiteKindReadsController {
   @ApiConflictResponse({
     description: 'Coded refusal: ENROLMENT_PREREQUISITE_NOT_CONFIGURED.',
   })
+  @ApiUnprocessableEntityResponse({
+    description:
+      'Coded refusal: ENROLMENT_SCHOOL_AMBIGUOUS when the caller’s grants cover more than one school.',
+  })
   published(
-    @Query() query: PublishedPrerequisiteKindsQueryDto,
+    // Read by the validation pipe only: any supplied field is refused.
+    @Query() _query: PublishedPrerequisiteKindsQueryDto,
     @Req() req: AuthenticatedRequest,
   ) {
     return this.service.published(
       requireTenantId(req.user?.tenant_id),
       requireActorId(req.user?.sub),
-      query.organization_id,
     );
   }
 }

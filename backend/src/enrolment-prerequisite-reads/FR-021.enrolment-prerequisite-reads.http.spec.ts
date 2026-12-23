@@ -35,6 +35,7 @@ import { SHAPE_NOW } from '../enrolment-create/enrolment-shape.spec-helper';
 import {
   cohort,
   FOREIGN_HOLDER,
+  FOREIGN_SCHOOL,
   fixtures,
   HOLDER,
   id,
@@ -51,6 +52,7 @@ import {
   SCHOOL,
   SIBLING_HOLDER,
   TENANT,
+  TWO_SCHOOL_HOLDER,
 } from './enrolment-prerequisite-reads.spec-helper';
 
 /**
@@ -173,7 +175,8 @@ function post(path: string, body: object, as = HOLDER) {
     .send(body);
 }
 
-const listQuery = { organization_id: SCHOOL, learner_id: LEARNER };
+/** No school: the server derives it from the caller's grants (FR-004). */
+const listQuery = { learner_id: LEARNER };
 
 interface Page {
   data: Array<{ id: string }>;
@@ -254,24 +257,54 @@ describe('AC2: refused exactly as the writes refuse', () => {
     prerequisite_kind: KINDS[0],
     intent_id: id(900),
   };
-  const callers: Array<[string, string, number]> = [
-    ['without the capability', NO_GRANT, 403],
-    ['holding it only at a sibling school', SIBLING_HOLDER, 404],
-    ['of another tenant', FOREIGN_HOLDER, 404],
+  it('refuses a caller without the capability on both reads with the write’s answer', async () => {
+    rows().push({ ...ELIGIBLE[0] });
+    const write = await post(RECORDS, writeBody, NO_GRANT).expect(403);
+    for (const response of [
+      await get(RECORDS, listQuery, NO_GRANT),
+      await get(PUBLISHED, {}, NO_GRANT),
+    ]) {
+      expect(response.status).toBe(write.status);
+      expect(response.body).toEqual(write.body);
+    }
+    expect(world.findMany).not.toHaveBeenCalled();
+  });
+
+  const otherSchoolHolders: Array<[string, string, string, string]> = [
+    ['a sibling school', SIBLING_HOLDER, TENANT, OTHER_SCHOOL],
+    ['another tenant', FOREIGN_HOLDER, OTHER_TENANT, FOREIGN_SCHOOL],
   ];
 
-  it.each(callers)(
-    'refuses a caller %s on both reads with the write’s answer',
-    async (_name, principal, status) => {
+  it.each(otherSchoolHolders)(
+    'gives a holder at %s nothing of this school on either read',
+    async (_name, principal, tenant, school) => {
       rows().push({ ...ELIGIBLE[0] });
-      const write = await post(RECORDS, writeBody, principal).expect(status);
+      // Its own school has published nothing: a refusal, not this school's data.
       for (const response of [
         await get(RECORDS, listQuery, principal),
-        await get(PUBLISHED, { organization_id: SCHOOL }, principal),
+        await get(PUBLISHED, {}, principal),
       ]) {
-        expect(response.status).toBe(write.status);
-        expect(response.body).toEqual(write.body);
+        expect(response.status).toBe(409);
+        expect(response.body.code).toBe(
+          'ENROLMENT_PREREQUISITE_NOT_CONFIGURED',
+        );
       }
+      policies().push(
+        policy({
+          id: id(23),
+          tenant_id: tenant,
+          organization_id: school,
+          configuration: { prerequisite_kinds: ['THEIR_KIND'] },
+        }),
+      );
+      const list = await get(RECORDS, listQuery, principal).expect(404);
+      expect(list.body.message).toBe('Learner not found at this school');
+      const kinds = await get(PUBLISHED, {}, principal).expect(200);
+      expect(kinds.body).toEqual({
+        organization_id: school,
+        policy_version_id: id(23),
+        prerequisite_kinds: ['THEIR_KIND'],
+      });
       expect(world.findMany).not.toHaveBeenCalled();
     },
   );
@@ -281,7 +314,7 @@ describe('AC2: refused exactly as the writes refuse', () => {
     async (path) => {
       await request(app.getHttpServer())
         .get(path)
-        .query(path === RECORDS ? listQuery : { organization_id: SCHOOL })
+        .query(path === RECORDS ? listQuery : {})
         .expect(401);
     },
   );
@@ -290,7 +323,7 @@ describe('AC2: refused exactly as the writes refuse', () => {
     'refuses a supplied foreign tenant on %s',
     async (path) => {
       const response = await get(path, {
-        ...(path === RECORDS ? listQuery : { organization_id: SCHOOL }),
+        ...(path === RECORDS ? listQuery : {}),
         tenant_id: OTHER_TENANT,
       }).expect(403);
       expect(response.body.message).toBe('Tenant context mismatch');
@@ -309,56 +342,100 @@ describe('AC2: refused exactly as the writes refuse', () => {
     expect(read.body).toEqual(write.body);
   });
 
-  // The guard already refuses these over HTTP; the services also check, as the
-  // write services do, so a caller of the service cannot skip it.
-  it.each([
-    ['without the capability', NO_GRANT, TENANT],
-    ['holding it only at a sibling school', SIBLING_HOLDER, TENANT],
-    ['of another tenant', FOREIGN_HOLDER, OTHER_TENANT],
-  ])(
-    'the services refuse a caller %s as the write services do',
-    async (_name, principal, tenant) => {
-      const moduleRef = await Test.createTestingModule({
-        imports: [FixturePrismaModule, EnrolmentPrerequisiteReadsModule],
-        providers: [
-          EnrolmentPolicyService,
-          EnrolmentPrerequisiteService,
-          { provide: AuditService, useValue: { logAwait: jest.fn() } },
-        ],
-      })
-        .overrideGuard(SupabaseGuard)
-        .useValue(authentication)
-        .compile();
-      const refusal = (write: Promise<unknown>) =>
-        write.then(
-          () => 'accepted',
-          (error: Error) => error.message,
-        );
-      const authorize = await refusal(
-        moduleRef
-          .get(EnrolmentPrerequisiteService)
-          .authorize(tenant, principal, writeBody),
+  // The guard already refuses a caller with no grant over HTTP; the services
+  // also check, as the write services do, so a service caller cannot skip it.
+  it('the services refuse a caller without the capability as the write services do', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [FixturePrismaModule, EnrolmentPrerequisiteReadsModule],
+      providers: [
+        EnrolmentPolicyService,
+        EnrolmentPrerequisiteService,
+        { provide: AuditService, useValue: { logAwait: jest.fn() } },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue(authentication)
+      .compile();
+    const refusal = (write: Promise<unknown>) =>
+      write.then(
+        () => 'accepted',
+        (error: Error) => error.message,
       );
-      const draft = await refusal(
-        moduleRef.get(EnrolmentPolicyService).draft(tenant, principal, {
-          organization_id: SCHOOL,
-          prerequisite_kinds: KINDS,
-          intent_id: id(901),
-        }),
-      );
-      expect([authorize, draft]).not.toContain('accepted');
-      await expect(
-        moduleRef
-          .get(EnrolmentPrerequisiteRecordReadsService)
-          .list(tenant, principal, listQuery),
-      ).rejects.toThrow(authorize);
-      await expect(
-        moduleRef
-          .get(EnrolmentPrerequisiteKindReadsService)
-          .published(tenant, principal, SCHOOL),
-      ).rejects.toThrow(draft);
+    const authorize = await refusal(
+      moduleRef
+        .get(EnrolmentPrerequisiteService)
+        .authorize(TENANT, NO_GRANT, writeBody),
+    );
+    const draft = await refusal(
+      moduleRef.get(EnrolmentPolicyService).draft(TENANT, NO_GRANT, {
+        organization_id: SCHOOL,
+        prerequisite_kinds: KINDS,
+        intent_id: id(901),
+      }),
+    );
+    expect([authorize, draft]).not.toContain('accepted');
+    await expect(
+      moduleRef
+        .get(EnrolmentPrerequisiteRecordReadsService)
+        .list(TENANT, NO_GRANT, listQuery),
+    ).rejects.toThrow(authorize);
+    await expect(
+      moduleRef
+        .get(EnrolmentPrerequisiteKindReadsService)
+        .published(TENANT, NO_GRANT),
+    ).rejects.toThrow(draft);
+    expect(world.findMany).not.toHaveBeenCalled();
+    await moduleRef.close();
+  });
+});
+
+describe('FR-004: the school is derived from the grant, never named', () => {
+  const reads: Array<[string, object]> = [
+    [RECORDS, listQuery],
+    [PUBLISHED, {}],
+  ];
+
+  it.each(reads)(
+    'refuses organization_id on %s even when it is the caller’s own school',
+    async (path, query) => {
+      rows().push({ ...ELIGIBLE[0] });
+      const response = await get(path, {
+        ...query,
+        organization_id: SCHOOL,
+      }).expect(400);
+      expect(response.body.code).toBe('VALIDATION.FIELD.AUTHORITY_REJECTED');
       expect(world.findMany).not.toHaveBeenCalled();
-      await moduleRef.close();
+    },
+  );
+
+  it.each(reads)(
+    'refuses another school’s organization_id on %s before any read',
+    async (path, query) => {
+      rows().push({ ...ELIGIBLE[0] });
+      const response = await get(path, {
+        ...query,
+        organization_id: OTHER_SCHOOL,
+      }).expect(404);
+      expect(response.body.message).toBe('School not found');
+      expect(world.findMany).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(reads)(
+    'refuses a holder of two schools on %s rather than choosing one',
+    async (path, query) => {
+      rows().push({ ...ELIGIBLE[0] });
+      const response = await get(path, query, TWO_SCHOOL_HOLDER).expect(422);
+      expect(response.body.code).toBe('ENROLMENT_SCHOOL_AMBIGUOUS');
+      expect(response.body.data).toBeUndefined();
+      expect(response.body.prerequisite_kinds).toBeUndefined();
+      // Naming one of its own schools is not a way to choose.
+      await get(
+        path,
+        { ...query, organization_id: SCHOOL },
+        TWO_SCHOOL_HOLDER,
+      ).expect(400);
+      expect(world.findMany).not.toHaveBeenCalled();
     },
   );
 });
@@ -454,7 +531,7 @@ describe('AC3: the list and the create operation agree', () => {
 });
 
 describe('AC4: the published prerequisite kinds only', () => {
-  const kinds = () => get(PUBLISHED, { organization_id: SCHOOL });
+  const kinds = () => get(PUBLISHED, {});
 
   it('returns the published version, never a draft or superseded one', async () => {
     policies().unshift(
@@ -531,15 +608,18 @@ describe('AC5: bounded, stably paged, wired and not admitted', () => {
     await get(RECORDS, { ...listQuery, limit }).expect(400);
   });
 
-  it.each([
-    ['organization_id', { learner_id: LEARNER }],
-    ['learner_id', { organization_id: SCHOOL }],
-  ])('refuses a list without %s', async (_name, query) => {
-    await get(RECORDS, query).expect(400);
+  it('refuses a list without learner_id', async () => {
+    await get(RECORDS, {}).expect(400);
   });
 
-  it('refuses the kinds read without organization_id', async () => {
-    await get(PUBLISHED, {}).expect(400);
+  it('answers the kinds read with an empty query', async () => {
+    const response = await get(PUBLISHED, {}).expect(200);
+    expect(response.body.organization_id).toBe(SCHOOL);
+  });
+
+  it('refuses any query key on the kinds read (INV-CONTRACT-011)', async () => {
+    const response = await get(PUBLISHED, { anything: '1' }).expect(400);
+    expect(response.body.code).toBe('VALIDATION.FIELD.UNKNOWN');
   });
 
   it('binds the cursor to the learner it was minted for and refuses an edited one', async () => {
@@ -562,11 +642,8 @@ describe('AC5: bounded, stably paged, wired and not admitted', () => {
   it('binds the cursor to the school it was minted for', async () => {
     seed(3);
     const { next_cursor: cursor } = await list({ limit: 1 });
-    // Same tenant and learner id; only the school the holder asks about differs.
-    await invalidCursor(
-      { ...listQuery, organization_id: OTHER_SCHOOL, cursor },
-      SIBLING_HOLDER,
-    );
+    // Same tenant and learner id; only the school of the caller's grant differs.
+    await invalidCursor({ ...listQuery, cursor }, SIBLING_HOLDER);
   });
 
   it('binds the cursor to the tenant it was minted for', async () => {
@@ -620,7 +697,7 @@ describe('AC5: bounded, stably paged, wired and not admitted', () => {
 
     it.each([
       [RECORDS, listQuery],
-      [PUBLISHED, { organization_id: SCHOOL }],
+      [PUBLISHED, {}],
     ])(
       'refuses %s before any read when no release authority admits it',
       async (path, query) => {

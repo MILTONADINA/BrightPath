@@ -4,14 +4,12 @@ import {
   encodeListCursor,
   type ListCursorBinding,
 } from '../common/bound-list-cursor.helper';
-import { assertScopeCoversOrganization } from '../common/organization-scope.helper';
 import { clampPageLimit } from '../common/page-consistency.helper';
 import {
   assertLearnerAtSchool,
   loadPublishedPolicy,
   prerequisiteNotConfigured,
 } from '../enrolment-create/enrolment-create-helper';
-import { enrolmentGrantScope } from '../enrolment-create/enrolment-grant-scope.helper';
 import { assertLearnerStatusPermitsMembership } from '../enrolment-create/enrolment-prerequisite-policy.helper';
 import {
   applicationDecisionRequired,
@@ -19,10 +17,11 @@ import {
 } from '../enrolment-create/enrolment-side-effect.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ListEnrolmentPrerequisiteRecordsQueryDto } from './dto/enrolment-prerequisite-reads.dto';
+import { soleEnrolmentSchool } from './enrolment-prerequisite-school.helper';
 
 /**
  * FR-021: the prerequisite records of one learner that the create operation
- * would accept now. The gates run in the create operation's order, through its
+ * would accept now, at the school of the caller's grant. The gates run in the create operation's order, through its
  * own functions, so where create would refuse every record (no published
  * policy, learner not at the school, a status that permits no membership, no
  * published kind that is a decision) this read gives a refusal create gives and
@@ -40,12 +39,11 @@ export class EnrolmentPrerequisiteRecordReadsService {
     actorId: string,
     query: ListEnrolmentPrerequisiteRecordsQueryDto,
   ) {
-    const { organization_id: organizationId, learner_id: learnerId } = query;
-    const scope = await enrolmentGrantScope(this.prisma, tenantId, actorId);
-    assertScopeCoversOrganization(
-      scope,
-      organizationId,
-      'the prerequisite school',
+    const { learner_id: learnerId } = query;
+    const organizationId = await soleEnrolmentSchool(
+      this.prisma,
+      tenantId,
+      actorId,
     );
     const binding: ListCursorBinding & { keyKind: 'id' } = {
       endpoint: 'GET /enrolment-prerequisites',

@@ -29,16 +29,16 @@ export const HOLDER = id(10);
 export const NO_GRANT = id(11);
 export const SIBLING_HOLDER = id(12);
 export const FOREIGN_HOLDER = id(13);
+export const TWO_SCHOOL_HOLDER = id(14);
 
-export const PRINCIPALS: Record<
-  string,
-  { tenant: string; school: string | null }
-> = {
-  [HOLDER]: { tenant: TENANT, school: SCHOOL },
-  [NO_GRANT]: { tenant: TENANT, school: null },
-  [SIBLING_HOLDER]: { tenant: TENANT, school: OTHER_SCHOOL },
-  [FOREIGN_HOLDER]: { tenant: OTHER_TENANT, school: FOREIGN_SCHOOL },
-};
+export const PRINCIPALS: Record<string, { tenant: string; schools: string[] }> =
+  {
+    [HOLDER]: { tenant: TENANT, schools: [SCHOOL] },
+    [NO_GRANT]: { tenant: TENANT, schools: [] },
+    [SIBLING_HOLDER]: { tenant: TENANT, schools: [OTHER_SCHOOL] },
+    [FOREIGN_HOLDER]: { tenant: OTHER_TENANT, schools: [FOREIGN_SCHOOL] },
+    [TWO_SCHOOL_HOLDER]: { tenant: TENANT, schools: [SCHOOL, OTHER_SCHOOL] },
+  };
 
 const SCHOOL_TENANT: Record<string, string> = {
   [SCHOOL]: TENANT,
@@ -145,14 +145,12 @@ export function fixtures() {
       findMany: ({ where }: { where: Row }) => {
         const holder = PRINCIPALS[String(where.principal_id)];
         return Promise.resolve(
-          holder?.school && holder.tenant === where.tenant_id
-            ? [
-                {
-                  id: `grant-${String(where.principal_id)}`,
-                  organization_id: holder.school,
-                  role: 'school_administrator',
-                },
-              ]
+          holder?.tenant === where.tenant_id
+            ? holder.schools.map((school) => ({
+                id: `grant-${String(where.principal_id)}-${school}`,
+                organization_id: school,
+                role: 'school_administrator',
+              }))
             : [],
         );
       },

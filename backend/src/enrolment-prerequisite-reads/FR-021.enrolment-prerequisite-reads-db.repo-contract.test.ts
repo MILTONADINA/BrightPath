@@ -197,11 +197,7 @@ function list(
 ) {
   return services
     .get(EnrolmentPrerequisiteRecordReadsService)
-    .list(at.tenantId, at.actorId, {
-      organization_id: at.organizationId,
-      learner_id: learnerId,
-      ...page,
-    });
+    .list(at.tenantId, at.actorId, { learner_id: learnerId, ...page });
 }
 
 const savedEnv = { ...process.env };
@@ -269,7 +265,7 @@ describe('FR-021 prerequisite reads on the committed migration chain', () => {
     await expect(
       services
         .get(EnrolmentPrerequisiteKindReadsService)
-        .published(home.tenantId, home.actorId, home.organizationId),
+        .published(home.tenantId, home.actorId),
     ).resolves.toEqual({
       organization_id: home.organizationId,
       policy_version_id: policyId,

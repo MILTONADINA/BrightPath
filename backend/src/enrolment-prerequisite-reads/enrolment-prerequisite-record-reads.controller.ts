@@ -51,7 +51,7 @@ export class EnrolmentPrerequisiteRecordReadsController {
   @ApiNotFoundResponse({ description: 'Learner not found at this school' })
   @ApiUnprocessableEntityResponse({
     description:
-      'Coded refusal: ENROLMENT_APPLICATION_DECISION_REQUIRED when no published kind is a decision.',
+      'Coded refusal: ENROLMENT_APPLICATION_DECISION_REQUIRED when no published kind is a decision; ENROLMENT_SCHOOL_AMBIGUOUS when the caller’s grants cover more than one school.',
   })
   list(
     @Query() query: ListEnrolmentPrerequisiteRecordsQueryDto,

@@ -10,6 +10,7 @@ import {
   Query,
   Req,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../auth/roles.decorator';
@@ -27,6 +28,7 @@ import {
 import { ApiUniversityLifecycleSuccess } from './university-lifecycle.docs';
 import { GOVERNANCE_ROUTE_ROLES } from './university-governance-roles';
 import { lifecycleActor } from './university-lifecycle-http.helper';
+import { ApproverPromptInterceptor } from './approver-prompt.interceptor';
 import { qualificationPolicyView } from './university-governance-http.helper';
 
 @ApiTags('University qualification policies')
@@ -34,6 +36,7 @@ import { qualificationPolicyView } from './university-governance-http.helper';
 @Controller('university/governance/qualifications/:family/policies')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(...GOVERNANCE_ROUTE_ROLES)
+@UseInterceptors(ApproverPromptInterceptor)
 export class UniversityQualificationPoliciesController {
   constructor(
     private readonly service: UniversityQualificationsService,

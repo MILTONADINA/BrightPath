@@ -16,6 +16,7 @@ import {
   type Tables,
   type Row,
 } from './university-tertiary-prisma.spec-helper';
+import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { ReleaseOperationGuard } from '../common/guards/release-operation.guard';
 import { ReleaseDisableStateService } from '../release-control/release-disable-state.service';
 import { ReleaseCatalogueGateService } from '../release-catalogue/release-catalogue-gate.service';
@@ -218,6 +219,8 @@ export function lifecycleDatabase() {
 export async function lifecycleApp(
   release = false,
   extraControllers: Type<unknown>[] = [],
+  /** The production error filter; without it a test reads the raw exception. */
+  filtered = false,
 ) {
   const db = lifecycleDatabase();
   const admission = { admittedOperationIds: jest.fn() };
@@ -279,6 +282,7 @@ export async function lifecycleApp(
       transform: true,
     }),
   );
+  if (filtered) app.useGlobalFilters(new HttpExceptionFilter());
   await app.init();
   return { app, module, db, admission };
 }

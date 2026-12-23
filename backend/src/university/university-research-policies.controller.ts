@@ -11,6 +11,7 @@ import {
   Query,
   Req,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../auth/roles.decorator';
@@ -33,12 +34,14 @@ import {
   researchPolicyCommand,
   researchPolicyView,
 } from './university-lifecycle-http.helper';
+import { ApproverPromptInterceptor } from './approver-prompt.interceptor';
 
 @ApiTags('University research policy lifecycles')
 @ApiBearerAuth('supabase-jwt')
 @Controller('university/governance/research-policies')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(...GOVERNANCE_ROUTE_ROLES)
+@UseInterceptors(ApproverPromptInterceptor)
 export class UniversityResearchPoliciesController {
   constructor(private readonly service: ExaminationPoliciesService) {}
 

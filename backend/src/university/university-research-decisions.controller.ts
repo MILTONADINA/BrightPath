@@ -10,6 +10,7 @@ import {
   Query,
   Req,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../auth/roles.decorator';
@@ -28,6 +29,7 @@ import { LifecycleSchoolQueryDto } from './dto/university-lifecycle.dto';
 import { ApiUniversityLifecycleSuccess } from './university-lifecycle.docs';
 import { GOVERNANCE_ROUTE_ROLES } from './university-governance-roles';
 import { lifecycleActor } from './university-lifecycle-http.helper';
+import { ApproverPromptInterceptor } from './approver-prompt.interceptor';
 import {
   researchDecisionCommand,
   researchDecisionView,
@@ -38,6 +40,7 @@ import {
 @Controller('university/governance/research-decisions')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(...GOVERNANCE_ROUTE_ROLES)
+@UseInterceptors(ApproverPromptInterceptor)
 export class UniversityResearchDecisionsController {
   constructor(
     private readonly decisions: ResearchGovernanceService,

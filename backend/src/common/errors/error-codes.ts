@@ -354,8 +354,8 @@ export enum ErrorCode {
   OPERATION_NOT_AVAILABLE = 'OPERATION.NOT_AVAILABLE',
   /** A required deployment setting is absent; the request is refused. */
   SERVICE_NOT_CONFIGURED = 'SERVICE.NOT_CONFIGURED',
-  /** A decision whose kind has no school-named approver for this caller. */
-  ASSIGNMENT_APPROVER_REQUIRED = 'ASSIGNMENT.APPROVER.REQUIRED',
+  /** A decision for which the school still has to name an approver. */
+  APPROVER_NOMINATION_REQUIRED = 'APPROVER.NOMINATION.REQUIRED',
   /** FR-013: the intent's captured authority tuple no longer matches the actor's current authority. */
   SYNC_AUTHORITY_CHANGED = 'SYNC.AUTHORITY.CHANGED',
 
@@ -1987,7 +1987,7 @@ export const ERROR_STATUS_MAP: Record<ErrorCode, number> = {
   [ErrorCode.SERVICE_OVERLOADED]: 503,
   [ErrorCode.OPERATION_NOT_AVAILABLE]: 409,
   [ErrorCode.SERVICE_NOT_CONFIGURED]: 503,
-  [ErrorCode.ASSIGNMENT_APPROVER_REQUIRED]: 403,
+  [ErrorCode.APPROVER_NOMINATION_REQUIRED]: 403,
   [ErrorCode.SYNC_AUTHORITY_CHANGED]: 409,
   [ErrorCode.VALIDATION_FIELD_REQUIRED]: 400,
   [ErrorCode.VALIDATION_FIELD_INVALID]: 400,

@@ -325,10 +325,10 @@ export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
     disclosure: 'opaque',
   }),
   entry({
-    code: ErrorCode.ASSIGNMENT_APPROVER_REQUIRED,
-    status: ERROR_STATUS_MAP[ErrorCode.ASSIGNMENT_APPROVER_REQUIRED],
+    code: ErrorCode.APPROVER_NOMINATION_REQUIRED,
+    status: ERROR_STATUS_MAP[ErrorCode.APPROVER_NOMINATION_REQUIRED],
     meaning: 'No person the school named for this kind of decision is acting',
-    message_key: 'error.assignment.named_approver_required',
+    message_key: 'error.approver.nomination_required',
     // The screen offers to invite and name an approver from these two.
     details: ['family', 'next_action'],
     retryability: 'never',
@@ -362,7 +362,6 @@ const APPROVER_AND_UNIVERSITY_ALIASES: Readonly<Record<string, string>> =
       'APPROVER_PERSON_UNAVAILABLE',
       'APPROVER_PERSON_NOT_IN_SCHOOL',
       'APPROVER_NOT_NAMED',
-      'APPROVER_NOT_NAMED_YET',
       'APPROVER_WORK_AUTHOR_UNKNOWN',
       'APPROVER_OWN_WORK',
       'RESEARCH_GOVERNANCE_APPROVER_REQUIRED',
@@ -450,8 +449,9 @@ const APPROVER_AND_UNIVERSITY_ALIASES: Readonly<Record<string, string>> =
  */
 const ASSIGNMENT_AND_CONFIGURATION_ALIASES: Readonly<Record<string, string>> =
   Object.fromEntries([
-    ...bind(ErrorCode.ASSIGNMENT_APPROVER_REQUIRED, [
+    ...bind(ErrorCode.APPROVER_NOMINATION_REQUIRED, [
       'ASSIGNMENT_NAMED_APPROVER_REQUIRED',
+      'APPROVER_NOT_NAMED_YET',
     ]),
     ...bind(ErrorCode.OPERATION_NOT_PERMITTED, [
       'ASSIGNMENT_SELF_APPROVAL_REFUSED',

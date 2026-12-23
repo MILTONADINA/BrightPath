@@ -13,7 +13,6 @@ const CLASSES: Readonly<Record<string, readonly string[]>> = {
     'APPROVER_PERSON_UNAVAILABLE',
     'APPROVER_PERSON_NOT_IN_SCHOOL',
     'APPROVER_NOT_NAMED',
-    'APPROVER_NOT_NAMED_YET',
     'APPROVER_WORK_AUTHOR_UNKNOWN',
     'APPROVER_OWN_WORK',
     'RESEARCH_GOVERNANCE_APPROVER_REQUIRED',
@@ -81,6 +80,11 @@ const CLASSES: Readonly<Record<string, readonly string[]>> = {
     'APPROVER_LOOKUP_INCOMPLETE',
     'TERTIARY_POLICY_NOT_AVAILABLE',
   ],
+  // Verifier F2: these carry the invite-and-name prompt on the wire.
+  'APPROVER.NOMINATION.REQUIRED': [
+    'APPROVER_NOT_NAMED_YET',
+    'ASSIGNMENT_NAMED_APPROVER_REQUIRED',
+  ],
   // A clock that could not be read may answer the next time.
   'INTERNAL.ERROR': ['APPROVER_CLOCK_UNAVAILABLE'],
   'RELEASE.OPERATION.DISABLED': [
@@ -139,7 +143,7 @@ describe('wave c2 codes in the shared error registry (BP-ERROR-CONTRACT-001)', (
     expect(
       registryEntryFor('ASSIGNMENT_NAMED_APPROVER_REQUIRED'),
     ).toMatchObject({
-      code: 'ASSIGNMENT.APPROVER.REQUIRED',
+      code: 'APPROVER.NOMINATION.REQUIRED',
       status: 403,
       details: ['family', 'next_action'],
     });

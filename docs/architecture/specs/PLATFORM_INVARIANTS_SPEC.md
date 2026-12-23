@@ -3080,6 +3080,11 @@ valid-looking but unscoped value. Public and system callers that legitimately
 have no tenant or actor MUST declare an honest optional type (`string |
 undefined`) instead of `''`. Optional non-identity inputs such as a search
 filter `q ?? ''` are outside this clause.
+A backup service or helper entry point that takes a tenant id MUST refuse a
+missing one (undefined, null or the empty string) itself with
+`requireTenantId`, before any database or provider call. A restore payload MUST
+name the caller's tenant: an absent `tenantId` field is refused like any other
+mismatch.
 
 **Falsified by:** `<expr> ?? ''`, `<expr> || ''`, `<expr> ??= ''`,
 `<expr> ||= ''`, the same with an empty template literal, or
@@ -3119,9 +3124,7 @@ helper behavior is covered by
 `backend/src/common/require-request-identity.spec.ts` and the request-level
 delegation tests in `backend/src/common/request-identity.spec.ts`. The tenantless
 permission-check refusal for an admin naming another subject is covered by
-`backend/src/auth/auth.controller.spec.ts`.
-
-delegation tests in `backend/src/common/request-identity.spec.ts`. The grades
+`backend/src/auth/auth.controller.spec.ts`. The grades
 enrollment refusal for a caller with no tenant is proven by
 `backend/src/grades/grades-enrollments-tenancy.spec.ts`. Service-level
 refusal of a tenant-less caller on the subscription read path is covered by
@@ -3129,6 +3132,9 @@ refusal of a tenant-less caller on the subscription read path is covered by
 `backend/src/finance/finance-tenant-billing-refusal.spec.ts`.
 The dev self-assign refusal of a
 tenantless caller is covered by `backend/src/auth/auth-dev.controller.spec.ts`.
+The backup module's service-layer refusal and the refusal of an unnamed restore
+payload are covered by
+`backend/src/backup/backup-tenant-refusal.INV-TENANCY-012.spec.ts`.
 
 
 ---

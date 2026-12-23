@@ -112,7 +112,7 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
       published: this.projection,
     });
     const owned = ownSession
-      ? await tenantOwnerOperations(this.owners, {
+      ? await tenantOwnerOperations(this.owners, this.prisma, {
           tenantId,
           personId: actorUserId,
           now: new Date(),

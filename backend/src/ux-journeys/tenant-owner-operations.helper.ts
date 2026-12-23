@@ -1,5 +1,6 @@
 import { ownerRefusal } from '../auth/role-grants/authority-source.rules.helper';
 import type { TenantOwnerRecordSource } from '../auth/role-grants/authority-source.ports';
+import type { RoleGrantClient } from '../auth/role-grants/role-grant.resolver';
 import { TENANT_OWNER_OPERATION_IDS } from '../auth/role-grants/tenant-owner-operations.catalogue';
 
 /** No record source: nobody is an owner. */
@@ -15,9 +16,10 @@ export const NO_TENANT_OWNER: TenantOwnerRecordSource = {
  */
 export async function tenantOwnerOperations(
   owners: TenantOwnerRecordSource,
+  client: RoleGrantClient,
   q: { tenantId: string; personId: string; now: Date },
 ): Promise<readonly string[]> {
-  const record = await owners.ownerOf(q.tenantId);
+  const record = await owners.ownerOf(q.tenantId, client);
   return TENANT_OWNER_OPERATION_IDS.filter(
     (capability) =>
       ownerRefusal(record, null, { ...q, capability }) === 'STEP_UP_REQUIRED',

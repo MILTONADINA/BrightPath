@@ -1,8 +1,9 @@
 /**
  * Feature 31 FR-001 (PROVISIONAL, BM-066): a teaching assignment at a school
- * counts only while the person is in live employment AT THAT SCHOOL or holds a
- * live staff role grant there. Decided per school: a staff row at a sibling
- * school keeps nothing alive here.
+ * counts only while the person is in live employment AT THAT SCHOOL, or has no
+ * staff record there and holds a live staff role grant there: a record that is
+ * suspended or ended vetoes the grant (BM-173). Decided per school: a staff row
+ * at a sibling school keeps nothing alive here and vetoes nothing.
  *
  * Every `class_subjects` reader that answers what a person may do, or who
  * teaches a class, goes through one of the functions below. Outside it, since
@@ -23,6 +24,8 @@ export type AssignmentReaderClient = CapabilityHoldingClient &
 
 /** More grant or staff rows than this are not examined, so none counts. */
 const SCHOOL_BOUND = 200;
+/** Far above what one person holds at one school. */
+const RECORDS_PER_PERSON = 20;
 
 /**
  * `staff.employment_status` values that count. `suspended` and `terminated`,
@@ -60,6 +63,38 @@ export async function liveStaffWhere(
       },
     ],
   };
+}
+
+/**
+ * Of the people asked about, those with any staff record at the school, live or
+ * not. Their record decides and no grant does. A list that fills the bound may
+ * be cut short, so then everyone counts as recorded (nobody is admitted by a
+ * grant past a record that was not read).
+ */
+export async function staffRecordHolders(
+  db: Pick<Prisma.TransactionClient, 'staff'>,
+  tenantId: string,
+  schoolId: string,
+  userIds: readonly string[],
+): Promise<ReadonlySet<string>> {
+  const asked = [...userIds];
+  if (asked.length === 0) return new Set();
+  const bound = asked.length * RECORDS_PER_PERSON;
+  const rows = await db.staff.findMany({
+    where: {
+      tenant_id: tenantId,
+      organization_id: schoolId,
+      deleted_at: null,
+      OR: [{ user_id: { in: asked } }, { profile_id: { in: asked } }],
+    },
+    select: { user_id: true, profile_id: true },
+    take: bound,
+  });
+  if (rows.length >= bound) return new Set(asked);
+  const recorded = new Set(
+    rows.flatMap((row) => [row.user_id, row.profile_id]),
+  );
+  return new Set(asked.filter((userId) => recorded.has(userId)));
 }
 
 /** The sections of these schools. Add it under `AND`. */
@@ -102,9 +137,21 @@ export async function teachingSchoolsOf(
     distinct: ['organization_id'],
     take: SCHOOL_BOUND + 1,
   });
-  if (rows.length > SCHOOL_BOUND) return [...schools];
+  if (rows.length === 0 || rows.length > SCHOOL_BOUND) return [...schools];
+  // A school where the person has a record is decided by the record alone.
+  const records = await db.staff.findMany({
+    where: {
+      tenant_id: tenantId,
+      deleted_at: null,
+      OR: [{ user_id: userId }, { profile_id: userId }],
+    },
+    select: { organization_id: true },
+    take: SCHOOL_BOUND + 1,
+  });
+  if (records.length > SCHOOL_BOUND) return [...schools];
+  const recorded = new Set(records.map((row) => row.organization_id));
   for (const { organization_id: school } of rows) {
-    if (!school || schools.has(school)) continue;
+    if (!school || recorded.has(school) || schools.has(school)) continue;
     if (await isStaffMemberOfSchool(tenantId, school, userId, now, db)) {
       schools.add(school);
     }
@@ -127,8 +174,8 @@ export async function liveAssignmentOnly(
 
 /**
  * THE rule for "may this person be assigned to teach at this school now"
- * (Feature 31 FR-001): live employment at the school, or a live staff role
- * grant there; a grant holder needs no staff row. The list form answers for
+ * (Feature 31 FR-001): live employment at the school or, for a person with no
+ * staff record there, a live staff role grant there. The list form answers for
  * the candidates it is given: a read that offers teachers asks here (with a
  * bounded page: one grant read per candidate without a staff row). The save
  * asks `mayBeAssignedAt`. Also the rule for whose assignments count.
@@ -155,11 +202,18 @@ export async function assigneesCountingAt(
   const withStaff = new Set(
     employed.flatMap((row) => [row.user_id, row.profile_id]),
   );
+  const recorded = await staffRecordHolders(
+    db,
+    tenantId,
+    schoolId,
+    asked.filter((userId) => !withStaff.has(userId)),
+  );
   const counting = new Set<string>();
   for (const userId of asked) {
     if (
       withStaff.has(userId) ||
-      (await isStaffMemberOfSchool(tenantId, schoolId, userId, now, db))
+      (!recorded.has(userId) &&
+        (await isStaffMemberOfSchool(tenantId, schoolId, userId, now, db)))
     ) {
       counting.add(userId);
     }

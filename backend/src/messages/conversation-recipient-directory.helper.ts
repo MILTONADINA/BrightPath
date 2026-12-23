@@ -58,6 +58,9 @@ function targetRecipientSql(
   return Prisma.sql`AND ${column} IN (${Prisma.join([...targetIds])})`;
 }
 
+/** A teacher is returned once per school of the parent; the LIMIT counts rows. */
+const PARENT_SCHOOL_ROWS = 20;
+
 const recipientLimit = (targetIds?: readonly string[]) =>
   targetIds === undefined ? DIRECTORY_CAP : Math.max(targetIds.length, 1);
 
@@ -210,7 +213,7 @@ async function recipientsForParent(
           )
     )
     ORDER BY profile.full_name NULLS LAST, profile.id
-    LIMIT ${recipientLimit(targetIds)}
+    LIMIT ${recipientLimit(targetIds) * PARENT_SCHOOL_ROWS}
   `);
 }
 

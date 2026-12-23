@@ -87,11 +87,27 @@ export function matches(row: Row, where: Row = {}): boolean {
   });
 }
 
-type Query = { where?: Row; take?: number };
+type Query = {
+  where?: Row;
+  take?: number;
+  skip?: number;
+  cursor?: Row;
+  orderBy?: unknown;
+};
 
 export function table(rows: Row[] = []) {
-  const found = ({ where, take }: Query = {}) =>
-    rows.filter((row) => matches(row, where)).slice(0, take);
+  // An ordered or cursored read is by id, the only order a spec here reads.
+  const found = ({ where, take, skip = 0, cursor, orderBy }: Query = {}) => {
+    let hit = rows.filter((row) => matches(row, where));
+    if (cursor || orderBy) {
+      hit = [...hit].sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    }
+    if (cursor) {
+      const at = hit.findIndex((row) => row.id === cursor.id);
+      hit = at < 0 ? [] : hit.slice(at);
+    }
+    return hit.slice(skip, take === undefined ? undefined : skip + take);
+  };
   const first = (query?: Query) => Promise.resolve(found(query)[0] ?? null);
   return {
     rows,

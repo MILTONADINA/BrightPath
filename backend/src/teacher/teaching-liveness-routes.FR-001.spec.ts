@@ -5,6 +5,7 @@
  */
 import { Logger, type INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import { assertLiveAssignment } from '../academic-publication/grade-target.helper';
 import { ReportCardsModule } from '../academic/report-cards/report-cards.module';
 import { ROLE_CAPABILITIES } from '../auth/role-grants/first-school-role.catalogue';
 import {
@@ -17,6 +18,7 @@ import {
   type Row,
 } from '../auth/role-grants/named-grant-route.spec-helper';
 import { GradesModule } from '../grades/grades.module';
+import type { PrismaService } from '../prisma/prisma.service';
 import { TimetableModule } from '../timetable/timetable.module';
 import {
   teachingSchoolsOf,
@@ -34,6 +36,9 @@ const TERM = uuid(4);
 const YEAR = uuid(6);
 const PAST = new Date('2020-01-01T00:00:00Z');
 const LATER = new Date('2099-01-01T00:00:00Z');
+const YESTERDAY = new Date(
+  `${new Date(Date.now() - 86_400_000).toISOString().slice(0, 10)}T00:00:00Z`,
+);
 
 /** One class, section, learner and grade of one school. */
 interface Site {
@@ -294,6 +299,61 @@ describe('FR-001 a teaching relation counts only where employment is live', () =
     await expect(reportCard(THERE)).resolves.toBe(403);
   });
 
+  describe('a staff record at the school vetoes the grant', () => {
+    /** The grade draft and submission check for the class and subject. */
+    const mayWriteGrade = (at: Site) =>
+      assertLiveAssignment(
+        world.db as unknown as PrismaService,
+        {
+          tenantId: TENANT,
+          organizationId: at.school,
+          actorId: TEACHER,
+        } as never,
+        { classReferenceId: at.section, subjectId: SUBJECT } as never,
+      );
+
+    it.each([
+      ['suspended', { employment_status: 'suspended' }],
+      ['ended as of yesterday', { termination_date: YESTERDAY }],
+    ])(
+      'refuses grade read, grade write and report card to a %s grant holder',
+      async (_state, ended) => {
+        employed(SCHOOL, ended);
+        grantedAt(SCHOOL);
+        links['a class subject'](HERE);
+        await expect(readsGrades(HERE)).resolves.toBe(403);
+        await expect(reportCard(HERE)).resolves.toBe(403);
+        await expect(mayWriteGrade(HERE)).rejects.toThrow(
+          'You have no current assignment for this class and subject',
+        );
+      },
+    );
+
+    it('admits a grant holder with no staff record', async () => {
+      grantedAt(SCHOOL);
+      links['a class subject'](HERE);
+      await expect(readsGrades(HERE)).resolves.toBe(200);
+      await expect(reportCard(HERE)).resolves.not.toBe(403);
+      await expect(mayWriteGrade(HERE)).resolves.toBeUndefined();
+    });
+
+    it('lets a record ended at one school veto only that school', async () => {
+      employed(SIBLING, { employment_status: 'terminated' });
+      grantedAt(SCHOOL);
+      grantedAt(SIBLING);
+      links['a class subject'](HERE);
+      await expect(readsGrades(HERE)).resolves.toBe(200);
+      await expect(mayWriteGrade(HERE)).resolves.toBeUndefined();
+      await expect(
+        teachingSchoolsOf(
+          world.db as unknown as AssignmentReaderClient,
+          TENANT,
+          TEACHER,
+        ),
+      ).resolves.toEqual([SCHOOL]);
+    });
+  });
+
   describe('naming a teacher for a section', () => {
     beforeEach(() => {
       for (const school of [SCHOOL, SIBLING]) {
@@ -346,8 +406,22 @@ describe('FR-001 a teaching relation counts only where employment is live', () =
       await expect(assign()).resolves.toBe(201);
     });
 
-    it('names an ended member of staff who holds a live staff grant', async () => {
-      employed(SCHOOL, { employment_status: 'terminated' });
+    it.each([
+      ['terminated', { employment_status: 'terminated' }],
+      ['suspended', { employment_status: 'suspended' }],
+      ['past the end date as of yesterday', { contract_end_date: YESTERDAY }],
+    ])(
+      'refuses a member of staff who is %s, whatever grant they hold',
+      async (_state, ended) => {
+        employed(SCHOOL, ended);
+        grantedAt(SCHOOL);
+        await expect(assign()).resolves.toBe(404);
+        expect(world.rows('class_subjects')).toEqual([]);
+      },
+    );
+
+    it('names a grant holder whose ended record is of another school', async () => {
+      employed(SIBLING, { employment_status: 'terminated' });
       grantedAt(SCHOOL);
       await expect(assign()).resolves.toBe(201);
     });

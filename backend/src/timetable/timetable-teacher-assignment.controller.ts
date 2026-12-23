@@ -1,7 +1,17 @@
-import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiResponse,
   ApiTags,
@@ -14,7 +24,13 @@ import {
   type SchoolCapabilityRequest,
 } from '../auth/role-grants/school-capability.guard';
 import { requestRoleScope, requestTenantId } from '../common/request-identity';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  AssignableTeacherPageDto,
+  AssignableTeacherQueryDto,
+} from './dto/assignable-teachers.dto';
 import { AssignTeacherDto } from './dto/timetable.dto';
+import { listAssignableTeachers } from './timetable-assignable-teachers.helper';
 import { TimetableService } from './timetable.service';
 
 /**
@@ -31,7 +47,29 @@ import { TimetableService } from './timetable.service';
 @UseGuards(SupabaseGuard, SchoolCapabilityGuard)
 @SchoolCapability('BP-ACADEMIC-ASSIGNMENT-001')
 export class TimetableTeacherAssignmentController {
-  constructor(private readonly timetableService: TimetableService) {}
+  constructor(
+    private readonly timetableService: TimetableService,
+    private readonly prisma: PrismaService,
+  ) {}
+
+  // Beside the write on purpose: the class guard and capability are shared.
+  @Get('assign-teacher/candidates')
+  @ApiOperation({
+    summary: 'Who may be assigned at the school of a class section',
+  })
+  @ApiOkResponse({ type: AssignableTeacherPageDto })
+  @ApiNotFoundResponse({ description: 'Class section not found' })
+  assignableTeachers(
+    @Query() query: AssignableTeacherQueryDto,
+    @Req() req: SchoolCapabilityRequest,
+  ) {
+    return listAssignableTeachers(
+      this.prisma,
+      requestTenantId(req),
+      query,
+      requestRoleScope(req),
+    );
+  }
 
   @Post('assign-teacher')
   @ApiOperation({

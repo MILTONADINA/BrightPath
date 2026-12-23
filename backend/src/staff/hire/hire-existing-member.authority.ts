@@ -5,13 +5,12 @@ import {
   Injectable,
   Logger,
 } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
 import { readSnapshot } from '../../auth-ceremonies/authorization-snapshot.helper';
 import {
-  isLiveOperatorProfile,
-  liveSchoolRoleGrants,
-  type RoleGrantClient,
-} from '../../auth/role-grants/role-grant.resolver';
+  holdsSchoolRole,
+  PENDING_SCHOOL_ADMISSIONS,
+  type SchoolRoleClient,
+} from '../../auth/role-grants/pending-route-admissions';
 import {
   canonicalPersonId,
   canonicalSchoolId,
@@ -27,11 +26,7 @@ export interface HiringScope {
   actorId: string;
 }
 
-export type HiringClient = RoleGrantClient &
-  Pick<Prisma.TransactionClient, 'organizations' | 'profiles'>;
-
-/** The one statement of who is admitted to hire: this role grant at that school. */
-export const HIRING_ROLES = ['school_administrator'] as const;
+export type HiringClient = SchoolRoleClient;
 
 const refused = () => {
   new Logger('StaffHire').warn('staff_hire_denied_total');
@@ -39,44 +34,15 @@ const refused = () => {
 };
 
 /**
- * D17-HIRE-001: the actor holds a live school administrator role grant at this
- * active school of the tenant. A role label is never read. The guard and the
- * staging publication (feature 41 FR-009d) both ask this.
+ * D17-HIRE-001: the role grant the shared admissions table names, at this school.
+ * The guard here and the publication (feature 41 FR-009d) both ask it.
  */
-export async function holdsHiringAuthority(
-  client: HiringClient,
-  scope: HiringScope,
-): Promise<boolean> {
-  const school = await client.organizations.findFirst({
-    where: {
-      id: scope.organizationId,
-      tenant_id: scope.tenantId,
-      type: 'school',
-      is_active: true,
-      archived_at: null,
-    },
-    select: { id: true },
-  });
-  const actor = await client.profiles.findFirst({
-    where: { id: scope.actorId, tenant_id: scope.tenantId },
-    select: { status: true, archived_at: true },
-  });
-  if (!school || !isLiveOperatorProfile(actor)) return false;
-  const grants = await liveSchoolRoleGrants(client, {
-    tenantId: scope.tenantId,
-    organizationId: scope.organizationId,
-    principalId: scope.actorId,
-    roles: HIRING_ROLES,
-    now: new Date(),
-  });
-  return grants.length > 0;
-}
-
 export async function requireHiringAdministrator(
   client: HiringClient,
   scope: HiringScope,
 ): Promise<void> {
-  if (!(await holdsHiringAuthority(client, scope))) throw refused();
+  const role = PENDING_SCHOOL_ADMISSIONS.hire.role;
+  if (!(await holdsSchoolRole(client, scope, role))) throw refused();
 }
 
 export type HiringRequest = {

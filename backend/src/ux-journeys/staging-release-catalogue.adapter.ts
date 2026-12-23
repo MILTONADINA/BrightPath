@@ -7,9 +7,11 @@ import type { RoleCapability } from '../auth/role-grants/first-school-role.catal
 import { capabilitiesVisibleAt } from '../auth/role-grants/school-capability-holding.helper';
 import { SCHOOL_CAPABILITIES } from '../auth/role-grants/school-capability.catalogue';
 import {
-  hiringPublishedTo,
-  hiringVocabulary,
-} from '../staff/hire/hire-publication.helper';
+  pendingPublishedTo,
+  pendingVocabulary,
+  stagingDutiesOf,
+  stagingDutyVocabulary,
+} from './route-admission-publication.helper';
 import { platformScopeOperations } from './platform-operator-operations.helper';
 import { withApprovalDuties } from './approve-duty-publication.helper';
 import {
@@ -46,7 +48,8 @@ export class StagingUxReleaseCatalogue implements UxReleaseCataloguePort {
     const published = new Set<string>([
       ...withApprovalDuties(this.projection),
       ...Object.keys(SCHOOL_CAPABILITIES),
-      ...hiringVocabulary(), // FR-009d
+      ...pendingVocabulary(), // FR-009d
+      ...stagingDutyVocabulary(this.projection), // FR-009e
     ]);
     return Promise.resolve({
       releaseState: 'ADMITTED',
@@ -110,13 +113,12 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
     const admitted = grants
       .filter((g) => askable.includes(g.capability))
       .map((g) => g.capability);
-    const hiring = await hiringPublishedTo(
-      this.prisma,
-      tenantId,
-      actingSchoolId,
-      actorUserId,
-    ); // FR-009d
-    return new Set<string>([...admitted, ...named, ...hiring]);
+    const at = [tenantId, actingSchoolId, actorUserId] as const;
+    const extra = [
+      ...(await pendingPublishedTo(this.prisma, ...at)), // FR-009d
+      ...(await stagingDutiesOf(this.prisma, ...at, this.projection)), // FR-009e
+    ];
+    return new Set<string>([...admitted, ...named, ...extra]);
   }
 
   /**

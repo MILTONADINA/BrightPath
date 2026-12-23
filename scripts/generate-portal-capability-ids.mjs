@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ROLE_CATALOGUE = 'backend/src/auth/role-grants/first-school-role.catalogue.ts';
 const PLATFORM_ROUTES = 'backend/src/ux-journeys/platform-operator-operations.helper.ts';
+const ADMISSIONS = 'backend/src/auth/role-grants/pending-route-admissions.ts';
 const OUTPUT = 'apps/portal/src/tests/support/capability-ids.generated.json';
 
 const ts = createRequire(path.join(ROOT, 'apps/portal/package.json'))('typescript');
@@ -51,8 +52,37 @@ function literals(node, where) {
   });
 }
 
-/** The sorted ids the two source texts declare. */
-export function capabilityIdsFrom(catalogueText, routesText) {
+/** The name and value of each plain entry of a declared object literal. */
+function entries(node, where) {
+  if (!ts.isObjectLiteralExpression(node)) throw new Error(`${where}: expected an object literal`);
+  return node.properties.map((property) => {
+    if (!ts.isPropertyAssignment(property)) throw new Error(`${where}: expected plain entries`);
+    return [property.name.getText(), unwrap(property.initializer)];
+  });
+}
+
+function literal(node, where) {
+  if (!ts.isStringLiteral(node)) throw new Error(`${where}: ${node.getText()} is not a string literal`);
+  return node.text;
+}
+
+/** FR-009d and FR-009e: the pending admissions and the approve duties published. */
+export function admissionsFrom(admissionsText) {
+  const pending = entries(declared(ADMISSIONS, admissionsText, 'PENDING_SCHOOL_ADMISSIONS'), 'PENDING_SCHOOL_ADMISSIONS');
+  const families = entries(declared(ADMISSIONS, admissionsText, 'APPROVER_DUTY_FAMILIES'), 'APPROVER_DUTY_FAMILIES');
+  return {
+    pending_admissions: Object.fromEntries(
+      pending.map(([key, row]) => {
+        const columns = Object.fromEntries(entries(row, key).map(([name, value]) => [name, literal(value, key)]));
+        return [key, { id: columns.id, role: columns.role }];
+      }),
+    ),
+    approver_duties: Object.fromEntries(families.map(([family, row]) => [family, `${literal(row, family)}:APPROVE`])),
+  };
+}
+
+/** The sorted ids the source texts declare. */
+export function capabilityIdsFrom(catalogueText, routesText, admissionsText) {
   const roles = declared(ROLE_CATALOGUE, catalogueText, 'ROLE_CAPABILITIES');
   if (!ts.isObjectLiteralExpression(roles)) throw new Error('ROLE_CAPABILITIES: expected an object literal');
   const ids = roles.properties.flatMap((property) => {
@@ -61,17 +91,22 @@ export function capabilityIdsFrom(catalogueText, routesText) {
   });
   const routes = declared(PLATFORM_ROUTES, routesText, 'PLATFORM_ROUTE_OPERATION_IDS');
   ids.push(...literals(routes, 'PLATFORM_ROUTE_OPERATION_IDS'));
+  const admissions = admissionsFrom(admissionsText);
+  ids.push(...Object.values(admissions.pending_admissions).map((row) => row.id));
+  ids.push(...Object.values(admissions.approver_duties));
   if (ids.length === 0) throw new Error('no capability id found');
   return [...new Set(ids)].sort();
 }
 
 function main(mode) {
   const read = (file) => readFileSync(path.join(ROOT, file), 'utf8');
+  const sources = [ROLE_CATALOGUE, PLATFORM_ROUTES, ADMISSIONS];
   const text = `${JSON.stringify(
     {
       generated_by: 'scripts/generate-portal-capability-ids.mjs',
-      sources: [ROLE_CATALOGUE, PLATFORM_ROUTES],
-      capability_ids: capabilityIdsFrom(read(ROLE_CATALOGUE), read(PLATFORM_ROUTES)),
+      sources,
+      capability_ids: capabilityIdsFrom(...sources.map(read)),
+      ...admissionsFrom(read(ADMISSIONS)),
     },
     null,
     2,

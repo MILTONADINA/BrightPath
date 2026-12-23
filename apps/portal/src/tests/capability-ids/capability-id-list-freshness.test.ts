@@ -19,10 +19,11 @@ describe('the generated capability id list', () => {
   it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: lists exactly the ids the role catalogue and the platform routes declare', () => {
     const catalogue = read('backend/src/auth/role-grants/first-school-role.catalogue.ts');
     const routes = read('backend/src/ux-journeys/platform-operator-operations.helper.ts');
+    const admissions = read('backend/src/auth/role-grants/pending-route-admissions.ts');
     const listed = JSON.parse(read('apps/portal/src/tests/support/capability-ids.generated.json')) as {
       capability_ids: string[];
     };
-    expect(listed.capability_ids).toEqual(capabilityIdsFrom(catalogue, routes));
+    expect(listed.capability_ids).toEqual(capabilityIdsFrom(catalogue, routes, admissions));
   });
 
   it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: the committed file is what the generator writes', () => {

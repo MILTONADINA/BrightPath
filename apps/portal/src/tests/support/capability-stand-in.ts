@@ -12,3 +12,19 @@ export const EMITTABLE_CAPABILITY_IDS: ReadonlySet<string> = new Set(generated.c
 export function emittable(ids: Iterable<string>): Set<string> {
   return new Set([...ids].filter((id) => EMITTABLE_CAPABILITY_IDS.has(id)));
 }
+
+/** FR-009d: the pending id of one row of the backend's admissions table. */
+export function pendingId(row: keyof typeof generated.pending_admissions): string {
+  return generated.pending_admissions[row].id;
+}
+
+/** FR-009d: the pending ids staging answers a holder of this role; else none. */
+export function pendingFor(role: string): Set<string> {
+  const rows = Object.values(generated.pending_admissions);
+  return emittable(rows.filter((row) => row.role === role).map((row) => row.id));
+}
+
+/** FR-009e: the approve duty the person named for this family is answered. */
+export function approverDuty(family: keyof typeof generated.approver_duties): string {
+  return generated.approver_duties[family];
+}

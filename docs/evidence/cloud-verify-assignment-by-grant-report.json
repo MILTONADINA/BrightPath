@@ -1,0 +1,115 @@
+{
+  "verdict": "FIX",
+  "head": "dee8db1304d220ee0c4eaddf2b818f5dd9eca427",
+  "base": {
+    "judged_against": "origin/dev bda452757984236f26bac25ec92f208b0f66abb4",
+    "dev_moved_during_review": "origin/dev is now d01e226abb3c63be429a51431a91cff1d52d1ce9 and differs in product code, including auth/role-grants/school-capability-holding.helper.ts and the staff exit and offboarding helpers. The merged tree is NOT judged. git merge-tree of this head and that dev reports no textual conflict.",
+    "extra_commit": "Not on the head: the write does not refuse a staff member of another school who holds no live staff grant at the section's school."
+  },
+  "summary": "No tenant, school, sign-in or permission bypass found in what this diff changes: a revoked holder is refused by each of the five readers checked. FIX for two small items: the admitting test seeds a user_roles row for the admitted caller, and three direct readers do not meet the spec sentence this branch adds.",
+  "fix_items": [
+    {
+      "id": "F1",
+      "severity": "binding rule (THE ADMITTING CASE)",
+      "where": "backend/src/auth/role-grants/named-grant-route.spec-helper.ts:179 seeds a user_roles teacher row for PERSON; backend/src/timetable/assignment-by-grant-holder.FR-001.spec.ts:89-93 makes PERSON the admitted caller",
+      "repair": "Test only: in that spec's beforeEach (line 51) add world.rows('user_roles').length = 0; and keep the shared helper's default for other specs.",
+      "note": "The product does not need the row: a temporary probe with user_roles emptied got 201 through the real SchoolCapabilityGuard."
+    },
+    {
+      "id": "F2",
+      "severity": "spec conformance, not an authority bypass",
+      "where": "features/feature-31-record-boundaries.md:96 says every reader that answers who teaches the class MUST refuse or omit a stale assignee",
+      "not_met": [
+        "backend/src/academic/assessment-definer-assignment.helper.ts:31-51 counts a revoked holder as teaching the pair, so define and change are not refused NO_ASSIGNMENT (probe: true)",
+        "backend/src/academic/assessment-assignments-school.helper.ts:29-92 still returns the revoked holder as holder_actor_id (probe)",
+        "backend/src/classes/class-scoped-read.helper.ts:63-73 still returns the revoked holder's name (by reading)"
+      ],
+      "repair": "Filter these through assigneesCountingAt, or narrow the spec sentence and the docblock at backend/src/teacher/teaching-assignee.helper.ts:6-8 to say which readers stay direct and why."
+    }
+  ],
+  "criteria": [
+    {
+      "id": 1,
+      "result": "HOLDS",
+      "detail": "backend/src/timetable/timetable-teacher-assignment.helper.ts: staff read :36-47 (tenant, caller's schools), section :48-55, subject :56-63; the upsert :68-82 runs only after the section and subject are found in tenant and scope, so a caller cannot overwrite an assignment of a section in a school outside their grant. Controller guards timetable-teacher-assignment.controller.ts:31-32. 404 bodies differ by missing target ('Staff profile not found', 'Class section not found', 'Subject not found'). By reading, a section outside scope and an unknown section answer alike for the same userId; 'Subject not found' can show that a userId would be accepted, only for a section inside the caller's own schools. No cross-boundary existence oracle found."
+    },
+    {
+      "id": 2,
+      "result": "HOLDS",
+      "readers": [
+        "attendance commit cohort: attendance-grant-cohort.helper.ts:89 to teacher-effective-assignment.helper.ts:234-238 (builder spec, helper call, not the HTTP route)",
+        "grade draft: academic-publication/grade-target.helper.ts:180, same loader (builder spec, helper call)",
+        "report card: academic/report-cards/report-card-class-authz.helper.ts:259 (probe, label kept after revoke)",
+        "sync grade create, live path: sync/sync-grade-authority.helper.ts:65 to grades/grades-ownership.service.ts:129 (probe, label kept after revoke)",
+        "messaging directory: messages/conversation-recipient-directory.helper.ts:509 (parent to teacher) and :514-522 (teacher to parent) (probe with $queryRaw stubbed: proves the TypeScript filtering only, the SQL was not run)"
+      ],
+      "school_rule": "teaching-assignee.helper.ts:23-57, :64-82, :85-118 each require a non-deleted staff row at the school or a live staff role grant there.",
+      "event_orders": "grant, sibling staff row, revoke: refused (builder spec). Sibling staff first, then grant here: 404 for a caller without sibling authority (builder spec); 201 for a caller holding both schools (see follow_ups), with readers still deciding per school. Staff row here deleted, grant live: 201 and live, refused after revoke (probe). Sibling-only staff with no grant here: refused by the reader (probe)."
+    },
+    {
+      "id": 3,
+      "result": "HOLDS for authority; see F2",
+      "detail": "No class_subjects reader left direct lets the revoked person act. assessment-definer-assignment admits the administrator, not the holder (responsible actors are filtered, assessment-definition-actors.helper.ts). assessment-assignments-school, class-scoped-read: displays. students-profile.service.ts count, hod-announcement-write.helper.ts (learners), subject delete, cascade and backup guards: not about the teacher. Timetable publication SQL (migration 20261110124354, lines 244-266) reads staff-row teachers for a publication check and writes no teacher_id. Legacy tables outside class_subjects: see follow_ups."
+    },
+    {
+      "id": 4,
+      "result": "FAILS",
+      "detail": "See F1. The guard chain is otherwise real: only SupabaseGuard is replaced, by an injected identity (spec-helper :276), over an in-memory database. The assignee has access_grants rows only. The may-take and may-draft checks call helpers with a hand-fed input, not routes."
+    },
+    {
+      "id": 5,
+      "result": "HOLDS for the write",
+      "detail": "Impersonated session: 403 and nothing written (probe); school-capability.guard.ts refuses it through requestGrantPrincipalId (common/request-identity.ts:35-42)."
+    },
+    {
+      "id": 6,
+      "result": "HOLDS",
+      "detail": "Builder spec :184 moves the subject after revoke. The upsert never reads the previous teacher. No unassign route (known limit)."
+    },
+    {
+      "id": 7,
+      "result": "HOLDS",
+      "mutants": [
+        "timetable-teacher-assignment.helper.ts:118, 'if (!held) throw' replaced by 'void held;': Tests: 6 failed, 5 passed, 11 total. Restored.",
+        "teaching-assignee.helper.ts:53, 'if (await isStaffMemberOfSchool(...))' replaced by 'if (now)', so any ACTIVE school grant row counts whatever its role, window or revocation: Tests: 2 failed, 9 passed, 11 total. Restored. This is not the original staff-anywhere fail-open, which was not re-created."
+      ]
+    }
+  ],
+  "six_point_bar": {
+    "1_real_route": "holds for the assignment write; not for attendance commit or grade draft by the grant-only assignee",
+    "2_stored_holder_real_wiring": "holds for the write (real capability guard and grant read; authentication and database replaced)",
+    "3_screen_capability_ids": "not applicable, no screen in this piece",
+    "4_record_written_by_product_chain": "not shown, the test seeds grant rows",
+    "5_way_in": "does not hold: nothing imports useAssignTeacherCourse (apps/portal/src/hooks/useTeacherCourses.ts:60)",
+    "6_record_producible_on_the_chain": "not shown"
+  },
+  "spec_tests": "backend src/timetable/assignment-by-grant-holder.FR-001.spec.ts: Tests: 11 passed, 11 total",
+  "builder_result_line": "missing",
+  "checks": {
+    "unbounded_queries": "PASS: 8329 backend files, 1717 findMany calls, zero unbounded",
+    "god_files": "PASS: 8283 source files scanned with four per-tree floors",
+    "backend_tsc": "exit 0"
+  },
+  "probes": "Temporary spec files, deleted and not committed. They back the lines marked probe.",
+  "findings": [],
+  "follow_ups": [
+    "The write returns 201 for a sibling-school staff member with no grant here when the caller's scope holds both schools (timetable-teacher-assignment.helper.ts:36-47, :84), replacing the current teacher with one whom the readers refuse. The planned extra commit would close it.",
+    "No test in the branch exercises a refusal through liveAssignmentOnly or assigneesCountingAt: the builder's revoke cases go through loadEffectiveTeachingAssignments only. The in-memory double also throws 'unmodelled operator organization_id' for such a refusal when section.programs is null (spec-helper :73).",
+    "assertSyncGradeAuthorized (sync/sync-upsert.helpers.ts:199) has no production caller; the filter added there protects nothing. The live path is covered under criterion 2.",
+    "Legacy subject_assignments branches decide by teacher_user_id with no per-school staff or grant condition: report-card-class-authz.helper.ts:264, grades-read-authorization.helper.ts:121-132, record-boundaries/messages/message-class-audience.helper.ts:79-85. Older than this diff, by reading only. Writing such a row needs a staff id (staff/staff-assignments.service.ts), so a grant-only holder has none.",
+    "Fail closed: a grant-only teacher with no user_roles label is absent from the parent directory (conversation-recipient-directory.helper.ts requires a teacher label) and from label-gated report card routes.",
+    "Under impersonation, label-gated readers pass the impersonated userId to teachingSchoolsOf, which reads that person's grant rows. By reading it only narrows.",
+    "A class_subjects teacher with a user_roles label but neither a staff row nor a grant now counts nowhere. That follows the spec, but any stored data of that shape loses access on deploy.",
+    "A staff row with employment_status 'terminated' and no deleted_at still counts, as the rule is written ('non-deleted'). At the judged base the exit does not end access_grants; newer dev changes this and was not judged.",
+    "Messaging narrows a teacher's recipients by the student's school, not the section's. The placement helper (students/student-school-placement.helper.ts) keeps them equal; other enrolment paths were not checked.",
+    "liveAssignmentOnly accepts either the class's or the program's school (teaching-assignee.helper.ts:74-77) while the loader takes the class's first. Whether a section can carry two different schools was not checked.",
+    "The upsert keeps a previous effective_to on reassignment (helper :74); a past date would leave the new teacher with nothing. Older than this diff."
+  ],
+  "not_done": [
+    "The builder's roughly 130 importing spec files were not run (owner order: spec tests only), and the head carries no result line for them.",
+    "No real database: messaging SQL not executed.",
+    "No HTTP-route run of attendance commit or grade draft by the grant-only assignee.",
+    "Six-point bar points 4, 5 and 6 are not held or not shown for this piece.",
+    "The tree merged with current dev was not judged."
+  ]
+}

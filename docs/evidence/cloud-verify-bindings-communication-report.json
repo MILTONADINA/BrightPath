@@ -1,0 +1,89 @@
+{
+  "verdict": "FIX",
+  "head": "47f30ce7ce46bee727b85e0711321ef51713e4ac",
+  "diff_judged": "git diff 1f8c47a031...47f30ce7ce (12 files, one commit)",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "boundary": "school",
+      "title": "The binding opens POST /api/v1/communication/messages, which scopes recipients to the tenant only",
+      "trace": [
+        "backend/src/communication/communication.controller.ts:51-53 the route asks communication.message.send through CommSendPermissionGuard",
+        "backend/src/communication/comm-send-permission.guard.ts:211-216 the grant is asked at the school of the caller's authorizing user_roles rows",
+        "backend/src/communication/communication.controller.ts:69-94 recipient ids come from the body",
+        "backend/src/communication/communication.service.ts:55-71 passes them to messages.service.ts",
+        "backend/src/communication/messages.service.ts:59-79 each recipient is checked for tenant only: no school and no relationship check"
+      ],
+      "effect": "A teacher holding the named grant at school A can send a direct message to up to 100 profiles of the tenant per request, including learners and guardians of sibling school B. DenyAll refused this route before the diff. It becomes live once the catalogue lists communication.message.send (origin/feature/school-capability-grants-20261223 @ 6253959435 does).",
+      "spec": "features/feature-09 FR-024 (line 99): capability plus current relationship, resource and purpose. backend/src/common/capabilities/communication.capabilities.ts: neither half suffices.",
+      "evidence_kind": "Read from the code. Not executed: the owner order bars probes, and the piece's route test covers PATCH only. Whether a release-restricted runtime admits this operation was not checked.",
+      "fix": "Before the insert, require every recipient to be inside the school the grant was asked at, or to pass the relationship probe used by notifications/notification-single-send.helper.ts:66-80 (that probe answers only for parent, teacher and HOD rows). Add a route test on POST /communication/messages: a sibling-school recipient is refused and no row is written."
+    }
+  ],
+  "criteria": [
+    {
+      "id": "1",
+      "result": "PARTLY HOLDS",
+      "detail": "Never a body field for the five-module send and route guards: holds (comm-send-permission.guard.ts:213 and :359, commGrantOrganizationId at :91 over RolesGuard's organizationScope, auth/roles.guard.ts:301). 'The message's or the path's school' does not hold as worded: the school is the caller's one role-row school; model messages has no organization_id and PATCH messages/:id carries none. PATCH is limited to the sender's own message (communication.service.ts:78-86), so it crosses no school. Emergency (emergency/comm-emergency.service.ts:195), outbox (outbox/comm-outbox.service.ts:51 and :94) and dispatch state (outbox/comm-dispatch-state.service.ts:42) do pass a body or query school; none of them can admit today."
+    },
+    {
+      "id": "2",
+      "result": "HOLDS",
+      "detail": "outbox/comm-stored-grants.ts:19 returns false before the reader when organizationId is null. commGrantOrganizationId returns null for a tenant-wide row or for more than one school (comm-send-permission.guard.ts:91-96)."
+    },
+    {
+      "id": "3",
+      "result": "HOLDS on the tested PATCH route",
+      "detail": "Sibling school and other tenant: role-grants/school-capability-holding.helper.ts:116-117. Ended: :125. Revoked: :146-153. No grant and administrator with no named grant: :131 (role null, named operation) and first-school-role.catalogue.ts:338-341 (no role bundle carries the id). Impersonated: comm-send-permission.guard.ts:206 and :354, before any grant read. All seven refusal cases and the admit pass."
+    },
+    {
+      "id": "4",
+      "result": "HOLDS",
+      "detail": "Moderation and triage pass organizationId null (moderation/comm-moderation-decision.helper.ts:40-45, comm-moderation-case-list.helper.ts:55-60, comm-moderation.service.ts:188-193), so comm-stored-grants.ts:19 refuses. Dispatch and emergency ids are mfa REQUIRED in the filled catalogue; the adapter never passes secondFactorVerified, so the reader throws at school-capability-holding.helper.ts:164 and requireCommCapability turns any throw into granted=false and then 403 (outbox/comm-capability-grants.ts:42-51). Dispatch guard, dispatch accept and effect authority catch to a refusal, never to an admit. With the filled catalogue no other communication id that is asked with a school is listed with mfa NONE."
+    },
+    {
+      "id": "5",
+      "result": "HOLDS for the code in the diff",
+      "detail": "Five provider swaps and two impersonation refusals (tightening). The intended change, DenyAll to stored grants, is what exposes F1 in code the diff does not touch. Other send routes read: communications/:id/send is own rows only for a school-scoped actor; communications/email and recipient attach are school-scoped (communication-recipient-authorization.helper.ts); POST notifications runs a relationship probe; sms/send always refuses; push admission stays refused because no producer sets organizationId."
+    },
+    {
+      "id": "6",
+      "result": "HOLDS",
+      "detail": "communication/fr-024-legacy-guard-capability.spec.ts:261 and :270 assert the exact bound class as before, now StoredCommCapabilityGrants. The deny behaviour tests in the same file are unchanged and pass. role-grant-rebinding.spec.ts adds an exact list of the five bound modules and asserts no useClass DenyAllCommCapabilityGrants remains."
+    }
+  ],
+  "six_points": {
+    "item": "communication grant binding",
+    "1_real_route": "Holds for PATCH /communication/messages/:id only.",
+    "2_stored_holder_real_wiring": "Holds with the id listed, for a caller who also has a user_roles label row: RolesGuard and the school both come from it. A holder with only stored grants is refused.",
+    "3_capability_ids": "Not applicable: no screen.",
+    "4_designed_chain": "Not proven. The route test seeds the teacher user_roles row, a teacher role grant and the named grant directly; the grant issue route is not on this base. Whether an operator-provisioned school ever writes the label row was not verified.",
+    "5_way_in": "Not applicable: no screen.",
+    "6_record_producible": "The message a PATCH edits is produced by POST /communication/messages under the same grant (read, not executed)."
+  },
+  "spec_tests": [
+    "comm-stored-grants.FR-073.spec.ts as committed: Tests: 8 passed, 8 total",
+    "comm-stored-grants.FR-073.spec.ts with its jest.mock removed and only communication.message.send added to school-capability.catalogue.ts (both in the working tree): Tests: 8 passed, 8 total",
+    "role-grant-rebinding.spec.ts: Tests: 14 passed, 14 total",
+    "fr-024-legacy-guard-capability.spec.ts: Tests: 12 passed, 12 total"
+  ],
+  "working_tree_after_proof": "git status --porcelain empty. The two temporary edits were reversed by hand edits (the repository hook refuses git restore).",
+  "check_lines": [
+    "unbounded-queries exit 0: PASS: 8326 backend files, 1712 findMany calls, zero unbounded",
+    "god-files exit 0: PASS: 8282 source files scanned with four per-tree floors"
+  ],
+  "follow_ups": [
+    "The spec mocks the catalogue, so adding the id to the real catalogue alone does not exercise it; drop the mock once the filled catalogue is merged.",
+    "The admit test covers the route guard only. CommSendPermissionGuard (POST send routes) has no stored-grant route test.",
+    "POST communication/messages/parent-to-school is Parent only, and the reader requires staff membership, so every parent is refused. Learner and parent participant sends have no grant path.",
+    "notifications/notification-push-admission.helper.ts:50 asks the source with a school and has no impersonation check (FR-073 asks for refusal before the read). Unreachable while no producer sets organizationId; fix before one does.",
+    "Stale text still says the source denies everything: comm-send-permission.guard.ts:46-51 and :330, outbox/comm-capability-grants.ts:4-7, common/capabilities/communication.capabilities.ts:1-7, common/validation/authority-field-denylist.ts:638-656.",
+    "communication.broadcast.send, outbox, report, block, preference and evidence ids are not in the filled catalogue, or are asked with no school: those operations still refuse."
+  ],
+  "not_done": [
+    "No type check (no product change on this branch; the brief limits the run to the spec tests).",
+    "No probe or test campaign, so F1 is not executed.",
+    "No Docker, browser, gate sections or whole suites."
+  ]
+}

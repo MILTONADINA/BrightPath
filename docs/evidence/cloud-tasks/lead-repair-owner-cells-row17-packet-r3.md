@@ -12,6 +12,11 @@ HARD RULES: NO AGENT writes or edits any file under `docs/product/receipts`, the
 the patches live ONLY in the packet folder. Nothing may make a test or gate pass as if the cells were closed. Never read a key; never ask for a
 passphrase; create no trusted key (a test that needs a signature uses the method the existing tests use; say which).
 
+THE CTO SPECIFIES: (a) verify the signature on the commit object read with replace objects disabled (`GIT_NO_REPLACE_OBJECTS=1`) AND refuse if any
+`refs/replace` exists; (b) read the committed owner fingerprint from the commit (`git show` of the blob at the VERIFIED commit), never from the
+working tree, and run the check with a clean interpreter path (ignored bytecode, `skip-worktree` or `assume-unchanged` edits must not substitute
+it). Each with a red-first test that PLANTS the trick. Nothing in the packet is ever signed by an agent.
+
 ## Repair these two, and nothing else
 
 `git show origin/feature/cloud-verify-owner-cells-row17-packet-r2-20261222:docs/evidence/cloud-verify-owner-cells-row17-packet-r2-report.json`:

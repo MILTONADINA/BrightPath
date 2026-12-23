@@ -5,6 +5,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { MessagesConversationsService } from './messages-conversations.service';
 import { filterParticipantsToTenant } from './participant-tenant-filter';
 import { ConversationSendPolicyService } from './conversation-send-policy.service';
+import { lockMembershipForRemoval } from './conversation-send-membership-lock.helper';
 
 /**
  * Add/remove conversation participants for the `/conversations/:id/participants`
@@ -97,14 +98,18 @@ export class ConversationParticipantsService {
     if (userId !== callerId) {
       await this.assertConversationAdmin(conversationId, callerId, tenantId);
     }
-    await this.prisma.conversation_participants.updateMany({
-      where: {
-        conversation_id: conversationId,
-        user_id: userId,
-        tenant_id: tenantId,
-        left_at: null,
-      },
-      data: { left_at: new Date() },
+    await this.prisma.$transaction(async (tx) => {
+      // FR-029: waits for open sends only; later sends queue behind this.
+      await lockMembershipForRemoval(tx, { conversationId, tenantId });
+      await tx.conversation_participants.updateMany({
+        where: {
+          conversation_id: conversationId,
+          user_id: userId,
+          tenant_id: tenantId,
+          left_at: null,
+        },
+        data: { left_at: new Date() },
+      });
     });
     return { success: true };
   }

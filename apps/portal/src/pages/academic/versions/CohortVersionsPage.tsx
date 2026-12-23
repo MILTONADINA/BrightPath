@@ -29,6 +29,7 @@ import {
   AcademicOfflineBanner,
 } from './AcademicVersionStates';
 import { useOnline } from './academic-version-helpers';
+import { CohortSupersedeAction } from './AcademicTransitionActions';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LEVEL_CODE = /^[A-Za-z0-9_-]{1,32}$/;
@@ -103,6 +104,7 @@ export default function CohortVersionsPage() {
               <TableCell scope="col">Capacity</TableCell>
               <TableCell scope="col">Version</TableCell>
               <TableCell scope="col">Cohort version id</TableCell>
+              <TableCell scope="col">Version actions</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -115,6 +117,7 @@ export default function CohortVersionsPage() {
                 <TableCell sx={{ overflowWrap: 'anywhere' }}>
                   <Box component="code">{c.id}</Box>
                 </TableCell>
+                <TableCell>{c.status === 'published' && <CohortSupersedeAction row={c} online={online} />}</TableCell>
               </TableRow>
             ))}
           </TableBody>

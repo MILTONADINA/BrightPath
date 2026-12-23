@@ -5,6 +5,7 @@ import {
   type EffectState,
   type ProviderEffectRecord,
 } from '../common/graph-security-operations-incidents-policy-helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * Feature 81 FR-001 / US-81.1: after a tenant snapshot restore, every effect
@@ -44,6 +45,7 @@ export async function reconcileAfterRestore(
   effects: readonly RestoredEffect[],
   lookup: ProviderEffectLookup | null,
 ): Promise<PostRestoreReconciliation> {
+  requireTenantId(tenantId);
   const over = effectsRestoredOver(snapshotAt, effects);
   const records =
     lookup && over.length > 0

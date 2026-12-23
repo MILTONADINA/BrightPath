@@ -1,0 +1,109 @@
+{
+  "verdict": "PARTIAL",
+  "out_of_lane": [
+    "OUT-OF-LANE: backend/src/attendance/G5.4.attendance-version-history.spec.ts - its fake prisma has no profiles table, so 4 of 6 tests are red on this head",
+    "OUT-OF-LANE: backend/src/attendance/G5.4.attendance-preflight.spec.ts - same cause, 1 of 5 tests red on this head"
+  ],
+  "items": {
+    "J045-backend": "Code and lane tests complete; not FULLY CODED until docs/evidence/attendance-commit-actor-g54-fixtures.patch is applied and both G5.4 specs run green. The patch passed git apply --check --recount only; it has not been run."
+  },
+  "trace": {
+    "stored": true,
+    "column": "supabase/migrations/20261110083001_attendance_configured_sessions.sql:345 (committed_by uuid NOT NULL); backend/prisma/schema.prisma:11021",
+    "write": "backend/src/attendance/attendance-configured-commit-write.helper.ts:53, from requestActorId at attendance-configured-commit.controller.ts:76",
+    "value": "the signed-in person's user id (req.user.sub). sub is the effective user (auth/supabase.strategy.ts:313), and SchoolCapabilityGuard, used by the commit route (attendance-configured-commit.controller.ts:50), refuses impersonated requests (auth/role-grants/school-capability.guard.ts:60,86)",
+    "name_source": "profiles.full_name under id + tenant_id, the pattern of attendance-session-read.helper.ts:19-32"
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "FR-010 committer paragraph (J045), features/feature-31-record-boundaries.md:105",
+      "test": "none: report content (see trace)",
+      "red": "not applicable",
+      "green": "not applicable",
+      "code": "no code"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-010 committer paragraph (J045), features/feature-31-record-boundaries.md:105",
+      "test": "backend/src/attendance/attendance-commit-read.spec.ts :: returns the stored committer as person_id and display_name through the projection; looks the name up by id and tenant and selects the name only; keeps the reference and shows no name when this tenant holds no profile for the person; returns nothing and reads no person for another tenant / a sibling school",
+      "red": "before code: 'Expected: {\"display_name\": \"Amina Otieno\", ...} Received: undefined'. tenant predicate removed: '+ \"display_name\": \"Other Tenant Name\"', 3 failed, 14 passed. lookup moved before the scope check: 'Expected number of calls: 0 Received number of calls: 1', 2 failed",
+      "green": "Tests:       17 passed, 17 total",
+      "code": "backend/src/attendance/attendance-commit-actor/attendance-commit-actor.helper.ts; backend/src/attendance/attendance-commit-read.helper.ts"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-010 committer paragraph (J045), features/feature-31-record-boundaries.md:105",
+      "test": "backend/src/attendance/attendance-commit-read.spec.ts :: declares exactly person_id and display_name for the committer and drops anything else",
+      "red": "email added to the DTO: '+   \"email\",' 1 failed",
+      "green": "Tests:       17 passed, 17 total",
+      "code": "backend/src/attendance/dto/attendance-commit-read.dto.ts"
+    },
+    {
+      "criterion": "AC3 (existing commit-read tests pass unchanged)",
+      "clause": "brief AC3",
+      "test": "G5.4.attendance-version-history.spec.ts, G5.4.attendance-preflight.spec.ts",
+      "red": "NOT MET: 'TypeError: Cannot read properties of undefined (reading 'findFirst')', 4 failed + 1 failed",
+      "green": "NOT MET. In attendance-commit-read.spec.ts every existing test body is unchanged (fixture data only added) and passes",
+      "code": "fix outside lane: docs/evidence/attendance-commit-actor-g54-fixtures.patch"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "brief AC4",
+      "test": "none: report content",
+      "red": "not applicable",
+      "green": "not applicable",
+      "code": "no code"
+    }
+  ],
+  "checks": {
+    "lane_spec": "npx jest src/attendance/attendance-commit-read.spec.ts --maxWorkers=2 -> Tests: 17 passed, 17 total",
+    "release_catalogue_spec": "src/release-catalogue/release-catalogue-rows23-28.spec.ts -> Tests: 37 passed, 37 total",
+    "native_bearer_spec": "src/release-authority/native-bearer.http.spec.ts -> Tests: 732 passed, 732 total",
+    "projection_route_wide": "src/common/validation/response-projection-route-wide.spec.ts -> Tests: 3 passed, 3 total",
+    "eslint": "4 changed backend files, --max-warnings=0: exit 0, no output",
+    "tsc": "npx tsc --noEmit --incremental false (16 GB heap): exit 0, no diagnostics",
+    "tenancy": "selftest OK: 38 probe and ratchet cases hold; 114 current / 114 recorded identities",
+    "security_inventories": "security inventories: current",
+    "release_catalogue": "release-catalogue: entries=176 failures=0 unmapped_new=0",
+    "operation_catalogue": "generate-operation-catalogue.mjs --check: exit 0 (count=3326 unclassified=67 check)",
+    "jest_mount_scope": "PASS: 7072 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+    "coverage_changed_files": "attendance-commit-actor.helper.ts 100% statements/branches/functions/lines. Uncovered lines in the other two changed files (helper 123, dto 19) are unchanged lines"
+  },
+  "commits": [
+    "b89c0e6978 docs: clause",
+    "ede671f630 test: red tests",
+    "a7f602b915 feat: code",
+    "(this report and the fixture patch: the following commit)"
+  ],
+  "migrations": [],
+  "ports": [],
+  "picks_for_the_owner": [
+    "The name lookup is predicated on tenant only, not school. A profile's school is the person's current context, so a school predicate would blank the name of staff who moved. School scope is enforced on the commit row that yields the reference. This differs from the brief's wording 'tenant and school predicates' for the lookup.",
+    "NOT DELIVERED from the predecessor pick: a committer who has left the school may show with display_name null (deprovisioning clears or moves profiles.tenant_id, users-deprovision.helper.ts:107-118,243-252). public.users holds a tenant-tagged name, but GDPR identity erasure (gdpr-identity-erasure.helper.ts:113-129) rewrites profiles.full_name and does not touch public.users, so falling back to it would show an erased person's real name again. Keeping the name needs a snapshot taken on the commit (a migration, with an erasure rule).",
+    "After a global GDPR erasure the profile has no tenant, so display_name is null and only the reference remains."
+  ],
+  "findings_outside_this_job": [
+    "GDPR identity erasure leaves first_name and last_name in public.users (no write to them in backend/src/gdpr), while other reads show names from that table (for example academic/assessment-assignments-read.helper.ts:173). Needs its own item."
+  ],
+  "what_the_wiring_owner_must_add": [
+    "Apply docs/evidence/attendance-commit-actor-g54-fixtures.patch, then run both G5.4 specs",
+    "cd backend && NODE_OPTIONS=--max-old-space-size=16384 npm run swagger:export",
+    "node scripts/shared-ts-projection.mjs --write",
+    "bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write",
+    "bash scripts/mobile-dart-sdk.sh --write",
+    "Add committed_by { person_id: string; display_name: string | null } to the portal's hand-typed read type (CommittedRegisterView / ConfiguredCommit; ConfiguredCommit is at apps/portal/src/lib/api/attendance-configured.ts:69-77; only the committed read returns the field, not the commit write)",
+    "No module registration and no release-catalogue entry (no new route or provider)"
+  ],
+  "portal_line": "apps/portal/src/pages/attendance/configured/CommittedRecordSection.tsx:32 on the portal job's branch (d0df64bb0f, not in this checkout): 'Committed by: {record.committed_by.display_name ?? 'not provided by this record'}'",
+  "not_done": [
+    "G5.4 fixtures (outside lane)",
+    "Name of a departed committer (see picks)",
+    "Folder-wide jest runs, repo-contract jest, preflight_g3_4 node tests and the base-versus-head module coverage comparison: not run (one spec file per command; no route or catalogue change)",
+    "real-PostgreSQL regression: merge path (no write and no migration in this change)"
+  ],
+  "lessons": [
+    "unquoted *.ts glob after = fails in zsh | quoted and reran | job-rules coverage command forms | proposed brief linter, not built | 17 passed after quoting",
+    "lane narrower than the specs the change breaks | patch file and PARTIAL | lane written from source files, not from callers | brief writer to add rg -l of changed exports to the lane, proposed | 4 + 1 red"
+  ]
+}

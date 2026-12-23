@@ -1,0 +1,127 @@
+{
+  "verdict": "DONE",
+  "head": "58f0a9dfed87b1f61add70fc1141337cc74fcd09",
+  "head_note": "Last commit before this report; the report's own commit follows it.",
+  "base": "584e3b74eefdd79a48bc0a1cd145d690c1239d0a",
+  "branch": "feature/cloud-tenant-delete-finance-trigger-20261222",
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "FR-019 (BP-TENANT-DELETE-001), features/feature-36-tenancy-lifecycle.md",
+      "test": "backend/src/platform/finance-generation-tenant-removal.repo-contract.test.ts :: AC1: removes a tenant that holds rows in thirteen of the fifteen trigger tables; AC1: removes a tenant that held all fifteen once the two blocked ones are cleared in the same transaction; AC1: removes a tenant that has no generation row yet",
+      "red": "Received: {\"code\": \"23503\", \"message\": \"insert or update on table \\\"finance_materialization_generations\\\" violates foreign key constraint \\\"finance_materialization_generations_tenant_id_fkey\\\"\"}",
+      "green": "passed (all three); Tests: 8 passed, 8 total",
+      "code": "supabase/migrations/20261223042000_finance_generation_tenant_removal.sql:34"
+    },
+    {
+      "criterion": "AC1 (other blockers are named)",
+      "clause": "FR-019, features/feature-36-tenancy-lifecycle.md",
+      "test": "same file :: AC1: names the other blockers, two tenant keys that do not cascade",
+      "red": "Mutation (both keys made ON DELETE CASCADE): Expected: {\"code\": \"23503\", \"message\": StringContaining \"\\\"payment_allocations_tenant_id_fkey\\\"\"} / Received: null",
+      "green": "passed",
+      "code": "No code: behaviour already in the tree; listed in docs/evidence/tenant-delete-finance-blockers.md"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-019, features/feature-36-tenancy-lifecycle.md",
+      "test": "same file :: AC2: raises live revisions by the same amounts for every insert, update, delete and move",
+      "red": "Mutation (live deletes stop counting): expect(received).toEqual(expected) // deep equality, - Expected - 14 / + Received + 14",
+      "green": "passed",
+      "code": "supabase/migrations/20261223042000_finance_generation_tenant_removal.sql:34"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-019, features/feature-36-tenancy-lifecycle.md",
+      "test": "same file :: AC3: keeps SECURITY DEFINER, the empty search_path and the revokes",
+      "red": "Mutation (search_path dropped, EXECUTE granted): Expected: [\"search_path=\\\"\\\"\"] / Received: null. Mutation (SECURITY INVOKER): Expected: true / Received: false",
+      "green": "passed",
+      "code": "supabase/migrations/20261223042000_finance_generation_tenant_removal.sql:22"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "FR-019, features/feature-36-tenancy-lifecycle.md",
+      "test": "same file :: AC4: changes no other tenant generation row",
+      "red": "Before the code: Received: {\"code\": \"23503\", ... \"finance_materialization_generations_tenant_id_fkey\"}. Mutation (removal also counts other tenants): - Expected - 3 / + Received + 3, \"revision\": 58",
+      "green": "passed",
+      "code": "supabase/migrations/20261223042000_finance_generation_tenant_removal.sql:34"
+    }
+  ],
+  "ac2_both_runs": {
+    "writes": 55,
+    "note": "home/away revision rise per write, in order; the runs are identical",
+    "before": "1/0 x33, 1/1 x6, 0/0 x2, 3/0, 2/0, 2/0, 1/0 x7, 2/0, 1/0 x3",
+    "after": "1/0 x33, 1/1 x6, 0/0 x2, 3/0, 2/0, 2/0, 1/0 x7, 2/0, 1/0 x3"
+  },
+  "ac3_catalog_both_runs": {
+    "before": "definer=true config={search_path=\"\"} acl={postgres=X/postgres,service_role=X/postgres}",
+    "after": "definer=true config={search_path=\"\"} acl={postgres=X/postgres,service_role=X/postgres}"
+  },
+  "lock_function_check": "public.lock_finance_tenant_writer is not on the delete path: no trigger function calls it; its callers on the replayed chain are credit_invoice_amount_paid and settle_mobile_money_fee_payment. Unchanged (AC3 test compares its definition).",
+  "mutants_that_survived": [
+    "Still counting UPDATEs for a removed tenant: equivalent. A tenant removal fires no UPDATE on any of the fifteen tables (measured: 13 DELETEs only).",
+    "Updating the removed tenant's generation row: equivalent. PostgreSQL deletes that row before any cascaded row's trigger fires, so the UPDATE matches nothing. 'Bumps nothing' therefore cannot fail apart from the removal itself failing; the separate test for it was folded into the first AC1 test."
+  ],
+  "test_corrections_before_the_migration": [
+    "First red run: the fixture removed all fifteen tables and failed on credit_note_applications_tenant_id_fkey, a different blocker. The removal now uses thirteen, and the other two are asserted separately.",
+    "First red run: AC3 expected no EXECUTE for service_role; the base already grants it. It now asserts the same executors before and after."
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "480f2a8b test(platform): failing proof that a tenant's rows cannot be removed past the finance generation trigger (FR-019)",
+    "eca05697 fix(db): removing a tenant no longer fails in the finance generation trigger (FR-019)",
+    "c054b35d docs(evidence): list what else stops a tenant's rows being removed (FR-019)",
+    "58f0a9df test(platform): annotate the runner report type instead of asserting it"
+  ],
+  "tests": [
+    { "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/platform/finance-generation-tenant-removal --maxWorkers=2", "last": "Tests: 8 passed, 8 total" },
+    { "command": "node --test scripts/pglite-whole-chain-replay.test.mjs", "last": "# pass 5, # fail 0" },
+    { "command": "node --test supabase/migrations/tests/history_append_only_guards.test.mjs", "last": "# pass 7, # fail 0" },
+    { "command": "NODE_OPTIONS=--max-old-space-size=12288 npx tsc --noEmit --incremental false (in backend; excludes *.repo-contract.test.ts)", "last": "exit 0" },
+    { "command": "pnpm --filter backend exec eslint src/platform/finance-generation-tenant-removal.repo-contract.test.ts", "last": "exit 0" },
+    { "command": "node --check backend/src/platform/finance-generation-tenant-removal-pglite-runner.mjs", "last": "exit 0" },
+    { "command": "node scripts/migration-credential-scan.mjs supabase/migrations", "last": "PASS: 742 migrations scanned" },
+    { "command": "node scripts/check-migration-only-ddl.mjs", "last": "PASS" },
+    { "command": "node scripts/check-migration-rls.mjs", "last": "PASS: migration RLS lint, 0 baselined violations" },
+    { "command": "node scripts/check-migration-order.mjs --base 584e3b74eefdd79a48bc0a1cd145d690c1239d0a", "last": "PASS (736 migrations at HEAD, 1 added)" },
+    { "command": "node scripts/check-migration-review.mjs", "last": "PASS: migration review, 0 baselined findings" },
+    { "command": "node scripts/check-restore-note-dependencies.mjs", "last": "PASS: 292 notes, 0 problems" },
+    { "command": "node scripts/add-migration-review-declarations.mjs --check", "last": "PASS: 0 differ" },
+    { "command": "node scripts/check-backend-jest-mount-scope.mjs", "last": "PASS: 7072 backend jest specs read only inside backend/" },
+    { "command": "node scripts/security-inventories.mjs --check", "last": "security inventories: current" },
+    { "command": "node scripts/check-tenancy-invariants.mjs", "last": "114 current / 114 recorded identities" }
+  ],
+  "coverage": "No non-test backend source changed, so module coverage is unchanged by construction; no coverage run was made.",
+  "reds_left": [
+    {
+      "check": "eslint on finance-generation-tenant-removal-pglite-runner.mjs",
+      "cause": "backend/eslint.config.mjs project service does not include .mjs files; lint:ci lints *.ts only",
+      "red_on_batch_head": "Yes: the existing backend/src/queues/scale-pglite-runner.mjs gives the same parsing error"
+    }
+  ],
+  "owner_must_add": [],
+  "for_the_wiring_owner": [
+    "supabase/migrations/tests/history_append_only_guards.test.mjs:211-214: the comment saying a tenant delete that cascades into organizations fails is now stale. Replace those sentences with: 'A tenant delete that cascades into organizations no longer fails in the finance generation trigger (20261223042000_finance_generation_tenant_removal.sql).' Its assertions still pass.",
+    "Merge path: bash scripts/run-r124-finance-postgres-regression.sh (finance coherence regression, needs a real server) and the real-PostgreSQL migration replay.",
+    "No route, DTO, OpenAPI, catalogue or generated file changes. Gate [84] runs the whole repo-contract config, so the new test needs no registration."
+  ],
+  "picks_for_the_owner": [
+    "110 keys to tenants do not cascade, including payment_allocations and credit_note_applications. Whether any should cascade is a deletion-plan decision (FR-019: legal holds and immutable history win). Nothing was changed.",
+    "service_role holds EXECUTE on the trigger function: 20260904220000_emergency_supabase_boundary_containment.sql:472 re-granted what 20260826090000 had revoked. A trigger function cannot be called directly. Left as it was.",
+    "If the session tenant keys are ever made cascading, bp_native_session_custody_on_delete needs the same repair in that migration (proved in docs/evidence/tenant-delete-finance-blockers.md)."
+  ],
+  "lessons": [
+    {
+      "anomaly": "A comment in the new migration claimed a SET NULL UPDATE path fired during tenant removal",
+      "instance_fix": "Comment corrected before the first commit of the migration",
+      "cause": "Reasoned from the key definitions without measuring cascade order",
+      "class_check": "Mutation run: the surviving mutant exposed it",
+      "proof": "Operation log of one removal: 13 DELETE, 0 UPDATE"
+    }
+  ],
+  "not_done": [
+    "Docker, real-PostgreSQL regression scripts, staging, devices, mem-guard.py, the RAG index and any tool outside the repository (not available or excluded in the cloud).",
+    "The whole scripts/ci-local-gates.sh run.",
+    "The independent read-only verification the brief requires before any join.",
+    "The blocker list is not fully probed: 65 of 110 tenant keys, 258 of 356 delete triggers and all 122 inner keys are read from the catalog only."
+  ]
+}

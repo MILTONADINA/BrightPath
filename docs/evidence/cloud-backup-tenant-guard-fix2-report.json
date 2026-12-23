@@ -1,0 +1,133 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_note": "OUT-OF-LANE: docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md. The one listed finding (F1, low) needs that file, which the lane makes read only, so it is left open. By repair rule 2 the re-verify will read FIX until owner_must_add is applied. No high, medium or blocker finding exists in this round. No product code or test changed.",
+  "base": "a411d211240887e91117434bc5a18ef394e8a38c",
+  "branch": "feature/cloud-backup-tenant-guard-fix2-20261222",
+  "findings": [
+    {
+      "id": "F1",
+      "earlier_id": "F6",
+      "severity": "low",
+      "status": "left",
+      "test": "git grep -n \"backup-tenant-refusal\" -- docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md (the verifier's check); node scripts/check-spec-traceability.mjs",
+      "failing_line": "On this head: no output, exit 1",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md is outside the lane (backend/src/backup/**, docs/evidence/backup-tenant-guard-*) and the original brief says \"The invariants spec is read only\". The change was validated in a scratch copy outside the checkout; see owner_must_add."
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "F1",
+      "clause": "INV-TENANCY-012, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "test": "git grep -n \"backup-tenant-refusal\" -- docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "red": "no output, exit 1",
+      "green": "",
+      "code": "none on this branch"
+    }
+  ],
+  "needs_decision": [],
+  "changed_assertions": [],
+  "owner_must_add": [
+    {
+      "finding": "F1",
+      "file": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "lines": "INV-TENANCY-012, heading at line 3058",
+      "change": [
+        "After line 3082, add the two MUST sentences to Normative.",
+        "Delete blank line 3123 and the repeated sentence on line 3124 (\"delegation tests in `backend/src/common/request-identity.spec.ts`.\"), keeping \"The grades\".",
+        "After line 3131, add the citation of backup-tenant-refusal.INV-TENANCY-012.spec.ts."
+      ],
+      "apply_from_repo_root": "git show origin/feature/cloud-backup-tenant-guard-fix2-20261222:docs/evidence/cloud-backup-tenant-guard-fix2-report.json | jq -r '.owner_must_add[0].patch_lines[]' | git apply",
+      "then_run": "node scripts/check-spec-traceability.mjs",
+      "why_the_blank_line_matters": "The checker reads an Enforced by field only up to the first blank line (scripts/check-spec-traceability.mjs, enforcedBy). Appending after line 3131 while line 3123 stays blank would leave the new citation unread.",
+      "patch_lines": [
+        "--- a/docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+        "+++ b/docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+        "@@ -3080,6 +3080,11 @@",
+        " have no tenant or actor MUST declare an honest optional type (`string |",
+        " undefined`) instead of `''`. Optional non-identity inputs such as a search",
+        " filter `q ?? ''` are outside this clause.",
+        "+A backup service or helper entry point that takes a tenant id MUST refuse a",
+        "+missing one (undefined, null or the empty string) itself with",
+        "+`requireTenantId`, before any database or provider call. A restore payload MUST",
+        "+name the caller's tenant: an absent `tenantId` field is refused like any other",
+        "+mismatch.",
+        " ",
+        " **Falsified by:** `<expr> ?? ''`, `<expr> || ''`, `<expr> ??= ''`,",
+        " `<expr> ||= ''`, the same with an empty template literal, or",
+        "@@ -3119,9 +3124,7 @@",
+        " `backend/src/common/require-request-identity.spec.ts` and the request-level",
+        " delegation tests in `backend/src/common/request-identity.spec.ts`. The tenantless",
+        " permission-check refusal for an admin naming another subject is covered by",
+        "-`backend/src/auth/auth.controller.spec.ts`.",
+        "-",
+        "-delegation tests in `backend/src/common/request-identity.spec.ts`. The grades",
+        "+`backend/src/auth/auth.controller.spec.ts`. The grades",
+        " enrollment refusal for a caller with no tenant is proven by",
+        " `backend/src/grades/grades-enrollments-tenancy.spec.ts`. Service-level",
+        " refusal of a tenant-less caller on the subscription read path is covered by",
+        "@@ -3129,6 +3132,9 @@",
+        " `backend/src/finance/finance-tenant-billing-refusal.spec.ts`.",
+        " The dev self-assign refusal of a",
+        " tenantless caller is covered by `backend/src/auth/auth-dev.controller.spec.ts`.",
+        "+The backup module's service-layer refusal and the refusal of an unnamed restore",
+        "+payload are covered by",
+        "+`backend/src/backup/backup-tenant-refusal.INV-TENANCY-012.spec.ts`.",
+        " ",
+        " ",
+        " ---"
+      ]
+    }
+  ],
+  "validation_of_owner_change": {
+    "where": "git archive copy of the head in a scratch folder; the checkout was not edited",
+    "git_apply_check_against_head": "exit 0",
+    "traceability_head_unedited": "spec traceability: 557 clauses, 109 gates, 542 mechanical, 13 PROCESS, 0 UNENFORCED, 555 falsifiable / 0 not, 555 justified / PASS",
+    "traceability_edited_copy": "spec traceability: 557 clauses, 109 gates, 542 mechanical, 13 PROCESS, 0 UNENFORCED, 555 falsifiable / 0 not, 555 justified / PASS",
+    "grep_edited_copy": "3137:`backend/src/backup/backup-tenant-refusal.INV-TENANCY-012.spec.ts`.",
+    "spec_files_read_from_the_field": "head: 3; edited copy: 8 (adds grades-enrollments-tenancy, finance-subscriptions.service, finance-tenant-billing-refusal, auth-dev.controller and backup-tenant-refusal)",
+    "mutation": "Citation pointed at a file that does not exist: \"FAIL: INV-TENANCY-012 cites backend/src/backup/backup-tenant-refusal.MISSING.spec.ts, which is not a repo-relative regular file.\" Restored: PASS.",
+    "wording_checked_against_code": "requireTenantId throws 403 for undefined, null and \"\"; an unnamed payload gets the existing 400 in assertBackupNamesCaller. The five backup functions found that take a tenant id without their own check are private or not exported: assertColumnInTenant, rawTenantCount, readLedger, exportAll, validateEnvelope."
+  },
+  "sweep": [
+    "No clause in the invariants spec cites any file under backend/src/backup/ on this head. Three backup spec files name a clause id in their text (backup-tenant-refusal: INV-TENANCY-012; backup-restore.service: INV-TENANCY-001 and -012; backup-restore-hardening.FR-003: INV-SEC-013). The patch adds the one citation F1 asks for and no other.",
+    "Same clause, same cause: four spec files already cited after the blank line (grades, two finance, auth-dev) are not read by the checker on this head. The patch brings them into the field and the checker still passes."
+  ],
+  "commits": [],
+  "tests": {
+    "command_form": "pnpm --filter backend exec jest <path> --maxWorkers=2, one file per command, at a411d211",
+    "total": "22 of 22 files pass, 307 tests, none skipped",
+    "last_lines": {
+      "src/backup/backup-tenant-refusal.INV-TENANCY-012.spec.ts": "Tests:       56 passed, 56 total",
+      "src/backup/dto/restore-backup.dto.spec.ts": "Tests:       16 passed, 16 total",
+      "src/backup/backup-restore-hardening.FR-003.spec.ts": "Tests:       3 passed, 3 total",
+      "src/backup/backup-restore.service.spec.ts": "Tests:       32 passed, 32 total",
+      "src/backup/backup.service.spec.ts": "Tests:       25 passed, 25 total",
+      "src/backup/backup-restore-fk-guard.spec.ts": "Tests:       11 passed, 11 total",
+      "src/backup/backup-restore-guard.helper.spec.ts": "Tests:       35 passed, 35 total",
+      "src/backup/backup-recovery-requirement.BP-BLUEPRINT-0436-001.spec.ts": "Tests:       11 passed, 11 total",
+      "src/backup/backup.controller.spec.ts": "Tests:       11 passed, 11 total",
+      "src/backup/backup-profile-disabled.FR-003.spec.ts": "Tests:       12 passed, 12 total",
+      "src/backup/backup-effect-reconciliation.FR-001.spec.ts": "Tests:       3 passed, 3 total",
+      "src/backup/backup-export.service.spec.ts": "Tests:       7 passed, 7 total",
+      "src/backup/backup-request-identity.controllers.spec.ts": "Tests:       4 passed, 4 total",
+      "src/backup/backup-restore-allowlist.spec.ts": "Tests:       4 passed, 4 total",
+      "src/backup/backup-restore-lock.helper.spec.ts": "Tests:       6 passed, 6 total",
+      "src/backup/backup-restore-reconcile.US-81.1.spec.ts": "Tests:       6 passed, 6 total",
+      "src/backup/backup.module.spec.ts": "Tests:       2 passed, 2 total",
+      "src/common/graph-security-operations-incidents-acceptance.spec.ts": "Tests:       11 passed, 11 total",
+      "src/common/raw-sql-identifier-guards.spec.ts": "Tests:       34 passed, 34 total",
+      "src/common/raw-sql-identifier-callsites.spec.ts": "Tests:       10 passed, 10 total",
+      "src/common/validation/dto-invariants.spec.ts": "Tests:       7 passed, 7 total",
+      "src/departments/FR-004.family-surface-sweep.spec.ts": "Tests:       1 passed, 1 total"
+    }
+  },
+  "not_done": [
+    "F1 on this branch (outside the lane).",
+    "tsc and eslint: not run, because no source file changed.",
+    "Canonical Docker backend verification and whole-backend coverage: the rules forbid Docker.",
+    "Restore against real PostgreSQL: needs a database stack.",
+    "scripts/ci-local-gates.sh and scripts/semgrep-invariants-ratchet.sh were not run."
+  ]
+}

@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { requireTenantId } from '../common/require-tenant-id';
 import { assertSafeIdentifier } from '../common/safe-sql-identifier.helper';
 
 /**
@@ -54,6 +55,7 @@ export async function lockRestoreParents(
   tenantId: string,
   parents: readonly string[],
 ): Promise<void> {
+  requireTenantId(tenantId);
   if (parents.length === 0) return;
   if (typeof tx.$queryRaw !== 'function') {
     throw new BadRequestException(

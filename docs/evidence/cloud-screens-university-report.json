@@ -114,6 +114,9 @@
       "default_taken": "Nobody new is admitted. No route or screen added."
     }
   ],
+  "not_verified": [
+    "That no operator-provisioned school can hold these role labels is taken from the brief. Other code writes user_roles (for example backend/src/onboarding/onboarding-invitation-acceptance.service.ts:164) and its reachability was not checked. The items stay blocked either way, on the missing capability and BP-* id."
+  ],
   "changed_assertions": [],
   "design_choices": [
     "Built no screen ahead of the bindings. The brief says to stop an item whose capability has no holder, and a role-gated screen would be closed to everyone."

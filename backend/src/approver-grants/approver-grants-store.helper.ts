@@ -24,7 +24,8 @@ import {
   type SchoolGrant,
 } from './approver-grants-read.helper';
 import { approverOperation } from './approver-families';
-import { dutyRules, lockPersonDuties } from './approver-grants-duty.helper';
+import { dutyRules } from './approver-grants-duty.helper';
+import { lockPersonDuties } from '../auth/person-duty-lock.helper';
 
 export async function nominationAuthority(
   tx: Prisma.TransactionClient,

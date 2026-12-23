@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { REQUEST } from '@nestjs/core';
 import type { Prisma } from '@prisma/client';
+import { lockPersonDuties } from '../auth/person-duty-lock.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { approverOperation } from './approver-families';
 import { holdsForbiddenDuty } from './approver-grants-duty.helper';
@@ -69,8 +70,12 @@ export class NamedApproverService implements NamedApproverPort {
     if (!ids || user?.actorSub || user?.impersonationSessionId)
       return 'APPROVER_NOT_NAMED';
     const { tenantId, schoolId } = ids;
-    // Lock first, so a revocation in flight is committed before anything is read.
-    if (tx) await lockApproverSchool(tx, tenantId, schoolId);
+    // Lock first, so a revocation or a new duty in flight is committed before
+    // anything is read: the school, then the person (FR-026, FR-037).
+    if (tx) {
+      await lockApproverSchool(tx, tenantId, schoolId);
+      await lockPersonDuties(tx, tenantId, ids.personId);
+    }
     const client = tx ?? this.prisma;
     const at = await databaseNow(client);
     if (!at) return 'APPROVER_NOT_NAMED';

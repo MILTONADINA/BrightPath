@@ -88,19 +88,53 @@ describe('a forbidden duty granted after the nomination (FR-037)', () => {
     await expect(admits(w)).resolves.toBe(false);
   });
 
+  const SCHOOL_KEY = `access-role-grants:${TENANT}:${SCHOOL}`;
+  const PERSON_KEY = `access-duty:${TENANT}:${PERSON}`;
+  const lockKeys = (w: World): string[] =>
+    w.db.$executeRaw.mock.calls.map(([query]) =>
+      String([Reflect.get(Object(query), 'values')].flat()[0]),
+    );
+  const lockedAt = (w: World, key: string) =>
+    w.db.$executeRaw.mock.invocationCallOrder[lockKeys(w).indexOf(key)];
+  /** When the first read of every duty the person holds ran: the person's rows
+   * with no family filter (the duplicate check filters on one family). */
+  const firstHeldRead = (w: World) => {
+    const index = w.db.access_grants.findMany.mock.calls.findIndex(
+      ([args]) => args.where?.principal_id === PERSON && !args.where.operations,
+    );
+    return w.db.access_grants.findMany.mock.invocationCallOrder[index];
+  };
+
   it('takes the person lock before it reads any duty', async () => {
     const w = world();
     await new ApproverGrantsService(w.prisma).issue(actor(), input());
-    const key = `access-duty:${TENANT}:${PERSON}`;
-    const locks = w.db.$executeRaw.mock.calls.map(
-      ([query]) => (query as { values: unknown[] }).values[0],
-    );
-    expect(locks).toContain(key);
-    expect(
-      w.db.$executeRaw.mock.invocationCallOrder[locks.indexOf(key)],
-    ).toBeLessThan(
+    expect(lockKeys(w)).toContain(PERSON_KEY);
+    expect(lockedAt(w, PERSON_KEY)).toBeLessThan(firstHeldRead(w));
+    expect(lockedAt(w, PERSON_KEY)).toBeLessThan(
       w.db.access_duty_conflicts.findMany.mock.invocationCallOrder[0],
     );
+    expect(lockedAt(w, SCHOOL_KEY)).toBeLessThan(lockedAt(w, PERSON_KEY));
+  });
+
+  it('a check inside a write takes the school lock, the person lock, then the clock', async () => {
+    const w = world();
+    w.nominated();
+    await expect(
+      new NamedApproverService(w.prisma, {
+        user: { tenant_id: TENANT },
+      }).isNamedApprover(SCHOOL, FAMILY, PERSON, w.tx),
+    ).resolves.toBe(true);
+    expect(lockKeys(w)).toEqual([SCHOOL_KEY, PERSON_KEY]);
+    expect(lockedAt(w, PERSON_KEY)).toBeLessThan(
+      w.db.$queryRaw.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('a check outside a write takes no lock', async () => {
+    const w = world();
+    w.nominated();
+    await expect(admits(w)).resolves.toBe(true);
+    expect(lockKeys(w)).toEqual([]);
   });
 });
 

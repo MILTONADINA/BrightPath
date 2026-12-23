@@ -57,12 +57,17 @@ const checker = (w: World, tenant: string = TENANT) =>
   new NamedApproverService(w.prisma, { user: { tenant_id: tenant } });
 const absent: unknown[] = [undefined, null, '', 'school-a', 42];
 /** Calls a method with a value its types would refuse, as a consumer bug would. */
-const loose = (target: object, method: string, args: unknown[]) =>
-  Reflect.apply(
-    Reflect.get(target, method) as (...values: unknown[]) => Promise<unknown>,
-    target,
-    args,
-  );
+const loose = (
+  target: object,
+  method: string,
+  args: unknown[],
+): Promise<unknown> => Reflect.apply(Reflect.get(target, method), target, args);
+/** The check for a request whose session carries this tenant value. */
+function checkerWithSessionTenant(w: World, value: unknown) {
+  const request = { user: { tenant_id: TENANT } };
+  Reflect.set(request.user, 'tenant_id', value);
+  return new NamedApproverService(w.prisma, request);
+}
 
 beforeAll(() => {
   jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
@@ -160,16 +165,12 @@ describe('an id that is no id refuses and widens nothing (FR-034)', () => {
       await expect(
         loose(checker(w), 'decision', [SCHOOL, FAMILY, value]),
       ).resolves.toBe('APPROVER_NOT_NAMED');
-      const other = Reflect.apply(
-        (tenant: unknown) =>
-          new NamedApproverService(w.prisma, {
-            user: { tenant_id: tenant as string },
-          }),
-        null,
-        [value],
-      );
       await expect(
-        other.isNamedApprover(SCHOOL, FAMILY, LETTERS),
+        checkerWithSessionTenant(w, value).isNamedApprover(
+          SCHOOL,
+          FAMILY,
+          LETTERS,
+        ),
       ).resolves.toBe(false);
     },
   );
@@ -203,12 +204,13 @@ describe('an id that is no id refuses and widens nothing (FR-034)', () => {
     },
   );
 
+  const exitReason: NominationEnding['reason'] = 'EXIT_FENCE';
   const ending = (over: Record<string, unknown>) => ({
     tenantId: TENANT,
     personId: LETTERS,
     actorId: ADMIN_LETTERS,
     organizationId: SCHOOL,
-    reason: 'EXIT_FENCE' as NominationEnding['reason'],
+    reason: exitReason,
     intent: (grant: { id: string }) => ({
       intentId: `exit-${grant.id}`,
       digest: 'digest',
@@ -273,14 +275,15 @@ describe('an id that is no id refuses and widens nothing (FR-034)', () => {
       await expect(read(change)).rejects.toMatchObject({
         response: { code: 'APPROVER_SCOPE_INVALID' },
       });
-    for (const [method, args] of [
+    const lookups: [string, unknown[]][] = [
       ['activePerson', [w.tx, TENANT, undefined]],
       ['schoolMember', [w.tx, TENANT, SCHOOL, undefined]],
       ['schoolMember', [w.tx, TENANT, undefined, LETTERS]],
       ['schoolMember', [w.tx, TENANT, SIBLING, '']],
-    ] as const)
+    ];
+    for (const [method, args] of lookups)
       await expect(
-        loose({ activePerson, schoolMember }, method, [...args]),
+        loose({ activePerson, schoolMember }, method, args),
       ).resolves.toBe(false);
   });
 });

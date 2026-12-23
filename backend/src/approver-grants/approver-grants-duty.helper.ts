@@ -1,27 +1,10 @@
 import { ConflictException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import {
   createPrismaGrantStore,
   type GrantClient,
 } from '../auth/principal-grant.store';
 import { approverOperation } from './approver-families';
 import { nominations, tenantDuties } from './approver-grants-read.helper';
-
-/**
- * One lock per tenant and person, taken before the duty reads and held to the
- * end of the transaction, so two writes cannot each miss the other (FR-037).
- * Every path that grants a duty has to take this same key.
- */
-export async function lockPersonDuties(
-  tx: Pick<Prisma.TransactionClient, '$executeRaw'>,
-  tenantId: string,
-  personId: string,
-): Promise<void> {
-  const key = `access-duty:${tenantId}:${personId}`.toLowerCase();
-  await tx.$executeRaw(
-    Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`,
-  );
-}
 
 /**
  * The forbidden pairs in force at a school: the recorded ones, where a read

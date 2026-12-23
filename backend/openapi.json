@@ -205909,6 +205909,95 @@
         ]
       }
     },
+    "/api/v1/academic-publication/grades/awaiting-publication": {
+      "get": {
+        "operationId": "AcademicPublicationReadsController_listAwaitingPublication",
+        "parameters": [
+          {
+            "name": "assessment_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Last learner id seen",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AcademicPublicationAwaitingPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "ACADEMIC.CAPABILITY.NOT_GRANTED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Approved, unpublished versions of one assessment for the publisher (FR-020; no history, no reviewer notes)",
+        "tags": [
+          "Academic Publication"
+        ]
+      }
+    },
     "/api/v1/academic-publication/grades/published": {
       "get": {
         "operationId": "AcademicPublicationReadsController_listPublished",
@@ -353729,6 +353818,83 @@
         },
         "required": [
           "policy",
+          "items",
+          "pagination",
+          "next_cursor"
+        ]
+      },
+      "AcademicPublicationAwaitingRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "learner_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "APPROVED"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "nullable": true
+          },
+          "value_status": {
+            "type": "string",
+            "enum": [
+              "NOT_ENTERED",
+              "ENTERED"
+            ]
+          },
+          "max_value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "assessment_id",
+          "learner_id",
+          "version",
+          "state",
+          "value",
+          "value_status",
+          "max_value"
+        ]
+      },
+      "AcademicPublicationAwaitingPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AcademicPublicationAwaitingRowDto"
+            }
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
           "items",
           "pagination",
           "next_cursor"

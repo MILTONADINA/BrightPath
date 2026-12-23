@@ -315,6 +315,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic-publication/grades/history/{learnerId}',
     tags: ['Academic Publication'],
   },
+  AcademicPublicationReadsController_listAwaitingPublication: {
+    method: 'GET',
+    path: '/api/v1/academic-publication/grades/awaiting-publication',
+    tags: ['Academic Publication'],
+  },
   AcademicPublicationReadsController_listPublished: {
     method: 'GET',
     path: '/api/v1/academic-publication/grades/published',

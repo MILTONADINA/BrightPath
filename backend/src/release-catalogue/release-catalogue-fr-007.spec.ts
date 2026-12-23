@@ -172,6 +172,8 @@ const PINNED: Record<string, string> = {
   // supporting reads of a write duty, listed for the operation gate only.
   'publication.grade.published.read':
     'GET /api/v1/academic-publication/grades/published',
+  'publication.grade.awaiting.read':
+    'GET /api/v1/academic-publication/grades/awaiting-publication',
   'publication.grade.history.read':
     'GET /api/v1/academic-publication/grades/history/:learnerId',
   'publication.grade.draft.cohort.read':

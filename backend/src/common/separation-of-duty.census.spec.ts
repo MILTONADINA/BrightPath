@@ -258,6 +258,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'finance.due_policy.record',
   'finance.provider.callback',
   'publication.grade.published.read',
+  'publication.grade.awaiting.read',
   'publication.grade.history.read',
   'publication.grade.draft.cohort.read',
   // BP-ASSESSMENT-POLICY-001: feature-02-academic-structure.md:18,149,153

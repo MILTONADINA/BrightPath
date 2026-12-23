@@ -2921,6 +2921,22 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     projection:
       'published version rows and their state only; no rank, ability or risk field',
   }),
+  // FR-020 (provisional): part of the grade publication journey of list A row
+  // 33. Whether the first-release manifest names it is the owner's (BM-028).
+  academicPublicationRead({
+    id: 'publication.grade.awaiting.read',
+    binding: 'GET /api/v1/academic-publication/grades/awaiting-publication',
+    requirement: 'BP-GRADE-PUBLISH-001',
+    acceptanceIds: ['BP-GRADE-PUBLISH-AC-001'],
+    purpose:
+      'read the approved, unpublished versions of one assessment that the publisher can publish',
+    resourceScope:
+      'the latest version of each learner, only while approved, inside the caller tenant and leaf school',
+    dutySeparation:
+      'read-only; approval puts a version in this list and only the publish duty takes it out',
+    projection:
+      'version and learner identifiers, number, state, value and maximum; no reason, actor, review or history field',
+  }),
   academicPublicationRead({
     id: 'publication.grade.history.read',
     binding: 'GET /api/v1/academic-publication/grades/history/:learnerId',

@@ -12,9 +12,7 @@ import {
   validateCatalogueEntry,
 } from '../../common/release-operation-catalogue.helper';
 import { AcademicProgrammeController } from '../../institution-rules/academic-programme.controller';
-import { LocalePolicyJurisdictionLifecycleController } from '../../locale-policy/locale-policy-jurisdiction-lifecycle.controller';
 import { LocalePolicyLegalHoldController } from '../../locale-policy/locale-policy-legal-hold.controller';
-import { LocalePolicyVariantLifecycleController } from '../../locale-policy/locale-policy-variant-lifecycle.controller';
 import { discoverReleaseControllers } from '../adr007-release-inventory.helper';
 import { handlerBindings } from '../release-catalogue-binding.helper';
 import {
@@ -25,8 +23,6 @@ import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue.entries';
 import { WAVE_A2_CATALOGUE_ENTRIES } from './wave-a2.entries';
 
 const mounted = discoverReleaseControllers([
-  LocalePolicyVariantLifecycleController,
-  LocalePolicyJurisdictionLifecycleController,
   LocalePolicyLegalHoldController,
   SubjectCatalogueController,
   AcademicProgrammeController,
@@ -45,11 +41,11 @@ const ids = WAVE_A2_CATALOGUE_ENTRIES.map(
 
 describe('wiring wave a2 release-catalogue entries', () => {
   it('holds exactly one entry for every operation of the wave', () => {
-    expect(mounted).toHaveLength(24);
+    expect(mounted).toHaveLength(16);
     expect(
       WAVE_A2_CATALOGUE_ENTRIES.map((entry) => entry.binding).sort(),
     ).toEqual(mounted);
-    expect(new Set(ids).size).toBe(24);
+    expect(new Set(ids).size).toBe(16);
   });
 
   it('passes the catalogue entry, authentication-class and dependency rules', () => {

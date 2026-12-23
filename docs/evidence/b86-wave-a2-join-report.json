@@ -15,16 +15,38 @@
     "G3.3 scope census names the real decider of every wave route",
     "the eleven wave list reads state pagination LIVE_KEYSET (INV-VERIFY-202)",
     "three closed-class tables registered after independent review (the intent table only at repair commit 358f7d1766)",
-    "catalogue pins: G5.5, FR-007, separation of duty; G3.4 census pins 200 operations and 342 tables; all 24 operations disabled"
+    "catalogue pins: G5.5, FR-007, separation of duty, G3.4 census; all operations disabled",
+    "removed the schema-variant and jurisdiction-profile controllers, their 8 catalogue entries and route specs (CTO ruling under owner order O84); services, DTOs, tables and service tests stay; 16 operations remain, all disabled"
   ],
   "corrections": [
     "commit 3f3a869de5 says '13 entries NO_MODE (with the two existing keys of the diff)': the census listed eleven routes; thirteen was the diff line count"
   ],
   "open": [
-    "production admission census red: 8 control-plane routes are refused with EXECUTION_IDENTITY_UNRESOLVED on both channels (locale.schema_variant.draft, .publish, .draft_list, .list; locale.jurisdiction_profile.draft, .publish, .draft_list, .list); a builder writes exact platform execution definitions; the committed matrix is not regenerated until then",
     "G3.3 first-half spec red: enrolment.batch.options.read, publication.grade.draft.cohort.read, identity.invitation.issue, identity.invitation.revoke (SchoolCapabilityGuard); publication.grade.history.read, publication.grade.published.read (in-handler academic admission); platform.tenant.subscription_activate, platform.tenant.activation_offers_read, identity.platform_administrator.invitation_issue (platform operator); auth.bff.setup_complete, finance.provider.callback (no principal guard); a separate builder owns the spec",
     "control_plane_audit_facts records jurisdiction record ids with no tenant column (reviewer follow-up, older table)",
     "reviewer follow-up: ON DELETE CASCADE on the tenant tables meets the append-only trigger; the repair states removal is refused (feature 24 LC-008)",
     "wave verifier follow-ups remain as written in its report, the high one (erasure ignores holds) included"
-  ]
+  ],
+  "removed_for_platform_operator_authority_piece": {
+    "operation_ids": [
+      "locale.schema_variant.draft",
+      "locale.schema_variant.publish",
+      "locale.schema_variant.draft_list",
+      "locale.schema_variant.list",
+      "locale.jurisdiction_profile.draft",
+      "locale.jurisdiction_profile.publish",
+      "locale.jurisdiction_profile.draft_list",
+      "locale.jurisdiction_profile.list"
+    ],
+    "controllers": [
+      "backend/src/locale-policy/locale-policy-variant-lifecycle.controller.ts",
+      "backend/src/locale-policy/locale-policy-jurisdiction-lifecycle.controller.ts"
+    ],
+    "also": [
+      "backend/src/locale-policy/locale-policy-control-routes.decorator.ts",
+      "PlatformOperatorGrantGuard provider in locale-policy-lifecycle.module.ts",
+      "route describe blocks of the two lifecycle specs"
+    ],
+    "restore_from": "the parent of the removal commit on this branch"
+  }
 }

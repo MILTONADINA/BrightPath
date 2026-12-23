@@ -982,19 +982,19 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     {
       declarationClass: 'PLATFORM_OPERATOR_TARGET',
       check:
-        'locale-policy-control-routes.decorator.ts (admission guard, PlatformOperatorGrantGuard) + CONTROL_PLANE_AUTHORITY mayApprove, which answers false to everyone today; the handler uses the tenant id AS GIVEN. GATE: before that port is bound, the handler must verify the tenant exists and may be acted on, with a re-check',
+        'no route mounts this DTO (the jurisdiction controller returns with the platform operator authority piece); CONTROL_PLANE_AUTHORITY mayApprove, which answers false to everyone today; the handler uses the tenant id AS GIVEN. GATE: before that port is bound, the handler must verify the tenant exists and may be acted on, with a re-check',
     },
   'locale-policy/dto/locale-policy-jurisdiction-lifecycle.dto.ts::LocalePolicyDraftJurisdictionDto.tenant_id':
     {
       declarationClass: 'PLATFORM_OPERATOR_TARGET',
       check:
-        'locale-policy-control-routes.decorator.ts (admission guard, PlatformOperatorGrantGuard) + CONTROL_PLANE_AUTHORITY mayDraft, which answers false to everyone today; the handler uses the tenant id AS GIVEN. GATE: before that port is bound, the handler must verify the tenant exists and may be acted on, with a re-check',
+        'no route mounts this DTO (the jurisdiction controller returns with the platform operator authority piece); CONTROL_PLANE_AUTHORITY mayDraft, which answers false to everyone today; the handler uses the tenant id AS GIVEN. GATE: before that port is bound, the handler must verify the tenant exists and may be acted on, with a re-check',
     },
   'locale-policy/dto/locale-policy-jurisdiction-lifecycle.dto.ts::LocalePolicyJurisdictionPageQueryDto.tenant_id':
     {
       declarationClass: 'PLATFORM_OPERATOR_TARGET',
       check:
-        'locale-policy-control-routes.decorator.ts (admission guard, PlatformOperatorGrantGuard) + CONTROL_PLANE_AUTHORITY mayDraft or mayApprove, which answer false to everyone today; the handler uses the tenant id AS GIVEN. GATE: before that port is bound, the handler must verify the tenant exists and may be acted on, with a re-check',
+        'no route mounts this DTO (the jurisdiction controller returns with the platform operator authority piece); CONTROL_PLANE_AUTHORITY mayDraft or mayApprove, which answer false to everyone today; the handler uses the tenant id AS GIVEN. GATE: before that port is bound, the handler must verify the tenant exists and may be acted on, with a re-check',
     },
   'locale-policy/dto/locale-policy-legal-hold.dto.ts::LocalePolicyDraftLegalHoldDto.organization_id':
     {

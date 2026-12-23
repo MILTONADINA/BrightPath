@@ -12,9 +12,7 @@ import { loadAppModule } from '../common/testing/app-module-routes.spec-helper';
 import { AcademicProgrammeController } from '../institution-rules/academic-programme.controller';
 import { compileWiring } from '../institution-rules/wave-wiring.spec-helper';
 import { NAMED_APPROVER } from '../locale-policy/locale-policy-authority.ports';
-import { LocalePolicyJurisdictionLifecycleController } from '../locale-policy/locale-policy-jurisdiction-lifecycle.controller';
 import { LocalePolicyLegalHoldController } from '../locale-policy/locale-policy-legal-hold.controller';
-import { LocalePolicyVariantLifecycleController } from '../locale-policy/locale-policy-variant-lifecycle.controller';
 import { WaveA2WiringModule } from './wave-a2.wiring.module';
 
 type Provider =
@@ -38,7 +36,7 @@ const user = {
 };
 
 describe('wiring wave a2 aggregate module', () => {
-  it('imports the five modules of the wave and declares the six new controllers', () => {
+  it('imports the five modules of the wave and declares the four new controllers', () => {
     expect(modules.map((module) => module.name).sort()).toEqual([
       'ApproverGrantsModule',
       'BillingModule',
@@ -48,8 +46,6 @@ describe('wiring wave a2 aggregate module', () => {
     ]);
     expect(tokens).toEqual(
       expect.arrayContaining([
-        LocalePolicyVariantLifecycleController,
-        LocalePolicyJurisdictionLifecycleController,
         LocalePolicyLegalHoldController,
         SubjectCatalogueController,
         AcademicProgrammeController,

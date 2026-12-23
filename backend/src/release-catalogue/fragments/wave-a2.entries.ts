@@ -1,7 +1,9 @@
 /**
- * Release-catalogue entries of wiring wave a2: the locale record lifecycles
+ * Release-catalogue entries of wiring wave a2: the legal-hold lifecycle
  * (feature 24), the subject catalogue and academic programmes (feature 02) and
- * the participation definition ceremony (feature 63).
+ * the participation definition ceremony (feature 63). The schema-variant and
+ * jurisdiction-profile operations are not listed: their controllers return
+ * with the platform operator authority piece.
  *
  * Every entry is DISABLED: a catalogue entry is identity and grants nothing.
  * No manifest, profile or entitlement list names any of these ids, so a
@@ -13,9 +15,9 @@
  * gdpr-erasure-case.guard.ts). Listing the approver family lets a school name a
  * person and nothing more, because publication is not admitted.
  *
- * The school levels and subjects rows of the first-school list are closed sets,
- * so the schema variants and the core-subject designation name the institution
- * model prerequisite instead. Which row owns them is the owner's to confirm.
+ * The school subjects row of the first-school list is a closed set, so the
+ * core-subject designation names the institution model prerequisite instead.
+ * Which row owns it is the owner's to confirm.
  *
  * The release-catalogue build check evaluates release-catalogue.entries.ts as
  * text and refuses a runtime import, so that file carries a literal copy of
@@ -128,97 +130,6 @@ const NAMED_PUBLISHES =
 const READ_ONLY = 'read-only; no record is changed by this read';
 
 const WAVE_A2_OPERATIONS: readonly WaveA2Operation[] = [
-  {
-    id: 'locale.schema_variant.draft',
-    binding: 'POST /api/v1/platform/institution-schema-variants/drafts',
-    requirement: 'BP-INSTITUTION-MODEL-SEMANTICS-001',
-    family: 'PLATFORM',
-    write: true,
-    data: 'PLATFORM_LOCALE_CATALOGUE',
-    purpose: 'draft one institution schema variant version',
-    duty: DRAFTER_NEVER_APPROVES,
-    view: 'the variant draft view only',
-  },
-  {
-    id: 'locale.schema_variant.publish',
-    binding:
-      'POST /api/v1/platform/institution-schema-variants/drafts/:id/publish',
-    requirement: 'BP-INSTITUTION-MODEL-SEMANTICS-001',
-    family: 'PLATFORM',
-    write: true,
-    after: 'locale.schema_variant.draft',
-    data: 'PLATFORM_LOCALE_CATALOGUE',
-    purpose: 'publish one drafted institution schema variant version',
-    duty: 'a second platform operator approves; never the drafter',
-    view: 'the published variant version view only',
-  },
-  {
-    id: 'locale.schema_variant.draft_list',
-    binding: 'GET /api/v1/platform/institution-schema-variants/drafts',
-    requirement: 'BP-INSTITUTION-MODEL-SEMANTICS-001',
-    family: 'PLATFORM',
-    write: false,
-    data: 'PLATFORM_LOCALE_CATALOGUE',
-    purpose: 'list institution schema variant drafts',
-    duty: READ_ONLY,
-    view: 'a keyset page of at most 100 variant drafts',
-  },
-  {
-    id: 'locale.schema_variant.list',
-    binding: 'GET /api/v1/platform/institution-schema-variants',
-    requirement: 'BP-INSTITUTION-MODEL-SEMANTICS-001',
-    family: 'PLATFORM',
-    write: false,
-    data: 'PLATFORM_LOCALE_CATALOGUE',
-    purpose: 'list published institution schema variant versions',
-    duty: READ_ONLY,
-    view: 'a keyset page of at most 100 variant versions',
-  },
-  {
-    id: 'locale.jurisdiction_profile.draft',
-    binding: 'POST /api/v1/platform/jurisdiction-profiles/drafts',
-    requirement: 'BP-RIGHTS-INTAKE-001',
-    family: 'PLATFORM',
-    write: true,
-    data: 'PLATFORM_LOCALE_CATALOGUE',
-    purpose: 'draft one jurisdiction profile version',
-    duty: DRAFTER_NEVER_APPROVES,
-    view: 'the profile draft view only',
-  },
-  {
-    id: 'locale.jurisdiction_profile.publish',
-    binding: 'POST /api/v1/platform/jurisdiction-profiles/drafts/:id/publish',
-    requirement: 'BP-RIGHTS-INTAKE-001',
-    family: 'PLATFORM',
-    write: true,
-    after: 'locale.jurisdiction_profile.draft',
-    data: 'PLATFORM_LOCALE_CATALOGUE',
-    purpose: 'publish one drafted jurisdiction profile version',
-    duty: 'a second platform operator approves; never the drafter',
-    view: 'the published profile version view only',
-  },
-  {
-    id: 'locale.jurisdiction_profile.draft_list',
-    binding: 'GET /api/v1/platform/jurisdiction-profiles/drafts',
-    requirement: 'BP-RIGHTS-INTAKE-001',
-    family: 'PLATFORM',
-    write: false,
-    data: 'PLATFORM_LOCALE_CATALOGUE',
-    purpose: 'list jurisdiction profile drafts',
-    duty: READ_ONLY,
-    view: 'a keyset page of at most 100 profile drafts',
-  },
-  {
-    id: 'locale.jurisdiction_profile.list',
-    binding: 'GET /api/v1/platform/jurisdiction-profiles',
-    requirement: 'BP-RIGHTS-INTAKE-001',
-    family: 'PLATFORM',
-    write: false,
-    data: 'PLATFORM_LOCALE_CATALOGUE',
-    purpose: 'list published jurisdiction profile versions',
-    duty: READ_ONLY,
-    view: 'a keyset page of at most 100 profile versions',
-  },
   {
     id: 'privacy.legal_hold.draft',
     binding: 'POST /api/v1/privacy/legal-holds/drafts',

@@ -160,6 +160,9 @@
 - **FR-019** (INV-CONC-002, INV-CONC-008, INV-CONC-030, API-OP-AC-001): Every mutating operation MUST declare `ZERO_OR_ONE` effect cardinality, bind `idempotency_key` to the operation, actor/scope, `intent_id` and effect digest, and arbitrate creation and capacity eligibility with the authoritative write itself.
 - **FR-020** (INV-SEC-005, INV-SEC-020, INV-SEC-014): Pre-authentication lead and application ceremonies MUST be opaque (no existence leak), isolated and abuse-bounded; logs, audit facts and telemetry MUST NOT carry applicant identity, contact data or evidence content.
 - **FR-021** (Blueprint 7.2 / BP-CAND-0200): Every authoritative submission, review, decision, offer response and reservation MUST commit its state version, idempotency result and required audit/outbox fact atomically; multi-step or external work MUST use explicit pending/indeterminate/recovery states, never an admission outcome.
+- **FR-022** (BP-APPLICATION-EVIDENCE-REQUEST-001, BP-ADMISSION-OFFER-ISSUE-001, BP-APPLICATION-EXPIRE-001, BP-ADMISSION-CAPACITY-RESERVE-001): A version of admission evidence criteria, offer terms, expiry policy or programme capacity MUST be published only by a person whom that exact school currently names for the matching family (`admissions.evidence_criteria`, `admissions.offer_terms`, `admissions.expiry`, `admissions.capacity`; feature-30 FR-020..FR-028), through that naming grant. The tenant and publisher MUST come from the authenticated request. An administrator or operator label, any other capability grant, an impersonated session, a sibling school and another tenant MUST NOT publish. Where nobody usable is named, only the publication step MUST be refused, with `APPROVER_NOT_NAMED_YET`.
+- **FR-023** (BP-APPLICATION-EVIDENCE-REQUEST-001, BP-ADMISSION-OFFER-ISSUE-001, BP-APPLICATION-EXPIRE-001, BP-ADMISSION-CAPACITY-RESERVE-001): Before publication the server MUST record the author of the policy values from that author's own authenticated request; an author MUST be an active member of that exact school who is not impersonated. Nobody MUST publish values they authored (`APPROVER_OWN_WORK`), and values with no recorded author MUST be refused (`APPROVER_WORK_AUTHOR_UNKNOWN`), by the service and by the database. The authorship record MUST be append-only, school-scoped and idempotent per intent; it MUST grant nothing and MUST NOT be read by any dependent operation.
+- **FR-024** (BP-APPLICATION-EVIDENCE-REQUEST-001, BP-ADMISSION-OFFER-ISSUE-001, BP-APPLICATION-EXPIRE-001, BP-ADMISSION-CAPACITY-RESERVE-001): With no published version, the dependent operation (evidence request, offer issue, expiry evaluation, capacity reservation) MUST refuse with a stable not-configured code and change nothing. Publication and authorship recording MUST stay internal with no HTTP route or release admission; lead policies and public lead capture MUST stay closed.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
@@ -892,6 +895,23 @@ BLUEPRINT.md spans behind this feature are section 7 (L1624-1633, learner lifecy
 *   **And** no optional analytics, crash or replay event is emitted unless separately admitted
 
 ---
+
+### US-04.10 — Publish a school's admission policy through its named approver
+
+#### Scenario: A named approver publishes values another person authored (FR-022, FR-023)
+*   **Given** a school has named a person for one admissions family and another member has recorded the policy values
+*   **When** the named person publishes exactly those values
+*   **Then** one immutable version is stored with its audit and outbox fact, and the dependent operation reads it
+
+#### Scenario: Everyone else is refused (FR-022, FR-023)
+*   **Given** the same recorded values
+*   **When** their author, a person not named for that family, a sibling school or another tenant attempts publication
+*   **Then** the attempt is refused with a stable code and no version, audit or outbox row is written
+
+#### Scenario: Nothing published means nothing proceeds (FR-024)
+*   **Given** a school has no published version
+*   **When** the dependent operation runs
+*   **Then** it refuses with a stable not-configured code and changes nothing
 
 ---
 

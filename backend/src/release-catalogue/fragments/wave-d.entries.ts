@@ -1,8 +1,8 @@
 /**
- * Catalogue rows of the wave d operations, all DISABLED: `deny_only` keeps the
- * operation guard refusing each one, and no manifest admits any. Enabling one
- * means removing the marker and admitting its exact id, both owner acts.
- * release-catalogue.entries.ts carries the same rows, because
+ * Catalogue rows of the wave d operations, all DISABLED: listing is not
+ * enabling. No row has a boot rule and no manifest admits any id, so the
+ * release admission gate refuses each one; admitting an exact id is an owner
+ * act. release-catalogue.entries.ts carries the same rows, because
  * the build checks evaluate that file alone and cannot follow an import;
  * wave-d.entries.spec.ts keeps the two equal. Literal data only.
  */
@@ -21,9 +21,11 @@ type Family = Pick<
   | 'duty_separation'
 >;
 
+// Feature 82's authorization row. Not BP-GRANT-ISSUE-001: that id is on list A,
+// and a row carrying it joins the first release's operations.
 const DUTY_PLATFORM: Family = {
-  requirement_id: 'BP-GRANT-ISSUE-001',
-  acceptance_ids: ['BP-GRANT-ISSUE-AC-001'],
+  requirement_id: 'BP-BLUEPRINT-0420-001',
+  acceptance_ids: ['BP-BLUEPRINT-0420-AC-001'],
   scope_kind: 'CONTROL_PLANE',
   authentication_class: 'CONTROL_PLANE',
   data_class: 'CONTROL_PLANE',
@@ -93,6 +95,10 @@ const COMMUNICATION: Family = {
   duty_separation: 'a school-named approver publishes, never the drafter',
 };
 
+/** A family's two-actor text belongs only to the operations that decide. */
+const DECIDES = /\.(approve|publish|sign)$/;
+const ONE_ACTOR = 'one authorised actor; this operation decides no draft';
+
 interface Operation {
   id: string;
   binding: string;
@@ -111,6 +117,9 @@ function entry(operation: Operation): CatalogueEntry {
     binding: operation.binding,
     client_versions: [],
     ...operation.family,
+    duty_separation: DECIDES.test(operation.id)
+      ? operation.family.duty_separation
+      : ONE_ACTOR,
     dependencies: [],
     effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
     idempotency: write ? 'INTENT_ID' : 'NONE',
@@ -119,7 +128,6 @@ function entry(operation: Operation): CatalogueEntry {
     purpose: operation.purpose,
     projection: 'declared response fields only; no request digest or intent',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
-    deny_only: true,
     semantic_digest: `sem.v1:${operation.id}`,
   };
 }

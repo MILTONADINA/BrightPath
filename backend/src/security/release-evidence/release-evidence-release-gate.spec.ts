@@ -3,15 +3,13 @@ import { Reflector } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Test } from '@nestjs/testing';
 import { ReleaseAdmissionGuard } from '../../common/guards/release-admission.guard';
-import { ReleaseOperationGuard } from '../../common/guards/release-operation.guard';
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
 import { ReleaseCatalogueAdmissionService } from '../../release-catalogue/release-catalogue-admission.service';
 import { ReleaseCatalogueGateService } from '../../release-catalogue/release-catalogue-gate.service';
 import { RELEASE_CATALOGUE_ENTRIES_TOKEN } from '../../release-catalogue/release-catalogue.tokens';
-import { ReleaseDisableStateService } from '../../release-control/release-disable-state.service';
 import { ReleaseEvidenceController } from './release-evidence.controller';
 
-/** Feature 80 FR-026: the real guards against the real handler and catalogue. */
+/** Feature 80 FR-026: the real guard and gate, real handler and catalogue. */
 const handler = ReleaseEvidenceController.prototype.record;
 const context = new ExecutionContextHost(
   [{ route: { path: '/api/v1/security/release-evidence' } }],
@@ -19,12 +17,10 @@ const context = new ExecutionContextHost(
   handler,
 );
 
-/** The real guard over the real catalogue gate; nothing is admitted. */
-async function operationGuard() {
+/** The real catalogue gate over the real catalogue; nothing is admitted. */
+async function catalogueGate() {
   const moduleRef = await Test.createTestingModule({
     providers: [
-      Reflector,
-      ReleaseOperationGuard,
       ReleaseCatalogueGateService,
       {
         provide: RELEASE_CATALOGUE_ENTRIES_TOKEN,
@@ -34,16 +30,9 @@ async function operationGuard() {
         provide: ReleaseCatalogueAdmissionService,
         useValue: { admittedOperationIds: async () => new Set<string>() },
       },
-      {
-        provide: ReleaseDisableStateService,
-        useValue: {
-          isDisabled: async () => false,
-          isDisabledFresh: async () => false,
-        },
-      },
     ],
   }).compile();
-  return moduleRef.get(ReleaseOperationGuard);
+  return moduleRef.get(ReleaseCatalogueGateService);
 }
 
 describe('AC5 the recording operation in a release-restricted runtime', () => {
@@ -55,13 +44,15 @@ describe('AC5 the recording operation in a release-restricted runtime', () => {
     process.env = { ...saved };
   });
 
-  it('AC5 is refused by the closed catalogue, which does not list it', async () => {
-    const guard = await operationGuard();
-    await expect(guard.canActivate(context)).rejects.toMatchObject({
-      status: 404,
-      response: expect.objectContaining({
+  it('AC5 is catalogued and refused while no manifest admits it', async () => {
+    const gate = await catalogueGate();
+    await expect(gate.evaluate(context)).resolves.toMatchObject({
+      binding: 'POST /api/v1/security/release-evidence',
+      verdict: {
+        allow: false,
         code: 'RELEASE.OPERATION.DISABLED',
-      }),
+        reason: 'NOT_ADMITTED',
+      },
     });
   });
 

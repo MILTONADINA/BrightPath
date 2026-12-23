@@ -3,7 +3,7 @@ import { Logger, Type, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
-import { releaseRuntimeVerdict, requestOf } from './comm-route.spec-helper';
+import { releaseRuntimeRefusal, requestOf } from './comm-route.spec-helper';
 import {
   COMM_CAPABILITY_GRANTS,
   DenyAllCommCapabilityGrants,
@@ -134,14 +134,20 @@ describe('AC6 audience routes', () => {
   });
 
   it.each(HANDLERS)(
-    'refuses %s in a release runtime until catalogued',
+    'refuses %s in a release runtime while no manifest admits it',
     async (handler) => {
       await expect(
-        releaseRuntimeVerdict(
+        releaseRuntimeRefusal(
           CommAudienceController,
           CommAudienceController.prototype[handler],
         ),
-      ).rejects.toMatchObject({ code: 'RELEASE.OPERATION.DISABLED' });
+      ).resolves.toMatchObject({
+        verdict: {
+          allow: false,
+          code: 'RELEASE.OPERATION.DISABLED',
+          reason: 'NOT_ADMITTED',
+        },
+      });
     },
   );
 

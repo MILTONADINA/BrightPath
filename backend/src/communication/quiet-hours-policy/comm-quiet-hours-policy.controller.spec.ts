@@ -4,7 +4,7 @@ import { Test } from '@nestjs/testing';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { IDS, intent } from '../audiences/comm-lifecycle-fake.spec-helper';
 import {
-  releaseRuntimeVerdict,
+  releaseRuntimeRefusal,
   requestOf,
 } from '../audiences/comm-route.spec-helper';
 import { CommQuietHoursDraftService } from './comm-quiet-hours-draft.service';
@@ -94,14 +94,20 @@ describe('AC6 quiet-hours routes', () => {
   });
 
   it.each(['draft', 'sign', 'listDrafts', 'listSigned'] as const)(
-    'refuses %s in a release runtime until catalogued',
+    'refuses %s in a release runtime while no manifest admits it',
     async (handler) => {
       await expect(
-        releaseRuntimeVerdict(
+        releaseRuntimeRefusal(
           CommQuietHoursPolicyController,
           CommQuietHoursPolicyController.prototype[handler],
         ),
-      ).rejects.toMatchObject({ code: 'RELEASE.OPERATION.DISABLED' });
+      ).resolves.toMatchObject({
+        verdict: {
+          allow: false,
+          code: 'RELEASE.OPERATION.DISABLED',
+          reason: 'NOT_ADMITTED',
+        },
+      });
     },
   );
 

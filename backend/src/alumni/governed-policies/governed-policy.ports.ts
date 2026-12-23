@@ -1,6 +1,6 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
 import type { ApproverFamily } from '../../approver-grants/approver-families';
-import type { AuditService } from '../../audit/audit.service';
+import type { PolicyAuditWriter } from './governed-policy-audit';
 
 export interface PolicyActor {
   tenantId: string;
@@ -53,7 +53,7 @@ export const ALUMNI_DISPATCH_POLICY_PORTS = Symbol(
 
 export interface PolicyDeps {
   prisma: PrismaClient;
-  audit: Pick<AuditService, 'logAwait'>;
+  audit: PolicyAuditWriter;
   ports: AlumniPolicyPorts;
 }
 

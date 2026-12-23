@@ -1,4 +1,4 @@
-import { createHash } from 'crypto';
+import { domainError, requestDigest } from './alumni-domain-error.helper';
 import type { AuditService } from '../audit/audit.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
@@ -40,21 +40,7 @@ export interface AlumniOecActor {
   capabilities: ReadonlySet<AlumniOecCapability>;
 }
 
-const NEUTRAL_MESSAGE: Partial<Record<ErrorCode, string>> = {
-  [ErrorCode.ALUMNI_INVITATION_EXPIRED]:
-    'This invitation can no longer be used. Ask the school to send a new one.',
-  [ErrorCode.ALUMNI_INVITATION_REPLAYED]:
-    'This invitation can no longer be used. Ask the school to send a new one.',
-  [ErrorCode.ALUMNI_CONTRIBUTION_ACTOR_CONFLICTED]:
-    'Another reviewer must accept this offer.',
-};
-
-export function domainError(code: ErrorCode): DomainException {
-  return new DomainException(
-    code,
-    NEUTRAL_MESSAGE[code] ?? 'The operation was refused.',
-  );
-}
+export { domainError, requestDigest };
 
 /** Cross-scope and unknown records answer the same 404. */
 export function notFound(): DomainException {
@@ -93,25 +79,6 @@ export async function enforce<T>(
   verdict: Verdict<T>,
 ): Promise<void> {
   if (!verdict.ok) await refuse(deps, actor, operation, verdict);
-}
-
-/** Stable sha-256 digest of a request body (keys sorted, bigint as string). */
-export function requestDigest(value: unknown): string {
-  const normalise = (v: unknown): unknown => {
-    if (typeof v === 'bigint') return v.toString();
-    if (Array.isArray(v)) return v.map(normalise);
-    if (v && typeof v === 'object' && !(v instanceof Date)) {
-      return Object.fromEntries(
-        Object.keys(v as Record<string, unknown>)
-          .sort()
-          .map((k) => [k, normalise((v as Record<string, unknown>)[k])]),
-      );
-    }
-    return v;
-  };
-  return createHash('sha256')
-    .update(JSON.stringify(normalise(value)))
-    .digest('hex');
 }
 
 /**

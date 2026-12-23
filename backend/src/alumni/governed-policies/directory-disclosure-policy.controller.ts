@@ -21,7 +21,10 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { AuditService } from '../../audit/audit.service';
+import {
+  ALUMNI_POLICY_AUDIT,
+  type PolicyAuditWriter,
+} from './governed-policy-audit';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
@@ -62,7 +65,7 @@ import {
 export class AlumniDirectoryDisclosurePolicyController {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly audit: AuditService,
+    @Inject(ALUMNI_POLICY_AUDIT) private readonly audit: PolicyAuditWriter,
     @Inject(ALUMNI_POLICY_PORTS) private readonly ports: AlumniPolicyPorts,
   ) {}
 

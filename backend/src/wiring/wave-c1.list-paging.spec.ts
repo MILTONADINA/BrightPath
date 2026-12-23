@@ -109,7 +109,7 @@ describe.each([
     });
     const controller = new Controller(
       prismaClientDouble({ alumni_governed_policy_receipts: { findMany } }),
-      prismaClientDouble({ audit_logs: {} }),
+      { logAwait: () => Promise.resolve() },
       {
         ...REFUSED_ALUMNI_POLICY_PORTS,
         admitted: () => Promise.resolve(true),

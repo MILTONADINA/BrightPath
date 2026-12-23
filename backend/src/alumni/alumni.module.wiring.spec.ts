@@ -12,7 +12,7 @@ import {
   TENANT,
   world,
 } from '../approver-grants/approver-grants.spec-helper';
-import { AuditService } from '../audit/audit.service';
+import { ALUMNI_POLICY_AUDIT } from './governed-policies/governed-policy-audit';
 import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { EncryptionService } from '../common/encryption.service';
@@ -186,7 +186,7 @@ describe('AlumniModule new routes', () => {
       providers: [
         { provide: AlumniService, useValue: {} },
         { provide: PrismaService, useValue: {} },
-        { provide: AuditService, useValue: {} },
+        { provide: ALUMNI_POLICY_AUDIT, useValue: {} },
         { provide: ALUMNI_POLICY_PORTS, useValue: REFUSED_ALUMNI_POLICY_PORTS },
       ],
     })

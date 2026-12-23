@@ -1,9 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { Prisma, type alumni_governed_policy_receipts } from '@prisma/client';
-import {
-  domainError,
-  requestDigest,
-} from '../alumni-onboarding-events-contribution.helper';
+import { domainError, requestDigest } from '../alumni-domain-error.helper';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { withNaturalKeyLock } from '../../common/natural-key-lock.helper';
 import type {

@@ -97,6 +97,11 @@ import { AlumniCostApprovalController } from './governed-policies/cost-approval.
 import { AlumniDirectoryDisclosurePolicyController } from './governed-policies/directory-disclosure-policy.controller';
 import { alumniPolicyPorts } from './governed-policies/governed-policy-approver.binding';
 import {
+  ALUMNI_POLICY_AUDIT,
+  canonicalPolicyAudit,
+} from './governed-policies/governed-policy-audit';
+import { PrismaService } from '../prisma/prisma.service';
+import {
   ALUMNI_DISPATCH_POLICY_PORTS,
   ALUMNI_POLICY_PORTS,
   REFUSED_ALUMNI_POLICY_PORTS,
@@ -224,6 +229,11 @@ import {
       provide: ALUMNI_POLICY_PORTS,
       inject: [NamedApproverService],
       useFactory: alumniPolicyPorts,
+    },
+    {
+      provide: ALUMNI_POLICY_AUDIT,
+      inject: [PrismaService],
+      useFactory: canonicalPolicyAudit,
     },
     {
       provide: ALUMNI_DISPATCH_POLICY_PORTS,

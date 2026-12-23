@@ -1,6 +1,8 @@
 # Spec: the row 17 owner signing packet (`BP-ACADEMIC-SUBJECT-001`)
 
-Brief: `lead-build-owner-cells-row17-packet.md` (branch `chore/b86-cloud-briefs-20261222`).
+Briefs: `lead-build-owner-cells-row17-packet.md`, then the repair
+`lead-repair-owner-cells-row17-packet-r2.md` (findings F1 to F4; branch
+`chore/b86-cloud-briefs-20261222`).
 Nearest clause: `INV-AUTHZ-323`. Its "Applies to" names only the three 12-18
 cells; widening it to row 17 is a join step (`report.json`, `owner_must_add`).
 
@@ -8,11 +10,11 @@ cells; widening it to row 17 is a join step (`report.json`, `owner_must_add`).
 
 | Id | The packet MUST | Falsified by | Test |
 | --- | --- | --- | --- |
-| AC1 | hold a receipt draft marked `DRAFT, NOT SIGNED` that says what a signature attests (APPLIES for two cells; activates nothing for production; grants no authority), lists evidence files that exist, and holds one degraded-network placeholder line | a missing path, no placeholder line, or an attestation that names another cell | packet test |
+| AC1 | hold a receipt draft marked `DRAFT, NOT SIGNED` that says what a signature attests (APPLIES for two cells; activates nothing for production; grants no authority), states what is true of admission (release-restricted runtimes need a signed manifest; elsewhere ADM-1 admits the four subject operations once the code table reads APPLIES), lists evidence files that exist, and holds one degraded-network placeholder line | a missing path, no placeholder line, an attestation that names another cell, or a text saying no operation is admitted without a signed manifest | packet test |
 | AC2 | carry a patch that changes exactly register line 6 `BP_GLOBAL_AC_005` and `_006` from `PENDING` to `APPLIES` and the subject row of the locale-policy applicability table, and nothing else; the live files stay `PENDING` until the owner signs | a third cell, a third file, or an applied change without a verified signed commit | packet test |
-| AC3 | refuse `show` and `ACCEPT` of item `OWNER-CELLS-ROW17` while the placeholder is unfilled, or filled with anything but an existing `*.degraded.test.tsx` of `SubjectVersionsPage` | a `show` or `ACCEPT` that succeeds, or any write | signing tool test |
+| AC3 | refuse `show` and `ACCEPT` of item `OWNER-CELLS-ROW17` while the placeholder is unfilled, or filled with anything but an existing `*.degraded.test.tsx` of `SubjectVersionsPage` and the full id of a commit that is an ancestor of `origin/dev` and of `HEAD` and holds those exact bytes; `complete-packet.py` refuses the same and records the full id | a `show`, `ACCEPT` or completion that succeeds for a test that is not on `origin/dev`, a line without the commit, or any write on refusal | signing tool test, packet test |
 | AC4 | once filled, let `ACCEPT` write one owner-signed commit holding the new receipt, the register change and the code-table change, and nothing else; let `REJECT` write the receipt only | a fourth path, an unsigned commit, or a cell changed by `REJECT` | signing tool test |
-| AC5 | have an apply script that refuses before any write unless the owner's signed commit verifies against the allowed-signers file and the exact bound bytes, and that restores its starting tree on any later stop | an apply that writes without a verified commit, or leaves a half-applied tree | packet test |
+| AC5 | have an apply script that refuses before any write unless the owner's commit carries an SSH signature of the owner key committed in the repository (`OWNER_FINGERPRINT`) over the exact bound bytes, takes no caller-supplied signers file, and restores its starting tree on any later stop | an apply that writes without such a commit (including a PGP-armoured commit accepted by a `gpg.program` from git config), an override that is accepted, or a half-applied tree | packet test |
 | AC6 | after a valid signature, leave the dependents of the two cells rebound and the apply script's own checks green | a failing check in a full run on a scratch copy | scratch run of the apply script |
 | AC7 | change no file under `docs/product` | a non-empty `git diff --stat origin/dev...HEAD -- docs/product` | diff line in `report.json` |
 
@@ -36,3 +38,15 @@ cells; widening it to row 17 is a join step (`report.json`, `owner_must_add`).
   This branch itself changes none of them.
 - `REJECT` stays available while the placeholder is unfilled: it records a "no"
   and changes no cell.
+- Signature anchor (repair F3). The brief names "the owner's committed
+  allowed-signers file"; no such file is committed on any branch. What is
+  committed is `OWNER_FINGERPRINT` in `scripts/sign-adr007-amendment-4.py`. The
+  verifier takes the public key inside the commit's own SSH signature and
+  accepts it only when it has that fingerprint. Only the holder of the owner's
+  private key passes, which is what such a file would pin. No trusted key is
+  created, and no flag or file of the caller's is read.
+- Dev ancestry (repair F4). The completion tooling and the verifier's `gate`
+  mode (before any write) require the recorded commit to be an ancestor of
+  `origin/dev`. Mode `signed`, which `reconcile.py` also runs in clones that have
+  no `origin/dev`, requires it to be an ancestor of the signing commit's parent
+  and to hold the same bytes; it is reached only after the `gate` check.

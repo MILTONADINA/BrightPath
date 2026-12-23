@@ -1,0 +1,4 @@
+# P5 item 39 predicate reading, module disciplinary (conduct), dev 8dfddb4aa0. Reading only; nothing run. IN PROGRESS.
+# moved head: dev is now db162397a7; the only product difference is 3 files in backend/src/auth/role-grants/ (school-capability.catalogue.ts, school-capability-holding.helper.ts and its spec) that no non-spec file imports; disciplinary, counseling, audit, common, prisma and supabase are byte-identical. Read at the pinned 8dfddb4aa0 (the brief box).
+# verdict: PENDING
+route	controller_at	tenant	tenant_evidence	tenant_leak	school	school_evidence	school_leak	reach_today	note

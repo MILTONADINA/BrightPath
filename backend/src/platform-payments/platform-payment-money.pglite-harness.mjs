@@ -7,10 +7,20 @@ import { fileURLToPath } from 'node:url';
 import { replayChain } from '../../../scripts/lib/pglite-whole-chain-replay.mjs';
 
 export const require = createRequire(import.meta.url);
-const { PostgresPlatformPaymentJournal } = require('./platform-payment-postgres.ts');
-const { PostgresPlatformPaymentQuotes } = require('./platform-payment-quotes.ts');
-const { PlatformPaymentJournalLedger } = require('./platform-payment-ledger.ts');
+const {
+  PostgresPlatformPaymentJournal,
+} = require('./platform-payment-postgres.ts');
+const {
+  PostgresPlatformPaymentQuotes,
+} = require('./platform-payment-quotes.ts');
+const {
+  PlatformPaymentJournalLedger,
+} = require('./platform-payment-ledger.ts');
 const { PlatformPaymentService } = require('./platform-payment.service.ts');
+const { MpesaPlatformCallbackIntake } = require('./mpesa-platform-callback.ts');
+const {
+  PostgresMpesaCallbackStore,
+} = require('./mpesa-platform-callback-postgres.ts');
 const {
   StripePlatformPaymentAdapter,
 } = require('./stripe-platform-payment.adapter.ts');
@@ -292,14 +302,12 @@ export async function harness() {
           return { status: 200, body: intent };
         }
         const found = intents.get(input.url.split('/').pop());
-        return found
-          ? { status: 200, body: found }
-          : { status: 404, body: {} };
+        return found ? { status: 200, body: found } : { status: 404, body: {} };
       },
     };
     return stub;
   }
-  const stripeService = (transport) => {
+  const stripeService = (transport, settlement) => {
     const initiation = new StripeSandboxSubscriptionInitiation(
       runtime,
       stripeCustody,
@@ -316,7 +324,14 @@ export async function harness() {
     );
     return {
       initiation,
-      service: new PlatformPaymentService(runtime, [adapter], quotes, ledger),
+      service: new PlatformPaymentService(
+        runtime,
+        [adapter],
+        quotes,
+        ledger,
+        undefined,
+        settlement,
+      ),
     };
   };
   function mpesaStub(over = {}) {
@@ -333,6 +348,7 @@ export async function harness() {
         if (input.url.endsWith('/processrequest')) {
           stub.stk += 1;
           stub.shortcode = JSON.parse(input.body).BusinessShortCode;
+          stub.callbackUrl = JSON.parse(input.body).CallBackURL;
           if (stub.loseStk) throw new Error('reply lost');
           if (stub.stkReply) return stub.stkReply;
           serial += 1;
@@ -361,7 +377,7 @@ export async function harness() {
     };
     return stub;
   }
-  const mpesaService = (transport) => {
+  const mpesaService = (transport, settlement) => {
     const initiation = new MpesaSandboxSubscriptionInitiation(
       runtime,
       mpesaCustody,
@@ -375,7 +391,20 @@ export async function harness() {
       initiation,
       transport,
     );
-    return new PlatformPaymentService(runtime, [adapter], quotes, ledger);
+    const callbacks = new MpesaPlatformCallbackIntake(
+      runtime,
+      adapter,
+      ledger,
+      new PostgresMpesaCallbackStore(pool),
+    );
+    return new PlatformPaymentService(
+      runtime,
+      [adapter],
+      quotes,
+      ledger,
+      callbacks,
+      settlement,
+    );
   };
 
   /** The real ten-minute cleanup with the real status queries, stubbed fetch. */
@@ -383,7 +412,9 @@ export async function harness() {
     const errors = [];
     const real = globalThis.fetch;
     globalThis.fetch = async (url) => {
-      const found = intents.get(decodeURIComponent(String(url).split('/').pop()));
+      const found = intents.get(
+        decodeURIComponent(String(url).split('/').pop()),
+      );
       return String(url).includes('api.stripe.com')
         ? { ok: !!found, json: async () => found ?? {} }
         : {

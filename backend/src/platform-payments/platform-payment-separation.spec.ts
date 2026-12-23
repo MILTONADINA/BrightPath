@@ -31,6 +31,16 @@ describe('P8-72 school fee collection and platform payments import census', () =
     expect(census.crossings).toEqual([]);
   });
 
+  it('AC6 keeps the settlement binding outside the platform folder and out of the fee writers', () => {
+    const census = boundaryCrossings(sources);
+    const bound = [...sources.keys()].filter((file) =>
+      file.startsWith('platform-payment-settlement/'),
+    );
+    expect(bound.length).toBeGreaterThanOrEqual(3);
+    for (const file of bound) expect(census.feeWriters).not.toContain(file);
+    expect(census.platformFiles).not.toEqual(expect.arrayContaining(bound));
+  });
+
   it.each([
     [
       'a platform file importing a fee writer',
@@ -95,6 +105,11 @@ describe('P8-72 school fee collection and platform payments import census', () =
       'platform-payments/planted.ts',
       source,
     ]),
+    [
+      'a platform file importing the settlement binding',
+      'platform-payments/planted.ts',
+      "import { PlatformPaymentSettlementBinding } from '../platform-payment-settlement/platform-payment-settlement.binding';\nexport const x = PlatformPaymentSettlementBinding;",
+    ],
     [
       'a fee writer loading the platform path lazily',
       'finance/planted-fee-writer.ts',

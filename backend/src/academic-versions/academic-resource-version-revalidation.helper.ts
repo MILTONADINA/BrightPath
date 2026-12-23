@@ -1,4 +1,6 @@
 import { Prisma } from '@prisma/client';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
   FACILITY_NOT_LINKED,
@@ -6,8 +8,14 @@ import {
   type AcademicResourceRevalidationDto,
   type RevalidationReason,
 } from './academic-resource-version-facility.dto';
-import type { LinkedResourceRow } from './academic-resource-version-facility.helper';
-import { fromDbDate } from './academic-version-common.helper';
+import {
+  LINKED_RESOURCE_SELECT,
+  type LinkedResourceRow,
+} from './academic-resource-version-facility.helper';
+import {
+  academicVersionNotFound,
+  fromDbDate,
+} from './academic-version-common.helper';
 import type { RecordBoundaryResourcePublishDto } from './dto/record-boundary-resource.dto';
 
 /**
@@ -242,12 +250,57 @@ function toBooking(
   };
 }
 
+/** The keyset position a page starts after; without a cursor, the beginning. */
+function pageStart(cursor?: string): { startsAt: string; id: string } {
+  if (cursor === undefined) {
+    return {
+      startsAt: '-infinity',
+      id: '00000000-0000-0000-0000-000000000000',
+    };
+  }
+  const [startsAt, id] = cursor.split('_');
+  const at = new Date(startsAt);
+  // A shape the DTO admits can still name no instant, e.g. 30 February.
+  if (Number.isNaN(at.getTime()) || at.toISOString() !== startsAt) {
+    throw new DomainException(
+      ErrorCode.ACADEMIC_RESOURCE_VALUE_INVALID,
+      'The cursor is not one this list issued.',
+    );
+  }
+  return { startsAt, id };
+}
+
+/** The change one superseding version made; version 1 superseded nothing. */
+export async function revalidationOfChange(
+  db: PrismaService,
+  tenantId: string,
+  organizationId: string,
+  change: { resourceKey: string; versionNo: number; cursor?: string },
+): Promise<AcademicResourceRevalidationDto> {
+  const { resourceKey, versionNo, cursor } = change;
+  if (versionNo < 2 || versionNo > 2147483647) {
+    throw academicVersionNotFound('Resource');
+  }
+  const row = await db.academic_resource_versions.findFirst({
+    where: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      resource_key: resourceKey,
+      version_no: versionNo,
+    },
+    select: LINKED_RESOURCE_SELECT,
+  });
+  if (!row) throw academicVersionNotFound('Resource');
+  return revalidationFor(db, tenantId, organizationId, row, cursor);
+}
+
 /** What `current` invalidates, compared with what governed each booking before it. */
 export async function revalidationFor(
   db: PrismaService,
   tenantId: string,
   organizationId: string,
   current: LinkedResourceRow,
+  cursor?: string,
 ): Promise<AcademicResourceRevalidationDto> {
   const facilityId = current.facility_id;
   // Without a room link nothing can be matched: never answer an empty list.
@@ -275,10 +328,7 @@ export async function revalidationFor(
     ]),
   ];
   const found: AcademicResourceBookingDto[] = [];
-  let after = {
-    startsAt: '-infinity',
-    id: '00000000-0000-0000-0000-000000000000',
-  };
+  let after = pageStart(cursor);
   for (;;) {
     const rows = await db.$queryRaw<ReservationRow[]>(
       bookingsInForce(tenantId, organizationId, current.id, facilityIds, after),
@@ -292,11 +342,15 @@ export async function revalidationFor(
     const last = rows[rows.length - 1];
     after = { startsAt: new Date(last.starts_at).toISOString(), id: last.id };
   }
+  const bookings = found.slice(0, REVALIDATION_LIMIT);
+  const more = found.length > REVALIDATION_LIMIT;
+  const end = bookings[bookings.length - 1];
   return {
     state: 'DETERMINED',
     as_of: current.published_at.toISOString(),
     limit: REVALIDATION_LIMIT,
-    has_more: found.length > REVALIDATION_LIMIT,
-    bookings: found.slice(0, REVALIDATION_LIMIT),
+    has_more: more,
+    ...(more ? { next_cursor: `${end.starts_at}_${end.reservation_id}` } : {}),
+    bookings,
   };
 }

@@ -94,8 +94,11 @@ const statement = {
   },
 };
 
-const failure = (status: number) =>
-  Promise.reject(Object.assign(new Error('refused'), { isAxiosError: true, response: { status, data: {} } }));
+const failure = (status: number, code?: string) =>
+  Promise.reject(Object.assign(new Error('refused'), {
+    isAxiosError: true,
+    response: { status, data: code ? { error: { code } } : {} },
+  }));
 
 type Handler = (after: string | undefined) => Promise<unknown>;
 
@@ -232,6 +235,15 @@ describe('AC-SCREENS-ENTRY-4 learner list', () => {
     await user.click(within(alert).getByRole('button', { name: /try again/i }));
     expect(await screen.findByRole('link', { name: /Brian Mwale/ }, WAIT)).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  }, SLOW);
+
+  it('says a release refusal is not available in the release, not a failure or an empty list', async () => {
+    serve(['BP-STATEMENT-VIEW-001'], { [LIST]: () => failure(404, 'RELEASE.OPERATION.DISABLED') });
+    open('/finance/records');
+
+    expect(await screen.findByRole('alert', {}, WAIT))
+      .toHaveTextContent("This is not available in your school's release.");
+    expect(screen.queryByText(/no learners|not found/i)).not.toBeInTheDocument();
   }, SLOW);
 
   it('says there are no learners only when the read answered none', async () => {

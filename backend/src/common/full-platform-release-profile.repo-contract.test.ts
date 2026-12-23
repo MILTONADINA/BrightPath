@@ -114,9 +114,7 @@ describe('Feature 61 unsigned full-platform release profile', () => {
     const sources = new Map(
       table('Sources').map(([id, , authority]) => [id, authority ?? '']),
     );
-    expect(sources.get('S-ORDER-1222')).toContain(
-      'direction, not a signature',
-    );
+    expect(sources.get('S-ORDER-1222')).toContain('direction, not a signature');
     expect([...sources.values()].filter((authority) => !authority)).toEqual([]);
 
     const terms = table('Trial and payment terms');

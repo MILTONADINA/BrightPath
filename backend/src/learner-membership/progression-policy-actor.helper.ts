@@ -15,7 +15,9 @@ import type { ProgressionPolicyActor } from './progression-policy-contract';
  * caller sends selects the tenant or school. An impersonated session, a session
  * without a school and a snapshot of another person are refused.
  */
-export function policyActor(request: Request): ProgressionPolicyActor {
+export function policyActor(
+  request: Pick<Request, 'user'>,
+): ProgressionPolicyActor {
   const user = request.user;
   const tenantId = requireTenantId(user?.tenant_id);
   const actorId = requireActorId(user?.sub);

@@ -17,16 +17,17 @@
       "failing_line": "Expected pattern: /no publication/  Received string: \"accepted\"  (Tests: 10 failed, 44 passed, 54 total)",
       "passing_line": "Tests: 64 passed, 64 total (56 of 56 at the F1 commit)",
       "commit": "2e67a3b2",
-      "why_left": ""
+      "why_left": "",
+      "how_to_reprobe": "Run '<insert>; SET CONSTRAINTS ALL IMMEDIATE' inside refusal(): it returns '<table> has a row no publication claims'. A bare <insert> through refusal() is refused at commit instead: it throws and the PGlite socket drops. Measured with three bare probes in one test: procedures threw 23514, retention threw 'Server has closed the connection' (the dead socket, not an accept), profile versions threw 23514."
     },
     {
       "id": "F2",
       "severity": "low",
       "status": "closed",
-      "test": "security-profile-lifecycle.service.spec.ts: 'refuses a stale draft as stale before judging its strength (F2)'; redirect-allowlist-lifecycle.service.spec.ts: 'refuses a draft when a newer version leaves the next number free (F2)'; governed-record.helper.spec.ts: 'a page asked for %s holds at most %s'; backend/src/security-ops/security-governance-persistence.repo-contract.test.ts: 'refuses truncate of %s by its own guard (F2)'",
-      "failing_line": "one guard removed at a time: profile stale check 'Tests: 1 failed, 29 passed, 30 total'; redirect stale check 'Tests: 1 failed, 35 passed, 36 total'; page cap 'Tests: 2 failed, 14 passed, 16 total'; each of the four draft no_truncate triggers 'Tests: 1 failed, 63 passed, 64 total'",
+      "test": "security-profile-lifecycle.service.spec.ts: 'refuses a stale draft as stale before judging its strength (F2)'; redirect-allowlist-lifecycle.service.spec.ts: 'refuses a draft when a newer version leaves the next number free (F2)'; governed-record.helper.spec.ts: 'a page asked for %s holds at most %s'; backend/src/security-ops/security-governance-persistence.repo-contract.test.ts: 'refuses truncate of %s by its own guard (F2)'; governed-record.helper.spec.ts: 'asks storage for one row past the cap, whatever the caller asks'",
+      "failing_line": "one guard removed at a time: profile stale check 'Tests: 1 failed, 29 passed, 30 total'; redirect stale check 'Tests: 1 failed, 35 passed, 36 total'; page cap 'Tests: 2 failed, 14 passed, 16 total'; each of the four draft no_truncate triggers 'Tests: 1 failed, 63 passed, 64 total'; cap bypassed in pageByField 'Tests: 1 failed, 16 passed, 17 total'",
       "passing_line": "guards restored: Tests: 82 passed, 82 total (three unit files); Tests: 64 passed, 64 total (persistence proof)",
-      "commit": "e6df7598",
+      "commit": "e6df7598, f0a5321f",
       "why_left": ""
     },
     {
@@ -93,8 +94,8 @@
     }
   ],
   "sibling_sweep": [
-    "F1: only the two school publishers and the profile publisher write these three tables (searched every file type outside node_modules). The redirect reader already reads publications, so it has no unpublished-row path.",
-    "F2: the entry procedure and retention stale checks are not masked (their next number is always free without the check), so their existing tests already fail without them; read from the code, not mutated here.",
+    "F1: the writers of these three tables are the two school publishers and the profile publisher. Searched by line for write keywords across the tree, then by file name: every tracked file naming the tables outside backend/src and the SQL migrations is generated types, schema.prisma, an evidence or feature document, or a scripts declaration JSON, and none writes a row. The redirect reader already reads publications, so it has no unpublished-row path.",
+    "F2: the two school publishers' stale checks are not masked. Each removed alone fails its existing test: entry procedure 'Tests: 1 failed, 12 passed, 13 total'; retention 'Tests: 1 failed, 17 passed, 18 total'.",
     "F3: security-incident-evidence.service.spec.ts, which predates this piece, has five assertions of its own (lines 36, 120, 123, 138, 229); the piece added none and it is not in the finding. Older auth-ceremonies specs carry 'as never' too. Both left.",
     "The backend tsconfig excludes spec files, so 'tsc --noEmit' never type-checked them. A temporary config including the piece's specs passed (exit 0) and was removed."
   ],
@@ -151,7 +152,7 @@
   ],
   "not_done": [
     "Canonical backend verification and the finance Postgres regression: both need Docker, which this job does not use. Database proofs ran on PGlite. The *.postgres migration tests were not run.",
-    "Coverage, semgrep (not installed) and scripts/ci-local-gates.sh as a whole were not run. No product TypeScript changed.",
+    "Coverage and scripts/ci-local-gates.sh as a whole were not run; semgrep is not installed. By reading .claude/semgrep/brightpath-invariants.yml: the raw-SQL rules exclude *.test.ts, where every new $executeRawUnsafe call is, and no rule matches PrismaService construction. No product TypeScript changed.",
     "The F1 guard proves a publication claims the key. It does not compare the version row's content with the draft, so a service-role writer who forges draft, publication and row together is not stopped.",
     "The fake's delegates are not checked against Prisma's types, the assertion scan reads a hand-written file list, and reflection on the fake (getOwnPropertyDescriptor) reaches the unconnected service.",
     "The verifier's follow_ups (five low or info items) are outside the listed findings and were not touched."

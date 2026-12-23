@@ -236,6 +236,27 @@ Portal under `/portal/communication/*` (React 18 + MUI v7). Native (Material 3) 
 - **Accessibility**: WCAG 2.2 AA; status by text and icon; live-region announcements for new messages; RTL mirroring tested; focus management in dialogs; touch targets >= 48 x 48 CSS px on web and 48 dp on native (UX_SPEC section 7; the WCAG 2.2 24 x 24 px floor only as a recorded exception); screen-reader labels for all icon buttons; error messages in plain language.
 - **Performance**: thread lists virtualized beyond 100 rows; no content in the service worker; images/files only through the file lifecycle.
 
+### Phone notification inbox
+
+The caller's own in-app notification records, read on the native app. A notification is not a message: FR-014 (`BP-COMMS-READ-ACK-001`) owns the message read acknowledgement and its separation from push and provider delivery, and the same separation applies here (a push wake or a provider acceptance never marks a notification read). This section adds no register row, admits no operation and enables nothing.
+
+Served contract, caller and tenant taken from the verified session only:
+
+| Method | Path | Request | Result |
+|--------|------|---------|--------|
+| `GET` | `/notifications` | `limit`, `after` (opaque cursor) | `data[]` of `{id, title, message, type, channels[], read, createdAt, data {route?, type?, category?, id?}}` and `meta {total, limit, hasMore, nextCursor}` |
+| `GET` | `/notifications/unread-count` | none | `{count}` |
+| `POST` | `/notifications/{id}/read` | none | `{success, read}` |
+
+- **NI-1 Typed, minimal responses**: each of the three routes declares a response DTO and serves no field that DTO does not name. An item carries no tenant id, no recipient id and no stored metadata map: `data` holds only the four route fields, each only when it is well formed.
+- **NI-2 Caller and tenant scope**: another user, or the same user in another tenant, never sees, counts or marks a notification. Every read and write carries both the recipient and the tenant predicate.
+- **NI-3 Paging**: a page holds at most 100 rows. The cursor returns the following rows with none repeated and none skipped, including rows created in the same instant.
+- **NI-4 Truthful receipt**: `read` is `true` only when the caller's own notification is now recorded as read. A missing id and another person's id answer identically with `read: false`.
+- **NI-5 Unbound phone**: until a generated mobile operation is bound to the screen's port, the screen says notifications are not available on this phone and makes no request.
+- **NI-6 Screen states**: loading; empty only after an authoritative empty answer; list with each row's read state in text; offline ("Connect to load notifications"); refused (no records stay on screen, no retry of a refusal); error with retry; next page. A failed load is never shown as empty. A row is shown as read only after a `read: true` receipt; there is no queued or offline mark-read and no local copy.
+- **NI-7 Session change**: an answer that arrives for an earlier feed or an earlier load is discarded.
+- **NI-8 Destinations and accessibility**: a row opens a screen only through the native `NotificationRouter`; an unknown or malformed destination is not navigable. Rows and actions carry semantics labels and the screen holds at 200 percent text scale.
+
 ---
 
 ## Data Model Requirements

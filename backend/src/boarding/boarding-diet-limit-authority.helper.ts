@@ -6,7 +6,7 @@ import {
 
 /** The migration that creates `boarding_diet_limits` (INV-CONTRACT-008). */
 export const DIET_LIMIT_MIGRATION =
-  '20261223090000_boarding_guardian_diet_limits.sql';
+  '20261223221100_boarding_guardian_diet_limits.sql';
 
 /** Guardian records one principal may hold for one learner. */
 const MAX_OWN_LINKS = 20;

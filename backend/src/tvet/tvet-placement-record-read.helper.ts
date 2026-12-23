@@ -2,17 +2,16 @@ import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 
 /** Feature 92 FR-019: per school and attachment, the latest version effective by
- * now; it is in force until its end. A draft is never in this table. */
+ * now; it is in force until its end. A draft is never in this table. A derived
+ * table, so each statement reads only what it declares. */
 const inForce = (tenantId: string, at: Date) => Prisma.sql`
-  WITH latest AS (
+  SELECT * FROM (
     SELECT DISTINCT ON (organization_id, attachment_id) tenant_id, organization_id,
       attachment_id, partner_id, withdrawn, effective_until
     FROM public.tvet_placement_record_versions
     WHERE tenant_id=${tenantId}::uuid AND effective_from <= ${at}::timestamptz
-    ORDER BY organization_id, attachment_id, version_no DESC),
-  in_force AS (
-    SELECT * FROM latest
-    WHERE effective_until IS NULL OR effective_until > ${at}::timestamptz)`;
+    ORDER BY organization_id, attachment_id, version_no DESC) latest
+  WHERE effective_until IS NULL OR effective_until > ${at}::timestamptz`;
 
 /** Schools (inside the caller scope; null = tenant wide) with a version in force. */
 export async function governedPlacementSchools(
@@ -23,8 +22,8 @@ export async function governedPlacementSchools(
 ): Promise<string[]> {
   const rows = await prisma.$queryRaw<
     Array<{ organization_id: string }>
-  >(Prisma.sql`${inForce(tenantId, at)}
-    SELECT DISTINCT organization_id FROM in_force
+  >(Prisma.sql`
+    SELECT DISTINCT organization_id FROM (${inForce(tenantId, at)}) r
     WHERE ${scope}::uuid[] IS NULL OR organization_id = ANY(${scope}::uuid[])`);
   return rows.map((row) => row.organization_id);
 }
@@ -60,10 +59,10 @@ export async function governedPlacementRows(
   const id = filter.cursor?.id ?? null;
   const rows = await prisma.$queryRaw<
     GovernedRow[]
-  >(Prisma.sql`${inForce(tenantId, at)}
+  >(Prisma.sql`
     SELECT a.id, a.status, a.start_date, a.end_date, a.created_at,
       s.id AS student_id, s.first_name, s.last_name, p.id AS partner_id, p.company_name
-    FROM in_force r
+    FROM (${inForce(tenantId, at)}) r
     JOIN public.industry_attachments a ON a.tenant_id=r.tenant_id AND a.id=r.attachment_id
     JOIN public.students s ON s.tenant_id=a.tenant_id AND s.id=a.student_id
       AND s.organization_id=r.organization_id

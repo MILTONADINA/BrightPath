@@ -17,7 +17,12 @@ import {
   requestGrantPrincipalId,
   requestTenantId,
 } from '../../common/request-identity';
-import { rolesHolding, SCHOOL_ROLES } from './first-school-role.catalogue';
+import {
+  isSchoolRole,
+  ROLE_CAPABILITIES,
+  rolesHolding,
+  SCHOOL_ROLES,
+} from './first-school-role.catalogue';
 import { afterId, readLiveGrantPages } from './live-grant-pages.helper';
 import {
   isLiveOperatorProfile,
@@ -165,6 +170,131 @@ export async function holdsCapability(
     ErrorCode.SECURITY_STEP_UP_REQUIRED,
     'A second factor is required for this action',
   );
+}
+
+/** More schools, or more rows at one school, than these are not answered. */
+const SCHOOL_BOUND = 200;
+const ROW_BOUND = 1000;
+
+/** Closed words only: no person, tenant or school. */
+function overBound(capability?: string): never[] {
+  new Logger('SchoolCapability').warn(
+    `school_capability_list_over_bound_total${capability ? `{capability=${capability}}` : ''}`,
+  );
+  return [];
+}
+
+const isStepUp = (error: unknown): boolean =>
+  error instanceof DomainException &&
+  error.code === ErrorCode.SECURITY_STEP_UP_REQUIRED;
+
+/**
+ * The schools of the tenant where the person holds the capability. The read
+ * below only finds where to ask: every school is decided by holdsCapability.
+ * Over SCHOOL_BOUND candidates it answers none and logs that. When no school
+ * holds it without a second factor and one would with it, it throws the
+ * step-up refusal, which names no school.
+ */
+export async function schoolsWhereCapabilityHeld(
+  tenantId: string,
+  capability: string,
+  principalId: string,
+  now: Date,
+  tx: CapabilityHoldingClient,
+  secondFactorVerified = false,
+): Promise<string[]> {
+  if (!tenantId || !principalId || !isSchoolCapability(capability)) return [];
+  const rows = await tx.access_grants.findMany({
+    where: {
+      tenant_id: tenantId,
+      principal_id: principalId,
+      scope_kind: 'SCHOOL',
+      status: 'ACTIVE',
+    },
+    select: { organization_id: true },
+    distinct: ['organization_id'],
+    orderBy: { organization_id: 'asc' },
+    take: SCHOOL_BOUND + 1,
+  });
+  const candidates = [...new Set(rows.map((row) => row.organization_id))];
+  if (candidates.length > SCHOOL_BOUND) return overBound(capability);
+  const held: string[] = [];
+  let stepUp: unknown;
+  for (const school of candidates) {
+    if (!school) continue;
+    try {
+      const holds = await holdsCapability(
+        tenantId,
+        school,
+        capability,
+        principalId,
+        now,
+        tx,
+        secondFactorVerified,
+      );
+      if (holds) held.push(school);
+    } catch (error) {
+      if (!isStepUp(error)) throw error;
+      stepUp = error;
+    }
+  }
+  if (held.length === 0 && stepUp) throw stepUp;
+  return held;
+}
+
+/**
+ * The catalogued ids the person holds at the school, each decided by
+ * holdsCapability. An id that needs a second factor the caller has not proved
+ * is left out. Over ROW_BOUND rows it answers none and logs that.
+ */
+export async function capabilitiesHeldAt(
+  tenantId: string,
+  organizationId: string,
+  principalId: string,
+  now: Date,
+  tx: CapabilityHoldingClient,
+  secondFactorVerified = false,
+): Promise<string[]> {
+  if (!tenantId || !organizationId || !principalId) return [];
+  if (Object.keys(SCHOOL_CAPABILITIES).length === 0) return [];
+  const rows = await tx.access_grants.findMany({
+    where: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      principal_id: principalId,
+      scope_kind: 'SCHOOL',
+      status: 'ACTIVE',
+    },
+    select: { role: true, operations: true },
+    orderBy: { id: 'asc' },
+    take: ROW_BOUND + 1,
+  });
+  if (rows.length > ROW_BOUND) return overBound();
+  const asked = new Set(
+    rows.flatMap((row) =>
+      row.role && isSchoolRole(row.role)
+        ? ROLE_CAPABILITIES[row.role]
+        : row.operations,
+    ),
+  );
+  const held: string[] = [];
+  for (const capability of [...asked].filter(isSchoolCapability).sort()) {
+    try {
+      const holds = await holdsCapability(
+        tenantId,
+        organizationId,
+        capability,
+        principalId,
+        now,
+        tx,
+        secondFactorVerified,
+      );
+      if (holds) held.push(capability);
+    } catch (error) {
+      if (!isStepUp(error)) throw error;
+    }
+  }
+  return held;
 }
 
 type CapabilityRequest = Parameters<typeof requestGrantPrincipalId>[0] &

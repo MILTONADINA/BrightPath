@@ -132,6 +132,12 @@ Added 2026-12-23: module bindings on dev connect a permission to a source that r
 - **AS-SC2**: Each condition of FR-072 has a case answered no that is answered yes when that one condition is removed.
 - **AS-SC3**: A second-factor row refuses with `SECURITY.STEP_UP.REQUIRED` without the factor and admits with it; the route form reads for the request's own subject and reads nothing for an impersonated one; a revocation is seen by the next call.
 
+### List forms of the reader (FR-072a)
+
+- **FR-072a (lists)**: The reader MUST also answer, for one person of one tenant, the schools where a capability is held, and the catalogued capabilities held at one school. Each school and each capability in an answer is decided by the reader of FR-072; neither form caches, and an id outside the catalogue is never answered. More than 200 candidate schools, or more than 1000 rows at one school, answers none and logs `school_capability_list_over_bound_total`, so a refusal at that size leaves a trace. The school list refuses with `SECURITY.STEP_UP.REQUIRED`, naming no school, only when no school holds the capability without a second factor and one would with it. The capability list leaves out an id that needs a second factor the caller has not proved.
+- **AS-SC5**: The school list answers each school where the capability is held and not a sibling school without the grant, another tenant's school, a school whose grant ended or one where the person's staff role grant ended.
+- **AS-SC6**: The capability list answers the catalogued ids held at that school only; none for an administrator without a named grant; a revoked grant is gone at the next call.
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.

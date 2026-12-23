@@ -7,9 +7,11 @@
 import { Logger } from '@nestjs/common';
 import { asTx } from '../../common/testing/prisma-double.spec-helper';
 import {
+  capabilitiesHeldAt,
   holdsCapability,
   isStaffMemberOfSchool,
   requireSchoolCapability,
+  schoolsWhereCapabilityHeld,
 } from './school-capability-holding.helper';
 
 /** A capability no role holds, so only a grant naming it can give it. */
@@ -64,14 +66,26 @@ function matches(row: Row, where: Row): boolean {
   });
 }
 
+type TableQuery = { where: Row; take?: number; distinct?: string[] };
+
 const table = (rows: Row[]) => {
-  const found = ({ where, take }: { where: Row; take?: number }) =>
-    rows.filter((row) => matches(row, where)).slice(0, take);
+  const found = ({ where, take, distinct }: TableQuery) => {
+    const matched = rows.filter((row) => matches(row, where));
+    const seen = new Set<string>();
+    // As the database does: distinct first, then the bound.
+    const unique = distinct
+      ? matched.filter((row) => {
+          const key = distinct.map((column) => String(row[column])).join();
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        })
+      : matched;
+    return unique.slice(0, take);
+  };
   return {
     rows,
-    findMany: jest.fn((query: { where: Row; take?: number }) =>
-      Promise.resolve(found(query)),
-    ),
+    findMany: jest.fn((query: TableQuery) => Promise.resolve(found(query))),
     findFirst: jest.fn((query: { where: Row }) =>
       Promise.resolve(found(query)[0] ?? null),
     ),
@@ -438,6 +452,159 @@ describe('FR-072 the shipped catalogue', () => {
     'hasOwnProperty',
   ])('does not list %s', (id) => {
     expect(shipped.isSchoolCapability(id)).toBe(false);
+  });
+});
+
+describe('FR-072 the list forms of the reader', () => {
+  const other = (overrides: Row = {}) => ({
+    organization_id: 'school-2',
+    ...overrides,
+  });
+  /** Two schools of the tenant, the person staff and named at both. */
+  const two = (extra: World = {}) => {
+    const world = store({
+      staff: [staffGrant(), staffGrant(other({ id: 'member-2' }))],
+      grants: [grant(), grant(other({ id: 'grant-2' }))],
+      ...extra,
+    });
+    world.organizations.rows.push({
+      ...world.organizations.rows[0],
+      id: 'school-2',
+    });
+    return world;
+  };
+  const schools = (world: ReturnType<typeof store>, capability = NAMED) =>
+    schoolsWhereCapabilityHeld(TENANT, capability, PERSON, NOW, world.tx);
+
+  it('AS-SC5 answers each school where the capability is held', async () => {
+    await expect(schools(two())).resolves.toEqual([SCHOOL, 'school-2']);
+  });
+
+  it.each([
+    ['a sibling school without the named grant', { grants: [grant()] }],
+    [
+      "another tenant's school",
+      {
+        grants: [grant(), grant(other({ id: 'grant-2', tenant_id: 'x' }))],
+      },
+    ],
+    [
+      'a school whose grant ended',
+      { grants: [grant(), grant(other({ id: 'g2', effective_to: NOW }))] },
+    ],
+    [
+      'a school where the staff role grant ended',
+      {
+        staff: [
+          staffGrant(),
+          staffGrant(other({ id: 'member-2', effective_to: NOW })),
+        ],
+      },
+    ],
+  ] as [string, World][])('AS-SC5 does not answer %s', async (_case, extra) => {
+    await expect(schools(two(extra))).resolves.toEqual([SCHOOL]);
+  });
+
+  it('AS-SC5 an unlisted id reads nothing', async () => {
+    const world = two();
+    await expect(schools(world, UNLISTED)).resolves.toEqual([]);
+    expect(world.access_grants.findMany).not.toHaveBeenCalled();
+  });
+
+  it('AS-SC5 over the bound it answers none and says so', async () => {
+    const warned = jest.spyOn(Logger.prototype, 'warn');
+    warned.mockClear();
+    const grants = Array.from({ length: 201 }, (_unused, index) =>
+      grant({ id: `g-${index}`, organization_id: `school-${index}` }),
+    );
+    await expect(schools(two({ grants }))).resolves.toEqual([]);
+    expect(warned).toHaveBeenCalledWith(
+      `school_capability_list_over_bound_total{capability=${NAMED}}`,
+    );
+  });
+
+  it('AS-SC5 demands step-up only when no school holds without it, naming none', async () => {
+    const needs = { grants: [grant({ mfa_condition: 'REQUIRED' })] };
+    const error = await schools(store(needs)).catch((caught: unknown) => caught);
+    expect(error).toMatchObject(STEP_UP);
+    expect(JSON.stringify(error)).not.toContain(SCHOOL);
+    await expect(
+      schoolsWhereCapabilityHeld(
+        TENANT,
+        NAMED,
+        PERSON,
+        NOW,
+        store(needs).tx,
+        true,
+      ),
+    ).resolves.toEqual([SCHOOL]);
+    const mixed = two({
+      grants: [
+        grant({ mfa_condition: 'REQUIRED' }),
+        grant(other({ id: 'grant-2' })),
+      ],
+    });
+    await expect(schools(mixed)).resolves.toEqual(['school-2']);
+  });
+
+  const at1 = (world: ReturnType<typeof store>, factor = false) =>
+    capabilitiesHeldAt(TENANT, SCHOOL, PERSON, NOW, world.tx, factor);
+
+  it('AS-SC6 answers the listed ids held at the school, and only those', async () => {
+    const world = two({
+      grants: [
+        grant(),
+        grant({ id: 'grant-3', operations: [UNLISTED] }),
+        grant(other({ id: 'grant-2', operations: ['research.result.issue'] })),
+      ],
+    });
+    await expect(at1(world)).resolves.toEqual([NAMED]);
+  });
+
+  it('AS-SC6 an administrator without a named grant holds only its role list', async () => {
+    const world = store({
+      staff: [
+        staffGrant({
+          role: 'school_administrator',
+          operations: [NAMED],
+        }),
+      ],
+      grants: [],
+    });
+    // The one id of the administrator's own closed list among those listed.
+    await expect(at1(world)).resolves.toEqual(['BP-GRADE-PUBLISH-001']);
+  });
+
+  it('AS-SC6 leaves out what needs a factor the session has not proved', async () => {
+    const world = () =>
+      store({
+        grants: [
+          grant(),
+          grant({ id: 'grant-4', operations: [SECOND_FACTOR] }),
+        ],
+      });
+    await expect(at1(world())).resolves.toEqual([NAMED]);
+    await expect(at1(world(), true)).resolves.toEqual([NAMED, SECOND_FACTOR]);
+  });
+
+  it('AS-SC6 a revoked grant is gone at the next call', async () => {
+    const world = store();
+    await expect(at1(world)).resolves.toEqual([NAMED]);
+    world.access_grant_revocations.rows.push({
+      tenant_id: TENANT,
+      grant_id: 'grant-1',
+    });
+    await expect(at1(world)).resolves.toEqual([]);
+  });
+
+  it('AS-SC6 over the row bound it answers none and says so', async () => {
+    const warned = jest.spyOn(Logger.prototype, 'warn');
+    warned.mockClear();
+    const grants = Array.from({ length: 1001 }, (_unused, index) =>
+      grant({ id: `g-${index}` }),
+    );
+    await expect(at1(store({ grants }))).resolves.toEqual([]);
+    expect(warned).toHaveBeenCalledWith('school_capability_list_over_bound_total');
   });
 });
 

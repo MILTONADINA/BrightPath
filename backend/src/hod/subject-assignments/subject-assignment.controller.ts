@@ -15,10 +15,12 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import type { Request } from 'express';
 import { ProjectedResponse } from '../../common/validation/response-projection';
 import { SupabaseGuard } from '../../auth/supabase.guard';
-import { requireActor } from '../../departments/school-records/school-record-actor.helper';
+import {
+  requireActor,
+  type ActorRequest,
+} from '../../departments/school-records/school-record-actor.helper';
 import {
   SchoolRecordListQueryDto,
   SchoolRecordPageDto,
@@ -40,7 +42,7 @@ export class SubjectAssignmentController {
   @Post('versions')
   @ApiOperation({ summary: 'Draft a staff subject assignment version' })
   @ProjectedResponse(SchoolRecordVersionDto, { created: true })
-  draft(@Body() dto: SubjectAssignmentDraftDto, @Req() req: Request) {
+  draft(@Body() dto: SubjectAssignmentDraftDto, @Req() req: ActorRequest) {
     return this.assignments.draft(requireActor(req), dto);
   }
 
@@ -50,7 +52,7 @@ export class SubjectAssignmentController {
   publish(
     @Param('versionId', ParseUUIDPipe) versionId: string,
     @Body() dto: SchoolRecordPublishDto,
-    @Req() req: Request,
+    @Req() req: ActorRequest,
   ) {
     return this.assignments.publish(requireActor(req), versionId, dto);
   }
@@ -58,7 +60,7 @@ export class SubjectAssignmentController {
   @Get('versions')
   @ApiOperation({ summary: 'List subject assignment versions of a school' })
   @ProjectedResponse(SchoolRecordPageDto)
-  list(@Query() query: SchoolRecordListQueryDto, @Req() req: Request) {
+  list(@Query() query: SchoolRecordListQueryDto, @Req() req: ActorRequest) {
     return this.assignments.list(requireActor(req), query);
   }
 }

@@ -5,7 +5,7 @@ import {
   RESPONSE_DTO_KEY,
   projectResponse,
 } from '../../common/validation/response-projection';
-import type { Request } from 'express';
+import type { ActorRequest } from './school-record-actor.helper';
 import { PrismaService } from '../../prisma/prisma.service';
 import { PrismaModule } from '../../prisma/prisma.module';
 import { SupabaseGuard } from '../../auth/supabase.guard';
@@ -116,9 +116,13 @@ describe('department membership routes', () => {
       .useValue({ canActivate: () => true })
       .compile();
     const controller = moduleRef.get(DepartmentMembershipController);
-    const req = {
-      user: { sub: W.drafterUser, tenant_id: W.tenant },
-    } as Request;
+    const req: ActorRequest = {
+      user: {
+        sub: W.drafterUser,
+        userId: W.drafterUser,
+        tenant_id: W.tenant,
+      },
+    };
     const who = { tenantId: W.tenant, userId: W.drafterUser };
     const body = Object.assign(new DepartmentMembershipDraftDto(), draft);
     controller.draft(body, req);
@@ -127,7 +131,7 @@ describe('department membership routes', () => {
     expect(service.draft).toHaveBeenCalledWith(who, body);
     expect(service.publish).toHaveBeenCalledWith(who, uuid(501), body);
     expect(service.list).toHaveBeenCalledWith(who, { school_id: W.schoolA });
-    expect(() => controller.list(body, {} as Request)).toThrow(
+    expect(() => controller.list(body, {})).toThrow(
       ForbiddenException,
     );
   });

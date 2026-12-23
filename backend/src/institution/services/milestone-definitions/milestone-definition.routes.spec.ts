@@ -1,7 +1,7 @@
 /** feature-62 SR-002, SR-003, SR-007 at the milestone definition routes. */
 import { Test } from '@nestjs/testing';
-import type { Request } from 'express';
 import { SupabaseGuard } from '../../../auth/supabase.guard';
+import type { ActorRequest } from '../../../departments/school-records/school-record-actor.helper';
 import {
   releaseAnswer,
   validate,
@@ -65,9 +65,13 @@ describe('milestone definition routes', () => {
       .compile();
     // Request-scoped since the approver grant is bound: resolve, not get.
     const controller = await moduleRef.resolve(MilestoneDefinitionController);
-    const req = {
-      user: { sub: W.drafterUser, tenant_id: W.tenant },
-    } as Request;
+    const req: ActorRequest = {
+      user: {
+        sub: W.drafterUser,
+        userId: W.drafterUser,
+        tenant_id: W.tenant,
+      },
+    };
     const body = Object.assign(new MilestoneDefinitionDraftDto(), draft);
     await expect(controller.draft(body, req)).rejects.toMatchObject({
       response: { code: 'SCHOOL_RECORD.DRAFT_NOT_ALLOWED' },

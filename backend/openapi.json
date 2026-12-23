@@ -113257,7 +113257,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AllocateBedDto"
+                "$ref": "#/components/schemas/TertiaryAllocateBedDto"
               }
             }
           }
@@ -291268,6 +291268,30 @@
           "is_available"
         ]
       },
+      "AccommodationPageMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
       "HostelRoomPageDto": {
         "type": "object",
         "properties": {
@@ -291278,7 +291302,7 @@
             }
           },
           "meta": {
-            "$ref": "#/components/schemas/PageMetaDto"
+            "$ref": "#/components/schemas/AccommodationPageMetaDto"
           },
           "pagination": {
             "type": "string",
@@ -291382,7 +291406,7 @@
             }
           },
           "meta": {
-            "$ref": "#/components/schemas/PageMetaDto"
+            "$ref": "#/components/schemas/AccommodationPageMetaDto"
           },
           "pagination": {
             "type": "string",
@@ -291397,7 +291421,7 @@
           "pagination"
         ]
       },
-      "AllocateBedDto": {
+      "TertiaryAllocateBedDto": {
         "type": "object",
         "properties": {
           "room_id": {

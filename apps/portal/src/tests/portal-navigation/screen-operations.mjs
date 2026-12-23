@@ -239,3 +239,25 @@ export function routeCapabilities(root) {
     return found;
   };
 }
+
+/** The capabilities `ROLE_CAPABILITIES` gives a first-school role, read from the backend source. */
+export function roleCapabilities(root, role) {
+  const file = resolve(root, 'backend/src/auth/role-grants/first-school-role.catalogue.ts');
+  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+  const frozen = (node) => {
+    const inner = unwrap(node);
+    return inner && ts.isCallExpression(inner) ? unwrap(inner.arguments[0]) : inner;
+  };
+  for (const statement of source.statements) {
+    if (!ts.isVariableStatement(statement)) continue;
+    for (const declaration of statement.declarationList.declarations) {
+      if (declaration.name.getText() !== 'ROLE_CAPABILITIES') continue;
+      const entry = frozen(declaration.initializer).properties.find((p) => p.name?.getText() === role);
+      const list = entry && frozen(entry.initializer);
+      if (list && ts.isArrayLiteralExpression(list) && list.elements.every(ts.isStringLiteral)) {
+        return list.elements.map((element) => element.text);
+      }
+    }
+  }
+  throw new Error(`UNREADABLE_ROLE ${role}`);
+}

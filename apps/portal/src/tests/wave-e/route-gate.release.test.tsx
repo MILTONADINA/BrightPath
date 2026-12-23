@@ -101,7 +101,8 @@ import { __resetProjectionStoreForTests } from '@/components/navigation/capabili
 import { TeacherEntryGate } from '@/components/navigation/capability-projection/TeacherEntryGate';
 import { NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-projection/navOperationBindings';
 import { useSessionManager } from '@/contexts/useSessionManager';
-import { ROLE_CAPABILITIES } from '../../../../../backend/src/auth/role-grants/first-school-role.catalogue';
+import { roleCapabilities } from '../portal-navigation/screen-operations.mjs';
+import { resolve as resolvePath } from 'node:path';
 
 function Table() {
   return useRoutes([...teacherRoutes, ...sharedRoutes]);
@@ -372,16 +373,17 @@ describe('AC2: the role label neither opens nor closes a gated route, through Pr
 
 /** The markable-classes read has no requirement yet; everything else is what the role really holds. */
 const MARKABLE = fx('AttendanceMarkableClassesController_findMarkableClasses');
+const TEACHER_HOLDS = roleCapabilities(resolvePath(process.cwd(), '../..'), 'teacher');
 const holding = (...without: string[]) => [
-  ...ROLE_CAPABILITIES.teacher.filter((capability) => !without.includes(capability)), ...MARKABLE,
+  ...TEACHER_HOLDS.filter((capability) => !without.includes(capability)), ...MARKABLE,
 ];
 
 describe('AC2: the capabilities the teacher role really holds open the configured marking screen', () => {
   const PATHS = ['/teacher/attendance/configured', '/attendance/configured/mark'];
 
   it('is a role that holds the policy read\'s other capability and not the catalogue requirement', () => {
-    expect(ROLE_CAPABILITIES.teacher).toContain('BP-ATTENDANCE-PROJECTION-001');
-    expect(ROLE_CAPABILITIES.teacher).not.toContain('BP-ATTENDANCE-POLICY-001');
+    expect(TEACHER_HOLDS).toContain('BP-ATTENDANCE-PROJECTION-001');
+    expect(TEACHER_HOLDS).not.toContain('BP-ATTENDANCE-POLICY-001');
   });
 
   it.each(PATHS)('%s mounts for a teacher', async (path) => {

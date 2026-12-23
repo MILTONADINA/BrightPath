@@ -1,182 +1,167 @@
-import { useQuery } from "@tanstack/react-query";
-import Box from "@mui/material/Box";
-import { fetchGradesWithRelations, fetchEffectiveGradeScale } from "@/lib/api/grades";
-import { letterFromScale } from "@/lib/grades/letter-from-scale";
-import EditIcon from "@mui/icons-material/Edit";
-import VisibilityIcon from "@mui/icons-material/Visibility";
+/**
+ * FR-019 — the portal grade list: the current published grades of one chosen
+ * assessment, read page by page from the published projection. The server
+ * decides who may read it; a refused or failed read is never shown as "none".
+ */
+import { useState } from 'react';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
+import MenuItem from '@mui/material/MenuItem';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
+import TextField from '@mui/material/TextField';
+import { fetchAssessments, fetchEffectiveGradeScale, type GradeScaleItem } from '@/lib/api/grades';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
-import { ErrorState } from "@/components/shared/ErrorState";
+  listPublishedGrades,
+  toAcademicPublicationError,
+  type PublishedGradeRow,
+} from '@/lib/api/academic-publication/grade-publication';
+import { letterFromScale } from '@/lib/grades/letter-from-scale';
+import { formatGradeValue } from '@/components/grades/lifecycle-publication/LifecycleAlerts.helpers';
+import { PUBLISHED_PAGE_SIZE } from '@/components/grades/lifecycle-publication/PublishedGradesTable';
+import { publishedGradesKey } from '@/components/grades/lifecycle-publication/PublishedGradesTable.helpers';
 
-interface GradesTableProps {
-  searchQuery: string;
+const NOT_IN_RELEASE_CODES = new Set(['RELEASE.OPERATION.DISABLED', 'RELEASE_AUTHORITY_UNAVAILABLE']);
+
+function ReadFailure({ error, retry }: { error: unknown; retry: () => void }) {
+  const { code } = toAcademicPublicationError(error);
+  if (code && NOT_IN_RELEASE_CODES.has(code)) {
+    return <Alert severity="info" role="alert">This is not available in your school&apos;s release.</Alert>;
+  }
+  return (
+    <Alert
+      severity="error"
+      role="alert"
+      action={<Button color="inherit" onClick={retry} sx={{ minHeight: 48 }}>Retry</Button>}
+    >
+      Could not load. Try again.
+    </Alert>
+  );
 }
 
-interface GradeWithDetails {
-  id: string;
-  created_at: string;
-  score: number;
-  remarks: string | null;
-  student_id: string;
-  assessment_id: string;
-  students: {
-    admission_number: string;
-    profiles: {
-      full_name: string | null;
-    }[];
-  } | null;
-  assessments: {
-    name: string;
-    total_marks: number;
-    courses: {
-      name: string;
-      code: string;
-    } | null;
-  } | null;
+const Status = ({ children }: { children: string }) => (
+  <Alert severity="info" role="status">{children}</Alert>
+);
+
+/** The school's own band for a mark, else the percentage (INV-CONTRACT-006). */
+function band(row: PublishedGradeRow, bands: GradeScaleItem[] | undefined) {
+  const max = Number(row.max_value);
+  if (row.value === null || !(max > 0)) return '—';
+  const percentage = (Number(row.value) / max) * 100;
+  const letter = letterFromScale(percentage, bands);
+  return letter ? <Chip size="small" variant="outlined" label={letter} /> : `${percentage.toFixed(0)}%`;
 }
 
-export default function GradesTable({ searchQuery }: GradesTableProps) {
-  const navigate = useNavigate();
-
-  const handleViewGrade = (assessmentId: string) => {
-    void navigate(`/grades/assessment/${assessmentId}`); // navigate result is handled by the router
-  };
-
-  const handleEditGrade = (gradeId: string) => {
-    toast.info("Opening grade editor...");
-    void navigate(`/teacher/grade-entry?gradeId=${gradeId}`); // navigate result is handled by the router
-  };
-
-  const { data: grades, isLoading, error, refetch } = useQuery({
-    queryKey: ["grades", searchQuery],
-    queryFn: async () => {
-      // Define the expected return type to avoid "Type instantiation is excessively deep" error
-
-      const data = await fetchGradesWithRelations(searchQuery?.trim() || undefined);
-      return data as unknown as GradeWithDetails[];
-    },
+function PublishedRows({ assessmentId }: { assessmentId: string }) {
+  const query = useInfiniteQuery({
+    queryKey: publishedGradesKey(assessmentId),
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) =>
+      listPublishedGrades({ assessmentId, cursor: pageParam, limit: PUBLISHED_PAGE_SIZE }),
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
   });
-
-  // INV-CONTRACT-006: the badge is the SCHOOL'S band label. This used to be a
-  // private A>=80/B>=70/C>=60/D>=50/F ladder that no tenant configured and the
-  // server stamps none of — the same table's rows carried one letter and the
-  // student's own page another. With no scale (unset, or a failed read) the
-  // percentage stands alone rather than a fabricated band.
-  const { data: gradeBands } = useQuery({
-    queryKey: ["effective-grade-scale"],
+  const { data: bands } = useQuery({
+    queryKey: ['effective-grade-scale'],
     queryFn: fetchEffectiveGradeScale,
     staleTime: 10 * 60 * 1000,
   });
 
-  const getGradeBadge = (score: number, totalMarks: number) => {
-    const percentage = totalMarks > 0 ? (score / totalMarks) * 100 : 0;
-    const letter = letterFromScale(percentage, gradeBands);
-    if (!letter) {
-      return (
-        <Box component="span" sx={{ color: 'text.secondary' }}>
-          {percentage.toFixed(0)}%
-        </Box>
-      );
-    }
-    return (
-      <Badge variant={percentage >= 50 ? "default" : "destructive"}>{letter}</Badge>
-    );
-  };
-
-  if (isLoading) {
-    return <Box sx={{ textAlign: 'center', py: 4 }}>Loading grades...</Box>;
+  if (query.isLoading) return <Status>Loading grades...</Status>;
+  // A failed next page keeps what was read; any other failure shows no row.
+  if (query.isError && !query.isFetchNextPageError) {
+    return <ReadFailure error={query.error} retry={() => void query.refetch()} />;
   }
-  if (error) {
-    return <ErrorState error={error} title="Grades unavailable" retry={() => void refetch()} />;
+
+  const rows = query.data?.pages.flatMap((p) => p.items) ?? [];
+  if (rows.length === 0 && !query.hasNextPage) {
+    return <Status>No grade on this assessment is currently published.</Status>;
   }
 
   return (
-    <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, overflow: 'hidden' }}>
-      <Box sx={{ overflowX: 'auto' }}>
-        <Table role="table" aria-label="Grades list">
-          <TableHeader>
+    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 2 }}>
+      <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, overflowX: 'auto' }}>
+        <Table aria-label="Grades list">
+          <TableHead>
             <TableRow>
-              <TableHead scope="col">Student</TableHead>
-              <TableHead scope="col">Admission No.</TableHead>
-              <TableHead scope="col">Assessment</TableHead>
-              <TableHead scope="col">Course</TableHead>
-              <TableHead scope="col">Score</TableHead>
-              <TableHead scope="col">Grade</TableHead>
-              <TableHead scope="col">Remarks</TableHead>
-              <TableHead scope="col" sx={{ textAlign: 'right' }}>
-                Actions
-              </TableHead>
+              <TableCell scope="col">Learner</TableCell>
+              <TableCell scope="col">Version</TableCell>
+              <TableCell scope="col">Score</TableCell>
+              <TableCell scope="col">Grade</TableCell>
             </TableRow>
-          </TableHeader>
+          </TableHead>
           <TableBody>
-            {grades?.map((grade) => (
-              <TableRow key={grade.id}>
-                <TableCell sx={{ fontWeight: 500 }}>
-                  {grade.students?.profiles?.[0]?.full_name}
-                </TableCell>
-                <TableCell>{grade.students?.admission_number}</TableCell>
-                <TableCell>{grade.assessments?.name}</TableCell>
-                <TableCell>
-                  {grade.assessments?.courses?.code} -{" "}
-                  {grade.assessments?.courses?.name}
-                </TableCell>
-                <TableCell>
-                  {grade.score} / {grade.assessments?.total_marks}
-                </TableCell>
-                <TableCell>
-                  {getGradeBadge(
-                    grade.score,
-                    grade.assessments?.total_marks || 100
-                  )}
-                </TableCell>
-                <TableCell sx={{ maxWidth: 'xs', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {grade.remarks || "-"}
-                </TableCell>
-                <TableCell sx={{ textAlign: 'right' }}>
-                  <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label="View grade"
-                      onClick={() => handleViewGrade(grade.assessment_id)}
-                    >
-                      <VisibilityIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label="Edit grade"
-                      onClick={() => handleEditGrade(grade.id)}
-                    >
-                      <EditIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
-                    </Button>
-                  </Box>
-                </TableCell>
+            {rows.map((row) => (
+              <TableRow key={row.learner_id}>
+                <TableCell>{row.learner_id}</TableCell>
+                <TableCell>v{row.version}</TableCell>
+                <TableCell>{formatGradeValue(row.value, row.max_value)}</TableCell>
+                <TableCell>{band(row, bands)}</TableCell>
               </TableRow>
             ))}
-            {grades?.length === 0 && (
-              <TableRow>
-                <TableCell
-                  colSpan={8}
-                  sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}
-                >
-                  No grades found
-                </TableCell>
-              </TableRow>
-            )}
           </TableBody>
         </Table>
       </Box>
+      {query.isFetchNextPageError ? (
+        <ReadFailure error={query.error} retry={() => void query.fetchNextPage()} />
+      ) : (
+        query.hasNextPage && (
+          <Button
+            variant="outlined"
+            onClick={() => void query.fetchNextPage()}
+            disabled={query.isFetchingNextPage}
+            sx={{ alignSelf: 'flex-start', minHeight: 48 }}
+          >
+            Load more
+          </Button>
+        )
+      )}
+    </Box>
+  );
+}
+
+export default function GradesTable({ searchQuery }: { searchQuery: string }) {
+  const [assessmentId, setAssessmentId] = useState('');
+  const assessments = useQuery({
+    queryKey: ['assessments', 'grade-list'],
+    queryFn: () => fetchAssessments(),
+  });
+
+  if (assessments.isLoading) return <Status>Loading assessments...</Status>;
+  if (assessments.isError) {
+    return <ReadFailure error={assessments.error} retry={() => void assessments.refetch()} />;
+  }
+  const all = assessments.data ?? [];
+  if (all.length === 0) return <Status>No assessments yet.</Status>;
+
+  // The search narrows the choice of assessment; it never filters a part-read page.
+  const term = searchQuery.trim().toLowerCase();
+  const choices = all.filter((a) => a.id === assessmentId || a.name.toLowerCase().includes(term));
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <TextField
+        select
+        label="Assessment"
+        value={assessmentId}
+        onChange={(e) => setAssessmentId(e.target.value)}
+        helperText={choices.length === 0 ? 'No assessment matches the search.' : undefined}
+        sx={{ maxWidth: 480 }}
+      >
+        {choices.map((a) => (
+          <MenuItem key={a.id} value={a.id} sx={{ minHeight: 48 }}>{a.name}</MenuItem>
+        ))}
+      </TextField>
+      {assessmentId ? (
+        <PublishedRows key={assessmentId} assessmentId={assessmentId} />
+      ) : (
+        <Status>Choose an assessment to see its published grades.</Status>
+      )}
     </Box>
   );
 }

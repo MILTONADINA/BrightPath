@@ -11089,6 +11089,7 @@ model academic_calendar_versions {
   intent_id         String?   @db.Uuid
   intent_digest     String?
   publish_intent_id String?   @db.Uuid
+  legacy_terms_written Boolean?
 
   @@unique([tenant_id, organization_id, id], map: "academic_calendar_versions_scope_key")
   @@unique([tenant_id, organization_id, academic_year_id, version_no], map: "academic_calendar_version_no_key")

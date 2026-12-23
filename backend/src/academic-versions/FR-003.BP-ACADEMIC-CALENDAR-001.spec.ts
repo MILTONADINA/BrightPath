@@ -194,7 +194,7 @@ describe('BP-ACADEMIC-CALENDAR-001 FR-003 one versioned calendar record', () => 
         status: 'draft',
         publish_intent_id: null,
       },
-      data: { publish_intent_id: INTENT },
+      data: { publish_intent_id: INTENT, legacy_terms_written: true },
     });
     // Advisory lock, publish function, then the derived-row guard on and off.
     const statements = (prisma as any).$executeRaw.mock.calls.map(

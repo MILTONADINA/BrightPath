@@ -16,6 +16,17 @@ import { ErrorCode } from '../common/errors/error-codes';
 const TERM_NAME_MAX = 100;
 const TERM_PAGE = 100;
 
+/** What a publish response says about the `terms` rows (BM-156). */
+export const LEGACY_TERMS = [
+  'written',
+  'not_written_school_not_standalone',
+] as const;
+export type LegacyTerms = (typeof LEGACY_TERMS)[number];
+
+export const legacyTerms = (written: boolean): LegacyTerms =>
+  LEGACY_TERMS[written ? 0 : 1];
+
+/** Called only for a standalone school: its terms alone have rows. */
 export async function deriveCalendarTerms(
   tx: Prisma.TransactionClient,
   scope: {

@@ -15,6 +15,7 @@ import {
   AcademicYearCreateViewDto,
 } from '../academic-versions/dto/academic-year-create.dto';
 import { assertYearDatesValid } from './academic-year-write.helper';
+import { isStandaloneRootSchool } from './standalone-school.helper';
 
 const logger = new Logger('authz.grant.denied');
 
@@ -41,13 +42,7 @@ export async function createAcademicYearWithIntent(
   const digest = academicIntentDigest(dto);
   try {
     return await prisma.$transaction(async (tx) => {
-      const roots = await tx.$queryRaw<{ id: string }[]>`
-        SELECT id FROM public.organizations
-        WHERE tenant_id = ${tenantId}::uuid AND id = ${organizationId}::uuid
-          AND parent_organization_id IS NULL AND type = 'school'
-          AND is_active = true AND archived_at IS NULL
-        FOR UPDATE`;
-      if (roots.length !== 1) {
+      if (!(await isStandaloneRootSchool(tx, tenantId, organizationId))) {
         logger.warn(
           'denied capability=BP-ACADEMIC-CALENDAR-001 reason=year-root-required',
         );

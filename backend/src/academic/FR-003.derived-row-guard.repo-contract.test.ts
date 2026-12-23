@@ -60,12 +60,6 @@ beforeAll(async () => {
   prisma = db.prisma;
   founder = await signUpSchool(prisma);
   acting = founder;
-  await grantSchoolAdministrator(prisma, {
-    tenantId: founder.tenant,
-    schoolId: founder.school,
-    personId: founder.person,
-    capability: 'BP-ACADEMIC-CALENDAR-001',
-  });
   sibling = await siblingSchool(prisma, founder.tenant);
   yearId = await academicYear(founder.tenant, '2030');
 
@@ -202,7 +196,10 @@ const stored = {
   subject: (id: string) => prisma.subjects.findFirst({ where: { id } }),
 };
 
+// A standalone school of its own: only such a school's calendar writes terms.
 describe('a term written by a published calendar', () => {
+  let own: Founder;
+  let ownYear: string;
   let derived: string;
   let publication: string;
   const calendar = [
@@ -217,7 +214,7 @@ describe('a term written by a published calendar', () => {
   async function publish(supersedes?: string) {
     const draft = await server().post('/academic/calendars').send({
       intent_id: randomUUID(),
-      academic_year_id: yearId,
+      academic_year_id: ownYear,
       terms: calendar,
     });
     expect(draft.status).toBe(201);
@@ -234,10 +231,18 @@ describe('a term written by a published calendar', () => {
   }
 
   beforeAll(async () => {
-    acting = founder;
+    own = await signUpSchool(prisma);
+    await grantSchoolAdministrator(prisma, {
+      tenantId: own.tenant,
+      schoolId: own.school,
+      personId: own.person,
+      capability: 'BP-ACADEMIC-CALENDAR-001',
+    });
+    ownYear = await academicYear(own.tenant, '2030');
+    acting = own;
     publication = await publish();
     const row = await prisma.terms.findFirstOrThrow({
-      where: { tenant_id: founder.tenant, academic_year_id: yearId },
+      where: { tenant_id: own.tenant, academic_year_id: ownYear },
     });
     derived = row.id;
   });
@@ -252,14 +257,14 @@ describe('a term written by a published calendar', () => {
     const before = await stored.term(derived);
     await refused(server().patch(`/academic/terms/${derived}`).send(body));
     expect(await stored.term(derived)).toEqual(before);
-    const typed = await typedTerm();
+    const typed = await typedTerm(own.tenant, ownYear);
     await ok(server().patch(`/academic/terms/${typed.id}`).send(body));
   });
 
   it('refuses to delete it, and deletes a typed term', async () => {
     await refused(server().delete(`/academic/terms/${derived}`));
     expect(await stored.term(derived)).not.toBeNull();
-    const typed = await typedTerm();
+    const typed = await typedTerm(own.tenant, ownYear);
     await ok(server().delete(`/academic/terms/${typed.id}`));
     expect(await stored.term(typed.id)).toBeNull();
   });
@@ -268,7 +273,7 @@ describe('a term written by a published calendar', () => {
     const before = await stored.term(derived);
     await ok(
       server().post('/academic/terms').send({
-        academic_year_id: yearId,
+        academic_year_id: ownYear,
         name: 'Typed current',
         number: 9,
         start_date: '2030-11-04',
@@ -283,7 +288,7 @@ describe('a term written by a published calendar', () => {
     publication = await publish(publication);
     const rows = await prisma.terms.findMany({
       where: {
-        tenant_id: founder.tenant,
+        tenant_id: own.tenant,
         source_calendar_organization_id: { not: null },
       },
       select: { id: true, number: true, name: true },

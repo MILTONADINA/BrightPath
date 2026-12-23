@@ -55,6 +55,9 @@ export function prismaDouble(
     grade_levels: model(),
     staff: model(),
     $executeRaw: jest.fn().mockResolvedValue(1),
+    // A standalone school: its root row is found and no other school counted.
+    organizations: model(),
+    $queryRaw: jest.fn().mockResolvedValue([{ id: SCHOOL }]),
   };
   for (const [name, fns] of Object.entries(overrides)) {
     db[name] = { ...(db[name] as object), ...fns };

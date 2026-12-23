@@ -34,6 +34,11 @@ ALTER TABLE public.grade_levels
 COMMENT ON COLUMN public.grade_levels.source_record IS
   'Kind of published record that wrote this row; NULL for a typed grade level.';
 
+-- What a publish did about `terms`, recorded with its claim so that a retry
+-- answers the same. NULL for a version published before this column.
+ALTER TABLE public.academic_calendar_versions
+  ADD COLUMN legacy_terms_written boolean;
+
 -- A level structure states no education level; a derived row says so.
 ALTER TABLE public.grade_levels
   ALTER COLUMN education_level DROP NOT NULL;

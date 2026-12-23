@@ -38,32 +38,26 @@ let app: INestApplication;
 let acting: { sub: string; tenant_id: string };
 let tenantId: string;
 let school: string;
-let sibling: string;
 let admin: string;
-let siblingAdmin: string;
+
+/** A signed-up standalone school with a grant-only calendar administrator. */
+async function standalone() {
+  const own = await signUpSchool(prisma);
+  // Grant-only: a person with the grant and no role label.
+  const person = await tenantPerson(prisma, own.tenant, own.school);
+  await grantSchoolAdministrator(prisma, {
+    tenantId: own.tenant,
+    schoolId: own.school,
+    personId: person,
+    capability: CAPABILITY,
+  });
+  return { tenant: own.tenant, school: own.school, admin: person };
+}
 
 beforeAll(async () => {
   db = await startWholeChain();
   prisma = db.prisma;
-  const own = await signUpSchool(prisma);
-  tenantId = own.tenant;
-  school = own.school;
-  // Grant-only: a person with the grant and no role label.
-  admin = await tenantPerson(prisma, tenantId, school);
-  await grantSchoolAdministrator(prisma, {
-    tenantId,
-    schoolId: school,
-    personId: admin,
-    capability: CAPABILITY,
-  });
-  sibling = await siblingSchool(prisma, tenantId);
-  siblingAdmin = await tenantPerson(prisma, tenantId, sibling);
-  await grantSchoolAdministrator(prisma, {
-    tenantId,
-    schoolId: sibling,
-    personId: siblingAdmin,
-    capability: CAPABILITY,
-  });
+  ({ tenant: tenantId, school, admin } = await standalone());
 
   const module = await Test.createTestingModule({
     controllers: [AcademicCalendarVersionController],
@@ -102,10 +96,10 @@ afterEach(() =>
   }),
 );
 
-async function year(name: string) {
+async function year(name: string, tenant = tenantId) {
   const row = await prisma.academic_years.create({
     data: {
-      tenant_id: tenantId,
+      tenant_id: tenant,
       name,
       start_date: day('2030-01-01'),
       end_date: day('2030-12-31'),
@@ -128,8 +122,9 @@ async function publish(
   yearId: string,
   terms: ReturnType<typeof term>[],
   supersedes?: string,
+  tenant = tenantId,
 ) {
-  acting = { sub: person, tenant_id: tenantId };
+  acting = { sub: person, tenant_id: tenant };
   const server = app.getHttpServer();
   const draft = await request(server)
     .post('/academic/calendars')
@@ -174,6 +169,7 @@ describe('FR-003 a published calendar writes the term rows', () => {
       term(2),
     ]);
     expect(answer.status).toBeLessThan(300);
+    expect(answer.body.legacy_terms).toBe('written');
     const rows = await derived(yearId);
     expect(
       rows.map((r) => [r.number, r.name, r.source_calendar_organization_id]),
@@ -187,6 +183,7 @@ describe('FR-003 a published calendar writes the term rows', () => {
       .post(`/academic/calendars/${versionId}/publish`)
       .send(body);
     expect(again.status).toBeLessThan(300);
+    expect(again.body.legacy_terms).toBe('written');
     expect(await derived(yearId)).toEqual(rows);
   });
 
@@ -210,24 +207,21 @@ describe('FR-003 a published calendar writes the term rows', () => {
 
   it.each([
     ['a typed term', null],
-    ["another school's derived term", 'sibling'],
+    // A row an earlier school of this tenant wrote before it was closed.
+    ["another school's derived term", randomUUID()],
   ])('refuses the whole publish when %s holds a number', async (_, holder) => {
-    const yearId = await year(`Y-held-${holder ?? 'typed'}`);
-    if (holder === 'sibling') {
-      const theirs = await publish(siblingAdmin, yearId, [term(2)]);
-      expect(theirs.answer.status).toBeLessThan(300);
-    } else {
-      await prisma.terms.create({
-        data: {
-          tenant_id: tenantId,
-          academic_year_id: yearId,
-          name: 'Typed term',
-          number: 2,
-          start_date: day('2030-04-05'),
-          end_date: day('2030-05-20'),
-        },
-      });
-    }
+    const yearId = await year(`Y-held-${holder ? 'other' : 'typed'}`);
+    await prisma.terms.create({
+      data: {
+        tenant_id: tenantId,
+        academic_year_id: yearId,
+        name: 'Held term',
+        number: 2,
+        start_date: day('2030-04-05'),
+        end_date: day('2030-05-20'),
+        source_calendar_organization_id: holder,
+      },
+    });
     const before = await derived(yearId);
     const { answer, versionId } = await publish(admin, yearId, [
       term(1),
@@ -318,5 +312,81 @@ describe('FR-003 a published calendar writes the term rows', () => {
         response: { code: 'ACADEMIC.ROW_DERIVED' },
       });
     expect((await derived(yearId))[0].name).toBe('Term 1');
+  });
+});
+
+// BM-156: `terms` rows carry no school, so no publish writes them where a
+// second school would read them.
+describe('FR-003 a tenant with more than one school', () => {
+  const NOT_WRITTEN = 'not_written_school_not_standalone';
+  const all = (tenant: string) =>
+    prisma.terms.findMany({
+      where: { tenant_id: tenant },
+      orderBy: [{ start_date: 'asc' }, { number: 'asc' }],
+    });
+
+  it('publishes, writes and checks no term row, and says so', async () => {
+    const two = await standalone();
+    await siblingSchool(prisma, two.tenant);
+    const yearId = await year('Y-two', two.tenant);
+    // Overlaps the calendar's dates and holds its number: neither refuses here.
+    await prisma.terms.create({
+      data: {
+        tenant_id: two.tenant,
+        academic_year_id: yearId,
+        name: 'Typed by hand',
+        number: 1,
+        start_date: day('2030-01-08'),
+        end_date: day('2030-02-10'),
+      },
+    });
+    const before = await all(two.tenant);
+    const { answer, versionId, body } = await publish(
+      two.admin,
+      yearId,
+      [term(1), term(2)],
+      undefined,
+      two.tenant,
+    );
+    expect(answer.status).toBeLessThan(300);
+    expect(answer.body).toMatchObject({
+      status: 'published',
+      legacy_terms: NOT_WRITTEN,
+    });
+    const again = await request(app.getHttpServer())
+      .post(`/academic/calendars/${versionId}/publish`)
+      .send(body);
+    expect(again.body.legacy_terms).toBe(NOT_WRITTEN);
+    expect(await all(two.tenant)).toEqual(before);
+  });
+
+  it('keeps the rows as written once a standalone school gains a second', async () => {
+    const own = await standalone();
+    const yearId = await year('Y-grows', own.tenant);
+    const first = await publish(
+      own.admin,
+      yearId,
+      [term(1)],
+      undefined,
+      own.tenant,
+    );
+    expect(first.answer.body.legacy_terms).toBe('written');
+    const before = await all(own.tenant);
+    await siblingSchool(prisma, own.tenant);
+    const second = await publish(
+      own.admin,
+      yearId,
+      [term(1, 'Renamed term')],
+      first.versionId,
+      own.tenant,
+    );
+    expect(second.answer.status).toBeLessThan(300);
+    expect(second.answer.body.legacy_terms).toBe(NOT_WRITTEN);
+    // A retry answers what its publish did, not what a publish would do now.
+    const retried = await request(app.getHttpServer())
+      .post(`/academic/calendars/${first.versionId}/publish`)
+      .send(first.body);
+    expect(retried.body.legacy_terms).toBe('written');
+    expect(await all(own.tenant)).toEqual(before);
   });
 });

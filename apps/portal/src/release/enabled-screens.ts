@@ -103,8 +103,11 @@ export const PORTAL_ENABLED_SCREENS = [
   {"route": "/settings/locale-policy/subjects", "symbol": "SubjectVersionsPage", "file": "apps/portal/src/routes/locale-policy.routes.tsx", "requirements": ["BP-ACADEMIC-SUBJECT-001"]},
 ] as const;
 
+/** Closed self-service sign-up URLs: each is only a redirect to sign-in (OWNER-IDENTITY-001). */
+const SIGN_UP_ALIASES = ['/signup', '/school-admin/signup', '/resume-signup'] as const;
+
 /** Routing infrastructure only: no business screen or prefix grants. */
-const ROUTING_INFRASTRUCTURE = ['/', '/forbidden', '*'] as const;
+const ROUTING_INFRASTRUCTURE: readonly string[] = ['/', '/forbidden', '*', ...SIGN_UP_ALIASES];
 
 export function portalScreenEnabled(path: string): boolean {
   return PORTAL_ENABLED_SCREENS.some(({ route }) =>

@@ -286,6 +286,23 @@ describe('AC-SCREENS-ENTRY-5 learner finance records', () => {
     expect(await screen.findByRole('table', { name: 'Invoices' }, WAIT)).toBeInTheDocument();
   }, SLOW);
 
+  it('says when nothing is listed, without hiding that settlements can still be in Paid', async () => {
+    const empty = { data: {
+      data: {
+        invoices: [], payments: [],
+        summary: { totalInvoiced: null, totalPaid: null, totalOutstanding: null, currencies: [], byCurrency: [] },
+      },
+      meta: { invoiceCount: 0, paymentCount: 0, complete: true },
+    } };
+    serve(['BP-STATEMENT-VIEW-001'], { [STATEMENT]: () => Promise.resolve(empty) });
+    open(`/finance/records/${ID.first}`);
+
+    expect(await screen.findByText('No invoices for this learner.', {}, WAIT)).toBeInTheDocument();
+    expect(screen.getByText(/no payments are listed for this learner/i))
+      .toHaveTextContent(/paid figure can include ledger settlements/i);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  }, SLOW);
+
   it('says a missing learner is not found', async () => {
     serve(['BP-STATEMENT-VIEW-001'], { [STATEMENT]: () => failure(404) });
     open(`/finance/records/${ID.first}`);

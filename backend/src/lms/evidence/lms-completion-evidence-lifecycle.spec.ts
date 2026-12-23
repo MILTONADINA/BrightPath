@@ -152,4 +152,24 @@ describe('J186 authoritative completion evidence', () => {
       expect(f.tables.audit_logs).toHaveLength(0);
     },
   );
+
+  it.each([
+    { preparedBy: actor.personId.toUpperCase() },
+    { learnerId: actor.personId.toUpperCase() },
+  ])(
+    'refuses self-approval typed in another case, even when the source echoes it: %j',
+    async (patch) => {
+      const f = fixture();
+      const typed = { ...request, ...patch };
+      await expect(
+        new LmsCompletionEvidenceLifecycleService(f.writer, {
+          resolve: async () => ({ ...outcome, ...patch }),
+        }).record(actor, typed),
+      ).rejects.toMatchObject({
+        response: { code: 'LMS_EVIDENCE_SELF_APPROVAL' },
+      });
+      expect(f.tables.lms_completion_evidence).toHaveLength(0);
+      expect(f.tables.audit_logs).toHaveLength(0);
+    },
+  );
 });

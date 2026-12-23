@@ -1,3 +1,4 @@
+import { sameLmsId } from '../lms-canonical-id';
 import { lmsDatabaseNow } from '../lms-database-clock.helper';
 import type {
   EvidenceActor,
@@ -55,7 +56,7 @@ export class LmsCompletionEvidenceLifecycleService {
 
   record(actor: EvidenceActor, command: CompletionCommand) {
     return this.writer.write('completion', actor, command, async (tx) => {
-      if (actor.personId === command.learnerId)
+      if (sameLmsId(actor.personId, command.learnerId))
         evidenceRefused('LMS_EVIDENCE_SELF_APPROVAL');
       const source = await this.outcomes.resolve(tx, actor, command);
       if (!source) evidenceRefused('LMS_COMPLETION_CRITERION_NOT_AVAILABLE');

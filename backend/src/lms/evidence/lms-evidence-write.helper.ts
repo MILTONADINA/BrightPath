@@ -8,6 +8,7 @@ import { Prisma } from '@prisma/client';
 import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
 import { idempotencyFingerprint } from '../../common/idempotency-fingerprint.helper';
 import type { PrismaService } from '../../prisma/prisma.service';
+import { sameLmsId } from '../lms-canonical-id';
 import {
   LMS_EVIDENCE_OPERATIONS,
   noLmsEvidenceAuthority,
@@ -94,7 +95,7 @@ export class LmsEvidenceWriter {
           command.intentId,
         ),
     );
-    if (actor.personId === command.preparedBy)
+    if (sameLmsId(actor.personId, command.preparedBy))
       evidenceRefused('LMS_EVIDENCE_SELF_APPROVAL');
     if (
       !(await this.authority.isOperationAdmitted(

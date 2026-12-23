@@ -107,7 +107,7 @@
 
 ### Settlement of a platform-paid payment (renewal collection, `BP-SAAS-RENEW-001`)
 
-This is the step from "the platform journal reads paid" to "the school's subscription invoice shows the money". INV-MONEY-271 and INV-MONEY-002 are unchanged. It enables nothing: the platform payment path stays unregistered and every operation stays refused in a release runtime.
+This is the step from "the platform journal reads paid" to "the school's subscription invoice shows the money". INV-MONEY-271 and INV-MONEY-002 are unchanged. It enables nothing: the platform payment routes below are catalogued DISABLED and every operation stays refused in a release runtime.
 
 - **S-1** A journal that reads paid stays paid whatever settlement does. A settlement that is not wired, fails or is refused MUST be reported as `unsettled` on the row, never dropped and never read as settled. Every later paid read tries again.
 - **S-2** Settlement MUST be tried on every read of a row that folds to paid (a reconcile, a card callback, an M-Pesa callback, an operator retire that finds money, a repeated collect), and never for a row that reads pending, failed, indeterminate or quarantined.
@@ -117,6 +117,31 @@ This is the step from "the platform journal reads paid" to "the school's subscri
 - **S-6** A row that is not pending on the marker (settled, completed by another path, failed or retired) MUST NOT be written again. It is reported from what it now says.
 - **S-7** Where the finance settlement holds the money (`refund_required`: the invoice no longer owes it), that is committed and reported as `refund_required`.
 - **S-8** The tenant's subscription cache is invalidated after the commit, never before it and never for a rolled-back settlement. A failed invalidation does not undo a settlement.
+
+### Platform payment routes (a school pays the platform, `BP-SAAS-RENEW-001`)
+
+The routes are mounted and every one is catalogued DISABLED, so a release runtime refuses all of them. No provider is bound: a route that would reach a provider refuses until the host binds one. The billing lane publishes the quote; nothing here prices anything.
+
+- **R-1** Unbound provider: start, card checkout and both callbacks MUST refuse `PROVIDER_NOT_CONFIGURED` (503) with nothing written and no provider call.
+- **R-2** The tenant comes from the signed-in principal and the school from the server-held quote, limited to the schools the caller's paying role covers (owner, admin, finance, bursar). A quote of another tenant or school MUST answer exactly like a missing one (404). A request that names a school, tenant, amount, currency or provider is refused (400).
+- **R-3** Start takes `intent_id`, an `Idempotency-Key` and, for M-Pesa, a phone number. The provider follows the quote's country. One quote reaches the provider at most once; a repeat answers with the same payment. A refusal thrown before any write is marked proven-no-effect.
+- **R-4** Status answers `not_started`, `pending`, `paid`, `failed`, `indeterminate` or `quarantined` with the exact minor amount as a decimal string. It never returns a tenant, school, merchant or provider reference. A paid read tries settlement (S-2). A payment past the operator window is flagged, never guessed.
+- **R-5** Card checkout answers the transient client secret of a pending, bound card payment, `no-store`, and only there.
+- **R-6** Callbacks are public and rate limited and read the raw bytes. Authenticity MUST be verified before anything is read or written. Tenant and school come from the stored provider reference or dispatch correlation. A replay changes no payment. An accepted callback and one refused for good get the same acknowledgement; one that a retry could apply gets 503.
+- **R-7** The operator review list needs `platform_admin` and a live platform-operator grant. It is `LIVE_KEYSET`, at most 100 rows, with an integrity-bound cursor, and lists every attempted payment that is not yet settled or failed, plus every contradicted one and every released one later reported paid. It changes nothing.
+- **R-8** Self sign-up reads payment evidence through `reserved(scope)` and `reconcile(scope, provider)`.
+
+Acceptance criteria:
+
+- **PPR-AC1** (R-1) With no provider bound, start, card checkout and both callbacks answer 503 `PROVIDER_NOT_CONFIGURED`; the journal stays empty.
+- **PPR-AC2** (R-2) Another school's, another tenant's and an unknown payment id answer the same 404; a body naming school, tenant, amount, currency or provider answers 400; nothing is written.
+- **PPR-AC3** (R-3) Start sends one provider request for the quote's amount; a repeat sends none; a missing key, `intent_id` or valid Kenyan phone is refused before any write.
+- **PPR-AC4** (R-4) Status shows the exact amount and no private field; a paid read asks settlement; a stranded payment is flagged.
+- **PPR-AC5** (R-5) Card checkout returns the secret `no-store` and refuses M-Pesa, an unstarted and an unbound payment.
+- **PPR-AC6** (R-6) A forged callback causes no read, no write and no provider call; a verified one applies once; its replay changes nothing; an unknown reference and an unbound provider answer 503.
+- **PPR-AC7** (R-7) Without the role or the live grant the list is 403; pages hold at most 100 and the cursor continues them; held payments are listed and settled ones are not.
+- **PPR-AC8** (catalogue) Each mounted route has one DISABLED entry, a fragment equal to the shared literal, citing a requirement no release list admits.
+- **PPR-AC9** (R-8) `reserved` answers the provider and merchant or null; `reconcile` answers the stored expected terms.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 

@@ -7,7 +7,7 @@ import {
   type RevalidationReason,
 } from './academic-resource-version-facility.dto';
 import type { LinkedResourceRow } from './academic-resource-version-facility.helper';
-import { academicVersionNotFound } from './academic-version-common.helper';
+import { fromDbDate } from './academic-version-common.helper';
 import type { RecordBoundaryResourcePublishDto } from './dto/record-boundary-resource.dto';
 
 /**
@@ -17,6 +17,7 @@ import type { RecordBoundaryResourcePublishDto } from './dto/record-boundary-res
  */
 export const REVALIDATION_LIMIT = 100;
 const READ_SIZE = 500;
+const DEFINITION_READ_SIZE = 100;
 
 interface ReservationRow {
   id: string;
@@ -33,11 +34,73 @@ type Window = RecordBoundaryResourcePublishDto['availability'][number];
 
 interface Judged {
   facilityId: string;
-  linkChanged: boolean;
-  capacityReduced: boolean;
-  kindChanged: boolean;
+  effectiveFrom: string;
+  capacity: number;
+  kind: string;
   availability: Window[];
   safety: Array<{ expires_on: string | null }>;
+}
+
+/** What an earlier version of the resource said, and from which day. */
+interface Definition {
+  version_no: number;
+  from: string;
+  facility_id: string | null;
+  capacity: number;
+  resource_kind: string;
+}
+
+/** Every version appended before `current`, newest first. */
+async function earlierDefinitions(
+  db: PrismaService,
+  tenantId: string,
+  organizationId: string,
+  current: LinkedResourceRow,
+): Promise<Definition[]> {
+  const all: Definition[] = [];
+  let below = current.version_no;
+  for (;;) {
+    const page = await db.academic_resource_versions.findMany({
+      where: {
+        tenant_id: tenantId,
+        organization_id: organizationId,
+        resource_key: current.resource_key,
+        version_no: { lt: below },
+      },
+      select: {
+        version_no: true,
+        effective_from: true,
+        facility_id: true,
+        capacity: true,
+        resource_kind: true,
+      },
+      orderBy: { version_no: 'desc' },
+      take: DEFINITION_READ_SIZE,
+    });
+    all.push(
+      ...page.map((v) => ({ ...v, from: fromDbDate(v.effective_from) })),
+    );
+    if (page.length < DEFINITION_READ_SIZE) return all;
+    below = page[page.length - 1].version_no;
+  }
+}
+
+/**
+ * What governed the booking before the change: the newest earlier version in force
+ * on the first day the new one reaches, and the newest one in force when the
+ * booking ends. Undefined where no earlier version was in force (FR-038).
+ */
+function governing(
+  row: ReservationRow,
+  earlier: Definition[],
+  effectiveFrom: string,
+): Array<Definition | undefined> {
+  const day = row.local_start.slice(0, 10);
+  const first = day > effectiveFrom ? day : effectiveFrom;
+  return [
+    earlier.find((v) => v.from <= first),
+    earlier.find((v) => row.local_end > `${v.from} 00:00:00`),
+  ];
 }
 
 /** The objects of a stored JSON array column. */
@@ -82,13 +145,23 @@ function fits(start: string, end: string, windows: Window[]): boolean {
   return reach >= end.slice(11);
 }
 
-function reasons(row: ReservationRow, change: Judged): RevalidationReason[] {
+function reasons(
+  row: ReservationRow,
+  change: Judged,
+  before: Array<Definition | undefined>,
+): RevalidationReason[] {
   const out: RevalidationReason[] = [];
-  if (change.linkChanged) out.push('FACILITY_LINK_CHANGED');
-  // A booking of the facility left behind is not judged by the new definition.
-  if (row.resource_id !== change.facilityId) return out;
-  if (change.capacityReduced) out.push('CAPACITY_REDUCED');
-  if (change.kindChanged) out.push('KIND_CHANGED');
+  if (before.some((v) => v?.facility_id !== change.facilityId))
+    out.push('FACILITY_LINK_CHANGED');
+  // A booking of another room counts only if that room governed its date, and is
+  // not judged by the new definition.
+  if (row.resource_id !== change.facilityId) {
+    return before.some((v) => v?.facility_id === row.resource_id) ? out : [];
+  }
+  if (before.some((v) => v && change.capacity < v.capacity))
+    out.push('CAPACITY_REDUCED');
+  if (before.some((v) => v && change.kind !== v.resource_kind))
+    out.push('KIND_CHANGED');
   if (change.availability.length === 0) out.push('AVAILABILITY_NOT_DECLARED');
   else if (!fits(row.local_start, row.local_end, change.availability))
     out.push('OUTSIDE_AVAILABILITY');
@@ -163,7 +236,7 @@ function toBooking(
   };
 }
 
-/** What `current`, compared with the version it superseded, invalidates. */
+/** What `current` invalidates, compared with what governed each booking before it. */
 export async function revalidationFor(
   db: PrismaService,
   tenantId: string,
@@ -175,28 +248,26 @@ export async function revalidationFor(
   if (!facilityId) {
     return { state: 'NOT_DETERMINABLE', code: FACILITY_NOT_LINKED };
   }
-  const previous = await db.academic_resource_versions.findFirst({
-    where: {
-      tenant_id: tenantId,
-      organization_id: organizationId,
-      resource_key: current.resource_key,
-      version_no: current.version_no - 1,
-    },
-    select: { facility_id: true, capacity: true, resource_kind: true },
-  });
-  if (!previous) throw academicVersionNotFound('Resource');
+  const earlier = await earlierDefinitions(
+    db,
+    tenantId,
+    organizationId,
+    current,
+  );
   const change: Judged = {
     facilityId,
-    linkChanged: previous.facility_id !== facilityId,
-    capacityReduced: current.capacity < previous.capacity,
-    kindChanged: current.resource_kind !== previous.resource_kind,
+    effectiveFrom: fromDbDate(current.effective_from),
+    capacity: current.capacity,
+    kind: current.resource_kind,
     availability: windowsOf(current.availability),
     safety: assertionsOf(current.safety_assertions),
   };
-  const facilityIds = [facilityId];
-  if (previous.facility_id && change.linkChanged) {
-    facilityIds.push(previous.facility_id);
-  }
+  const facilityIds = [
+    ...new Set([
+      facilityId,
+      ...earlier.flatMap((v) => (v.facility_id ? [v.facility_id] : [])),
+    ]),
+  ];
   const found: AcademicResourceBookingDto[] = [];
   let after = {
     startsAt: '-infinity',
@@ -207,7 +278,8 @@ export async function revalidationFor(
       bookingsInForce(tenantId, organizationId, current.id, facilityIds, after),
     );
     for (const row of rows) {
-      const why = reasons(row, change);
+      const before = governing(row, earlier, change.effectiveFrom);
+      const why = reasons(row, change, before);
       if (why.length > 0) found.push(toBooking(row, why));
     }
     if (found.length > REVALIDATION_LIMIT || rows.length < READ_SIZE) break;

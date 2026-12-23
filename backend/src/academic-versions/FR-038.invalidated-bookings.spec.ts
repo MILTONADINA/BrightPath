@@ -272,6 +272,114 @@ describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: which changes invalidate a bo
   });
 });
 
+describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: compared with what governed the booked day', () => {
+  const JUNE = new Date('2027-06-01T00:00:00.000Z');
+  /** v1 from January, then v2 appended with a later `effective_from`. */
+  const laterDated = (v2: Row, v1: Row = {}) => [
+    storedVersion({ status: 'superseded', ...v1 }),
+    storedVersion({
+      id: NEW_ROOM,
+      intent_id: NEW_ROOM,
+      version_no: 2,
+      effective_from: JUNE,
+      ...v2,
+    }),
+  ];
+  const restate = async (
+    versions: Row[],
+    bookings: Booking[],
+    over: Row = {},
+  ) =>
+    listed(
+      await change(world({ versions, bookings }), {
+        base_version_no: 2,
+        ...over,
+      }),
+    );
+  const marchAndJuly = [booking(1), booking(2, '2027-07-05')];
+
+  it('capacity: a later-dated version does not hide a reduction for an earlier day', async () => {
+    await expect(
+      restate(laterDated({ capacity: 10 }), marchAndJuly, { capacity: 20 }),
+    ).resolves.toEqual([[bookingId(1), ['CAPACITY_REDUCED']]]);
+  });
+
+  it('kind: a later-dated version does not hide a changed kind for an earlier day', async () => {
+    await expect(
+      restate(laterDated({ resource_kind: 'classroom' }), marchAndJuly, {
+        resource_kind: 'classroom',
+      }),
+    ).resolves.toEqual([[bookingId(1), ['KIND_CHANGED']]]);
+  });
+
+  it('link: a room moved from June and restated from January lists the bookings it moves', async () => {
+    const at = (n: number, date: string, facility: string) =>
+      booking(n, date, '08:00', '09:00', { facility });
+    await expect(
+      restate(laterDated({ facility_id: NEW_ROOM }), [
+        at(1, '2027-03-08', ROOM),
+        at(2, '2027-07-05', NEW_ROOM),
+        at(3, '2027-03-09', NEW_ROOM),
+        at(4, '2027-07-06', ROOM),
+      ]),
+    ).resolves.toEqual([
+      [bookingId(1), ['FACILITY_LINK_CHANGED']],
+      [bookingId(3), ['FACILITY_LINK_CHANGED']],
+    ]);
+  });
+
+  it('a booking on a day no earlier version covered is listed, never passed', async () => {
+    const w = world({
+      versions: [
+        storedVersion({
+          effective_from: new Date('2027-09-01T00:00:00.000Z'),
+        }),
+      ],
+      bookings: [booking(1), booking(2, '2027-10-04')],
+    });
+    expect(listed(await change(w))).toEqual([
+      [bookingId(1), ['FACILITY_LINK_CHANGED']],
+    ]);
+  });
+
+  it('a booking that runs into a later-dated room is compared with that version too', async () => {
+    const overnight = {
+      n: 1,
+      from: '2027-05-31 23:00',
+      to: '2027-06-01 01:00',
+      facility: NEW_ROOM,
+    };
+    await expect(
+      restate(laterDated({ facility_id: NEW_ROOM }), [overnight], {
+        facility_id: ROOM,
+      }),
+    ).resolves.toEqual([[bookingId(1), ['FACILITY_LINK_CHANGED']]]);
+  });
+
+  it('reads every earlier version, past one page of them', async () => {
+    const future = new Date('2028-01-01T00:00:00.000Z');
+    const versions = [
+      storedVersion({ status: 'superseded' }),
+      ...Array.from({ length: 101 }, (_, i) => {
+        const id = `00000005-0000-4000-8000-${String(1000 + i).padStart(12, '0')}`;
+        return storedVersion({
+          id,
+          intent_id: id,
+          version_no: i + 2,
+          capacity: 5,
+          effective_from: future,
+          status: i === 100 ? 'published' : 'superseded',
+        });
+      }),
+    ];
+    const answer = await change(
+      world({ versions, bookings: [booking(1)] }),
+      { base_version_no: 102, capacity: 20 },
+    );
+    expect(listed(answer)).toEqual([[bookingId(1), ['CAPACITY_REDUCED']]]);
+  });
+});
+
 describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: what counts as a future booking in force', () => {
   const kept = booking(1);
   const only = async (other: Booking, over: Row = {}) =>

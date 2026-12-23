@@ -278,3 +278,15 @@ Not proven here: serialisation of two concurrent publications (the advisory lock
   "migrations": ["20261222135000_platform_pricing.sql", "20261222135001_platform_pricing_seed.sql"],
   "follow_ups": ["owner declaration regeneration and migration-review rerun", "host proof CI registration", "real PostgreSQL regression", "HTTP/surface and authority/enrolment/billing integration", "approved positive SMS cap if desired", "canonical batch verification and separate release admission"]
 }
+
+## Repair round (2026-12-23): criteria above that changed
+
+The repair of the round 3 findings changed these rows. The rows above stay as the record of round 2; findings, red and green lines are in `cloud-price-list-r3-fix1-report.json`.
+
+| Row | Now |
+|---|---|
+| PL-04 | FR-031 replaces "later than the previous version's": one effective instant per kind, an earlier date is accepted. Test: a publication at an instant another version holds is refused; an earlier date is not (P), mutant monotonic. |
+| PL-07, PL-25 | The service has no publication path. The J test is now: denies all scoped reads and acceptance before database access. |
+| PL-31 | Removed with the publication path. J: has no publication path of its own: a version exists only by two-person approval. |
+| PL-28 | The backend role can no longer execute `platform_pricing_publish`; mutant exec_service (P) added. |
+

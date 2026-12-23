@@ -330,15 +330,11 @@ describe('price list routes (FR-031, FR-032)', () => {
       app,
       new DocumentBuilder().build(),
     );
-    const schema = document.components?.schemas?.PriceListVersionDto as {
-      properties: { state: { enum: string[] } };
-    };
-    expect(schema.properties.state.enum).toEqual([
-      'draft',
-      'approved',
-      'superseded',
-      'unapproved',
-    ]);
+    expect(document.components?.schemas?.PriceListVersionDto).toMatchObject({
+      properties: {
+        state: { enum: ['draft', 'approved', 'superseded', 'unapproved'] },
+      },
+    });
   });
 
   it('projects a version onto its declared fields only', async () => {

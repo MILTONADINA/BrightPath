@@ -1,6 +1,6 @@
 {
   "verdict": "PARTIAL",
-  "verdict_line": "PARTIAL: both HIGH money defects (F1, F2) and both latent HIGH bypasses (F3, F4) are closed. F5 (blocker) is left because every part of it needs a file outside the lane; the exact changes are in owner_must_add and three of the four checks plus the restore note were seen green with them in a throwaway worktree. F6 (collection only), F9 (owner decisions) and F10 (outside the lane) are partly or wholly open.",
+  "verdict_line": "PARTIAL: both HIGH money defects (F1, F2) and both latent HIGH bypasses (F3, F4) are closed. F2 rests on a rule I chose (supersession), listed first in needs_decision. F5 (blocker) is left because every part of it needs a file outside the lane; the exact changes are in owner_must_add, and with them all four failing checks passed in a throwaway worktree. F6 (collection only), F9 (owner decisions) and F10 (outside the lane) are partly or wholly open.",
   "task": "lead-repair-price-list-r3, then bld-platform-price-list-r4-1222",
   "base": "6f4239992296b04b91074f2f2e0f3ff0c716042b",
   "branch": "feature/cloud-price-list-r3-fix1-20261222",
@@ -9,7 +9,7 @@
     "supabase/migrations/20261223211002_platform_price_approved_only.sql (functions only)",
     "supabase/migrations/20261223211003_platform_school_offer_repairs.sql (functions, one guard function and one trigger on commercial_offers)"
   ],
-  "owner_statement_r4_ac5": "The hosted bootstrap creates ONE platform operator. Two different operators are needed: one drafts a price and the other approves it, and the same holds for a school offer. The script is backend/scripts/bootstrap-hosted-operator.mjs; lines 171-176 insert the only platform_operator grant (the second insert at line 210 is a release-owner role for the same person and does not count), and line 93 makes the script refuse to run once any platform grant exists. The self-host path is deploy/selfhost/seed.sh:95 (bootstrap_platform_operator), which calls the product CLI. Until a second person holds a live platform_operator grant, no price can be approved. The first grant carries BP-GRANT-ISSUE-001, but I did not verify that a second platform grant can actually be issued through the product. Nothing here creates, seeds or grants a person, and there is no solo exception.",
+  "owner_statement_r4_ac5": "The hosted bootstrap creates ONE platform operator. Two different operators are needed: one drafts a price and the other approves it, and the same holds for a school offer. The script is backend/scripts/bootstrap-hosted-operator.mjs; lines 171-176 insert the only platform_operator grant (the second insert at line 210 is a release-owner role for the same person and does not count), and lines 93-97 make the script refuse to run once any platform grant exists. The self-host path is deploy/selfhost/seed.sh:95 (bootstrap_platform_operator), which calls the product CLI. Until a second person holds a live platform_operator grant, no price can be approved. The product has a route for that: the first operator grants platform_operator to another existing, active profile (POST platform in backend/src/auth/role-grants/role-grants.controller.ts:103-113, rules in platform-grant-issue.helper.ts:33-45; it needs MFA proof and a recent re-authentication). I read that code and did not run it. Nothing here creates, seeds or grants a person, and there is no solo exception.",
   "practice_run_to_get_a_price": [
     "The seeded practice versions stay unapproved and are never read.",
     "The pricing module is not imported by AppModule and its routes are not catalogued, so the wiring owner must do both before the routes can be called.",
@@ -84,8 +84,8 @@
       "severity": "MEDIUM (untested guards)",
       "status": "closed",
       "test": "backend/src/platform-pricing/price-list.controller.spec.ts and price-list.service.spec.ts",
-      "failing_line": "With the impersonation refusal removed: expected 403 \"Forbidden\", got 201 \"Created\"",
-      "passing_line": "Tests: 78 passed, 78 total (module); 20 TypeScript mutants each fail a named test, 0 survivors",
+      "failing_line": "With the impersonation refusal removed: expected 403 \"Forbidden\", got 201 \"Created\". With the default deny-all authority removed or made permissive (the verifier's list_default_authority): a service built without an authority refuses: Expected constructor: DomainException. With the offer key check weakened: refuses an offer draft with a malformed idempotency key: expected 400 \"Bad Request\", got 201 \"Created\". With the tax code length check removed: refuses an offer draft with an empty tax code.",
+      "passing_line": "Tests: 78 passed, 78 total (module). TypeScript mutants: 20 in the first pass plus 6 in a second pass (default authority x4, offer key, tax code length), each failing a named test, 0 survivors. In the first pass two offer DTO mutants (intent, tax code made optional) failed only the older missing-value tests; the second pass is the one that shows the new tests fail.",
       "commit": "be33eacee",
       "why_left": ""
     },
@@ -206,6 +206,11 @@
   ],
   "needs_decision": [
     {
+      "question": "F2, which approved price is in force. Built without asking because without some rule one mistyped year blocks a price for good; it changes a money rule, so please confirm it.",
+      "option_a": "Supersession (built): in force is the approved, effective version with the HIGHEST VERSION NUMBER, not the latest effective date. A later approval with an earlier date cancels a scheduled one; a draft written before that scheduled version was approved cannot.",
+      "option_b": "The verifier's repair: keep dates increasing among approved versions, cap how far ahead effective_at may be (the owner names the horizon), and add a two-operator withdraw for a version not yet in force."
+    },
+    {
       "question": "Should school offer approval recount students? (drafted at 100, now 500, approves at 100)",
       "option_a": "Keep the drafted count, which is what the drafter and approver saw (current behaviour).",
       "option_b": "Recount at approval and refuse when the amount would differ."
@@ -255,7 +260,8 @@
     "same, 'a version effective no later than the previous one is refused' (2099 and 2100 both refused after 2100) is now 'a publication at an instant another version holds is refused; an earlier date is not' (2100 refused, 2099 accepted). This is the F2 behaviour change, written into FR-031.",
     "same, 'only the backend role may execute...': platform_pricing_publish moved from callable to internal.",
     "platform-price-list-mutations.mjs: monotonic mutant renamed with its test; exec_service added.",
-    "platform-price-list-lifecycle.test.mjs: two mutation anchors follow the replaced function text; offer_no_approved reads the tables directly because its old replacement read became approval-only and so equivalent (it survived once); one test and one mutant added. The new test sits last and asks again only on 'Connection terminated', a quirk of the in-process database socket after a raised error."
+    "platform-price-list-lifecycle.test.mjs: two mutation anchors follow the replaced function text; offer_no_approved reads the tables directly because its old replacement read became approval-only and so equivalent (it survived once); one test and one mutant added. The new test sits last and asks again only on 'Connection terminated', a quirk of the in-process database socket after a raised error.",
+    "docs/evidence/platform-price-list-20261222.md: a repair-round table is appended for criteria rows PL-04, PL-07, PL-25, PL-28, PL-31; the round 2 rows are left as written."
   ],
   "owner_must_add": [
     "F5.1 Header lines at the top of supabase/migrations/20261222135000_platform_pricing.sql: '--   <table>  PLATFORM_CATALOGUE  owner: platform-pricing' for platform_price_list_versions, platform_region_map_versions, platform_trial_term_versions, platform_pricing_publications; the same in 20261223211000_platform_price_list_lifecycle.sql for platform_price_drafts, platform_price_approvals. These edit existing migration files: do it only if they were never applied to a tracked database (not verified).",
@@ -275,7 +281,8 @@
     "be33eacee test: F7 refusals, superseded state",
     "a5ee5f3c6 test: catalogue approval refused (lifecycle proof)",
     "7c1cf9273 test: persistence proof under approval-only reads",
-    "248ed1fd5 test: re-point the equivalent mutant"
+    "248ed1fd5 test: re-point the equivalent mutant",
+    "(this commit) test/docs: drop a test cast, note changed criteria, correct the report"
   ],
   "checks": {
     "repair proof": "27/27; 52 mutants, 0 survivors",
@@ -290,12 +297,13 @@
     "check-migration-rls, check-migration-review, operation catalogue": "fail as on the base (F5)",
     "check-restore-note-dependencies": "fails: 2 problems on the base, 3 here (F5)"
   },
-  "sweep": "Enrolment status: the offer draft is the only count in the lane's SQL. Approval-less version reads: only the three round-1 read functions, now replaced; platform_price_version_rows is the operator list and marks state. platform_pricing_accepted reads stored quotes only.",
+  "sweep": "Enrolment status: the offer draft is the only count in the lane's SQL. Approval-less version reads: only the three round-1 read functions, now replaced; platform_price_version_rows is the operator list and marks state. platform_pricing_accepted reads stored quotes only. The new trigger refuses every move out of draft for a price list offer except the price list approval. No non-test code in backend/src moves a commercial offer out of draft other than the catalogue approval (commercial-offer.service.ts:127), and no edge function or other migration does, so no legitimate path is known to be blocked. A future 'retire a draft offer' action would need the guard changed.",
   "not_done": [
     "No Docker: no real PostgreSQL regression, no multi-connection concurrency proof, so the advisory locks have no failing test.",
     "Nothing hosted was touched or checked.",
     "The semgrep ratchet, the checker self-tests and the full gate run were not run.",
     "The F5 worktree trial did not run check-migration-rls.test.mjs or the shrink-only ratchet against the changed allowlist.",
-    "The r4 brief's separate report file is not written: the box says its criteria go in this report."
+    "The r4 brief's separate report file is not written: the box says its criteria go in this report.",
+    "The platform operator grant route was read, not run."
   ]
 }

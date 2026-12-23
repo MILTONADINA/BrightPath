@@ -12,8 +12,6 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { requireTenantId } from '../common/require-tenant-id';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
 import {
   listContextPage,
   resolveIdentityContextRows,
@@ -24,10 +22,18 @@ import {
   operationDisabled,
 } from './identity-requirement-gate';
 import {
-  isAllowedStatusEdge,
-  isSelfReactivationForbidden,
-  parseAccountStatus,
-} from './identity-account-status.rules';
+  ACCOUNT_STATUS_EDGES,
+  type AccountStatusEdges,
+} from './identity-account-status-edges.token';
+import {
+  assertStatusChangeAdmissible,
+  resolveStatusCaller,
+} from './identity-account-status-check.helper';
+import {
+  applyAccountStatusTransition,
+  type AccountStatusAnswer,
+} from './identity-account-status-transition.helper';
+import { ALLOWED_STATUS_EDGES } from './identity-account-status.rules';
 import { selectBoundContext } from './identity-context-selection.helper';
 import type {
   IdentityAccountStatusTransitionDto,
@@ -61,6 +67,9 @@ export class IdentityAccountService {
     @Optional()
     @Inject(RELEASE_ADMISSION_SET)
     private readonly release: ReleaseAdmissionSet = EMPTY_RELEASE_ADMISSION,
+    @Optional()
+    @Inject(ACCOUNT_STATUS_EDGES)
+    private readonly statusEdges: AccountStatusEdges = ALLOWED_STATUS_EDGES,
   ) {}
 
   bind(_req: RoleScopedRequest, _body: IdentityPrincipalBindingDto): never {
@@ -106,45 +115,33 @@ export class IdentityAccountService {
     principalId: string,
     body: IdentityAccountStatusTransitionDto,
   ): Promise<never> {
-    assertRequirementAdmitted(
-      'BP-ACCOUNT-STATUS-001',
-      this.release.admitted,
-      this.release.cellOverrides,
+    const caller = resolveStatusCaller(req, this.release, () =>
+      this.actor(req),
     );
-    assertIdentityCapability(
-      req.authorizedRoles ?? [],
-      'account.status.transition',
+    await assertStatusChangeAdmissible(
+      this.prisma,
+      caller,
+      principalId,
+      body.to_status,
+      this.statusEdges,
     );
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    const actor = this.actor(req);
-    const profile = await this.prisma.profiles.findFirst({
-      where: { id: principalId, tenant_id: tenantId },
-      select: { id: true, status: true },
-    });
-    if (!profile) {
-      throw new DomainException(
-        ErrorCode.RESOURCE_NOT_FOUND,
-        'Account not found.',
-      );
-    }
-    const from = parseAccountStatus(profile.status);
-    if (
-      !from ||
-      isSelfReactivationForbidden(
-        actor === principalId,
-        from,
-        body.to_status,
-      ) ||
-      !isAllowedStatusEdge(from, body.to_status)
-    ) {
-      throw new DomainException(
-        ErrorCode.IDENTITY_STATUS_EDGE_FORBIDDEN,
-        'This status change is not allowed.',
-      );
-    }
-    // Unreachable while ALLOWED_STATUS_EDGES is empty; the write, session fence,
-    // notice and audit land with DECISION::BP-ACCOUNT-STATUS-001.
+    // The route publishes no success contract yet, so an allowed edge stays
+    // disabled and unwritten here; applyStatusTransition performs it (AC11).
     throw operationDisabled();
+  }
+
+  /** The whole effect of one allowed edge. Not routed yet (see above). */
+  async applyStatusTransition(
+    req: RoleScopedRequest,
+    principalId: string,
+    body: IdentityAccountStatusTransitionDto,
+  ): Promise<AccountStatusAnswer> {
+    return applyAccountStatusTransition(
+      { prisma: this.prisma, edges: this.statusEdges },
+      resolveStatusCaller(req, this.release, () => this.actor(req)),
+      principalId,
+      body,
+    );
   }
 
   async listContexts(

@@ -139,8 +139,99 @@ void main() {
 
   testWidgets(
     '$_req FR-025: Wi-Fi with NestJS unreachable never shows synchronized, '
-    'pending, syncing and one conflict keep all-changes-synced false, and a '
-    'destructive reset warns accessibly before discarding only own work',
+    'pending, syncing and one conflict keep all-changes-synced false',
+    (tester) async {
+      var serverUp = false;
+      final probed = <String>[];
+      final db = AppDatabase(NativeDatabase.memory());
+      final queue = SyncQueueManager(
+        persistence: SyncQueueDriftStore(
+          database: db,
+          legacyStorage: FakeSecureStorage(),
+          mayReplay: (_) => true,
+        ),
+        lock: SyncQueueLock(database: db),
+      );
+      await tester.runAsync(queue.init);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authProvider.overrideWith(
+              () => FakeAuthNotifier(
+                fakeUserId: 'teacher-a',
+                fakeTenantId: _tenant,
+              ),
+            ),
+            apiClientProvider.overrideWithValue(
+              _nestJs(() => serverUp, probed),
+            ),
+            syncQueueProvider.overrideWithValue(queue),
+            syncServiceProvider.overrideWith((_) => throw UnimplementedError()),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            builder: (context, child) => SyncStatusBanner(child: child!),
+            home: const Scaffold(body: Text('App')),
+          ),
+        ),
+      );
+      Future<void> settleProbe() async {
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(seconds: 1));
+        }
+      }
+
+      // 1. Wi-Fi present, NestJS unreachable, empty queue: not synchronized.
+      await settleProbe();
+      expect(find.text(_en.syncStatusUnreachable), findsOneWidget);
+      expect(find.text(_en.syncStatusSynchronized), findsNothing);
+      expect(probed, contains(kAuthenticatedProbePath));
+
+      // 2. The authenticated probe (not Wi-Fi) turns it reachable: hidden.
+      serverUp = true;
+      await settleProbe();
+      expect(find.byKey(const ValueKey('sync-status-label')), findsNothing);
+
+      // 3. Pending and syncing intents keep "all changes synced" false.
+      await tester.runAsync(() => queue.enqueue(_attendance('own-1')));
+      await tester.pump();
+      expect(find.text(_en.syncStatusPending), findsOneWidget);
+      await tester.runAsync(() => queue.claim('own-1'));
+      await tester.pump();
+      expect(queue.all.single.status, SyncStatus.syncing);
+      expect(find.text(_en.syncStatusPending), findsOneWidget);
+      expect(find.text(_en.syncStatusSynchronized), findsNothing);
+
+      // 4. One unresolved conflict (a real 409 path) keeps it false.
+      await tester.runAsync(
+        () => handleSyncDioFailure(queue, queue.all.single, _conflict()),
+      );
+      await tester.pump();
+      expect(queue.all.single.status, SyncStatus.conflicted);
+      expect(find.text(_en.syncStatusAttention), findsOneWidget);
+      expect(find.text(_en.syncStatusReview), findsOneWidget);
+      expect(find.text(_en.syncStatusSynchronized), findsNothing);
+
+      // 5. NestJS goes away while Wi-Fi stays up: unreachable again.
+      serverUp = false;
+      wifi.emit(const [ConnectivityResult.wifi]);
+      await settleProbe();
+      expect(find.text(_en.syncStatusUnreachable), findsOneWidget);
+      expect(find.text(_en.syncStatusSynchronized), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(minutes: 2));
+      await tester.runAsync(db.close);
+    },
+  );
+
+  testWidgets(
+    '$_req FR-025 NOT_PROVEN (the release default denies the reset, so its '
+    'warning is reached only under a permitting repair policy, which is not a '
+    'row proof): a destructive reset warns accessibly before discarding only '
+    'own work',
     (tester) async {
       final semantics = tester.ensureSemantics();
       var serverUp = false;
@@ -202,46 +293,10 @@ void main() {
         }
       }
 
-      // 1. Wi-Fi present, NestJS unreachable, empty queue: not synchronized.
+      // Destructive reset: an accessible live-region warning first.
       await settleProbe();
-      expect(find.text(_en.syncStatusUnreachable), findsOneWidget);
-      expect(find.text(_en.syncStatusSynchronized), findsNothing);
-      expect(probed, contains(kAuthenticatedProbePath));
-
-      // 2. The authenticated probe (not Wi-Fi) turns it reachable: hidden.
-      serverUp = true;
-      await settleProbe();
-      expect(find.byKey(const ValueKey('sync-status-label')), findsNothing);
-
-      // 3. Pending and syncing intents keep "all changes synced" false.
-      await tester.runAsync(() => queue.enqueue(_attendance('own-1')));
-      await tester.pump();
-      expect(find.text(_en.syncStatusPending), findsOneWidget);
-      await tester.runAsync(() => queue.claim('own-1'));
-      await tester.pump();
-      expect(queue.all.single.status, SyncStatus.syncing);
-      expect(find.text(_en.syncStatusPending), findsOneWidget);
-      expect(find.text(_en.syncStatusSynchronized), findsNothing);
-
-      // 4. One unresolved conflict (a real 409 path) keeps it false.
-      await tester.runAsync(
-        () => handleSyncDioFailure(queue, queue.all.single, _conflict()),
-      );
-      await tester.pump();
-      expect(queue.all.single.status, SyncStatus.conflicted);
-      expect(find.text(_en.syncStatusAttention), findsOneWidget);
-      expect(find.text(_en.syncStatusReview), findsOneWidget);
-      expect(find.text(_en.syncStatusSynchronized), findsNothing);
-
-      // 5. NestJS goes away while Wi-Fi stays up: unreachable again.
-      serverUp = false;
-      wifi.emit(const [ConnectivityResult.wifi]);
-      await settleProbe();
-      expect(find.text(_en.syncStatusUnreachable), findsOneWidget);
-      expect(find.text(_en.syncStatusSynchronized), findsNothing);
-
-      // 6. Destructive reset: an accessible live-region warning first.
       await tester.runAsync(() async {
+        await queue.enqueue(_attendance('own-1'));
         await queue.enqueue(_attendance('own-failed'));
         await queue.enqueue(_attendance('foreign-failed', owner: 'teacher-b'));
         await queue.markFailed('own-failed', 'rejected', permanent: true);

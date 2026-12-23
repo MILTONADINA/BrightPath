@@ -126,7 +126,11 @@ export const SECURITY_CONTENT_VERSION_CONTRACTS: readonly ReviewedClosedCatalogu
     table,
     scopeClass: 'CONTROL_PLANE',
     contract: `features/feature-33-security-operations.md (${clause})`,
-    reviewedBy: SECURITY_CONTENT_REVIEW,
+    // The drafts columns changed after the first review; the same reviewer read them again.
+    reviewedBy:
+      table === 'security_profile_version_drafts'
+        ? `${SECURITY_CONTENT_REVIEW}; re-reviewed with typed columns at e940a3cfce (docs/evidence/review-wave-b-security-profile-drafts-e940a3cfce.md)`
+        : SECURITY_CONTENT_REVIEW,
     reviewedOn: '2026-12-23',
   }));
 

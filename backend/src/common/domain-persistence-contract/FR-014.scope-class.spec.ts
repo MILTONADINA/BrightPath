@@ -281,6 +281,12 @@ describe('FR-014 scope classes', () => {
       expect(entry.reviewedBy).toContain(
         'docs/evidence/review-wave-b-closed-classes-ed5f5cb057.md',
       );
+      // The drafts table changed after that review, so it cites the second one.
+      expect(
+        entry.reviewedBy.includes(
+          'docs/evidence/review-wave-b-security-profile-drafts-e940a3cfce.md',
+        ),
+      ).toBe(entry.table === 'security_profile_version_drafts');
       // The review is conditional: every entry carries the condition itself.
       expect(entry.reviewedBy).toContain(
         'the platform operator check in front of the writers keeps refusing everyone; when a real operator check is added, this table is reviewed again',

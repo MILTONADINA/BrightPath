@@ -12,19 +12,15 @@ import '../data/grade_entry_snapshot_cache.dart';
 import '../models/grade_entry.dart';
 import 'grade_assessment_loader.dart';
 
-/// Classes provider reused from attendance -- teacher's assigned classes.
+/// The classes grade entry offers, saved so grade entry does not fail at its
+/// first selector when the teacher loses connectivity.
 ///
-/// Both workflows use the same persistent helper so grade entry does not fail
-/// at its first selector when the teacher loses connectivity.
-///
-/// The identity is passed through so the shared snapshot this write also
-/// replaces keeps the class-assignment marker, and grade entry now FILTERS on
-/// it: grade creation IS gated on class assignment
+/// Grade creation is gated on class assignment
 /// (`GradesOwnershipService.assertCanImport` requires a `class_subjects` row
 /// for the (class_section, subject) being written), so offering a colleague's
-/// class produced a 403 online and a dead-lettered offline batch. See
-/// `grade_class_scope.dart` for why the shared marker is the sound filter and
-/// which roles it must not be applied to.
+/// class produced a 403 online and a dead-lettered offline batch. The list is
+/// filtered through the backend-scoped assessment list; see
+/// `grade_class_scope.dart` for the roles it must not be applied to.
 final gradeClassesProvider =
     FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final auth = ref.watch(authProvider);

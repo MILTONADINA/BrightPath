@@ -7,19 +7,10 @@ import '../api/self_scope.dart';
 import '../api/snapshot_materialization_limit.dart';
 import '../database/app_database.dart';
 import '../database/daos/classes_dao.dart';
-import 'attendance_class_scope.dart';
 import 'offline_error.dart';
 
-/// Load the one canonical `/classes` feed for attendance and grade entry.
-///
-/// Sharing this helper prevents the two screens from drifting back to separate
-/// network-only implementations that both strand a teacher in an offline room.
-///
-/// [roles] (expanded) and [userId] identify the signed-in user so each row can
-/// be stamped with whether the attendance write path would accept it. Both
-/// callers pass them because the snapshot they share is replaced wholesale by
-/// whichever screen refreshed last — annotating in only one of them would let
-/// the other overwrite the marker and hand the offline picker back its lie.
+/// The `/classes` feed of grade entry, kept for an offline room. Attendance
+/// does not read it: its classes come from `loadAttendanceClasses`.
 Future<List<Map<String, dynamic>>> loadClassesOfflineFirst({
   required ApiClient api,
   required ClassesDao dao,
@@ -51,24 +42,19 @@ Future<List<Map<String, dynamic>>> loadClassesOfflineFirst({
       if (meta is! Map || meta['hasMore'] != true) break;
       page += 1;
     }
-    final scoped = await annotateAttendanceMarkable(
-      api: api,
-      rows: rows,
-      userId: userId,
-    );
     if (tenantId != null &&
         userId != null &&
         (requestIsCurrent?.call() ?? true)) {
       await cacheClassRows(
         dao,
         tenantId,
-        scoped,
+        rows,
         userId: userId,
         organizationId: organizationId,
         writeIsCurrent: requestIsCurrent,
       );
     }
-    return scoped;
+    return rows;
   } on Object catch (error) {
     if (tenantId != null && isOfflineDioError(error)) {
       final cached = await readCachedClasses(
@@ -89,6 +75,7 @@ Future<void> cacheClassRows(
   List<Map<String, dynamic>> rows, {
   required String userId,
   String? organizationId,
+  String? purpose,
   bool Function()? writeIsCurrent,
 }) async {
   final syncedAt = DateTime.now().toUtc();
@@ -97,7 +84,7 @@ Future<void> cacheClassRows(
       if ((row['id']?.toString() ?? '').isNotEmpty)
         CachedClassesCompanion(
           id: Value(
-            _classCacheId(userId, organizationId, row['id'].toString()),
+            '${_classCachePrefix(userId, organizationId, purpose)}${row['id']}',
           ),
           data: Value(jsonEncode(row)),
           tenantId: Value(tenantId),
@@ -106,7 +93,7 @@ Future<void> cacheClassRows(
   ];
   await dao.replaceForTenantScope(
     tenantId,
-    _classCachePrefix(userId, organizationId),
+    _classCachePrefix(userId, organizationId, purpose),
     companions,
     writeIsCurrent: writeIsCurrent,
   );
@@ -117,12 +104,14 @@ Future<List<Map<String, dynamic>>> readCachedClasses(
   String tenantId, {
   String? userId,
   String? organizationId,
+  String? purpose,
 }) async {
   if (userId == null || userId.isEmpty) return const [];
+  final prefix = _classCachePrefix(userId, organizationId, purpose);
   final cached = await dao.getAllForTenant(tenantId);
   final rows = <Map<String, dynamic>>[];
   for (final row in cached) {
-    if (!row.id.startsWith(_classCachePrefix(userId, organizationId))) continue;
+    if (!row.id.startsWith(prefix)) continue;
     try {
       rows.add(jsonDecode(row.data) as Map<String, dynamic>);
     } catch (_) {
@@ -132,10 +121,13 @@ Future<List<Map<String, dynamic>>> readCachedClasses(
   return rows;
 }
 
-String _classCachePrefix(String userId, String? organizationId) =>
-    '${_scopeToken(userId)}::'
+/// One scope per person, school and [purpose]; a refresh replaces only its own.
+String _classCachePrefix(
+  String userId,
+  String? organizationId,
+  String? purpose,
+) =>
+    '${purpose == null ? '' : '$purpose::'}${_scopeToken(userId)}::'
     '${_scopeToken(organizationId ?? 'no-organization')}::';
-String _classCacheId(String userId, String? organizationId, String id) =>
-    '${_classCachePrefix(userId, organizationId)}$id';
 String _scopeToken(String value) =>
     base64Url.encode(utf8.encode(value)).replaceAll('=', '');

@@ -3,6 +3,7 @@ import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/database/app_database.dart';
 import 'package:brightpath/core/database/database_provider.dart';
+import 'package:brightpath/core/offline/class_cache.dart';
 import 'package:brightpath/features/attendance/screens/attendance_list_screen.dart';
 import 'package:brightpath/features/grades/providers/grade_entry_provider.dart';
 import 'package:dio/dio.dart';
@@ -58,7 +59,12 @@ class _ClassApi extends ApiClient {
             'data': <String, dynamic>{
               'pagination': 'LIVE_KEYSET',
               'data': [
-                {'id': 'class-1'},
+                {
+                  'id': 'class-1',
+                  'name': 'Grade 5',
+                  'code': 'G5',
+                  'capacity': 31,
+                },
               ],
               'meta': {'hasMore': false, 'nextCursor': null},
             },
@@ -89,6 +95,8 @@ ProviderContainer _container(
   required bool online,
 }) {
   final container = ProviderContainer(
+    // A failed read is asserted as it is, not after automatic retries.
+    retry: (_, __) => null,
     overrides: [
       // Connectivity is stated by the test, never read from the platform plugin
       // (which does not exist in a unit test and failed the suite under load).
@@ -120,11 +128,18 @@ void main() {
     final attendance = await online.read(attendanceClassesProvider.future);
     expect(attendance.single.name, 'Grade 5');
 
-    final offline = _container(db, _ClassApi(offline: true), online: false);
-    final grades = await offline.read(gradeClassesProvider.future);
-
     // Grade writes require an exact assessment/subject/section authorization
-    // tuple. A class being attendance-markable proves none of that.
-    expect(grades, isEmpty);
+    // tuple. A class being attendance-markable proves none of that, and the
+    // attendance list is saved apart from the grade one (feature 31 FR-040).
+    expect(
+      await readCachedClasses(db.classesDao, 'tenant-1', userId: 'teacher-1'),
+      isEmpty,
+    );
+    final offline = _container(db, _ClassApi(offline: true), online: false);
+    offline.listen(gradeClassesProvider, (_, __) {});
+    await expectLater(
+      offline.read(gradeClassesProvider.future),
+      throwsA(isA<DioException>()),
+    );
   });
 }

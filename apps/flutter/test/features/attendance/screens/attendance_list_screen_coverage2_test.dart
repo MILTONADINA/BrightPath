@@ -70,10 +70,10 @@ class _FakeApiClient extends ApiClient {
         'success': true,
         'data': <String, dynamic>{
           'pagination': 'LIVE_KEYSET',
-          'data': <Map<String, String>>[
+          'data': <Map<String, dynamic>>[
             for (final row in _classRows)
               if (row is Map && row['id'] is String && row['id'] != '')
-                {'id': row['id'] as String},
+                Map<String, dynamic>.from(row),
           ],
           'meta': const {'hasMore': false, 'nextCursor': null},
         },
@@ -84,8 +84,8 @@ class _FakeApiClient extends ApiClient {
     String path, {
     Map<String, dynamic>? queryParameters,
   }) async {
+    // No '/classes' arm: the attendance journey must not call that route.
     final data = switch (path) {
-      '/classes' => responseData,
       '/attendance/markable-classes' => _markableClassesEnvelope,
       '/students' => const {
           'data': <dynamic>[],
@@ -250,11 +250,10 @@ void main() {
       expect(find.textContaining('capacity'), findsNothing);
     });
 
-    testWidgets('missing/null fields fall back to defaults (Class / 0 / "")',
+    testWidgets('a row without a name is malformed: no class is shown',
         (tester) async {
-      // Authority is fail-closed for rows without an id, so retain a valid id
-      // while omitting every display field: name ?? 'Class', code ?? '', and
-      // capacity ?? 0 still exercise the provider's defaults honestly.
+      // Feature 31 FR-040: the list declares a name for every class, and a
+      // malformed answer shows no class rather than a made-up label.
       final client = _FakeApiClient(<dynamic>[
         <String, dynamic>{'id': 'defaults-1'},
       ]);
@@ -265,9 +264,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      // name fallback 'Class' rendered as the card title.
-      expect(find.text('Class'), findsOneWidget);
-      // A zero capacity is hidden, not rendered as a fake "0 students".
+      expect(find.text('Class'), findsNothing);
       expect(find.textContaining('capacity'), findsNothing);
     });
 

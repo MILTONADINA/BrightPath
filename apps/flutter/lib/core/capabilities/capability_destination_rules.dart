@@ -92,10 +92,12 @@ const nativeCapabilityRules = <CapabilityRouteRule>[
     operationId: null,
     firstBackendBindings: ['GET /api/v1/students'],
   ),
+  // Feature 31 FR-040: the class list is read from the stored-grant list, and
+  // the screen is admitted on the capability that list requires.
   CapabilityRouteRule(
     routePrefix: '/attendance',
-    operationId: null,
-    firstBackendBindings: ['GET /api/v1/classes'],
+    operationId: 'BP-ATTENDANCE-COMMIT-001',
+    firstBackendBindings: ['GET /api/v1/attendance/markable-classes'],
   ),
   CapabilityRouteRule(
     routePrefix: '/grades/entry',

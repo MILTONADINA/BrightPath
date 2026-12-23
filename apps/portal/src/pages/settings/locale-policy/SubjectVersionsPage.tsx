@@ -47,6 +47,21 @@ const STATUS_LABEL: Record<LocalePolicySubject['status'], string> = {
   archived: 'Archived (history kept)',
 };
 
+/** The server answered and refused: nothing was written, and the cause is named (BP-GLOBAL-AC-005). */
+const CREATE_REFUSED = {
+  conflict: 'A subject with this code or name already exists at this school.',
+  disabled: 'Saving a subject is not available for your school yet. Nothing was saved.',
+  denied: 'You do not have permission to change subjects for this school. Nothing was saved.',
+  error: 'The subject was not created. Check the values and try again.',
+} as const;
+
+const ARCHIVE_REFUSED = {
+  conflict: 'This subject changed since you opened it. Reload and try again.',
+  disabled: 'Archiving a subject is not available for your school yet. Nothing was archived.',
+  denied: 'You do not have permission to change subjects for this school. Nothing was archived.',
+  error: 'The subject was not archived. Try again.',
+} as const;
+
 export default function SubjectVersionsPage() {
   const { getCurrentOrganizationId } = useAuth();
   const organizationId = getCurrentOrganizationId();
@@ -95,11 +110,7 @@ export default function SubjectVersionsPage() {
         );
         return;
       }
-      setMessage(
-        localePolicyErrorKind(error) === 'conflict'
-          ? 'This subject changed since you opened it. Reload and try again.'
-          : 'The subject was not archived. Try again.',
-      );
+      setMessage(ARCHIVE_REFUSED[localePolicyErrorKind(error)]);
     },
   });
 
@@ -129,11 +140,7 @@ export default function SubjectVersionsPage() {
         setCreateUnconfirmed(true);
         return;
       }
-      setFormError(
-        localePolicyErrorKind(error) === 'conflict'
-          ? 'A subject with this code or name already exists at this school.'
-          : 'The subject was not created. Check the values and try again.',
-      );
+      setFormError(CREATE_REFUSED[localePolicyErrorKind(error)]);
     },
   });
   const markSaved = useUnsavedDraft(form, create.isPending || createUnconfirmed);
@@ -169,7 +176,13 @@ export default function SubjectVersionsPage() {
         control={<Switch checked={includeHistory} onChange={(e) => setIncludeHistory(e.target.checked)} />}
         label="Show history"
       />
-      {inForce.data?.on_date && (
+      {/* Offline the rows stay, so an open draft survives; they are labelled, not claimed current. */}
+      {!online && rows.length > 0 && (
+        <Typography variant="body2" role="status" sx={{ mt: 1 }}>
+          You are seeing the list as it was last loaded. It may be out of date.
+        </Typography>
+      )}
+      {online && inForce.data?.on_date && (
         <Typography variant="body2" role="status" sx={{ mt: 1 }}>
           Subjects in force on {inForce.data.on_date} (school date): {inForceIds.size}
           {inForce.data.meta.complete ? '' : ' (first 100 are marked)'}.
@@ -208,7 +221,7 @@ export default function SubjectVersionsPage() {
                 <TableCell>{s.curriculum_version}</TableCell>
                 <TableCell>{s.effective_from}</TableCell>
                 <TableCell>{STATUS_LABEL[s.status]}</TableCell>
-                <TableCell>{inForceIds.has(s.id) ? 'Yes' : 'No'}</TableCell>
+                <TableCell>{online ? (inForceIds.has(s.id) ? 'Yes' : 'No') : 'Unknown offline'}</TableCell>
                 <TableCell>
                   {s.status === 'active' && organizationId && <SubjectSupersedeAction row={s}
                     organizationId={organizationId} online={online} variants={available} />}

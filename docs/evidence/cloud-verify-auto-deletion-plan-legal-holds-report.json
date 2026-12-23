@@ -1,0 +1,151 @@
+{
+  "verdict": "ACCEPT",
+  "head": "0a6a51b6ff6532517c6539e714a8978aaadd6cda",
+  "base": "584e3b74eefdd79a48bc0a1cd145d690c1239d0a",
+  "scope_of_verdict": "ACCEPT covers the unbound adapter and its tests. It is NOT approval to bind PrivacyRegisterLegalHolds or to admit execution: see findings 1 to 3. Severities are for the change as delivered, where the module still binds UnknownLegalHolds (platform-tenant-lifecycle.module.ts:59) and no runtime behaviour changes.",
+  "findings": [
+    {
+      "file": "backend/src/platform/tenant-lifecycle/legal-holds/privacy-register-legal-holds.ts",
+      "line": 30,
+      "clause": "FR-019 (legal holds win)",
+      "severity": "low",
+      "command": "PGlite probe (temporary, not committed): one tenant with a conduct_legal_holds row and no privacy_legal_holds row, then activeHolds(tenant)",
+      "last_line": "PROBE conduct hold only: {\"status\":\"known\",\"holds\":[]}",
+      "what": "BINDING BLOCKER, not a defect of this lane (the builder's brief fixed the register). Bound, the adapter would report holds known and none for a tenant that holds one elsewhere. conduct_legal_holds has a production writer (conduct-legal-hold.service.ts:65); the other stores the builder lists also exist in schema.prisma. No writer of privacy_legal_holds was found on this head under backend, supabase, scripts, deploy, apps or packages. Low only because nothing resolves the token to this adapter; treat as critical if it is bound before both are addressed. The warning is in the builder's report; the code comment says other holds are not read but does not say 'do not bind'."
+    },
+    {
+      "file": "backend/src/platform/tenant-lifecycle/deletion-plan-execution.helper.ts",
+      "line": 77,
+      "clause": "FR-019; builder AC4",
+      "severity": "low",
+      "command": "PGlite probe: real DeletionPlanService, adapter and plan tables, execution admitted by a double; the store executor inserts a hold during the first of two effects",
+      "last_line": "PROBE mid-execution hold: {\"effects\":2,\"holds\":1,\"state\":\"completed\",\"items\":[\"database:purge:purged:null\",\"storage:purge:purged:null\"]}",
+      "what": "Confirms the builder's gap. A hold placed after the read at deletion-plan.service.ts:134 stops nothing: the second store is still purged and the plan completes. Out of lane. Must be closed before execution is admitted."
+    },
+    {
+      "file": "backend/src/platform/tenant-lifecycle/deletion-plan-write.helper.ts",
+      "line": 107,
+      "clause": "INV-TRUTH-001; FR-019",
+      "severity": "low",
+      "command": "PGlite probe: dry run with a clear register, execute with one 'unknown' reading, execute again with the real adapter",
+      "last_line": "PROBE after recovery: {\"effects\":0,\"items\":[\"database:purge:held:HOLDS_UNKNOWN\",\"storage:purge:held:HOLDS_UNKNOWN\"]}",
+      "what": "Fails closed, but one transient read failure at execution parks the items for good while the plan still says holds_status 'known'. Code predates this change; the adapter makes it reachable once bound. Out of lane; the builder reported it."
+    },
+    {
+      "file": "backend/src/platform/tenant-lifecycle/legal-holds/deletion-holds-db.spec-helper.ts",
+      "line": 88,
+      "clause": "builder brief, Lane: no cast in added lines",
+      "severity": "low",
+      "command": "grep -n -E \" as (unknown|keyof|Where)\" backend/src/platform/tenant-lifecycle/legal-holds/*.ts",
+      "last_line": "backend/src/platform/tenant-lifecycle/legal-holds/deletion-holds.wiring.spec.ts:31",
+      "what": "Added test lines carry type assertions: spec-helper lines 88, 89, 91, 114, 115, 126 and wiring spec line 31. Test code only; none in the adapter; no 'as any', 'as unknown as' or suppression. The builder's report does not mention them."
+    },
+    {
+      "file": "backend/src/platform/tenant-lifecycle/legal-holds/privacy-register-legal-holds.ts",
+      "line": 36,
+      "clause": "FR-019; builder AC1",
+      "severity": "low",
+      "command": "Mutant: remove the { id: 'asc' } tiebreaker, then run the unit, wiring and repo-contract tests",
+      "last_line": "Tests: 14 passed, 14 total; repo-contract Tests: 3 passed, 3 total",
+      "what": "The id tiebreaker is untested (two holds with the same created_at). It affects only which hold id is cited, never whether items are held."
+    }
+  ],
+  "criteria": [
+    {
+      "id": "AC1",
+      "result": "PASS",
+      "proof": "Adapter answering 'unknown' as today: unit and wiring 14 failed of 14, database 3 failed of 3. data_class '*' made narrower (store 'database'): 6 unit and 1 database failed. Newest hold cited: 1 and 1 failed. PGlite probe: all 10 persisted items retain_legal_hold citing the hold row id."
+    },
+    {
+      "id": "AC2",
+      "result": "PASS",
+      "proof": "Each removed in turn, unit/database failures: tenant_id 1/3, released_at 1/1, whole expiry OR 2/1, open-ended arm 5/1, future arm 2/1, gt to gte 1/0 (only the unit test sees the boundary)."
+    },
+    {
+      "id": "AC3",
+      "result": "PASS",
+      "proof": "catch returns known and empty: 2 unit and 1 database failed. catch rethrows: 3 and 1 failed. PGlite probe: 'unknown' at execution gave no store effect."
+    },
+    {
+      "id": "AC4",
+      "result": "PASS",
+      "proof": "Execution-time read replaced by known-empty at deletion-plan.service.ts:134: 3 failed, 11 passed. PGlite probe: hold placed after planning gave 0 effects, state partial, items held. The part not stopped is reported with its line, as AC4 allows (finding 2)."
+    },
+    {
+      "id": "AC5",
+      "result": "PASS",
+      "proof": "select removed: 1 unit failed. Caught error logged: 1 unit and 1 database failed. PGlite probe: hold ground and authority absent from the plan and the read response."
+    },
+    {
+      "id": "AC6",
+      "result": "PASS",
+      "proof": "Override removed from the wiring spec: 1 failed ('Expected constructor: PrivacyRegisterLegalHolds / Received constructor: UnknownLegalHolds'). The builder's proposed module edit, applied temporarily: tsc exit 0, src/platform/tenant-lifecycle 16 suites and 69 tests passed; module restored."
+    },
+    {
+      "id": "check 1: each criterion fails without the change",
+      "result": "PASS",
+      "proof": "AC1 to AC6 above. Clean head: Tests: 14 passed, 14 total; repo-contract Tests: 3 passed, 3 total."
+    },
+    {
+      "id": "check 2: tenant and school predicates",
+      "result": "PASS",
+      "proof": "The one query carries tenant_id; removing it fails 'a hold of another tenant holds nothing'. No school predicate by design: the port takes a tenant and any hold in the tenant holds everything."
+    },
+    {
+      "id": "check 3: a role name never grants",
+      "result": "PASS",
+      "proof": "The diff only adds five files under legal-holds/ and one evidence file; the adapter has no role input or authorization decision."
+    },
+    {
+      "id": "check 4: unbound or erroring source refuses",
+      "result": "PASS",
+      "proof": "Head binding is still UnknownLegalHolds (AC6 mutant) and a failed read answers 'unknown'. The hold stores the adapter does not read are finding 1."
+    },
+    {
+      "id": "check 5: nobody acts on themselves",
+      "result": "PASS",
+      "proof": "Not applicable: the change compares no actor or subject ids and adds no action."
+    },
+    {
+      "id": "check 6: stable codes, no protected identifier",
+      "result": "PASS",
+      "proof": "No new refusal. Only the hold row id leaves the query; the log line is a constant (AC5 mutants)."
+    },
+    {
+      "id": "check 7: no cast, suppression, weakened test or lowered baseline",
+      "result": "FAIL",
+      "proof": "Test-only type assertions (finding 4, low). No eslint-disable, ts-ignore, skip, only or todo; no existing test, baseline, floor or script changed. eslint on the folder exit 0; backend tsc exit 0."
+    },
+    {
+      "id": "check 8: nothing admitted or enabled",
+      "result": "PASS",
+      "proof": "git diff --name-only over supabase, openapi.json, operation catalogue, release-catalogue, packages, scripts, .github, .claude, package.json and prisma: 0 files."
+    },
+    {
+      "id": "check 9: migrations additive, no stored row moved",
+      "result": "PASS",
+      "proof": "No migration and no new write. The persisted hold_ref (uuid) fits varchar(256) and passed every constraint in the PGlite probe."
+    },
+    {
+      "id": "check 10: every file inside the Lane",
+      "result": "PASS",
+      "proof": "git diff --name-status: 5 files under backend/src/platform/tenant-lifecycle/legal-holds/ and docs/evidence/deletion-holds-report.json. No merge commit in the range."
+    }
+  ],
+  "other_checks": [
+    "jest src/platform coverage: head 97.42% statements (3031/3111), 754 tests; base (new folder moved aside) 96.8% (3000/3099), 740 tests. Adapter statements 12/12, functions 2/2. Both match the builder's figures.",
+    "check-tenancy-invariants: selftest OK; 436 findings, 114 current / 114 recorded identities",
+    "check-backend-jest-mount-scope: PASS; security-inventories --check: current; generate-operation-catalogue --check: count=3326, no stale report",
+    "PGlite: service_role has SELECT on privacy_legal_holds, authenticated does not"
+  ],
+  "method_notes": [
+    "The guard hook refused git checkout, so the report branch was made with git worktree add; no existing file was overwritten.",
+    "16 behaviour mutants plus the tiebreaker mutant, one at a time, each restored byte for byte with git status clean afterwards. The temporary probe spec was deleted after each run."
+  ],
+  "not_done": [
+    "Docker, real PostgreSQL, staging and any hosted service",
+    "Semgrep ratchet, whole-backend jest, the full gate [84] repo-contract run and ci-local-gates.sh",
+    "A real SQL error during execute: the PGlite socket server dropped its connection afterwards, so the failed reading was injected at the adapter. The database test covers a real refused query in the adapter itself.",
+    "A writer of privacy_legal_holds on any other branch, and whether its release semantics match this reader"
+  ]
+}

@@ -55,27 +55,29 @@
       "file": "apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts (no entry that owns /staff)",
       "defect": "The dialog is mounted only by StaffDirectoryTab, only on pages/Staff.tsx, only at /staff (routes/shared.routes.tsx:106-109, wrapped in RBACRoute). hooks/useCapabilities/useCapabilities.ts canAccessRoute admits /staff from a user_roles label or from a NAV_OPERATION_BINDINGS entry. There is no such entry, here or on dev c2d77b06ce. A grant-only administrator gets roles = [] (backend/src/auth/current-user-authority.helper.ts: roles are user_roles rows), so the sidebar hides Staff Management (components/AppSidebar.tsx) and the address itself shows Access Denied. A 'school_administrator' label would not help: roles-admin.ts gives it three routes, none of them /staff.",
       "effect": "For an operator-provisioned school nobody can record an existing member in the product. The Add button is gated on the grant (BP-GRANT-ISSUE-001) while the page is gated on a label, so it takes both. The builder's StaffDirectoryTab test mocks the projection and the auth context and renders the tab directly, so it cannot see this.",
-      "how_established": "By reading the route guard, the bindings and the authority helper. The portal was not run.",
-      "expected_fix": "In this piece: give the hire screen an entry gated on a BP-* id (a NAV_OPERATION_BINDINGS row plus a menu entry), with a test through the routed screen for a principal with no role label. Note GET /staff on the same page is behind RolesGuard (staff.controller.ts:44); I did not trace what it answers a grant-only holder, so a page of its own for the hire may be the smaller change."
+      "how_established": "By reading; the portal was not run. Role labels come only from the roles of GET /auth/roles (lib/auth/session-roles.ts), which are user_roles rows; nothing is derived from grants. The dialog has one mount (StaffDirectoryTab) and the tab one mount (pages/Staff.tsx). The command palette (components/navigation/CommandMenu.tsx) has no staff or hire command. Every other link to /staff (sidebars, floating menu, dashboards, setup checklist) ends at the same RBACRoute. release/enabled-screens.ts does not admit a route by role or grant.",
+      "expected_fix": "In this piece: give the hire screen an entry gated on a BP-* id (a NAV_OPERATION_BINDINGS row plus a menu entry), with a test through the routed screen for a principal with no role label. Note GET /staff on the same page is behind RolesGuard (staff.controller.ts:44); I did not trace what it answers a grant-only holder, so a page of its own for the hire may be the smaller change.",
+      "release_build_note": "release/enabled-screens.ts lists no /staff screen, so a release build serves this page to nobody (routes/release-profile-routes.ts portalRouteInBuild). That is the release fence and a join step. It does not close F1: in a development build, where the page is served, the grant-only holder is still refused."
     }
   ],
   "six_point_bar": {
     "employment.existing_member.candidates.read": {
       "1_real_route": "holds",
       "2_stored_holder_real_wiring": "holds with the module guards and a grant-only holder; global guards not mounted; disabled by the release fence by design",
-      "3_capability_ids": "holds in form (BP-GRANT-ISSUE-001, borrowed); not run against GET /me/capabilities",
-      "4_record_written_by_product_routes": "holds by reading",
+      "3_capability_ids": "carried from round 1, not rechecked: holds in form (BP-GRANT-ISSUE-001, borrowed); not run against GET /me/capabilities",
+      "4_record_written_by_product_routes": "carried from round 1 (holds by reading there); see point_4_note",
       "5_way_in": "FAILS (F1)",
-      "6_record_producible": "holds by reading"
+      "6_record_producible": "carried from round 1 (holds by reading there)"
     },
     "employment.existing_member.hire": {
       "1_real_route": "holds",
       "2_stored_holder_real_wiring": "as above",
       "3_capability_ids": "as above",
-      "4_record_written_by_product_routes": "holds by reading",
+      "4_record_written_by_product_routes": "carried from round 1, as above",
       "5_way_in": "FAILS (F1)",
-      "6_record_producible": "holds by reading"
-    }
+      "6_record_producible": "carried from round 1, as above"
+    },
+    "point_4_note": "The database test inserts grants directly, including a teacher row whose operations are ['BP-GRANT-ISSUE-001']. Product role grant issue writes the role's own capability list (auth/role-grants/role-grant-issue.helper.ts:120,130), so that teacher shape is not one a product route writes. The admission reads the role (auth/role-grants/role-grant.resolver.ts:127), so the results above do not depend on it."
   },
   "follow_ups": [
     "A refused hire cannot be retried from the open page. The global IdempotencyInterceptor (app.module.ts:522) marks the key indeterminate on any thrown error, and HireExistingMemberDialog keeps one key per picked person for as long as it stays mounted. After QUOTA.STAFF_LIMIT, NOT_FOUND or a transient error, a retry of the same pick gets IDEMPOTENCY_OUTCOME_INDETERMINATE, worded 'was not created. Try again.' By reading.",

@@ -112,10 +112,7 @@ export async function publicationHttp(options: { restricted?: boolean } = {}) {
   const moduleRef = await Test.createTestingModule({
     imports: [AuditDoubleModule, WaveJWiringModule],
     providers: options.restricted
-      ? [
-          Reflector,
-          { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
-        ]
+      ? [Reflector, { provide: APP_GUARD, useClass: ReleaseAdmissionGuard }]
       : [],
   })
     .overrideProvider(PrismaService)

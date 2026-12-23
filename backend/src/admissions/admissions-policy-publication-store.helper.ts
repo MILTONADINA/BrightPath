@@ -15,9 +15,15 @@ type PublishedRow =
   | Prisma.admission_expiry_policy_versionsGetPayload<object>
   | Prisma.admission_capacity_versionsGetPayload<object>;
 
+/** Which version chain: the school and family, and for capacity its place. */
+export type PublicationTarget = { organization_id: string } & (
+  | { kind: 'CAPACITY'; programme_id: string; period_id: string }
+  | { kind: 'EVIDENCE_CRITERIA' | 'OFFER_TERMS' | 'EXPIRY' }
+);
+
 export function publicationScope(
   actor: PublicationActor,
-  dto: AdmissionPublication,
+  dto: { organization_id: string },
 ) {
   return { tenant_id: actor.tenantId, organization_id: dto.organization_id };
 }
@@ -38,7 +44,7 @@ export async function findPublicationIntent(
 export async function latestPublication(
   tx: Prisma.TransactionClient,
   actor: PublicationActor,
-  dto: AdmissionPublication,
+  dto: PublicationTarget,
 ) {
   const scope = publicationScope(actor, dto);
   const orderBy = { version: 'desc' } as const;

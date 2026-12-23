@@ -110,11 +110,11 @@ export function publicationRouteCases(kind: PublicationKind): void {
       const { grantId } = await recorded();
       http.as(ADMIN);
       for (const attempt of [
-        http.list(kind),
-        http.record(kind, { intent_id: 'authored-9', ...valuesOf(kind) }),
-        http.publish(kind, approvalOf(kind, grantId)),
+        () => http.list(kind),
+        () => http.record(kind, { intent_id: 'authored-9', ...valuesOf(kind) }),
+        () => http.publish(kind, approvalOf(kind, grantId)),
       ]) {
-        const res = await attempt.expect(403);
+        const res = await attempt().expect(403);
         expect(res.body.code).toBe('APPROVER_NOT_NAMED');
       }
       expect(http.w.tables.admission_publication_authorships).toHaveLength(1);
@@ -124,20 +124,21 @@ export function publicationRouteCases(kind: PublicationKind): void {
     it('refuses the list and the record while nobody is named', async () => {
       http = await publicationHttp();
       for (const attempt of [
-        http.list(kind),
-        http.record(kind, { intent_id: 'authored-1', ...valuesOf(kind) }),
+        () => http.list(kind),
+        () => http.record(kind, { intent_id: 'authored-1', ...valuesOf(kind) }),
       ]) {
-        const res = await attempt.expect(403);
+        const res = await attempt().expect(403);
         expect(res.body.code).toBe('APPROVER_NOT_NAMED_YET');
       }
       expect(http.w.tables.admission_publication_authorships).toHaveLength(0);
     });
 
     it.each([
-      ['a sibling school', SIBLING, {}],
-      ['another tenant', SCHOOL, { tenant_id: FOREIGN }],
-      ['an impersonated session', SCHOOL, { actorSub: ADMIN }],
-    ])('answers not-found for %s', async (_name, school, over) => {
+      ['a sibling school', SIBLING, {}, 404],
+      ['another tenant', SCHOOL, { tenant_id: FOREIGN }, 404],
+      // The publisher answers an impersonated session as not named.
+      ['an impersonated session', SCHOOL, { actorSub: ADMIN }, 403],
+    ])('refuses %s', async (_name, school, over, publishStatus) => {
       const { grantId } = await recorded();
       http.w.proofs.push({
         tenant_id: FOREIGN,
@@ -149,18 +150,15 @@ export function publicationRouteCases(kind: PublicationKind): void {
       http.as(APPROVER, over);
       const record = { intent_id: 'authored-9', ...valuesOf(kind) };
       for (const attempt of [
-        http.list(kind, '', school),
-        http.record(kind, record, school),
+        () => http.list(kind, '', school),
+        () => http.record(kind, record, school),
       ]) {
-        const res = await attempt.expect(404);
+        const res = await attempt().expect(404);
         expect(res.body.code).toBe('RESOURCE.NOT_FOUND');
       }
-      const publication = await http.publish(
-        kind,
-        approvalOf(kind, grantId),
-        school,
-      );
-      expect([403, 404]).toContain(publication.status);
+      await http
+        .publish(kind, approvalOf(kind, grantId), school)
+        .expect(publishStatus);
       expect(http.w.tables.admission_publication_authorships).toHaveLength(1);
       expect(http.w.published()).toBe(0);
     });
@@ -213,10 +211,7 @@ export function publicationRouteCases(kind: PublicationKind): void {
     it('requires an Idempotency-Key on both writes', async () => {
       const { grantId } = await recorded();
       const writes = [
-        [
-          'records',
-          { intent_id: 'authored-9', ...valuesOf(kind) },
-        ],
+        ['records', { intent_id: 'authored-9', ...valuesOf(kind) }],
         ['publications', approvalOf(kind, grantId)],
       ] as const;
       for (const [tail, body] of writes) {
@@ -257,11 +252,11 @@ export function publicationRouteCases(kind: PublicationKind): void {
     const reads = jest.mocked(http.w.approvers.db.profiles.findFirst);
     reads.mockClear();
     for (const attempt of [
-      http.list(kind),
-      http.record(kind, { intent_id: 'authored-1', ...valuesOf(kind) }),
-      http.publish(kind, approvalOf(kind, grantId)),
+      () => http.list(kind),
+      () => http.record(kind, { intent_id: 'authored-1', ...valuesOf(kind) }),
+      () => http.publish(kind, approvalOf(kind, grantId)),
     ]) {
-      const res = await attempt.expect(503);
+      const res = await attempt().expect(503);
       expect(res.body.code).toBe('RELEASE_AUTHORITY_UNAVAILABLE');
     }
     expect(reads).not.toHaveBeenCalled();

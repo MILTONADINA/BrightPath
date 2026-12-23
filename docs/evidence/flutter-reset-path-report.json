@@ -48,6 +48,12 @@
     "after_the_last_change": "sync_repair, core services and shared widgets: +340: All tests passed!; flutter analyze: No issues found!",
     "gates": "semgrep invariant ratchet 0 findings; semgrep canaries and ratchet regression; source proofs; behavioural proofs; spec traceability 558 clauses 0 unenforced; masterpiece lifecycle; flutter god files; async test waits; release calls; transport trust"
   },
+  "review_fixes": [
+    {"fix": "sendsWithoutJournal held for any stamp refusal; now only the signed-in person's own record with no school", "test": "online_writers_test.dart", "red": "incident and file upload sent while the session belonged to another person or was restoring: Expected: false Actual: <true> (4 cases)", "green": "+16: All tests passed!"},
+    {"fix": "school-less row proven on the production store", "test": "unmatched_work_test.dart", "red": "mutant, delete removes nothing: Expected: no matching candidates", "green": "+16: All tests passed!"}
+  ],
+  "semgrep_rules_do_not_see": ["two deletes on one line", "a block comment on the same line", "that the school-less delete uses owner-scoped removals (its default branch calls markCompleted)"],
+  "lane_additions": "sync queue files (sync_queue, _commit, _scoped_ops, _school_stamp), file_upload_service and parts, file_upload_models, image_picker widget and failure mapping, incident_save_service, offline_attention files, offline section wrapper, sync_repair and sync_conflicts files, capability_destination_rules, app_root and startup_recovery, l10n sync set, tool/gen_l10n.sh, .claude/semgrep/brightpath-invariants.yml, scripts/test_brightpath_semgrep_rules.py, PLATFORM_INVARIANTS_SPEC.md, features 27 and 41, the offline-attention evidence note and three of its tests, feature_42_credentials_test.dart, sync_status_indicator_test.dart",
   "writer_sweep": {
     "device queue": "every new record passes boundAtCreation (sync_queue_commit.dart)",
     "offline_intents": "intent_partition.dart tryCreate returns null on an empty school; intent_author.dart author refuses",

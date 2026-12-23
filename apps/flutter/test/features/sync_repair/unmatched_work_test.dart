@@ -14,7 +14,9 @@ import 'package:brightpath/core/database/app_database.dart' hide SyncOperation;
 import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_conflict_refresh.dart';
+import 'package:brightpath/core/offline/sync_payloads.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_queue_drift_store.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/core/offline/sync_status_banner.dart';
 import 'package:brightpath/core/router/app_router.dart';
@@ -100,6 +102,7 @@ Future<_App> _pump(
   List<SyncOperation>? rows,
   String? school = 'org-a',
   List<dynamic> overrides = const [],
+  SyncQueueManager? device,
 }) async {
   FlutterSecureStorage.setMockInitialValues({});
   tester.view.physicalSize = const Size(800, 1600);
@@ -113,11 +116,9 @@ Future<_App> _pump(
   // Written past the queue's school stamp, as an earlier app version left them.
   final storage = FakeSecureStorage();
   await SyncQueuePersistence(storage: storage).persist(rows ?? _rows);
-  final queue = SyncQueueManager(
-    storage: storage,
-    lock: InMemorySyncQueueLock(),
-  );
-  await queue.init();
+  final queue = device ??
+      SyncQueueManager(storage: storage, lock: InMemorySyncQueueLock());
+  if (device == null) await queue.init();
   final db = AppDatabase(NativeDatabase.memory());
   // Closed after the container, which holds the live count query.
   addTearDown(db.close);
@@ -345,6 +346,58 @@ void main() {
       await _end(tester);
     });
   }
+
+  testWidgets(
+      'on the production store a waiting catalogued record with no school is '
+      'held, listed, counted, copied and deleted for good', (tester) async {
+    final copied = _clipboard(tester);
+    final db = AppDatabase(NativeDatabase.memory());
+    // Closed after the container, which holds the queue.
+    addTearDown(db.close);
+    SyncQueueManager reopened() =>
+        driftSyncQueue(db, legacyStorage: FakeSecureStorage());
+    final queue = reopened();
+    await tester.runAsync(() async {
+      // Written past the queue's stamp, waiting, as an earlier version left it.
+      await SyncQueueDriftStore(
+        database: db,
+        legacyStorage: FakeSecureStorage(),
+      ).persist([
+        SyncPayloads.attendanceOp(
+          classId: 'class-1',
+          date: '2026-11-12',
+          studentStatuses: const {'stu-1': 'present'},
+          tenantId: 'tenant-1',
+          userId: 'user-a',
+          recordId: 'row-1',
+        ).copyWith(id: 'held-1'),
+      ]);
+      await queue.init();
+    });
+    expect(queue.all.single.status, SyncStatus.failed, reason: 'held');
+    expect(queue.all.single.organizationId, isEmpty);
+
+    final app = await _pump(tester, device: queue);
+    await app.open(tester, '/home');
+    expect(find.text("1 change couldn't sync."), findsOneWidget);
+
+    await app.open(tester, '/offline/attention');
+    expect(find.text(_heading), findsOneWidget);
+    await tester.tap(_copy('held-1'));
+    await _settle(tester);
+    expect(copied.single, contains('"operationId": "held-1"'));
+
+    await tester.tap(_delete('held-1'));
+    await _settle(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await _settle(tester);
+
+    expect(_tile('held-1'), findsNothing);
+    final again = reopened();
+    await tester.runAsync(again.init);
+    expect(again.all, isEmpty);
+    await _end(tester);
+  });
 
   testWidgets('the banner counts a school-less failed change', (tester) async {
     final app = await _pump(tester);

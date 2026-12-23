@@ -35,17 +35,20 @@ SyncOperation stampOperationSchool(SyncOperation operation) {
 }
 
 /// Whether an online action is sent with no journal entry: its operation is in
-/// the native catalogue but its record cannot be bound to a school (feature 27
-/// FR-005). Everything else takes the journal, which refuses what the release
-/// does not catalogue.
+/// the native catalogue and the signed-in person, whose record it is, has no
+/// school (feature 27 FR-005). Everything else takes the journal, which refuses
+/// an uncatalogued operation, another owner's record and a session that is
+/// still restoring.
 bool sendsWithoutJournal(SyncOperation operation) {
-  if (catalogueOperationIdOf(operation) == null) return false;
-  try {
-    stampOperationSchool(operation);
+  if (catalogueOperationIdOf(operation) == null ||
+      operation.organizationId.isNotEmpty ||
+      !SyncSessionFence.hasKnownSessionScope) {
     return false;
-  } on SyncSchoolUnconfirmed {
-    return true;
   }
+  final school = SyncSessionFence.organizationId;
+  return (school == null || school.isEmpty) &&
+      operation.userId == SyncSessionFence.userId &&
+      operation.tenantId == SyncSessionFence.tenantId;
 }
 
 /// The English of `syncNotSentNothingSaved`, for a result made outside a

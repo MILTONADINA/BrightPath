@@ -273,6 +273,36 @@ void main() {
     expect(_staged(app), 0);
   });
 
+  // The rule covers a missing school only. Any other reason a record cannot be
+  // bound still refuses it before anything is sent.
+  for (final (why, fence) in <(String, Future<void> Function())>[
+    (
+      'the session belongs to another person',
+      () async {
+        final keys = FakeSecureStorage();
+        await writeSyncSessionUserFence(keys, 'user-b');
+        await writeSyncSessionTenantFence(keys, 'tenant-1');
+      },
+    ),
+    (
+      'the session is still restoring',
+      () async => markSyncSessionFenceHydrating()
+    ),
+  ]) {
+    for (final MapEntry(key: name, value: send) in _writers.entries) {
+      testWidgets('$name: nothing is sent while $why', (tester) async {
+        final app = await _app(tester, school: null);
+        await fence();
+        final sent = await tester.runAsync(() => send(app));
+
+        expect(sent!.ok, isFalse);
+        expect(app.server.held, isEmpty);
+        expect(app.queue.all, isEmpty);
+        expect(_staged(app), 0);
+      });
+    }
+  }
+
   testWidgets('incident: the snack bar says nothing was saved', (tester) async {
     final app = await _app(tester, school: null, up: false);
     late IncidentSaveResult result;

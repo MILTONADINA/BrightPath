@@ -163,6 +163,10 @@ the sync, attention, banner, localisation, capability and router tests: `+347: A
 
 ## Round 4: stacked on offline attention, and the school-less ruling
 
+**Parts of this round were overturned in round 5.** The changes to the observation and transport writers and their
+words are reverted. The source-reading censuses and the `INV-VERIFY-024-CLASS` markers named below are gone
+(`reset_path_census_test.dart` with them). A catalogued online action with no school is no longer refused.
+
 Merged `d1a109c550` as `46b527c007`, no conflict. Both `/offline` cases then failed for want of a fixture, not a
 behaviour: the stacked section reads the database and states the replay rule a second time (`05ddce6f98`).
 
@@ -246,9 +250,20 @@ them. Those words ("will be sent", "we will confirm") are unreachable in this re
 `gen_l10n.sh --check` and proves it fails on a stale file. The two censuses are Semgrep rules under `INV-DATA-041`,
 with canaries and mutation proofs. Explicit exemptions are back to 26.
 
-**Runs.** Whole suite on `8069182cd0`: `12:02 +5078: All tests passed!`. One change after it: an unkept upload whose
-link was not ready still said "Retrying safely" (failing test first); the sync, service and shared-widget tests then
-passed, `+340`, analyze clean.
+**Narrowed to the ruling.** `sendsWithoutJournal` first held for any record the queue would refuse, so another
+person's session or a restoring one skipped the queue and sent (4 failing cases). It now holds only for the signed-in
+person's own record when the session has no school.
+
+**The school-less row on the production store.** A waiting catalogued record with no school, written past the queue
+into `driftSyncQueue`, is held, listed, counted, copied, deleted after the warning, and absent when the queue is
+reopened on the same database (mutant: a delete that removes nothing fails it).
+
+**What the Semgrep rules do not see, which the removed tests did:** two deletes on one line, a call hidden by a block
+comment on its line, and that the school-less delete uses the owner-scoped removals (its default branch still calls
+`markCompleted`, for a quarantined or not yet held row).
+
+**Runs.** Whole suite on `8069182cd0`: `12:02 +5078: All tests passed!`. Changes after it: the "Retrying safely"
+wording on an unkept upload and the narrowing above, each with a failing test first, and the production-store case.
 
 **Filed by the CTO as a spec question, not touched.** Messaging enqueues through the offline gate before it sends, so
 no message can be sent even online (probed over the real queue: the repository's send is never called and the call

@@ -169,7 +169,12 @@ exactly the top-level and `AND` predicates on `deleted_at`, `is_active` and
 `status`, plus the workflow-state column a list names for its own cursor: a
 column that list's own actions change between two pages (for example a
 moderation state or a lifted-at stamp). A tenant, school, resource, conflict or
-visibility predicate is never named.
+visibility predicate is never named. PROVISIONAL (owner question): the boarding
+reconciliation list and the impersonation log list refuse a caller cursor whose
+row is not in their scope with 400 `Invalid pagination cursor`, the same answer
+for a foreign id and an unknown one. An empty answer there would read as the end
+of the list, or of one of its sources, while items remain; the caller starts
+again from the first page.
 
 ### Exception: Offset Pagination
 

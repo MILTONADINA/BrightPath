@@ -155,6 +155,15 @@ const V1_EFFECTFUL_ROUTES: ReadonlyArray<readonly [string, string]> = [
     'BP-ACADEMIC-ASSIGNMENT-001',
     'POST /api/v1/academic/assignments/:assignmentKey/end',
   ],
+  // Feature 31 FR-001.c: the class teacher of a section, assign and clear.
+  [
+    'BP-ACADEMIC-ASSIGNMENT-001',
+    'PUT /api/v1/academic/class-teachers/:sectionId',
+  ],
+  [
+    'BP-ACADEMIC-ASSIGNMENT-001',
+    'DELETE /api/v1/academic/class-teachers/:sectionId',
+  ],
   // Row 21 prerequisite authorize, 2026-12-11 delegated decision (not owner-signed).
   ['BP-ENROLMENT-CREATE-001', 'POST /api/v1/enrolment-prerequisite-policies'],
   [

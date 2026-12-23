@@ -116,7 +116,7 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   // the named grant screen (FR-095 to FR-097).
   CapabilityIssuerAuthority: 5,
   RoleGrantsController: 2,
-  SchoolCapabilityGuard: 42,
+  SchoolCapabilityGuard: 53,
   CommDispatchCapabilityGuard: 1,
   TimetableCapabilityGuard: 13,
 };
@@ -128,7 +128,9 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
 // Approver naming adds its three school-path routes: 119 -> 122 (measured).
 // School capability grants add their two: 122 -> 124 (measured); the three
 // named grant screen lists: 124 -> 127 (measured).
-const CATALOGUED_TENANT_ROUTES = 127;
+// Six academic setup reads, three class teacher routes and two enrolment reads:
+// 127 -> 138 (measured).
+const CATALOGUED_TENANT_ROUTES = 138;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');

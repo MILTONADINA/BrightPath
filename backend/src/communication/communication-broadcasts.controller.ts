@@ -29,6 +29,9 @@ import {
 } from './comm-send-permission.guard';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { ProjectedResponse } from '../common/validation/response-projection';
+import { toCommNotificationList } from './comm-notification-list.helper';
+import { CommNotificationListDto } from './dto/comm-notification-list.dto';
 
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
@@ -54,11 +57,17 @@ export class CommunicationBroadcastsController {
     UserRole.HOD,
   )
   @ApiOperation({ summary: 'Get notifications for the current user' })
-  @ApiResponse({ status: 200, description: 'Notification list' })
-  async getNotifications(@Request() req: AuthenticatedRequest) {
+  @ProjectedResponse(CommNotificationListDto, {
+    description: 'Notification list',
+  })
+  async getNotifications(
+    @Request() req: AuthenticatedRequest,
+  ): Promise<CommNotificationListDto> {
     const userId = requireActorId(req.user?.sub || req.user?.userId);
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.communicationService.getNotifications(userId, tenantId);
+    return toCommNotificationList(
+      await this.communicationService.getNotifications(userId, tenantId),
+    );
   }
 
   @Post('notifications/mark-read')

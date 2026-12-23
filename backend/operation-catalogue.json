@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:372c2d219f87a58875435751414eca7d414c398f2e6cf047aff68ac1ed2eaf40",
+  "digest": "sha256:2358e1951697fea0dd102cf90282088e09879aab4c71cb17e805c900f5e79106",
   "count": 3340,
   "unclassified_count": 67,
   "operations": [
@@ -42281,6 +42281,7 @@
       "owning_module": "tertiary-accommodation",
       "auth_class": "supabase-session",
       "guards": [
+        "FinanceCollectionApplicabilityGuard",
         "FinanceCollectionCapabilityGuard",
         "SupabaseGuard"
       ],

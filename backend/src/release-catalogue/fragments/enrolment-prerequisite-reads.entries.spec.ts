@@ -87,6 +87,16 @@ describe('enrolment prerequisite reads release-catalogue entries', () => {
     }
   });
 
+  it('states the school as the caller grant’s, never one the request names', () => {
+    expect(entries).toHaveLength(2);
+    for (const entry of entries) {
+      expect(entry.resource_scope).not.toContain('query organization_id');
+      expect(entry.resource_scope).toContain(
+        'the one school of the caller school grant',
+      );
+    }
+  });
+
   it('is carried unchanged by the shared catalogue, with no id or binding taken twice', () => {
     expect(entries).toHaveLength(2);
     for (const entry of entries) {

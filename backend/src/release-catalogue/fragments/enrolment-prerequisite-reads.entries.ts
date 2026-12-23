@@ -74,14 +74,14 @@ export const ENROLMENT_PREREQUISITE_READ_CATALOGUE_ENTRIES: readonly CatalogueEn
       'enrolment.prerequisite.list',
       'GET /api/v1/enrolment-prerequisites',
       'list the unused prerequisite records of one learner that enrolment would accept now',
-      'records of one learner at the query organization_id, covered by the caller school grant inside the session tenant; the learner is re-read at that school',
+      'records of one learner at the one school of the caller school grant inside the session tenant; the learner is re-read at that school',
       'a keyset page of at most 100 prerequisite record views',
     ),
     enrolmentPrerequisiteReadEntry(
       'enrolment.prerequisite-policy.published-kinds',
       'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
       'read the prerequisite kinds of one school published enrolment-prerequisite policy',
-      'the published policy version of the query organization_id, covered by the caller school grant inside the session tenant; never a draft',
+      'the published policy version of the one school of the caller school grant inside the session tenant; never a draft',
       'the policy version id and its prerequisite kinds only',
     ),
   ];

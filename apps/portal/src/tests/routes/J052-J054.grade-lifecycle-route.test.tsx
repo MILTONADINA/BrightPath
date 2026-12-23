@@ -7,6 +7,10 @@
  * The page offers Publish, Correct and Withdraw by grade state alone, so the
  * refusal of an act is the server's: the stand-in answers 403 to a duty the
  * session does not hold, and the page must say so and change nothing.
+ *
+ * The reads follow the backend's duty map (role-grant-module-adapters.ts):
+ * the published list needs publish; history needs approve, correct or
+ * withdraw. Publish alone does not read history.
  */
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -40,6 +44,7 @@ const VERSION_3 = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const PUBLISH = 'BP-GRADE-PUBLISH-001';
 const CORRECT = 'BP-GRADE-CORRECT-001';
 const WITHDRAW = 'BP-GRADE-WITHDRAW-001';
+const HISTORY_DUTIES = ['BP-GRADE-APPROVE-001', CORRECT, WITHDRAW];
 const PAGE_LOAD = { timeout: 15_000 };
 const SLOW = 30_000;
 
@@ -96,9 +101,11 @@ function signIn(name: string, roles: string[], operations: string[]) {
       return Promise.resolve({ data: [{ id: ASSESSMENT, name: 'Midterm', type: 'exam', max_marks: 100, status: 'published' }] });
     }
     if (url === `${BASE}/published`) {
+      if (!operations.includes(PUBLISH)) return Promise.reject(refused());
       return Promise.resolve({ data: { items: publishedRows(), pagination: 'LIVE_KEYSET', next_cursor: null } });
     }
     if (url === `${BASE}/history/${LEARNER}`) {
+      if (!HISTORY_DUTIES.some((duty) => operations.includes(duty))) return Promise.reject(refused());
       return Promise.resolve({ data: { items: [...versions], pagination: 'LIVE_KEYSET', next_before_version: null } });
     }
     return Promise.reject(new Error(`unexpected read ${url}`));
@@ -205,7 +212,7 @@ describe('J052 BP-GRADE-PUBLISH-001 feature 01: publish through /grades/manager'
   }, SLOW);
 
   it('J052 BP-GRADE-PUBLISH-001 feature 01: a user without the publish duty is refused and nothing is published', async () => {
-    signIn('admin-without-duty', ['admin'], []);
+    signIn('admin-without-publish', ['admin'], [WITHDRAW]);
     await publish();
 
     const dialog = await screen.findByRole('dialog');
@@ -249,7 +256,7 @@ describe('J053 BP-GRADE-CORRECT-001 feature 01: correct through /grades/manager'
   }, SLOW);
 
   it('J053 BP-GRADE-CORRECT-001 feature 01: a user without the correct duty is refused and the grade is unchanged', async () => {
-    signIn('publisher-only', [], [PUBLISH]);
+    signIn('without-correct', [], [PUBLISH, WITHDRAW]);
     const dialog = await correct();
 
     await expectRefusalShown(dialog);
@@ -291,7 +298,7 @@ describe('J054 BP-GRADE-WITHDRAW-001 feature 01: withdraw through /grades/manage
   }, SLOW);
 
   it('J054 BP-GRADE-WITHDRAW-001 feature 01: a user without the withdraw duty is refused and the grade stays published', async () => {
-    signIn('publisher-only', [], [PUBLISH]);
+    signIn('without-withdraw', [], [PUBLISH, CORRECT]);
     const dialog = await withdraw();
 
     await expectRefusalShown(dialog);

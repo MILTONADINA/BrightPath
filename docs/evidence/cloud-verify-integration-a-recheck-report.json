@@ -36,7 +36,7 @@
     },
     "4_combined_files_lose_nothing": {
       "result": "PASS",
-      "evidence": "release-catalogue.entries.ts, schema.prisma, migration-review-declarations.json, PLATFORM_INVARIANTS_SPEC.md and features 01 and 09 are identical to the mechanical three-way merge. Every operation id, Prisma model and enum, and INV, FR, AC and US id of dev and of each member is in the head; no duplicate operation id or model. Lines of dev that are gone are deliberate member rewrites: the SEC-126 sentences in the invariants spec, FR-002 and FR-004 extended with their grant paths, and two restore notes that now also name migration 20261223204000. The declarations file parses as JSON.",
+      "evidence": "release-catalogue.entries.ts, schema.prisma, migration-review-declarations.json, PLATFORM_INVARIANTS_SPEC.md and features 01 and 09 are identical to the mechanical three-way merge. Every operation id, Prisma model and enum, and INV, FR, AC and US id of dev and of each member is in the head; no duplicate operation id or model. Lines of dev that are gone are deliberate member rewrites: the SEC-126 sentences in the invariants spec, FR-002 and FR-004 extended with their grant paths, and two restore notes that now also name migration 20261223204000. The declarations file parses as JSON. Migration 20261223205000 has no entry in the declarations file, in the head or in member a6d8cc84: nothing was lost, and its header carries its own '-- Forward recovery:' note, which check-migration-review.mjs names as accepted.",
       "tests": [
         "release-catalogue-teacher-grant-reads.spec.ts: Tests: 3 passed, 3 total",
         "release-catalogue-finance-governance.spec.ts: Tests: 3 passed, 3 total"
@@ -48,7 +48,7 @@
     },
     "6_pins_are_measured": {
       "result": "PASS",
-      "evidence": "Compiled 3244 to 3250 and typed 173 to 179 (173 is the member re-count 3aa0ceb0; dev had 172). The G5.5 census compares both with the live compiled set and passes. The only .baseline file that differs from dev is release-catalogue-unmapped.baseline, which shrank.",
+      "evidence": "Compiled 3244 to 3250 and typed 173 to 179 (173 is the member re-count 3aa0ceb0; dev had 172). The finance side of the conflict had 3247 and 175, six of each over its base of 3241 and 169, so 3244+6 and 173+6 agree with the head. The G5.5 spec asserts them against the live compiled routes (line 194 toHaveLength(COMPILED_BINDINGS); lines 227 and 247 use TYPED_CATALOGUE_BINDINGS) and passes. The only .baseline file that differs from dev is release-catalogue-unmapped.baseline, which shrank.",
       "test": "release-operation-disabled.census.G5.5.spec.ts: Tests: 6 passed, 6 total"
     }
   },
@@ -63,9 +63,9 @@
   "follow_ups": [
     {
       "id": "FU-1",
-      "severity": "MEDIUM, fails closed, no regression (the route was unlisted before, which a release-restricted runtime already refused)",
+      "severity": "MEDIUM. Blocks admission of the operation, not this ACCEPT. No regression: the route was unlisted before, which a release-restricted runtime already refused.",
       "where": "backend/src/release-catalogue/fragments/teacher-grant-reads.entries.ts:21 and its literal copy in release-catalogue.entries.ts",
-      "what": "The other BP-GRADE-DRAFT-001 operations (draft cohort read, draft save) are TENANT_SCHOOL_RESOURCE. A SCHOOL profile that enables them cannot enable this read, and the portal grade-entry screen calls it (useGradeEntry, useAssessment). Settle before admission: either TENANT_SCHOOL_RESOURCE (and accept that a labelled caller with no single leaf is refused under release restriction) or a TENANT-scoped profile."
+      "what": "The other BP-GRADE-DRAFT-001 operations (draft cohort read, draft save) are TENANT_SCHOOL_RESOURCE. Under a SCHOOL profile this read fails closed: the profile can enable the others but not this one, and the portal grade-entry screen calls it (useGradeEntry, useAssessment). Under a TENANT manifest the release gate would serve it in every school of the tenant with no leaf-school confirmation, so the school bound would rest on the guard and the handler alone. Settle before admission: either TENANT_SCHOOL_RESOURCE (and accept that a labelled caller with no single leaf is refused under release restriction) or a TENANT-scoped profile."
     },
     {
       "id": "FU-2",

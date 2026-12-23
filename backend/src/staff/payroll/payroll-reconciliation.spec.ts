@@ -42,10 +42,15 @@ describe('payroll reconciliation cites authenticated provider evidence (FR-008, 
       INITIATE_BODY,
     );
     const summary = await f.controller.paymentSummary(f.req(APPROVER), runId);
-    emp1 = `${runId}:emp-1`;
-    emp2 = `${runId}:emp-2`;
-    const found = summary.instructions.find((i) => i.employeeId === 'emp-1');
-    if (!found) throw new Error('no instruction for emp-1');
+    emp1 = `${runId}:e1111111-1111-4111-8111-111111111111`;
+    emp2 = `${runId}:e2222222-2222-4222-8222-222222222222`;
+    const found = summary.instructions.find(
+      (i) => i.employeeId === 'e1111111-1111-4111-8111-111111111111',
+    );
+    if (!found)
+      throw new Error(
+        'no instruction for e1111111-1111-4111-8111-111111111111',
+      );
     amount1 = found.amount;
   });
 

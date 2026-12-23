@@ -980,16 +980,16 @@ describe(`${TITLE} the two-party and tenant boundaries of the audience`, () => {
 
   it(`${TITLE} third party: a direct conversation holding three members sends nothing`, async () => {
     const conversation = await openConversation(db.prisma, [
-      { key: 'parent' },
       { key: 'teacher' },
-      { key: 'siblingParent' },
+      { key: 'parent' },
+      { key: 'hod' },
     ]);
-    const error = await refusal(send('parent', conversation));
+    const error = await refusal(send('teacher', conversation));
     expect(error).toMatchObject({ message: USER_BLOCK_RECIPIENT_UNAVAILABLE });
     await expectNothingStored();
     // The same three members of an explicitly managed group still send.
     await asGroup(conversation);
-    await send('parent', conversation);
+    await send('teacher', conversation);
     expect((await stored()).notifications).toHaveLength(2);
   });
 
@@ -1190,4 +1190,136 @@ describe(`${TITLE} only what is in force for this send decides it`, () => {
       expect(replay.attachmentUrl).toBeNull();
     },
   );
+});
+
+/** `who` holds `role` in place of their own, then their own again. */
+async function withRole(
+  who: PersonKey,
+  role: string,
+  work: () => Promise<void>,
+) {
+  const where = { id: await roleRowId(who) };
+  const before = await db.prisma.user_roles.findUniqueOrThrow({ where });
+  await db.prisma.user_roles.update({ where, data: { role } });
+  try {
+    await work();
+  } finally {
+    await db.prisma.user_roles.update({ where, data: { role: before.role } });
+  }
+}
+
+/** Every role row of `who` gone, as a revocation leaves them; then restored. */
+async function withRolesRevoked(who: PersonKey, work: () => Promise<void>) {
+  const where = { user_id: PEOPLE[who].id };
+  const rows = await db.prisma.user_roles.findMany({ where });
+  await db.prisma.user_roles.deleteMany({ where });
+  try {
+    await work();
+  } finally {
+    await db.prisma.user_roles.createMany({ data: rows });
+  }
+}
+
+async function expectUnaddressable(sender: PersonKey, conversationId: string) {
+  const error = await refusal(send(sender, conversationId));
+  expect(error).toMatchObject({ message: USER_BLOCK_RECIPIENT_UNAVAILABLE });
+  await expectNothingStored();
+}
+
+async function expectOutsideRelationship(
+  sender: PersonKey,
+  conversationId: string,
+) {
+  const error = await refusal(send(sender, conversationId));
+  expect(error).toMatchObject({ message: OUTSIDE_RELATIONSHIP });
+  await expectNothingStored();
+}
+
+describe(`${TITLE} a guardian messages only staff linked to their own children`, () => {
+  it.each(['direct', 'group'])(
+    `${TITLE} unrelated relationship: another guardian of the same child in the same school is refused in a %s conversation`,
+    async (type) => {
+      await withRow(
+        'user_roles',
+        await roleRowId('siblingParent'),
+        'organization_id',
+        SCHOOL_A,
+        async () => {
+          const conversation = await pair('parent', 'siblingParent');
+          if (type === 'group') await asGroup(conversation);
+          await expectOutsideRelationship('parent', conversation);
+        },
+      );
+    },
+  );
+
+  it.each(['principal', 'admin', 'nurse', 'bursar'])(
+    `${TITLE} unrelated relationship: a %s with no link to the guardian's children is refused`,
+    async (role) => {
+      await withRole('unrelated', role, async () => {
+        await expectOutsideRelationship(
+          'parent',
+          await pair('parent', 'unrelated'),
+        );
+      });
+    },
+  );
+});
+
+describe(`${TITLE} the spec names no student pair, so none is admitted`, () => {
+  it.each([
+    ['parent', 'student'],
+    ['teacher', 'student'],
+    ['student', 'teacher'],
+    ['student', 'parent'],
+  ] as const)(
+    `${TITLE} unrelated relationship: %s to %s is refused`,
+    async (sender, recipient) => {
+      await expectUnaddressable(sender, await pair(sender, recipient));
+    },
+  );
+
+  it(`${TITLE} unrelated relationship: an administrator cannot message a student or start a conversation with one`, async () => {
+    await withRole('unrelated', 'admin', async () => {
+      await expectUnaddressable(
+        'unrelated',
+        await pair('unrelated', 'student'),
+      );
+      await refusal(
+        path.policy.assertCanStartConversation(
+          [PEOPLE.student.id],
+          PEOPLE.unrelated.id,
+          T1,
+        ),
+      );
+    });
+  });
+});
+
+describe(`${TITLE} a recipient with no live role in the tenant`, () => {
+  it.each([
+    ['parent', 'teacher'],
+    ['teacher', 'parent'],
+    ['hod', 'teacher'],
+  ] as const)(
+    `${TITLE} revoked participant: %s to a %s whose every role is revoked is refused and nobody is notified`,
+    async (sender, recipient) => {
+      const conversation = await pair(sender, recipient);
+      await withRolesRevoked(recipient, () =>
+        expectUnaddressable(sender, conversation),
+      );
+    },
+  );
+
+  it(`${TITLE} revoked participant: a group send that would reach a member with no live role is refused and nobody is notified`, async () => {
+    const conversation = await openConversation(db.prisma, [
+      { key: 'teacher' },
+      { key: 'parent' },
+      { key: 'hod' },
+    ]);
+    await asGroup(conversation);
+    await withRolesRevoked('hod', () =>
+      expectUnaddressable('teacher', conversation),
+    );
+  });
 });

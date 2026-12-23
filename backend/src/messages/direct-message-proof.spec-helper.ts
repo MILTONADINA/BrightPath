@@ -73,6 +73,7 @@ export const PEOPLE = {
     school: SCHOOL_A,
     name: 'Bo Branchhead',
   },
+  student: { id: uid(10), tenant: T1, school: SCHOOL_A, name: 'Stu Studenta' },
 } as const;
 
 export type PersonKey = keyof typeof PEOPLE;
@@ -194,6 +195,7 @@ async function seedRoles(prisma: PrismaService): Promise<void> {
     ['hod', 'hod'],
     ['branchTeacher', 'teacher'],
     ['branchHod', 'hod'],
+    ['student', 'student'],
   ];
   for (const [key, role] of roles) {
     const p = PEOPLE[key];

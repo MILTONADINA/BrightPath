@@ -28,16 +28,18 @@ export async function recordedAttendance(
   offeringId: string,
   floor: number,
 ): Promise<RecordedAttendance> {
-  const scoped = (alias: string) =>
-    Prisma.sql`${Prisma.raw(alias)}.tenant_id = ${actor.tenantId}::uuid
-      AND ${Prisma.raw(alias)}.organization_id = ${actor.organizationId}::uuid`;
+  // Every table read carries both predicates; the aliases are written out.
+  const tenant = Prisma.sql`${actor.tenantId}::uuid`;
+  const school = Prisma.sql`${actor.organizationId}::uuid`;
   const source = Prisma.sql`
     WITH held AS (
       SELECT s.id, s.roster_version, s.session_kind
       FROM public.course_sessions s
-      JOIN public.course_session_versions v ON ${scoped('v')}
+      JOIN public.course_session_versions v ON v.tenant_id = ${tenant}
+        AND v.organization_id = ${school}
         AND v.session_id = s.id AND v.version = s.lifecycle_version
-      WHERE ${scoped('s')} AND s.offering_id = ${offeringId}::uuid
+      WHERE s.tenant_id = ${tenant} AND s.organization_id = ${school}
+        AND s.offering_id = ${offeringId}::uuid
         AND v.state IN ('published','completed','corrected')
         AND s.ends_at <= clock_timestamp()
     ), marks AS (
@@ -46,10 +48,12 @@ export async function recordedAttendance(
       JOIN held h ON h.id = a.session_id
       LEFT JOIN LATERAL (
         SELECT x.state FROM public.course_attendance_corrections x
-        WHERE ${scoped('x')} AND x.record_id = a.id
+        WHERE x.tenant_id = ${tenant} AND x.organization_id = ${school}
+          AND x.record_id = a.id
         ORDER BY x.version DESC LIMIT 1
       ) c ON true
-      WHERE ${scoped('a')} AND COALESCE(c.state, a.state) <> 'unmarked'
+      WHERE a.tenant_id = ${tenant} AND a.organization_id = ${school}
+        AND COALESCE(c.state, a.state) <> 'unmarked'
     ), qualifying AS (
       SELECT session_id FROM marks GROUP BY session_id
       HAVING COUNT(DISTINCT learner_id) >= ${floor}
@@ -77,7 +81,8 @@ export async function recordedAttendance(
       (SELECT COUNT(*)::int FROM qualifying) AS sessions,
       (SELECT COUNT(*)::int FROM marks) AS recorded,
       (SELECT COUNT(*)::int FROM held h
-        JOIN public.course_session_roster_entries e ON ${scoped('e')}
+        JOIN public.course_session_roster_entries e ON e.tenant_id = ${tenant}
+          AND e.organization_id = ${school}
           AND e.session_id = h.id AND e.roster_version = h.roster_version
           AND h.session_kind = ANY(e.registered_kinds)
         WHERE NOT EXISTS (SELECT 1 FROM marks m

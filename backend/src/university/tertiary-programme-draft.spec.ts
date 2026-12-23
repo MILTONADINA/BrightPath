@@ -383,6 +383,23 @@ describe('STRUCT-PROG-004 the programme version writer names its programme recor
     },
   );
 
+  it('AC2 publishes the lookup refusals on the route', () => {
+    const handler = Object.getOwnPropertyDescriptor(
+      TertiaryProgrammeDraftController.prototype,
+      'createVersion',
+    );
+    const published: unknown = Reflect.getMetadata(
+      'swagger/apiResponse',
+      handler?.value,
+    );
+    expect(published).toMatchObject({
+      404: { description: expect.stringContaining('programme') },
+      422: {
+        description: expect.stringContaining('not published or not offered'),
+      },
+    });
+  });
+
   it('AC3 writes the programme record on the version row and in the audit', async () => {
     const { state, controller, asRegistrar, draft } = await setup();
     await controller.createVersion(draft({}), asRegistrar(SCHOOL));

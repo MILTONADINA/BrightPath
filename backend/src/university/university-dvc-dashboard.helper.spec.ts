@@ -1,5 +1,4 @@
 import { selectHonouringPrisma } from '../common/testing/prisma-select.spec-helper';
-import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 import {
   SCHOOL_A,
   SCHOOL_B,
@@ -22,12 +21,17 @@ const UNPUBLISHED = 'e1000000-0000-4000-8000-000000000003';
 const NOT_YET = 'e1000000-0000-4000-8000-000000000004';
 const ONLY_ELSEWHERE = 'e1000000-0000-4000-8000-000000000005';
 
+const DRAFT_ELSEWHERE = 'e1000000-0000-4000-8000-000000000006';
+const DRAFT_FOREIGN = 'e1000000-0000-4000-8000-000000000007';
+
 const SCHOOL_OF: Record<string, string> = {
   [RENAMED]: SCHOOL_A,
   [IN_SCHOOL_B]: SCHOOL_B,
   [UNPUBLISHED]: SCHOOL_A,
   [NOT_YET]: SCHOOL_A,
   [ONLY_ELSEWHERE]: SCHOOL_A,
+  [DRAFT_ELSEWHERE]: SCHOOL_A,
+  [DRAFT_FOREIGN]: SCHOOL_A,
 };
 
 interface Publication {
@@ -37,9 +41,15 @@ interface Publication {
   from?: string;
   school?: string;
   tenant?: string;
+  draftSchool?: string;
+  draftTenant?: string;
 }
 
 const PUBLISHED: Publication[] = [
+  // The in-force number again elsewhere, listed first: a read that lost its
+  // school or tenant predicate would take one of these.
+  { programme: RENAMED, no: 2, name: 'Same number, school', school: SCHOOL_B },
+  { programme: RENAMED, no: 2, name: 'Same number, tenant', tenant: T2 },
   { programme: RENAMED, no: 1, name: 'First name' },
   { programme: RENAMED, no: 2, name: 'Name in force', from: '2026-01-01' },
   { programme: RENAMED, no: 3, name: 'Future name', from: '2999-01-01' },
@@ -49,16 +59,29 @@ const PUBLISHED: Publication[] = [
   { programme: ONLY_ELSEWHERE, no: 1, name: 'Elsewhere', school: SCHOOL_B },
   { programme: IN_SCHOOL_B, no: 1, name: 'B name', school: SCHOOL_B },
   { programme: NOT_YET, no: 1, name: 'Not yet', from: '2999-01-01' },
+  {
+    programme: DRAFT_ELSEWHERE,
+    no: 1,
+    name: 'Draft of another school',
+    draftSchool: SCHOOL_B,
+  },
+  {
+    programme: DRAFT_FOREIGN,
+    no: 1,
+    name: 'Draft of another tenant',
+    draftTenant: T2,
+  },
 ];
 
 function dashboard(programmeIds: string[]) {
-  const key = (p: Publication) => `${p.programme}-${p.no}`;
+  const key = (p: Publication) =>
+    `${p.programme}-${p.no}-${p.school ?? SCHOOL_A}-${p.tenant ?? T1}`;
   const programmes = programmeDb({
     academic_programme_drafts: [
       ...PUBLISHED.map((p) => ({
         id: key(p),
-        tenant_id: p.tenant ?? T1,
-        organization_id: p.school ?? SCHOOL_A,
+        tenant_id: p.draftTenant ?? p.tenant ?? T1,
+        organization_id: p.draftSchool ?? p.school ?? SCHOOL_A,
         name: p.name,
       })),
       {
@@ -111,7 +134,7 @@ function dashboard(programmeIds: string[]) {
         }),
       ),
   };
-  const prisma = asPrisma({ ...programmes.prisma, thesis_submissions });
+  const prisma = Object.assign(programmes.prisma, { thesis_submissions });
   const reads = () =>
     [
       prisma.academic_programme_versions.groupBy,
@@ -145,6 +168,13 @@ describe('STRUCT-PROG-003 the DVC thesis list names the programme version in for
   it('AC5 reads as before without a published version of its own school in force', async () => {
     expect(await namesFor([UNPUBLISHED, NOT_YET, ONLY_ELSEWHERE])).toEqual([
       'Record name',
+      'Record name',
+      'Record name',
+    ]);
+  });
+
+  it('AC5 reads no draft held by another school or tenant', async () => {
+    expect(await namesFor([DRAFT_ELSEWHERE, DRAFT_FOREIGN])).toEqual([
       'Record name',
       'Record name',
     ]);

@@ -1,6 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { selectHonouringPrisma } from '../common/testing/prisma-select.spec-helper';
 import { routeResponseMismatches } from '../common/testing/response-shape.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -34,7 +35,10 @@ describe('INV-CONTRACT-023 tertiary programme draft response matches its publish
       controllers: [TertiaryProgrammeDraftController],
       providers: [
         UniversityProgrammeDraftService,
-        { provide: PrismaService, useValue: buildWriterPrisma(emptyState()) },
+        {
+          provide: PrismaService,
+          useValue: selectHonouringPrisma(buildWriterPrisma(emptyState())),
+        },
       ],
     })
       .overrideGuard(SupabaseGuard)

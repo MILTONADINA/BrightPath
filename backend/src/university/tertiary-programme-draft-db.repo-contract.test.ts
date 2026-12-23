@@ -1,6 +1,7 @@
+import { Test } from '@nestjs/testing';
 import { execFileSync } from 'child_process';
 import { join } from 'path';
-import { asPrisma } from '../common/testing/prisma-double.spec-helper';
+import { PrismaService } from '../prisma/prisma.service';
 import type { CreateProgrammeDraftVersionDto } from './dto/tertiary-programme-draft.dto';
 import {
   ACTOR,
@@ -43,9 +44,13 @@ const insert = (table: string, row: Row) =>
 /** What the real service passes to `tertiary_programme_versions.create`. */
 async function writerRow(): Promise<Row> {
   const state = emptyState();
-  const service = new UniversityProgrammeDraftService(
-    asPrisma(buildWriterPrisma(state)),
-  );
+  const moduleRef = await Test.createTestingModule({
+    providers: [
+      UniversityProgrammeDraftService,
+      { provide: PrismaService, useValue: buildWriterPrisma(state) },
+    ],
+  }).compile();
+  const service = moduleRef.get(UniversityProgrammeDraftService);
   const dto: CreateProgrammeDraftVersionDto = {
     intent_id: 'db-intent-1',
     organization_id: SCHOOL,
@@ -124,7 +129,8 @@ describe('STRUCT-PROG-005 the writer row in PostgreSQL', () => {
       [join(__dirname, '../billing/nb-academic-structure-pglite-runner.mjs')],
       { input: JSON.stringify(statements), maxBuffer: 16 * 1024 * 1024 },
     );
-    results = (JSON.parse(out.toString()) as { results: Result[] }).results;
+    const parsed: { results: Result[] } = JSON.parse(out.toString());
+    results = parsed.results;
   }, 300_000);
 
   it('AC3 accepts the writer row, which names the programme record', () => {

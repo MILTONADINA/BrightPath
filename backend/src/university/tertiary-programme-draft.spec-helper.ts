@@ -143,9 +143,10 @@ export function emptyState(): State {
 function matches(row: Row, where: Record<string, unknown>): boolean {
   return Object.entries(where).every(([key, cond]) => {
     if (cond && typeof cond === 'object') {
-      const c = cond as { in?: unknown[]; not?: unknown };
-      if (c.in) return c.in.includes(row[key]);
-      if (c.not !== undefined) return row[key] !== c.not;
+      if ('in' in cond && Array.isArray(cond.in)) {
+        return cond.in.includes(row[key]);
+      }
+      if ('not' in cond) return row[key] !== cond.not;
     }
     return row[key] === cond;
   });

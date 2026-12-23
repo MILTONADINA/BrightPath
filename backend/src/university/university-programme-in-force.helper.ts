@@ -34,31 +34,36 @@ async function programmeNamesInForce(
     },
     _max: { version_no: true },
   });
-  if (!latest.length) return new Map();
+  const latestNo = new Map(
+    latest.map((row) => [row.programme_id, row._max.version_no]),
+  );
+  // Built from `schools` so that no predicate can be undefined: Prisma drops
+  // an undefined one.
+  const current = [...schools].flatMap(([programme_id, organization_id]) => {
+    const version_no = latestNo.get(programme_id);
+    return version_no ? [{ programme_id, organization_id, version_no }] : [];
+  });
+  if (!current.length) return new Map();
   const versions = await prisma.academic_programme_versions.findMany({
-    where: {
-      tenant_id: tenantId,
-      OR: latest.map((row) => ({
-        programme_id: row.programme_id,
-        organization_id: schools.get(row.programme_id),
-        version_no: row._max.version_no ?? 0,
-      })),
-    },
-    take: latest.length,
+    where: { tenant_id: tenantId, OR: current },
+    take: current.length,
   });
   const drafts = await prisma.academic_programme_drafts.findMany({
     where: {
       tenant_id: tenantId,
-      id: { in: versions.map((v) => v.draft_id) },
+      OR: versions.map((v) => ({
+        id: v.draft_id,
+        organization_id: v.organization_id,
+      })),
     },
     select: { id: true, name: true },
     take: versions.length,
   });
   const nameOfDraft = new Map(drafts.map((d) => [d.id, d.name]));
   return new Map(
-    versions.flatMap((v) => {
+    versions.flatMap((v): [string, string][] => {
       const name = nameOfDraft.get(v.draft_id);
-      return name === undefined ? [] : [[v.programme_id, name] as const];
+      return name === undefined ? [] : [[v.programme_id, name]];
     }),
   );
 }

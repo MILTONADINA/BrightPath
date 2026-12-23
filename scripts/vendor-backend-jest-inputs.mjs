@@ -20,6 +20,8 @@ export const INPUTS = Object.freeze([
   'supabase/migrations/20261209110200_42_session_elevations_release_control_binding.sql',
   'supabase/migrations/20261209110100_30_access_grants_release_owner_role.sql',
   'supabase/migrations/20261118120000_30_platform_grant_revocations.sql',
+  'supabase/migrations/20261110124417_37_tenant_isolation.sql',
+  'supabase/migrations/20261223210100_report_projection_assessment_mean_scores_version.sql',
   'supabase/migrations/20261209110300_30_release_owner_grant_revocation.sql',
   'docs/security/inventories/flutter-release-calls.json',
   'docs/security/inventories/production-mode-admission-census.json',

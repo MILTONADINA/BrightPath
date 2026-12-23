@@ -10,7 +10,6 @@ import { createHash, randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import {
   Logger,
-  ValidationPipe,
   type ExecutionContext,
   type INestApplication,
 } from '@nestjs/common';
@@ -33,6 +32,7 @@ import {
   startReleaseAuthorityDb,
   type ReleaseAuthorityDb,
 } from '../release-authority/testing/release-authority-pglite.fixtures';
+import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { SchoolCapabilityGrantsModule } from './school-capability-grants.module';
 
 jest.setTimeout(180_000);
@@ -126,13 +126,7 @@ beforeAll(async () => {
     })
     .compile();
   app = module.createNestApplication({ logger: false });
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
+  app.useGlobalPipes(new BrightPathValidationPipe());
   await app.init();
 });
 afterAll(async () => {

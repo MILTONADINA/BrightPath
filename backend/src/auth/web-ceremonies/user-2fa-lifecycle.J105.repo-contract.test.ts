@@ -11,12 +11,11 @@
  * token-validation and ceremony code, and the sessions it stores. Double: only
  * the identity provider's HTTP API, at the fetch boundary.
  */
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import type { INestApplication } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
-import { sign } from 'jsonwebtoken';
 import request from 'supertest';
 import { configureApp } from '../../app-setup';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -101,24 +100,28 @@ const env = {
   CRON_SECRET: 'c'.repeat(48),
 };
 
-/** A provider access token for the signed-in person at [aal]. */
+/**
+ * A provider access token for the signed-in person at [aal]. Signed with
+ * node:crypto: production keeps one JWT library boundary, and the census that
+ * holds it reads this file.
+ */
 function accessToken(aal: 'aal1' | 'aal2'): string {
-  return sign(
-    {
-      sub: USER,
-      email: EMAIL,
-      role: 'authenticated',
-      session_id: PROVIDER_SESSION,
-      aal,
-    },
-    JWT_SECRET,
-    {
-      algorithm: 'HS256',
-      audience: 'authenticated',
-      issuer: `${PROVIDER}/auth/v1`,
-      expiresIn: 600,
-    },
-  );
+  const part = (value: object) =>
+    Buffer.from(JSON.stringify(value)).toString('base64url');
+  const now = Math.floor(Date.now() / 1000);
+  const body = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({
+    sub: USER,
+    email: EMAIL,
+    role: 'authenticated',
+    session_id: PROVIDER_SESSION,
+    aal,
+    aud: 'authenticated',
+    iss: `${PROVIDER}/auth/v1`,
+    iat: now,
+    exp: now + 600,
+  })}`;
+  const mac = createHmac('sha256', JWT_SECRET).update(body).digest('base64url');
+  return `${body}.${mac}`;
 }
 
 const tokens = (aal: 'aal1' | 'aal2') => ({

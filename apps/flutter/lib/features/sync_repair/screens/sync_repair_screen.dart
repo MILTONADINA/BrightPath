@@ -2,15 +2,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_service.dart';
-import '../../../core/offline/sync_reset_disclosure.dart';
+import '../../../core/offline/sync_operation.dart';
 import '../../../core/offline/sync_queue.dart' show SyncQueueScopedOps;
 import '../../../core/offline/sync_service.dart' show syncQueueProvider;
 import '../../../l10n/l10n_context.dart';
+import '../../../l10n/sync/sync_l10n.dart';
+import '../../offline_attention/unmatched_work_section.dart';
 import '../data/sync_repair_api.dart';
 import '../data/sync_repair_reset.dart';
 import '../providers/sync_repair_providers.dart';
 import '../sync_failed_actions.dart';
 import '../sync_repair_policy.dart';
+import '../widgets/sync_repair_reset_warning.dart';
 import '../widgets/sync_repair_sections.dart';
 
 /// Authorized local repair/reset (FR-023, FR-024, US-57.6).
@@ -29,67 +32,85 @@ class SyncRepairScreen extends ConsumerStatefulWidget {
 }
 
 class _SyncRepairScreenState extends ConsumerState<SyncRepairScreen> {
-  /// One reset decision keeps one intent across retries (idempotent replay).
-  SyncRepairIntent? _resetIntent;
   bool _busy = false;
+
+  Future<void> _export(Iterable<SyncOperation> operations) =>
+      copyFailedSyncOperations(
+        context,
+        ref,
+        operations: operations,
+        copied: context.l10n.syncRepairExportDone,
+        unavailable: context.l10n.syncRepairExportUnavailable,
+      );
 
   Future<void> _reset() async {
     final l10n = context.l10n;
+    final syncL10n = context.syncL10n;
+    // Read the queue again: the warning counts what is there now.
+    ref.invalidate(syncRepairScopeProvider);
     final scope = ref.read(syncRepairScopeProvider);
-    final disclosure = resetDisclosure(scope.ownUnsynced, clearsAll: false);
-    final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: Text(l10n.syncRepairResetWarningTitle),
-            content: Semantics(
-              liveRegion: true,
-              label: disclosure.warningText,
-              child: ExcludeSemantics(
-                child: Text(
-                  disclosure.warningText,
-                  key: const ValueKey('repair-reset-warning'),
-                ),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
-                child: Text(l10n.syncRepairCancel),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(dialogContext, true),
-                child: Text(l10n.syncRepairResetConfirm),
-              ),
-            ],
-          ),
-        ) ??
-        false;
-    if (!confirmed || !mounted) return;
-    final auth = ref.read(authProvider);
-    final intent = _resetIntent ??= newUserResetIntent(scope);
-    setState(() => _busy = true);
-    final result = await resetOwnFailedIntents(
-      policy: ref.read(syncRepairPolicyProvider),
+    final warned = ref.read(authProvider);
+    final choice = await showSyncRepairResetWarning(
+      context,
       scope: scope,
-      intent: intent,
-      api: ref.read(syncRepairApiProvider),
-      discardOwnFailed: (userId, tenantId) => ref
-          .read(syncQueueProvider)
-          .discardFailed(userId: userId, tenantId: tenantId),
-      tenantId: auth.tenantId,
-      userId: auth.user?.id,
+      offerExport: ref.read(syncRepairPolicyProvider).exportOwnDetails,
     );
-    if (!mounted) return;
-    if (result.outcome != SyncRepairResetOutcome.notAcknowledged) {
-      _resetIntent = null;
+    if (!mounted || choice == null) return;
+    if (choice == SyncRepairResetChoice.export) {
+      return _export(
+        scope.ownUnsynced.where((op) => scope.failedIds.contains(op.id)),
+      );
     }
-    setState(() => _busy = false);
+    // The container outlives this screen if the user leaves mid-request.
+    final container = ProviderScope.containerOf(context, listen: false);
+    final pending = ref.read(pendingResetIntentProvider.notifier);
+    setState(() => _busy = true);
+    final SyncRepairResetResult result;
+    try {
+      result = await resetOwnFailedIntents(
+        policy: ref.read(syncRepairPolicyProvider),
+        scope: scope,
+        intent: pending.forScope(scope),
+        api: ref.read(syncRepairApiProvider),
+        readDevice: () {
+          final now = container.read(authProvider);
+          return (
+            operations: container.read(syncQueueProvider).all,
+            tenantId: now.tenantId,
+            userId: now.user?.id,
+            schoolId: now.organizationId,
+          );
+        },
+        discardOwnFailed: (userId, tenantId) =>
+            container.read(syncQueueProvider).discardFailed(
+                  userId: userId,
+                  tenantId: tenantId,
+                  ids: scope.failedIds,
+                ),
+        tenantId: warned.tenantId,
+        userId: warned.user?.id,
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+    // A retry of either replays the same advisory.
+    if (result.outcome != SyncRepairResetOutcome.notAcknowledged &&
+        result.outcome != SyncRepairResetOutcome.deleteFailed) {
+      pending.settle();
+    }
+    if (!mounted) return;
     final message = switch (result.outcome) {
       SyncRepairResetOutcome.done => l10n.syncRepairDone(result.deletedCount),
       SyncRepairResetOutcome.notAcknowledged => l10n.syncRepairAdvisoryFailed,
       SyncRepairResetOutcome.nothingToDelete => l10n.syncRepairNoAttention,
       SyncRepairResetOutcome.notPermitted => l10n.syncActionNotEnabled,
+      SyncRepairResetOutcome.deleteFailed => syncL10n.syncRepairDeleteFailed,
+      SyncRepairResetOutcome.changed ||
+      SyncRepairResetOutcome.principalChanged =>
+        null,
     };
+    if (result.outcome == SyncRepairResetOutcome.changed) return _reset();
+    if (message == null) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
     );
@@ -108,10 +129,22 @@ class _SyncRepairScreenState extends ConsumerState<SyncRepairScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           SyncRepairDisclosureSection(scope: scope),
+          const UnmatchedWorkNotice(),
           const SizedBox(height: 24),
           SyncRepairAttentionSection(scope: scope),
           const SizedBox(height: 24),
-          if (!anyEffect) Text(l10n.syncActionNotEnabled),
+          if (!anyEffect)
+            Semantics(liveRegion: true, child: Text(l10n.syncActionNotEnabled)),
+          if (_busy)
+            Semantics(
+              liveRegion: true,
+              child: Column(
+                children: [
+                  const LinearProgressIndicator(),
+                  Text(l10n.loading),
+                ],
+              ),
+            ),
           if (policy.exportOwnDetails)
             OutlinedButton.icon(
               key: const ValueKey('repair-export'),
@@ -119,7 +152,7 @@ class _SyncRepairScreenState extends ConsumerState<SyncRepairScreen> {
               label: Text(l10n.syncRepairExport),
               onPressed: scope.failedCount == 0
                   ? null
-                  : () => copyFailedSyncOperations(context, ref),
+                  : () => _export(scope.ownUnsynced),
             ),
           if (policy.quarantine)
             OutlinedButton.icon(

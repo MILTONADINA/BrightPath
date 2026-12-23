@@ -5,7 +5,7 @@
   "criteria": [
     {
       "criterion": "1. A support session is answered nothing, and that only removes",
-      "result": "HOLDS for the delta. The claim that every guard behind a publishable id refuses a support session has a pre-existing exception (follow_ups[0]).",
+      "result": "HOLDS for the delta. For a support session the projection answers a subset of what the routes admit, not exactly it: the delegated legacy money writers (follow_ups[0]) and PlatformOperatorGrantGuard (follow_ups[2]) do not refuse one. Both are pre-existing.",
       "only_removes": "backend/src/ux-journeys/ux-journeys-capabilities.service.ts:131 (platform) and :153 (tenant) grant only when not impersonated; otherwise the granted set is empty. The non-impersonated path reads the same ports with the same arguments. The flag is actorSub or impersonationSessionId (backend/src/common/request-identity.ts, isImpersonatedRequest; ux-journeys-capabilities.controller.ts:84), and a support session also gets no acting school (:103).",
       "guards_that_refuse": [
         "school capability: backend/src/auth/role-grants/school-capability.guard.ts:83",
@@ -81,7 +81,7 @@
         "POST /finance/reconciliation and POST /finance/reconciliation/match (backend/src/finance/finance-reconciliation.controller.ts:120,144)"
       ],
       "detail": "They sit behind SupabaseGuard, RolesGuard and LegacyFinanceWriterGuard, none of which refuses impersonation. finance-route-args.helper.ts:24-29 and :68-78 pass only sub and tenant, and the services read the finance grant by that sub (legacy-settlement-delegation.service.ts:100-107, payment-edit-disposition.helper.ts:317). Their effects are behind the publishable ids BP-FIN-MANUAL-SETTLEMENT-001, BP-FIN-CORRECTION-001 and BP-PAYMENT-ALLOCATE-001.",
-      "why_not_a_finding": "Not reachable through the product as built: neither AuthImpersonationController nor BrowserSupportElevationController is in any module (backend/src/auth/auth.module.ts:125-126), so no route creates an impersonation_logs row, and migration 20260822132000 revokes client table writes. The subject would also need a finance role label and a finance grant. The projection answers less than these routes would admit, never more. Judged by reading; not run.",
+      "why_not_a_finding": "Not reachable through the product as built. git grep for both starters at head: BrowserSupportElevationService is injected only by BrowserSupportElevationController, ImpersonationService (a provider at backend/src/auth/auth.module.ts:155) only by AuthImpersonationController, and neither controller is in any module (auth.module.ts:125-126). No prisma impersonation_logs create and no edge-function writer was found, and migration 20260822132000 revokes client table writes. The subject would also need a finance role label and a finance grant. The projection answers less than these routes would admit, never more. Judged by reading; not run.",
       "suggested_change": "Refuse isImpersonatedRequest in backend/src/finance-adjustments/legacy/legacy-finance-writer.guard.ts canActivate, which covers all delegated legacy writers. Required before any support-session start route is mounted."
     },
     {
@@ -116,7 +116,7 @@
       "ux-journeys-capabilities.service.spec.ts": "Tests: 9 passed, 9 total",
       "ux-journeys-capabilities.controller.cov.spec.ts": "Tests: 2 passed, 2 total",
       "release-catalogue.port.cov.spec.ts": "Tests: 1 passed, 1 total",
-      "total": "113 passed. The first eight files make 112, the builder's number."
+      "total": "113 passed. The builder states 112; the first eight files make 112, though which files the builder counted is not stated."
     },
     "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
     "unbounded_queries": "PASS: 8329 backend files, 1716 findMany calls, zero unbounded",

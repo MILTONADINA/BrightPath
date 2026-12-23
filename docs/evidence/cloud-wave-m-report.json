@@ -201,10 +201,13 @@
     "d2a50502 catalogue fragment and release specs",
     "5d8be00f criteria map",
     "a9ffee98 app.module connection only",
-    "this report (the commit after a9ffee98)"
+    "40d514fe first report",
+    "dbd62b9f no casts in added spec lines",
+    "this report revision (the commit after dbd62b9f)"
   ],
   "design_choices": [
     "The nomination replaces the old conduct.* operation mandate as the only authority instead of being added on top: nothing in the tree can issue a conduct.* mandate and the DTO already describes authority_grant_id as the school-named approver grant.",
+    "Two refusals the old mandate made no longer exist: a mandate bound to one signed policy version and one partition or capability (purposes), and the forbidden_purposes veto. A nomination carries neither. The request must still name the school's current policy version, and safety and retention stay separate families.",
     "New additive migration 20261223060600 (CREATE OR REPLACE of the event guard, no table or row change, forward-recovery note) rather than editing 20261222106000. It must be applied with the code: old code and new guard reject each other, which has no effect while the routes are release-disabled.",
     "The self-check compares identifiers without letter case; the base compared them exactly, so an upper-cased own id passed it."
   ],
@@ -232,10 +235,16 @@
     {
       "command": "pnpm --filter backend exec jest src/common/guards/release-operation-disabled.census.G5.5.spec.ts",
       "last_line": "Tests:       3 failed, 3 passed, 6 total",
-      "action": "move COMPILED_BINDINGS 3241 to 3247 (line 59)"
+      "action": "move COMPILED_BINDINGS 3241 to 3247 (line 59); when the fragment is loaded, TYPED_CATALOGUE_BINDINGS (169) also rises by three"
     },
     {
       "runner_line": "scripts/run-r124-finance-postgres-regression.sh: register src/disciplinary/conduct/conduct-authority-race.postgres.integration.spec.ts with floor 2 and CONDUCT_TEST_DATABASE_URL naming an owned local bp_job_conduct_* database"
+    },
+    {
+      "runner_line": "scripts/ci-local-gates.sh: node_test_floor 'wave m named-approver event guard' docs/evidence/b86-wave-m-named-approver.test.mjs 10 (no gate runs this proof of the new migration)"
+    },
+    {
+      "runner_line": "scripts/ci-local-gates.sh gate [84] already globs every *.repo-contract.test.ts, so the 8 new tests in src/wiring run there; raising its floor from 439 to 447 is optional and keeps them from being dropped silently"
     }
   ],
   "picks_for_the_owner": [

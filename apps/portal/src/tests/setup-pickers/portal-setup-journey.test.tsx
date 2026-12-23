@@ -11,7 +11,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const transport = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+const transport = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), request: vi.fn() }));
 vi.mock('@/lib/backend-api', () => ({ backendApi: transport }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: transport }));
 vi.mock('@/contexts/AuthContext', () => {
@@ -66,6 +66,9 @@ const school = {
 };
 
 function admits(ids: string[]) {
+  // The superseding calls go through request(); they answer as the posts do.
+  transport.request.mockImplementation((config: { url: string; data: unknown }) =>
+    transport.post(config.url, config.data));
   transport.get.mockImplementation(async (url: string, config?: { params?: Record<string, string> }) => {
     if (url === '/me/capabilities')
       return {
@@ -153,6 +156,7 @@ beforeEach(() => {
   __resetProjectionStoreForTests();
   transport.get.mockReset();
   transport.post.mockReset();
+  transport.request.mockReset();
   school.years = [];
   school.calendars = [];
   school.cohorts = [];
@@ -242,5 +246,67 @@ describe('academic set-up by grant, typing no id', () => {
     const asked = transport.get.mock.calls.map(([url]) => url);
     expect(asked).not.toContain('/academic/calendar-years');
     expect(asked).not.toContain('/academic/calendars');
+  });
+});
+
+describe('the superseding forms choose too', () => {
+  const NEXT_CALENDAR = '20000000-0000-4000-8000-000000000002';
+  const NEXT_COHORT = '30000000-0000-4000-8000-000000000002';
+  const year = { id: YEAR, name: '2027', start_date: '2027-01-04', end_date: '2027-11-26', is_current: true };
+  const calendar = (id: string, version_no: number) => ({
+    id, academic_year_id: YEAR, version_no, status: 'published', published_at: null, terms: [],
+  });
+  const cohort = (id: string, name: string) => ({
+    id, cohort_key: id, version_no: 1, calendar_version_id: CALENDAR, name, level_code: 'G4', capacity: 40, status: 'published',
+  });
+
+  async function confirm(user: User, label: string) {
+    await user.click(within(screen.getByRole('form', { name: label })).getByRole('button', { name: `Confirm ${label}` }));
+  }
+
+  it('a superseding cohort takes another published calendar version from the list', async () => {
+    const user = userEvent.setup();
+    admits(GRANTS);
+    school.years = [year];
+    school.calendars = [calendar(NEXT_CALENDAR, 2)];
+    school.cohorts = [cohort(COHORT, 'Grade 4 East')];
+    transport.post.mockResolvedValue(envelope({ ...cohort(NEXT_COHORT, 'Grade 4 East'), version_no: 2 }));
+    open(ACADEMIC_VERSION_PATHS.cohorts);
+
+    const label = 'Supersede cohort Grade 4 East';
+    await user.click(await screen.findByRole('button', { name: label }));
+    const form = screen.getByRole('form', { name: label });
+    await user.click(await within(form).findByRole('combobox', { name: 'Academic year' }));
+    await user.click(await screen.findByRole('option', { name: /^2027/ }));
+    await user.click(within(form).getByRole('combobox', { name: 'New calendar version' }));
+    await user.click(await screen.findByRole('option', { name: /^Version 2/ }));
+    noIdField();
+    await confirm(user, label);
+
+    await waitFor(() => expect(postsTo(`/academic/cohorts/${COHORT}/supersede`)).toHaveLength(1));
+    expect(postsTo(`/academic/cohorts/${COHORT}/supersede`)[0]).toMatchObject({ calendar_version_id: NEXT_CALENDAR });
+  });
+
+  it('a superseding assignment takes another published cohort version from the list', async () => {
+    const user = userEvent.setup();
+    admits(GRANTS);
+    school.cohorts = [cohort(COHORT, 'Grade 4 East'), cohort(NEXT_COHORT, 'Grade 4 West')];
+    school.assignments = [{
+      id: STAFF, assignment_key: STAFF, version_no: 1, staff_id: STAFF, cohort_version_id: COHORT,
+      subject_code: 'MATH', effective_from: '2027-01-04', effective_to: null, status: 'published',
+    }];
+    transport.post.mockResolvedValue(envelope({ ...school.assignments[0], version_no: 2 }));
+    open(ACADEMIC_VERSION_PATHS.assignments);
+
+    const label = 'Supersede assignment MATH';
+    await user.click(await screen.findByRole('button', { name: label }));
+    const form = screen.getByRole('form', { name: label });
+    await user.click(await within(form).findByRole('combobox', { name: 'New cohort version' }));
+    await user.click(await screen.findByRole('option', { name: /^Grade 4 West/ }));
+    noIdField();
+    await confirm(user, label);
+
+    await waitFor(() => expect(postsTo(`/academic/assignments/${STAFF}/supersede`)).toHaveLength(1));
+    expect(postsTo(`/academic/assignments/${STAFF}/supersede`)[0]).toMatchObject({ cohort_version_id: NEXT_COHORT });
   });
 });

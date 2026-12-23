@@ -10,7 +10,11 @@ export function lockApproverSchool(
   tenantId: string,
   organizationId: string,
 ) {
-  return lockSchoolGrants(tx, tenantId, organizationId.toLowerCase());
+  return lockSchoolGrants(
+    tx,
+    tenantId.toLowerCase(),
+    organizationId.toLowerCase(),
+  );
 }
 
 /** The database's current time (not the transaction start time), read by its own

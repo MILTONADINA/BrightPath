@@ -11,6 +11,7 @@ import { issueGrantIn } from '../auth/principal-grant-issue.helper';
 import type { GrantRecord } from '../auth/principal-grant.store';
 import { approverOperation } from './approver-families';
 import { appendNominationEnding } from './approver-grants-ending.helper';
+import { requireId, requirePresent } from './approver-grants-ids.helper';
 import { nominations, type SchoolGrant } from './approver-grants-read.helper';
 import {
   assertNominee,
@@ -32,6 +33,12 @@ export interface NominationInput {
   supersedesGrantId?: string;
 }
 
+const canonicalActor = (actor: PrincipalActor): PrincipalActor => ({
+  ...actor,
+  tenantId: requirePresent(actor.tenantId),
+  principalId: requirePresent(actor.principalId),
+});
+
 /** Internal application service; no HTTP route or release operation is enabled.
  * All transitions share the existing school grant lock and recheck authority
  * AFTER acquiring it. Grants, revocations, events and audit commit together.
@@ -39,7 +46,18 @@ export interface NominationInput {
 export class ApproverGrantsLifecycle {
   constructor(private readonly prisma: PrismaService) {}
 
-  async issue(actor: PrincipalActor, input: NominationInput) {
+  async issue(caller: PrincipalActor, request: NominationInput) {
+    const actor = canonicalActor(caller);
+    // One spelling before any comparison, digest, lock or write (FR-034).
+    const input: NominationInput = {
+      ...request,
+      organizationId: requireId(request.organizationId),
+      personId: requireId(request.personId),
+      intentId: requirePresent(request.intentId),
+      ...(request.supersedesGrantId === undefined
+        ? {}
+        : { supersedesGrantId: requireId(request.supersedesGrantId) }),
+    };
     const operation = approverOperation(input.family);
     requireReason(input.reason);
     const given = input.effectiveFrom;
@@ -148,8 +166,8 @@ export class ApproverGrantsLifecycle {
   }
 
   async revoke(
-    actor: PrincipalActor,
-    input: {
+    caller: PrincipalActor,
+    request: {
       organizationId: string;
       family: string;
       grantId: string;
@@ -157,6 +175,13 @@ export class ApproverGrantsLifecycle {
       reason: string;
     },
   ) {
+    const actor = canonicalActor(caller);
+    const input = {
+      ...request,
+      organizationId: requireId(request.organizationId),
+      grantId: requireId(request.grantId),
+      intentId: requirePresent(request.intentId),
+    };
     approverOperation(input.family);
     requireReason(input.reason);
     const digest = requestDigest({

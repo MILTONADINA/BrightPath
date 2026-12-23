@@ -293,6 +293,41 @@ describe('naming and withdrawing an approver over HTTP (FR-030)', () => {
   });
 });
 
+describe('ids in capitals over HTTP (FR-034)', () => {
+  const LETTERS = 'abcdefab-cdef-4abc-8def-abcdefabcdef';
+  const url = `/access/schools/${SCHOOL.toUpperCase()}/approvers`;
+  const rename = () => {
+    for (const row of w.db.profiles.rows)
+      if (row.id === PERSON) row.id = LETTERS;
+    for (const row of w.db.user_roles.rows)
+      if (row.user_id === PERSON) row.user_id = LETTERS;
+  };
+  const post = (path: string, sent: object) =>
+    request(app.getHttpServer())
+      .post(path)
+      .set('Idempotency-Key', randomUUID())
+      .send(sent);
+
+  it('names once, withdraws, and lists under either spelling', async () => {
+    rename();
+    const first = await post(BASE, body({ person_id: LETTERS })).expect(201);
+    const second = await post(
+      url,
+      body({ person_id: LETTERS.toUpperCase() }),
+    ).expect(409);
+    expect(second.body.code).toBe('APPROVER_ALREADY_NAMED');
+    await post(`${url}/${String(first.body.id).toUpperCase()}/withdrawals`, {
+      intent_id: randomUUID(),
+      family: FAMILY,
+      reason: 'Ended',
+    }).expect(201);
+    const listed = await request(app.getHttpServer()).get(url).expect(200);
+    expect(listed.body.items).toEqual([
+      expect.objectContaining({ id: first.body.id, state: 'WITHDRAWN' }),
+    ]);
+  });
+});
+
 describe('a nomination with no start (FR-031)', () => {
   it('starts at the database time and a retry returns the same one', async () => {
     const sent = body({ effective_from: undefined });

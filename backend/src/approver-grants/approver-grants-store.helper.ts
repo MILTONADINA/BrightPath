@@ -20,6 +20,7 @@ import {
   nominations,
   schoolGrant,
   schoolMember,
+  tenantDuties,
   type SchoolGrant,
 } from './approver-grants-read.helper';
 import { approverOperation } from './approver-families';
@@ -102,14 +103,22 @@ export function nominationStore(
       return row ? schoolGrant(row) : null;
     },
     async findLiveGrantSet(query: { principalId: string; at: Date }) {
-      const rows = await nominations(tx, {
+      // Every duty held here: at this school and tenant-wide (FR-035). Each
+      // read refuses past its cap, so what is returned is the whole set.
+      const school = await nominations(tx, {
         tenantId: input.tenantId,
         organizationId: input.organizationId,
         personId: query.principalId,
         at: query.at,
         includeScheduled: true,
       });
-      return { grants: rows, complete: true };
+      const wide = await tenantDuties(
+        tx,
+        input.tenantId,
+        query.principalId,
+        query.at,
+      );
+      return { grants: [...school, ...wide], complete: true };
     },
     /** The recorded pairs, refused past the cap (the store's read stops there
      * without saying so), plus whatever the grant store itself holds in force:

@@ -8,7 +8,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
-import { resolve } from 'node:path';
 
 vi.mock('@/lib/api/backend-api-client', async () => {
   const { default: client } = await import('axios');
@@ -28,7 +27,6 @@ vi.mock('@/components/navigation/capability-projection/useCapabilityProjection',
   useCapabilityProjection: () => ({ status: 'ready', admitted: admission.admitted, fetchedAtMs: Date.now() }),
 }));
 import { backendApi } from '@/lib/api/backendApi';
-import { routeCapabilities } from '@/tests/portal-navigation/screen-operations.mjs';
 import ConfiguredSessionMark from '../ConfiguredSessionMark';
 import { CommittedRegister } from './CommittedRegister';
 
@@ -126,13 +124,9 @@ describe('J045 committed attendance record', () => {
     expect(screen.queryByRole('button', { name: 'Correct with reason' })).toBeNull();
   });
 
-  const accepted = routeCapabilities(resolve(process.cwd(), '../..'))('AttendanceCommitReadController_committed') ?? [];
-
-  it('is compared with a route that accepts the two capabilities', () => {
-    expect([...accepted].sort()).toEqual([CORRECT, PROJECTION]);
-  });
-
-  it.each(accepted)('reads under %s, as the backend route decorator accepts it', async (capability) => {
+  // That the route accepts exactly these two is read from its decorator in
+  // src/tests/portal-navigation/J045.committed-record.route.test.tsx.
+  it.each([CORRECT, PROJECTION])('reads under %s, as the backend route decorator accepts it', async (capability) => {
     admission.admitted = new Set([capability]);
     render(<CommittedRegister sessionId={sessionId} />);
     expect(await screen.findByText('Marks committed: 37')).toBeInTheDocument();

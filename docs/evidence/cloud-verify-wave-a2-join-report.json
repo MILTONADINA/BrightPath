@@ -40,8 +40,8 @@
       "criterion": "4. Nine migrations renamed: order and restore notes",
       "result": "HOLDS",
       "evidence": [
-        "e86cb125: 20261222124000 -> 20261223214400; 20261223000000..002 -> 214500..700; 20261223001000..001 -> 214800..900; 20261223022000 -> 215000; 20261223210000..001 -> 215100..200. Relative order is unchanged; all sort after dev's newest 20261223121000; no duplicate version. Seven are R100; the other two differ in comment lines only.",
-        "Restore notes in the older migrations and scripts/migration-review-declarations.json name the new versions. No old version string remains outside docs/evidence. Edits to already-versioned migrations are comment lines only.",
+        "e86cb125: 20261222124000 -> 20261223214400; 20261223000000..002 -> 214500..700; 20261223001000..001 -> 214800..900; 20261223022000 -> 215000; 20261223210000..001 -> 215100..200. Relative order is unchanged; all sort after dev's newest 20261223121000; no duplicate version. Seven are R100; the other two were diffed old against new and differ in one comment line each.",
+        "Restore notes in the older migrations and scripts/migration-review-declarations.json name the new versions. No old version string remains outside docs/evidence. The cumulative diff of the six already-versioned 20261110 migrations against dev db162397 changes comment lines only.",
         "A database that applied the old names or the wave's earlier text must be rebuilt (already noted by the repair re-check). Whether one exists was not checked."
       ]
     },
@@ -65,7 +65,7 @@
     },
     {
       "criterion": "7. Tenant and school predicates, RLS and tenant_id, no shrink-only list grew",
-      "result": "HOLDS, with the boundary item F2",
+      "result": "HOLDS, with the low boundary items F2 and F3",
       "evidence": [
         "Legal holds: tenant and school on every list and write (locale-policy-legal-hold.service.ts:114; locale-policy-legal-hold.helper.ts owned()). Participation: definitionLeaf on every query and the lock key. Subject catalogue and programmes: tenant and organization on drafts and versions; the subject and programme-code lookups are tenant-wide by design. Enrolment term binding takes the learner's school (grades-enrollments-period.helper.ts, schoolPeriod). The deletion-request hold check is tenant-wide by design.",
         "Variant lists have no tenant (global catalogue). Jurisdiction lists take tenant_id from the query as given; they are unrouted and the authority port refuses everyone.",
@@ -102,7 +102,7 @@
       "where": "backend/src/common/validation/authority-field-denylist.ts:981,987,993; asserted by backend/src/common/validation/authority-field-declaration-truth.spec.ts:61",
       "introduced_by": "de6a762a39",
       "proof": "jest src/common/validation/authority-field-declaration-truth.spec.ts src/auth/api-dto-errors-fr-004.spec.ts on the clean head: Tests: 3 failed, 254 passed, 257 total",
-      "fix": "Start each of the three checks with a real file and symbol (for example locale-policy/locale-policy-jurisdiction-lifecycle.service.ts and the method that asks the authority port), keep the 'no route mounts this DTO' note after it, and rerun that spec."
+      "fix": "In the three 'check' strings, put these in front of the existing text and keep the 'no route mounts this DTO' note after them, then rerun that spec: ApproveJurisdictionDto -> 'locale-policy/locale-policy-jurisdiction-lifecycle.service.ts mayApprove: ...'; DraftJurisdictionDto -> 'locale-policy/locale-policy-jurisdiction-lifecycle.service.ts mayDraft: ...'; JurisdictionPageQueryDto -> 'locale-policy/locale-policy-jurisdiction-lifecycle.service.ts requireReader: ...'. The suggested strings were not run."
     },
     {
       "id": "F2",
@@ -114,12 +114,21 @@
       "covered_by": "fix/keyset-cursor-scope-20261223 at dc8d7138d0: decodeCreatedAtCursor marks the cursor and PrismaService resolves it under the query's own where before findMany, so this caller needs no change once both are on one tree.",
       "limits": "Judged by reading, not reproduced. That branch is neither merged nor verified, and the two were not run together.",
       "action": "Land the BM-062 fix no later than the wave, or add assertScopedUuidPaginationAnchor here as the participation lists do."
+    },
+    {
+      "id": "F3",
+      "severity": "LOW",
+      "blocks": false,
+      "area": "school boundary (same tenant)",
+      "what": "Subject catalogue publish and programme publish skip role checks and look the draft up by the body's school before asking for that school's named approver. A tenant user who is not named there, and already knows a sibling school id and draft id, gets 403 for a real draft and 404 for an unknown one.",
+      "where": "backend/src/billing/subject-catalogue.service.ts:106-120; backend/src/institution-rules/academic-programme.service.ts:120-134",
+      "limits": "Judged by reading. The G3.3 rows show the two answers separately: siblingRecord (own school named) is 404, unnamedPerson is 403.",
+      "action": "Answer the same 404 to a person not named for that school, or check the named approver before the draft lookup, as participation publish does."
     }
   ],
   "follow_ups": [
     "Known, carried from the wave and not re-judged: erasure ignores legal holds (HIGH). No privacy.legal_hold operation may be admitted until it is fixed. wave-a2.entries.spec.ts shows the sixteen entries disabled.",
     "billing/subject-catalogue.spec-helper.ts:47 does not model Prisma's foreign-cursor behaviour (an id outside the filtered rows gives the last row), so the subject specs cannot catch F2.",
-    "Subject catalogue publish looks the draft up before asking for the named approver, so a person not named, who knows a sibling school id and draft id, can tell 403 from 404.",
     "The database keys for student_course_enrollments.academic_period_version_id and tertiary_programme_versions.academic_program_id are tenant-only; the school predicate is in code. requireOfferableProgramme has no non-spec caller in backend/src.",
     "Jurisdiction audit facts in control_plane_audit_facts carry no tenant column (already in the join report)."
   ],
@@ -128,6 +137,7 @@
     "G3.3.first-half-operations.spec.ts: Tests: 200 passed, 200 total",
     "22 wave spec files in one jest command (catalogue entries, wiring, censuses, scope-class, subject catalogue, legal hold, programme, participation, enrolment term): Test Suites: 22 passed; Tests: 238 passed",
     "release-catalogue-list-paging.census and tcb-import-closure: Tests: 23 passed, 23 total",
+    "common/errors/error-contract-wave-a2.spec.ts: Tests: 118 passed, 118 total (the merge of 2f926a59 keeps both legacy alias sets)",
     "Six repair files, one command each: 21, 14, 3, 9, 20 and 26 passed",
     "authority-field-declaration-truth and api-dto-errors-fr-004: Tests: 3 failed, 254 passed, 257 total (F1)"
   ],

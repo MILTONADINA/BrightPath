@@ -4,6 +4,7 @@ import {
   Module,
   type ExecutionContext,
   type INestApplication,
+  type Type,
 } from '@nestjs/common';
 import { APP_GUARD, Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
@@ -84,7 +85,9 @@ function authorshipDelegate(rows: Row[]) {
   };
 }
 
-export async function publicationHttp(options: { restricted?: boolean } = {}) {
+export async function publicationHttp(
+  options: { restricted?: boolean; modules?: Type<unknown>[] } = {},
+) {
   const w = await schoolWorld();
   Object.assign(w.approvers.db, {
     admission_publication_authorships: authorshipDelegate(
@@ -110,7 +113,7 @@ export async function publicationHttp(options: { restricted?: boolean } = {}) {
   class AuditDoubleModule {}
 
   const moduleRef = await Test.createTestingModule({
-    imports: [AuditDoubleModule, WaveJWiringModule],
+    imports: [AuditDoubleModule, WaveJWiringModule, ...(options.modules ?? [])],
     providers: options.restricted
       ? [Reflector, { provide: APP_GUARD, useClass: ReleaseAdmissionGuard }]
       : [],

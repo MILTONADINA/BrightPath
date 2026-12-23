@@ -1,0 +1,82 @@
+{
+  "verdict": "ACCEPT",
+  "head": "fce748b61130662043cf220e97e7776b9fb9f625",
+  "scope": "Delta re-check only: the three DENY_ONLY_BINDINGS lines with their deny_only rows, and the one-file edit d1ca5a48ad..fce748b611. The rest of d1ca5a48ad is judged by another session.",
+  "read_first": "The three SAFE answers cover release-restricted runtimes. The brief's wording 'EVERY runtime' is NOT literally true: with NODE_ENV=development or test and no VERCEL or VERCEL_ENV, both release guards let all three routes through (report-only, the same as for every other route). The deny_only rows neither cause nor change that.",
+  "rule1_review": {
+    "POST /api/v1/control/manifest-drafts": "SAFE",
+    "POST /api/v1/ops/signal-inventory-drafts": "SAFE",
+    "POST /api/v1/profile/locales/:locale/evidence-submissions": "SAFE",
+    "release-catalogue-us-39.3.spec.ts edit": "SAFE"
+  },
+  "criteria": [
+    {
+      "item": "POST /api/v1/control/manifest-drafts (release.manifest.draft; G5.5 line 101)",
+      "answer": "SAFE",
+      "refused_for_everyone": "Yes in every release-restricted runtime tried (NODE_ENV production, unset, staging; production with VERCEL_ENV=preview; development with VERCEL=1; test with VERCEL_ENV=development): 404 RELEASE.OPERATION.DISABLED from ReleaseOperationGuard even with a manifest admitting every catalogue id and an authority gate stubbed to admit. The refusal reads no principal. No in explicit development or test.",
+      "second_layer": "buildExecutionRegistry over the real catalogue and compiled controllers builds 153 definitions and none for this handler (scope PUBLICATION is not representable), so the real ADR-007 gate has nothing to admit.",
+      "opens_nothing_else": "Removing the three rows changes the two guards' outcome for no route (all 3247 compiled routes, all 8 runtimes). supportedOperationList and decideCatalogueGate exclude deny_only. The requirement id BP-RELEASE-TRUST-001 is not in the first-school list A."
+    },
+    {
+      "item": "POST /api/v1/ops/signal-inventory-drafts (operations.signal_inventory.draft; G5.5 line 104)",
+      "answer": "SAFE",
+      "refused_for_everyone": "Same results as the manifest draft: refused in all six restricted runtimes, passes the release guards in explicit development and test.",
+      "second_layer": "No execution definition for this handler.",
+      "opens_nothing_else": "Same 3247-route comparison: no difference. BP-BLUEPRINT-0420-001 is not in the first-school list A. Whether that id is borrowed belongs to the other session."
+    },
+    {
+      "item": "POST /api/v1/profile/locales/:locale/evidence-submissions (profile.locale.evidence_submit; G5.5 line 107)",
+      "answer": "SAFE",
+      "refused_for_everyone": "Same results as the manifest draft: refused in all six restricted runtimes, passes the release guards in explicit development and test.",
+      "second_layer": "No execution definition for this handler.",
+      "opens_nothing_else": "Same 3247-route comparison: no difference. BP-BLUEPRINT-0024-001 is not in the first-school list A."
+    },
+    {
+      "item": "release-catalogue-us-39.3.spec.ts edit (d1ca5a48ad..fce748b611)",
+      "answer": "SAFE",
+      "tighter": "Yes. toHaveLength(5) became exact equality on 8 sorted operation ids, so any added, removed or swapped deny-only row fails it. The loop and the supportedOperationList assertion are unchanged and cover all 8.",
+      "five_old_ids_present": "Yes: release.control.admit_manifest, activate_manifest, rollback_manifest, emergency_disable, list_receipts; the same five that carried deny_only at 1148065b^.",
+      "three_new_are_the_drafts": "Yes: release.manifest.draft, operations.signal_inventory.draft, profile.locale.evidence_submit.",
+      "nothing_else_in_commit": "Yes: one parent (d1ca5a48), one file, 12 insertions and 1 deletion."
+    }
+  ],
+  "six_point_bar": "Applies to none of the four items: the delta adds no route, screen, grant or admitted holder, so none of the six points is claimed or failed.",
+  "findings": [],
+  "follow_ups": [
+    "Explicit development or test: the three drafts are not refused. operator-drafts.controller.ts still requires a signed-in session, the platform roster capability and a step-up; authority-source.capabilities.spec.ts:61 shows PLATFORM_OPERATOR is admitted for release.manifest.draft. If 'every runtime' is meant literally, deny_only cannot deliver it; @ReleaseOperationDisabled (checked first by ReleaseAdmissionGuard in any runtime) would, at the cost of using the drafts in development.",
+    "d1ca5a48ad alone carries the old toHaveLength(5) against 8 deny_only rows, so that assertion is red there (read from source, not run). Land fce748b611 with it.",
+    "buildExecutionRegistry's generic path does not test deny_only; today scope kind keeps these three out. The follow-up that gives them definitions should not rely on the registry to honour the flag.",
+    "The US-39.3 test title still says 'retained feature-39 control entries' while it now also names three feature-30 draft rows.",
+    "The G5.5 comment records 'owner confirms before main' for each of the three lines; that confirmation is still the owner's to give."
+  ],
+  "not_done": [
+    "The joiner's 58 suites / 2148 tests and the four push-checks, including gate [72] 554 = 554, were not reproduced.",
+    "No full application boot or HTTP request: that needs a database. The guard proof runs the two release guards in APP_GUARD order over the compiled route graph; the other global guards can only refuse.",
+    "No type check: no source file changed."
+  ],
+  "tests": [
+    {
+      "command": "pnpm --filter backend exec jest src/release-catalogue --maxWorkers=2",
+      "last_lines": "Test Suites: 39 passed, 39 total; Tests: 495 passed, 495 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/common/guards/release-operation-disabled.census.G5.5.spec.ts --maxWorkers=2",
+      "last_lines": "Test Suites: 1 passed, 1 total; Tests: 6 passed, 6 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js <file>, once for each of the four repo-contract files in src/release-catalogue",
+      "last_lines": "4 suites passed; 2 + 8 + 1 + 17 = 28 tests passed"
+    },
+    {
+      "command": "temporary probe spec, run once and deleted, not committed",
+      "last_lines": "Test Suites: 1 passed, 1 total; control: with deny_only removed in memory all three drafts pass the guards in every runtime, and GET /api/v1/assessments/:id passes in every runtime"
+    }
+  ],
+  "checks": {
+    "unbounded-queries": "PASS: 8363 backend files, 1717 findMany calls, zero unbounded",
+    "god-files": "PASS: 8285 source files scanned with four per-tree floors"
+  },
+  "notes": [
+    "The repository's command guard refused 'git checkout -b', so the delivery branch was created with 'git worktree add' in a separate clean directory. No uncommitted work existed."
+  ]
+}

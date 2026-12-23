@@ -32,3 +32,9 @@ so approving a corrected register approves the old marks.
 
 Sections [36], [43], [44] and the other items of the merge bar. Report `verdict`, `spec_map`, `readers`, `catalogue_entries`,
 `owner_questions`, `gates_on_head`, `lane`, `commits`, `not_done`.
+
+## Done means registered (CTO 12-23, binding; supersedes any line leaving generated files to the joiner)
+
+This piece is NOT done until `node scripts/generate-operation-catalogue.mjs --check` passes on it: every controller is
+registered in a module, and where routes changed the operation catalogue is regenerated with that script (the OpenAPI file
+with `pnpm --filter backend swagger:export`), in their own commit. Put the last line of the check in your report.

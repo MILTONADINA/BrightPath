@@ -13,3 +13,9 @@ The deletion plan also reads the other legal-hold stores (conduct, counseling, c
 Product code and tests only, as their own commits; gate files, baselines, pins, generated inventories and invariant specs
 are join steps: list them and finish. The merge bar in the rules file applies. Report `verdict`, `items`, `join_steps`,
 `gates_on_head`, `lane`, `commits`, `not_done`.
+
+## Done means registered (CTO 12-23, binding; supersedes any line leaving generated files to the joiner)
+
+This piece is NOT done until `node scripts/generate-operation-catalogue.mjs --check` passes on it: every controller is
+registered in a module, and where routes changed the operation catalogue is regenerated with that script (the OpenAPI file
+with `pnpm --filter backend swagger:export`), in their own commit. Put the last line of the check in your report.

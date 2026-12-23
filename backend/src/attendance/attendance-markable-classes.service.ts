@@ -9,7 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { grantedCohortWhere } from './attendance-grant-cohort.helper';
 import { pageOf, type CursorPage } from './attendance-page.helper';
 
-interface MarkableClass {
+export interface MarkableClass {
   id: string;
   name: string;
   code: string | null;

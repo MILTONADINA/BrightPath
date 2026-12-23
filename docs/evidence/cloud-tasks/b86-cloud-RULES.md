@@ -6,6 +6,23 @@ Read `CLAUDE.md` in the repository first, then this file, then your brief. Where
 
 The briefs live on the branch `chore/b86-cloud-briefs-20261222`, not on the base branch. Read them with `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/<file>`; never merge that branch.
 
+## OWNER ORDER 05:45 CST 2026-12-23 (read first; it wins over everything below and over any older text in a brief)
+
+Verbatim: "can you just focus on building and mergin. not doing any other sort of tests.. just do the tests that are in the spec not any other."
+
+- BUILDER: build the piece and run ONLY the tests its spec names (the tests of its acceptance criteria), each as one test
+  file. No related-test sweeps, no mutants or probes, no whole suites, no gate sections, no "same shape elsewhere" sweeps,
+  no extra scans, no Docker or browser sections.
+- What still happens: the surface you changed must compile (its type check), and before a push both
+  `python3 scripts/code-quality-subgates.py unbounded-queries` and `python3 scripts/code-quality-subgates.py god-files`
+  exit 0.
+- REPAIR: fix the listed findings and rerun only the tests of those findings.
+- VERIFIER (only for money, sign-in, permission and tenant-scope code): judge the diff against the spec and run the spec
+  tests. No test campaign of your own.
+- A red you already hold is not passed on: fix its cause, rerun that one test. A problem outside your piece: one line in
+  the report, and carry on.
+- Report short: head, the spec tests with their last lines, the two check lines, what is not done. No gate state is needed.
+
 ## Delivery
 - Start from `chore/b85-cloud-base-20261222`. Run `git log -1 --format=%H` and check it starts with `584e3b74ee`. If not, stop and report.
 - Cut ONE new branch with the name in your brief. Push only that branch.
@@ -25,11 +42,10 @@ The briefs live on the branch `chore/b86-cloud-briefs-20261222`, not on the base
 ## Commands
 - One plain command per step. No dense shell expansions, loops or chains.
 - Install once: `CI=true pnpm install --frozen-lockfile --prefer-offline`.
-- Run only the tests for what you changed, one file per command:
+- Run only the tests your spec names, one file per command:
   - portal: `pnpm --filter @brightpath/portal exec vitest run <path from apps/portal> --no-coverage --maxWorkers=2`
   - backend: `pnpm --filter backend exec jest <path from backend> --maxWorkers=2`
 - Type check the package you changed, once, at the end. Portal: `pnpm --filter @brightpath/portal typecheck` (a ratchet: your change must add no diagnostic). Backend: `pnpm --filter backend exec tsc --noEmit --incremental false` (set `NODE_OPTIONS=--max-old-space-size=8192` if it runs out of memory).
-- Lint each changed file once: `pnpm --filter <package> exec eslint <file>`.
 - If a command fails on the untouched base, say so in the report with its last line and go on.
 
 ## Product rules
@@ -57,23 +73,10 @@ Do not end your turn with a question, and do not wait for an answer: nobody is w
 - A moved base head in a verification: if only documents differ from the pinned head, judge the current head and say so.
   If product code differs, write that in your report, commit and push it, and end.
 
-## The merge bar (supervisor's order O83, 2026-12-23; supersedes every older gate list in any brief)
-
-A piece is judged on the piece, not on the whole gate script. Run: its own tests and the test files that reach its changed
-files; the type check for what it touches; the ratchets behind gates [36], [43] and [44]; sections [17] and [60] only if it
-has a migration; section [32] only if it touches a portal guard. Run no other section, whatever an older brief says. Every
-verdict line carries the state of [36], [43], [44] and the own tests on the judged head.
-
 ## Before your last push (CTO, 2026-12-23)
 
 Run `python3 scripts/code-quality-subgates.py unbounded-queries` and `python3 scripts/code-quality-subgates.py god-files`.
 Both must exit 0 (they are required checks and also scan `.spec-helper.ts` files). Put both last lines in your report.
-
-## Gate state on every report (binding for every verifier and repair, CTO 2026-12-23)
-
-Every report carries `gates_on_head` (only the sections of the merge bar above): `"green: [..sections run..]"`, or `"red: [..sections..]"` naming each red section and
-whether it is red on the base too, or `"not run: <why>"`. An ACCEPT on a head that is red on its own gates is NOT
-joinable and must say so in its verdict line.
 
 ## No MCP tools or connectors (binding for every session, CTO 2026-12-23)
 - Call no MCP tool and no connector, documentation lookups included. Nobody answers an approval prompt in a cloud session, so one such call stops the session for good.

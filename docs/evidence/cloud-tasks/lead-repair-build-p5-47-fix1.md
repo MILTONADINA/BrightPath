@@ -69,13 +69,6 @@ Commit `docs/evidence/cloud-build-p5-47-fix2-report.json`:
 ```
 
 One entry per finding, 6 in all. DONE only when every high, medium and blocker finding is closed.
-
-## Gate sections (supervisor O83: the merge bar)
-
-Judge the piece, not the whole gate script: own tests and the test files that reach the changed files, the type check, the
-ratchets [36], [43], [44]; [17] and [60] only with a migration; [32] only if a portal guard is touched. Nothing else.
-The verdict line carries the state of [36], [43], [44] and the own tests on the judged head.
-
 ## Done means registered (CTO 12-23, binding; supersedes any line leaving generated files to the joiner)
 
 This piece is NOT done until `node scripts/generate-operation-catalogue.mjs --check` passes on it: every controller is
@@ -97,18 +90,6 @@ Work on FOUR findings only, by the ids of the verifier report:
 F1 and F2 are ruled (CTO): FR-027, FR-029 and FR-038 keep their NOT_PROVEN titles in this piece. Do not work on them, invent no group
 rules, build no schema, and report both as `left`, why: "ruled: stays NOT_PROVEN in this piece".
 After this round whatever is still open goes to the CTO; there is no third round.
-
-## Gate sections (supervisor O83: the merge bar)
-
-Judge the piece, not the whole gate script: own tests and the test files that reach the changed files, the type check, the
-ratchets [36], [43], [44]; [17] and [60] only with a migration; [32] only if a portal guard is touched. Nothing else.
-The verdict line carries the state of [36], [43], [44] and the own tests on the judged head.
-
-## Gate sections (supervisor O83: the merge bar)
-
-Judge the piece, not the whole gate script: own tests and the test files that reach the changed files, the type check, the
-ratchets [36], [43], [44]; [17] and [60] only with a migration; [32] only if a portal guard is touched. Nothing else.
-The verdict line carries the state of [36], [43], [44] and the own tests on the judged head.
 
 ## Gate sections (supervisor O83: the merge bar)
 

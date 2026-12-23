@@ -71,24 +71,11 @@ Commit `docs/evidence/cloud-wave-n-fix2-report.json`:
 ```
 
 One entry per finding, 2 in all. DONE only when every high, medium and blocker finding is closed.
-
-## Gate sections (supervisor O83: the merge bar)
-
-Judge the piece, not the whole gate script: own tests and the test files that reach the changed files, the type check, the
-ratchets [36], [43], [44]; [17] and [60] only with a migration; [32] only if a portal guard is touched. Nothing else.
-The verdict line carries the state of [36], [43], [44] and the own tests on the judged head.
-
 ## Done means registered (CTO 12-23, binding; supersedes any line leaving generated files to the joiner)
 
 This piece is NOT done until `node scripts/generate-operation-catalogue.mjs --check` passes on it: every controller is
 registered in a module, and where routes changed the operation catalogue is regenerated with that script (the OpenAPI file
 with `pnpm --filter backend swagger:export`), in their own commit. Put the last line of the check in your report.
-
-## Gate sections (supervisor O83: the merge bar)
-
-Judge the piece, not the whole gate script: own tests and the test files that reach the changed files, the type check, the
-ratchets [36], [43], [44]; [17] and [60] only with a migration; [32] only if a portal guard is touched. Nothing else.
-The verdict line carries the state of [36], [43], [44] and the own tests on the judged head.
 
 ## Gate sections (supervisor O83: the merge bar)
 

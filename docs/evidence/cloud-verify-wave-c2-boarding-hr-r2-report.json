@@ -1,0 +1,117 @@
+{
+  "verdict": "FIX",
+  "head": "968134ab29424771ce4acaa8906050a8825ca22a",
+  "base_branch": "feature/q-wave-c2-boarding-hr-20261223",
+  "base_note": "The base branch is at the pinned head. origin/dev is c2d77b06ce, one train past the slice's dev merge base d01e226abb; that train changes nothing in the slice or in the approver-grants and roles-guard files named below. The pinned head was judged.",
+  "summary": "The five ordered repairs each do what they say. FIX is for F1: the counting claim is refuted, because a grant-only holder cannot be named or use any of the six routes, and the admitting test seeds a user_roles row for the admitted holder.",
+  "criteria": [
+    {
+      "criterion": "1. The HIGH (no route ends an assignment after offboarding) is closed for all three kinds",
+      "result": "HOLDS for offboarding",
+      "evidence": "Boarding: a REVOKE takes the subject from the request and needs no staff row (backend/src/boarding/assignment-lifecycle.helper.ts:122-133); the prior lookup then requires the same staff_user_id on the row (welfare and placement services, prior findFirst), and self-revocation is still refused case-insensitively (assignment-approver.port.ts). HR: a REVOKE reads the tombstoned staff row (lifecycle helper :139-141; hr-staff-assignments.service.ts:67-70). ISSUE and CORRECT still need a live row. Route test 'an assignment can be ended after its person is offboarded' (assignment-routes.repo-contract.test.ts:520) passes for all three; it offboards with a raw UPDATE, not the product route. See follow-up 1 for HR after a school transfer, and F1 for who can call the route at all."
+    },
+    {
+      "criterion": "2a. 944b830a96: a revocation cancels scheduled replacements",
+      "result": "HOLDS",
+      "evidence": "assignment-cancellation.helper.ts:37-55 follows prior_id down the chain, tenant and school predicated, and appends a CANCEL ending in the same transaction; nothing is updated. Route test :435 passes for all three kinds."
+    },
+    {
+      "criterion": "2b. 8c2857d0b9: the employment view shows each ending",
+      "result": "HOLDS",
+      "evidence": "employment-relationships-read.service.ts reads endings with tenant and organization predicates; employment-relationships-endings.helper.ts takes the earliest per assignment. Response-shape spec :117 passes (4 of 4)."
+    },
+    {
+      "criterion": "2c. 968134ab29: F15 response property for hr_staff_assignment_endings.effective_at",
+      "result": "HOLDS, confirmed by a real export",
+      "evidence": "OpenAPI was exported to a scratch directory (check-openapi-freshness.mjs method, tree untouched) and buildInventory run against it: effective_at is MAPPED to HrAssignmentReceiptDto.effective_at (handler hr-staff-assignments.controller.ts:56), and no field is unmapped beyond the baseline. The controller returns effective_at only for an ending row (:85). Gate [93] stays red until integration writes openapi.json and the inventory (measured 485 fields and 37 mapped against floors 484 and 34)."
+    },
+    {
+      "criterion": "2d. 88284c1839: FR-008, typed columns in place of JSON",
+      "result": "HOLDS",
+      "evidence": "check-domain-persistence-contract.mjs: 554 findings (FR-001=21, FR-006=5, FR-008=302, FR-014=226), 554 recorded debt. No decision_request is left in backend/src, the Prisma schema or the three migrations. Each decision is four text columns with checks (now with coalesce on all three kinds); the ids were already typed columns. Replay rebuilds the request from columns (assignment-replay.helper.ts); route test :589 passes."
+    },
+    {
+      "criterion": "2e. 5e5be0f81b: restore notes are comment lines only",
+      "result": "HOLDS",
+      "evidence": "Every changed SQL line is a comment. One line of scripts/migration-review-declarations.json changes too: the matching restore-note text."
+    },
+    {
+      "criterion": "3. Behaviour: direct revoke of a not-started row; separate later issue survives; limits refuse",
+      "result": "HOLDS (partly by reading only)",
+      "evidence": "datedBeforeStart (assignment-lifecycle.helper.ts:148-154) applies to any row whose start is after the server clock, replacement or not; the test revokes only a replacement directly. A separate ISSUE has prior_id null and the cascade follows prior_id only. A chain past 200 throws ASSIGNMENT_VERSION_CONFLICT inside the transaction (cancellation helper :47); more than 1000 ending rows throws 413 (endings helper :29). Both reads fetch one row past the limit, so nothing is silently cut. No test covers the plain future issue, the separately issued row or either limit."
+    },
+    {
+      "criterion": "4. Changed assertions",
+      "result": "HOLDS",
+      "evidence": "Three service specs and assignment-http.spec replace the decision_request object with decision_action, decision_reason, evidence_ref and evidence_provenance; actor and start are still asserted on the typed columns where the JSON asserted them (boarding specs already asserted granted_by and granted_at). The new form also asserts the action. The history select assertion goes from {effective_at} to {effective_at, actor_id, created_at}. The projection test's extra fake field is renamed. No assertion was dropped. Nit: hr-staff-assignments.service.spec.ts:99 and :101 give actor_id twice in one object."
+    },
+    {
+      "criterion": "5. Sweep: another end path gated by a create-time check",
+      "result": "ONE FOUND (HR after a school transfer, follow-up 1)",
+      "evidence": "Target and period checks are skipped on REVOKE (hr-staff-assignments.service.ts). HR still requires the staff row at this school. Two other refusals apply to ending as to creating and are deliberate or fail closed: nobody revokes their own assignment (a second named approver is needed), and the approver must pass the named-approver check, which needs an active, unarchived school."
+    }
+  ],
+  "counting_claim": {
+    "result": "REFUTED: J122, J123 and J164 do not count",
+    "confirmed_part": "By reading: the welfare and placement controllers are registered in a non-restricted runtime only, unless the family is admitted (department-family-release.helper.ts:65-72; release-admission.guard.ts:174-188). family-route-admission.helper.ts:42-47 lists only university, tvet and tertiary. The HR controller is not family-gated. All three modules are imported by app.module.ts:416-417.",
+    "admitting_tests": "They do not use access_grants rows only. assignment-routes.repo-contract.test.ts:154-161 creates a user_roles 'teacher' row for every person, the admitted named approver included. The RolesGuard is real and SupabaseGuard is stubbed only for the session. The same file also mocks the BFF intake check, fakes the release disable-state and catalogue-admission services, inserts the issuer's access_grants row directly and names approvers through ApproverGrantsService, not the HTTP route.",
+    "six_points": {
+      "J122_welfare": { "holds": [1], "does_not_hold": [2, 4], "not_shown": [3, 5, 6] },
+      "J123_placement": { "holds": [1], "does_not_hold": [2, 4], "not_shown": [3, 5, 6] },
+      "J164_staff": { "holds": [1], "does_not_hold": [2, 4], "not_shown": [3, 5, 6] },
+      "note": "3 and 5: no portal screen or entry in this slice. 6: dormitory, staff, employment and department rows are seeded by SQL. The first-round report recorded point 2 as holding; it does not."
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "area": "permission: the named approver is refused (fail closed, nothing extra is admitted)",
+      "title": "A person who holds only access_grants rows can neither be named an approver for these three families nor use any of the six routes",
+      "where": [
+        "backend/src/boarding/boarding-welfare-assignments.controller.ts:36-37",
+        "backend/src/boarding/boarding-placement-assignments.controller.ts:36-37",
+        "backend/src/staff/hr-staff-assignments.controller.ts:36-37",
+        "backend/src/auth/roles.guard.ts:215-224",
+        "backend/src/approver-grants/approver-grants-read.helper.ts:174-191 and :214-223",
+        "backend/src/approver-grants/approver-grants-store.helper.ts:188",
+        "backend/src/boarding/assignment-routes.repo-contract.test.ts:154-161"
+      ],
+      "what": "The three controllers use RolesGuard with every role. RolesGuard refuses 'No roles assigned to this user' when the snapshot has no user_roles row, and the snapshot reads roles from user_roles only (request-authorization-snapshot.helper.ts:243-270). Behind it, the named-approver check and the naming step require school membership, which is also a user_roles lookup. On the operator chain nobody holds such a row, and the invitation routes that write one are themselves behind RolesGuard. So no one there can issue, revoke or read an assignment, which includes the revocation the first round's HIGH asked for.",
+      "slice_or_dev": "The three RolesGuard controllers are new in this slice. The membership lookup is older approver-grants code that dev also has at c2d77b06ce, outside this slice.",
+      "how_found": "By reading; not executed (no probe tests under the owner order).",
+      "suggested_repair": "Put the three controllers behind a guard that does not need a user_roles row (ApproverPathSchoolGuard is the pattern dev's approver routes use), keeping the principal-liveness and tenant-claim refusals RolesGuard gives today. Make approver school membership accept the grant store (feature-30 FR-072 staff membership). Then remove the user_roles seed for the admitted holder from the route test, keep it passing, and name the approver through the HTTP route."
+    }
+  ],
+  "follow_ups": [
+    "1. HR after a school transfer: the transfer moves staff.organization_id (tenancy-lifecycle/staff-transfer.helper.ts:164) and hr_employments.staff_id is a single-column key, so the transfer is not blocked by an employment. REVOKE at the old school then finds no staff row and answers 404 (hr-staff-assignments.service.ts:67-70). No capability reader uses hr_staff_assignments, so the record stays open but grants nothing. By reading.",
+    "A revocation of an already corrected row, dated in the past before the correction's start, also ends a replacement that has been running since (cancellation helper does not check that a replacement has not started). Access only shrinks, but history then reads as cancelled before it started (assignment-response.dto.ts:51). For HR a correction may have changed kind or target. By reading.",
+    "No test for: a plain future-dated issue revoked directly, a separately issued later assignment surviving, the 200 chain limit, the 1000 ending-row limit.",
+    "A chain near 200 makes some 400 writes inside one transaction with the default timeout; a timeout would surface as ASSIGNMENT_VERSION_CONFLICT on every retry. Not measured.",
+    "Past 1000 ending rows the whole employment read answers 413, not only its endings, and append-only rows never come back under the limit.",
+    "A school whose only named approver holds an assignment cannot end it until a second approver is named.",
+    "Comments to correct: hr-staff-assignments.module.ts:10 names a WaveC2WiringModule and says the family is not listed; the boarding services say the approver check gets the database's subject id, which on REVOKE is now the request's.",
+    "In a release-restricted runtime the welfare and placement routes are absent until the boarding family is admitted."
+  ],
+  "owner_questions": [
+    "F1 spans this slice and the approver-grants membership rule. Default taken: change nothing and admit nobody; the routes stay closed to grant-only holders until a repair is ordered."
+  ],
+  "spec_tests": [
+    { "file": "src/boarding/assignment-routes.repo-contract.test.ts (jest.repo-contract.config.js)", "last_line": "Tests: 21 passed, 21 total" },
+    { "file": "src/boarding/assignment-approver.repo-contract.test.ts (jest.repo-contract.config.js)", "last_line": "Tests: 1 passed, 1 total" },
+    { "file": "src/boarding/assignment-http.spec.ts", "last_line": "Tests: 101 passed, 101 total" },
+    { "file": "src/staff/employment-relationships.controller.response-shape.spec.ts", "last_line": "Tests: 4 passed, 4 total" },
+    { "file": "src/boarding/boarding-welfare-assignments.service.spec.ts", "last_line": "Tests: 23 passed, 23 total" },
+    { "file": "src/boarding/boarding-placement-assignments.service.spec.ts", "last_line": "Tests: 23 passed, 23 total" },
+    { "file": "src/staff/hr-staff-assignments.service.spec.ts", "last_line": "Tests: 20 passed, 20 total" }
+  ],
+  "checks": {
+    "unbounded_queries": "PASS: 8360 backend files, 1728 findMany calls, zero unbounded",
+    "god_files": "PASS: 8292 source files scanned with four per-tree floors",
+    "type_check": "The scratch OpenAPI export ran nest build over the production sources (tsconfig.build.json) and succeeded; specs are outside that build."
+  },
+  "not_done": [
+    "F1 and follow-ups 1 and 2 were not reproduced by a test.",
+    "Gates [36], [43], [44], [93], the admission census, release-artifact FR-003, whole suites, Docker and browser sections were not run."
+  ]
+}

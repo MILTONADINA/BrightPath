@@ -160,6 +160,7 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING FR-014 / US-67.6 sequential unlocking (BP
       module_id: B,
       learner_id: learner,
       corrected_version: 1,
+      seen_evidence_version: 2,
       reason: 'revocation was an error',
     });
     const after = await states.state(actorOf(learner), course, {
@@ -173,6 +174,7 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING FR-014 / US-67.6 sequential unlocking (BP
       module_id: B,
       learner_id: learner,
       corrected_version: 2,
+      seen_evidence_version: 2,
       reason: 'revert',
     });
     expect(second.supersedes_id).toBe(first.override_id);

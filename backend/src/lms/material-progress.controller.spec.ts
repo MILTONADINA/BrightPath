@@ -224,6 +224,7 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey', () => {
         module_id: B,
         learner_id: learnerId,
         corrected_version: 1,
+        seen_evidence_version: 2,
         reason: 'Revocation recorded in error',
       },
       req(teacherId),

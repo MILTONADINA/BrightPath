@@ -276,6 +276,7 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives', () => {
       module_id: B,
       learner_id: learnerId,
       corrected_version: 1,
+      seen_evidence_version: 2,
       reason: 'Revocation recorded in error',
     });
     const opened = await states.state(learner, course, {
@@ -289,6 +290,7 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives', () => {
       module_id: B,
       learner_id: learnerId,
       corrected_version: 2,
+      seen_evidence_version: 2,
       reason: 'Restore the revocation',
     });
     expect(second.supersedes_id).toBe(first.override_id);

@@ -69,6 +69,7 @@ describe('INV-CONTRACT-023 unlocking responses match their published DTOs', () =
         module_id: B,
         learner_id: learner,
         corrected_version,
+        seen_evidence_version: 1,
         reason: 'revocation was an error',
       });
     const first = await override(1);

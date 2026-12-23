@@ -76,6 +76,11 @@ function fixture(authority = holdsCapability) {
     module_id: B,
     learner_id: learner,
     corrected_version: version,
+    seen_evidence_version: Math.max(
+      ...db.tables.lms_completion_evidence.map((e) =>
+        Number(e.evidence_version),
+      ),
+    ),
     reason: 'synthetic correction',
   });
   const override = (version: number, actor = actorOf(teacher)) =>
@@ -182,6 +187,34 @@ describe('FR-014 order of completion, revocation and override events', () => {
       created_at: undefined,
     });
     await expect(f.unlocked()).resolves.toBe(false);
+  });
+
+  it('a revocation the author never saw is not undone: the override is refused and nothing is written', async () => {
+    const f = fixture();
+    f.evidence(1, 'complete');
+    const dto = f.body(1); // drafted while version 1 was the latest
+    f.evidence(2, 'revoked');
+    await expect(
+      f.service.override(actorOf(teacher), course, dto),
+    ).rejects.toMatchObject({
+      response: { code: 'LMS_COMPLETION_OVERRIDE_STALE' },
+    });
+    expect(f.db.count('lms_unlock_overrides')).toBe(0);
+    await expect(f.unlocked()).resolves.toBe(false);
+  });
+
+  it('a completion override that does not say which version its author saw is refused', async () => {
+    const f = fixture();
+    f.evidence(1, 'complete');
+    f.evidence(2, 'revoked');
+    const unstated = f.body(1);
+    delete unstated.seen_evidence_version;
+    await expect(
+      f.service.override(actorOf(teacher), course, unstated),
+    ).rejects.toMatchObject({
+      response: { code: 'LMS_COMPLETION_OVERRIDE_STALE' },
+    });
+    expect(f.db.count('lms_unlock_overrides')).toBe(0);
   });
 
   it('revocation then override by an authorised person: unlocked, naming the version, with history kept', async () => {

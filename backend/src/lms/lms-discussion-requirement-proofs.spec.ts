@@ -704,6 +704,7 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING requirement proofs', () => {
       module_id: B,
       learner_id: learner,
       corrected_version: 1,
+      seen_evidence_version: 2,
       reason: 'revocation was an error',
     });
     expect((await stateOfA())?.unlocked).toBe(true);

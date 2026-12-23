@@ -74,11 +74,39 @@ export async function commitLearnerBatchItem(
     },
   });
   if (!item) return null; // already terminal: never re-applied
-  const decided = ctx.learnerOnly
-    ? await decideLearnerOnlyItem(tx, ctx, item)
-    : await decideItem(tx, ctx, item);
+  const decided = !(await isStandaloneLearnerBatch(tx, ctx))
+    ? refuse(
+        LEARNER_BATCH_OUTCOMES.REJECTED,
+        LEARNER_BATCH_ITEM_CODES.TARGET_INVALID,
+      )
+    : ctx.learnerOnly
+      ? await decideLearnerOnlyItem(tx, ctx, item)
+      : await decideItem(tx, ctx, item);
   await recordLearnerBatchItemOutcome(tx, ctx, item, decided);
   return decided.outcome;
+}
+
+/**
+ * SEC-114: until learner-number uniqueness is school-scoped, group imports
+ * cannot safely expose write outcomes. Enforce the approved standalone-only
+ * topology (LB-06-F07) before any number-dependent read or write, in the item's
+ * Serializable transaction. Do not infer topology from learner collisions.
+ */
+async function isStandaloneLearnerBatch(
+  tx: Prisma.TransactionClient,
+  ctx: LearnerBatchItemContext,
+): Promise<boolean> {
+  const organizations = await tx.organizations.findMany({
+    where: { tenant_id: ctx.tenantId },
+    select: { id: true, type: true, parent_organization_id: true },
+    take: 2,
+  });
+  return (
+    organizations.length === 1 &&
+    organizations[0].id === ctx.organizationId &&
+    organizations[0].type === 'school' &&
+    organizations[0].parent_organization_id === null
+  );
 }
 
 export interface LearnerBatchItemDecision {

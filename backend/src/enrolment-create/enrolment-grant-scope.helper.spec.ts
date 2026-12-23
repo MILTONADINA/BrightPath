@@ -3,6 +3,8 @@ import { SchoolCapabilityGuard } from '../auth/role-grants/school-capability.gua
 import { RolesGuard } from '../auth/roles.guard';
 import { EnrolmentCreateController } from './enrolment-create.controller';
 import { EnrolmentPrerequisiteController } from './enrolment-prerequisite.controller';
+import { EnrolmentPolicyController } from './enrolment-policy.controller';
+import { EnrolmentPolicyService } from './enrolment-policy.service';
 import { EnrolmentCreateService } from './enrolment-create.service';
 import { EnrolmentPrerequisiteService } from './enrolment-prerequisite.service';
 import {
@@ -48,6 +50,25 @@ const actions = [
       'tenant',
       'actor',
       request,
+    ),
+  // 2026-12-11 delegated decision (not owner-signed): the two policy writes
+  // are decided by the same current grant, never by an ADMIN/PRINCIPAL label.
+  () =>
+    new EnrolmentPolicyService(prisma as never, audit as never).draft(
+      'tenant',
+      'actor',
+      {
+        organization_id: 'school',
+        prerequisite_kinds: ['ACCEPTED_OFFER'],
+        intent_id: 'intent',
+      } as never,
+    ),
+  () =>
+    new EnrolmentPolicyService(prisma as never, audit as never).publish(
+      'tenant',
+      'actor',
+      'version',
+      { organization_id: 'school', intent_id: 'intent' } as never,
     ),
 ];
 
@@ -121,23 +142,25 @@ describe(title, () => {
     ).rejects.toThrow('grant store unavailable');
   });
 
-  it.each([EnrolmentCreateController, EnrolmentPrerequisiteController])(
+  it.each([
+    [EnrolmentCreateController, ['create']],
+    [EnrolmentPrerequisiteController, ['authorize']],
+    [EnrolmentPolicyController, ['draft', 'publish']],
+  ] as const)(
     `${title} controller uses the capability guard, never RolesGuard`,
-    (controller) => {
+    (controller, methods) => {
       const guards = Reflect.getMetadata('__guards__', controller) as unknown[];
       expect(guards).toContain(SchoolCapabilityGuard);
       expect(guards).not.toContain(RolesGuard);
       expect(Reflect.getMetadata('schoolGrantCapability', controller)).toEqual([
         ENROLMENT_CREATE_CAPABILITY,
       ]);
-      expect(
-        Reflect.getMetadata(
-          'roles',
-          'create' in controller.prototype
-            ? controller.prototype.create
-            : controller.prototype.authorize,
-        ),
-      ).toBeUndefined();
+      for (const method of methods) {
+        const handler: unknown = Reflect.get(controller.prototype, method);
+        expect(handler).toBeInstanceOf(Function);
+        if (typeof handler !== 'function') throw new Error(method);
+        expect(Reflect.getMetadata('roles', handler)).toBeUndefined();
+      }
     },
   );
 });

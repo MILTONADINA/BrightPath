@@ -58,10 +58,6 @@ describe('PrincipalController', () => {
     organizationScope,
   } as never;
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('recipientCounts', () => {
     it('resolves tenant from JWT and returns counts', async () => {
       mockPrincipal.recipientCounts.mockResolvedValue({

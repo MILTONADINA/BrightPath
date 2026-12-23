@@ -52,9 +52,14 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AuditLogs', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<AuditLogs />);
-    expect(container).toBeTruthy();
+  it('shows the Audit Logs heading, Loading... first, then the empty state for an empty page', async () => {
+    const freshQc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { getByRole, getByText, findByText } = render(
+      <QueryClientProvider client={freshQc}><MemoryRouter><AuditLogs /></MemoryRouter></QueryClientProvider>
+    );
+    expect(getByRole('heading', { level: 1, name: 'Audit Logs' })).toBeInTheDocument();
+    expect(getByText('Loading...')).toBeInTheDocument();
+    expect(await findByText('No audit logs found')).toBeInTheDocument();
   });
 
   it('queries the real /security/audit-logs route (not the POST-only /audit-logs)', () => {

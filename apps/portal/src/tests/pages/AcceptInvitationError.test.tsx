@@ -1,44 +1,32 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
+const nav = vi.hoisted(() => ({ navigate: vi.fn() }));
 vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+  const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
+  return { ...actual, useNavigate: () => nav.navigate };
 });
 
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/alert', () => ({
-  Alert: ({ children, ...props }: any) => <div data-testid="alert" {...props}>{children}</div>,
-  AlertDescription: ({ children, ...props }: any) => <div data-testid="alertdescription" {...props}>{children}</div>
-}));
-
 import { AcceptInvitationError } from '@/pages/AcceptInvitationError';
-
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+import {
+  GENERIC_INVALID_INVITATION_MESSAGE,
+  GENERIC_INVALID_INVITATION_TITLE,
+} from '@/pages/acceptInvitationViews.helpers';
 
 describe('AcceptInvitationError', () => {
-  it('renders AcceptInvitationError without crashing', () => {
-    const { container } = wrap(<AcceptInvitationError error={undefined as any} />);
-    expect(container).toBeTruthy();
+  beforeEach(() => nav.navigate.mockReset());
+
+  it('shows the one generic invalid-link title and message, never the caller-supplied reason', () => {
+    render(<AcceptInvitationError error="This invitation was revoked by Jane" />);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(GENERIC_INVALID_INVITATION_TITLE);
+    expect(screen.getByRole('alert')).toHaveTextContent(GENERIC_INVALID_INVITATION_MESSAGE);
+    expect(screen.queryByText(/revoked by Jane/)).toBeNull();
+  });
+
+  it('routes "Contact Support" to /contact and "Go to sign in" to /auth', () => {
+    render(<AcceptInvitationError />);
+    fireEvent.click(screen.getByRole('button', { name: 'Contact Support' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Go to sign in' }));
+    expect(nav.navigate.mock.calls).toEqual([['/contact'], ['/auth']]);
   });
 });

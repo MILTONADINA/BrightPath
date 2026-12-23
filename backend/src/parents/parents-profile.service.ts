@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { findBoundedClassTeacherSubjects } from './parents-class-timetable.helper';
+import { upsertTenantBoundChannelPreferences } from '../users/notification-preferences-tenant-bind.helper';
 
 @Injectable()
 export class ParentsProfileService {
@@ -122,7 +123,7 @@ export class ParentsProfileService {
     });
     if (!profile) throw new NotFoundException('User not found in tenant');
     return this.prisma.notification_preferences.findFirst({
-      where: { user_id: userId },
+      where: { user_id: userId, tenant_id: tenantId },
     });
   }
 
@@ -141,22 +142,27 @@ export class ParentsProfileService {
       select: { id: true },
     });
     if (!profile) throw new NotFoundException('User not found in tenant');
-    return this.prisma.notification_preferences.upsert({
-      where: { user_id: userId },
-      update: {
-        email_enabled: prefs.email_enabled,
-        sms_enabled: prefs.sms_enabled,
-        push_enabled: prefs.push_enabled,
-        whatsapp_enabled: prefs.whatsapp_enabled,
-      },
-      create: {
-        user_id: userId,
-        email_enabled: prefs.email_enabled ?? true,
-        sms_enabled: prefs.sms_enabled ?? true,
-        push_enabled: prefs.push_enabled ?? true,
-        whatsapp_enabled: prefs.whatsapp_enabled ?? false,
-      },
-    });
+    const update = {
+      email_enabled: prefs.email_enabled,
+      sms_enabled: prefs.sms_enabled,
+      push_enabled: prefs.push_enabled,
+      whatsapp_enabled: prefs.whatsapp_enabled,
+    };
+    return this.prisma.$transaction((tx) =>
+      upsertTenantBoundChannelPreferences(tx, {
+        userId,
+        tenantId,
+        update,
+        create: {
+          user_id: userId,
+          tenant_id: tenantId,
+          email_enabled: prefs.email_enabled ?? true,
+          sms_enabled: prefs.sms_enabled ?? true,
+          push_enabled: prefs.push_enabled ?? true,
+          whatsapp_enabled: prefs.whatsapp_enabled ?? false,
+        },
+      }),
+    );
   }
 
   async getSchoolPrincipal(tenantId: string, organizationId: string) {

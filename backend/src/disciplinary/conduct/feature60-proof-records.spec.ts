@@ -307,6 +307,8 @@ describe('feature 60 FR-005 witness and evidence partition', () => {
       conduct_purpose_grants: { findMany: jest.fn(async () => grants) },
       conduct_custody_events: { findMany: jest.fn(async () => rows) },
       ...auditFactsFake(),
+      // No retention run names the item: nothing is sealed (FR-014).
+      conduct_retention_runs: { findMany: jest.fn(async () => []) },
       audit_logs: { create: jest.fn(async () => ({})) },
     };
     return {

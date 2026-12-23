@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // INV-SEC-259: source-bound native call census; listing is never activation.
 import { readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadCatalogueEntries } from './check-release-catalogue.mjs';
@@ -101,7 +102,22 @@ export function sourceCalls(source) {
   return { calls, adapters };
 }
 
-export function joinCalls(calls, catalogue, inventory) {
+// INV-SEC-257: the census reads the one installed set from the adapter itself,
+// so no second list can drift from it. Anything but string literals refuses.
+export function installedNativeOperations(source, ts) {
+  const file = ts.createSourceFile('native-execution-policy.ts', source, ts.ScriptTarget.ES2020, true);
+  const declaration = file.statements.filter(ts.isVariableStatement)
+    .flatMap((statement) => [...statement.declarationList.declarations])
+    .find((node) => node.name.getText(file) === 'NATIVE_V1_OPERATION_IDS');
+  const values = declaration?.initializer?.arguments?.[0];
+  if (!values || !ts.isArrayLiteralExpression(values) || !values.elements.length ||
+      !values.elements.every(ts.isStringLiteral)) {
+    throw new Error('NATIVE_V1_OPERATION_IDS must be a non-empty set of string literals');
+  }
+  return new Set(values.elements.map((element) => element.text));
+}
+
+export function joinCalls(calls, catalogue, inventory, installed) {
   const rows = new Map();
   for (const call of calls) {
     const matches = inventory.filter((entry) => entry.id.startsWith(`backend:${call.method} `) &&
@@ -120,7 +136,9 @@ export function joinCalls(calls, catalogue, inventory) {
       catalogue_operation_id: entry?.catalogue_operation_id ?? null,
       catalogued: !!entry,
       operation_class: entry?.operation_class ?? null,
-      verdict: !entry ? 'REFUSED_UNCATALOGUED' : entry.operation_class === 'BUSINESS_HTTP' ? 'PROFILE_REQUIRED' : 'REFUSED_UNMODELLED_CLASS',
+      verdict: !entry ? 'REFUSED_UNCATALOGUED' :
+        entry.operation_class !== 'BUSINESS_HTTP' ? 'REFUSED_UNMODELLED_CLASS' :
+        installed.has(`backend:${binding}`) ? 'PROFILE_REQUIRED' : 'REFUSED_NOT_INSTALLED_NATIVE',
       sources: [source],
     });
   }
@@ -153,7 +171,11 @@ export function census(root = ROOT) {
   }
   const catalogue = loadCatalogueEntries(join(root, 'backend/src/release-catalogue/release-catalogue.entries.ts'), root);
   const inventory = JSON.parse(readFileSync(join(root, 'backend/operation-catalogue.json'), 'utf8')).operations;
-  const operations = joinCalls(calls, catalogue, inventory);
+  const installed = installedNativeOperations(
+    readFileSync(join(root, 'backend/src/release-authority/native-execution-policy.helper.ts'), 'utf8'),
+    createRequire(join(root, 'backend/package.json'))('typescript'),
+  );
+  const operations = joinCalls(calls, catalogue, inventory, installed);
   const purposeSource = readFileSync(join(root, 'backend/src/auth/web-credentials/elevation-purpose-routes.ts'), 'utf8');
   const unavailable = [...purposeSource.matchAll(/(\w+Controller): Object\.freeze\(\{([\s\S]*?)\}\)/g)]
     .flatMap((match) => [...match[2].matchAll(/\b(\w+): '(\w+)'/g)]

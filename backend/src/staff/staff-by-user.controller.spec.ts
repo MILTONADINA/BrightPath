@@ -27,10 +27,6 @@ describe('StaffByUserController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('delegates a SELF lookup with userId and the caller tenant', async () => {
     staffByUser.findByUserId.mockResolvedValue({ id: 'staff-1' });
     // userId === user.sub → self lookup, allowed for any role.

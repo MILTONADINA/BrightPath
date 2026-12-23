@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -11,6 +12,7 @@ import {
   type AuditExportSnapshot,
   type AuditVerification,
 } from '@/lib/api/auditEvidence';
+import { AuditEvidenceDownloadWarning } from '@/components/security/AuditEvidenceDownloadWarning';
 import { AUDIT_EVIDENCE_COPY } from './audit-evidence-copy';
 import { formatAuditDate } from './audit-export-form';
 import { AuditErrorView, AuditVerificationLine } from './AuditStateViews';
@@ -26,7 +28,9 @@ function factCount(snapshot: AuditExportSnapshot): number | null {
 /**
  * The created snapshot: manifest digest, fact count, completeness (PARTIAL is
  * labelled with the declared total, never presented as complete), expiry and
- * verification status. Download and verify are online-only actions.
+ * verification status. Download and verify are online-only actions. FR-005:
+ * Download first opens the irreversible-disclosure warning; bytes are
+ * requested only after its explicit acknowledgement and Download.
  */
 export function AuditExportResult({
   initial,
@@ -46,6 +50,10 @@ export function AuditExportResult({
   const partial = snapshot.completeness === 'PARTIAL';
   const count = factCount(snapshot);
   const expired = snapshot.status === 'EXPIRED';
+  const [warningOpen, setWarningOpen] = useState(false);
+  const scopeLabel = snapshot.organization_id
+    ? AUDIT_EVIDENCE_COPY.exports.scopeSchool(snapshot.organization_id)
+    : AUDIT_EVIDENCE_COPY.exports.scopeTenant;
 
   const facts: Array<[string, string]> = [
     [R.status, R.statuses[snapshot.status] ?? snapshot.status],
@@ -104,7 +112,7 @@ export function AuditExportResult({
           <Button
             variant="contained"
             disabled={!online || expired || download.pending}
-            onClick={() => void download.run(() => requestAuditExportDownload(snapshot.id, tenantId))}
+            onClick={() => setWarningOpen(true)}
           >
             {download.pending ? R.downloading : R.download}
           </Button>
@@ -123,6 +131,17 @@ export function AuditExportResult({
           <Button onClick={onNewExport}>{AUDIT_EVIDENCE_COPY.exports.newExport}</Button>
         </Box>
       </Stack>
+      <AuditEvidenceDownloadWarning
+        open={warningOpen}
+        purpose={snapshot.purpose}
+        scopeLabel={scopeLabel}
+        unavailable={!online || expired}
+        onCancel={() => setWarningOpen(false)}
+        onConfirm={() => {
+          setWarningOpen(false);
+          void download.run(() => requestAuditExportDownload(snapshot.id, tenantId));
+        }}
+      />
     </Paper>
   );
 }

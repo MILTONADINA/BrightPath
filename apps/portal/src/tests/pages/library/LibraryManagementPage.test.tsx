@@ -77,9 +77,20 @@ describe('LibraryManagementPage', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<LibraryManagementPage />);
-    expect(container).toBeTruthy();
+  it('shows only a progress indicator while books and borrowings are loading', () => {
+    const { getByRole, queryByTestId } = wrap(<LibraryManagementPage />);
+    expect(getByRole('progressbar')).toBeInTheDocument();
+    expect(queryByTestId('pageheader')).toBeNull();
+  });
+
+  it('shows the Library header with the no-books and no-transactions empty states once both reads return nothing', () => {
+    library.books = [];
+    library.borrowings = [];
+    library.isLoading = false;
+    const { getByTestId, getByText } = wrap(<LibraryManagementPage />);
+    expect(getByTestId('pageheader')).toHaveAttribute('title', 'Library');
+    expect(getByText('No books')).toBeInTheDocument();
+    expect(getByText('No transactions')).toBeInTheDocument();
   });
 
   it('R121-35 / INV-TIME-001: does not count a borrowing due on the tenant day as overdue', () => {

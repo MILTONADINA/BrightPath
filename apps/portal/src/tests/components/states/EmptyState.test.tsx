@@ -1,32 +1,33 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
+import { render, screen, fireEvent } from '@testing-library/react';
 
 import { EmptyState } from '@/components/states/EmptyState';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
-
 describe('EmptyState', () => {
-  it('renders EmptyState without crashing', () => {
-    const { container } = wrap(<EmptyState icon={undefined as any} title="test" description="test" primaryAction={undefined as any} secondaryAction={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('shows the icon, title heading and description with no action buttons by default', () => {
+    render(<EmptyState icon={<span data-testid="empty-icon" />} title="No students" description="Add a student to begin." />);
+    expect(screen.getByTestId('empty-icon')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'No students' })).toBeInTheDocument();
+    expect(screen.getByText('Add a student to begin.')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('renders primary and secondary actions that call their handlers', () => {
+    const primary = vi.fn();
+    const secondary = vi.fn();
+    render(
+      <EmptyState
+        icon={null}
+        title="No students"
+        description="Add a student to begin."
+        primaryAction={{ label: 'Add student', onClick: primary }}
+        secondaryAction={{ label: 'Import CSV', onClick: secondary }}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Add student' }));
+    expect(primary).toHaveBeenCalledTimes(1);
+    expect(secondary).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Import CSV' }));
+    expect(secondary).toHaveBeenCalledTimes(1);
   });
 });

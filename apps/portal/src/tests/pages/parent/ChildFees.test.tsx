@@ -77,9 +77,20 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ChildFees', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ChildFees />);
-    expect(container).toBeTruthy();
+  it('auto-selects the only child, reads its invoices for the tenant and then payments for those invoice ids', async () => {
+    invoices.rows = [
+      { id: 'i1', status: 'pending', currency: 'KES', total_amount: 100, paid_amount: 0 },
+      { id: 'i2', status: 'paid', currency: 'KES', total_amount: 50, paid_amount: 50 },
+    ];
+    invoices.getPayments.mockClear();
+    const { studentPortalService } = await import('@/lib/api/student-portal');
+    vi.mocked(studentPortalService.getStudentInvoices).mockClear();
+    wrap(<ChildFees />);
+    expect(await screen.findByTestId('PaymentHistoryTable')).toBeInTheDocument();
+    expect(screen.getByTestId('InvoicesTable')).toBeInTheDocument();
+    expect(studentPortalService.getStudentInvoices).toHaveBeenCalledWith('stu-1', 't1');
+    await vi.waitFor(() => expect(invoices.getPayments).toHaveBeenCalledWith(['i1', 'i2'], 't1'));
+    expect(screen.queryByTestId('errorstate')).not.toBeInTheDocument();
   });
 
   it('surfaces a payment-history outage instead of an empty history', async () => {

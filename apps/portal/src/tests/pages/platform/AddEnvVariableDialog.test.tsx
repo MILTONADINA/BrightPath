@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -55,17 +55,27 @@ const wrap = (ui: React.ReactElement) => render(
 const defaultNewVar = { key: '', value: '', is_secret: false, category: 'general' as const, description: '', updated_at: '' };
 
 describe('AddEnvVariableDialog', () => {
-  it('renders without crashing with open=false', () => {
-    const { container } = wrap(
+  it('forwards open=false, uppercases a typed key into setNewVar, and Cancel closes without adding', () => {
+    const onOpenChange = vi.fn();
+    const setNewVar = vi.fn();
+    const onAdd = vi.fn();
+    const { getByTestId, getByPlaceholderText, getByText } = wrap(
       <AddEnvVariableDialog
         open={false}
-        onOpenChange={vi.fn()}
+        onOpenChange={onOpenChange}
         newVar={defaultNewVar}
-        setNewVar={vi.fn()}
-        onAdd={vi.fn()}
+        setNewVar={setNewVar}
+        onAdd={onAdd}
       />
     );
-    expect(container).toBeTruthy();
+    expect(getByTestId('dialog')).not.toHaveAttribute('open');
+    fireEvent.change(getByPlaceholderText('MY_VARIABLE'), { target: { value: 'smtp_host' } });
+    expect(setNewVar).toHaveBeenCalledWith({ ...defaultNewVar, key: 'SMTP_HOST' });
+    // Empty key/value keeps Add disabled.
+    expect(getByText('Add Variable')).toHaveAttribute('disabled');
+    fireEvent.click(getByText('Cancel'));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(onAdd).not.toHaveBeenCalled();
   });
 
   it('renders dialog when open=true', () => {

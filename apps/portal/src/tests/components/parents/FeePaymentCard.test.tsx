@@ -78,9 +78,21 @@ describe('FeePaymentCard', () => {
     toastError.mockReset();
   });
 
-  it('renders FeePaymentCard without crashing', () => {
-    const { container } = makeWrap()(<FeePaymentCard studentId="id1" />);
-    expect(container).toBeTruthy();
+  it('shows loading, fetches the student\'s invoices by id, then lists the pending invoice with payment enabled', async () => {
+    makeWrap()(<FeePaymentCard studentId="id1" />);
+    expect(screen.getByText('Loading fee details...')).toBeInTheDocument();
+    expect(await screen.findByText('INV-001')).toBeInTheDocument();
+    expect(fetchStudentInvoices).toHaveBeenCalledExactlyOnceWith('id1');
+    expect(screen.getByText('pending')).toBeInTheDocument();
+    expect(screen.getByText('Make Payment').closest('button')).toBeEnabled();
+    expect(screen.queryByText('No invoices found')).toBeNull();
+  });
+
+  it('shows No invoices found and disables Make Payment for a student with no invoices', async () => {
+    fetchStudentInvoices.mockResolvedValue([]);
+    makeWrap()(<FeePaymentCard studentId="id2" />);
+    expect(await screen.findByText('No invoices found')).toBeInTheDocument();
+    expect(screen.getByText('Make Payment').closest('button')).toBeDisabled();
   });
 
   it('Download button fetches the invoice PDF for the student and triggers a download', async () => {

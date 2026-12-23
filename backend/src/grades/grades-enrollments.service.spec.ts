@@ -318,7 +318,7 @@ describe('GradesEnrollmentsService', () => {
     expect(prisma.student_course_enrollments.create).not.toHaveBeenCalled();
     expect(prisma.student_course_enrollments.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 'e-old' },
+        where: { id: 'e-old', tenant_id: T },
         data: expect.objectContaining({ status: 'enrolled' }),
       }),
     );

@@ -70,11 +70,6 @@ describe('RoomConfigDialog', () => {
     vi.clearAllMocks();
   });
 
-  it('renders without crashing when open', () => {
-    const { container } = wrap(<RoomConfigDialog {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows the dialog title', () => {
     wrap(<RoomConfigDialog {...defaultProps} />);
     expect(screen.getByText('Configure Examination Rooms')).toBeInTheDocument();
@@ -130,11 +125,16 @@ describe('RoomConfigDialog', () => {
     expect(addBtn).toBeDisabled();
   });
 
-  it('renders with empty rooms list', () => {
-    const { container } = wrap(
-      <RoomConfigDialog {...defaultProps} rooms={[]} />
-    );
-    expect(container).toBeTruthy();
+  it('lists no rooms for an empty list and adds a typed room with the default 10x10 layout', () => {
+    wrap(<RoomConfigDialog {...defaultProps} rooms={[]} />);
+    expect(screen.queryByText('Remove')).toBeNull();
+    expect(screen.queryByText(/Capacity:/)).toBeNull();
+
+    fireEvent.change(screen.getByPlaceholderText('e.g., Hall A'), { target: { value: 'Room B' } });
+    fireEvent.click(screen.getByText('Add Room'));
+    expect(mockSetRooms).toHaveBeenCalledWith([
+      { id: expect.any(String), name: 'Room B', capacity: 100, rows: 10, columns: 10 },
+    ]);
   });
 
   it('shows "Current Rooms" section heading', () => {

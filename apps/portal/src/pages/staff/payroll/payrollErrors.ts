@@ -4,6 +4,7 @@
  * `{ error: { code, details } }` and the legacy top-level `{ code, ... }`.
  */
 import type { PayrollInputIssue, PayrollRuleGap } from './payrollTypes';
+import { isSaveOutcomeUnknown } from '@/lib/domain-persistence/save-outcome';
 
 export type PayrollErrorKind =
   | 'disabled'
@@ -68,6 +69,8 @@ export interface PayrollError {
   issues: PayrollInputIssue[];
   gaps: PayrollRuleGap[];
   manualRecovery: string | null;
+  /** No answer, a 408 or a 5xx: a failed save may have been applied (INV-VERIFY-191). */
+  outcomeUnknown?: boolean;
 }
 
 type Rec = Record<string, unknown>;
@@ -125,6 +128,7 @@ export function parsePayrollError(error: unknown, isOnline = true): PayrollError
     issues: pickArray<PayrollInputIssue>(details, data),
     gaps: pickGaps(details, data),
     manualRecovery: typeof recovery === 'string' ? recovery : null,
+    outcomeUnknown: isSaveOutcomeUnknown(error),
   };
 }
 

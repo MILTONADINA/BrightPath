@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -22,21 +22,46 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 import { BookDetailDialog, ResourceViewerDialog } from '@/pages/student/StudentLibraryDetail';
+import type { BookWithDetails } from '@/pages/student/hooks/useStudentLibrary';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+const sampleBook: BookWithDetails = {
+  id: 'b1',
+  tenant_id: 't1',
+  title: 'Things Fall Apart',
+  authors: ['Chinua Achebe', 'Second Author'],
+  publisher: 'Heinemann',
+  isbn: '9780385474542',
+  available_copies: 2,
+  total_copies: 5,
+  is_available: true,
+  is_digital: false,
+};
+
 describe('BookDetailDialog', () => {
-  it('renders BookDetailDialog without crashing', () => {
-    const { container } = wrap(<BookDetailDialog open={false} onOpenChange={undefined as any} book={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('shows the open book\'s title, authors, availability and catalogue details', () => {
+    wrap(<BookDetailDialog open onOpenChange={vi.fn()} book={sampleBook} />);
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText('Things Fall Apart')).toBeInTheDocument();
+    expect(within(dialog).getByText('Chinua Achebe, Second Author')).toBeInTheDocument();
+    expect(within(dialog).getByText('2 of 5 available')).toBeInTheDocument();
+    expect(within(dialog).getByText('Heinemann')).toBeInTheDocument();
+    expect(within(dialog).getByText('9780385474542')).toBeInTheDocument();
   });
 
-  it('renders ResourceViewerDialog without crashing', () => {
-    const { container } = wrap(<ResourceViewerDialog open={false} onOpenChange={undefined as any} resource={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('renders no dialog for a closed book or resource viewer', () => {
+    wrap(
+      <>
+        <BookDetailDialog open={false} onOpenChange={vi.fn()} book={sampleBook} />
+        <ResourceViewerDialog open={false} onOpenChange={vi.fn()} resource={sampleBook} />
+      </>
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByText('Things Fall Apart')).not.toBeInTheDocument();
   });
 
   it('renders a playable HTML video element for a video resource', () => {

@@ -5,6 +5,8 @@
  * A duplicate start with the same intent returns the same trial.
  */
 import { useEffect, useState, type FormEvent } from 'react';
+import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
+import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -46,14 +48,19 @@ export default function TrialStartDialog({ open, tenantId, tenantName, onClose, 
   const [intentId, setIntentId] = useState(newIntentId);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const draft = { offer, confirmation };
+  const markSaved = useUnsavedDraft(draft, saving);
+  const leave = useGuardedLeave();
+  const close = () => { if (!saving) void leave(async () => onClose()); };
 
   useEffect(() => {
     if (!open) return;
     setOffer(null);
+    markSaved({ offer: null, confirmation: '' });
     setConfirmation('');
     setError(null);
     setIntentId(newIntentId());
-  }, [open]);
+  }, [open, markSaved]);
 
   const literal = offer ? `${offer.offer_key} v${offer.version}` : '';
   const ready = offer !== null && literalMatches(confirmation, literal) && !saving;
@@ -74,6 +81,7 @@ export default function TrialStartDialog({ open, tenantId, tenantName, onClose, 
         { offer_id: offer.id, offer_version: offer.version, terms_digest: digest },
         intentId,
       );
+      markSaved(draft);
       onDone(trial);
     } catch (err) {
       setError(mutationErrorMessage(err));
@@ -83,7 +91,7 @@ export default function TrialStartDialog({ open, tenantId, tenantName, onClose, 
   };
 
   return (
-    <Dialog open={open} onClose={saving ? undefined : onClose} aria-labelledby="trial-start-title" fullWidth maxWidth="sm">
+    <Dialog open={open} onClose={close} aria-labelledby="trial-start-title" fullWidth maxWidth="sm">
       <form onSubmit={(event) => { void handleSubmit(event); }} noValidate>
         <DialogTitle id="trial-start-title">Start a trial for {tenantName}</DialogTitle>
         <DialogContent>
@@ -122,7 +130,7 @@ export default function TrialStartDialog({ open, tenantId, tenantName, onClose, 
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button onClick={close} disabled={saving}>Cancel</Button>
           <Button
             type="submit"
             variant="contained"

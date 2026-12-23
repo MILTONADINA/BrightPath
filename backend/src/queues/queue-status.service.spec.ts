@@ -81,10 +81,6 @@ describe('QueueStatusService', () => {
     service = module.get<QueueStatusService>(QueueStatusService);
   });
 
-  it('is defined', () => {
-    expect(service).toBeDefined();
-  });
-
   it('returns pending/processing/failed/blocked counts + recent failures', async () => {
     grant('u1', APP_ROLES.ADMIN, 'tenant-1');
     const result = await service.getStatus({

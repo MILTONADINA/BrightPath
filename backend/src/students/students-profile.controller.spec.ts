@@ -93,10 +93,6 @@ describe('StudentsProfileController', () => {
     mockAccess.ownCounselor.mockResolvedValue('staff-own');
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // ========== R30-01: cross-family IDOR guard ==========
   // GET :id/certificates and :id/achievements are role-gated to PARENT/STUDENT
   // and return child PII (name + admission_number). Without ParentChildGuard a

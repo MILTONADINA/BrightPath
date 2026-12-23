@@ -2,6 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { requireTenantId } from '../common/require-tenant-id';
 import {
+  decodeListCursorId,
+  encodeListCursor,
+} from '../common/bound-list-cursor.helper';
+import {
   BUDGET_LOCKOUT_ACTION,
   BUDGET_LOCKOUT_RESOURCE,
 } from '../common/session-custody/budget-lockout-event.helper';
@@ -45,7 +49,18 @@ function project(
   ];
 }
 
-/** Read-only projection of the EXISTING writer; no new audit-fact writer. */
+/**
+ * Read-only projection of the EXISTING writer; no new audit-fact writer.
+ *
+ * LIVE_KEYSET (API_DESIGN_SPEC §1, INV-VERIFY-203): order is
+ * (created_at desc, id desc) with the unique id as tiebreaker, and the next
+ * page seeks from the last RAW row read (a malformed fact projects to nothing
+ * but still advances the cursor). The cursor is bound to this endpoint and the
+ * caller tenant, and every page re-applies the tenant predicate because the
+ * global control_plane_audit_facts table is read past RLS. The table is
+ * append-only (trigger control_plane_audit_facts_append_only), so the seek row
+ * a cursor names always still exists.
+ */
 @Injectable()
 export class SecurityLockoutsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -56,25 +71,36 @@ export class SecurityLockoutsService {
   ): Promise<SecurityLockoutsPageDto> {
     const tenant = requireTenantId(tenantId);
     const limit = Math.min(100, Math.max(1, query.limit ?? 20));
-    const page = Math.min(1000, Math.max(1, query.page ?? 1));
+    const binding = {
+      endpoint: 'GET /security/lockouts',
+      keyKind: 'id' as const,
+      filter: {},
+      tenantId: tenant,
+      schoolIds: null,
+    };
+    const after = decodeListCursorId(query.cursor, binding);
     const rows = await this.prisma.control_plane_audit_facts.findMany({
       where: {
         action: BUDGET_LOCKOUT_ACTION,
         resource_type: BUDGET_LOCKOUT_RESOURCE,
         details: { path: ['tenant_id'], equals: tenant },
       },
-      select: { created_at: true, details: true },
+      select: { id: true, created_at: true, details: true },
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-      skip: (page - 1) * limit,
+      ...(after !== undefined ? { cursor: { id: after }, skip: 1 } : {}),
       take: limit + 1,
     });
+    const page = rows.slice(0, limit);
+    const hasMore = rows.length > limit;
     return {
-      data: rows
-        .slice(0, limit)
-        .flatMap((row) => project(row.created_at, row.details)),
-      page,
+      data: page.flatMap((row) => project(row.created_at, row.details)),
+      pagination: 'LIVE_KEYSET',
+      next_cursor: hasMore
+        ? encodeListCursor(page[page.length - 1].id, binding)
+        : null,
+      page: 1,
       limit,
-      has_more: rows.length > limit,
+      has_more: hasMore,
     };
   }
 }

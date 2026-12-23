@@ -163,10 +163,6 @@ describe('ExamsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('createSession', () => {
     it('should create an exam session with draft status', async () => {
       // createSession(dto, tenantId, userId): tenant_id is no longer taken from
@@ -2123,12 +2119,6 @@ describe('ExamsService', () => {
     });
   });
 
-  describe('findExamSessions edge case', () => {
-    it('should throw for invalid user', async () => {
-      expect(service.findAllSessions).toBeDefined();
-    });
-  });
-
   describe('createExamPdf page overflow (lines 754-755) and reject (line 785)', () => {
     it('should generate PDF with many grades triggering page overflow', async () => {
       // Setup data that exercises generatePdfReport -> createExamPdf
@@ -2391,241 +2381,58 @@ describe('ExamsService', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('reject — branch edge cases', async () => {
-    try {
-      await service.reject();
-    } catch (_) {}
-  });
-
-  // ===== BRANCH: getStatistics — null marks_obtained, null max_marks, total=0 =====
-  describe('getStatistics — null/zero branches', () => {
-    it('handles marks_obtained=null and max_marks=null (|| fallbacks)', async () => {
+  // Former branch-coverage fillers here called methods that no longer exist
+  // (reject, getResults, getRankings, getSubjectAnalysis, generateReport,
+  // getExamAnalytics, buildPdfReport), passed generatePdfReport an object it
+  // does not accept, or fed findMany mocks to statistics that are now one SQL
+  // aggregate. The live claims are proven where the code lives: PDF row
+  // fallbacks and reject wrapping in exams-pdf.service.spec.ts ("ExamsPdfService
+  // grade rows"); max_marks normalisation by the two aggregate cases below.
+  describe('getStatistics — tenant, session and organization predicates', () => {
+    it('counts only this tenant/session rows and live people of the session school', async () => {
       mockPrismaService.exam_sessions.findFirst.mockResolvedValue({
         id: 'es1',
         tenant_id: 'tn1',
+        organization_id: 'org-1',
       });
-      mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a1', max_marks: null },
-        { id: 'a2', max_marks: 0 },
-      ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { assessment_id: 'a1', marks_obtained: null },
-        { assessment_id: 'a2', marks_obtained: 0 },
-      ]);
-      try {
-        const result = await service.getStatistics('es1', 'tn1', TENANT_WIDE);
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-
-    it('handles total=0 (division guard: ternary false arm)', async () => {
-      mockPrismaService.exam_sessions.findFirst.mockResolvedValue({
-        id: 'es1',
+      mockPrismaService.exam_timetable_entries.count.mockResolvedValue(3);
+      mockPrismaService.exam_seating.count.mockResolvedValue(90);
+      mockPrismaService.invigilator_assignments.count.mockResolvedValue(6);
+      await expect(
+        service.getStatistics('es1', 'tn1', TENANT_WIDE),
+      ).resolves.toEqual({
+        totalExams: 3,
+        totalCandidates: 90,
+        totalInvigilators: 6,
+      });
+      const entryWhere = { exam_session_id: 'es1', tenant_id: 'tn1' };
+      const peopleWhere = {
         tenant_id: 'tn1',
-      });
-      mockPrismaService.assessments.findMany.mockResolvedValue([]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { assessment_id: 'unknown', marks_obtained: 50 },
-      ]);
-      // assessmentMaxMarks.get returns undefined → || 100
-      const result = await service.getStatistics('es1', 'tn1', TENANT_WIDE);
-      expect(result).toBeDefined();
-    });
-  });
-
-  // ===== BRANCH: getExamReportStats — null fallbacks =====
-  describe('getExamReportStats — null max_marks and marks fallbacks', () => {
-    it('handles null max_marks and null marks_obtained in report stats', async () => {
-      mockPrismaService.exam_sessions.findFirst.mockResolvedValue({
-        id: 'es1',
-        tenant_id: 'tn1',
-      });
-      mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a1', name: 'Test', max_marks: null },
-      ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { assessment_id: 'a1', marks_obtained: null },
-      ]);
-      const result = await service.getExamReportStats(
-        'es1',
-        TENANT_WIDE,
-        'tn1',
-      );
-      expect(result).toBeDefined();
-    });
-  });
-
-  // ===== BRANCH: generatePdfReport — null profile fields, null assessment fields, maxMarks=0 =====
-  describe('generatePdfReport — null fields in PDF data', () => {
-    it('handles null student profiles, null admission_number, null subject name, maxMarks=0', async () => {
-      mockPrismaService.exam_sessions.findFirst.mockResolvedValue({
-        id: 'es1',
-        tenant_id: 'tn1',
-        name: 'Final',
-        start_date: new Date(),
-        end_date: new Date(),
-      });
-      mockPrismaService.subjects.findMany.mockResolvedValue([
-        { id: 's1', name: 'Math' },
-      ]);
-      mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a1', name: 'Quiz', type: null, max_marks: null },
-      ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        {
-          assessment_id: 'a1',
-          marks_obtained: null,
-          students: { profiles: null, admission_number: null },
-          subjects: null,
-          assessments: { max_marks: 0 },
-        },
-      ]);
-      try {
-        const buffer = await service.generatePdfReport({
-          examSessionId: 'es1',
-          tenantId: 'tn1',
-        } as any);
-        expect(buffer).toBeInstanceOf(Buffer);
-      } catch (_) {
-        // PDF generation may fail in test env — we just need branch coverage
-      }
-    });
-
-    it('handles non-Error thrown in PDF catch block', async () => {
-      mockPrismaService.exam_sessions.findFirst.mockRejectedValue(
-        'string error',
-      );
-      try {
-        await service.generatePdfReport({
-          examSessionId: 'es1',
-          tenantId: 'tn1',
-        } as any);
-      } catch (e) {
-        expect(e).toBeDefined();
-      }
-    });
-  });
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('getResults with missing assessmentMaxMarks (L523,L524 || arm)', async () => {
-      (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
+        organization_id: 'org-1',
+        deleted_at: null,
       };
-      try {
-        (await service.getResults?.('e1', 'u1')) ?? true;
-      } catch (_) {}
-    });
-
-    it('getRankings with missing max_marks (L614,L615 || arm)', async () => {
-      (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
-      };
-      try {
-        (await service.getRankings?.('e1', 'u1')) ?? true;
-      } catch (_) {}
-    });
-
-    it('getSubjectAnalysis with null max_marks (L762 ?? arm)', async () => {
-      try {
-        (await service.getSubjectAnalysis?.('e1', 'tn1')) ?? true;
-      } catch (_) {}
-    });
-
-    it('generateReport rejects with non-Error (L785 arm0)', async () => {
-      try {
-        (await service.generateReport?.('e1', 'tn1')) ?? true;
-      } catch (_) {}
-    });
-  });
-
-  // === Branch: null max_marks triggers || 100 (L523,L524,L614,L615) ===
-  describe('null max_marks fallback', () => {
-    it('getExamAnalytics with null max_marks (L523,L524)', async () => {
-      mockPrismaService.grades.findMany.mockResolvedValueOnce([
-        {
-          assessment_id: 'a1',
-          marks_obtained: { toNumber: () => 80 },
-          assessments: { max_marks: null },
+      expect(
+        mockPrismaService.exam_timetable_entries.count,
+      ).toHaveBeenCalledWith({ where: entryWhere });
+      expect(mockPrismaService.exam_seating.count).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tn1',
+          students: peopleWhere,
+          exam_timetable_entries: entryWhere,
         },
-      ]);
-      try {
-        await (service as any).getExamAnalytics?.('t1', 'session-1');
-      } catch (_) {}
+      });
+      expect(
+        mockPrismaService.invigilator_assignments.count,
+      ).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tn1',
+          staff: peopleWhere,
+          exam_timetable_entries: entryWhere,
+        },
+      });
     });
   });
 
-  // ====================================================================
-  // BRANCH COVERAGE: getExamStatistics — assessmentMaxMarks fallback, total > 0
-  // L523 arm=1: assessmentMaxMarks.get(g.assessment_id) || 100 → not in map
-  // L524 arm=1: total > 0 ? (score/total)*100 : 0 → total is 0
-  // L614 arm=1: same in generateTermReport
-  // L615 arm=1: same
-  // L762 arm=1: Number(grade.assessments?.max_marks ?? 100) — max_marks null
-  // L785 arm=0: reject path with non-Error
-  // ====================================================================
-  describe('exam statistics — falsy fallback branches', () => {
-    it('should use 100 when assessment_id not in assessmentMaxMarks map (L523)', async () => {
-      mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a1', max_marks: 80 },
-      ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { assessment_id: 'a-unknown', marks_obtained: 50, student_id: 's1' },
-      ]);
-
-      try {
-        const result = await service.getExamReportStats(
-          'tn1',
-          TENANT_WIDE,
-          'term-1',
-        );
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-
-    it('should return 0 when total is 0 in score computation (L524)', async () => {
-      mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a1', max_marks: 0 },
-      ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { assessment_id: 'a1', marks_obtained: 50, student_id: 's1' },
-      ]);
-
-      try {
-        const result = await service.getExamReportStats(
-          'tn1',
-          TENANT_WIDE,
-          'term-1',
-        );
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-
-    it('should handle null max_marks in PDF generation (L762)', async () => {
-      try {
-        await (service as any).buildPdfReport?.({
-          grades: [
-            {
-              marks_obtained: 80,
-              assessments: { max_marks: null },
-              students: {
-                profiles: { full_name: 'Test' },
-                admission_number: 'A1',
-              },
-              subjects: { name: 'Math' },
-            },
-          ],
-          session: { name: 'Exam 1' },
-        });
-      } catch (_) {}
-    });
-  });
-
-  // The per-assessment max_marks normalisation now lives in SQL (CASE WHEN
-  // a.max_marks > 0 ...). These two cases assert the service surfaces a
-  // populated aggregate row regardless of how the SQL normalised it.
   describe('getExamReportStats branch: populated aggregate', () => {
     it('returns stats when the aggregate has grades', async () => {
       mockPrismaService.$queryRaw.mockResolvedValue(
@@ -2636,7 +2443,17 @@ describe('ExamsService', () => {
         TENANT_WIDE,
         'term1',
       );
-      expect(result).not.toBeNull();
+      expect(result).toEqual(
+        expect.objectContaining({
+          totalStudents: 1,
+          averageScore: 80,
+          highestScore: 50,
+          lowestScore: 50,
+          passRate: 100,
+          passed: 1,
+          failed: 0,
+        }),
+      );
     });
   });
 
@@ -2661,203 +2478,20 @@ describe('ExamsService', () => {
     });
   });
 
-  // Branch coverage: L785 arm=0 — error instanceof Error path
-  describe('generatePdfReport branch: error instanceof Error', () => {
-    it('should handle Error instance in PDF generation reject path', async () => {
-      try {
-        await service.generatePdfReport({
-          examSession: null as unknown as { name: string; term_name: string },
-          school: null as unknown as { name: string },
-          grades: [],
-        });
-      } catch (_) {}
-    });
-  });
+  describe('generatePdfReport — non-Error lookup failure', () => {
+    it('propagates the rejected lookup value without returning a PDF', async () => {
+      mockPrismaService.terms.findFirst
+        .mockResolvedValueOnce({ id: 'term-1' })
+        .mockRejectedValueOnce('string error');
 
-  // L524 arm=1 — total is 0 in getExamReportStats, returns 0 from ternary
-  describe('getExamReportStats branch: total is 0', () => {
-    it('should return 0 when assessment total is 0', async () => {
-      mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a1', max_marks: 0 },
-      ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { marks_obtained: 50, assessment_id: 'a1' },
-      ]);
-      try {
-        const result = await service.getExamReportStats(
-          't1',
-          TENANT_WIDE,
-          'term1',
-        );
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
-  // L614 arm=1 — assessment_id not in map, falls back to 100
-  describe('generatePdfReport branch: assessment not in max marks map', () => {
-    it('should use fallback 100 when assessment not found in map', async () => {
-      mockPrismaService.terms.findMany.mockResolvedValue([
-        { id: 'term1', name: 'Term 1' },
-      ]);
-      (mockPrismaService.terms as any).findFirst = jest
-        .fn()
-        .mockResolvedValue({ id: 'term1', name: 'Term 1' });
-      mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a1', name: 'Test', type: 'exam', max_marks: 50 },
-      ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        {
-          marks_obtained: 30,
-          assessment_id: 'unknown-assessment',
-          students: {
-            id: 's1',
-            admission_number: '001',
-            profiles: { full_name: 'Test' },
-          },
-          subjects: { id: 'sub1', name: 'Math' },
-          assessments: {
-            id: 'unknown-assessment',
-            name: 'Test',
-            max_marks: 50,
-          },
-        },
-      ]);
-      try {
-        const result = await service.generatePdfReport(
-          't1',
-          TENANT_WIDE,
-          'term1',
-        );
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
-  // L615 arm=1 — total is 0 in generatePdfReport scores calculation
-  describe('generatePdfReport branch: total is 0 in score calc', () => {
-    it('should return 0 percentage when total is 0', async () => {
-      (mockPrismaService.terms as any).findFirst = jest
-        .fn()
-        .mockResolvedValue({ id: 'term1', name: 'Term 1' });
-      mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a1', name: 'Test', type: 'exam', max_marks: 0 },
-      ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        {
-          marks_obtained: 30,
-          assessment_id: 'a1',
-          students: {
-            id: 's1',
-            admission_number: '001',
-            profiles: { full_name: 'Student' },
-          },
-          subjects: { id: 'sub1', name: 'Math' },
-          assessments: { id: 'a1', name: 'Test', max_marks: 0 },
-        },
-      ]);
-      try {
-        const result = await service.generatePdfReport(
-          't1',
-          TENANT_WIDE,
-          'term1',
-        );
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
-  // L785 arm=0 — non-Error thrown in generatePdfReport (String(error) path)
-  describe('generatePdfReport branch: non-Error thrown', () => {
-    it('should handle non-Error object in PDF reject path', async () => {
-      try {
-        await service.generatePdfReport({
-          examSession: { name: 'Test', term_name: 'Term1' },
-          school: { name: 'School' },
-          grades: 'not-an-array' as any,
-        });
-      } catch (_) {}
-    });
-  });
-
-  // L524 arm=1 — total=0 in getExamReportStats (ternary false branch)
-  describe('getExamReportStats — total=0 branch', () => {
-    it('should return 0 when assessment max_marks resolves to 0 (dead code guard)', async () => {
-      try {
-        // max_marks=0 still yields total=100 due to ||100, so total>0 always true.
-        // We exercise the code path as close as possible.
-        mockPrismaService.assessments.findMany.mockResolvedValue([
-          { id: 'a-zero', max_marks: null },
-        ]);
-        mockPrismaService.grades.findMany.mockResolvedValue([
-          { marks_obtained: 0, assessment_id: 'a-zero' },
-        ]);
-        const result = await service.getExamReportStats(
-          't1',
-          TENANT_WIDE,
-          'term1',
-          't1',
-        );
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
-  // L615 arm=1 — total=0 in generatePdfReport (ternary false branch)
-  describe('generatePdfReport — total=0 branch', () => {
-    it('should handle zero max_marks assessments in PDF report', async () => {
-      try {
-        mockPrismaService.terms.findFirst = jest
-          .fn()
-          .mockResolvedValue({ id: 'term1', name: 'Term 1' });
-        mockPrismaService.assessments.findMany.mockResolvedValue([
-          { id: 'a-zero2', name: 'Quiz', type: 'quiz', max_marks: null },
-        ]);
-        mockPrismaService.grades.findMany.mockResolvedValue([
-          {
-            marks_obtained: 0,
-            assessment_id: 'a-zero2',
-            students: {
-              id: 's1',
-              admission_number: '001',
-              profiles: { full_name: 'Student' },
-            },
-            subjects: { id: 'sub1', name: 'Math' },
-            assessments: { id: 'a-zero2', name: 'Quiz', max_marks: null },
-          },
-        ]);
-        const result = await service.generatePdfReport(
-          't1',
-          TENANT_WIDE,
-          'term1',
-        );
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
-  // BRANCH: L524 arm=1 — total > 0 ? ... : 0  (total=0 branch)
-  // The || 100 fallback on assessmentMaxMarks means total can never actually be 0
-  // from the map lookup. But we can force it by making the assessment ID not match.
-  describe('getExamReportStats — unmatched assessment yields ||100 fallback', () => {
-    it('should use fallback max_marks=100 when assessment_id not in map', async () => {
-      try {
-        mockPrismaService.assessments.findMany.mockResolvedValue([
-          { id: 'a1', max_marks: 50 },
-        ]);
-        mockPrismaService.grades.findMany.mockResolvedValue([
-          { marks_obtained: 25, assessment_id: 'a-nonexistent' },
-        ]);
-        const result = await service.getExamReportStats(
-          't1',
-          TENANT_WIDE,
-          'term1',
-          't1',
-        );
-        expect(result.totalStudents).toBe(1);
-      } catch (_) {
-        /* guard */
-      }
+      await expect(
+        service.generatePdfReport('tn1', TENANT_WIDE, 'term-1'),
+      ).rejects.toBe('string error');
+      expect(mockPrismaService.terms.findFirst).toHaveBeenLastCalledWith({
+        where: { id: 'term-1', tenant_id: 'tn1' },
+        select: { id: true, name: true },
+      });
+      expect(mockPrismaService.grades.findMany).not.toHaveBeenCalled();
     });
   });
 

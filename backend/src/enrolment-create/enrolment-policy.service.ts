@@ -2,10 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
-import {
-  assertScopeCoversOrganization,
-  resolveActorCapabilityOrganizationScope,
-} from '../common/organization-scope.helper';
+import { assertScopeCoversOrganization } from '../common/organization-scope.helper';
+import { enrolmentGrantScope } from './enrolment-grant-scope.helper';
 import { CreateEnrolmentPolicyDraftDto } from './dto/create-enrolment-policy-draft.dto';
 import { PublishEnrolmentPolicyDto } from './dto/publish-enrolment-policy.dto';
 import {
@@ -13,7 +11,6 @@ import {
   mapPolicyWriteError,
 } from './enrolment-policy-write.helper';
 import {
-  ENROLMENT_POLICY_WRITE_ROLES,
   loadPolicyVersion,
   nextPolicyVersionNo,
   policyDraftDigest,
@@ -45,12 +42,7 @@ export class EnrolmentPolicyService {
     actorId: string,
     dto: CreateEnrolmentPolicyDraftDto,
   ) {
-    const scope = await resolveActorCapabilityOrganizationScope(
-      this.prisma,
-      tenantId,
-      actorId,
-      ENROLMENT_POLICY_WRITE_ROLES,
-    );
+    const scope = await enrolmentGrantScope(this.prisma, tenantId, actorId);
     assertScopeCoversOrganization(
       scope,
       dto.organization_id,
@@ -124,12 +116,7 @@ export class EnrolmentPolicyService {
     versionId: string,
     dto: PublishEnrolmentPolicyDto,
   ) {
-    const scope = await resolveActorCapabilityOrganizationScope(
-      this.prisma,
-      tenantId,
-      actorId,
-      ENROLMENT_POLICY_WRITE_ROLES,
-    );
+    const scope = await enrolmentGrantScope(this.prisma, tenantId, actorId);
     assertScopeCoversOrganization(
       scope,
       dto.organization_id,

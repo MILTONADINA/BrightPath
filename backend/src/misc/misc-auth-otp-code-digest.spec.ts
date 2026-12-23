@@ -40,7 +40,8 @@ describe('MiscAuthOtpChallengeService code storage (regression, INV-SEC-062)', (
       $queryRaw: jest.fn().mockResolvedValue([{ locked: true }]),
       $executeRaw: jest.fn().mockResolvedValue(1),
       verification_codes: verificationCodes,
-      public_users: { updateMany: jest.fn() },
+      // Prisma's updateMany always resolves { count }: the caller's own row.
+      public_users: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       user_phone_verifications: { create: jest.fn() },
     };
     prisma = {

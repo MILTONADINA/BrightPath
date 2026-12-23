@@ -44,8 +44,8 @@ const selectedMonth = new Date(2025, 0, 1); // Jan 2025
 const calendarDays = Array.from({ length: 31 }, (_, i) => new Date(2025, 0, i + 1));
 
 describe('ChildAttendanceCalendar', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('titles the month and shows all 31 January days with no attendance badges when there are no records', () => {
+    const { getByText, queryAllByTestId } = wrap(
       <ChildAttendanceCalendar
         selectedMonth={selectedMonth}
         calendarDays={calendarDays}
@@ -53,7 +53,11 @@ describe('ChildAttendanceCalendar', () => {
         isLoading={false}
       />
     );
-    expect(container).toBeTruthy();
+    expect(getByText('Attendance Calendar - January 2025')).toBeInTheDocument();
+    expect(getByText('1')).toBeInTheDocument();
+    expect(getByText('31')).toBeInTheDocument();
+    expect(queryAllByTestId('badge')).toHaveLength(0);
+    expect(queryAllByTestId('skeleton')).toHaveLength(0);
   });
 
   it('shows skeleton when loading', () => {

@@ -35,10 +35,6 @@ describe('OrganizationDetailService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // ── getDetailedConfig ───────────────────────────────────────────────
   describe('getDetailedConfig', () => {
     it('merges settings.config over tenant localization columns', async () => {

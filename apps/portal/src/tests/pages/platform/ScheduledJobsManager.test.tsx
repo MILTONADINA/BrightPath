@@ -77,9 +77,13 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ScheduledJobsManager', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ScheduledJobsManager />);
-    expect(container).toBeTruthy();
+  it('shows the Scheduled Jobs heading and tiles counted from the one stored enabled, succeeding job', () => {
+    const { getByRole, getByText } = wrap(<ScheduledJobsManager />);
+    expect(getByRole('heading', { level: 1, name: 'Scheduled Jobs' })).toBeInTheDocument();
+    const tile = (title: string) => getByText(title).closest('[data-testid="card"]');
+    expect(tile('Total Jobs')).toHaveTextContent(/^Total Jobs1$/);
+    expect(tile('Enabled')).toHaveTextContent(/^Enabled1$/);
+    expect(tile('Failing')).toHaveTextContent(/^Failing0$/);
   });
 
   it('does not render a "Running" stat card (no client-side fabricated job runs)', () => {

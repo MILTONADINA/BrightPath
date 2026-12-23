@@ -156,12 +156,11 @@ export default function IdentityAcceptInvitationPage() {
       return;
     }
     tenantlessAtAccept.current = principal.tenantId === null;
-    const next = acceptAndRebind;
     if (principal.mfaRequired) {
-      setMfaResume(() => () => void next());
+      setMfaResume(() => () => void acceptAndRebind());
       return;
     }
-    await next();
+    await acceptAndRebind();
   };
 
   const acceptAndRebind = async () => {
@@ -284,7 +283,7 @@ export default function IdentityAcceptInvitationPage() {
       online={online}
       onAccept={() => {
         tenantlessAtAccept.current = currentWebSessionPrincipal()?.tenantId === null;
-        if (online && !accept.isPending) accept.mutate();
+        if (online && !accept.isPending) { setState("submitting"); accept.mutate(); }
       }}
       onContinue={() => {
         if (tenantlessAtAccept.current) {

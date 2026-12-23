@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import 'reflect-metadata';
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ExecutionContext } from '@nestjs/common';
@@ -54,12 +55,31 @@ describe('ReportCardsController', () => {
     },
   };
 
+  // One double per method of each service `controller` calls, so the refusal
+  // tests below can assert that none of them ran.
+  // Walks the prototype chain: QueueService declares nothing of its own.
+  const methodNames = (prototype: object | null): string[] =>
+    prototype && prototype !== Object.prototype
+      ? [
+          ...Object.getOwnPropertyNames(prototype),
+          ...methodNames(Reflect.getPrototypeOf(prototype)),
+        ]
+      : [];
+  const doublesOf = (prototype: object): Record<string, jest.Mock> =>
+    Object.fromEntries(
+      methodNames(prototype)
+        .filter((name) => name !== 'constructor')
+        .map((name) => [name, jest.fn()]),
+    );
+  const refusalReports = doublesOf(ReportCardsService.prototype);
+  const refusalQueue = doublesOf(QueueService.prototype);
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ReportCardsController],
       providers: [
-        { provide: ReportCardsService, useValue: {} },
-        { provide: QueueService, useValue: {} },
+        { provide: ReportCardsService, useValue: refusalReports },
+        { provide: QueueService, useValue: refusalQueue },
         { provide: PrismaService, useValue: prisma },
       ],
     })
@@ -74,10 +94,6 @@ describe('ReportCardsController', () => {
       .compile();
 
     controller = module.get<ReportCardsController>(ReportCardsController);
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
   });
 
   it.each(['deputy_academics', 'director_of_studies'])(
@@ -321,35 +337,35 @@ describe('ReportCardsController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('generateReportCard — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.generateReportCard(
+  it('generateReportCard — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.generateReportCard, controller, [
           'param1',
-          undefined as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          undefined,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
           {
             status: () => ({ json: () => {} }),
             json: () => {},
             header: () => {},
             setHeader: () => {},
             end: () => {},
-          } as any,
-        ),
-      );
-    } catch (_) {}
+          },
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('generateBulkReportCards — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.generateBulkReportCards(
+  it('generateBulkReportCards — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.generateBulkReportCards, controller, [
           'param1',
-          undefined as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+          undefined,
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+        ]),
+      ForbiddenException,
+    );
   });
 
   // ========== INPUT VALIDATION: ParseUUIDPipe on ids + termId ==========
@@ -470,6 +486,43 @@ describe('ReportCardsController', () => {
     expect(limit).toBeLessThanOrEqual(30);
     expect(ttl).toBe(60000);
   });
+
+  const serviceMockBags = (): Record<string, object> => ({
+    prisma,
+    refusalReports,
+    refusalQueue,
+  });
+  const mocksIn = (
+    value: object,
+    path: string,
+    depth: number,
+  ): [string, jest.Mock][] =>
+    Object.entries(value).flatMap(([key, v]): [string, jest.Mock][] =>
+      jest.isMockFunction(v)
+        ? [[path + '.' + key, v]]
+        : v && typeof v === 'object' && depth < 2
+          ? mocksIn(v, path + '.' + key, depth + 1)
+          : [],
+    );
+  const allServiceMocks = (): [string, jest.Mock][] =>
+    Object.entries(serviceMockBags()).flatMap(([bag, value]) =>
+      mocksIn(value, bag, 0),
+    );
+  const calledServiceMocks = (): { method: string; args: unknown[][] }[] =>
+    allServiceMocks()
+      .filter(([, m]) => m.mock.calls.length > 0)
+      .map(([method, m]) => ({ method, args: m.mock.calls }));
+  /** The malformed request is refused with `error` and no service (hence no Prisma call) runs. */
+  async function expectRefusedBeforeAnyService(
+    call: () => unknown,
+    error: new (...args: never[]) => Error,
+  ): Promise<void> {
+    // An empty list would make the last line unable to fail.
+    expect(allServiceMocks().length).toBeGreaterThan(0);
+    allServiceMocks().forEach(([, m]) => m.mockClear());
+    await expect(Promise.resolve().then(call)).rejects.toThrow(error);
+    expect(calledServiceMocks()).toEqual([]);
+  }
 });
 
 // ---------------------------------------------------------------------------

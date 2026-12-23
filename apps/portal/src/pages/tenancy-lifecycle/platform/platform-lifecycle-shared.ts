@@ -6,7 +6,7 @@
  */
 import { useEffect, useState } from 'react';
 import { backendApi } from '@/lib/backend-api';
-import { DENIED_COPY, httpStatus, isOnline, refusalCode, refusalMessage } from '../lifecycle-screen-shared';
+import { DENIED_COPY, httpStatus, isOnline, refusalCode, refusalMessage, saveFailureMessage } from '../lifecycle-screen-shared';
 
 /** Feature 36 Screen Requirements: empty state for offers. */
 export const NO_OFFER_COPY = 'No approved offer is available for this tenant.';
@@ -54,7 +54,7 @@ export class LocalPreconditionError extends Error {}
 
 export function mutationErrorMessage(error: unknown): string {
   if (error instanceof LocalPreconditionError) return error.message;
-  return platformRefusalMessage(error);
+  return saveFailureMessage(error, platformRefusalMessage);
 }
 
 export { DENIED_COPY };

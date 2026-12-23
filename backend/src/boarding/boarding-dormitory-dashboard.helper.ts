@@ -47,6 +47,9 @@ export async function getDormitoryDashboard(
       },
     },
   };
+  // A learner is away only after a recorded departure (status 'departed');
+  // approved leave that has not departed is still in custody here, and a
+  // returned leave is closed. Overdue is a departed leave past its return time.
   const now = new Date();
   const [rooms, placements, pendingLeave, openLeave, overdueLeave] =
     await Promise.all([
@@ -62,12 +65,12 @@ export async function getDormitoryDashboard(
         where: { ...leaveForPlaced, status: 'pending' },
       }),
       prisma.exeat_requests.count({
-        where: { ...leaveForPlaced, status: 'approved', sign_in_time: null },
+        where: { ...leaveForPlaced, status: 'departed', sign_in_time: null },
       }),
       prisma.exeat_requests.count({
         where: {
           ...leaveForPlaced,
-          status: 'approved',
+          status: 'departed',
           sign_in_time: null,
           leave_end: { lt: now },
         },

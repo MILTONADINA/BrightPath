@@ -105,7 +105,7 @@ test('INV-VERIFY-051 detector provenance and sensitivity proofs are runner-wired
   );
   assert.match(
     gates,
-    /node_test_floor 'masterpiece frozen-runner mutation proof' scripts\/masterpiece\/run-round\.test\.mjs 48/
+    /node_test_floor 'masterpiece frozen-runner mutation proof' scripts\/masterpiece\/run-round\.test\.mjs 54/
   );
   assert.match(masterpieceRunner, /run-detector-calibration/);
   assert.match(masterpieceRunner, /run-detector-task/);
@@ -450,7 +450,8 @@ test('the hook gate validates the executable mode stored in Git', () => {
 });
 
 test('the dangerous-bash proof floor is ratcheted to the complete suite', () => {
-  assert.match(gates, /DANGEROUS_BASH_TESTS" -lt 275/);
+  // Re-targeted 2026-12-18 (INV-VERIFY-223): the hand-rolled block became a node_test_floor call.
+  assert.match(gates, /node_test_floor 'dangerous-bash regression tests' \.claude\/hooks\/guard-dangerous-bash\.test\.mjs 275\n\[ \$\? -ne 0 \] && fail=1/);
 });
 
 test('all post-edit hooks prove checkout resolution outside the root cwd', () => {
@@ -542,6 +543,7 @@ test('the guarded-history proofs run on an isolated whole-chain PostgreSQL datab
     'src/queues/webhook-outbox-history-guard.postgres.integration.spec.ts',
     'src/common/history-no-truncate-guard.postgres.integration.spec.ts',
     'src/sync/native-offline-receipt-history-guard.postgres.integration.spec.ts',
+    'src/communication/outbox/comm-outbox-worker-death.postgres.integration.spec.ts',
   ]) {
     assert.ok(
       financePostgresRunner.includes(`"${spec}"`),
@@ -687,6 +689,47 @@ test('the ledger headroom PostgreSQL proof is floored by its owning runner on th
   assert.doesNotMatch(proof, /(?:test|describe|it)\.skip|(?:test|describe|it)\.only|SKIP:/);
 });
 
+test('the settlement custody-holder PostgreSQL proof is floored by gate 17 on its own owned database (INV-MONEY-371)', () => {
+  assert.match(financePostgresRunner, /SETTLEMENT_CUSTODY_POSTGRES_DATABASE="bp_job_sec119_proof"/);
+  assert.match(
+    financePostgresRunner,
+    /SETTLEMENT_CUSTODY_JEST_TEST_FILE="src\/finance-adjustments\/finance-settlement-custody-holder\.postgres\.integration\.spec\.ts"/
+  );
+  assert.match(financePostgresRunner, /SETTLEMENT_CUSTODY_JEST_TEST_FLOOR=19\b/);
+  assert.match(financePostgresRunner, /"backend\/\$SETTLEMENT_CUSTODY_JEST_TEST_FILE"/);
+  assert.match(
+    financePostgresRunner,
+    /-T "\$WRITER_POSTGRES_DATABASE" \\\n\s+"\$SETTLEMENT_CUSTODY_POSTGRES_DATABASE"/
+  );
+  assert.match(
+    financePostgresRunner,
+    /SEC119_POSTGRES_URL="\$SETTLEMENT_CUSTODY_POSTGRES_URL" \\\n\s+DATABASE_URL="\$SETTLEMENT_CUSTODY_POSTGRES_URL" \\\n\s+DIRECT_URL="\$SETTLEMENT_CUSTODY_POSTGRES_URL"/
+  );
+  assert.match(
+    financePostgresRunner,
+    /^ {4}--runTestsByPath "\$SETTLEMENT_CUSTODY_JEST_TEST_FILE" \\$/m
+  );
+  assert.match(
+    financePostgresRunner,
+    /require_jest_floor \\\s*\n\s*"settlement custody-holder PostgreSQL proof \(INV-MONEY-371\)"/
+  );
+  const proof = readFileSync(
+    new URL(
+      '../backend/src/finance-adjustments/finance-settlement-custody-holder.postgres.integration.spec.ts',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  assert.match(proof, /SEC-119 PostgreSQL harness admission/);
+  assert.doesNotMatch(proof, /(?:test|describe|it)\.(?:skip|only|todo)|SKIP:/);
+  const clause = invariantSpec.match(/### INV-MONEY-371 [\s\S]*?(?=\n### )/)?.[0] ?? '';
+  const enforcedBy = clause.slice(clause.indexOf('**Enforced by:**'));
+  assert.match(enforcedBy, /finance-settlement-custody-holder\.postgres\.integration\.spec\.ts/);
+  assert.match(enforcedBy, /unit admission test/);
+  assert.match(enforcedBy, /gate `\[17\]`/);
+  assert.match(enforcedBy, /run-r124-finance-postgres-regression\.sh/);
+});
+
 test('SEC-102 attendance audit-chain contention runs in gate 17 with whole-chain PostgreSQL and mandatory floors', () => {
   const runner = readFileSync(new URL('./run-pg-effect-fences.mjs', import.meta.url), 'utf8');
   const proof = readFileSync(
@@ -775,7 +818,8 @@ test('the full-schema PostgreSQL proof executes every high-risk production finan
 });
 
 test('the loop-graph proof floor is ratcheted to its complete suite', () => {
-  assert.match(gates, /LOOP_GRAPH_TESTS" -lt 25/);
+  // Re-targeted 2026-12-18 (INV-VERIFY-223): the hand-rolled block became a node_test_floor call.
+  assert.match(gates, /node_test_floor 'loop-graph regression tests' scripts\/loop-graph\/graph\.test\.mjs 27\n\[ \$\? -ne 0 \] && fail=1/);
 });
 
 test('clean-checkout Dart gates generate every ignored part before compiling', () => {
@@ -848,7 +892,7 @@ function assertPortalSecurityLane(section) {
   );
   assert.doesNotMatch(section, /playwright test \\\s+e2e\//);
   assert.match(section, /security-spec-assertions\.check\.ts 9/);
-  assert.match(section, /verify-portal-security-report\.test\.mjs 19/);
+  assert.match(section, /verify-portal-security-report\.test\.mjs 21/);
   assert.match(section, /E2E_SERVE_BUILD=true/);
   assert.match(section, /APP_URL=http:\/\/127\.0\.0\.1:8080/);
   assert.match(section, /API_URL=http:\/\/127\.0\.0\.1:1\/api\/v1/);
@@ -983,7 +1027,7 @@ test('portal security wiring proof rejects report and identity-proof mutations',
     ['runtime verifier removed', 'node scripts/verify-portal-security-report.mjs', 'node -e true'],
     [
       'verifier mutation suite removed',
-      'scripts/verify-portal-security-report.test.mjs 19',
+      'scripts/verify-portal-security-report.test.mjs 21',
       'scripts/removed.test.mjs 19',
     ],
     [
@@ -1008,11 +1052,14 @@ test('portal security Playwright serves the fresh build without server reuse', (
   assert.match(portalPlaywrightConfig, /forbidOnly: Boolean\(process\.env\.CI\)/);
   assert.match(
     portalPlaywrightConfig,
-    /baseURL: process\.env\.APP_URL \|\| 'http:\/\/localhost:8080'/
+    /baseURL: process\.env\.APP_URL \|\| `http:\/\/127\.0\.0\.1:\$\{localPort\}`/
   );
+  assert.match(portalPlaywrightConfig, /const localPort = Number\(process\.env\.E2E_PORT \|\| '8080'\)/);
+  assert.match(portalPlaywrightConfig, /!Number\.isInteger\(localPort\) \|\| localPort < 1 \|\| localPort > 65535/);
   assert.match(portalPlaywrightConfig, /process\.env\.E2E_SERVE_BUILD === 'true'/);
   assert.match(portalPlaywrightConfig, /command: productionBuildRequired/);
-  assert.match(portalPlaywrightConfig, /'pnpm preview --host 127\.0\.0\.1 --port 8080'/);
+  assert.match(portalPlaywrightConfig, /`pnpm preview --host 127\.0\.0\.1 --port \$\{localPort\} --strictPort`/);
+  assert.match(portalPlaywrightConfig, /port: localPort/);
   assert.match(
     portalPlaywrightConfig,
     /reuseExistingServer: !process\.env\.CI && !productionBuildRequired/
@@ -1299,4 +1346,40 @@ test('payment reversal DB binding and money-lock reproducers stay wired into the
   assert.match(bindingSource, /BP-PAYMENT-REVERSAL-001/);
   assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1304/);
   assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1304/);
+});
+
+function assertListACapacityWiring(source) {
+  const start = source.indexOf('hr; echo "[71]');
+  const end = source.indexOf('hr; echo "[72]', start);
+  assert.ok(start >= 0 && end > start);
+  const section = source.slice(start, end);
+  assert.match(section, /deploy\/selfhost\/tests\/list-a-capacity\.test\.mjs\) ;;/);
+  assert.match(
+    section,
+    /node_test_floor 'list-A retained capacity and headroom \(INV-VERIFY-086\)' deploy\/selfhost\/tests\/list-a-capacity\.test\.mjs 10\n\[ \$\? -ne 0 \] && fail=1/
+  );
+}
+
+test('gate 71 runs all ten list-A capacity cases and propagates their status', () => {
+  assertListACapacityWiring(gates);
+});
+
+test('gate 71 capacity wiring rejects an inventory-only registration', () => {
+  const mutant = gates.replace(
+    "node_test_floor 'list-A retained capacity and headroom (INV-VERIFY-086)' deploy/selfhost/tests/list-a-capacity.test.mjs 10",
+    ''
+  );
+  assert.notEqual(mutant, gates);
+  assert.throws(() => assertListACapacityWiring(mutant));
+});
+
+test('gate 71 capacity wiring rejects a missing inventory entry or a reduced floor', () => {
+  for (const text of [
+    'deploy/selfhost/tests/list-a-capacity.test.mjs) ;;',
+    'deploy/selfhost/tests/list-a-capacity.test.mjs 10',
+  ]) {
+    const mutant = gates.replace(text, 'missing-capacity-registration');
+    assert.notEqual(mutant, gates);
+    assert.throws(() => assertListACapacityWiring(mutant));
+  }
 });

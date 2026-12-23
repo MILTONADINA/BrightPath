@@ -61,11 +61,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ImpersonationAuditPage', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ImpersonationAuditPage />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders canonical flat identities and snake-case statistics', () => {
     wrap(<ImpersonationAuditPage />);
 

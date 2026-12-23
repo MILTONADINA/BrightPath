@@ -59,9 +59,12 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('DepartmentDelegations', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<DepartmentDelegations />);
-    expect(container).toBeTruthy();
+  it('loads delegations for the HOD department and shows the empty prompt when there are none', async () => {
+    hodApi.fetchDelegations.mockResolvedValueOnce([]);
+    wrap(<DepartmentDelegations />);
+    expect(await screen.findByText(/No active delegations/)).toBeInTheDocument();
+    expect(hodApi.fetchDelegations).toHaveBeenLastCalledWith('dept-1');
+    expect(screen.queryByTestId('errorstate')).not.toBeInTheDocument();
   });
 
   it('renders a raw active-delegation row (no profiles include) without crashing', async () => {

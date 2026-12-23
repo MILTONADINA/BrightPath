@@ -3,10 +3,18 @@ import {
   NON_EVIDENCE as F49_NON_EVIDENCE,
 } from '../alumni-outcomes/alumni-journey-claims.helper';
 import { AlumniModule } from './alumni.module';
+import { AlumniController } from './alumni.controller';
 
 describe('AlumniModule', () => {
-  it('should be defined', () => {
-    expect(AlumniModule).toBeDefined();
+  // Static-path alumni controllers must register before AlumniController,
+  // whose @Get(':id') would otherwise shadow /alumni/events etc. (400 uuid).
+  it('registers AlumniController last so its :id route never shadows a static path', () => {
+    const controllers = Reflect.getMetadata('controllers', AlumniModule) as
+      unknown[] | undefined;
+    expect(controllers?.length).toBeGreaterThan(1);
+    expect(controllers?.indexOf(AlumniController)).toBe(
+      (controllers?.length ?? 0) - 1,
+    );
   });
 });
 

@@ -157,10 +157,6 @@ describe('JobDrainService', () => {
     };
   };
 
-  it('is defined', () => {
-    expect(service).toBeDefined();
-  });
-
   it('returns zeros and skips work when nothing is pending', async () => {
     queryRaw.mockResolvedValue([]);
     const result = await service.drain();

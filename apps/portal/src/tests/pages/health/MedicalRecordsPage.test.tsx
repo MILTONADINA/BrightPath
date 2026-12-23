@@ -58,10 +58,12 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('MedicalRecordsPage', () => {
-  it('renders without crashing', () => {
+  it('shows the "No medical records" empty state and no record table when there are no records', () => {
     recordsMock.current = [];
-    const { container } = wrap(<MedicalRecordsPage />);
-    expect(container).toBeTruthy();
+    const { getByText, queryByTestId } = wrap(<MedicalRecordsPage />);
+    expect(getByText('No medical records')).toBeInTheDocument();
+    expect(queryByTestId('table')).toBeNull();
+    expect(queryByTestId('errorstate')).toBeNull();
   });
 
   // R25-01: render the REAL Prisma columns. Before the fix the page read

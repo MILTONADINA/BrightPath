@@ -21564,6 +21564,9 @@
           "403": {
             "description": "Browser proof denied, session creation refused, binding mismatch or elevation required."
           },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED: the ceremony is not enabled."
+          },
           "409": {
             "description": "The referenced factor is not pending, or the factor limit is reached."
           },
@@ -21640,6 +21643,9 @@
           },
           "403": {
             "description": "Browser proof denied, session creation refused, binding mismatch or elevation required."
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED: the ceremony is not enabled."
           },
           "409": {
             "description": "The referenced factor is not pending, or the factor limit is reached."
@@ -24971,14 +24977,13 @@
         "operationId": "SecurityLockoutsController_list",
         "parameters": [
           {
-            "name": "page",
+            "name": "cursor",
             "required": false,
             "in": "query",
+            "description": "Opaque integrity-bound cursor: the next_cursor of the previous page of the same endpoint, filters and scope",
             "schema": {
-              "minimum": 1,
-              "maximum": 1000,
-              "default": 1,
-              "type": "number"
+              "maxLength": 220,
+              "type": "string"
             }
           },
           {
@@ -33199,37 +33204,6 @@
             }
           },
           {
-            "name": "before",
-            "required": false,
-            "in": "query",
-            "description": "Cursor for backward pagination",
-            "schema": {
-              "maxLength": 2048,
-              "type": "string"
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Page number (1-based) — use for offset pagination on admin screens",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100000,
-              "type": "integer"
-            }
-          },
-          {
-            "name": "sort",
-            "required": false,
-            "in": "query",
-            "description": "Sort field and direction (e.g., created_at:desc)",
-            "schema": {
-              "example": "created_at:desc",
-              "type": "string"
-            }
-          },
-          {
             "name": "student_id",
             "required": false,
             "in": "query",
@@ -33283,29 +33257,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/InvoiceListPageResponseDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
+                  "$ref": "#/components/schemas/InvoiceListPageResponseDto"
                 }
               }
             }
@@ -114163,7 +114115,7 @@
             "description": "Incident not found"
           },
           "422": {
-            "description": "Proposal refused (unexplained, unnamed or label source)"
+            "description": "Proposal refused (unexplained, unnamed, label or protected source)"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -115525,6 +115477,9 @@
           "404": {
             "description": "Evidence not found"
           },
+          "422": {
+            "description": "RETENTION_SEALED: sealed by a retention run"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -115604,7 +115559,7 @@
             "description": "PURPOSE_NOT_GRANTED: no current protected_evidence grant"
           },
           "422": {
-            "description": "DISCLOSURE_DENIED, CUSTODY_BROKEN: quarantined, broken or mismatched"
+            "description": "DISCLOSURE_DENIED, CUSTODY_BROKEN, RETENTION_SEALED: quarantined, broken, mismatched or sealed"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -125376,7 +125331,7 @@
             "description": "Forbidden"
           },
           "422": {
-            "description": "STOCK.UNIT.MISMATCH, STOCK.BALANCE.NEGATIVE, STOCK.MOVEMENT.SIGN_INVALID, ASSET.CLASS.NOT_ENABLED"
+            "description": "STOCK.UNIT.MISMATCH, STOCK.BALANCE.NEGATIVE, STOCK.MOVEMENT.SIGN_INVALID, STOCK.LOT.EXPIRED, ASSET.CLASS.NOT_ENABLED"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -125388,6 +125343,77 @@
           }
         ],
         "summary": "Append one signed stock movement (FR-009)",
+        "tags": [
+          "Assets"
+        ]
+      }
+    },
+    "/api/v1/assets/stores/lots/quarantine-expired": {
+      "post": {
+        "operationId": "AssetStockLedgerController_quarantineExpiredLot",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetStockExpiredLotQuarantineDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Both legs recorded, or the recorded pair replayed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetStockExpiredLotQuarantineResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "STOCK.LOT.NOT_EXPIRED, STOCK.LOT.NOTHING_ON_HAND, STOCK.UNIT.MISMATCH, STOCK.BALANCE.NEGATIVE"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Quarantine the on-hand stock of an expired lot",
         "tags": [
           "Assets"
         ]
@@ -125448,6 +125474,9 @@
           },
           "409": {
             "description": "STOCK.RESERVATION.STALE"
+          },
+          "422": {
+            "description": "STOCK.LOT.EXPIRED, STOCK.BALANCE.NEGATIVE"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -126004,14 +126033,13 @@
             }
           },
           {
-            "name": "page",
+            "name": "cursor",
             "required": false,
             "in": "query",
+            "description": "Opaque integrity-bound cursor: the next_cursor of the previous page of the same endpoint, filters and scope",
             "schema": {
-              "minimum": 1,
-              "maximum": 1000,
-              "default": 1,
-              "type": "number"
+              "maxLength": 220,
+              "type": "string"
             }
           }
         ],
@@ -128033,17 +128061,46 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Per item and unit: lots with expiry, bucket sums, committed, open variances",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetJourneyStockReportDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "ASSET.REPORT.IDENTITY_FIELD_DENIED: identity field without capability"
           },
           "404": {
             "description": "RELEASE.OPERATION.DISABLED: not admitted by the active release profile"
-          },
-          "422": {
-            "description": "ASSET.REPORT.DEPENDENCY_MISSING: names the Feature 59 dependency; no read"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -128054,7 +128111,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Stock/lot/expiry/reservation/variance report (disabled: Feature 59 ledger absent)",
+        "summary": "As-of stock per item and lot: buckets, expiry, held reservations, open variances",
         "tags": [
           "Asset journeys"
         ]
@@ -128801,7 +128858,7 @@
             "description": "RELEASE.OPERATION.DISABLED: not admitted by the active release profile"
           },
           "422": {
-            "description": "STOCK.BALANCE.NEGATIVE"
+            "description": "STOCK.BALANCE.NEGATIVE, STOCK.LOT.EXPIRED"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -169546,7 +169603,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "AUTH.CREDENTIAL.CHANNEL_NOT_ADMITTED: a portal session cookie is refused on every native MFA route; use the web-session MFA ceremony."
           },
           "404": {
             "description": "RELEASE.OPERATION.DISABLED"
@@ -169613,7 +169670,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "AUTH.CREDENTIAL.CHANNEL_NOT_ADMITTED: a portal session cookie is refused on every native MFA route; use the web-session MFA ceremony."
           },
           "404": {
             "description": "RELEASE.OPERATION.DISABLED"
@@ -169684,7 +169741,7 @@
             "description": "AUTH.SESSION.EXPIRED stale or revoked session"
           },
           "403": {
-            "description": "Cookie-session callers must use the web-session MFA ceremony."
+            "description": "AUTH.CREDENTIAL.CHANNEL_NOT_ADMITTED: a portal session cookie is refused on every native MFA route; use the web-session MFA ceremony."
           },
           "404": {
             "description": "RELEASE.OPERATION.DISABLED"
@@ -169826,7 +169883,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "AUTH.CREDENTIAL.CHANNEL_NOT_ADMITTED: a portal session cookie is refused on every native MFA route; use the web-session MFA ceremony."
           },
           "404": {
             "description": "RELEASE.OPERATION.DISABLED"
@@ -204728,6 +204785,70 @@
         ]
       }
     },
+    "/api/v1/academic-publication/policy/current": {
+      "get": {
+        "operationId": "AcademicPublicationPolicyController_current",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AcademicPublicationPolicyCurrentDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Current school administrator grant required"
+          },
+          "409": {
+            "description": "ACADEMIC.POLICY.CONFLICT"
+          },
+          "422": {
+            "description": "ACADEMIC.POLICY.STAGE_UNAVAILABLE_V1"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the current signed school publication policy, or explicit null",
+        "tags": [
+          "Academic Publication"
+        ]
+      }
+    },
     "/api/v1/academic-publication/policy/template": {
       "get": {
         "operationId": "AcademicPublicationPolicyController_template",
@@ -211777,6 +211898,13 @@
       "ReleaseControlReceiptPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
           "items": {
             "type": "array",
             "items": {
@@ -211790,6 +211918,7 @@
           }
         },
         "required": [
+          "pagination",
           "items"
         ]
       },
@@ -216729,6 +216858,13 @@
       "TenancyLifecycleActivationOffersDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "STATIC_BOUNDED"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): one bounded whole-set read of a versioned catalogue"
+          },
           "items": {
             "type": "array",
             "items": {
@@ -216741,6 +216877,7 @@
           }
         },
         "required": [
+          "pagination",
           "items",
           "truncated"
         ]
@@ -228914,6 +229051,13 @@
       "SecurityLockoutsPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -228921,7 +229065,14 @@
             }
           },
           "page": {
-            "type": "number"
+            "type": "number",
+            "deprecated": true,
+            "description": "Always 1: pages are reached through next_cursor"
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page"
           },
           "limit": {
             "type": "number"
@@ -228931,8 +229082,10 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "page",
+          "next_cursor",
           "limit",
           "has_more"
         ]
@@ -233656,9 +233809,52 @@
           "invoiceItems"
         ]
       },
+      "InvoiceListPageMetaResponseDto": {
+        "type": "object",
+        "properties": {
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "prev_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "generation": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$"
+          }
+        },
+        "required": [
+          "has_more",
+          "next_cursor",
+          "prev_cursor",
+          "limit",
+          "timestamp",
+          "generation"
+        ]
+      },
       "InvoiceListPageResponseDto": {
         "type": "object",
         "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
           "data": {
             "type": "array",
             "items": {
@@ -233666,10 +233862,11 @@
             }
           },
           "meta": {
-            "$ref": "#/components/schemas/FinanceGenerationPageMetaDto"
+            "$ref": "#/components/schemas/InvoiceListPageMetaResponseDto"
           }
         },
         "required": [
+          "success",
           "data",
           "meta"
         ]
@@ -238987,6 +239184,13 @@
       "FinanceAdjustmentsCorrectionListResponseDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
           "items": {
             "type": "array",
             "items": {
@@ -239009,6 +239213,7 @@
           }
         },
         "required": [
+          "pagination",
           "items",
           "next_cursor",
           "completeness"
@@ -239222,6 +239427,13 @@
       "FinanceAdjustmentsReportResponseDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "SNAPSHOT"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): every page reads the cohort fixed by as_of"
+          },
           "as_of": {
             "type": "string"
           },
@@ -239267,6 +239479,7 @@
           }
         },
         "required": [
+          "pagination",
           "as_of",
           "source_version",
           "cohort_digest",
@@ -240376,6 +240589,13 @@
       "FinanceAdjustmentsSponsorCreditPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
           "items": {
             "type": "array",
             "items": {
@@ -240396,6 +240616,7 @@
           }
         },
         "required": [
+          "pagination",
           "items",
           "next_cursor",
           "completeness"
@@ -240789,6 +241010,13 @@
       "FinanceLedgerAdjustmentPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -240805,6 +241033,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "next_cursor",
           "complete"
@@ -245272,6 +245501,18 @@
       "ConfiguredSessionPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "paging_mode": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "data": {
             "type": "array",
             "items": {
@@ -245283,6 +245524,8 @@
           }
         },
         "required": [
+          "pagination",
+          "paging_mode",
           "data",
           "meta"
         ]
@@ -245312,6 +245555,18 @@
       "ConfiguredRosterPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "paging_mode": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "data": {
             "type": "array",
             "items": {
@@ -245323,6 +245578,8 @@
           }
         },
         "required": [
+          "pagination",
+          "paging_mode",
           "data",
           "meta"
         ]
@@ -245550,6 +245807,18 @@
       "AttendancePolicyPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "paging_mode": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "data": {
             "type": "array",
             "items": {
@@ -245561,6 +245830,8 @@
           }
         },
         "required": [
+          "pagination",
+          "paging_mode",
           "data",
           "meta"
         ]
@@ -245757,6 +246028,18 @@
       "CommittedMarkVersionPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "paging_mode": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "data": {
             "type": "array",
             "items": {
@@ -245768,6 +246051,8 @@
           }
         },
         "required": [
+          "pagination",
+          "paging_mode",
           "data",
           "meta"
         ]
@@ -245775,6 +246060,12 @@
       "CommittedSessionViewDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "commit_id": {
             "type": "string",
             "format": "uuid"
@@ -245818,6 +246109,7 @@
           }
         },
         "required": [
+          "pagination",
           "commit_id",
           "session_id",
           "intent_id",
@@ -290365,6 +290657,40 @@
           "source_fields"
         ]
       },
+      "ConductDecisionSupportBiasEvaluationView": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "protected_source_screen"
+            ]
+          },
+          "screenedSources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "excludedCategories": {
+            "description": "Protected or proxy attribute categories refused as sources",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "passed": {
+            "type": "boolean",
+            "description": "Always true on a built proposal"
+          }
+        },
+        "required": [
+          "method",
+          "screenedSources",
+          "excludedCategories",
+          "passed"
+        ]
+      },
       "ConductDecisionSupportProposalView": {
         "type": "object",
         "properties": {
@@ -290401,6 +290727,9 @@
             "enum": [
               "entitled_reviewers"
             ]
+          },
+          "biasEvaluation": {
+            "$ref": "#/components/schemas/ConductDecisionSupportBiasEvaluationView"
           }
         },
         "required": [
@@ -290410,7 +290739,8 @@
           "explanation",
           "sourceFields",
           "recommendedEffect",
-          "visibleTo"
+          "visibleTo",
+          "biasEvaluation"
         ]
       },
       "ConductAllegationPartitionView": {
@@ -299435,6 +299765,77 @@
           "replayed"
         ]
       },
+      "AssetStockExpiredLotQuarantineDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable operation id"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lot": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "unit": {
+            "type": "string",
+            "example": "box",
+            "description": "The item's exact unit"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "intent_id",
+          "itemId",
+          "lot",
+          "unit",
+          "reason"
+        ]
+      },
+      "AssetStockExpiredLotQuarantineResultDto": {
+        "type": "object",
+        "properties": {
+          "out": {
+            "description": "The ON_HAND TRANSFER_OUT leg",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssetStockMovementRowDto"
+              }
+            ]
+          },
+          "in": {
+            "nullable": true,
+            "description": "The QUARANTINED TRANSFER_IN leg",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssetStockMovementRowDto"
+              }
+            ]
+          },
+          "quantity": {
+            "type": "string",
+            "description": "Exact decimal moved, serialised as a JSON string"
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "True when an earlier intent_id was replayed"
+          }
+        },
+        "required": [
+          "out",
+          "in",
+          "quantity",
+          "replayed"
+        ]
+      },
       "AssetStockReservationDto": {
         "type": "object",
         "properties": {
@@ -300325,7 +300726,9 @@
         "type": "object",
         "properties": {
           "page": {
-            "type": "integer"
+            "type": "integer",
+            "deprecated": true,
+            "description": "Always 1: pages are reached through next_cursor"
           },
           "limit": {
             "type": "integer"
@@ -300352,18 +300755,32 @@
       "AssetJourneyAlertsPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
           "data": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AssetJourneyAlertRowDto"
             }
           },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page"
+          },
           "meta": {
             "$ref": "#/components/schemas/AssetJourneyAlertsMetaDto"
           }
         },
         "required": [
+          "pagination",
           "data",
+          "next_cursor",
           "meta"
         ]
       },
@@ -302159,6 +302576,188 @@
           "meta"
         ]
       },
+      "AssetJourneyStockCohortDto": {
+        "type": "object",
+        "properties": {
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "organizationId",
+          "asOf"
+        ]
+      },
+      "AssetJourneyStockCompletenessDto": {
+        "type": "object",
+        "properties": {
+          "lotGroupsTruncated": {
+            "type": "boolean",
+            "description": "The per-page lot group bound was reached"
+          },
+          "variancesTruncated": {
+            "type": "boolean",
+            "description": "The per-page variance bound was reached"
+          },
+          "notCatalogued": {
+            "example": [
+              "expiry_classes"
+            ],
+            "description": "Stock dimensions with no catalogue yet (not reported)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sourceVersion": {
+            "type": "string",
+            "example": "stock_movements.occurred_at"
+          }
+        },
+        "required": [
+          "lotGroupsTruncated",
+          "variancesTruncated",
+          "notCatalogued",
+          "sourceVersion"
+        ]
+      },
+      "AssetJourneyStockLotDto": {
+        "type": "object",
+        "properties": {
+          "lot": {
+            "type": "string",
+            "nullable": true
+          },
+          "expiry": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "expired": {
+            "type": "boolean",
+            "description": "Expiry date is before the as-of UTC day"
+          },
+          "onHand": {
+            "type": "string",
+            "description": "Exact decimal"
+          },
+          "inTransit": {
+            "type": "string",
+            "description": "Exact decimal"
+          },
+          "quarantined": {
+            "type": "string",
+            "description": "Exact decimal"
+          }
+        },
+        "required": [
+          "lot",
+          "expiry",
+          "expired",
+          "onHand",
+          "inTransit",
+          "quarantined"
+        ]
+      },
+      "AssetJourneyStockOpenVariancesDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "quantity": {
+            "type": "string",
+            "description": "Exact decimal"
+          }
+        },
+        "required": [
+          "count",
+          "quantity"
+        ]
+      },
+      "AssetJourneyStockRowDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "onHand": {
+            "type": "string",
+            "description": "Exact decimal"
+          },
+          "inTransit": {
+            "type": "string",
+            "description": "Exact decimal"
+          },
+          "quarantined": {
+            "type": "string",
+            "description": "Exact decimal"
+          },
+          "committed": {
+            "type": "string",
+            "description": "Exact decimal; reservations held at asOf"
+          },
+          "available": {
+            "type": "string",
+            "description": "Exact decimal; onHand - committed"
+          },
+          "lots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetJourneyStockLotDto"
+            }
+          },
+          "openVariances": {
+            "$ref": "#/components/schemas/AssetJourneyStockOpenVariancesDto"
+          }
+        },
+        "required": [
+          "itemId",
+          "unit",
+          "onHand",
+          "inTransit",
+          "quarantined",
+          "committed",
+          "available",
+          "lots",
+          "openVariances"
+        ]
+      },
+      "AssetJourneyStockReportDto": {
+        "type": "object",
+        "properties": {
+          "cohort": {
+            "$ref": "#/components/schemas/AssetJourneyStockCohortDto"
+          },
+          "completeness": {
+            "$ref": "#/components/schemas/AssetJourneyStockCompletenessDto"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetJourneyStockRowDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AssetJourneyCustodyMetaDto"
+          }
+        },
+        "required": [
+          "cohort",
+          "completeness",
+          "data",
+          "meta"
+        ]
+      },
       "AssetJourneyScanItemDto": {
         "type": "object",
         "properties": {
@@ -302882,6 +303481,45 @@
           "replayed"
         ]
       },
+      "DisposedVerifyMismatchDto": {
+        "type": "object",
+        "properties": {
+          "flag": {
+            "type": "string",
+            "enum": [
+              "DISPOSED_VERIFY"
+            ],
+            "example": "DISPOSED_VERIFY"
+          },
+          "disposal_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Completed (DISPOSED) disposal"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "School leaf of the asset"
+          },
+          "current_status": {
+            "type": "string",
+            "nullable": true,
+            "description": "Current asset status contradicting the disposal",
+            "example": "available"
+          }
+        },
+        "required": [
+          "flag",
+          "disposal_id",
+          "asset_id",
+          "organization_id",
+          "current_status"
+        ]
+      },
       "AssetStockReconciliationResultDto": {
         "type": "object",
         "properties": {
@@ -302907,7 +303545,15 @@
           },
           "complete": {
             "type": "boolean",
-            "description": "False when the run stopped at its item ceiling"
+            "description": "False when the run stopped at its item ceiling, or the disposal restore check at its scope ceiling; past its row or report ceiling that check fails with 413"
+          },
+          "disposed_verify": {
+            "maxItems": 100,
+            "description": "FR-012 backup-restore check (admin trigger only): disposed assets whose current row is not disposed. Read-only; never restores availability.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DisposedVerifyMismatchDto"
+            }
           }
         },
         "required": [
@@ -321737,6 +322383,13 @@
       "TimetableVersionCurrentViewDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
           "version": {
             "$ref": "#/components/schemas/TimetableVersionCurrentVersionDto"
           },
@@ -321760,6 +322413,7 @@
           }
         },
         "required": [
+          "pagination",
           "version",
           "freshness",
           "resync",
@@ -322380,6 +323034,13 @@
       "TimetableDeliveryPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -322391,6 +323052,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "meta"
         ]
@@ -322652,6 +323314,13 @@
       "TimetableVersionListPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -322663,6 +323332,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "meta"
         ]
@@ -322751,6 +323421,13 @@
       "TimetableVersionExceptionListPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -322762,6 +323439,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "meta"
         ]
@@ -325242,6 +325920,13 @@
       "LocalePolicySubjectInForcePageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -325258,6 +325943,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "meta",
           "on_date"
@@ -331327,6 +332013,13 @@
       "LearnerBatchOptionsDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
           "academic_years": {
             "maxItems": 100,
             "type": "array",
@@ -331351,6 +332044,7 @@
           }
         },
         "required": [
+          "pagination",
           "academic_years",
           "class_sections",
           "academic_years_truncated",
@@ -331451,6 +332145,13 @@
       "Feature96LearnerBatchItemPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -331462,6 +332163,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "meta"
         ]
@@ -351623,6 +352325,90 @@
           "enabled"
         ]
       },
+      "AcademicPublicationPolicyResponseDto": {
+        "type": "object",
+        "properties": {
+          "moderation_required": {
+            "type": "boolean",
+            "example": false
+          },
+          "appeal_enabled": {
+            "type": "boolean",
+            "example": false
+          },
+          "appeal_window_days": {
+            "type": "number",
+            "nullable": true,
+            "example": null
+          },
+          "appeal_evidence_minimum": {
+            "type": "number",
+            "nullable": true,
+            "example": null
+          },
+          "bulk_attendance_enabled": {
+            "type": "boolean",
+            "example": false
+          },
+          "bulk_grade_draft_enabled": {
+            "type": "boolean",
+            "example": false
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "signed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "signed_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "superseded_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "moderation_required",
+          "appeal_enabled",
+          "appeal_window_days",
+          "appeal_evidence_minimum",
+          "bulk_attendance_enabled",
+          "bulk_grade_draft_enabled",
+          "id",
+          "version",
+          "signed_at",
+          "signed_by",
+          "superseded_at"
+        ]
+      },
+      "AcademicPublicationPolicyCurrentDto": {
+        "type": "object",
+        "properties": {
+          "policy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AcademicPublicationPolicyResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "policy"
+        ]
+      },
       "AcademicPublicationPolicyTemplateDto": {
         "type": "object",
         "properties": {
@@ -351707,73 +352493,6 @@
           "appeal_evidence_minimum",
           "bulk_attendance_enabled",
           "bulk_grade_draft_enabled"
-        ]
-      },
-      "AcademicPublicationPolicyResponseDto": {
-        "type": "object",
-        "properties": {
-          "moderation_required": {
-            "type": "boolean",
-            "example": false
-          },
-          "appeal_enabled": {
-            "type": "boolean",
-            "example": false
-          },
-          "appeal_window_days": {
-            "type": "number",
-            "nullable": true,
-            "example": null
-          },
-          "appeal_evidence_minimum": {
-            "type": "number",
-            "nullable": true,
-            "example": null
-          },
-          "bulk_attendance_enabled": {
-            "type": "boolean",
-            "example": false
-          },
-          "bulk_grade_draft_enabled": {
-            "type": "boolean",
-            "example": false
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "version": {
-            "type": "number",
-            "minimum": 1
-          },
-          "signed_at": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "signed_by": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "superseded_at": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          }
-        },
-        "required": [
-          "moderation_required",
-          "appeal_enabled",
-          "appeal_window_days",
-          "appeal_evidence_minimum",
-          "bulk_attendance_enabled",
-          "bulk_grade_draft_enabled",
-          "id",
-          "version",
-          "signed_at",
-          "signed_by",
-          "superseded_at"
         ]
       },
       "AcademicPublicationGradeCohortLearnerDto": {

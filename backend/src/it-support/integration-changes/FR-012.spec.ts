@@ -237,6 +237,10 @@ describe('FR-012 integration configuration change under exact authority', () => 
       review(change.version),
     );
     const body = { intent_id: intent(), version: reviewed.version };
+    const update = jest.spyOn(
+      ctx.fake.prisma.ict_integration_changes,
+      'update',
+    );
     const applied = await ctx.applier.apply(
       scopeFor('ict.integration.apply', ADMIN_B),
       change.id,
@@ -253,6 +257,13 @@ describe('FR-012 integration configuration change under exact authority', () => 
       provider_receipt_ref: `sandbox:${change.id}`,
     });
     expect(replay.id).toBe(applied.id);
+    // The receipt write carries the tenant and school predicates itself
+    // (INV-TENANCY-001), not only the scoped lookup before it.
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: change.id, tenant_id: TENANT, organization_id: S1 },
+      }),
+    );
     expect(adapter.received).toHaveLength(1);
     expect(adapter.received[0]).toEqual({
       tenantId: TENANT,

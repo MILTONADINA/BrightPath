@@ -8,6 +8,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { singleTapCounts } from './lib/node-test-count.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const guard = readFileSync(join(ROOT, 'scripts/agent-tool-config.mjs'), 'utf8');
@@ -50,7 +51,12 @@ function replay(
     writeFileSync(
       suite,
       replaceOnce(
-        replaceOnce(tests, rootDeclaration, `const ROOT = ${JSON.stringify(ROOT)};`),
+        replaceOnce(
+          replaceOnce(tests, rootDeclaration, `const ROOT = ${JSON.stringify(ROOT)};`),
+          // The copy lives outside scripts/, so its relative helper import must point at the tree.
+          "from './test-temp-root.mjs';",
+          `from ${JSON.stringify(pathToFileURL(join(ROOT, 'scripts/test-temp-root.mjs')).href)};`
+        ),
         "const GATE = join(ROOT, 'scripts/check-direct-db-calls.mjs');",
         `const GATE = ${JSON.stringify(boundary)};`
       )
@@ -79,9 +85,9 @@ function replay(
       skipped: 0,
       todo: 0,
     })) {
-      const summaries = [...output.matchAll(new RegExp(`^# ${field} (\\d+)$`, 'gm'))];
-      assert.equal(summaries.length, 1, `${name}: missing/duplicate ${field} summary`);
-      assert.equal(Number(summaries[0][1]), expected, `${name}: unexpected ${field}`);
+      const value = singleTapCounts(output)[field];
+      assert.equal(typeof value, 'number', `${name}: missing/duplicate ${field} summary`);
+      assert.equal(value, expected, `${name}: unexpected ${field}`);
     }
     for (const [assertion, expected] of Object.entries(assertions)) {
       assert.equal(

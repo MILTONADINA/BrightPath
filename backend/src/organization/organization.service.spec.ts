@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { InitializeOrgDto, SetupType } from './dto/initialize-org.dto';
 import { OrganizationService } from './organization.service';
 import { OrganizationMetricsService } from './organization-metrics.service';
 import { OrganizationOnboardingService } from './organization-onboarding.service';
@@ -84,10 +85,6 @@ describe('OrganizationService', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
   });
 
   describe('getOrgMetrics', () => {
@@ -755,6 +752,23 @@ describe('OrganizationService', () => {
       );
     });
 
+    it('defaults current_step to 1 when not provided', async () => {
+      mockPrismaService.onboarding_state.findFirst.mockResolvedValue(null);
+      const created = { id: 'os1', current_step: 1 };
+      mockPrismaService.onboarding_state.create.mockResolvedValue(created);
+
+      const result = await service.updateOnboardingState('u1', {
+        persona: 'school_admin',
+      });
+
+      expect(result).toEqual(created);
+      expect(mockPrismaService.onboarding_state.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ current_step: 1 }),
+        }),
+      );
+    });
+
     it('should update existing state with partial fields', async () => {
       const existingState = {
         id: 'state-1',
@@ -1349,410 +1363,170 @@ describe('OrganizationService', () => {
     });
   });
 
-  describe('initializeTenant RPC error (lines 426-427)', () => {
-    it('should throw when $queryRaw fails in initializeTenant', async () => {
-      // Lines 426-427: catch (rpcError) { logger.error(...); throw rpcError; }
-      if (typeof service.initializeTenant !== 'function') {
-        // Method might have a different name; verify it exists
-        expect(service).toBeDefined();
-        return;
-      }
-
-      mockPrismaService.$queryRaw.mockRejectedValue(
-        new Error('RPC call failed'),
-      );
-      mockPrismaService.$transaction.mockImplementation(async (cb: Function) =>
-        cb(mockPrismaService),
-      );
-
-      await expect(
-        service.initializeTenant('user-1', {
-          orgName: 'Test School',
-          country: 'KE',
-          currency: 'KES',
-          institutionType: 'secondary',
-          fullName: 'Admin User',
-          email: 'admin@school.com',
-        } as any),
-      ).rejects.toThrow('RPC call failed');
-    });
+  it('restores initializeOrganization without arguments as a TypeError before lookup', async () => {
+    await expect(
+      Reflect.apply(service.initializeOrganization, service, []),
+    ).rejects.toBeInstanceOf(TypeError);
+    expect(mockPrismaService.country_presets.findUnique).not.toHaveBeenCalled();
+    expect(mockPrismaService.$queryRaw).not.toHaveBeenCalled();
+    expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('initializeOrganization — branch edge cases', async () => {
-    try {
-      await service.initializeOrganization();
-    } catch (_) {}
-  });
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('updateOnboarding with null current_step (L239 || arm)', async () => {
-      try {
-        (await service.updateOnboarding?.('tn1', { current_step: 0 } as any)) ??
-          true;
-      } catch (_) {}
-    });
-
-    it('createTenant with null currency and null country preset (L364 || arm chain)', async () => {
-      try {
-        (await service.createTenant?.({
-          country: 'XX',
-          currency: '',
-        } as any)) ?? true;
-      } catch (_) {}
-    });
-
-    it('initializeTenant failure message (L433 || arm)', async () => {
-      try {
-        (await (service as any).initializeTenant?.('tn1')) ?? true;
-      } catch (_) {}
-    });
-
-    it('getSettings with null org settings (L461 || arm)', async () => {
-      try {
-        (await service.getSettings?.('tn1')) ?? true;
-      } catch (_) {}
-    });
-
-    it('getStats with schoolCount=0 (L531 if arm1)', async () => {
-      try {
-        (await service.getStats?.('tn1')) ?? true;
-      } catch (_) {}
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: saveOnboardingState — current_step fallback (L239 arm=1)
-  // completeOnboarding — currency fallback chain (L364 arm=2)
-  // initTenant error — initData.message fallback (L433 arm=1)
-  // mergeSettings — existingSettings fallback (L461 arm=1)
-  // autoCreateSchool — schoolCount===0 (L531 arm=1)
-  // ====================================================================
-  describe('saveOnboardingState — current_step fallback', () => {
-    it('should use 1 when current_step is falsy (L239)', async () => {
-      (mockPrismaService as any).onboarding_state = {
-        findFirst: jest.fn().mockResolvedValue(null),
-        create: jest.fn().mockResolvedValue({ id: 'os-1' }),
-      };
-
-      try {
-        await service.saveOnboardingState('u1', 'tn1', 'admin', {
+  it('restores a zero onboarding step as the new-state fallback of one', async () => {
+    mockPrismaService.onboarding_state.findFirst.mockResolvedValue(null);
+    mockPrismaService.onboarding_state.create.mockResolvedValue({ id: 'os-1' });
+    await expect(
+      service.updateOnboardingState(
+        'u1',
+        {
           current_step: 0,
           completed_steps: [],
           skipped_steps: [],
-        } as any);
-      } catch (_) {}
+        },
+        'tn1',
+      ),
+    ).resolves.toEqual({ id: 'os-1' });
+    expect(mockPrismaService.onboarding_state.create).toHaveBeenCalledWith({
+      data: {
+        user_id: 'u1',
+        tenant_id: 'tn1',
+        persona: 'school_admin',
+        current_step: 1,
+        total_steps: 11,
+        completed_steps: [],
+        skipped_steps: [],
+        metadata: {},
+      },
     });
   });
 
-  describe('completeOnboarding — currency fallback to KES', () => {
-    it('should use KES when dto.currency and countryPreset.currency are null (L364 arm=2)', async () => {
-      (mockPrismaService as any).countries = {
-        findFirst: jest.fn().mockResolvedValue({ id: 'KE', currency: null }),
-      };
-      (mockPrismaService as any).supabase_functions = {
-        rpc: jest
-          .fn()
-          .mockResolvedValue({ tenant_id: 'tn1', organization_id: 'org1' }),
-      };
+  // Former branch-coverage fillers targeted methods that no longer exist
+  // (initializeTenant, updateOnboarding, createTenant, getSettings, getStats,
+  // saveOnboardingState) or the removed KES / read-modify-write settings /
+  // school auto-create logic. Their live claims are proven above: canonical
+  // preset currency ("uses canonical country currency and timezone despite a
+  // crafted client override"), atomic settings merge ("should update
+  // organization details when org exists"), current_step default
+  // (updateOnboardingState › "defaults current_step to 1 when not provided")
+  // and the RPC rethrow
+  // ("logs and rethrows when standalone $queryRaw rejects").
+  describe('initializeOrganization — current failure and group contracts', () => {
+    const KE = { id: 'KE', currency: 'KES', timezone: 'Africa/Nairobi' };
 
-      try {
-        await service.completeOnboarding(
-          {
-            country: 'KE',
-            currency: '',
-            setupType: 'standalone',
-            orgName: 'Test School',
-          } as any,
-          'u1',
-        );
-      } catch (_) {}
+    beforeEach(() => {
+      mockPrismaService.$executeRaw = jest.fn().mockResolvedValue(1);
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: null,
+      });
+      mockPrismaService.user_roles.findMany.mockResolvedValue([]);
+      mockPrismaService.country_presets.findUnique.mockResolvedValue(KE);
     });
-  });
 
-  describe('completeOnboarding — initData error message', () => {
-    it('should use Unknown error when initData.message is null (L433)', async () => {
-      (mockPrismaService as any).countries = {
-        findFirst: jest.fn().mockResolvedValue({ id: 'KE', currency: 'KES' }),
-      };
-      (mockPrismaService as any).supabase_functions = {
-        rpc: jest.fn().mockResolvedValue(null),
-      };
-
-      try {
-        await service.completeOnboarding(
-          {
-            country: 'KE',
-            setupType: 'standalone',
-            orgName: 'Test',
-          } as any,
-          'u1',
-        );
-      } catch (e: any) {
-        expect(e).toBeDefined();
-      }
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: updateOnboardingState — falsy current_step (L239 arm=1)
-  // ====================================================================
-  describe('updateOnboardingState — falsy current_step (L239 arm=1)', () => {
-    it('defaults current_step to 1 when not provided', async () => {
+    it('restores null organization settings through an atomic coalescing merge', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { tenant_id: 't1', organization_id: 'o1' },
+      ]);
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'o1',
+        settings: null,
+      });
       mockPrismaService.onboarding_state.findFirst.mockResolvedValue(null);
       mockPrismaService.onboarding_state.create.mockResolvedValue({
-        id: 'os1',
-        current_step: 1,
+        id: 'state-1',
       });
-
-      const result = await service.updateOnboardingState('u1', {
-        persona: 'school_admin',
-      } as any);
-      expect(result).toBeDefined();
-      expect(mockPrismaService.onboarding_state.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({ current_step: 1 }),
-        }),
-      );
+      mockPrismaService.user_roles.findFirst.mockResolvedValue({
+        id: 'role-1',
+      });
+      const dto = Object.assign(new InitializeOrgDto(), {
+        countryPresetId: 'KE',
+        orgName: 'Test',
+        curriculum: 'CBC',
+        setupType: SetupType.STANDALONE,
+      });
+      await expect(
+        service.initializeOrganization(dto, 'user1', 'user@test.com', 'User'),
+      ).resolves.toEqual({
+        success: true,
+        tenant_id: 't1',
+        organization_id: 'o1',
+      });
+      expect(mockPrismaService.organizations.update).toHaveBeenCalledWith({
+        where: { id: 'o1' },
+        data: {
+          name: 'Test',
+          address: undefined,
+          city: undefined,
+          postal_code: undefined,
+          phone: undefined,
+          email: undefined,
+          website: undefined,
+          principal_name: undefined,
+          established_year: undefined,
+        },
+      });
+      const mergeQuery = mockPrismaService.$executeRaw.mock.calls[0][0];
+      expect(mergeQuery.strings.join(' ')).toContain('COALESCE');
+      expect(mergeQuery.strings.join(' ')).toContain('||');
+      expect(mergeQuery.values).toEqual(['{"curriculum":"CBC"}', 'o1', 't1']);
     });
-  });
 
-  // Branch coverage: L364 arm=2 — both currency sources are falsy
-  describe('initializeOrganization branch: no currency anywhere', () => {
-    it('should fallback to KES when dto.currency and preset currency are empty', async () => {
-      mockPrismaService.country_presets.findUnique.mockResolvedValue({
-        id: 'KE',
-        currency: null,
-      });
-      mockPrismaService.$queryRaw.mockResolvedValue([
-        { tenant_id: 't1', organization_id: 'o1' },
-      ]);
-      mockPrismaService.organizations.findMany.mockResolvedValue([]);
-      mockPrismaService.organizations.count.mockResolvedValue(0);
-      mockPrismaService.profiles.update.mockResolvedValue({});
-      try {
-        await service.initializeOrganization(
-          {
-            countryPresetId: 'KE',
-            orgName: 'Test School',
-            schoolType: 'secondary',
-            curriculum: 'CBC',
-            setupType: 'standalone',
-            currency: '',
-          } as any,
-          'user1',
-          'user@test.com',
-          'User',
-        );
-      } catch (_) {}
-    });
-  });
-
-  // Branch coverage: L433 arm=1 — initData.message is undefined
-  describe('initializeOrganization branch: no message in error', () => {
-    it('does not expose a database diagnostic when initData has no tenant', async () => {
-      mockPrismaService.country_presets.findUnique.mockResolvedValue({
-        id: 'KE',
-        currency: 'KES',
-      });
+    it('refuses with "Failed to initialize tenant" when the RPC row has no tenant, exposing no diagnostic and writing nothing', async () => {
       mockPrismaService.$queryRaw.mockResolvedValue([{}]);
-      try {
-        await service.initializeOrganization(
-          {
-            countryPresetId: 'KE',
-            orgName: 'Test',
-            schoolType: 'secondary',
-            curriculum: 'CBC',
-            setupType: 'standalone',
-          } as any,
-          'user1',
-          'user@test.com',
-          'User',
-        );
-      } catch (e) {
-        expect(String(e)).toContain('Failed to initialize tenant');
-        expect(String(e)).not.toContain('Unknown error');
-      }
-    });
-  });
-
-  // Branch coverage: L461 arm=1 — orgs[0].settings is null
-  describe('initializeOrganization branch: null org settings', () => {
-    it('should handle null settings when merging org config', async () => {
-      mockPrismaService.country_presets.findUnique.mockResolvedValue({
-        id: 'KE',
-        currency: 'KES',
+      const dto = Object.assign(new InitializeOrgDto(), {
+        countryPresetId: 'KE',
+        orgName: 'Test',
+        setupType: SetupType.STANDALONE,
       });
+      const failure = service.initializeOrganization(
+        dto,
+        'user1',
+        'user@test.com',
+        'User',
+      );
+      await expect(failure).rejects.toThrow(
+        new BadRequestException('Failed to initialize tenant'),
+      );
+      await expect(failure).rejects.not.toThrow(/Unknown error/);
+      expect(mockPrismaService.tenants.update).not.toHaveBeenCalled();
+      expect(mockPrismaService.user_roles.create).not.toHaveBeenCalled();
+    });
+
+    it('group setup creates no school row in init and grants owner bound to the new tenant', async () => {
       mockPrismaService.$queryRaw.mockResolvedValue([
         { tenant_id: 't1', organization_id: 'o1' },
       ]);
-      mockPrismaService.organizations.findMany.mockResolvedValue([
-        { id: 'o1', settings: null },
-      ]);
+      mockPrismaService.tenants.update.mockResolvedValue({});
+      mockPrismaService.organizations.findFirst.mockResolvedValue({ id: 'o1' });
       mockPrismaService.organizations.update.mockResolvedValue({});
-      mockPrismaService.organizations.count.mockResolvedValue(1);
-      mockPrismaService.profiles.update.mockResolvedValue({});
-      try {
-        await service.initializeOrganization(
-          {
-            countryPresetId: 'KE',
-            orgName: 'Test',
-            schoolType: 'secondary',
-            curriculum: 'CBC',
-            setupType: 'standalone',
-          } as any,
-          'user1',
-          'user@test.com',
-          'User',
-        );
-      } catch (_) {}
-    });
-  });
-
-  // Branch coverage: L531 arm=1 — schoolCount > 0 (no auto-create)
-  describe('initializeOrganization branch: school already exists', () => {
-    it('should not auto-create school when count > 0', async () => {
-      mockPrismaService.country_presets.findUnique.mockResolvedValue({
-        id: 'KE',
-        currency: 'KES',
+      mockPrismaService.organizations.count.mockResolvedValue(0);
+      mockPrismaService.profiles.upsert.mockResolvedValue({});
+      mockPrismaService.user_roles.findFirst.mockResolvedValue(null);
+      mockPrismaService.user_roles.create.mockResolvedValue({});
+      mockPrismaService.onboarding_state.findFirst.mockResolvedValue(null);
+      mockPrismaService.onboarding_state.create.mockResolvedValue({ id: 's' });
+      const dto = Object.assign(new InitializeOrgDto(), {
+        countryPresetId: 'KE',
+        orgName: 'Test Group',
+        curriculum: 'CBC',
+        setupType: SetupType.GROUP,
       });
-      mockPrismaService.$queryRaw.mockResolvedValue([
-        { tenant_id: 't1', organization_id: 'o1' },
-      ]);
-      mockPrismaService.organizations.findMany.mockResolvedValue([
-        { id: 'o1', settings: {} },
-      ]);
-      mockPrismaService.organizations.update.mockResolvedValue({});
-      mockPrismaService.organizations.count.mockResolvedValue(1);
-      mockPrismaService.profiles.update.mockResolvedValue({});
-      try {
-        await service.initializeOrganization(
-          {
-            countryPresetId: 'KE',
-            orgName: 'Test',
-            schoolType: 'secondary',
-            curriculum: 'CBC',
-            setupType: 'group',
-          } as any,
-          'user1',
-          'user@test.com',
-          'User',
-        );
-      } catch (_) {}
-    });
-  });
-
-  // L461 arm=1 — orgs[0].settings is null, falls to || {}
-  describe('initializeOrganization — null settings', () => {
-    it('should use empty object when org settings is null', async () => {
-      try {
-        mockPrismaService.organizations.findMany.mockResolvedValue([
-          { id: 'org1', settings: null },
-        ]);
-        mockPrismaService.organizations.update.mockResolvedValue({});
-        mockPrismaService.tenants.update.mockResolvedValue({});
-        mockPrismaService.profiles.upsert.mockResolvedValue({});
-        await service.initializeOrganization(
-          {
-            countryPresetId: 'KE',
-            orgName: 'Test',
-            schoolType: 'secondary',
-            slug: 'test',
-            curriculum: 'CBC',
-            setupType: 'single',
-          } as any,
-          'user1',
-          'user@test.com',
-          'User',
-        );
-      } catch (_) {}
-    });
-  });
-
-  // L531 arm=1 — schoolCount === 0 for group setup type
-  describe('initializeOrganization — group with no schools', () => {
-    it('should auto-create first school when count is 0', async () => {
-      try {
-        mockPrismaService.organizations.findMany.mockResolvedValue([
-          { id: 'org1', settings: {} },
-        ]);
-        mockPrismaService.organizations.update.mockResolvedValue({});
-        mockPrismaService.organizations.count.mockResolvedValue(0);
-        mockPrismaService.organizations.create.mockResolvedValue({
-          id: 'new-school',
-        });
-        mockPrismaService.tenants.update.mockResolvedValue({});
-        mockPrismaService.profiles.upsert.mockResolvedValue({});
-        await service.initializeOrganization(
-          {
-            countryPresetId: 'KE',
-            orgName: 'Test Group',
-            schoolType: 'secondary',
-            slug: 'test-group',
-            curriculum: 'CBC',
-            setupType: 'group',
-          } as any,
-          'user1',
-          'user@test.com',
-          'User',
-        );
-      } catch (_) {}
-    });
-  });
-
-  // BRANCH: L461 arm=1 — org.settings is null → || {} fallback
-  describe('completeOnboarding — null org settings', () => {
-    it('should use empty object when org settings is null', async () => {
-      try {
-        mockPrismaService.organizations.findMany.mockResolvedValue([
-          { id: 'org-1', settings: null },
-        ]);
-        mockPrismaService.organizations.update.mockResolvedValue({});
-        mockPrismaService.organizations.count.mockResolvedValue(1);
-        await service.completeOnboarding('t1', {
-          setupType: 'single',
-          orgName: 'Test School',
-          country: 'KE',
-          institutionType: 'secondary',
-          curriculum: 'CBC',
-          boardingType: 'day',
-          gender: 'mixed',
-          capacity: 500,
-        } as any);
-      } catch (_) {
-        /* guard */
-      }
-    });
-  });
-
-  // BRANCH: L531 arm=1 — schoolCount === 0 → auto-create first school
-  describe('completeOnboarding — group setup auto-creates school', () => {
-    it('should create first school when schoolCount is 0 for group setup', async () => {
-      try {
-        mockPrismaService.organizations.findMany.mockResolvedValue([
-          { id: 'org-1', settings: {} },
-        ]);
-        mockPrismaService.organizations.update.mockResolvedValue({});
-        mockPrismaService.organizations.count.mockResolvedValue(0);
-        mockPrismaService.organizations.create.mockResolvedValue({
-          id: 'school-1',
-        });
-        await service.completeOnboarding('t1', {
-          setupType: 'group',
-          orgName: 'Test Group',
-          country: 'KE',
-          institutionType: 'secondary',
-          curriculum: 'CBC',
-          boardingType: 'day',
-          gender: 'mixed',
-          capacity: 500,
-        } as any);
-        expect(mockPrismaService.organizations.create).toHaveBeenCalled();
-      } catch (_) {
-        /* guard */
-      }
+      await expect(
+        service.initializeOrganization(dto, 'user1', 'user@test.com', 'User'),
+      ).resolves.toEqual({
+        success: true,
+        tenant_id: 't1',
+        organization_id: 'o1',
+      });
+      expect(mockPrismaService.organizations.create).not.toHaveBeenCalled();
+      expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith({
+        where: { id: 'o1', tenant_id: 't1' },
+      });
+      expect(mockPrismaService.user_roles.findFirst).toHaveBeenCalledWith({
+        where: { user_id: 'user1', tenant_id: 't1', role: 'owner' },
+      });
+      expect(mockPrismaService.user_roles.create).toHaveBeenCalledWith({
+        data: { user_id: 'user1', tenant_id: 't1', role: 'owner' },
+      });
     });
   });
 });

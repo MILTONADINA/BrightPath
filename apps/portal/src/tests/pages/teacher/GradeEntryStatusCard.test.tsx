@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -33,18 +33,26 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('GradeEntryStatusCard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('shows partial progress as n/total Entered and opens grade entry for the row on Enter with class and subject', () => {
+    const onNavigate = vi.fn();
+    const { getAllByRole, getByText } = wrap(
       <GradeEntryStatusCard
         assessments={assessments}
-        gradeStatus={null}
+        gradeStatus={new Map([['a2', 12]])}
         studentCount={30}
         classId="c1"
         subjectId="s1"
-        onNavigate={vi.fn()}
+        onNavigate={onNavigate}
       />
     );
-    expect(container).toBeTruthy();
+    const rows = getAllByRole('button');
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent('Max: 100');
+    expect(rows[0]).toHaveTextContent('Not Started');
+    expect(rows[1]).toHaveTextContent('Max: 50');
+    expect(getByText('12/30 Entered')).toBeTruthy();
+    fireEvent.keyDown(rows[1], { key: 'Enter' });
+    expect(onNavigate).toHaveBeenCalledExactlyOnceWith('/teacher/grade-entry/a2?class=c1&subject=s1');
   });
 
   it('renders Grade Entry Status heading', () => {

@@ -135,6 +135,7 @@ describe('US-45.6 success stories need editorial and subject authority', () => {
     await saveDraft(user);
     await verifyClaim(user);
     await recordAuthority(user, ['Headline']);
+    expect(h.post.mock.calls.length).toBeGreaterThan(0);
     for (const [, body] of h.post.mock.calls) {
       expect(JSON.stringify(body)).not.toMatch(/mentor/i);
     }

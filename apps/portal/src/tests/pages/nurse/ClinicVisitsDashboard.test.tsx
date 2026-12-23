@@ -1,61 +1,67 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+interface Visit { id: string; visit_date: string; student_id: string; complaint: string; treatment: string | null; status: string }
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/hooks/useClinicVisits', () => ({
-  useClinicVisits: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+const state = vi.hoisted(() => ({
+  query: { data: undefined as Visit[] | undefined, isLoading: false, error: null as Error | null },
 }));
 
-vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/shared/PageHeader', () => ({
-  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/table', () => ({
-  Table: ({ children, ...props }: any) => <div data-testid="table" {...props}>{children}</div>,
-  TableBody: ({ children, ...props }: any) => <div data-testid="tablebody" {...props}>{children}</div>,
-  TableCell: ({ children, ...props }: any) => <div data-testid="tablecell" {...props}>{children}</div>,
-  TableHead: ({ children, ...props }: any) => <div data-testid="tablehead" {...props}>{children}</div>,
-  TableHeader: ({ children, ...props }: any) => <div data-testid="tableheader" {...props}>{children}</div>,
-  TableRow: ({ children, ...props }: any) => <div data-testid="tablerow" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
+vi.mock('@/hooks/useClinicVisits', () => ({ useClinicVisits: () => state.query }));
 
 import ClinicVisitsDashboard from '@/pages/nurse/ClinicVisitsDashboard';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const visit = (over: Partial<Visit>): Visit => ({
+  id: 'v1', visit_date: '2026-03-04', student_id: 's1', complaint: 'Headache', treatment: 'Paracetamol', status: 'discharged', ...over,
+});
+const statValue = (title: string) => screen.getByText(title).parentElement?.nextElementSibling?.textContent;
 
 describe('ClinicVisitsDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ClinicVisitsDashboard />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    state.query = { data: [], isLoading: false, error: null };
+  });
+
+  it('shows a progress indicator while visits load', () => {
+    state.query = { data: undefined, isLoading: true, error: null };
+    render(<ClinicVisitsDashboard />);
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.queryByText('Recent Visits')).toBeNull();
+  });
+
+  it('shows the failure title when the visits read fails', () => {
+    state.query = { data: undefined, isLoading: false, error: new Error('down') };
+    render(<ClinicVisitsDashboard />);
+    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.queryByText('Recent Visits')).toBeNull();
+  });
+
+  it('shows "No clinic visits" and zero counts when there are none', () => {
+    render(<ClinicVisitsDashboard />);
+    expect(screen.getByText('No clinic visits')).toBeInTheDocument();
+    expect(statValue('Total Visits')).toBe('0');
+  });
+
+  it('counts visits by status and lists each visit row with date, reason and treatment', () => {
+    state.query = {
+      data: [
+        visit({ id: 'v1', status: 'observation', complaint: 'Fever', treatment: null }),
+        visit({ id: 'v2', status: 'discharged', complaint: 'Headache' }),
+        visit({ id: 'v3', status: 'referred', complaint: 'Fracture', treatment: 'Splint' }),
+        visit({ id: 'v4', status: 'discharged', complaint: 'Cough' }),
+      ],
+      isLoading: false,
+      error: null,
+    };
+    render(<ClinicVisitsDashboard />);
+    expect(statValue('Total Visits')).toBe('4');
+    expect(statValue('In Observation')).toBe('1');
+    expect(statValue('Discharged')).toBe('2');
+    expect(statValue('Referred')).toBe('1');
+    expect(screen.getByText('4 visits')).toBeInTheDocument();
+    const fever = screen.getByRole('row', { name: /Fever/ });
+    expect(within(fever).getByText('Mar 4, 2026')).toBeInTheDocument();
+    expect(within(fever).getByText('-')).toBeInTheDocument();
+    expect(within(fever).getByText('observation')).toBeInTheDocument();
+    expect(within(screen.getByRole('row', { name: /Fracture/ })).getByText('Splint')).toBeInTheDocument();
   });
 });

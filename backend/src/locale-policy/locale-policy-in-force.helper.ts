@@ -136,5 +136,5 @@ export async function subjectsInForceToday(
     limit,
     after,
   );
-  return { on_date: onDate, ...page };
+  return { on_date: onDate, pagination: 'LIVE_KEYSET' as const, ...page };
 }

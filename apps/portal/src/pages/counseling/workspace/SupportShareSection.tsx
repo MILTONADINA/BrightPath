@@ -16,6 +16,7 @@ import {
   classifyCounselingError,
   newIntentId,
   type SupportActionShare,
+  counselingSaveText,
 } from '@/lib/api/counseling-cases';
 import { useShareSupportAction, useWithdrawSupportShare } from '@/hooks/useCounselingCases';
 import { CounselingDenied, CounselingStatusChip } from '../CounselingStates';
@@ -111,7 +112,7 @@ export default function SupportShareSection({ caseId }: { caseId: string }) {
         <Alert severity="error" role="alert">
           {shareFailure.code === 'COUNSELING.RECIPIENT.NOT_RELATED'
             ? 'This person is not a current class teacher of the learner. Nothing was shared.'
-            : 'The action could not be shared. Nothing was shared; please try again.'}
+            : counselingSaveText(share.error, 'The action could not be shared. Nothing was shared; please try again.')}
         </Alert>
       ) : null}
       <Button
@@ -135,7 +136,7 @@ export default function SupportShareSection({ caseId }: { caseId: string }) {
       ) : null}
       {withdrawFailure ? (
         <Alert severity="error" role="alert">
-          The share could not be withdrawn. Please try again.
+          {counselingSaveText(withdraw.error, 'The share could not be withdrawn. Please try again.')}
         </Alert>
       ) : null}
     </Stack>

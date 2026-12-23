@@ -21,6 +21,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
           ref={ref}
           className={className}
           aria-invalid={!!error}
+          aria-required={required || undefined}
           aria-describedby={error ? `${props.id}-error` : hint ? `${props.id}-hint` : undefined}
           {...props}
         />

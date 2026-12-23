@@ -413,7 +413,7 @@ describe('GuardianImportService canonical atomic import', () => {
       .mockResolvedValueOnce([{ id: 'guardian-unowned' }]);
     await h.service.importLink(dto, 'admin-1', 'tenant-1');
     expect(h.tx.guardians.update).toHaveBeenCalledWith({
-      where: { id: 'guardian-unowned' },
+      where: { id: 'guardian-unowned', tenant_id: 'tenant-1' },
       data: { user_id: 'parent-new', updated_at: expect.any(Date) },
     });
     expect(h.tx.guardians.create).not.toHaveBeenCalled();

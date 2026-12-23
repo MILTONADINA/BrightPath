@@ -134,11 +134,6 @@ describe('PrincipalDashboard', () => {
     });
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<PrincipalDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   // R6-18: the "Add Student" quick action must use ?action=new (the value
   // Students.tsx actually handles), matching the working AdminDashboard sibling.
   it('Add Student quick action navigates with ?action=new (handled by Students)', () => {

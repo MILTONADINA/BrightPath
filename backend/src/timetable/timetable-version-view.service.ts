@@ -23,6 +23,7 @@ import {
   custodyMinutesOf,
   periodDstDates,
   SLOT_VIEW_SELECT,
+  timetableCurrentPage,
   timetableFreshness,
   timetableResync,
   toSlotView,
@@ -146,11 +147,7 @@ export class TimetableVersionViewService {
           slots: page.map((row) =>
             withTimetableSlotNames(toSlotView(row, dst, staffId), names),
           ),
-          meta: {
-            limit,
-            hasMore: more,
-            nextCursor: more ? page[page.length - 1].slot_no : null,
-          },
+          ...timetableCurrentPage(page, more, limit),
         };
       },
     );

@@ -53,9 +53,15 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('ParentalConsentPage', () => {
   beforeEach(() => { consentError = null; studentsError = null; });
-  it('renders without crashing', () => {
-    const { container } = wrap(<ParentalConsentPage />);
-    expect(container).toBeTruthy();
+  it('lists the linked child with all six consent types pending when no consent has been recorded', () => {
+    wrap(<ParentalConsentPage />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Parental Consent' })).toBeInTheDocument();
+    expect(screen.getByText('Ada L')).toBeInTheDocument();
+    expect(screen.getByText('6 consent(s) pending')).toBeInTheDocument();
+    expect(screen.getByText('6 Pending')).toBeInTheDocument();
+    expect(screen.getAllByText('Pending')).toHaveLength(6);
+    expect(screen.getByText('Medical Emergency')).toBeInTheDocument();
+    expect(screen.queryByTestId('errorstate')).toBeNull();
   });
 
   it('surfaces a consent-record outage instead of six pending legal facts', () => {

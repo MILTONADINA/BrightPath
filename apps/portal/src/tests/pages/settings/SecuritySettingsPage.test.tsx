@@ -1,10 +1,14 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const mocks = vi.hoisted(() => ({
+  mutate: vi.fn(),
+  isError: false,
+  error: null as Error | null,
+  settingsOverride: undefined as null | undefined,
   settings: {
     two_factor_enabled: false,
     two_factor_method: 'sms' as const,
@@ -31,9 +35,11 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('@/hooks/useSecuritySettings', () => ({
   useSecuritySettings: () => ({
-    settings: mocks.settings,
+    settings: mocks.settingsOverride === null ? undefined : mocks.settings,
     isLoading: false,
-    updateSettings: { mutate: vi.fn(), isPending: false },
+    isError: mocks.isError,
+    error: mocks.error,
+    updateSettings: { mutate: mocks.mutate, isPending: false },
   })
 }));
 
@@ -84,9 +90,25 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('SecuritySettingsPage', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<SecuritySettingsPage />);
-    expect(container).toBeTruthy();
+  it('shows the stored timeout and visibility, and Save Settings sends exactly the nine stored preferences', () => {
+    mocks.mutate.mockClear();
+    const { getByText } = wrap(<SecuritySettingsPage />);
+    expect(getByText('30 min')).toBeTruthy();
+    expect(getByText('school')).toBeTruthy();
+    expect(mocks.mutate).not.toHaveBeenCalled();
+    fireEvent.click(getByText('Save Settings'));
+    expect(mocks.mutate).toHaveBeenCalledTimes(1);
+    expect(mocks.mutate).toHaveBeenCalledWith({
+      session_timeout_minutes: 30,
+      auto_logout_enabled: true,
+      remember_device_enabled: true,
+      profile_visibility: 'school',
+      data_sharing_enabled: false,
+      analytics_tracking_enabled: true,
+      login_alerts_enabled: true,
+      password_change_alerts_enabled: true,
+      security_alerts_enabled: true,
+    });
   });
 
   it('states the authenticator policy without inventing a verified factor status', () => {
@@ -94,5 +116,22 @@ describe('SecuritySettingsPage', () => {
     expect(container.textContent).toContain('Set up two authenticator apps or devices. If you lose one, you can still sign in with the other.');
     expect(container.textContent).not.toContain('MFA is active and verified');
     expect(container.textContent).not.toContain('Enable 2FA');
+  });
+
+  it('shows a retryable error, never an endless spinner, when the settings read fails', () => {
+    mocks.mutate.mockClear();
+    mocks.isError = true;
+    mocks.error = new Error('security preferences read failed');
+    mocks.settingsOverride = null;
+    try {
+      const { getByText, queryByRole } = wrap(<SecuritySettingsPage />);
+      expect(getByText('Security settings unavailable')).toBeInTheDocument();
+      expect(queryByRole('progressbar')).toBeNull();
+      expect(mocks.mutate).not.toHaveBeenCalled();
+    } finally {
+      mocks.isError = false;
+      mocks.error = null;
+      mocks.settingsOverride = undefined;
+    }
   });
 });

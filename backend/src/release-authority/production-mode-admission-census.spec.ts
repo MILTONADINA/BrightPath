@@ -239,10 +239,11 @@ const fakeStore = {
 };
 function allOperationsProfile(
   scope: TaggedProfileScope,
-  omitted?: string,
+  omitted: string | ReadonlySet<string> = new Set<string>(),
 ): SelectableManifest {
+  const left = typeof omitted === 'string' ? new Set([omitted]) : omitted;
   const enabled = RELEASE_CATALOGUE_ENTRIES.filter(
-    (entry) => entry.catalogue_operation_id !== omitted,
+    (entry) => !left.has(entry.catalogue_operation_id),
   );
   const ids = enabled.map((entry) => executionOperationId(entry.binding));
   const byId = new Map(
@@ -301,6 +302,99 @@ interface CensusRow {
   citation: string | null;
   refusal_site: string | null;
 }
+/**
+ * The seven operations catalogued in batch 85, one exact id each (no prefix,
+ * class or wildcard). `bearerRefusal` is where the BEARER channel is refused
+ * before the handler. It applies only to 503 EXECUTION_IDENTITY_UNRESOLVED;
+ * any other refusal of these ids is unclassified and fails. Removing an entry
+ * changes its BEARER row's citation, so the committed matrix fails by name.
+ */
+interface AddedOperation {
+  principal: Principal;
+  firstRelease: boolean;
+  bearerRefusal: { citation: string; refusal_site: string };
+}
+// INV-SEC-257: a catalogued operation outside NATIVE_V1_OPERATION_IDS MUST
+// refuse even when a signed profile names BEARER.
+const OUTSIDE_NATIVE_SET = {
+  citation:
+    'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md INV-SEC-257 (catalogued operation outside the installed native set)',
+  refusal_site:
+    'backend/src/release-authority/native-execution-policy.helper.ts (nativeExecutionPermitted: NATIVE_V1_OPERATION_IDS)',
+};
+// INV-SEC-077: portal operations name BFF_SESSION only. The exact platform
+// adapter resolves no identity for any other channel.
+const PLATFORM_BFF_ONLY = {
+  citation:
+    'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md INV-SEC-077 (portal operations name BFF_SESSION only)',
+  refusal_site:
+    'backend/src/release-authority/first-school-platform-execution.helper.ts (firstSchoolPlatformDefinition: channel is not BFF_SESSION)',
+};
+const ADDED_OPERATIONS: ReadonlyMap<string, AddedOperation> = new Map([
+  // Own-principal shell read. It stays a portal read, not a native member.
+  [
+    'identity.self.roles.read',
+    {
+      principal: 'SCHOOL_LEAF',
+      firstRelease: true,
+      bearerRefusal: OUTSIDE_NATIVE_SET,
+    },
+  ],
+  // Own password-change gate for the portal shell; no native installation.
+  [
+    'identity.self.password_status.read',
+    {
+      principal: 'SCHOOL_LEAF',
+      firstRelease: true,
+      bearerRefusal: OUTSIDE_NATIVE_SET,
+    },
+  ],
+  // Supporting portal read of the school's signed publication policy.
+  [
+    'publication.policy.current.read',
+    {
+      principal: 'SCHOOL_LEAF',
+      firstRelease: true,
+      bearerRefusal: OUTSIDE_NATIVE_SET,
+    },
+  ],
+  // Stock quarantine write outside List A; no native installation.
+  [
+    'asset.stock.lot.quarantine_expired',
+    {
+      principal: 'SCHOOL_LEAF',
+      firstRelease: false,
+      bearerRefusal: OUTSIDE_NATIVE_SET,
+    },
+  ],
+  // The next three are PUBLICATION-scope operator operations. Their adapter
+  // admits only a tenantless, school-less operator, so the census must send
+  // that principal; a school principal would record a false missing adapter.
+  [
+    'platform.tenant.restrict',
+    {
+      principal: 'PLATFORM_OPERATOR',
+      firstRelease: true,
+      bearerRefusal: PLATFORM_BFF_ONLY,
+    },
+  ],
+  [
+    'platform.tenant.restriction_lift',
+    {
+      principal: 'PLATFORM_OPERATOR',
+      firstRelease: true,
+      bearerRefusal: PLATFORM_BFF_ONLY,
+    },
+  ],
+  [
+    'operations.signal.journey.read',
+    {
+      principal: 'PLATFORM_OPERATOR',
+      firstRelease: true,
+      bearerRefusal: PLATFORM_BFF_ONLY,
+    },
+  ],
+]);
 const reflector = new Reflector();
 const entries = [...RELEASE_CATALOGUE_ENTRIES].sort((a, b) =>
   a.catalogue_operation_id.localeCompare(b.catalogue_operation_id),
@@ -322,6 +416,8 @@ function channels(entry: CatalogueEntry): Channel[] {
 }
 function principalFor(entry: CatalogueEntry): Principal {
   if (channels(entry)[0] === 'NONE') return 'NONE';
+  const added = ADDED_OPERATIONS.get(entry.catalogue_operation_id);
+  if (added) return added.principal;
   if (entry.scope_kind === 'CONTROL_PLANE') return 'PLATFORM_OPERATOR';
   return entry.scope_kind === 'TENANT' ? 'TENANT_ADMIN' : 'SCHOOL_LEAF';
 }
@@ -454,6 +550,14 @@ function classify(
       citation: null,
       refusal_site: null,
     };
+  const added = ADDED_OPERATIONS.get(entry.catalogue_operation_id);
+  if (added) {
+    if (channel !== 'BEARER' || reason !== 'EXECUTION_IDENTITY_UNRESOLVED')
+      throw new Error(
+        `UNCLASSIFIED REFUSAL ${entry.catalogue_operation_id} ${channel} ${reason}`,
+      );
+    return { classification: 'DESIGNED' as const, ...added.bearerRefusal };
+  }
   if (entry.deny_only === true)
     return {
       classification: 'DESIGNED' as const,
@@ -524,6 +628,68 @@ function classify(
     citation: null,
     refusal_site: `${REFUSAL_SITE}; ${REGISTRY_SITE}`,
   };
+}
+/** One census request: the entry's literal binding over one channel. */
+function censusRequest(
+  server: INestApplication,
+  entry: CatalogueEntry,
+  channel: Channel,
+): Promise<request.Response> {
+  const [method, pattern] = entry.binding.split(' ');
+  const path = pattern.replace(/:([A-Za-z0-9_]+)/g, (_match, name: string) =>
+    name === 'table' ? 'students' : '10000000-0000-4000-8000-000000000001',
+  );
+  const agent = request(server.getHttpServer());
+  const verb = method.toLowerCase();
+  if (!['get', 'post', 'put', 'patch', 'delete'].includes(verb))
+    throw new Error(`unsupported census verb ${method}`);
+  const send =
+    verb === 'get'
+      ? agent.get(path)
+      : verb === 'post'
+        ? agent.post(path)
+        : verb === 'put'
+          ? agent.put(path)
+          : verb === 'patch'
+            ? agent.patch(path)
+            : agent.delete(path);
+  if (channel === 'BEARER') send.set('Authorization', 'Bearer test-token-1');
+  if (channel === 'BFF_SESSION')
+    send.set('Cookie', 'bp_session=test-session-1');
+  return send.send({});
+}
+/** INV-AUTHZ-341: the first-release business class, derived from the catalogue. */
+function firstReleaseBusiness(): CatalogueEntry[] {
+  return entries.filter(
+    (entry) => firstRelease(entry) && entry.operation_class === 'BUSINESS_HTTP',
+  );
+}
+/** The operation plus every entry whose dependency closure reaches it: a valid
+ * profile that omits one operation must also omit what depends on it. */
+function omissionClosure(operation: string): Set<string> {
+  const closure = new Set([operation]);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const entry of RELEASE_CATALOGUE_ENTRIES)
+      if (
+        !closure.has(entry.catalogue_operation_id) &&
+        entry.dependencies.some((id) => closure.has(id))
+      ) {
+        closure.add(entry.catalogue_operation_id);
+        grew = true;
+      }
+  }
+  return closure;
+}
+function profilesWithout(omitted: ReadonlySet<string>): SelectableManifest[] {
+  return [
+    allOperationsProfile(SCHOOL_SCOPE, omitted),
+    allOperationsProfile(TENANT_SCOPE, omitted),
+    allOperationsProfile(
+      { kind: 'PUBLICATION', publication_id: TARGET_KEY },
+      omitted,
+    ),
+  ];
 }
 function isProbe(route: CompiledRoute): boolean {
   return (
@@ -597,6 +763,8 @@ function markdown(rows: CensusRow[]): string {
     '## DESIGNED decisions',
     '',
     `- Bearer user-channel refusals: ${BEARER_CLAUSE}. For BUSINESS_HTTP this is the uninstalled Bearer surface mapping, not a missing channel in the signed test profile.`,
+    `- Batch 85 school-scope operations, Bearer only: ${OUTSIDE_NATIVE_SET.citation}; ${OUTSIDE_NATIVE_SET.refusal_site}.`,
+    `- Batch 85 operator operations, Bearer only: ${PLATFORM_BFF_ONLY.citation}; ${PLATFORM_BFF_ONLY.refusal_site}. Their BFF_SESSION rows use a PLATFORM_OPERATOR principal and are admitted.`,
     `- Retained release.control.* deny-only routes: ${DENY_ONLY_CLAUSE}.`,
     `- Legacy generic-sync writes/offline pack: ${GENERIC_CLAUSE}.`,
     `- Unadmitted scheduled control-plane operations: ${SCHEDULED_CLAUSE}.`,
@@ -786,6 +954,120 @@ describe('INV-AUTHZ-167 production-mode admission census', () => {
     }
   });
 
+  it('INV-AUTHZ-341/342 every first-release business operation omitted from the signed profile is refused before its handler', async () => {
+    if (!app) throw new Error('Nest application did not initialize');
+    const gate = app.get(ReleaseAuthorityGate);
+    const denies = jest.spyOn(gate, 'deny'); // call-through
+    const population = firstReleaseBusiness();
+    const ids = population.map((entry) => entry.catalogue_operation_id);
+    // INV-AUTHZ-342 completeness: the derived class names the batch row, and
+    // equals the committed census's first-release BUSINESS_HTTP population.
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        'enrolment.existing_batch.validate',
+        'enrolment.existing_batch.commit',
+        'enrolment.existing_batch.read',
+        'enrolment.existing_batch.items',
+        'enrolment.existing_batch.cancel',
+      ]),
+    );
+    const committed: { rows: CensusRow[] } = JSON.parse(
+      readFileSync(`${INVENTORY}.json`, 'utf8'),
+    );
+    expect(ids).toEqual(
+      committed.rows
+        .filter(
+          (row) =>
+            row.first_release &&
+            row.operation_class === 'BUSINESS_HTTP' &&
+            row.channel === 'BFF_SESSION',
+        )
+        .map((row) => row.operation),
+    );
+    const saved = manifests;
+    const covered: string[] = [];
+    const leaks: string[] = [];
+    const attempt = async (entry: CatalogueEntry) => {
+      const route = routes[entries.indexOf(entry)];
+      current = {
+        entry,
+        channel: 'BFF_SESSION',
+        principal: principalFor(entry),
+      };
+      reached = false;
+      matched = null;
+      denies.mockClear();
+      const response = await censusRequest(app!, entry, 'BFF_SESSION');
+      expect([entry.catalogue_operation_id, matched]).toEqual([
+        entry.catalogue_operation_id,
+        `${route.controller.name}.${route.handler.name}`,
+      ]);
+      return { response, reached, reason: denies.mock.calls.at(-1)?.[0] };
+    };
+    try {
+      for (const entry of population) {
+        const id = entry.catalogue_operation_id;
+        const dependents = omissionClosure(id);
+        dependents.delete(id);
+        // The two profiles differ in exactly this one operation.
+        manifests = profilesWithout(dependents);
+        const included = await attempt(entry);
+        const status = included.response.status;
+        expect([id, included.reached, status >= 200 && status < 300]).toEqual([
+          id,
+          true,
+          true,
+        ]);
+        manifests = profilesWithout(new Set([...dependents, id]));
+        const omitted = await attempt(entry);
+        const outcome = [
+          omitted.reached,
+          omitted.response.status,
+          omitted.response.body.code,
+          omitted.reason,
+        ];
+        // Collected, not thrown, so one run names every leaking operation.
+        if (
+          JSON.stringify(outcome) !==
+          JSON.stringify([
+            false,
+            503,
+            'RELEASE_AUTHORITY_UNAVAILABLE',
+            'NOT_ENABLED',
+          ])
+        )
+          leaks.push(`${id}=${JSON.stringify(outcome)}`);
+        // The omission profile stays valid: another first-release business
+        // operation it still enables reaches its handler under it.
+        const witness = population.find(
+          (other) =>
+            !dependents.has(other.catalogue_operation_id) &&
+            other.catalogue_operation_id !== id,
+        );
+        if (!witness) throw new Error(`no witness operation for ${id}`);
+        const control = await attempt(witness);
+        expect([id, witness.catalogue_operation_id, control.reached]).toEqual([
+          id,
+          witness.catalogue_operation_id,
+          true,
+        ]);
+        covered.push(id);
+      }
+    } finally {
+      manifests = saved;
+    }
+    // The batch 85 first-release operations were each proved above: reached
+    // when included, not reached when omitted (else they appear in leaks).
+    for (const [id, added] of ADDED_OPERATIONS)
+      expect([id, covered.includes(id)]).toEqual([id, added.firstRelease]);
+    console.log(
+      `OMISSION_LOOP operations=${covered.length} refused_when_omitted=${covered.length - leaks.length} leaks=${leaks.join(',') || 'none'}`,
+    );
+    expect(leaks).toEqual([]);
+    expect(covered).toEqual(ids);
+    expect(covered.length).toBeGreaterThan(0);
+  }, 180_000);
+
   it('executes every catalogue entry/channel and matches the classified committed matrix', async () => {
     if (!app) throw new Error('Nest application did not initialize');
     const gate = app.get(ReleaseAuthorityGate);
@@ -804,33 +1086,7 @@ describe('INV-AUTHZ-167 production-mode admission census', () => {
         seenChannel = null;
         matched = null;
         denies.mockClear();
-        const [method, pattern] = entry.binding.split(' ');
-        const path = pattern.replace(
-          /:([A-Za-z0-9_]+)/g,
-          (_match, name: string) =>
-            name === 'table'
-              ? 'students'
-              : '10000000-0000-4000-8000-000000000001',
-        );
-        const agent = request(app.getHttpServer());
-        const verb = method.toLowerCase();
-        if (!['get', 'post', 'put', 'patch', 'delete'].includes(verb))
-          throw new Error(`unsupported census verb ${method}`);
-        const send =
-          verb === 'get'
-            ? agent.get(path)
-            : verb === 'post'
-              ? agent.post(path)
-              : verb === 'put'
-                ? agent.put(path)
-                : verb === 'patch'
-                  ? agent.patch(path)
-                  : agent.delete(path);
-        if (channel === 'BEARER')
-          send.set('Authorization', 'Bearer test-token-1');
-        if (channel === 'BFF_SESSION')
-          send.set('Cookie', 'bp_session=test-session-1');
-        const response = await send.send({});
+        const response = await censusRequest(app, entry, channel);
         expect([entry.catalogue_operation_id, matched]).toEqual([
           entry.catalogue_operation_id,
           `${route.controller.name}.${route.handler.name}`,
@@ -903,6 +1159,17 @@ describe('INV-AUTHZ-167 production-mode admission census', () => {
       }
     }
     expect(prerequisiteAuditRows.length).toBeGreaterThan(0);
+    // Every listed id executed on both channels: admitted over the BFF
+    // session, refused over Bearer before its handler.
+    for (const [id, added] of ADDED_OPERATIONS)
+      expect(
+        rows
+          .filter((row) => row.operation === id)
+          .map((row) => [id, row.channel, row.observed, row.first_release]),
+      ).toEqual([
+        [id, 'BFF_SESSION', 'ADMITTED', added.firstRelease],
+        [id, 'BEARER', 'REFUSED', added.firstRelease],
+      ]);
     const matrix = {
       schema: 'brightpath.production-mode-admission-census.v1',
       runtime: 'production',

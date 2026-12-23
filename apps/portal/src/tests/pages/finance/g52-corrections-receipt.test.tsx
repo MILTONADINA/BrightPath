@@ -19,6 +19,7 @@ vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: http }));
 
 const networkDrop = { message: 'Network Error' };
 const badGateway = { response: { status: 502, headers: {}, data: {} } };
+const requestTimeout = { response: { status: 408, headers: {}, data: { error: { code: 'REQUEST_TIMEOUT' } } } };
 
 function deferred<T>() {
   let resolve: (value: T) => void = () => undefined;
@@ -74,6 +75,7 @@ describe('G5.2 finance correction: recorded only with the server receipt', () =>
   it.each([
     ['a network drop with no response', networkDrop],
     ['a 502 from the gateway', badGateway],
+    ['a coded 408 request timeout', requestTimeout],
   ])(
     '%s is "Result unknown" (may have been recorded) and the retry reuses the same intent',
     async (_label, failure) => {

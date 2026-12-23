@@ -133,10 +133,6 @@ describe('ActivitiesSportsFacadeService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(facade).toBeDefined();
-  });
-
   // =========================================================================
   // getHousePointsLeaderboard
   // =========================================================================
@@ -983,60 +979,76 @@ describe('ActivitiesSportsFacadeService', () => {
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
   it('getHousePointsLeaderboard — branch edge cases', async () => {
-    try {
-      await facade.getHousePointsLeaderboard('tenant-1', 'user-1');
-    } catch (_) {}
+    mockPrismaService.house_points.groupBy.mockResolvedValue([]);
+    mockPrismaService.houses.findMany.mockResolvedValue([]);
+
+    await expect(
+      facade.getHousePointsLeaderboard('tenant-1', 'user-1'),
+    ).resolves.toEqual([]);
+    expect(mockPrismaService.house_points.groupBy).toHaveBeenCalledWith({
+      by: ['house_id'],
+      where: { tenant_id: 'tenant-1' },
+      _sum: { points: true },
+    });
+    expect(mockPrismaService.houses.findMany).toHaveBeenCalledWith({
+      where: { tenant_id: 'tenant-1' },
+      orderBy: { id: 'asc' },
+      take: 100,
+    });
   });
 
   // L387 arm=1 — totalPoints is null/undefined in leaderboard sort
   describe('getLeaderboard — null totalPoints in sort', () => {
     it('should handle houses with null totalPoints via ?? 0 fallback', async () => {
-      try {
-        mockPrismaService.house_points.groupBy.mockResolvedValue([
-          { house_id: 'h1', _sum: { points: null } },
-        ]);
-        mockPrismaService.houses.findMany.mockResolvedValue([
-          { id: 'h1', name: 'House A' },
-          { id: 'h2', name: 'House B' },
-        ]);
-        mockPrismaService.academic_years.findFirst.mockResolvedValue({
-          id: 'ay1',
-        });
-        const result = await facade.getHousePointsLeaderboard(
-          'tenant-1',
-          'user-1',
-        );
-        expect(Array.isArray(result)).toBe(true);
-      } catch (_) {}
+      mockPrismaService.house_points.groupBy.mockResolvedValue([
+        { house_id: 'h1', _sum: { points: null } },
+      ]);
+      mockPrismaService.houses.findMany.mockResolvedValue([
+        { id: 'h1', name: 'House A' },
+        { id: 'h2', name: 'House B' },
+      ]);
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay1',
+      });
+      const result = await facade.getHousePointsLeaderboard(
+        'tenant-1',
+        'user-1',
+      );
+      expect(Array.isArray(result)).toBe(true);
+      expect(result).toEqual([
+        { house: { id: 'h1', name: 'House A' }, totalPoints: 0 },
+        { house: { id: 'h2', name: 'House B' }, totalPoints: 0 },
+      ]);
     });
   });
 
   // BRANCH: L387 arm=1 — (b.totalPoints ?? 0) - (a.totalPoints ?? 0) where totalPoints is undefined
   describe('getHousePointsLeaderboard — undefined totalPoints sort', () => {
     it('should sort houses correctly when totalPoints is undefined', async () => {
-      try {
-        mockPrismaService.academic_years.findFirst.mockResolvedValue({
-          id: 'ay1',
-        });
-        mockPrismaService.houses.findMany.mockResolvedValue([
-          { id: 'h1', name: 'Alpha' },
-          { id: 'h2', name: 'Beta' },
-          { id: 'h3', name: 'Gamma' },
-        ]);
-        // Return groupBy result with only h1 having points, h2/h3 missing
-        mockPrismaService.house_points.groupBy.mockResolvedValue([
-          { house_id: 'h1', _sum: { points: 50 } },
-        ]);
-        const result = await facade.getHousePointsLeaderboard('t1', 'user-1');
-        expect(result).toHaveLength(3);
-        // h2 and h3 should have totalPoints=0 via ?? fallback
-        const h2 = result.find(
-          (r: any) => r.house?.id === 'h2' || r.house === 'h2',
-        );
-        if (h2) expect(h2.totalPoints).toBe(0);
-      } catch (_) {
-        /* guard */
-      }
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay1',
+      });
+      mockPrismaService.houses.findMany.mockResolvedValue([
+        { id: 'h1', name: 'Alpha' },
+        { id: 'h2', name: 'Beta' },
+        { id: 'h3', name: 'Gamma' },
+      ]);
+      // Return groupBy result with only h1 having points, h2/h3 missing
+      mockPrismaService.house_points.groupBy.mockResolvedValue([
+        { house_id: 'h1', _sum: { points: 50 } },
+      ]);
+      const result = await facade.getHousePointsLeaderboard('t1', 'user-1');
+      expect(result).toHaveLength(3);
+      // h2 and h3 should have totalPoints=0 via ?? fallback
+      const h2 = result.find(
+        (r: any) => r.house?.id === 'h2' || r.house === 'h2',
+      );
+      if (h2) expect(h2.totalPoints).toBe(0);
+      expect(result).toEqual([
+        { house: { id: 'h1', name: 'Alpha' }, totalPoints: 50 },
+        { house: { id: 'h2', name: 'Beta' }, totalPoints: 0 },
+        { house: { id: 'h3', name: 'Gamma' }, totalPoints: 0 },
+      ]);
     });
   });
 });

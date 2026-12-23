@@ -295,6 +295,30 @@ describe('grade-upsert-one.helper.ts controls for INV-TENANCY-023 and INV-DATA-0
     expect(row.points).toBe(4);
   });
 
+  it('INV-TENANCY-001: the existing-row update is predicated on the write tenant', async () => {
+    const row = grade({ id: 'g-scope', marks_obtained: 40 });
+    const db = makeDb({ grades: [row] });
+    const updateWheres: Where[] = [];
+    const tx = new Proxy(db.tx as object, {
+      get: (target, prop) => {
+        const delegate = Reflect.get(target, prop) as {
+          update: (args: { where: Where; data: Row }) => Promise<Row>;
+        };
+        if (prop !== 'grades') return delegate;
+        return {
+          ...delegate,
+          update: (args: { where: Where; data: Row }) => {
+            updateWheres.push(args.where);
+            return delegate.update(args);
+          },
+        };
+      },
+    }) as Prisma.TransactionClient;
+    await upsertOneGrade(tx, dto({ marks_obtained: 70 }), 'u1', 100);
+    expect(row.marks_obtained).toBe(70);
+    expect(updateWheres).toEqual([{ id: 'g-scope', tenant_id: T1 }]);
+  });
+
   it('control: a tombstone of another tenant is not restored by this tenant write', async () => {
     const foreign = grade({
       id: 'g-t2',

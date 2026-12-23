@@ -28,13 +28,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('TimetableSlotCard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <TimetableSlotCard slot={makeSlot()} isCurrentSlot={false} />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders course name', () => {
     const { getByText } = wrap(
       <TimetableSlotCard slot={makeSlot()} isCurrentSlot={false} />

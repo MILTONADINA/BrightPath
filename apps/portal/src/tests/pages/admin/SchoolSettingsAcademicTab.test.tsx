@@ -41,21 +41,6 @@ const mockTerms = [
 ];
 
 describe('SchoolSettingsAcademicTab', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <SchoolSettingsAcademicTab
-        isLoadingAcademic={false}
-        isSaving={false}
-        academicYearName="2025/2026"
-        setAcademicYearName={vi.fn()}
-        terms={mockTerms}
-        setTerms={vi.fn()}
-        handleUpdateCalendar={vi.fn()}
-      />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('shows loading spinner when isLoadingAcademic is true', () => {
     const { getByTestId } = wrap(
       <SchoolSettingsAcademicTab

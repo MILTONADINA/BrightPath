@@ -16,11 +16,12 @@ Re-derive every config claim (signing, R8/shrink, ABI splits, deployment
 target) from the actual gradle/Xcode files, not from that doc's prose — it
 has drifted from the real build config before and nothing re-checks it
 automatically.
-Distinguish OWNER-GATED (Milton must supply a keystore) from DEFECT (the gradle
-release config SILENTLY FALLS BACK to debug signing when key.properties is
-absent, yielding exit 0 and an AAB Play will reject). The second is always in
+Distinguish OWNER-GATED (Milton must supply a keystore) from DEFECT (a release
+build that signs with the debug key, or exits 0 with an AAB Play will reject,
+without `BRIGHTPATH_ALLOW_NON_PUBLISHABLE_RELEASE=true`; build.gradle.kts
+refuses this today, so check that it still does). The second is always in
 scope and is never deferred.
-ALWAYS set FLUTTER_SUPPRESS_ANALYTICS=true (Windows hang workaround).
+Set FLUTTER_SUPPRESS_ANALYTICS=true, as CLAUDE.md's local-quirks note says.
 
 GROUND FACTS: offline = FlutterSecureStorage-backed SyncQueueManager (500-op
 cap is a DOCUMENTED deferral with the drift migration as trigger — not a new

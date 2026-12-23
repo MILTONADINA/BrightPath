@@ -14,6 +14,7 @@ part 'feature96_learner_batch_item_page_dto.g.dart';
 /// Feature96LearnerBatchItemPageDto
 ///
 /// Properties:
+/// * [pagination] - Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
 /// * [data]
 /// * [meta]
 @BuiltValue()
@@ -21,6 +22,11 @@ abstract class Feature96LearnerBatchItemPageDto
     implements
         Built<Feature96LearnerBatchItemPageDto,
             Feature96LearnerBatchItemPageDtoBuilder> {
+  /// Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
+  @BuiltValueField(wireName: r'pagination')
+  Feature96LearnerBatchItemPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'data')
   BuiltList<Feature96LearnerBatchItemViewDto> get data;
 
@@ -57,6 +63,12 @@ class _$Feature96LearnerBatchItemPageDtoSerializer
     Feature96LearnerBatchItemPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType:
+          const FullType(Feature96LearnerBatchItemPageDtoPaginationEnum),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
@@ -93,6 +105,14 @@ class _$Feature96LearnerBatchItemPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(Feature96LearnerBatchItemPageDtoPaginationEnum),
+          ) as Feature96LearnerBatchItemPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
@@ -135,4 +155,23 @@ class _$Feature96LearnerBatchItemPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class Feature96LearnerBatchItemPageDtoPaginationEnum extends EnumClass {
+  /// Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const Feature96LearnerBatchItemPageDtoPaginationEnum LIVE_KEYSET =
+      _$feature96LearnerBatchItemPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<Feature96LearnerBatchItemPageDtoPaginationEnum>
+      get serializer =>
+          _$feature96LearnerBatchItemPageDtoPaginationEnumSerializer;
+
+  const Feature96LearnerBatchItemPageDtoPaginationEnum._(String name)
+      : super(name);
+
+  static BuiltSet<Feature96LearnerBatchItemPageDtoPaginationEnum> get values =>
+      _$feature96LearnerBatchItemPageDtoPaginationEnumValues;
+  static Feature96LearnerBatchItemPageDtoPaginationEnum valueOf(String name) =>
+      _$feature96LearnerBatchItemPageDtoPaginationEnumValueOf(name);
 }

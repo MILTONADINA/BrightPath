@@ -56,10 +56,6 @@ describe('ImpersonationService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // ============ startImpersonation ============
 
   describe('startImpersonation', () => {

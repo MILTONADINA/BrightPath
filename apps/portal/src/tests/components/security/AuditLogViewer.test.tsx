@@ -1,48 +1,82 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+type AuditLog = { id: string; action: string; entity_type: string; entity_id?: string; ip_address?: string; created_at: string };
+type Filters = { action?: string; entity_type?: string };
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+const hook = vi.hoisted(() => ({
+  logs: [] as AuditLog[] | undefined,
+  isLoading: false,
+  error: null as Error | null,
+  calls: [] as Filters[],
+}));
 
 vi.mock('@/hooks/useAuditLogs', () => ({
-  useAuditLogs: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, ...props }: any) => <div data-testid="select" {...props}>{children}</div>,
-  SelectContent: ({ children, ...props }: any) => <div data-testid="selectcontent" {...props}>{children}</div>,
-  SelectItem: ({ children, ...props }: any) => <div data-testid="selectitem" {...props}>{children}</div>,
-  SelectTrigger: ({ children, ...props }: any) => <div data-testid="selecttrigger" {...props}>{children}</div>,
-  SelectValue: ({ children, ...props }: any) => <div data-testid="selectvalue" {...props}>{children}</div>
+  useAuditLogs: (filters: Filters) => {
+    hook.calls.push(filters);
+    return { logs: hook.logs, isLoading: hook.isLoading, error: hook.error };
+  },
 }));
 
 import { AuditLogViewer } from '@/components/security/AuditLogViewer';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const created_at = new Date().toISOString();
+
+beforeEach(() => {
+  hook.logs = [];
+  hook.isLoading = false;
+  hook.error = null;
+  hook.calls = [];
+});
 
 describe('AuditLogViewer', () => {
-  it('renders AuditLogViewer without crashing', () => {
-    const { container } = wrap(<AuditLogViewer />);
-    expect(container).toBeTruthy();
+  it('reads unfiltered logs first', () => {
+    render(<AuditLogViewer />);
+    expect(screen.getByText('Audit Logs')).toBeInTheDocument();
+    expect(hook.calls[0]).toEqual({ action: undefined, entity_type: undefined });
+  });
+
+  it('shows a loading message while logs load', () => {
+    hook.isLoading = true;
+    hook.logs = [{ id: 'l1', action: 'delete', entity_type: 'student', created_at }];
+    render(<AuditLogViewer />);
+    expect(screen.getByText('Loading audit logs...')).toBeInTheDocument();
+    expect(screen.queryByText('delete')).toBeNull();
+  });
+
+  it('lists each log with action, entity, entity id and IP when present', () => {
+    hook.logs = [
+      { id: 'l1', action: 'delete', entity_type: 'student', entity_id: 'stu-42', ip_address: '197.248.1.10', created_at },
+      { id: 'l2', action: 'login', entity_type: 'session', created_at },
+    ];
+    render(<AuditLogViewer />);
+    expect(screen.getByText('delete')).toBeInTheDocument();
+    expect(screen.getByText('student • stu-42')).toBeInTheDocument();
+    expect(screen.getByText('IP: 197.248.1.10')).toBeInTheDocument();
+    expect(screen.getByText('login')).toBeInTheDocument();
+    expect(screen.getAllByText(/^IP:/)).toHaveLength(1);
+  });
+
+  it('forwards the chosen action and entity filters to the audit-log read', async () => {
+    render(<AuditLogViewer />);
+    const [actionFilter, entityFilter] = screen.getAllByRole('combobox');
+    fireEvent.mouseDown(actionFilter);
+    fireEvent.click(await screen.findByRole('option', { name: 'Delete' }));
+    await waitFor(() => expect(hook.calls[hook.calls.length - 1]).toEqual({ action: 'delete', entity_type: undefined }));
+    fireEvent.mouseDown(entityFilter);
+    fireEvent.click(await screen.findByRole('option', { name: 'Invoice' }));
+    await waitFor(() => expect(hook.calls[hook.calls.length - 1]).toEqual({ action: 'delete', entity_type: 'invoice' }));
+  });
+
+  it('shows the error state, not an empty list, when the audit-log read fails', () => {
+    hook.error = new Error('audit read failed');
+    render(<AuditLogViewer />);
+    expect(screen.getByText('Audit logs unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('No audit logs match these filters')).toBeNull();
+  });
+
+  it('says no logs match when the read returns none', () => {
+    render(<AuditLogViewer />);
+    expect(screen.getByText('No audit logs match these filters')).toBeInTheDocument();
   });
 });

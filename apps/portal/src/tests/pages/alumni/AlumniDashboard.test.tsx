@@ -63,11 +63,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AlumniDashboardPage', () => {
-  it('renders AlumniDashboardPage without crashing', () => {
-    const { container } = wrap(<AlumniDashboardPage />);
-    expect(container).toBeTruthy();
-  });
-
   it('BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey BP-BLUEPRINT-0726-AC-001 an alumni dashboard without an approved definition shows not measured and never a zero placeholder or a complete label', () => {
     wrap(<AlumniDashboardPage />);
     const section = screen.getByRole('region', { name: 'Alumni outcomes' });

@@ -8,9 +8,10 @@ import { useUserSessions } from "@/hooks/useUserSessions";
 import { formatDistanceToNow } from "date-fns";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function ActiveSessionsList() {
-  const { sessions, isLoading, revokeSession, revokeAllSessions } = useUserSessions();
+  const { sessions, isLoading, error, revokeSession, revokeAllSessions } = useUserSessions();
 
   const getDeviceIcon = (userAgent?: string) => {
     if (!userAgent) return <DesktopWindowsIcon sx={{ height: 16, width: 16 }} />;
@@ -28,7 +29,7 @@ export function ActiveSessionsList() {
               Manage devices and sessions accessing your account
             </CardDescription>
           </div>
-          {sessions && sessions.length > 1 && (
+          {!error && sessions && sessions.length > 1 && (
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="destructive" size="sm">
@@ -54,8 +55,12 @@ export function ActiveSessionsList() {
         </Box>
       </CardHeader>
       <CardContent>
-        {isLoading ? (
+        {error ? (
+          <ErrorState error={error} title="Sessions unavailable" />
+        ) : isLoading ? (
           <div>Loading sessions...</div>
+        ) : !sessions || sessions.length === 0 ? (
+          <Box component="p" sx={{ color: 'text.secondary' }}>No active sessions</Box>
         ) : (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             {sessions?.map((session) => (

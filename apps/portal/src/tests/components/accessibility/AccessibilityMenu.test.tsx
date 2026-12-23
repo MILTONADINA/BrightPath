@@ -67,11 +67,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AccessibilityMenu', () => {
-  it('renders AccessibilityMenu without crashing', () => {
-    const { container } = wrap(<AccessibilityMenu />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders a persisted false focus preference as off and omits the inert keyboard switch', () => {
     const { getByTestId, queryByText } = wrap(<AccessibilityMenu />);
     expect(getByTestId('focus-indicators')).toHaveAttribute('data-checked', 'false');

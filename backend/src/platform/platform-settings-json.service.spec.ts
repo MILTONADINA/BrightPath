@@ -48,10 +48,6 @@ describe('PlatformSettingsJsonService', () => {
     transactionSystemCreate.mockResolvedValue({});
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('getValue', () => {
     it('returns the stored value scoped to the tenant_id+key composite', async () => {
       prisma.tenant_admin_settings.findUnique.mockResolvedValue({
@@ -216,7 +212,7 @@ describe('PlatformSettingsJsonService', () => {
       });
 
       expect(transactionSystemUpdate).toHaveBeenCalledWith({
-        where: { id: 'global-row' },
+        where: { id: 'global-row', tenant_id: null },
         data: expect.objectContaining({
           value: [
             { id: 'existing-a', value: 1 },

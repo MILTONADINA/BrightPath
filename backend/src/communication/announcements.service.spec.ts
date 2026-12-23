@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AnnouncementsService } from './announcements.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -56,10 +57,6 @@ describe('AnnouncementsService', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
   });
 
   describe('create', () => {
@@ -502,9 +499,17 @@ describe('AnnouncementsService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('findAll — branch edge cases', async () => {
-    try {
-      await service.findAll();
-    } catch (_) {}
+  it('findAll without a caller whose profile has a tenant is refused before any announcement query', async () => {
+    const error = await Promise.resolve()
+      .then(() => service.findAll())
+      .then(
+        () => undefined,
+        (e: unknown) => e,
+      );
+    expect(error).toBeInstanceOf(ForbiddenException);
+    expect(error).toMatchObject({
+      message: 'User not found or no tenant assigned',
+    });
+    expect(mockPrismaService.announcements.findMany).not.toHaveBeenCalled();
   });
 });

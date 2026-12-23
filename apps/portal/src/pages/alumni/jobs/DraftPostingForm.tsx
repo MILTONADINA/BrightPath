@@ -6,7 +6,7 @@ import {
   type AlumniJobStaffRow,
   type CreateAlumniJobInput,
 } from '@/lib/api/alumni-jobs';
-import { classifyAlumniJobsError, type AlumniJobsError } from './jobs-errors';
+import { classifyAlumniJobsSaveError, type AlumniJobsError } from './jobs-errors';
 import { JobsErrorAlert, JobsStateView, JOBS_TARGET_SX } from './JobsStateView';
 import { useJobsIntent } from './useJobsIntent';
 
@@ -124,7 +124,7 @@ export function DraftPostingForm({ organizationId, online, onCreated, onAbsent }
       setTouched(false);
       onCreated(row, audience);
     } catch (caught) {
-      const classified = classifyAlumniJobsError(caught);
+      const classified = classifyAlumniJobsSaveError(caught);
       setError(classified);
       if (classified.kind === 'absent') onAbsent?.();
     } finally {

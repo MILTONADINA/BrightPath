@@ -44,6 +44,7 @@ function assertColumnList(columns: readonly string[], tableLabel: string) {
   });
 
   it(`${tableLabel} — all entries are non-empty strings`, () => {
+    expect(columns.length).toBeGreaterThan(0);
     for (const col of columns) {
       expect(typeof col).toBe('string');
       expect(col.trim().length).toBeGreaterThan(0);

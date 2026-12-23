@@ -194,13 +194,6 @@ describe('RecordPaymentDialog', () => {
     else process.env.TZ = originalTimezone;
   });
 
-  it('renders without crashing when open', () => {
-    const { container } = wrap(
-      <RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance="8000.00" />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('does not render when closed', () => {
     wrap(<RecordPaymentDialog open={false} onOpenChange={vi.fn()} invoice={mockInvoice} balance="8000.00" />);
     expect(screen.queryByTestId('dialog')).not.toBeInTheDocument();

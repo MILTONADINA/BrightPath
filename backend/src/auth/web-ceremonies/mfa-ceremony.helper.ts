@@ -6,8 +6,8 @@ import type { CeremonyBudgetStore } from './ceremony-budget.store';
 import type { CeremonyContext } from './ceremony-context.helper';
 import { totpStep } from './ceremony-digest.helper';
 import {
+  ceremonyDisabled,
   elevationRequired,
-  ceremonyUnavailable,
   mfaBindingMismatch,
   mfaFactorLimit,
   mfaFactorNotPending,
@@ -125,13 +125,17 @@ export class MfaCeremony {
     factorRef: string,
     intentId: string,
   ): Promise<MfaEnrolment> {
-    // Provider replacement needs atomic remove + revoke-all; it is not enabled by this adapter.
-    if (this.deps.provider.assure) throw ceremonyUnavailable();
+    // INV-SEC-274: ownership (409) and FACTOR_CHANGE step-up (403) decide
+    // first, so a foreign factor reference or a caller without step-up never
+    // learns how replacement is provisioned.
     const actives = await this.deps.bindings.active(ctx.userId);
     const target = actives.find((f) => f.id === factorRef);
     if (!target) throw mfaFactorNotPending();
     if (!(await this.factorChangeElevated(ctx, actives)))
       throw elevationRequired();
+    // Provider replacement needs an atomic provider remove + revoke-all that
+    // this adapter does not offer: the registered disabled refusal, never 5xx.
+    if (this.deps.provider.assure) throw ceremonyDisabled();
     return this.begin(ctx, intentId, target.id);
   }
 
@@ -158,8 +162,6 @@ export class MfaCeremony {
       binding.enrolmentHandleDigest === null
     )
       throw mfaFactorNotPending();
-    if (binding.replacesBindingId && this.deps.provider.assure)
-      throw ceremonyUnavailable();
     // INV-TENANCY-012: tenants are compared exactly, null included. A
     // tenantless platform principal completes its own tenantless enrolment;
     // any mismatch (tenant to null, null to tenant, A to B) is TENANT_SWAPPED.
@@ -188,6 +190,16 @@ export class MfaCeremony {
         ref: binding.id,
       });
       throw mfaBindingMismatch();
+    }
+    if (binding.replacesBindingId && this.deps.provider.assure) {
+      // INV-SEC-274 applies to resumed replacements too: revalidate custody,
+      // ownership and fresh step-up before disclosing provider support.
+      const actives = await this.deps.bindings.active(ctx.userId);
+      if (!actives.some((factor) => factor.id === binding.replacesBindingId))
+        throw mfaFactorNotPending();
+      if (!(await this.factorChangeElevated(ctx, actives)))
+        throw elevationRequired();
+      throw ceremonyDisabled();
     }
     const purpose = binding.replacesBindingId ? 'MFA_REPLACE' : 'MFA_ENROLL';
     const reservation = await this.deps.budget.reserve(

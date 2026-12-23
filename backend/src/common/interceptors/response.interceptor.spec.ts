@@ -11,10 +11,6 @@ describe('ResponseInterceptor', () => {
     interceptor = new ResponseInterceptor();
   });
 
-  it('should be defined', () => {
-    expect(interceptor).toBeDefined();
-  });
-
   it('should wrap plain data in standard response format', (done) => {
     const context = {
       switchToHttp: () => ({

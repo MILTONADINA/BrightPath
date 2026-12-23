@@ -34,10 +34,6 @@ describe('GdprMeController (audit #39 — subject-initiated rights)', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('requestMyDataExport', () => {
     it('derives userId from the JWT (never from the body)', async () => {
       await controller.requestMyDataExport({ format: 'csv' } as any, req);

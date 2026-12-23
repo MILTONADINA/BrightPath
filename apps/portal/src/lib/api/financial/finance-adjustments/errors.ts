@@ -120,7 +120,7 @@ function kindFor(code: string | null, status: number): FinanceAdjustmentsFailure
 
 /**
  * Turn anything a wrapper can throw into one failure the screens render.
- * `effectful` marks a mutation: with no response, or with a 5xx response, its
+ * `effectful` marks a mutation: with no response, or with a 408 or 5xx response, its
  * outcome is unknown, so it is reported as indeterminate and never as success
  * or as "not sent".
  */
@@ -151,9 +151,9 @@ export function classifyFinanceAdjustmentsError(
   }
   const status = typeof response.status === 'number' ? response.status : 0;
   const { code, details } = readEnvelope(response.data);
-  // A 5xx to a mutation (for example a gateway 502/504) does not say whether
-  // the server applied it, so it is indeterminate like a lost response.
-  const indeterminate = options.effectful && status >= 500;
+  // A 408 or a 5xx to a mutation (for example a gateway 502/504) does not say
+  // whether the server applied it, so it is indeterminate like a lost response.
+  const indeterminate = options.effectful && (status === 408 || status >= 500);
   return {
     kind: indeterminate ? 'indeterminate' : kindFor(code, status),
     code: code ?? LOCAL_FAILURE_CODES.unknown,

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -44,9 +44,39 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('GDPRRequestsTable', () => {
-  it('renders GDPRRequestsTable without crashing', () => {
-    const { container } = wrap(<GDPRRequestsTable requests={undefined as any} onProcess={undefined as any} onConfirmDelete={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('shows only the column headers when no requests have loaded', () => {
+    const { getByText, getAllByTestId } = wrap(
+      <GDPRRequestsTable requests={undefined} onProcess={vi.fn()} onConfirmDelete={vi.fn()} />
+    );
+    expect(getByText('Data Requests')).toBeTruthy();
+    expect(getByText('Requester')).toBeTruthy();
+    expect(getAllByTestId('tablerow')).toHaveLength(1);
+  });
+
+  it('routes pending approve/reject to onProcess and a processing deletion to onConfirmDelete', () => {
+    const onProcess = vi.fn();
+    const onConfirmDelete = vi.fn();
+    const base = {
+      tenant_id: 't1', tenant_name: 'Springfield High', requester_email: 'admin@springfield.edu',
+      created_at: new Date().toISOString(),
+    };
+    const pending = { ...base, id: 'r-pending', type: 'export' as const, status: 'pending' as const };
+    const deletion = { ...base, id: 'r-delete', type: 'deletion' as const, status: 'processing' as const };
+    const { getByText, getAllByTestId } = wrap(
+      <GDPRRequestsTable requests={[pending, deletion]} onProcess={onProcess} onConfirmDelete={onConfirmDelete} />
+    );
+    expect(getAllByTestId('tablerow')).toHaveLength(3);
+    expect(getByText('Data Export')).toBeTruthy();
+    expect(getByText('Deletion')).toBeTruthy();
+
+    fireEvent.click(getByText('Approve'));
+    expect(onProcess).toHaveBeenCalledWith('r-pending', 'approve');
+    fireEvent.click(getByText('Reject'));
+    expect(onProcess).toHaveBeenCalledWith('r-pending', 'reject');
+
+    fireEvent.click(getByText('Complete'));
+    expect(onConfirmDelete).toHaveBeenCalledWith(deletion);
+    expect(onProcess).not.toHaveBeenCalledWith('r-delete', 'complete');
   });
 
   it('wires the completed-request Download button to open the export URL safely', () => {

@@ -1,64 +1,90 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { GradeLevel, CreateGradeLevelInput } from '@/hooks/useGradeLevels';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+const gl = vi.hoisted(() => ({
+  gradeLevels: [] as GradeLevel[],
+  isLoading: false,
+  error: null as Error | null,
+  isCreating: false,
+  createGradeLevel: vi.fn(),
+}));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+vi.mock('@/hooks/useGradeLevels', () => ({
+  useGradeLevels: () => ({
+    gradeLevels: gl.gradeLevels,
+    isLoading: gl.isLoading,
+    error: gl.error,
+    createGradeLevel: gl.createGradeLevel,
+    isCreating: gl.isCreating,
+  }),
+}));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/hooks/useGradeLevels', () => ({
-  useGradeLevels: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
-}));
-
-vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/shared/PageHeader', () => ({
-  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, ...props }: any) => <div data-testid="label" {...props}>{children}</div>
-}));
-
 import GradeLevelManagement from '@/pages/admin/GradeLevelManagement';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const grade = (id: string, name: string, code: string, level: number, education_level: string): GradeLevel => ({
+  id, name, code, level, education_level, tenant_id: 't1', created_at: '2026-01-01', updated_at: '2026-01-01',
+});
+
+const renderIt = () => render(<MemoryRouter><GradeLevelManagement /></MemoryRouter>);
+
+beforeEach(() => {
+  gl.gradeLevels = [grade('g1', 'Grade 1', 'G1', 1, 'primary'), grade('g2', 'Form 1', 'F1', 9, 'secondary')];
+  gl.isLoading = false;
+  gl.error = null;
+  gl.isCreating = false;
+  gl.createGradeLevel.mockReset();
+});
 
 describe('GradeLevelManagement', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<GradeLevelManagement />);
-    expect(container).toBeTruthy();
+  it('shows only a progress indicator while grade levels load', () => {
+    gl.isLoading = true;
+    renderIt();
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.queryByText('Grade Levels')).not.toBeInTheDocument();
+  });
+
+  it('shows the load-failure state instead of an empty table when the query errors', () => {
+    gl.error = new Error('boom');
+    renderIt();
+    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.queryByText('No grade levels configured')).not.toBeInTheDocument();
+  });
+
+  it('shows the empty state when no grade levels are configured', () => {
+    gl.gradeLevels = [];
+    renderIt();
+    expect(screen.getByText('No grade levels configured')).toBeInTheDocument();
+    expect(screen.getByText('0 levels configured')).toBeInTheDocument();
+  });
+
+  it('lists each grade level row with code, level and education level', () => {
+    renderIt();
+    expect(screen.getByText('2 levels configured')).toBeInTheDocument();
+    const row = screen.getByRole('row', { name: /Form 1/ });
+    expect(within(row).getByText('F1')).toBeInTheDocument();
+    expect(within(row).getByText('9')).toBeInTheDocument();
+    expect(within(row).getByText('secondary')).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /Grade 1/ })).toBeInTheDocument();
+  });
+
+  it('creates a grade level with the entered name and code only after both are filled', () => {
+    renderIt();
+    fireEvent.click(screen.getByRole('button', { name: 'Add Grade Level' }));
+    const dialog = screen.getByRole('dialog');
+    const submit = within(dialog).getByRole('button', { name: 'Add Grade Level' });
+    expect(submit).toBeDisabled();
+
+    fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'Grade 2' } });
+    fireEvent.change(within(dialog).getByLabelText('Code'), { target: { value: 'G2' } });
+    fireEvent.change(within(dialog).getByLabelText('Level Number'), { target: { value: '2' } });
+    fireEvent.click(submit);
+
+    const expected: CreateGradeLevelInput = { name: 'Grade 2', code: 'G2', level: 2, education_level: 'primary' };
+    expect(gl.createGradeLevel).toHaveBeenCalledTimes(1);
+    expect(gl.createGradeLevel).toHaveBeenCalledWith(expected, expect.objectContaining({ onSuccess: expect.any(Function) }));
   });
 });

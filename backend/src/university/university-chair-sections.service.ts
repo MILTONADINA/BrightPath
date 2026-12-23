@@ -120,7 +120,7 @@ export class UniversityChairSectionsService {
     }
 
     return this.prisma.course_sections.update({
-      where: { id: sectionId },
+      where: { id: sectionId, tenant_id: tenantId },
       data: {
         ...(dto.instructor_id !== undefined
           ? { instructor_id: dto.instructor_id }

@@ -5,6 +5,7 @@ import { skipToursLikeAUser } from './list-a-tour';
 import { completeStepUp, stepUpDialog, STEP_UP_JOURNEY_TIMEOUT_MS } from './list-a-step-up';
 import { readInAppLink } from './list-a-in-app-link';
 import type { Locator, Page } from '@playwright/test';
+import { BUDGET_PACING_TIMEOUT_MS, paceListABudget } from './list-a-budget-pacing';
 
 /**
  * FIRST_SCHOOL_PORTAL_V1 list A people journeys: staff invitations (issue and
@@ -115,7 +116,11 @@ export function declarePeopleJourneys(): void {
 
   declareListAJourney('staff invitations', ['admin'], {}, () =>
     test.describe('list A people journeys: staff invitations', () => {
-      test.describe.configure({ mode: 'serial', timeout: STEP_UP_JOURNEY_TIMEOUT_MS });
+      test.describe.configure({ timeout: STEP_UP_JOURNEY_TIMEOUT_MS });
+      test.beforeAll(async () => {
+        test.setTimeout(BUDGET_PACING_TIMEOUT_MS);
+        await paceListABudget('invitations');
+      });
 
       test('BP-INVITATION-ISSUE-001: the school administrator invites a teacher after a password + TOTP step-up; the server records the pending invitation and shows its expiry', async ({
         adminPage: page,
@@ -125,11 +130,16 @@ export function declarePeopleJourneys(): void {
         await expect(issued.getByRole('button', { name: 'Revoke invitation' })).toBeEnabled();
       });
 
-      test('BP-INVITATION-ISSUE-001 reissue: after the link is hidden the administrator replaces the pending invitation and is shown a different one-time link; the old invitation is revoked', async ({
+      // FIRST_SCHOOL_PORTAL_V1 §3.A rows 10–12 admit issue/accept/revoke,
+      // not the independent reissue operation. Feature-96 FR-009 describes
+      // recovery by revoke + issue, not admission of this atomic replacement.
+      // identity-requirement-gate.ts classifies REISSUE as NOT_LISTED_DISABLED.
+      test('BP-INVITATION-REISSUE-001 expected-DISABLED in FIRST_SCHOOL_PORTAL_V1: atomic reissue refuses without exposing a replacement link', async ({
         adminPage: page,
       }) => {
         const issued = await issueInvitation(page, `e2e-reissue-${RUN}@example.com`, { stepUpExpected: false });
         const first = await readInAppLink(page, 'Invitation link');
+        expect(first).toBeTruthy();
         await issued.getByRole('button', { name: 'Hide link' }).click();
         await expect(issued).toContainText('The link was already shown and cannot be shown again.');
         await expect(page.getByLabel('Invitation link')).toHaveCount(0);
@@ -137,15 +147,30 @@ export function declarePeopleJourneys(): void {
         await issued.getByRole('button', { name: 'Reissue invitation' }).click();
         const confirm = page.getByRole('dialog', { name: 'Replace this invitation?' });
         await expect(confirm).toContainText('The old link will stop working');
+        const replacement = page.waitForResponse((response) =>
+          response.request().method() === 'POST' &&
+          /^\/api\/v1\/identity\/invitations\/[^/]+\/reissue$/.test(new URL(response.url()).pathname)
+        );
         await confirm.getByRole('button', { name: 'Reissue invitation' }).click();
+        const response = await replacement;
+        expect(response.status()).toBe(404);
+        if (!response.ok()) {
+          const body: unknown = await response.json();
+          const error = body !== null && typeof body === 'object' && 'error' in body ? body.error : null;
+          const code = error !== null && typeof error === 'object' && 'code' in error ? error.code : 'unavailable';
+          // Never print the invitation link, request body, session proof or envelope identifiers.
+          console.warn(`[invitation-reissue] endpoint=POST /api/v1/identity/invitations/:id/reissue status=${response.status()} code=${typeof code === 'string' ? code : 'unavailable'}`);
+        }
 
-        const live = page.getByTestId('identity-live-region');
-        await stepUpIfAsked(page, page.getByLabel('Invitation link'));
-        await expect(live).toHaveText('Invitation created. Copy the link now and give it to the person. It is shown once.', {
+        const body: unknown = await response.json();
+        const error = body && typeof body === 'object' && 'error' in body ? body.error : null;
+        expect(error).toMatchObject({ code: 'RELEASE.OPERATION.DISABLED' });
+        await expect(page.getByRole('status').filter({ hasText: 'Not available' })).toBeVisible({
           timeout: 15_000,
         });
-        const second = await readInAppLink(page, 'Invitation link');
-        expect(second, 'the replacement carries a new token').not.toBe(first);
+        const second = page.getByLabel('Invitation link');
+        await expect(second, 'a disabled replacement exposes no new token').toHaveCount(0);
+        await expect(issued).toContainText('The link was already shown and cannot be shown again.');
       });
 
       test('BP-INVITATION-REVOKE-001: the administrator revokes a pending invitation after confirming; the server answers revoked and the revoke action is gone', async ({

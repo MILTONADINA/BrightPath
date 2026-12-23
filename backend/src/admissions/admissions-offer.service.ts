@@ -44,15 +44,12 @@ export class AdmissionsOfferService {
       'admissions.offer_issue',
       'Decision not found.',
     );
+    const leaf = { tenant_id: tenantId, organization_id: dto.organization_id };
     const replay = await this.findReplay(tenantId, dto.intent_id);
     if (replay) return offerReplayOrConflict(replay, decisionId, dto);
 
     const decision = await this.prisma.admission_decisions.findFirst({
-      where: {
-        id: decisionId,
-        tenant_id: tenantId,
-        organization_id: dto.organization_id,
-      },
+      where: { id: decisionId, ...leaf },
       select: { id: true, application_id: true, outcome: true },
     });
     if (!decision) throw notFound();
@@ -63,11 +60,7 @@ export class AdmissionsOfferService {
       );
     }
     const application = await this.prisma.admission_applications.findFirst({
-      where: {
-        id: decision.application_id,
-        tenant_id: tenantId,
-        organization_id: dto.organization_id,
-      },
+      where: { id: decision.application_id, ...leaf },
       select: { id: true, state: true, version: true },
     });
     if (!application) throw notFound();
@@ -116,7 +109,7 @@ export class AdmissionsOfferService {
       return await this.prisma.$transaction(async (tx) => {
         if (current) {
           const superseded = await tx.admission_offers.updateMany({
-            where: { id: current.id, offer_state: 'ISSUED' },
+            where: { id: current.id, ...leaf, offer_state: 'ISSUED' },
             data: { offer_state: 'SUPERSEDED', superseded_at: new Date() },
           });
           if (superseded.count !== 1) throw staleBase();

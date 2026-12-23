@@ -133,6 +133,7 @@ describe('fee-payment-flow.spec.ts cannot silently skip the money path', () => {
   });
 
   it('guards every authenticated test before it asserts', () => {
+    expect(authenticatedBlocks().length).toBeGreaterThan(0);
     for (const { title, body } of authenticatedBlocks()) {
       const guardAt = body.indexOf('requireFinanceView(');
       expect(

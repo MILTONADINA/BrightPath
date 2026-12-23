@@ -1,6 +1,11 @@
+import '../../../test/support/api-replay-env.setup';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Prisma, PrismaClient } from '@prisma/client';
 import { Pool } from 'pg';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
+import { defer, lastValueFrom } from 'rxjs';
+import { IdempotencyInterceptor } from '../../common/interceptors/idempotency.interceptor';
+import { FinanceLedgerAllocationController } from './ledger-allocation.controller';
 import type { PrismaService } from '../../prisma/prisma.service';
 import type { FinanceAdjustmentsPrincipal } from '../../finance-adjustments/finance-adjustments-admission.guard';
 import { FinanceSettlementsService } from '../../finance-adjustments/finance-settlements.service';
@@ -45,6 +50,7 @@ const IDS = {
   profile: ref(3, 441),
   preparer: ref(3, 441),
   approver: ref(3, 442),
+  staff: ref(3, 443),
   student: ref(4, 441),
   guardian: ref(5, 441),
   year: ref(6, 441),
@@ -122,6 +128,13 @@ async function resetFixture(): Promise<void> {
       `INSERT INTO public.users (id, tenant_id, email, first_name, last_name)
        VALUES ($1, $2, 'ada.ledger@example.test', 'Ada', 'Ledger')`,
       [IDS.preparer, IDS.tenant],
+    );
+    await c.query(
+      `INSERT INTO public.staff (id, tenant_id, organization_id, user_id,
+         staff_number, employee_type, designation, gender, phone, hire_date, employment_status)
+       VALUES ($1, $2, $3, $4, 'LEDGER-STAFF-1', 'administrative', 'Cash custodian',
+         'other', '+254****0000', '2026-01-01', 'active')`,
+      [IDS.staff, IDS.tenant, IDS.school, IDS.preparer],
     );
     // Legitimate authority supplied by the admission boundary in production.
     await c.query(
@@ -224,7 +237,7 @@ function settlementBody(
     amount,
     currency,
     custody_evidence_ref: `custody-${n}`,
-    custody_holder_id: IDS.preparer,
+    custody_holder_id: IDS.staff,
   } as FinanceAdjustmentsRecordSettlementDto;
 }
 
@@ -462,6 +475,93 @@ describePg(
         [IDS.tenant],
       );
       expect(count.rows[0].n).toBe('2');
+    });
+
+    it('R3-money-01 sequential keyed allocation replays the original result with one durable money and audit effect', async () => {
+      const s = await recordSettlement(10, '100.00');
+      await insertObligation(obligation(1), '100.00');
+      const body = {
+        intent_id: intent(81),
+        currency: 'KES',
+        lines: [{ obligation_id: obligation(1), amount: '30.00' }],
+      };
+      const request = {
+        method: 'POST',
+        path: `/finance/settlements/${s.id}/allocations`,
+        headers: { 'idempotency-key': 'idem-0001' },
+        user: { sub: IDS.preparer, tenant_id: IDS.tenant },
+        organizationScope: scope,
+        body,
+        params: { id: s.id },
+        query: {},
+      };
+      const context = new ExecutionContextHost(
+        [request],
+        FinanceLedgerAllocationController,
+        FinanceLedgerAllocationController.prototype.allocate,
+      );
+      const controller = new FinanceLedgerAllocationController(
+        new FinanceLedgerAllocationService(db()),
+      );
+      let executions = 0;
+      const invoke = () =>
+        lastValueFrom(
+          new IdempotencyInterceptor(db()).intercept(context, {
+            handle: () =>
+              defer(() => {
+                executions += 1;
+                return controller.allocate(s.id, body, request);
+              }),
+          }),
+        );
+      const invoice = () =>
+        pool.query(
+          'SELECT amount_paid::text, balance::text, status FROM public.invoices WHERE tenant_id = $1 AND id = $2',
+          [IDS.tenant, obligation(1)],
+        );
+      const before = (await invoice()).rows;
+      const first = await invoke();
+      expect(first).toMatchObject({ replayed: false });
+      expect(await ledgerTotals(s.id)).toEqual({
+        net: '30.00',
+        rows: '1',
+        audits: '1',
+      });
+      const replay = await invoke();
+      // Assert effects before the marker so the failing-first run answers
+      // whether the incorrect flag hid a duplicate allocation.
+      expect(executions).toBe(1);
+      expect(await ledgerTotals(s.id)).toEqual({
+        net: '30.00',
+        rows: '1',
+        audits: '1',
+      });
+      expect((await invoice()).rows).toEqual(before);
+      expect(replay).toEqual({ ...first, replayed: true });
+      const cached = await pool.query<{ body: unknown }>(
+        `SELECT response->'response' AS body FROM public.idempotency_keys
+         WHERE tenant_id = $1 AND path = $2`,
+        [IDS.tenant, request.path],
+      );
+      expect(cached.rows).toEqual([{ body: first }]);
+      request.body = {
+        ...body,
+        lines: [{ ...body.lines[0], amount: '31.00' }],
+      };
+      await expect(invoke()).rejects.toMatchObject({
+        response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' },
+      });
+      request.body = body;
+      request.headers['idempotency-key'] = 'idem-0002';
+      expect(await invoke()).toEqual({ ...first, replayed: true });
+      expect(executions).toBe(2);
+      const intentReplay = await controller.allocate(s.id, body, request);
+      expect(intentReplay).toEqual({ ...first, replayed: true });
+      expect(await ledgerTotals(s.id)).toEqual({
+        net: '30.00',
+        rows: '1',
+        audits: '1',
+      });
     });
 
     it('BP-PAYMENT-ALLOCATE-001 concurrent sessions never exceed settlement headroom, even with the deferred backstop disabled', async () => {

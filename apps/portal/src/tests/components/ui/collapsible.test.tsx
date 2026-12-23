@@ -1,38 +1,46 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const collapseRoot = (text: string) => screen.getByText(text).closest('.MuiCollapse-root');
 
 describe('Collapsible', () => {
-  it('renders Collapsible without crashing', () => {
-    const { container } = wrap(<Collapsible><span>content</span></Collapsible>);
-    expect(container).toBeTruthy();
+  it('starts collapsed and expands its content when the trigger button is clicked', async () => {
+    render(
+      <Collapsible>
+        <CollapsibleTrigger>Details</CollapsibleTrigger>
+        <CollapsibleContent><span>Hidden body</span></CollapsibleContent>
+      </Collapsible>,
+    );
+    expect(collapseRoot('Hidden body')).toHaveClass('MuiCollapse-hidden');
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    await waitFor(() => expect(collapseRoot('Hidden body')).toHaveClass('MuiCollapse-entered'));
   });
 
-  it('renders CollapsibleTrigger without crashing', () => {
-    const { container } = wrap(<CollapsibleTrigger><span>content</span></CollapsibleTrigger>);
-    expect(container).toBeTruthy();
+  it('honours defaultOpen and reports each toggle through onOpenChange', () => {
+    const onOpenChange = vi.fn();
+    render(
+      <Collapsible defaultOpen onOpenChange={onOpenChange}>
+        <CollapsibleTrigger>Details</CollapsibleTrigger>
+        <CollapsibleContent><span>Body</span></CollapsibleContent>
+      </Collapsible>,
+    );
+    expect(collapseRoot('Body')).toHaveClass('MuiCollapse-entered');
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it('renders CollapsibleContent without crashing', () => {
-    const { container } = wrap(<CollapsibleContent><span>content</span></CollapsibleContent>);
-    expect(container).toBeTruthy();
+  it('in controlled mode keeps the given open state and only asks the owner to change it', () => {
+    const onOpenChange = vi.fn();
+    render(
+      <Collapsible open={false} onOpenChange={onOpenChange}>
+        <CollapsibleTrigger asChild><a href="#x">Toggle</a></CollapsibleTrigger>
+        <CollapsibleContent><span>Body</span></CollapsibleContent>
+      </Collapsible>,
+    );
+    fireEvent.click(screen.getByText('Toggle'));
+    expect(onOpenChange).toHaveBeenCalledWith(true);
+    expect(collapseRoot('Body')).toHaveClass('MuiCollapse-hidden');
+    expect(screen.queryByRole('button')).toBeNull();
   });
 });

@@ -12,7 +12,6 @@ import { RolesGuard } from '../auth/roles.guard';
 
 describe('OwnerBilling', () => {
   let controller: OwnerBillingController;
-  let service: OwnerBillingService;
   let prisma: {
     schools: { findFirst: jest.Mock };
     staff: { findMany: jest.Mock; findFirst: jest.Mock; count: jest.Mock };
@@ -97,12 +96,6 @@ describe('OwnerBilling', () => {
       .compile();
 
     controller = module.get(OwnerBillingController);
-    service = module.get(OwnerBillingService);
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-    expect(service).toBeDefined();
   });
 
   describe('getEligiblePrincipals', () => {

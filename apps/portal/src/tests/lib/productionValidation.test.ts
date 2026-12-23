@@ -94,6 +94,7 @@ describe('ProductionValidator', () => {
       mockSupabase.auth.getSession.mockResolvedValue({ data: { session: null }, error: null });
 
       const results = await validator.runAllChecks();
+      expect(results.length).toBeGreaterThan(0);
       results.forEach((result) => {
         expect(result).toHaveProperty('category');
         expect(result).toHaveProperty('status');

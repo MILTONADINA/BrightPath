@@ -101,7 +101,7 @@ export class WebSessionMfaCeremonyController {
     summary: 'Start replacing an active factor (needs FACTOR_CHANGE elevation)',
   })
   @ApiOkResponse({ type: WebCeremonyMfaEnrolmentDto })
-  @WebCeremonyApiErrors(400, 401, 403, 409, 429, 503)
+  @WebCeremonyApiErrors(400, 401, 403, 404, 409, 429, 503)
   async replace(
     @Body() dto: WebCeremonyMfaReplaceDto,
     @Req() req: Request,
@@ -123,7 +123,7 @@ export class WebSessionMfaCeremonyController {
     summary: 'Verify a TOTP code and activate the pending factor',
   })
   @ApiOkResponse({ type: WebCeremonyMfaVerifyResultDto })
-  @WebCeremonyApiErrors(400, 401, 403, 409, 429, 503)
+  @WebCeremonyApiErrors(400, 401, 403, 404, 409, 429, 503)
   async verify(
     @Body() dto: WebCeremonyMfaVerifyDto,
     @Req() req: Request,

@@ -37,10 +37,6 @@ describe('FeatureFlagsAdminService', () => {
     service = module.get<FeatureFlagsAdminService>(FeatureFlagsAdminService);
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // =========================================================================
   // createFlag
   // =========================================================================

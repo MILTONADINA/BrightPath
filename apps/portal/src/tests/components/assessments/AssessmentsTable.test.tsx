@@ -60,9 +60,18 @@ describe('AssessmentsTable', () => {
     ] as any);
   });
 
-  it('renders AssessmentsTable without crashing', () => {
-    const { container } = wrap(<AssessmentsTable searchQuery={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('shows "Loading assessments..." and then queries with the trimmed search term', async () => {
+    wrap(<AssessmentsTable searchQuery="  Mid  " />);
+    expect(screen.getByText('Loading assessments...')).toBeInTheDocument();
+    expect(await screen.findByText('Form 2')).toBeInTheDocument();
+    expect(fetchAssessmentsWithRelations).toHaveBeenCalledWith('Mid');
+  });
+
+  it('shows "Assessments unavailable" instead of an empty list when the read fails', async () => {
+    vi.mocked(fetchAssessmentsWithRelations).mockRejectedValueOnce(new Error('denied'));
+    wrap(<AssessmentsTable searchQuery="failing-search" />);
+    expect(await screen.findByText('Assessments unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('No assessments found')).toBeNull();
   });
 
   it('renders the exact list contract rather than stale field aliases', async () => {

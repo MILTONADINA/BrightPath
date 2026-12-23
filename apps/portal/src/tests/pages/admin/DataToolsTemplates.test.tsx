@@ -1,5 +1,7 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, fireEvent, waitFor } from '@testing-library/react';
+import { toast } from 'sonner';
+import { downloadStaffTemplate, downloadStudentsTemplate } from '@/lib/templates/csv-templates';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -37,10 +39,29 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('DataToolsTemplates', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   describe('CsvTemplatesCard', () => {
-    it('renders without crashing', () => {
-      const { container } = wrap(<CsvTemplatesCard />);
-      expect(container).toBeTruthy();
+    it('downloads the matching template and confirms it with a success toast', async () => {
+      const { getAllByRole } = wrap(<CsvTemplatesCard />);
+      const buttons = getAllByRole('button');
+      expect(buttons).toHaveLength(4);
+      fireEvent.click(buttons[1]);
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Staff Import template downloaded'));
+      expect(downloadStaffTemplate).toHaveBeenCalledTimes(1);
+      expect(downloadStudentsTemplate).not.toHaveBeenCalled();
+    });
+
+    it('shows an error toast, not a success toast, when the download fails', async () => {
+      vi.mocked(downloadStudentsTemplate).mockImplementationOnce(() => {
+        throw new Error('blocked');
+      });
+      const { getAllByRole } = wrap(<CsvTemplatesCard />);
+      fireEvent.click(getAllByRole('button')[0]);
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Failed to download template'));
+      expect(toast.success).not.toHaveBeenCalled();
     });
 
     it('renders CSV Templates heading', () => {
@@ -58,9 +79,14 @@ describe('DataToolsTemplates', () => {
   });
 
   describe('BulkImportCard', () => {
-    it('renders without crashing', () => {
-      const { container } = wrap(<BulkImportCard onOpenImport={vi.fn()} />);
-      expect(container).toBeTruthy();
+    it('opens the import for the clicked template type', () => {
+      const onOpenImport = vi.fn();
+      const { getByRole } = wrap(<BulkImportCard onOpenImport={onOpenImport} />);
+      fireEvent.click(getByRole('button', { name: /Import Students/ }));
+      expect(onOpenImport).toHaveBeenCalledWith('students');
+      fireEvent.click(getByRole('button', { name: /Import Fee Structures/ }));
+      expect(onOpenImport).toHaveBeenLastCalledWith('fees');
+      expect(getByRole('button', { name: /Import Classes & Sections/ })).toBeInTheDocument();
     });
 
     it('renders Bulk Import heading', () => {

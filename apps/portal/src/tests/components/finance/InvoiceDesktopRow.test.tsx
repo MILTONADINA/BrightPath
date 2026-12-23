@@ -64,13 +64,6 @@ const baseInvoice = {
 };
 
 describe('InvoiceDesktopRow', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <InvoiceDesktopRow invoice={baseInvoice} onView={vi.fn()} onDelete={vi.fn()} onDownload={vi.fn()} />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('displays invoice number', () => {
     wrap(<InvoiceDesktopRow invoice={baseInvoice} onView={vi.fn()} onDelete={vi.fn()} onDownload={vi.fn()} />);
     expect(screen.getByText('INV-001')).toBeTruthy();

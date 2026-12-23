@@ -86,11 +86,6 @@ describe('ResourceLibrary', () => {
     mockResourcesRefetch.mockReset();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<ResourceLibrary />);
-    expect(container).toBeTruthy();
-  });
-
   it('opens the Share Resource dialog when the CTA is clicked', () => {
     wrap(<ResourceLibrary />);
     expect(screen.queryByText('share-dialog-open')).toBeNull();

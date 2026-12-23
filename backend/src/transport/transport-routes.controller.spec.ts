@@ -1,6 +1,6 @@
 import { transportRequest } from '../../test/fixtures/transport-request';
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { TransportRoutesController } from './transport-routes.controller';
 import { TransportCreationController } from './transport-creation.controller';
 import { TransportService } from './transport.service';
@@ -65,10 +65,6 @@ describe('TransportRoutesController', () => {
   });
 
   afterEach(() => jest.clearAllMocks());
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
 
   describe('createRoute', () => {
     it('should call service with tenant_id + server-resolved organization_id', async () => {
@@ -330,30 +326,47 @@ describe('TransportRoutesController', () => {
   });
 
   describe('null/empty user coverage', () => {
+    // A request with no user, or with an empty tenant/actor, must be refused
+    // before any service (and so any service_role Prisma query) runs.
+    async function expectRefusedWithoutServiceCall(
+      invoke: () => unknown,
+      refusal:
+        | typeof ForbiddenException
+        | typeof UnauthorizedException = ForbiddenException,
+    ): Promise<void> {
+      await expect((async () => invoke())()).rejects.toThrow(refusal);
+      for (const fn of [
+        ...Object.values(mockTransportService),
+        ...Object.values(mockPrisma).flatMap((model) => Object.values(model)),
+      ]) {
+        expect(fn).not.toHaveBeenCalled();
+      }
+    }
+
     it('createRoute null user', async () => {
-      try {
-        await creation.createRoute({} as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        creation.createRoute({} as any, {} as any),
+      );
     });
     it('findAllRoutes null user', async () => {
-      try {
-        await controller.findAllRoutes({} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.findAllRoutes({} as any),
+      );
     });
     it('findRoute null user', async () => {
-      try {
-        await controller.findRoute('r1', {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.findRoute('r1', {} as any),
+      );
     });
     it('updateRoute null user', async () => {
-      try {
-        await controller.updateRoute('r1', {} as any, {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.updateRoute('r1', {} as any, {} as any),
+      );
     });
     it('deleteRoute null user', async () => {
-      try {
-        await controller.deleteRoute('r1', {} as any);
-      } catch {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.deleteRoute('r1', {} as any),
+      );
     });
   });
 });

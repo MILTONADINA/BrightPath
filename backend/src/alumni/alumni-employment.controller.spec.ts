@@ -44,8 +44,6 @@ describe('AlumniEmploymentController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => expect(controller).toBeDefined());
-
   describe('addEmployment', () => {
     it('should add employment record with alumni_id', async () => {
       mockAlumniService.addEmployment.mockResolvedValue({ id: 'e1' });

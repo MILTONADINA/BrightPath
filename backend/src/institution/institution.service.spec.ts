@@ -69,10 +69,6 @@ describe('PrePrimaryService', () => {
     mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   it('findAll scopes to tenant via profile lookup', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.activity_assessments.findMany.mockResolvedValue([]);
@@ -230,7 +226,9 @@ describe('PrePrimaryService', () => {
       status: 'in_progress',
     } as any);
     expect(mockPrisma.child_milestone_progress.update).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 'existing-1' } }),
+      expect.objectContaining({
+        where: { id: 'existing-1', tenant_id: 'tenant-1' },
+      }),
     );
     expect(mockPrisma.child_milestone_progress.create).not.toHaveBeenCalled();
   });

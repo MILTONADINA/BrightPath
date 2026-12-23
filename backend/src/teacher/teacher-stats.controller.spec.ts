@@ -47,10 +47,6 @@ describe('TeacherStatsController', () => {
     jest.clearAllMocks();
   });
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('delegates assignment-stats for a TEACHER viewing their OWN stats', async () => {
     const stats = { total: 5, graded: 2, pending: 1, submitted: 3, overdue: 1 };
     mockResolver.isSameStaff.mockResolvedValue(true);

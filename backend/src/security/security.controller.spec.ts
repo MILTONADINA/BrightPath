@@ -121,10 +121,6 @@ describe('SecurityController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // ========== SESSIONS ==========
 
   describe('getMySessionDetails', () => {
@@ -742,36 +738,78 @@ describe('SecurityController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('terminateSession — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.terminateSession('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('terminateSession — falsy tenant/sub — refused with UnauthorizedException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.terminateSession, controller, [
+          '00000000-0000-0000-0000-000000000001',
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+          },
+        ]),
+      UnauthorizedException,
+    );
   });
 
-  it('terminateMyOtherSessions — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.terminateMyOtherSessions(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+  it('terminateMyOtherSessions — falsy tenant/sub — refused with UnauthorizedException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.terminateMyOtherSessions, controller, [
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          {},
+        ]),
+      UnauthorizedException,
+    );
   });
 
-  it('terminateAllMySessions — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.terminateAllMySessions({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('terminateAllMySessions — falsy tenant/sub — refused with UnauthorizedException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.terminateAllMySessions, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+          },
+        ]),
+      UnauthorizedException,
+    );
   });
+
+  const serviceMockBags = (): Record<string, object> => ({
+    mockSecurityService,
+    mockBackupCodesService,
+    mockSettingsService,
+  });
+  const mocksIn = (
+    value: object,
+    path: string,
+    depth: number,
+  ): [string, jest.Mock][] =>
+    Object.entries(value).flatMap(([key, v]): [string, jest.Mock][] =>
+      jest.isMockFunction(v)
+        ? [[path + '.' + key, v]]
+        : v && typeof v === 'object' && depth < 2
+          ? mocksIn(v, path + '.' + key, depth + 1)
+          : [],
+    );
+  const allServiceMocks = (): [string, jest.Mock][] =>
+    Object.entries(serviceMockBags()).flatMap(([bag, value]) =>
+      mocksIn(value, bag, 0),
+    );
+  const calledServiceMocks = (): { method: string; args: unknown[][] }[] =>
+    allServiceMocks()
+      .filter(([, m]) => m.mock.calls.length > 0)
+      .map(([method, m]) => ({ method, args: m.mock.calls }));
+  /** The malformed request is refused with `error` and no service (hence no Prisma call) runs. */
+  async function expectRefusedBeforeAnyService(
+    call: () => unknown,
+    error: new (...args: never[]) => Error,
+  ): Promise<void> {
+    // An empty list would make the last line unable to fail.
+    expect(allServiceMocks().length).toBeGreaterThan(0);
+    allServiceMocks().forEach(([, m]) => m.mockClear());
+    await expect(Promise.resolve().then(call)).rejects.toThrow(error);
+    expect(calledServiceMocks()).toEqual([]);
+  }
 });
 
 // ---------------------------------------------------------------------------

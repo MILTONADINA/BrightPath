@@ -357,7 +357,7 @@ describe('PRESERVATION: legitimate WhatsApp settings saves are untouched', () =>
 
     expect(h.prisma.whatsapp_settings.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 'wa1' },
+        where: { id: 'wa1', tenant_id: TENANT_B },
         data: expect.objectContaining({
           phone_number_id: FREE_PHONE_ID,
           is_active: false,
@@ -472,6 +472,23 @@ describe('PRESERVATION: legitimate WhatsApp settings saves are untouched', () =>
     await h.service.upsertSmsSettings(TENANT_B, { provider: 'twilio' });
     expect(h.metaFetch).not.toHaveBeenCalled();
     expect(h.claimProbes()).toHaveLength(0);
+  });
+
+  it('updates an existing SMS settings row only inside the caller tenant', async () => {
+    const h = harness({});
+    const update = jest.fn().mockResolvedValue({ id: 'sms1' });
+    const prisma = h.prisma as unknown as {
+      sms_settings: { findFirst: jest.Mock; update: jest.Mock };
+    };
+    prisma.sms_settings = {
+      findFirst: jest.fn().mockResolvedValue({ id: 'sms1' }),
+      update,
+    };
+    await h.service.upsertSmsSettings(TENANT_B, { provider: 'twilio' });
+    expect(update.mock.calls[0][0].where).toEqual({
+      id: 'sms1',
+      tenant_id: TENANT_B,
+    });
   });
 });
 

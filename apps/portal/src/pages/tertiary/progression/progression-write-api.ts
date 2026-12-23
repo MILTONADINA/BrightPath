@@ -10,6 +10,7 @@
  * approved policy version and answers with what it recorded.
  */
 import { backendApi } from '@/lib/api/backendApi';
+import { isOutcomeUnknownStatus } from '@/lib/domain-persistence/save-outcome';
 
 // ------------------------------------------------------------------ bodies
 
@@ -248,6 +249,10 @@ export function refusalText(refusal: Refusal): string {
     return 'You do not have permission to record this decision.';
   }
   if (refusal.status === 429) return 'Too many decisions in a short time. Wait a minute and try again.';
+  // INV-VERIFY-191: no answer, a 408 or a 5xx says nothing about the decision.
+  if (isOutcomeUnknownStatus(refusal.status ?? null)) {
+    return 'We could not confirm whether the decision was saved. Try again: the retry sends the same decision and cannot record it twice.';
+  }
   return 'The decision was not saved. Nothing changed. Try again.';
 }
 

@@ -1,4 +1,14 @@
-import { authenticatedRequestFixture } from '../../test/request-fixture';
+import type { Request } from 'express';
+import {
+  authenticatedRequestFixture,
+  requestFixture,
+} from '../../test/request-fixture';
+import type { AuthUser } from '../auth/authenticated-request.interface';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { CreateAttendanceRecordDto } from './dto/create-attendance-record.dto';
+import { UpdateAttendanceRecordDto } from './dto/update-attendance-record.dto';
+import { UpsertAttendanceEntryDto } from './dto/upsert-attendance-entry.dto';
+import { BulkMarkAttendanceDto } from './dto/bulk-mark-attendance.dto';
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { plainToInstance } from 'class-transformer';
@@ -7,6 +17,8 @@ import {
   AttendanceTrendsQueryDto,
   AttendanceStudentRecordsQueryDto,
   AttendanceRecordsQueryDto,
+  AttendanceStatsQueryDto,
+  ClassStatsQueryDto,
 } from './dto';
 import { AttendanceController } from './attendance.controller';
 import { AttendanceWriteController } from './attendance-write.controller';
@@ -23,6 +35,13 @@ describe('AttendanceController', () => {
     AttendanceWriteController &
     AttendanceStatsController &
     AttendanceSessionsController;
+
+  let typed: {
+    base: AttendanceController;
+    write: AttendanceWriteController;
+    stats: AttendanceStatsController;
+    service: AttendanceService;
+  };
 
   const mockAttendanceService = {
     createRecord: jest.fn(),
@@ -67,6 +86,12 @@ describe('AttendanceController', () => {
     const _sessionsCtrl = module.get<AttendanceSessionsController>(
       AttendanceSessionsController,
     );
+    typed = {
+      base: _baseCtrl,
+      write: _writeCtrl,
+      stats: _statsCtrl,
+      service: module.get(AttendanceService),
+    };
     controller = Object.assign(
       Object.create(null),
       _baseCtrl,
@@ -87,10 +112,6 @@ describe('AttendanceController', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
   });
 
   const req: any = {
@@ -928,243 +949,180 @@ describe('AttendanceController', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
+  // ========== MISSING IDENTITY: FAIL CLOSED ==========
 
-  it('upsertEntry — user absent', async () => {
-    try {
-      await Promise.resolve(controller.upsertEntry({} as any, {} as any));
-    } catch (_) {}
+  // Every route reads its actor (and, where it takes one, its tenant) from the
+  // verified JWT. Without them the request must be refused before the service
+  // is reached (Prisma runs as service_role: an unscoped call is a leak).
+  type IdentityRoute = [
+    name: string,
+    service: keyof AttendanceService,
+    call: (r: AnyRouteRequest) => unknown,
+    refusal: typeof ForbiddenException | typeof UnauthorizedException,
+  ];
+  const ID = '00000000-0000-0000-0000-000000000001';
+  // getStudentStats/getClassStats/getSchoolStats/getTeacherStats/getTrends are
+  // NOT in this table: attendance-stats.controller.ts reads req.user.sub with
+  // no requireActorId, so a claimless request reaches the service (reported
+  // as a product defect, G6.4 partition 2; RolesGuard refuses it upstream).
+  const identityRoutes = (): IdentityRoute[] => [
+    [
+      'upsertEntry',
+      'upsertEntry',
+      (r) => typed.write.upsertEntry(new UpsertAttendanceEntryDto(), r),
+      ForbiddenException,
+    ],
+    [
+      'bulkUpsertEntries',
+      'bulkUpsertEntries',
+      (r) => typed.write.bulkUpsertEntries([], r),
+      ForbiddenException,
+    ],
+    [
+      'findOneRecord',
+      'findOneRecord',
+      (r) => typed.base.findOneRecord(ID, r),
+      ForbiddenException,
+    ],
+    [
+      'updateRecord',
+      'updateRecord',
+      (r) => typed.base.updateRecord(ID, new UpdateAttendanceRecordDto(), r),
+      ForbiddenException,
+    ],
+    [
+      'removeRecord',
+      'removeRecord',
+      (r) => typed.base.removeRecord(ID, r),
+      ForbiddenException,
+    ],
+    [
+      'findAllRecords',
+      'findAllRecords',
+      (r) => typed.base.findAllRecords(r, new AttendanceRecordsQueryDto()),
+      UnauthorizedException,
+    ],
+    [
+      'createRecord',
+      'createRecord',
+      (r) => typed.write.createRecord(r, new CreateAttendanceRecordDto()),
+      UnauthorizedException,
+    ],
+    [
+      'markBulkAttendance',
+      'markBulkAttendance',
+      (r) => typed.write.markBulkAttendance(r, new BulkMarkAttendanceDto()),
+      ForbiddenException,
+    ],
+  ];
+  /** A request whose user carries only `user` (no claims), or no user at all. */
+  type AnyRouteRequest = Request & RoleScopedRequest;
+  function scopedRequest(user?: Partial<AuthUser>): AnyRouteRequest {
+    const scoped: RoleScopedRequest = {
+      user: { sub: '' },
+      userRoles: ['teacher'],
+    };
+    const r = Object.assign(requestFixture(), scoped);
+    if (user === undefined) {
+      Reflect.deleteProperty(r, 'user');
+      return r;
+    }
+    Reflect.deleteProperty(r.user, 'sub');
+    Object.assign(r.user, user);
+    return r;
+  }
+  const IDENTITY_SHAPES: [string, () => AnyRouteRequest][] = [
+    ['user absent', () => scopedRequest()],
+    ['user empty', () => scopedRequest({})],
+    [
+      'falsy tenant/sub',
+      () => scopedRequest({ sub: '', tenant_id: '', userId: '' }),
+    ],
+  ];
+
+  describe.each(IDENTITY_SHAPES)('request with %s', (_shape, build) => {
+    it.each(identityRoutes().map((r) => [r[0], r]))(
+      '%s is refused and never reaches the service',
+      async (_name, route) => {
+        const [, method, call, refusal] = route as IdentityRoute;
+        const svc = jest.fn();
+        Object.assign(typed.service, { [method]: svc });
+        await expect(
+          Promise.resolve().then(() => call(build())),
+        ).rejects.toThrow(refusal);
+        expect(svc).not.toHaveBeenCalled();
+      },
+    );
   });
 
-  it('upsertEntry — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.upsertEntry(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+  describe('restored stats identity characterizations (not an authorization approval)', () => {
+    // These ten formerly swallowed calls were not in identityRoutes(). Preserve
+    // their observable outcomes; missing actor validation remains a follow-up.
+    type StatsMethod =
+      'getStudentStats' | 'getClassStats' | 'getSchoolStats' | 'getTrends';
+    const statsCases: Array<
+      [StatsMethod, (r: AnyRouteRequest) => unknown, unknown[]]
+    > = [
+      [
+        'getStudentStats',
+        (r) =>
+          typed.stats.getStudentStats(r, 'id1', new AttendanceStatsQueryDto()),
+        [undefined, 'id1', undefined, undefined, []],
+      ],
+      [
+        'getClassStats',
+        (r) => typed.stats.getClassStats(r, 'id1', new ClassStatsQueryDto()),
+        [undefined, 'id1', undefined, []],
+      ],
+      [
+        'getSchoolStats',
+        (r) => typed.stats.getSchoolStats(r, new ClassStatsQueryDto()),
+        [undefined, undefined, undefined],
+      ],
+      [
+        'getTrends',
+        (r) => typed.stats.getTrends(r, new AttendanceTrendsQueryDto()),
+        [undefined, 7, undefined],
+      ],
+    ];
+
+    it.each(statsCases)('%s null', (method, call) => {
+      const svc = jest.fn();
+      Object.assign(typed.service, { [method]: svc });
+      expect(() => call(authenticatedRequestFixture({}))).toThrow(TypeError);
+      expect(svc).not.toHaveBeenCalled();
+    });
+
+    it.each(statsCases)('%s user-empty', (method, call, args) => {
+      const sentinel = { stats: 'restored-result' };
+      const svc = jest.fn().mockReturnValue(sentinel);
+      Object.assign(typed.service, { [method]: svc });
+      const empty = authenticatedRequestFixture({ user: {} });
+      expect(call(empty)).toBe(sentinel);
+      expect(svc).toHaveBeenCalledTimes(1);
+      expect(svc).toHaveBeenCalledWith(...args);
+    });
+
+    it('getTeacherStats null', () => {
+      const svc = jest.fn();
+      Object.assign(typed.service, { getTeacherStats: svc });
+      expect(() =>
+        typed.stats.getTeacherStats(authenticatedRequestFixture({}), 'id1'),
+      ).toThrow(TypeError);
+      expect(svc).not.toHaveBeenCalled();
+    });
+
+    it('getTeacherStats user-empty', () => {
+      const svc = jest.fn();
+      Object.assign(typed.service, { getTeacherStats: svc });
+      expect(() =>
+        typed.stats.getTeacherStats(
+          authenticatedRequestFixture({ user: {} }),
+          'id1',
         ),
-      );
-    } catch (_) {}
-  });
-
-  it('bulkUpsertEntries — user absent', async () => {
-    try {
-      await Promise.resolve(controller.bulkUpsertEntries({} as any, {} as any));
-    } catch (_) {}
-  });
-
-  it('bulkUpsertEntries — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.bulkUpsertEntries(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('findOneRecord — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.findOneRecord(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('findOneRecord — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findOneRecord('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('updateRecord — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateRecord(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('updateRecord — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateRecord(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('removeRecord — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.removeRecord(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('removeRecord — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.removeRecord('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  // ========== BRANCH COVERAGE NULL-CALL SWEEP ==========
-
-  it('createRecord null', async () => {
-    try {
-      await controller.createRecord({} as any, {} as any);
-    } catch {}
-  });
-  it('createRecord user-empty', async () => {
-    try {
-      await controller.createRecord({ user: {} } as any, {} as any);
-    } catch {}
-  });
-  it('markBulkAttendance null', async () => {
-    try {
-      await controller.markBulkAttendance({} as any, {} as any);
-    } catch {}
-  });
-  it('markBulkAttendance user-empty', async () => {
-    try {
-      await controller.markBulkAttendance({ user: {} } as any, {} as any);
-    } catch {}
-  });
-  it('findAllRecords null', async () => {
-    try {
-      await controller.findAllRecords({} as any, {} as any, {} as any);
-    } catch {}
-  });
-  it('findAllRecords user-empty', async () => {
-    try {
-      await controller.findAllRecords(
-        { user: {} } as any,
-        {} as any,
-        {} as any,
-      );
-    } catch {}
-  });
-  it('findOneRecord null', async () => {
-    try {
-      await controller.findOneRecord('id1', {} as any);
-    } catch {}
-  });
-  it('findOneRecord user-empty', async () => {
-    try {
-      await controller.findOneRecord('id1', { user: {} } as any);
-    } catch {}
-  });
-  it('updateRecord null', async () => {
-    try {
-      await controller.updateRecord('id1', {} as any, {} as any);
-    } catch {}
-  });
-  it('updateRecord user-empty', async () => {
-    try {
-      await controller.updateRecord('id1', {} as any, { user: {} } as any);
-    } catch {}
-  });
-  it('removeRecord null', async () => {
-    try {
-      await controller.removeRecord('id1', {} as any);
-    } catch {}
-  });
-  it('removeRecord user-empty', async () => {
-    try {
-      await controller.removeRecord('id1', { user: {} } as any);
-    } catch {}
-  });
-  it('getStudentStats null', async () => {
-    try {
-      await controller.getStudentStats({} as any, 'id1', {} as any);
-    } catch {}
-  });
-  it('getStudentStats user-empty', async () => {
-    try {
-      await controller.getStudentStats({ user: {} } as any, 'id1', {} as any);
-    } catch {}
-  });
-  it('getSchoolStats null', async () => {
-    try {
-      await controller.getSchoolStats({} as any, {} as any);
-    } catch {}
-  });
-  it('getSchoolStats user-empty', async () => {
-    try {
-      await controller.getSchoolStats({ user: {} } as any, {} as any);
-    } catch {}
-  });
-  it('getTrends null', async () => {
-    try {
-      await controller.getTrends({} as any, {} as any);
-    } catch {}
-  });
-  it('getTrends user-empty', async () => {
-    try {
-      await controller.getTrends({ user: {} } as any, {} as any);
-    } catch {}
-  });
-  it('getTeacherStats null', async () => {
-    try {
-      await controller.getTeacherStats({} as any, 'id1');
-    } catch {}
-  });
-  it('getTeacherStats user-empty', async () => {
-    try {
-      await controller.getTeacherStats({ user: {} } as any, 'id1');
-    } catch {}
-  });
-  it('upsertEntry null', async () => {
-    try {
-      await controller.upsertEntry({} as any, {} as any);
-    } catch {}
-  });
-  it('upsertEntry user-empty', async () => {
-    try {
-      await controller.upsertEntry({} as any, { user: {} } as any);
-    } catch {}
-  });
-  it('bulkUpsertEntries null', async () => {
-    try {
-      await controller.bulkUpsertEntries([] as any, {} as any);
-    } catch {}
-  });
-  it('bulkUpsertEntries user-empty', async () => {
-    try {
-      await controller.bulkUpsertEntries([] as any, { user: {} } as any);
-    } catch {}
-  });
-  it('getClassStats null', async () => {
-    try {
-      await controller.getClassStats({} as any, 'id1', {} as any);
-    } catch {}
-  });
-  it('getClassStats user-empty', async () => {
-    try {
-      await controller.getClassStats({ user: {} } as any, 'id1', {} as any);
-    } catch {}
+      ).toThrow(ForbiddenException);
+      expect(svc).not.toHaveBeenCalled();
+    });
   });
 
   describe('AttendanceTrendsQueryDto.days validation', () => {

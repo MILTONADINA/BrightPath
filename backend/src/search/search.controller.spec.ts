@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException } from '@nestjs/common';
 import { SearchController } from './search.controller';
 import { SearchService } from './search.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -23,10 +24,6 @@ describe('SearchController', () => {
       .compile();
 
     controller = module.get<SearchController>(SearchController);
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
   });
 
   describe('endpoint methods', () => {
@@ -121,6 +118,7 @@ describe('SearchController', () => {
 
   describe('branch coverage with working mocks', () => {
     const branchSvc = {
+      globalSearch: jest.fn().mockResolvedValue({ results: {} }),
       multiSearch: jest.fn().mockResolvedValue([[], [], []]),
       searchStudents: jest.fn().mockResolvedValue([]),
       getStats: jest.fn().mockResolvedValue({}),
@@ -142,66 +140,76 @@ describe('SearchController', () => {
         .useValue({ canActivate: () => true })
         .compile();
       branchCtrl = mod.get(SearchController);
+      branchSvc.globalSearch.mockClear();
+      branchSvc.searchStudents.mockClear();
     });
 
-    it('globalSearch with limit=0 (L43/49/55 arm=1)', async () => {
-      const req = {
-        user: { sub: 'u1', tenant_id: '11111111-2222-4333-8444-555555555555' },
-      };
-      try {
-        await branchCtrl.globalSearch(
-          Object.assign(new Request('http://localhost'), req),
-          { q: 'test', limit: 0 },
-        );
-      } catch (_) {}
+    const TENANT = '11111111-2222-4333-8444-555555555555';
+    const asReq = (user: { sub: string; tenant_id?: string }) =>
+      Object.assign(new Request('http://localhost'), { user });
+    // No organizationScope on the request: the role scope fails closed.
+    const noSchools = { tenantWide: false, organizationIds: [] };
+
+    it('globalSearch keeps an explicit limit=0 and binds the JWT tenant and a closed scope', async () => {
+      await branchCtrl.globalSearch(asReq({ sub: 'u1', tenant_id: TENANT }), {
+        q: 'test',
+        limit: 0,
+      });
+      expect(branchSvc.globalSearch).toHaveBeenCalledWith(
+        TENANT,
+        noSchools,
+        'test',
+        0,
+      );
     });
 
-    it('globalSearch with limit=undefined (L43/49/55 arm=1)', async () => {
-      const req = {
-        user: { sub: 'u1', tenant_id: '11111111-2222-4333-8444-555555555555' },
-      };
-      try {
-        await branchCtrl.globalSearch(
-          Object.assign(new Request('http://localhost'), req),
-          { q: 'test' },
-        );
-      } catch (_) {}
+    it('globalSearch defaults an absent limit to 10', async () => {
+      await branchCtrl.globalSearch(asReq({ sub: 'u1', tenant_id: TENANT }), {
+        q: 'test',
+      });
+      expect(branchSvc.globalSearch).toHaveBeenCalledWith(
+        TENANT,
+        noSchools,
+        'test',
+        10,
+      );
     });
 
-    it('searchStudents with offset provided (L87 arm=0)', async () => {
-      const req = {
-        user: { sub: 'u1', tenant_id: '11111111-2222-4333-8444-555555555555' },
-      };
-      try {
-        await branchCtrl.searchStudents(
-          Object.assign(new Request('http://localhost'), req),
-          { q: 'john', status: 'active', limit: 10, offset: 5 },
-        );
-      } catch (_) {}
+    it('searchStudents forwards status, limit and offset under the JWT tenant', async () => {
+      await branchCtrl.searchStudents(asReq({ sub: 'u1', tenant_id: TENANT }), {
+        q: 'john',
+        status: 'active',
+        limit: 10,
+        offset: 5,
+      });
+      expect(branchSvc.searchStudents).toHaveBeenCalledWith(
+        TENANT,
+        noSchools,
+        'john',
+        { status: 'active', limit: 10, offset: 5 },
+      );
     });
 
-    it('searchStudents with offset=undefined (L87 arm=0 else)', async () => {
-      const req = {
-        user: { sub: 'u1', tenant_id: '11111111-2222-4333-8444-555555555555' },
-      };
-      try {
-        await branchCtrl.searchStudents(
-          Object.assign(new Request('http://localhost'), req),
-          { q: 'john' },
-        );
-      } catch (_) {}
+    it('searchStudents leaves absent paging to the service', async () => {
+      await branchCtrl.searchStudents(asReq({ sub: 'u1', tenant_id: TENANT }), {
+        q: 'john',
+      });
+      expect(branchSvc.searchStudents).toHaveBeenCalledWith(
+        TENANT,
+        noSchools,
+        'john',
+        { status: undefined, limit: undefined, offset: undefined },
+      );
     });
 
-    it('searchStudents with null tenant_id (L84 arm=1)', async () => {
-      const req = { user: { sub: 'u1', tenant_id: null } };
-      try {
-        await branchCtrl.searchStudents(
-          Object.assign(new Request('http://localhost'), {
-            user: { sub: req.user.sub },
-          }),
-          { q: 'john', limit: 10 },
-        );
-      } catch (_) {}
+    it('searchStudents with no tenant claim is 400 Invalid tenant context and never searches', async () => {
+      await expect(
+        branchCtrl.searchStudents(asReq({ sub: 'u1' }), {
+          q: 'john',
+          limit: 10,
+        }),
+      ).rejects.toThrow(new BadRequestException('Invalid tenant context'));
+      expect(branchSvc.searchStudents).not.toHaveBeenCalled();
     });
   });
 });

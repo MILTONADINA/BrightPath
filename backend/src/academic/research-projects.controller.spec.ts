@@ -29,10 +29,6 @@ describe('ResearchProjectsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('findAll forwards the caller sub', () => {
     service.findAll.mockReturnValue([]);
     const req = { user: { sub: 'u-1' } } as never;

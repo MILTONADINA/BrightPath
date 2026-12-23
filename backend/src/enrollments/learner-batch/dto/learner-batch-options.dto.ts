@@ -46,6 +46,12 @@ export class LearnerBatchClassSectionOptionDto {
 }
 
 export class LearnerBatchOptionsDto {
+  @ApiProperty({
+    enum: ['LIVE_KEYSET'],
+    description:
+      'Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim',
+  })
+  pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [LearnerBatchAcademicYearOptionDto], maxItems: 100 })
   academic_years!: LearnerBatchAcademicYearOptionDto[];
   @ApiProperty({ type: [LearnerBatchClassSectionOptionDto], maxItems: 100 })

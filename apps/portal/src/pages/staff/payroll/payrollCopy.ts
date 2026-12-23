@@ -108,6 +108,8 @@ export const PAYROLL_COPY = {
   'payroll.error.stepUp': 'Confirm your identity again before this step, then retry.',
   'payroll.error.state': 'This step is not available for the run in its current state.',
   'payroll.error.limit': 'Too many attempts. Wait and try again later.',
+  'payroll.error.unconfirmed':
+    'We could not confirm whether this step was saved. Try again: the retry sends the same request and cannot run it twice.',
   'payroll.error.indeterminate': 'We could not confirm whether this step finished. Do not repeat it. Reload the run to see its current state.',
   'payroll.error.keyReused': 'This request was already used with different details. Start the action again.',
   'payroll.docs.title': 'Documents',

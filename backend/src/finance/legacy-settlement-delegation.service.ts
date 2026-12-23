@@ -138,7 +138,8 @@ export class LegacySettlementDelegationService {
       custody_holder_id: actorId,
       ...(obligationId ? { proposed_obligation_id: obligationId } : {}),
     };
-    return this.settlements.record(principal, dto);
+    // Resolve the actor user id to a current staff id inside the money transaction.
+    return this.settlements.record(principal, dto, 'actor_user_id');
   }
 
   /**

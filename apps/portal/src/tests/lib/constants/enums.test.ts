@@ -41,6 +41,7 @@ describe('APP_ROLES', () => {
   });
 
   it('every entry has a value and a label', () => {
+    expect(APP_ROLES.length).toBeGreaterThan(0);
     for (const role of APP_ROLES) {
       expect(typeof role.value).toBe('string');
       expect(role.value.trim().length).toBeGreaterThan(0);
@@ -50,6 +51,7 @@ describe('APP_ROLES', () => {
   });
 
   it('labels are title-cased (first letter of each word uppercase)', () => {
+    expect(APP_ROLES.length).toBeGreaterThan(0);
     for (const role of APP_ROLES) {
       // Each word in the label should start with uppercase
       const words = role.label.split(' ');
@@ -60,6 +62,7 @@ describe('APP_ROLES', () => {
   });
 
   it('labels do not contain underscores', () => {
+    expect(APP_ROLES.length).toBeGreaterThan(0);
     for (const role of APP_ROLES) {
       expect(role.label).not.toContain('_');
     }
@@ -93,6 +96,7 @@ describe('TENANT_TIERS', () => {
   });
 
   it('all tiers have non-empty labels', () => {
+    expect(TENANT_TIERS.length).toBeGreaterThan(0);
     for (const tier of TENANT_TIERS) {
       expect(tier.label.trim().length).toBeGreaterThan(0);
     }
@@ -133,6 +137,7 @@ describe('ATTENDANCE_STATUSES (enums)', () => {
   });
 
   it('all statuses have labels', () => {
+    expect(ATTENDANCE_STATUSES.length).toBeGreaterThan(0);
     for (const s of ATTENDANCE_STATUSES) {
       expect(s.label.trim().length).toBeGreaterThan(0);
     }
@@ -171,6 +176,7 @@ describe('NOTIFICATION_CHANNELS', () => {
   });
 
   it('all channels have non-empty labels', () => {
+    expect(NOTIFICATION_CHANNELS.length).toBeGreaterThan(0);
     for (const ch of NOTIFICATION_CHANNELS) {
       expect(ch.label.trim().length).toBeGreaterThan(0);
     }
@@ -255,6 +261,7 @@ describe('STUDENT_STATUSES', () => {
   });
 
   it('all statuses have non-empty labels', () => {
+    expect(STUDENT_STATUSES.length).toBeGreaterThan(0);
     for (const s of STUDENT_STATUSES) {
       expect(s.label.trim().length).toBeGreaterThan(0);
     }

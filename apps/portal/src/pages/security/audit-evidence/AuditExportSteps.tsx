@@ -117,7 +117,7 @@ function RedactionStep(_props: StepProps) {
 function WarningStep({ form, onChange }: StepProps) {
   return (
     <Stack spacing={2}>
-      <Alert severity="warning" role="note">
+      <Alert severity="warning" role="note" id="audit-export-disclosure-warning">
         {disclosureWarning(form)}
       </Alert>
       <FormControlLabel
@@ -125,6 +125,7 @@ function WarningStep({ form, onChange }: StepProps) {
           <Checkbox
             checked={form.acknowledged}
             onChange={(e) => onChange({ ...form, acknowledged: e.target.checked })}
+            slotProps={{ input: { 'aria-describedby': 'audit-export-disclosure-warning' } }}
           />
         }
         label={E.acknowledge}

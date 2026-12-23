@@ -1,0 +1,797 @@
+{
+  "verdict": "PARTIAL",
+  "scope": "Thirteen-tip local integration is assembled; Flutter verification and one ancillary gate-wiring suite remain incomplete. No graph admission, code-convergence, release-readiness or deployment claim.",
+  "base": "7f92c3c9d43ec8bbc4dce826f84792519215db7b",
+  "head": "146e34eaa52ea519232f87841f43361aa3d948a7",
+  "head_note": "Code HEAD before this evidence-only commit; final commit hash is supplied by the final git receipt, avoiding a self-referential hash.",
+  "merged": [
+    {
+      "tip": "refs/join/01-a3-teacher-nav",
+      "tip_commit": "9b58a8ae71f1fd0c6a82132f5526e08c0c3a62ad",
+      "merge_commit": "54a1cf633674214077afef56713a0e38adb41907",
+      "conflicts": [],
+      "resolution": "Clean ort merge; no manual resolution."
+    },
+    {
+      "tip": "refs/join/02-a5-policy-screen",
+      "tip_commit": "5ecf7f91211ee39d4da5d8e560144ea3204f40ea",
+      "merge_commit": "518d530963151000ea2e82b1fb19d83c152ea9bc",
+      "conflicts": [],
+      "resolution": "Clean ort merge; no manual resolution."
+    },
+    {
+      "tip": "refs/join/03-admin-invitation",
+      "tip_commit": "a6cfcacfa79b89139262d7f1244de20c72af298d",
+      "merge_commit": "5caf525f6dcb8b4c2404f0546c0d194f2358cfc0",
+      "conflicts": [
+        {
+          "file": "apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts",
+          "resolution": "Retained both appended teacher routes and the administrator-invitation binding, preserving existing landing order."
+        },
+        {
+          "file": "apps/portal/src/tests/receipts/receipt-census.json",
+          "resolution": "Union of the publication-policy page/client rows and administrator-invitation page/client rows. This is a unit-disposition map, not a count/sorted-list census; its own scanSaveUnits/exact-membership and disposition tests passed without changing any floor."
+        }
+      ],
+      "resolution": "Combined both behaviours"
+    },
+    {
+      "tip": "refs/join/04-enabled-screens",
+      "tip_commit": "f8b1028729cf00dbc84fb5626807f07fd425c02e",
+      "merge_commit": "57512a1df92b0c22c4e76b9d7ee2adef1bcb174c",
+      "conflicts": [],
+      "resolution": "Clean ort merge; no manual resolution."
+    },
+    {
+      "tip": "refs/join/05-portal-fixes-r2",
+      "tip_commit": "e3f48d38091e43a3fe79a40dc8cc62cabfeef18d",
+      "merge_commit": "928ffaa886bae13618dc6a85d8516941451519b3",
+      "conflicts": [],
+      "resolution": "Clean ort merge; no manual resolution."
+    },
+    {
+      "tip": "refs/join/06-rows-41-43",
+      "tip_commit": "5ccf6de619e74069da60fdbbe25e03b864b700e9",
+      "merge_commit": "a664b865ca06d0340a3e36a07311c965ea791c56",
+      "conflicts": [],
+      "resolution": "Clean ort merge; no manual resolution."
+    },
+    {
+      "tip": "refs/join/07-money-admin-findings",
+      "tip_commit": "1dea82889090f5a7a151679ebb0f54e0a0fc29dd",
+      "merge_commit": "6c7cf2d740f8256099d682a748d19abefd27f151",
+      "conflicts": [],
+      "resolution": "Clean ort merge; no manual resolution."
+    },
+    {
+      "tip": "refs/join/08-release-journey-driver",
+      "tip_commit": "4091ae4c8a538ff6d64b99577516f9fcb2716918",
+      "merge_commit": "6efb76ff04d3a13ca6b84392b91072a564b34ef8",
+      "conflicts": [],
+      "resolution": "Clean ort merge; no manual resolution."
+    },
+    {
+      "tip": "refs/join/09-vercel-main-off",
+      "tip_commit": "68e55d20002cd6c4d77186f950bed351ae402cb2",
+      "merge_commit": "01c676f18b5bbb75925101635b98225727cf8931",
+      "conflicts": [],
+      "resolution": "Clean ort merge; no manual resolution."
+    },
+    {
+      "tip": "refs/join/10-fr-023-proof",
+      "tip_commit": "9ec488051e8e47c0f8882b2efb103abc477ecced",
+      "merge_commit": "7ae4a088f3ede2ffd4bdc21bf790c8d588509c23",
+      "conflicts": [],
+      "resolution": "Clean ort merge; no manual resolution."
+    },
+    {
+      "tip": "refs/join/11-flutter-custody",
+      "tip_commit": "3afc30c4048c4f6990185d1b6612d6796ba91d0a",
+      "merge_commit": "8c9edc6a2fcc21cffe610eb059f1cc3f9151c73c",
+      "conflicts": [],
+      "resolution": "Clean ort merge; no manual resolution."
+    },
+    {
+      "tip": "refs/join/12-flutter-route-ops",
+      "tip_commit": "4af9b80bc76372c9a9806a990de722c6a1d45186",
+      "merge_commit": "faba83710b7ce3b98798f24a1de68b0660d41940",
+      "conflicts": [],
+      "resolution": "Clean ort merge; no manual resolution."
+    },
+    {
+      "tip": "refs/join/13-flutter-approvals",
+      "tip_commit": "6f3b5ff577a5e06d09cf3120c3b15e2e9dd030f1",
+      "merge_commit": "146e34eaa52ea519232f87841f43361aa3d948a7",
+      "conflicts": [],
+      "resolution": "Clean ort merge; no manual resolution."
+    }
+  ],
+  "skipped": [],
+  "fixes": [
+    {
+      "commit": "1efb1b1bd302dae4441552a5f537e5f5511d2f08",
+      "subject": "fix(integration): enabled-screen merge omitted administrator invitations; 51 route and receipt tests pass"
+    },
+    {
+      "commit": "5f9254f5ca2fd05e68f79eae06b4d6cbf150ed0d",
+      "subject": "fix(integration): practice-password test was unregistered in gate 71; both policy cases pass"
+    },
+    {
+      "commit": "0642d721b9891c991f2875f0563170a829198ded",
+      "subject": "fix(integration): outbox worker-death proof lacked runner registration; 61 wiring tests and floor selftest pass"
+    }
+  ],
+  "enabled_screens_added": [
+    {
+      "route": "/teacher/attendance/configured",
+      "requirement_ids": [
+        "BP-ATTENDANCE-POLICY-001",
+        "BP-ATTENDANCE-SESSION-001",
+        "BP-ATTENDANCE-CAPTURE-001",
+        "BP-ATTENDANCE-COMMIT-001",
+        "BP-ATTENDANCE-CORRECT-001",
+        "BP-ATTENDANCE-PROJECTION-001"
+      ],
+      "in_list_A": "yes",
+      "added": false,
+      "note": "Already included by tip 4; retained without duplicate entry."
+    },
+    {
+      "route": "/grades/class-entry",
+      "requirement_ids": [
+        "BP-ASSESSMENT-POLICY-001",
+        "BP-ASSESSMENT-DEFINE-001",
+        "BP-GRADE-DRAFT-001",
+        "BP-GRADE-SUBMIT-001",
+        "BP-GRADE-APPROVE-001",
+        "BP-GRADE-PUBLISH-001",
+        "BP-GRADE-CORRECT-001",
+        "BP-GRADE-WITHDRAW-001"
+      ],
+      "in_list_A": "yes",
+      "added": false,
+      "note": "Already included by tip 4; retained without duplicate entry."
+    },
+    {
+      "route": "/academic/assessment-policies",
+      "requirement_ids": [
+        "BP-ASSESSMENT-POLICY-001",
+        "BP-ASSESSMENT-DEFINE-001",
+        "BP-GRADE-DRAFT-001",
+        "BP-GRADE-SUBMIT-001",
+        "BP-GRADE-APPROVE-001",
+        "BP-GRADE-PUBLISH-001",
+        "BP-GRADE-CORRECT-001",
+        "BP-GRADE-WITHDRAW-001"
+      ],
+      "in_list_A": "yes",
+      "added": false,
+      "note": "Already included by tip 4; retained without duplicate entry."
+    },
+    {
+      "route": "/platform-admin/administrator-invitations",
+      "requirement_ids": [
+        "BP-INVITATION-ISSUE-001"
+      ],
+      "in_list_A": "yes",
+      "added": true,
+      "note": "Added after tip 4."
+    }
+  ],
+  "gate_registrations": [
+    {
+      "file": "scripts/ci-local-gates.sh",
+      "lines_added": [
+        "    deploy/selfhost/tests/practice-password.test.mjs) ;; # INV-VERIFY-086 backend-policy-compliant practice passwords, floor below",
+        "node_test_floor 'practice generators satisfy backend password policy (INV-VERIFY-086)' deploy/selfhost/tests/practice-password.test.mjs 2",
+        "[ $? -ne 0 ] && fail=1"
+      ],
+      "unchanged_lines": "Only three additive lines; every prior line retained."
+    },
+    {
+      "file": "scripts/run-r124-finance-postgres-regression.sh",
+      "lines_added": [
+        "  \"src/communication/outbox/comm-outbox-worker-death.postgres.integration.spec.ts\"",
+        "readonly GUARDED_HISTORY_JEST_TEST_FLOOR=244"
+      ],
+      "old_floor": 241,
+      "new_floor": 244,
+      "behavioural_cases_added": 3
+    },
+    {
+      "file": "scripts/r122-verification-wiring.test.mjs",
+      "lines_added": [
+        "    'src/communication/outbox/comm-outbox-worker-death.postgres.integration.spec.ts',"
+      ]
+    }
+  ],
+  "tests": [
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/components/navigation/capability-projection/A3.teacherNavigation.test.ts src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts --maxWorkers=2",
+      "exit_code": 0,
+      "last_line": "   Duration  3.22s (transform 709ms, setup 1.11s, import 2.48s, tests 39ms, environment 2.17s)",
+      "evidence_log_line": "      Tests  15 passed (15)"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/academic-publication/academic-publication-policy-current.spec.ts src/academic-publication/academic-publication-policy.controller.spec.ts --maxWorkers=2",
+      "exit_code": 0,
+      "last_line": "Ran all test suites matching src/academic-publication/academic-publication-policy-current.spec.ts|src/academic-publication/academic-publication-policy.controller.spec.ts.",
+      "evidence_log_line": "Tests:       9 passed, 9 total"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/finance/finance-students.controller.spec.ts src/finance/finance-students.service.spec.ts src/finance/finance-students.statement-grants.http.spec.ts src/finance/finance-students.statement-grants.spec.ts --maxWorkers=2",
+      "exit_code": 0,
+      "last_line": "Ran all test suites matching src/finance/finance-students.controller.spec.ts|src/finance/finance-students.service.spec.ts|src/finance/finance-students.statement-grants.http.spec.ts|src/finance/finance-students.statement-grants.spec.ts.",
+      "evidence_log_line": "Tests:       67 passed, 67 total"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/finance/legacy-settlement-delegation.service.spec.ts src/settings/admission-number-root.R3-admin-01.spec.ts --maxWorkers=2",
+      "exit_code": 0,
+      "last_line": "Ran all test suites matching src/finance/legacy-settlement-delegation.service.spec.ts|src/settings/admission-number-root.R3-admin-01.spec.ts.",
+      "evidence_log_line": "Tests:       30 passed, 30 total"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/communication/outbox/fr-023-gate-recheck.spec.ts --maxWorkers=2",
+      "exit_code": 0,
+      "last_line": "Ran all test suites matching src/communication/outbox/fr-023-gate-recheck.spec.ts.",
+      "evidence_log_line": "Tests:       2 passed, 2 total"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest --config jest.repo-contract.config.js src/finance/legacy-receipt-reference.SEC-121.repo-contract.test.ts src/settings/admission-number.SEC-050.repo-contract.test.ts --maxWorkers=2",
+      "exit_code": 0,
+      "last_line": "Ran all test suites matching src/finance/legacy-receipt-reference.SEC-121.repo-contract.test.ts|src/settings/admission-number.SEC-050.repo-contract.test.ts.",
+      "evidence_log_line": "Tests:       4 passed, 4 total"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/components/academic-publication-policy/PublicationPolicySection.test.tsx src/pages/academic/AssessmentPolicyManager.test.tsx --maxWorkers=2",
+      "exit_code": 0,
+      "last_line": "   Duration  7.88s (transform 752ms, setup 1.03s, import 2.48s, tests 9.72s, environment 1.72s)",
+      "evidence_log_line": "      Tests  16 passed (16)"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/receipts/admin-invitation.g52.test.tsx src/tests/receipts/g52-receipt-census.test.ts --maxWorkers=2",
+      "exit_code": 0,
+      "last_line": "   Duration  3.52s (transform 348ms, setup 641ms, import 1.49s, tests 2.15s, environment 1.24s)",
+      "evidence_log_line": "      Tests  21 passed (21)"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/release/enabled-screens-capabilities.test.ts src/release/enabled-screens-census.test.ts src/release/enabled-screens-router.test.tsx src/release/enabled-screens.test.ts src/components/navigation/capability-projection/A3.teacherNavigation.test.ts src/components/academic-publication-policy/PublicationPolicySection.test.tsx src/tests/receipts/admin-invitation.g52.test.tsx src/tests/routes/FR-003.departments-release-absent.test.tsx --maxWorkers=2",
+      "exit_code": 0,
+      "last_line": "   Duration  7.60s (transform 1.49s, setup 1.07s, import 4.11s, tests 5.24s, environment 2.50s)",
+      "evidence_log_line": "      Tests  51 passed (51)",
+      "note": "Explicit after-tip-4 rerun requested by the brief; earlier individual tip runs are separate commands."
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/lib/api/comm-safety-capabilities.test.ts src/pages/platform/BackupRestoreConfirmation.test.tsx src/pages/platform/BackupRestoreTransport.test.tsx src/tests/pages/platform/BackupRestoreConsole.test.tsx src/tests/pages/platform/BackupRestoreDialog.test.tsx --maxWorkers=2",
+      "exit_code": 0,
+      "last_line": "   Duration  5.44s (transform 788ms, setup 836ms, import 3.86s, tests 2.58s, environment 2.19s)",
+      "evidence_log_line": "      Tests  22 passed (22)"
+    },
+    {
+      "command": "nice -n 10 node --test deploy/selfhost/tests/practice-password.test.mjs",
+      "exit_code": 0,
+      "last_line": "ℹ duration_ms 374.71275",
+      "evidence_log_line": "ℹ pass 2"
+    },
+    {
+      "command": "nice -n 10 node --test scripts/r122-verification-wiring.test.mjs",
+      "exit_code": 0,
+      "last_line": "ℹ duration_ms 4950.969958",
+      "evidence_log_line": "ℹ pass 61"
+    },
+    {
+      "command": "bash scripts/run-r124-finance-postgres-regression.sh --selftest",
+      "exit_code": 0,
+      "last_line": "PASS: PostgreSQL regression runner selftest (25 mutation cases)"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node docs/evidence/findings-money-admin-persistence.mjs",
+      "exit_code": 0,
+      "last_line": "PASS whole-chain ledger RLS remains enabled",
+      "evidence_log_line": "PASS whole-chain PGlite replay: 735 migrations, zero failures"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node --test scripts/hosted-release-shipping.test.mjs",
+      "exit_code": 0,
+      "last_line": "ℹ duration_ms 56165.221167",
+      "evidence_log_line": "ℹ pass 5",
+      "note": "Shipping fixture used existing local dist, disposable test signatures and a database double; not a fresh production-build or deployment receipt."
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && cd backend && NODE_OPTIONS=--max-old-space-size=16384 nice -n 10 npx tsc --noEmit -p tsconfig.json --incremental false && printf 'ROUND3_BACKEND_TSC PASS: noEmit, incremental=false\\n'",
+      "exit_code": 0,
+      "last_line": "ROUND3_BACKEND_TSC PASS: noEmit, incremental=false"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter @brightpath/portal run typecheck",
+      "exit_code": 0,
+      "last_line": "PASS",
+      "evidence_log_line": "portal typecheck: 0 errors (baseline 0, syntax-class 0)"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && (cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true nice -n 10 flutter test --no-pub --concurrency=2 test/core/database/local_store_recovery_test.dart test/features/attendance/attendance_session_chooser_test.dart test/features/attendance/screens/attendance_detail_panels_coverage_test.dart test/tool/build_release_test.dart test/core/capabilities/fr_010_prototype_destinations_test.dart test/core/capabilities/native_home_admission_test.dart test/core/router/app_router_coverage_test.dart test/core/router/app_router_test.dart test/core/router/native_route_operations_test.dart test/core/router/native_route_refusal_test.dart test/features/approvals/approvals_screen_test.dart)",
+      "exit_code": 1,
+      "last_line": "  ... and 7 more",
+      "evidence_log_line": "00:00 +0 -11: Some tests failed.",
+      "note": "All eleven files failed to load; no behavioural Flutter pass. Initial package resolution used stale /Users/milto paths. Offline locked pub get repaired dependency setup afterward, but missing ignored Drift/freezed outputs remain and the brief forbids regenerating any generated file. No second Flutter test invocation."
+    },
+    {
+      "command": "(cd apps/flutter && TMPDIR=/Users/milton/.hermes/cache/scratch FLUTTER_SUPPRESS_ANALYTICS=true nice -n 10 flutter pub get --offline --enforce-lockfile)",
+      "exit_code": 0,
+      "last_line": "Try `flutter pub outdated` for more information.",
+      "evidence_log_line": "Got dependencies!"
+    },
+    {
+      "command": "node scripts/check-backend-jest-mount-scope.mjs",
+      "exit_code": 0,
+      "last_line": "PASS: 7061 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    },
+    {
+      "command": "nice -n 10 node --test scripts/script-tests-registered.test.mjs",
+      "exit_code": 0,
+      "last_line": "ℹ duration_ms 239.03625",
+      "evidence_log_line": "ℹ pass 15"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node --test scripts/masterpiece/run-round.test.mjs",
+      "exit_code": 124,
+      "last_line": "[Command timed out after 600s]",
+      "evidence_log_line": "  'Promise resolution is still pending but the event loop has already resolved'",
+      "note": "Ran alone, foreground, once. Cancelled at timeout; attribution not established, never reported passing."
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node --test scripts/checker-removal-wiring.test.mjs",
+      "exit_code": 0,
+      "last_line": "ℹ duration_ms 68195.343417",
+      "evidence_log_line": "ℹ pass 45"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node scripts/check-tenancy-invariants.mjs --selftest && nice -n 10 node scripts/check-tenancy-invariants.mjs",
+      "exit_code": 1,
+      "last_line": "  triage row TENANCY-001|backend/src/finance/finance-students.service.ts|profiles.findUnique|where:id: triage citation does not name the query: backend/src/finance/finance-students.service.ts:30 does not hold profiles.findUnique",
+      "evidence_log_line": "selftest OK: 38 probe and ratchet cases hold"
+    },
+    {
+      "command": "nice -n 10 node scripts/security-inventories.mjs --check",
+      "exit_code": 1,
+      "last_line": "docs/security/inventories/crypto-inventory.json is stale: run node scripts/security-inventories.mjs --write"
+    },
+    {
+      "command": "nice -n 10 node scripts/generate-operation-catalogue.mjs --check",
+      "exit_code": 1,
+      "last_line": "STALE: backend/operation-catalogue.json does not match source"
+    },
+    {
+      "command": "nice -n 10 node scripts/check-release-catalogue.mjs",
+      "exit_code": 1,
+      "last_line": "release-catalogue: entries=170 failures=1 catalogue_unmapped_binding_total=3071 unmapped_new=0 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline)",
+      "evidence_log_line": "release-catalogue: UNRECOGNIZED_BINDING asset.stock.lot.quarantine_expired -> POST /api/v1/assets/stores/lots/quarantine-expired"
+    },
+    {
+      "command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node --test scripts/test-edge-functions.test.mjs",
+      "exit_code": 0,
+      "last_line": "ℹ duration_ms 2534.811792",
+      "evidence_log_lines": [
+        "ℹ tests 8",
+        "ℹ pass 8",
+        "ℹ fail 0"
+      ]
+    },
+    {
+      "command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node --test scripts/workspace-dev-audit-gate.test.mjs",
+      "exit_code": 0,
+      "last_line": "ℹ duration_ms 2054.92475",
+      "evidence_log_lines": [
+        "ℹ tests 7",
+        "ℹ pass 7",
+        "ℹ fail 0"
+      ]
+    },
+    {
+      "command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node --test scripts/quick-verify.test.mjs",
+      "exit_code": 0,
+      "last_line": "ℹ duration_ms 168.148667",
+      "evidence_log_lines": [
+        "ℹ tests 3",
+        "ℹ pass 3",
+        "ℹ fail 0"
+      ]
+    },
+    {
+      "command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node --test scripts/g62-flutter-workflow.test.mjs",
+      "exit_code": 0,
+      "last_line": "ℹ duration_ms 33291.55975",
+      "evidence_log_lines": [
+        "ℹ tests 1",
+        "ℹ pass 1",
+        "ℹ fail 0"
+      ]
+    },
+    {
+      "command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node --test scripts/portal-shard-runner.test.mjs",
+      "exit_code": 0,
+      "last_line": "ℹ duration_ms 2668.430625",
+      "evidence_log_lines": [
+        "ℹ tests 4",
+        "ℹ pass 4",
+        "ℹ fail 0"
+      ]
+    },
+    {
+      "command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node --test scripts/runtime-toolchain.test.mjs",
+      "exit_code": 0,
+      "last_line": "ℹ duration_ms 386.23975",
+      "evidence_log_lines": [
+        "ℹ tests 19",
+        "ℹ pass 19",
+        "ℹ fail 0"
+      ]
+    },
+    {
+      "command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node --test scripts/ci-local-gates-receipt.test.mjs",
+      "exit_code": 0,
+      "last_line": "ℹ duration_ms 10528.572333",
+      "evidence_log_lines": [
+        "ℹ tests 8",
+        "ℹ pass 8",
+        "ℹ fail 0"
+      ]
+    },
+    {
+      "command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node --test scripts/loop-graph/graph.test.mjs",
+      "exit_code": 0,
+      "last_line": "ℹ duration_ms 927.757292",
+      "evidence_log_lines": [
+        "ℹ tests 27",
+        "ℹ pass 27",
+        "ℹ fail 0"
+      ]
+    },
+    {
+      "command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node --test scripts/hosted-project-guard.test.mjs",
+      "exit_code": 0,
+      "last_line": "ℹ duration_ms 4786.403042",
+      "evidence_log_lines": [
+        "ℹ tests 27",
+        "ℹ pass 27",
+        "ℹ fail 0"
+      ]
+    },
+    {
+      "command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node --test scripts/backend-build-receipt.test.mjs",
+      "exit_code": 0,
+      "last_line": "ℹ duration_ms 23723.683125",
+      "evidence_log_lines": [
+        "ℹ tests 27",
+        "ℹ pass 27",
+        "ℹ fail 0"
+      ]
+    },
+    {
+      "command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node --test scripts/feature-80-fr-012-container-iac-scan.test.mjs",
+      "exit_code": 0,
+      "last_line": "ℹ duration_ms 7494.932041",
+      "evidence_log_lines": [
+        "ℹ tests 20",
+        "ℹ pass 20",
+        "ℹ fail 0"
+      ]
+    },
+    {
+      "command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node --test scripts/check-spec-traceability-duplicate-gates.test.mjs",
+      "exit_code": 0,
+      "last_line": "ℹ duration_ms 12154.345167",
+      "evidence_log_lines": [
+        "ℹ tests 2",
+        "ℹ pass 2",
+        "ℹ fail 0"
+      ]
+    },
+    {
+      "command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node --test scripts/portal-vercel-routing.test.mjs",
+      "exit_code": 0,
+      "last_line": "ℹ duration_ms 2463.243541",
+      "evidence_log_lines": [
+        "ℹ tests 9",
+        "ℹ pass 9",
+        "ℹ fail 0"
+      ]
+    },
+    {
+      "command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node --test scripts/check-pr-spec-contract.test.mjs",
+      "exit_code": 0,
+      "last_line": "ℹ duration_ms 26898.734709",
+      "evidence_log_lines": [
+        "ℹ tests 105",
+        "ℹ pass 105",
+        "ℹ fail 0"
+      ]
+    },
+    {
+      "command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node --test scripts/lint-node-scripts-gate.test.mjs",
+      "exit_code": 0,
+      "last_line": "ℹ duration_ms 2161.65925",
+      "evidence_log_lines": [
+        "ℹ tests 5",
+        "ℹ pass 5",
+        "ℹ fail 0"
+      ]
+    },
+    {
+      "command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node --test scripts/check-instruction-paths.test.mjs",
+      "exit_code": 0,
+      "last_line": "ℹ duration_ms 754.061833",
+      "evidence_log_lines": [
+        "ℹ tests 5",
+        "ℹ pass 5",
+        "ℹ fail 0"
+      ]
+    },
+    {
+      "command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node --test scripts/backend-build-artifact.test.mjs",
+      "exit_code": 0,
+      "last_line": "ℹ duration_ms 276.162333",
+      "evidence_log_lines": [
+        "ℹ tests 8",
+        "ℹ pass 8",
+        "ℹ fail 0"
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec eslint src/academic-publication/academic-publication-policy-current.spec.ts src/academic-publication/academic-publication-policy.controller.spec.ts src/academic-publication/academic-publication-policy.controller.ts src/academic-publication/academic-publication-policy.service.ts src/academic-publication/dto/academic-publication-policy-response.dto.ts src/communication/outbox/comm-outbox-worker-death.postgres.integration.spec.ts src/communication/outbox/comm-outbox-worker-death.spec-helper.ts src/communication/outbox/fr-023-gate-recheck.spec.ts src/finance/finance-student-statement-access.helper.ts src/finance/finance-student-statement.guard.ts src/finance/finance-students.controller.spec.ts src/finance/finance-students.controller.ts src/finance/finance-students.service.spec.ts src/finance/finance-students.service.ts src/finance/finance-students.statement-grants.http.spec.ts src/finance/finance-students.statement-grants.spec.ts src/finance/legacy-receipt-reference.SEC-121.repo-contract.test.ts src/finance/legacy-settlement-delegation.helper.ts src/finance/legacy-settlement-delegation.service.spec.ts src/settings/admission-number-root.R3-admin-01.spec.ts src/settings/admission-number.SEC-050.repo-contract.test.ts src/settings/settings.controller.ts --no-warn-ignored --max-warnings=0 && printf \"ROUND3_BACKEND_TYPESCRIPT_ESLINT PASS\\n\"",
+      "exit_code": 0,
+      "last_line": "ROUND3_BACKEND_TYPESCRIPT_ESLINT PASS"
+    },
+    {
+      "command": "node --check backend/src/finance/legacy-receipt-reference.pglite-runner.mjs && node --check scripts/hosted-release-shipping.test.mjs && node --check scripts/r122-verification-wiring.test.mjs && node --check deploy/selfhost/practice/custodian-stack.mjs && node --check deploy/selfhost/practice/rehearsal.mjs && node --check deploy/selfhost/tests/practice-password.test.mjs && bash -n scripts/ci-local-gates.sh && bash -n scripts/run-r124-finance-postgres-regression.sh && printf \"ROUND3_SCRIPT_SYNTAX PASS\\n\"",
+      "exit_code": 0,
+      "last_line": "ROUND3_SCRIPT_SYNTAX PASS",
+      "note": ""
+    },
+    {
+      "command": "nice -n 10 pnpm exec eslint scripts/r122-verification-wiring.test.mjs scripts/hosted-release-shipping.test.mjs deploy/selfhost/practice/custodian-stack.mjs deploy/selfhost/practice/rehearsal.mjs deploy/selfhost/tests/practice-password.test.mjs --max-warnings=0 && printf \"ROUND3_SCRIPTS_DEPLOY_ESLINT PASS\\n\"",
+      "exit_code": 0,
+      "last_line": "ROUND3_SCRIPTS_DEPLOY_ESLINT PASS",
+      "note": ""
+    },
+    {
+      "command": "BP_GUARDED_HISTORY_POSTGRES_URL= nice -n 10 pnpm --filter backend exec jest src/communication/outbox/comm-outbox-worker-death.postgres.integration.spec.ts --maxWorkers=2",
+      "exit_code": 0,
+      "last_line": "Ran all test suites matching src/communication/outbox/comm-outbox-worker-death.postgres.integration.spec.ts.",
+      "note": "Admission only; real PostgreSQL behavioural cases did not register."
+    }
+  ],
+  "remaining_failures": [
+    {
+      "test": "Flutter selected eleven files",
+      "introduced_by": "environment prerequisite, not attributed to a tip",
+      "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && (cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true nice -n 10 flutter test --no-pub --concurrency=2 test/core/database/local_store_recovery_test.dart test/features/attendance/attendance_session_chooser_test.dart test/features/attendance/screens/attendance_detail_panels_coverage_test.dart test/tool/build_release_test.dart test/core/capabilities/fr_010_prototype_destinations_test.dart test/core/capabilities/native_home_admission_test.dart test/core/router/app_router_coverage_test.dart test/core/router/app_router_test.dart test/core/router/native_route_operations_test.dart test/core/router/native_route_refusal_test.dart test/features/approvals/approvals_screen_test.dart)",
+      "evidence_log_line": "lib/core/database/app_database.dart:26:6: Error: Error when reading 'lib/core/database/app_database.g.dart': No such file or directory",
+      "disposition": "Dependency setup repaired with offline enforced-lockfile pub get; ignored generated parts still unavailable. No source generator or repeated Flutter test invocation allowed by this brief."
+    },
+    {
+      "test": "scripts/masterpiece/run-round.test.mjs",
+      "introduced_by": "unattributed timeout; not established inherited or merge-caused",
+      "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node --test scripts/masterpiece/run-round.test.mjs",
+      "evidence_log_line": "[Command timed out after 600s]",
+      "disposition": "One foreground standalone run; no pass or causal claim."
+    },
+    {
+      "test": "tenancy invariants live check",
+      "introduced_by": "incoming refs/join/06-rows-41-43",
+      "evidence_command": "node --input-type=module -e 'import {execFileSync} from \"node:child_process\"; import {parseBlindspotTriage,triageCitationProblems} from \"./scripts/check-tenancy-invariants.mjs\"; const ref=\"refs/join/06-rows-41-43\"; const show=p=>execFileSync(\"git\",[\"show\",ref+\":\"+p],{encoding:\"utf8\"}); const paths=[\"scripts/tenancy-blindspot-triage.md\",\"scripts/check-tenancy-invariants.mjs\",\"backend/src/finance/finance-students.service.ts\"]; if(execFileSync(\"git\",[\"diff\",ref,\"HEAD\",\"--\",...paths],{encoding:\"utf8\"})) throw new Error(\"inputs differ\"); const entries=parseBlindspotTriage(show(paths[0])); const errors=triageCitationProblems(entries.filter(e=>e.identity.includes(\"finance-students.service.ts\")),show); if(errors.length!==1) throw new Error(\"expected one incoming citation error\"); console.log(\"INCOMING_TIP6 \"+errors[0]); console.log(\"INCOMING_TIP6_PROOF: service, triage and checker equal incoming tip; same citation failure reproduced\");'",
+      "evidence_log_line": "INCOMING_TIP6_PROOF: service, triage and checker equal incoming tip; same citation failure reproduced",
+      "disposition": "Incoming service moved profiles.findUnique to line 35; retained triage cites line 30. Kept incoming bytes and existing pin/baseline unchanged under the incoming-red rule. Exact git-input equality verified; historical triageCitationProblems callback reproduced the same failure."
+    },
+    {
+      "test": "operation-catalogue/source agreement and release binding",
+      "introduced_by": "inherited from round 2, plus tip 2 adds a current-policy endpoint needing export/projections",
+      "evidence_command": "nice -n 10 node scripts/check-release-catalogue.mjs",
+      "evidence_log_line": "release-catalogue: UNRECOGNIZED_BINDING asset.stock.lot.quarantine_expired -> POST /api/v1/assets/stores/lots/quarantine-expired",
+      "disposition": "Generated refresh prohibited; unmapped_new remains zero."
+    },
+    {
+      "test": "security inventory freshness",
+      "introduced_by": "inherited from round 2",
+      "evidence_command": "nice -n 10 node scripts/security-inventories.mjs --check",
+      "evidence_log_line": "docs/security/inventories/crypto-inventory.json is stale: run node scripts/security-inventories.mjs --write",
+      "disposition": "No regeneration permitted."
+    }
+  ],
+  "inherited_not_rerun": [
+    {
+      "test": "assertion-free-spec-ratchet blindness floor",
+      "previous_report": "docs/evidence/b84-integration-round2-20261221.json",
+      "previous_line": "FAIL: detector found only 175 assertion-free blocks (floor 2075); the pattern may be blind",
+      "note": "Carry-forward only; no current-session pass/fail execution claimed and no floor changed."
+    },
+    {
+      "test": "attendance paging OpenAPI census and portal-release-call freshness",
+      "previous_report": "docs/evidence/b84-integration-round2-20261221.json",
+      "note": "Carry-forward deferred-generation work; no current-session pass claimed."
+    }
+  ],
+  "regen_needed": [
+    "backend/openapi.json",
+    "backend/operation-catalogue.json",
+    "packages/shared/src/api/generated/**",
+    "packages/dart-sdk/lib/src/**",
+    "packages/dart-sdk/mobile/lib/src/**",
+    "docs/security/inventories/crypto-inventory.json",
+    "docs/security/inventories/portal-release-calls.json",
+    "docs/security/inventories/portal-release-calls.md",
+    "docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.json",
+    "docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md",
+    "apps/flutter/lib/**/*.g.dart",
+    "apps/flutter/lib/**/*.freezed.dart"
+  ],
+  "regen_notes": {
+    "contracts": "Carry-forward round-2 stale exports/projections, now also the tip-2 current-policy response and endpoint. Refresh only via canonical generators in an authorized follow-up.",
+    "flutter": "Missing ignored generated parts, not a tracked source edit. Pub dependency resolution repaired local package metadata only; no build_runner/OpenAPI/client/inventory generator executed.",
+    "profile_reconciliation": "Inherited generation handoff, not independently rerun.",
+    "portal_calls": "Recompute approved scope/call evidence for the newly integrated screen rather than hand-edit a generated inventory."
+  },
+  "owner_cells_signed_line": "OWNER ACCEPT VERIFIED: docs/product/receipts/OWNER-CELLS-FIRST-SCHOOL-20261218.draft.md signed by the owner in 87bf0351505f140152a3e99f9d7a01d58eda9b07",
+  "owner_cells_signed_command": "python3 -I scripts/owner-cells-accept.py signed",
+  "follow_ups": [
+    "Authorize/rebuild missing ignored native parts, then rerun exactly the eleven listed Flutter tests on a lockfile-consistent checkout.",
+    "Investigate the standalone run-round suite cancellation; no timeout cause was established here.",
+    "Have the owning tip-6 lane repair its stale tenancy citation and reviewed pin through its normal process; no baseline/floor loosened here.",
+    "Run the real PostgreSQL guarded-history runner with floor 244 and migration regression under the orchestrator-owned Docker lane; this job ran only its floor selftest and no-database admission case.",
+    "Perform canonical generated contract/inventory/profile-reconciliation refresh; retain all owner-signed bytes.",
+    "Canonical whole-backend coverage, module-coverage comparisons and full CI are not executed by this bounded no-Docker, changed-spec-only integration job."
+  ],
+  "LESSONS": [
+    {
+      "anomaly": "The enabled-screen list predates a newly mounted administrator invitation route.",
+      "instance_fix": "Added only that route; all three existing teacher/policy entries retained.",
+      "tool_cause": "apps/portal/src/release/enabled-screens.ts: default-closed list requires integration-time reconciliation.",
+      "class_check": "apps/portal/src/release/enabled-screens.test.ts: four integrated routes and unlisted descendants; existing source/profile census and receipt census.",
+      "proof": "      Tests  51 passed (51)"
+    },
+    {
+      "anomaly": "An explicit backend eslint selector included a .mjs file outside the TypeScript project-service surface.",
+      "instance_fix": "Reran package ESLint on all changed TypeScript files and node --check on the PGlite runner; changed no lint config.",
+      "tool_cause": "backend/eslint.config.mjs project-service membership versus .mjs test runner.",
+      "class_check": "Separate language-appropriate invocations.",
+      "proof": "ROUND3_BACKEND_TYPESCRIPT_ESLINT PASS"
+    },
+    {
+      "anomaly": "Native package metadata retained paths under /Users/milto while the checkout runs under /Users/milton, and ignored generated parts are absent.",
+      "instance_fix": "Offline enforced-lockfile pub get repaired dependency resolution; missing generated parts explicitly deferred, not fabricated.",
+      "tool_cause": "Ignored checkout-local Flutter package/build artifacts are prerequisites, not portable evidence.",
+      "class_check": "Selected Flutter load failures and direct missing-part diagnostic; test files were invoked only once.",
+      "proof": "Got dependencies!"
+    }
+  ],
+  "changed_files": [
+    "apps/flutter/lib/core/capabilities/capability_destination_rules.dart",
+    "apps/flutter/lib/core/capabilities/capability_home_gate.dart",
+    "apps/flutter/lib/core/capabilities/capability_providers.dart",
+    "apps/flutter/lib/core/database/local_store_errors.dart",
+    "apps/flutter/lib/core/database/local_store_recovery.dart",
+    "apps/flutter/lib/core/database/local_store_recovery_notice.dart",
+    "apps/flutter/lib/core/router/app_router_redirect.dart",
+    "apps/flutter/lib/features/approvals/screens/approvals_screen.dart",
+    "apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart",
+    "apps/flutter/lib/features/attendance/data/attendance_session_options.dart",
+    "apps/flutter/lib/features/attendance/screens/attendance_detail_panels.dart",
+    "apps/flutter/lib/features/attendance/screens/attendance_marking_body.dart",
+    "apps/flutter/lib/features/attendance/screens/attendance_marking_loader.dart",
+    "apps/flutter/lib/features/attendance/screens/attendance_session_chooser.dart",
+    "apps/flutter/lib/features/attendance/screens/attendance_session_gate.dart",
+    "apps/flutter/lib/main.dart",
+    "apps/flutter/lib/startup_recovery.dart",
+    "apps/flutter/test/core/capabilities/fr_010_prototype_destinations_test.dart",
+    "apps/flutter/test/core/capabilities/native_home_admission_test.dart",
+    "apps/flutter/test/core/database/local_store_recovery_test.dart",
+    "apps/flutter/test/core/router/app_router_coverage_test.dart",
+    "apps/flutter/test/core/router/app_router_test.dart",
+    "apps/flutter/test/core/router/native_route_operations_test.dart",
+    "apps/flutter/test/core/router/native_route_refusal_test.dart",
+    "apps/flutter/test/features/approvals/approvals_screen_test.dart",
+    "apps/flutter/test/features/attendance/attendance_session_chooser_test.dart",
+    "apps/flutter/test/features/attendance/screens/attendance_detail_panels_coverage_test.dart",
+    "apps/flutter/test/tool/build_release_test.dart",
+    "apps/flutter/tool/build_release.sh",
+    "apps/marketing/vercel.json",
+    "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.test.tsx",
+    "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx",
+    "apps/portal/src/components/navigation/capability-projection/A3.teacherNavigation.test.ts",
+    "apps/portal/src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts",
+    "apps/portal/src/components/navigation/capability-projection/filterNavigation.ts",
+    "apps/portal/src/components/navigation/capability-projection/grantRouting.ts",
+    "apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts",
+    "apps/portal/src/hooks/useCapabilities/useCapabilities.ts",
+    "apps/portal/src/hooks/useRoleNavigation/nav-academic.ts",
+    "apps/portal/src/hooks/useRoleNavigation/types.ts",
+    "apps/portal/src/lib/api/academic-publication/policy.ts",
+    "apps/portal/src/lib/api/comm-safety-capabilities.test.ts",
+    "apps/portal/src/lib/api/comm-safety.ts",
+    "apps/portal/src/lib/api/identity/administrator-invitation-api.ts",
+    "apps/portal/src/pages/academic/AssessmentPolicyManager.test.tsx",
+    "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx",
+    "apps/portal/src/pages/identity/AdministratorInvitationPage.tsx",
+    "apps/portal/src/pages/platform/BackupRestoreConfirmation.test.tsx",
+    "apps/portal/src/pages/platform/BackupRestoreConsole.tsx",
+    "apps/portal/src/pages/platform/BackupRestoreDialog.tsx",
+    "apps/portal/src/pages/platform/BackupRestoreTransport.test.tsx",
+    "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx",
+    "apps/portal/src/release/enabled-screens-capabilities.test.ts",
+    "apps/portal/src/release/enabled-screens-census.test.ts",
+    "apps/portal/src/release/enabled-screens-router.test.tsx",
+    "apps/portal/src/release/enabled-screens.test.ts",
+    "apps/portal/src/release/enabled-screens.ts",
+    "apps/portal/src/routes/identity.routes.tsx",
+    "apps/portal/src/routes/index.tsx",
+    "apps/portal/src/routes/release-profile-routes.ts",
+    "apps/portal/src/tests/pages/platform/BackupRestoreConsole.test.tsx",
+    "apps/portal/src/tests/pages/platform/BackupRestoreDialog.test.tsx",
+    "apps/portal/src/tests/receipts/admin-invitation.g52.test.tsx",
+    "apps/portal/src/tests/receipts/receipt-census.json",
+    "apps/portal/src/tests/routes/FR-003.departments-release-absent.test.tsx",
+    "backend/src/academic-publication/academic-publication-policy-current.spec.ts",
+    "backend/src/academic-publication/academic-publication-policy.controller.spec.ts",
+    "backend/src/academic-publication/academic-publication-policy.controller.ts",
+    "backend/src/academic-publication/academic-publication-policy.service.ts",
+    "backend/src/academic-publication/dto/academic-publication-policy-response.dto.ts",
+    "backend/src/communication/outbox/comm-outbox-worker-death.postgres.integration.spec.ts",
+    "backend/src/communication/outbox/comm-outbox-worker-death.spec-helper.ts",
+    "backend/src/communication/outbox/fr-023-gate-recheck.spec.ts",
+    "backend/src/finance/finance-student-statement-access.helper.ts",
+    "backend/src/finance/finance-student-statement.guard.ts",
+    "backend/src/finance/finance-students.controller.spec.ts",
+    "backend/src/finance/finance-students.controller.ts",
+    "backend/src/finance/finance-students.service.spec.ts",
+    "backend/src/finance/finance-students.service.ts",
+    "backend/src/finance/finance-students.statement-grants.http.spec.ts",
+    "backend/src/finance/finance-students.statement-grants.spec.ts",
+    "backend/src/finance/legacy-receipt-reference.SEC-121.repo-contract.test.ts",
+    "backend/src/finance/legacy-receipt-reference.pglite-runner.mjs",
+    "backend/src/finance/legacy-settlement-delegation.helper.ts",
+    "backend/src/finance/legacy-settlement-delegation.service.spec.ts",
+    "backend/src/settings/admission-number-root.R3-admin-01.spec.ts",
+    "backend/src/settings/admission-number.SEC-050.repo-contract.test.ts",
+    "backend/src/settings/settings.controller.ts",
+    "backend/vercel.json",
+    "deploy/selfhost/practice/custodian-stack.mjs",
+    "deploy/selfhost/practice/rehearsal.mjs",
+    "deploy/selfhost/tests/practice-password.test.mjs",
+    "docs/evidence/a3-teacher-nav-bindings.md",
+    "docs/evidence/a3-teacher-nav-grade-entry.md",
+    "docs/evidence/a5-publication-policy-screen-20261221.md",
+    "docs/evidence/admin-invitation-20261221.md",
+    "docs/evidence/comm-fr023-worker-death-postgres-20261222.json",
+    "docs/evidence/findings-money-admin-20261221.json",
+    "docs/evidence/findings-money-admin-persistence.mjs",
+    "docs/evidence/flutter-approvals-notifications-20261221.md",
+    "docs/evidence/flutter-custody-chooser-20261221.md",
+    "docs/evidence/flutter-route-operations-20261221.md",
+    "docs/evidence/portal-enabled-screens-20261221.json",
+    "docs/evidence/portal-enabled-screens-round2-20261222.json",
+    "docs/evidence/portal-three-fixes-20261221.md",
+    "docs/evidence/portal-three-fixes-round2-20261221.md",
+    "docs/evidence/portal-three-fixes-round2-review.mjs",
+    "docs/evidence/portal-three-fixes-route-census.json",
+    "docs/evidence/portal-three-fixes-route-census.mjs",
+    "docs/evidence/release-mode-journey-20261221-http.log",
+    "docs/evidence/release-mode-journey-20261221-playwright.json",
+    "docs/evidence/release-mode-journey-20261221-r2-http.log",
+    "docs/evidence/release-mode-journey-20261221-r2-playwright.json",
+    "docs/evidence/release-mode-journey-20261221-r2-report.json",
+    "docs/evidence/release-mode-journey-20261221-r2-transport.mjs",
+    "docs/evidence/release-mode-journey-20261221-r2.md",
+    "docs/evidence/release-mode-journey-20261221-report.json",
+    "docs/evidence/release-mode-journey-20261221.md",
+    "docs/evidence/rows-41-43-20261221.json",
+    "docs/evidence/vercel-main-deploy-off-20261222.json",
+    "scripts/ci-local-gates.sh",
+    "scripts/hosted-release-shipping.test.mjs",
+    "scripts/r122-verification-wiring.test.mjs",
+    "scripts/run-r124-finance-postgres-regression.sh",
+    "supabase/migrations/20261222091000_receipt_reference_case_insensitive.sql",
+    "vercel.json",
+    "docs/evidence/b84-integration-round3-checks-20261222.json",
+    "docs/evidence/b84-integration-round3-20261222.json"
+  ]
+}

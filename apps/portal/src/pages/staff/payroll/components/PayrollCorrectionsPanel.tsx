@@ -112,7 +112,7 @@ export function PayrollCorrectionsPanel(props: { runId: string; initialVersions?
         />
         <Button type="submit" variant="outlined" disabled={!deltaValid || busy}>{t('payroll.corr.submit')}</Button>
       </Box>
-      {error && error.kind !== 'self_approval' ? <Box sx={{ mb: 2 }}><PayrollErrorState error={error} /></Box> : null}
+      {error && error.kind !== 'self_approval' ? <Box sx={{ mb: 2 }}><PayrollErrorState error={error} save /></Box> : null}
 
       <Typography variant="subtitle1" component="h3">{t('payroll.corr.headroom')}</Typography>
       {headroom ? (

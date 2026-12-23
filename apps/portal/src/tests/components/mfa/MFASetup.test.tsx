@@ -91,11 +91,6 @@ const wrap = (ui: React.ReactElement) =>
 describe('MFASetup', () => {
   beforeEach(() => { mockProviderMfa(); });
   afterEach(() => { vi.restoreAllMocks(); });
-  it('renders without crashing', () => {
-    const { container } = wrap(<MFASetup />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders MFA title', () => {
     wrap(<MFASetup />);
     expect(screen.getByRole('heading', { name: 'Two-step sign-in' })).toBeInTheDocument();

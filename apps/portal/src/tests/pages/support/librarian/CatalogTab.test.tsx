@@ -68,13 +68,6 @@ const sampleBooks: LibraryBook[] = [
 ];
 
 describe('CatalogTab', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <CatalogTab catalog={[]} catalogLoading={false} searchTerm="" onSearchTermChange={vi.fn()} onIssueBook={vi.fn()} />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders loading state', () => {
     const { getByText } = wrap(
       <CatalogTab catalog={undefined} catalogLoading={true} searchTerm="" onSearchTermChange={vi.fn()} onIssueBook={vi.fn()} />

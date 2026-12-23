@@ -26,10 +26,6 @@ describe('TimetableStudentController', () => {
     controller = module.get(TimetableStudentController);
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('delegates to the service with req.user.sub and studentId', async () => {
     const rows = [{ id: 'te1' }];
     service.getStudentSchedule.mockResolvedValue(rows);

@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { BoardingController } from './boarding.controller';
 import { BoardingService } from './boarding.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -61,10 +61,6 @@ describe('BoardingController', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
   });
 
   // ========== DORMITORIES ==========
@@ -241,39 +237,52 @@ describe('BoardingController', () => {
   });
 
   describe('null/empty user branch coverage', () => {
+    // A request with no user, or with an empty tenant/actor, must be refused
+    // before any service (and so any service_role Prisma query) runs.
+    async function expectRefusedWithoutServiceCall(
+      invoke: () => unknown,
+      refusal:
+        | typeof ForbiddenException
+        | typeof UnauthorizedException = ForbiddenException,
+    ): Promise<void> {
+      await expect((async () => invoke())()).rejects.toThrow(refusal);
+      for (const fn of [
+        ...Object.values(mockBoardingService),
+        ...Object.values(mockPrisma).flatMap((model) => Object.values(model)),
+      ]) {
+        expect(fn).not.toHaveBeenCalled();
+      }
+    }
+
     it('createDormitory — user absent', async () => {
-      try {
-        await Promise.resolve(controller.createDormitory({} as any, {} as any));
-      } catch (_) {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.createDormitory({} as any, {} as any),
+      );
     });
     it('createDormitory — empty user object', async () => {
-      try {
-        await Promise.resolve(
-          controller.createDormitory({} as any, { user: {} } as any),
-        );
-      } catch (_) {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.createDormitory({} as any, { user: {} } as any),
+      );
     });
     it('findAllDormitories — user absent', async () => {
-      try {
-        await Promise.resolve(controller.findAllDormitories({} as any));
-      } catch (_) {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.findAllDormitories({} as any),
+      );
     });
     it('findDormitory — user absent', async () => {
-      try {
-        await Promise.resolve(controller.findDormitory('d1', {} as any));
-      } catch (_) {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.findDormitory('d1', {} as any),
+      );
     });
     it('updateDormitory — user absent', async () => {
-      try {
-        await Promise.resolve(
-          controller.updateDormitory('d1', {} as any, {} as any),
-        );
-      } catch (_) {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.updateDormitory('d1', {} as any, {} as any),
+      );
     });
     it('deleteDormitory — user absent', async () => {
-      try {
-        await Promise.resolve(controller.deleteDormitory('d1', {} as any));
-      } catch (_) {}
+      await expectRefusedWithoutServiceCall(() =>
+        controller.deleteDormitory('d1', {} as any),
+      );
     });
   });
 });

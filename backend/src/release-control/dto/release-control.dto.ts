@@ -112,6 +112,12 @@ export class ReleaseControlReceiptDto {
 }
 
 export class ReleaseControlReceiptPageDto {
+  @ApiProperty({
+    enum: ['LIVE_KEYSET'],
+    description:
+      'Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim',
+  })
+  pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [ReleaseControlReceiptDto] })
   items!: ReleaseControlReceiptDto[];
   @ApiPropertyOptional({ type: String, nullable: true, format: 'uuid' })

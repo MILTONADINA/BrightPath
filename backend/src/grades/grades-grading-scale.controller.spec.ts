@@ -132,11 +132,6 @@ describe('GradesGradingScaleController + Service', () => {
     });
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-    expect(service).toBeDefined();
-  });
-
   describe('getScale', () => {
     it('returns the grade_ranges array scoped to the JWT tenant', async () => {
       mockPrisma.grading_systems.findFirst.mockResolvedValue({

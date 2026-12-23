@@ -15,7 +15,7 @@ interface Attempt<B> {
 
 /**
  * One idempotent mutation (US-77.6). A fresh intent id is created for each new
- * action. When the outcome is unknown (no response or a 5xx), the form is locked
+ * action. When the outcome is unknown (no response, a 408 or a 5xx), the form is locked
  * and only `retry` is offered: it resends the same intent and the same body, so
  * the backend returns the committed record instead of writing a second one.
  * A definitive refusal releases the intent; the next submit gets a new one.

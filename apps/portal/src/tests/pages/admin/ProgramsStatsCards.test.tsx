@@ -28,8 +28,12 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ProgramsStatsCards', () => {
-  it('renders ProgramsStatsCards without crashing', () => {
-    const { container } = wrap(<ProgramsStatsCards totalPrograms={undefined as any} activePrograms={undefined as any} totalEnrollments={undefined as any} programTypes={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('shows each programme statistic under its own label', () => {
+    const { getByText } = wrap(<ProgramsStatsCards totalPrograms={12} activePrograms={9} totalEnrollments={430} programTypes={3} />);
+    const valueUnder = (label: string) => getByText(label).closest('[data-testid="card"]')?.querySelector('p')?.textContent;
+    expect(valueUnder('Total Programs')).toBe('12');
+    expect(valueUnder('Active Programs')).toBe('9');
+    expect(valueUnder('Total Enrollments')).toBe('430');
+    expect(valueUnder('Program Types')).toBe('3');
   });
 });

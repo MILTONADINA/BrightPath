@@ -144,10 +144,13 @@ describe('Tooltip', () => {
     });
 
     it('works without Tooltip context (no-op)', () => {
-      renderWithTheme(
+      const { container } = renderWithTheme(
         <TooltipContent>Orphaned</TooltipContent>
       );
-      // Should not crash, TooltipContent returns null
+      // Without a Tooltip parent, TooltipContent registers nowhere and renders nothing.
+      expect(screen.queryByText('Orphaned')).toBeNull();
+      expect(screen.queryByRole('tooltip')).toBeNull();
+      expect(container).toBeEmptyDOMElement();
     });
   });
 

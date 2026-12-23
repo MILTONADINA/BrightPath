@@ -1,4 +1,4 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiPropertyOptional, OmitType } from '@nestjs/swagger';
 import {
   IsISO8601,
   IsOptional,
@@ -21,7 +21,11 @@ import {
  * non-whitelisted (400) under the global forbidNonWhitelisted ValidationPipe.
  * Mirrors PaymentsQueryDto; the handler binds a SINGLE @Query() DTO.
  */
-export class InvoicesQueryDto extends PaginationQueryDto {
+export class InvoicesQueryDto extends OmitType(PaginationQueryDto, [
+  'page',
+  'before',
+  'sort',
+] as const) {
   @ApiPropertyOptional({ description: 'Filter by student id', format: 'uuid' })
   @IsOptional()
   @IsUUID()

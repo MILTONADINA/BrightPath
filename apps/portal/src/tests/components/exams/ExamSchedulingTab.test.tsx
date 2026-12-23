@@ -1,48 +1,41 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, fireEvent } from '@testing-library/react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
-
+// The tab's schedule table, stats and conflict card are currently hard-coded
+// sample data (a recorded product defect). These tests deliberately assert only
+// the behaviour that must survive the fix: the heading and the create flow.
 vi.mock('@/components/exams/ExamScheduleDialog', () => ({
-  CreateExamScheduleDialog: (props: any) => <div data-testid="CreateExamScheduleDialog">{props.children || 'CreateExamScheduleDialog'}</div>
+  CreateExamScheduleDialog: ({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) =>
+    open ? (
+      <div role="dialog" aria-label="Create exam schedule">
+        <button type="button" onClick={() => onOpenChange(false)}>Close dialog</button>
+      </div>
+    ) : null,
 }));
 
 import { ExamSchedulingTab } from '@/components/exams/ExamSchedulingTab';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
-
 describe('ExamSchedulingTab', () => {
-  it('renders ExamSchedulingTab without crashing', () => {
-    const { container } = wrap(<ExamSchedulingTab />);
-    expect(container).toBeTruthy();
+  it('renders the level-2 Exam Scheduling heading with its description and the schedule table headers', () => {
+    render(<ExamSchedulingTab />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Exam Scheduling' })).toBeInTheDocument();
+    expect(screen.getByText('Schedule and manage examination timetables')).toBeInTheDocument();
+    ['Subject', 'Class', 'Date', 'Time', 'Duration', 'Room', 'Invigilator', 'Status', 'Actions'].forEach((h) =>
+      expect(screen.getByRole('columnheader', { name: h })).toBeInTheDocument(),
+    );
+  });
+
+  it('keeps the create dialog closed until Schedule Exam is pressed, then opens it', () => {
+    render(<ExamSchedulingTab />);
+    expect(screen.queryByRole('dialog', { name: 'Create exam schedule' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Schedule Exam' }));
+    expect(screen.getByRole('dialog', { name: 'Create exam schedule' })).toBeInTheDocument();
+  });
+
+  it('closes the create dialog when the dialog reports it was dismissed', () => {
+    render(<ExamSchedulingTab />);
+    fireEvent.click(screen.getByRole('button', { name: 'Schedule Exam' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }));
+    expect(screen.queryByRole('dialog', { name: 'Create exam schedule' })).toBeNull();
   });
 });

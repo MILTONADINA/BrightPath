@@ -10,8 +10,8 @@
 //   - unauthenticated user redirected to /login            (line 54)
 //   - unauthenticated user already on /login stays          (no redirect)
 //   - authenticated user on /login bounced to /home         (line 55)
-//   - authenticated user WITHOUT required role -> /home      (lines 58-65)
-//   - authenticated user WITH required role passes guard     (guard pass)
+//   - authenticated users with any role defer to operation admission
+//   - an unavailable capability projection renders the refusal state
 //   - payment-route builder returns the "no invoice" Scaffold (lines 130-134)
 //
 // We only ever land on screens that are safe to build in a unit test
@@ -166,9 +166,9 @@ void main() {
       expect(_currentLocation(router), '/home');
     });
 
-    testWidgets('without required role for /attendance is redirected to /home',
+    testWidgets('parent without projection for /attendance sees refusal',
         (tester) async {
-      // 'parent' is NOT in the /attendance guard list -> redirect to /home.
+      // A role label cannot replace a refusal with Home.
       final container = _container(() => _AuthNotifier(const ['parent']));
       addTearDown(container.dispose);
 
@@ -177,13 +177,13 @@ void main() {
       router.go('/attendance');
       await tester.pump();
 
-      expect(_currentLocation(router), '/home');
+      expect(_currentLocation(router), startsWith('/capability-unavailable'));
     });
 
-    testWidgets('with required role for /attendance is redirected to capability-unavailable',
+    testWidgets(
+        'with required role for /attendance is redirected to capability-unavailable',
         (tester) async {
-      // The role guard allows 'teacher', but the capability projection gates
-      // every production route because no catalogue operation id is published.
+      // A teacher label cannot replace a missing capability projection.
       final container = _container(() => _AuthNotifier(const ['teacher']));
       addTearDown(container.dispose);
 

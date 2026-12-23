@@ -560,8 +560,8 @@ export const IDENTITY_LIFECYCLE_CLAUSE = 'INV-TENANCY-001';
 // W2-01a: two provider-derived, deny-only provisioning collision reads reviewed
 // under INV-TENANCY-027; neither foreign row is returned or logged.
 export const ALLOWLIST_SIZE = 12;
-// AUTH-004 (SEC-003): two uniform-response proof citations move 637 -> 653 only; re-measured.
-export const ALLOWLIST_SHA256 = '5ff1874e84f430b054052c2614d5027509f9142116427e5108ba14f246a0d8bd';
+// Integration 63506d33a7: two unchanged uniform-response proofs move 653 -> 649 only.
+export const ALLOWLIST_SHA256 = 'd8eae16589cb42e2d2f2820feff8785947f57f345d5a319f4cf3eda04f413c91';
 const MIN_ALLOWLIST_REASON = 60;
 const IDENTITY_SHAPE = /^TENANCY-00[123]\|[^|]+\|...*$/;
 
@@ -760,7 +760,9 @@ export const TRIAGE_SIZE = 298;
 // path from admitted bounded expiry; the same 298 identities/classes remain.
 // OWNER-INVITE-002: shared setup lookup/profile initialization moves two citations;
 // the same 298 debt identities and classes remain, with no new allowance.
-export const TRIAGE_SHA256 = '76cf0a1c990b7df666982ae3209336c837004b7bd1ebdf90d0c7c84150837ed6';
+// Statement grants (rows 41/43, integration round 4): one finance-students citation moves from line 30 to 35
+// when the statement-grant helper imports join; the same 298 identities, classes and rationales remain.
+export const TRIAGE_SHA256 = 'ee2fa096a937299c0002459b8dde68a2f46e95398a67dbb9fb4f35429e8c1b81';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

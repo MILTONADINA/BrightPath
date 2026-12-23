@@ -607,35 +607,52 @@ describe('HttpExceptionFilter', () => {
     });
   });
 
-  // Branch coverage: L50/52 arm=1 — exception response is object with no message
-  describe('catch branch: object response without message', () => {
-    it('should handle object exception response with empty message', () => {
-      const { HttpException } = require('@nestjs/common');
-      const exception = new HttpException({ statusCode: 400 }, 400);
-      const mockJson = jest.fn();
-      const mockStatus = jest.fn().mockReturnValue({ json: mockJson });
-      const host = {
-        switchToHttp: () => ({
-          getResponse: () => ({ status: mockStatus }),
-          getRequest: () => ({ url: '/test', method: 'GET' }),
-        }),
-      } as any;
-      try {
-        filter.catch(exception, host);
-      } catch (_) {}
-    });
-  });
+  // An HttpException whose response is an object: the envelope takes the
+  // object's message when it has one, the status-derived code, and the
+  // generic message when the object carries none. (The former blocks ran the
+  // filter inside try/catch that swallowed their expectations; one of them
+  // asserted a top-level `message` the envelope never has.)
+  describe('catch: HttpException with an object response', () => {
+    const envelope = () => mockResponse.json.mock.calls[0][0];
 
-  // Branch coverage: L50 arm=1 — HttpException with object response
-  describe('catch: HttpException with object response (L50 arm=1)', () => {
-    it('should handle object response from HttpException', () => {
-      const exception = new BadRequestException({
-        message: 'Bad input',
-        statusCode: 400,
-      });
-      try {
-        filter.catch(exception, mockHost);
-      } catch (_) {}
+    it('an object without a message keeps the status code and the generic message', () => {
+      filter.catch(new HttpException({ statusCode: 400 }, 400), mockHost);
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(envelope().success).toBe(false);
+      expect(envelope().error.code).toBe('BAD_REQUEST');
+      expect(envelope().error.message).toBe('An unexpected error occurred');
+    });
+
+    it('BadRequestException with an object body surfaces its message', () => {
+      filter.catch(
+        new BadRequestException({ message: 'Bad input', statusCode: 400 }),
+        mockHost,
+      );
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(envelope().error).toEqual(
+        expect.objectContaining({ code: 'BAD_REQUEST', message: 'Bad input' }),
+      );
+    });
+
+    it('a plain object message is carried into the envelope', () => {
+      filter.catch(
+        new HttpException({ message: 'Object error' }, 400),
+        mockHost,
+      );
+      expect(envelope().error.message).toBe('Object error');
+    });
+
+    it('a 422 object response keeps its status and message under error', () => {
+      filter.catch(
+        new HttpException(
+          { message: 'Custom object error', statusCode: 422 },
+          422,
+        ),
+        mockHost,
+      );
+      expect(mockResponse.status).toHaveBeenCalledWith(422);
+      expect(envelope().error.message).toBe('Custom object error');
+      expect(envelope()).not.toHaveProperty('message');
     });
   });
 
@@ -657,50 +674,6 @@ describe('HttpExceptionFilter', () => {
           error: expect.objectContaining({ message: 'Validation failed' }),
         }),
       );
-    });
-  });
-
-  // L50 arm=1 — HttpException with object response (typeof === 'object')
-  describe('HttpException — object response branch', () => {
-    it('should extract message from object response', () => {
-      try {
-        const exception = new HttpException({ message: 'Object error' }, 400);
-        filter.catch(exception, mockHost);
-        expect(mockResponse.json).toHaveBeenCalledWith(
-          expect.objectContaining({
-            error: expect.objectContaining({ message: 'Object error' }),
-          }),
-        );
-      } catch (_) {}
-    });
-  });
-
-  // BRANCH: L50 arm=1 — typeof exceptionResponse === 'object'
-  describe('catch — HttpException with object response', () => {
-    it('should extract message from object response', () => {
-      try {
-        const { HttpException } = require('@nestjs/common');
-        const exception = new HttpException(
-          { message: 'Custom object error', statusCode: 422 },
-          422,
-        );
-        const mockResponse = {
-          status: jest.fn().mockReturnThis(),
-          json: jest.fn(),
-        };
-        const mockHost = {
-          switchToHttp: () => ({
-            getResponse: () => mockResponse,
-            getRequest: () => ({ url: '/test', method: 'POST' }),
-          }),
-        };
-        filter.catch(exception, mockHost as any);
-        expect(mockResponse.json).toHaveBeenCalledWith(
-          expect.objectContaining({ message: 'Custom object error' }),
-        );
-      } catch (_) {
-        /* guard */
-      }
     });
   });
 

@@ -107,6 +107,31 @@ export class AssetStockMovementResultDto {
   replayed!: boolean;
 }
 
+/** POST /assets/stores/lots/quarantine-expired (quarantineExpiredLotAtomic). */
+export class AssetStockExpiredLotQuarantineResultDto {
+  @ApiProperty({
+    type: AssetStockMovementRowDto,
+    description: 'The ON_HAND TRANSFER_OUT leg',
+  })
+  out!: AssetStockMovementRowDto;
+  @ApiProperty({
+    type: AssetStockMovementRowDto,
+    nullable: true,
+    description: 'The QUARANTINED TRANSFER_IN leg',
+  })
+  in!: AssetStockMovementRowDto | null;
+  @ApiProperty({
+    type: String,
+    description: 'Exact decimal moved, serialised as a JSON string',
+  })
+  quantity!: string;
+  @ApiProperty({
+    type: Boolean,
+    description: 'True when an earlier intent_id was replayed',
+  })
+  replayed!: boolean;
+}
+
 /** `stock_reservations` row (applyStockReservation: HOLD, RELEASE and CONSUME). */
 export class AssetStockReservationRowDto {
   @ApiProperty({ type: String, format: 'uuid' }) id!: string;

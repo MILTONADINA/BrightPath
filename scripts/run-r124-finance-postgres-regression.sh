@@ -66,12 +66,19 @@ readonly WRITER_JEST_TEST_FLOOR=21
 # writer call-graph proof (it resets its own fixture before every case).
 readonly LEDGER_HEADROOM_JEST_TEST_FILE="src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts"
 readonly LEDGER_HEADROOM_JEST_TEST_FLOOR=8
+# INV-MONEY-371 (SEC-119): the custody-holder proof runs on its own disposable
+# copy of the writer database's whole-chain replay, taken before any writer
+# fixture runs. The spec refuses any database not named bp_job_sec119_*. The floor
+# is all 19 database cases; the no-database admission case alone cannot meet it.
+readonly SETTLEMENT_CUSTODY_POSTGRES_DATABASE="bp_job_sec119_proof"
+readonly SETTLEMENT_CUSTODY_JEST_TEST_FILE="src/finance-adjustments/finance-settlement-custody-holder.postgres.integration.spec.ts"
+readonly SETTLEMENT_CUSTODY_JEST_TEST_FLOOR=19
 readonly WRITER_SUPABASE_IDENTITIES_FIXTURE="supabase/migrations/tests/fixtures/r124_finance_postgres_writer_bootstrap.sql"
 # INV-TENANCY-030 (feature 14 FR-015, gate [73] guarded history): the guarded and
 # append-only history tables refuse every undeclared change at the database. The
 # guards exist only in the migrations, so these proofs run on their own copy of the
 # writer database's WHOLE-chain replay (taken before any writer fixture runs) and
-# the floor is the exact number of tests the seven files register against it.
+# the floor is the exact number of tests the eight files register against it.
 readonly GUARDED_HISTORY_POSTGRES_DATABASE="brightpath_guarded_history_proof"
 readonly GUARDED_HISTORY_JEST_TEST_FILES=(
   "src/academic-publication/grade-history-guard.postgres.integration.spec.ts"
@@ -81,8 +88,9 @@ readonly GUARDED_HISTORY_JEST_TEST_FILES=(
   "src/queues/webhook-outbox-history-guard.postgres.integration.spec.ts"
   "src/common/history-no-truncate-guard.postgres.integration.spec.ts"
   "src/sync/native-offline-receipt-history-guard.postgres.integration.spec.ts"
+  "src/communication/outbox/comm-outbox-worker-death.postgres.integration.spec.ts"
 )
-readonly GUARDED_HISTORY_JEST_TEST_FLOOR=241
+readonly GUARDED_HISTORY_JEST_TEST_FLOOR=244
 # OWNER-2026-11-08-LOCAL / INV-CONTRACT-008: the writer database replays the WHOLE
 # repository migration chain, derived from the directory (never a hand list), so
 # the proof cannot silently run against a stale schema. The chain begins with the
@@ -94,11 +102,9 @@ while IFS= read -r _chain_file; do
   WRITER_CHAIN_FILES+=("$_chain_file")
 done < <(ls "$WRITER_MIGRATION_DIR"/*.sql 2>/dev/null | LC_ALL=C sort)
 
+# The last "# <metric> N" summary line, from the one canonical TAP parser (INV-VERIFY-223); empty when absent.
 tap_metric() {
-  _tap_output="$1"
-  _tap_name="$2"
-  printf '%s\n' "$_tap_output" \
-    | awk -v metric="$_tap_name" '$1 == "#" && $2 == metric && $3 ~ /^[0-9]+$/ { value=$3 } END { if (value != "") print value }'
+  printf '%s\n' "$1" | node scripts/lib/node-test-count.mjs --metric "$2"
 }
 
 require_tap_floor() {
@@ -334,6 +340,22 @@ selftest() {
     echo "FAIL: the ledger headroom Jest floor admitted the no-database admission case alone"
     return 1
   fi
+  if ! grep -Eq '^    --runTestsByPath "\$SETTLEMENT_CUSTODY_JEST_TEST_FILE" \\$' \
+      scripts/run-r124-finance-postgres-regression.sh \
+      || [ ! -f "backend/${SETTLEMENT_CUSTODY_JEST_TEST_FILE:-}" ]; then
+    echo "FAIL: the settlement custody-holder proof is no longer run by this runner"
+    return 1
+  fi
+  require_jest_floor selftest 0 "$SETTLEMENT_CUSTODY_JEST_TEST_FLOOR" \
+      "19" "19" >/dev/null || {
+    echo "FAIL: the settlement custody-holder Jest floor rejected a complete suite"
+    return 1
+  }
+  if require_jest_floor selftest 0 "$SETTLEMENT_CUSTODY_JEST_TEST_FLOOR" \
+      "1" "1" >/dev/null; then
+    echo "FAIL: the settlement custody-holder Jest floor admitted the no-database admission case alone"
+    return 1
+  fi
   require_jest_floor selftest 0 "$GUARDED_HISTORY_JEST_TEST_FLOOR" \
       "$GUARDED_HISTORY_JEST_TEST_FLOOR" \
       "$GUARDED_HISTORY_JEST_TEST_FLOOR" >/dev/null || {
@@ -360,7 +382,7 @@ selftest() {
     echo "FAIL: the balance-contract check admitted a generated column"
     return 1
   fi
-  echo "PASS: PostgreSQL regression runner selftest (25 mutation cases)"
+  echo "PASS: PostgreSQL regression runner selftest (27 mutation cases)"
 }
 
 if [ "${1:-}" = "--selftest" ]; then
@@ -401,6 +423,7 @@ for _required_file in \
     "backend/$JEST_TEST_FILE" \
     "backend/$WRITER_JEST_TEST_FILE" \
     "backend/$LEDGER_HEADROOM_JEST_TEST_FILE" \
+    "backend/$SETTLEMENT_CUSTODY_JEST_TEST_FILE" \
     "${GUARDED_HISTORY_JEST_TEST_FILES[@]/#/backend/}" \
     "$WRITER_SUPABASE_IDENTITIES_FIXTURE"; do
   if [ ! -f "$_required_file" ]; then
@@ -915,6 +938,14 @@ if ! docker exec "$CONTAINER_NAME" \
   exit 1
 fi
 
+if ! docker exec "$CONTAINER_NAME" \
+    createdb -U "$POSTGRES_USER" -O "$POSTGRES_USER" \
+      -T "$WRITER_POSTGRES_DATABASE" \
+      "$SETTLEMENT_CUSTODY_POSTGRES_DATABASE" >/dev/null 2>&1; then
+  echo "FAIL: could not create the settlement custody-holder proof database from the whole-chain replay"
+  exit 1
+fi
+
 WRITER_POSTGRES_URL="postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@127.0.0.1:$HOST_PORT/$WRITER_POSTGRES_DATABASE"
 WRITER_JEST_OUT=$(cd backend && \
   R124_WRITER_POSTGRES_URL="$WRITER_POSTGRES_URL" \
@@ -967,6 +998,35 @@ if ! require_jest_floor \
     "$LEDGER_HEADROOM_JEST_TESTS" \
     "$LEDGER_HEADROOM_JEST_PASSES"; then
   printf '%s\n' "$LEDGER_HEADROOM_JEST_OUT"
+  exit 1
+fi
+
+# INV-MONEY-371 (SEC-119): a settlement names only a current staff member of its
+# own tenant and school, and persists nothing for any other holder.
+SETTLEMENT_CUSTODY_POSTGRES_URL="postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@127.0.0.1:$HOST_PORT/$SETTLEMENT_CUSTODY_POSTGRES_DATABASE"
+SETTLEMENT_CUSTODY_JEST_OUT=$(cd backend && \
+  SEC119_POSTGRES_URL="$SETTLEMENT_CUSTODY_POSTGRES_URL" \
+  DATABASE_URL="$SETTLEMENT_CUSTODY_POSTGRES_URL" \
+  DIRECT_URL="$SETTLEMENT_CUSTODY_POSTGRES_URL" \
+  ./node_modules/.bin/jest \
+    --config ./test/jest-integration.json \
+    --runInBand \
+    --runTestsByPath "$SETTLEMENT_CUSTODY_JEST_TEST_FILE" \
+    --colors=false 2>&1)
+SETTLEMENT_CUSTODY_JEST_STATUS=$?
+SETTLEMENT_CUSTODY_JEST_PASSES=$(printf '%s\n' "$SETTLEMENT_CUSTODY_JEST_OUT" \
+  | sed -nE 's/^Tests:[[:space:]]+([0-9]+) passed, ([0-9]+) total$/\1/p' \
+  | tail -1)
+SETTLEMENT_CUSTODY_JEST_TESTS=$(printf '%s\n' "$SETTLEMENT_CUSTODY_JEST_OUT" \
+  | sed -nE 's/^Tests:[[:space:]]+([0-9]+) passed, ([0-9]+) total$/\2/p' \
+  | tail -1)
+if ! require_jest_floor \
+    "settlement custody-holder PostgreSQL proof (INV-MONEY-371)" \
+    "$SETTLEMENT_CUSTODY_JEST_STATUS" \
+    "$SETTLEMENT_CUSTODY_JEST_TEST_FLOOR" \
+    "$SETTLEMENT_CUSTODY_JEST_TESTS" \
+    "$SETTLEMENT_CUSTODY_JEST_PASSES"; then
+  printf '%s\n' "$SETTLEMENT_CUSTODY_JEST_OUT"
   exit 1
 fi
 
@@ -1052,4 +1112,5 @@ echo "PASS: platform grant profile-binding race PostgreSQL proof ($PLATFORM_GRAN
 echo "PASS: invitation re-issue PostgreSQL proof ($INVITATION_REISSUE_JEST_PASSES/$INVITATION_REISSUE_JEST_TESTS tests, floor $INVITATION_REISSUE_JEST_TEST_FLOOR)"
 echo "PASS: production finance-writer call-graph PostgreSQL proof ($WRITER_JEST_PASSES/$WRITER_JEST_TESTS tests, floor $WRITER_JEST_TEST_FLOOR)"
 echo "PASS: ledger headroom PostgreSQL proof ($LEDGER_HEADROOM_JEST_PASSES/$LEDGER_HEADROOM_JEST_TESTS tests, floor $LEDGER_HEADROOM_JEST_TEST_FLOOR)"
+echo "PASS: settlement custody-holder PostgreSQL proof ($SETTLEMENT_CUSTODY_JEST_PASSES/$SETTLEMENT_CUSTODY_JEST_TESTS tests, floor $SETTLEMENT_CUSTODY_JEST_TEST_FLOOR)"
 echo "PASS: guarded-history PostgreSQL proof ($GUARDED_HISTORY_JEST_PASSES/$GUARDED_HISTORY_JEST_TESTS tests, floor $GUARDED_HISTORY_JEST_TEST_FLOOR)"

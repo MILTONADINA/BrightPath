@@ -19,15 +19,23 @@ import {
 } from '@nestjs/swagger';
 import { FinanceStudentsService } from './finance-students.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
-import type { RoleScopedRequest } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   FinancePaginationQueryDto,
   FinanceStudentPaginationQueryDto,
 } from './dto/finance-student-pagination-query.dto';
 import { StudentStatementResponseDto } from './dto/student-statement-response.dto';
-import { requireActorId } from '../common/require-actor-id';
+import {
+  requestActorId,
+  requestRoleScope,
+  requestTenantId,
+} from '../common/request-identity';
+import {
+  SchoolCapability,
+  type SchoolCapabilityRequest,
+} from '../auth/role-grants/school-capability.guard';
+import { FinanceStudentStatementGuard } from './finance-student-statement.guard';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
@@ -36,43 +44,41 @@ const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard)
 export class FinanceStudentsController {
   constructor(private readonly students: FinanceStudentsService) {}
 
-  private sub(req: RoleScopedRequest): string {
-    return requireActorId(req.user?.sub);
-  }
-
   @Get('students/list-basic')
+  @UseGuards(RolesGuard)
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Basic student list for invoice dropdowns' })
   listBasic(
     @Req() req: RoleScopedRequest,
     @Query() query: FinancePaginationQueryDto,
   ) {
-    return this.students.listBasic(this.sub(req), req.organizationScope, {
+    return this.students.listBasic(requestActorId(req), req.organizationScope, {
       limit: query.limit ?? 100,
       after: query.after,
     });
   }
 
   @Get('students/list-for-statements')
-  @Roles(...FIN_ROLES)
+  @UseGuards(FinanceStudentStatementGuard)
+  @SchoolCapability('BP-STATEMENT-VIEW-001')
   @ApiOperation({ summary: 'Students with contact details for statements' })
   listForStatements(
-    @Req() req: RoleScopedRequest,
+    @Req() req: SchoolCapabilityRequest,
     @Query() query: FinanceStudentPaginationQueryDto,
   ) {
     return this.students.listForStatements(
-      this.sub(req),
-      query.limit ?? 100,
-      query.after,
-      query.school_id,
+      requestTenantId(req),
+      requestRoleScope(req),
+      query,
     );
   }
 
   @Get('students/search')
+  @UseGuards(RolesGuard)
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Search students for fee lookup' })
   @ApiQuery({ name: 'q', required: false })
@@ -84,7 +90,7 @@ export class FinanceStudentsController {
   ) {
     const n = limit ? parseInt(limit, 10) : 10;
     return this.students.search(
-      this.sub(req),
+      requestActorId(req),
       q ?? '',
       Number.isNaN(n) ? 10 : n,
       req.organizationScope,
@@ -92,24 +98,26 @@ export class FinanceStudentsController {
   }
 
   @Get('students/:studentId/statement')
-  @Roles(...FIN_ROLES)
+  @UseGuards(FinanceStudentStatementGuard)
+  @SchoolCapability('BP-STATEMENT-VIEW-001')
   @ApiOperation({
     summary: 'Per-student statement (invoices + payments + summary)',
   })
   @ApiOkResponse({ type: StudentStatementResponseDto })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   statement(
-    @Req() req: RoleScopedRequest,
+    @Req() req: SchoolCapabilityRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,
   ) {
-    return this.students.getStatement(
-      this.sub(req),
+    return this.students.getGrantedStatement(
+      requestTenantId(req),
       studentId,
-      req.organizationScope,
+      requestRoleScope(req),
     );
   }
 
   @Get('invoices/:id/tenant')
+  @UseGuards(RolesGuard)
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'The tenant that owns an invoice' })
   @ApiParam({ name: 'id', format: 'uuid' })
@@ -118,13 +126,14 @@ export class FinanceStudentsController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.students.getInvoiceTenant(
-      this.sub(req),
+      requestActorId(req),
       id,
       req.organizationScope,
     );
   }
 
   @Get('invoices/:id/student-profile')
+  @UseGuards(RolesGuard)
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Invoice with student + profile' })
   @ApiParam({ name: 'id', format: 'uuid' })
@@ -133,7 +142,7 @@ export class FinanceStudentsController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.students.getInvoiceStudentProfile(
-      this.sub(req),
+      requestActorId(req),
       id,
       req.organizationScope,
     );

@@ -96,10 +96,6 @@ describe('HodService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('findHodDepartment', () => {
     it('resolves the caller user_id → staff.id, then queries by head_of_department_id', async () => {
       const mockDept = {
@@ -474,6 +470,7 @@ describe('HodService', () => {
         mockPrismaService.department_delegations.update,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
+          where: { id: 'deleg-1', tenant_id: 'tenant-1' },
           data: expect.objectContaining({ is_active: false }),
           omit: { permission_key: true },
         }),

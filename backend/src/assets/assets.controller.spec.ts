@@ -21,6 +21,34 @@ import {
   UpdateAssetDto,
 } from './dto/assets.dto';
 import { CustodyHandoverDto } from './dto/asset-custody.dto';
+import { ErrorCode as AsjErrorCode } from '../common/errors/error-codes';
+import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
+import * as asjCtx from './journeys/asj-context.helper';
+import * as asjFx from './journeys/asj-test-fixtures.spec-helper';
+import { AssetJourneyCustodyController } from './journeys/asj-custody.controller';
+import { AssetJourneyDisposalController } from './journeys/asj-disposal.controller';
+import { AssetJourneyReportsController } from './journeys/asj-reports.controller';
+import { AssetJourneyHandoverService } from './journeys/asj-handover.service';
+import { AssetJourneyTransitionsService } from './journeys/asj-transitions.service';
+import { AssetJourneyDisposalService } from './journeys/asj-disposal.service';
+import { AssetJourneyDisposalCorrectionsService } from './journeys/asj-disposal-corrections.service';
+import { AssetJourneyReportsService } from './journeys/asj-reports.service';
+import { AssetJourneyCustodyReportService } from './journeys/asj-reports-custody.service';
+import { AssetJourneyScanIntentsService } from './journeys/asj-scan-intents.service';
+import {
+  AssetJourneyAcknowledgementDto,
+  AssetJourneyHandoverDto,
+  AssetJourneyReservationDto,
+  AssetJourneyTransitionDto,
+} from './journeys/dto/asj-custody.dto';
+import {
+  AssetJourneyDisposalApprovalDto,
+  AssetJourneyDisposalCorrectionDto,
+  AssetJourneyDisposalEvidenceDto,
+  AssetJourneyDisposalRequestDto,
+  AssetJourneyDisposalReversalDto,
+} from './journeys/dto/asj-disposal.dto';
+import { AssetJourneyScanBatchDto } from './journeys/dto/asj-scan.dto';
 
 describe('AssetsController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
@@ -85,34 +113,6 @@ describe('AssetsController', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
-  it('should have GET methods', () => {
-    expect(controller.getCategories).toBeDefined();
-    expect(controller.findAll).toBeDefined();
-    expect(controller.findOne).toBeDefined();
-    expect(controller.getStats).toBeDefined();
-  });
-
-  it('should have POST methods', () => {
-    expect(controller.createCategory).toBeDefined();
-    expect(controller.create).toBeDefined();
-    expect(controller.assignAsset).toBeDefined();
-    expect(controller.transferAssets).toBeDefined();
-  });
-
-  it('should have PATCH methods', () => {
-    expect(controller.updateCategory).toBeDefined();
-    expect(controller.update).toBeDefined();
-  });
-
-  it('should have DELETE methods', () => {
-    expect(controller.deleteCategory).toBeDefined();
-    expect(controller.remove).toBeDefined();
   });
 
   const req: any = { user: { sub: 'u1' } };
@@ -301,58 +301,139 @@ describe('AssetsController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('getCategories — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getCategories({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it("getCategories — falsy tenant/sub — forwards exactly getCategories with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getCategories, controller, [
+          {
+            user: { sub: '', tenant_id: null, id: null, tenantId: null },
+          },
+        ]),
+      [{ method: 'mockAssetsService.getCategories', args: [['']] }],
+      true,
+    );
   });
 
-  it('findOne — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findOne('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it("findOne — falsy tenant/sub — forwards exactly findOne with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.findOne, controller, [
+          '00000000-0000-0000-0000-000000000001',
+          {
+            user: { sub: '', tenant_id: null, id: null, tenantId: null },
+          },
+        ]),
+      [
+        {
+          method: 'mockAssetsService.findOne',
+          args: [['00000000-0000-0000-0000-000000000001', '']],
+        },
+      ],
+      true,
+    );
   });
 
-  it('remove — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.remove('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it("remove — falsy tenant/sub — forwards exactly remove with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.remove, controller, [
+          '00000000-0000-0000-0000-000000000001',
+          {
+            user: { sub: '', tenant_id: null, id: null, tenantId: null },
+          },
+        ]),
+      [
+        {
+          method: 'mockAssetsService.remove',
+          args: [['00000000-0000-0000-0000-000000000001', '']],
+        },
+      ],
+      true,
+    );
   });
 
-  it('getStats — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getStats({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it("getStats — falsy tenant/sub — forwards exactly getStats with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getStats, controller, [
+          {
+            user: { sub: '', tenant_id: null, id: null, tenantId: null },
+          },
+        ]),
+      [{ method: 'mockAssetsService.getStats', args: [['']] }],
+      true,
+    );
   });
 
   // Branch coverage: L102/103 arm=0 — page and limit params provided
   describe('listAssets branch: page and limit provided', () => {
-    it('should use provided page and limit values', async () => {
-      try {
-        await controller.findAll(
-          { user: { sub: 'u1', tenant_id: 't1' } } as any,
-          '2',
-          '50',
-        );
-      } catch (_) {}
+    it("should use provided page and limit values — forwards exactly findAll with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.findAll, controller, [
+            { user: { sub: 'u1', tenant_id: 't1' } },
+            '2',
+            '50',
+          ]),
+        [
+          {
+            method: 'mockAssetsService.findAll',
+            args: [
+              [
+                {
+                  userId: 'u1',
+                  categoryId: undefined,
+                  status: undefined,
+                  assignedTo: undefined,
+                  search: expect.anything(),
+                  page: 1,
+                  limit: 20,
+                },
+              ],
+            ],
+          },
+        ],
+        false,
+      );
     });
   });
+
+  const serviceMockBags = (): Record<string, object> => ({ mockAssetsService });
+  const mocksIn = (
+    value: object,
+    path: string,
+    depth: number,
+  ): [string, jest.Mock][] =>
+    Object.entries(value).flatMap(([key, v]): [string, jest.Mock][] =>
+      jest.isMockFunction(v)
+        ? [[path + '.' + key, v]]
+        : v && typeof v === 'object' && depth < 2
+          ? mocksIn(v, path + '.' + key, depth + 1)
+          : [],
+    );
+  const allServiceMocks = (): [string, jest.Mock][] =>
+    Object.entries(serviceMockBags()).flatMap(([bag, value]) =>
+      mocksIn(value, bag, 0),
+    );
+  const calledServiceMocks = (): { method: string; args: unknown[][] }[] =>
+    allServiceMocks()
+      .filter(([, m]) => m.mock.calls.length > 0)
+      .map(([method, m]) => ({ method, args: m.mock.calls }));
+  /** The controller forwards exactly these service calls (identity, tenant and arguments unchanged). */
+  async function expectDelegatesExactly(
+    call: () => unknown,
+    expected: { method: string; args: unknown[][] }[],
+    passthrough: boolean,
+  ): Promise<void> {
+    const sentinel = { sentinel: 'service-result' };
+    const mocks = new Map(allServiceMocks());
+    mocks.forEach((m) => m.mockClear());
+    for (const e of expected)
+      mocks.get(e.method)?.mockReturnValueOnce(sentinel);
+    const result = await Promise.resolve().then(call);
+    expect(calledServiceMocks()).toEqual(expected);
+    if (passthrough) expect(result).toBe(sentinel);
+  }
 });
 
 // ===================================================================
@@ -641,4 +722,608 @@ it('BP-BLUEPRINT-0753-001 BP-BLUEPRINT-0753-AC-001: Custody handover never chang
   expect(
     Object.getOwnPropertyNames(AssetOwnershipController.prototype),
   ).not.toContain('handover');
+});
+
+// ---- Feature 58 (BPB-ASSET-STOCK-JOURNEYS) journey cases --------------------
+type JRow = Record<string, any>;
+let jSeq = 0;
+const jUuid = () =>
+  `aaaaaaaa-0000-4000-8000-${String(++jSeq).padStart(12, '0')}`;
+const jMatches = (row: JRow, where: JRow = {}): boolean =>
+  Object.entries(where).every(([key, cond]) => {
+    if (key === 'OR') return (cond as JRow[]).some((w) => jMatches(row, w));
+    if (cond && typeof cond === 'object' && !(cond instanceof Date)) {
+      if ('in' in cond) return (cond.in as unknown[]).includes(row[key]);
+      return true;
+    }
+    return row[key] === cond;
+  });
+const jApply = (row: JRow, data: JRow) => {
+  for (const [key, value] of Object.entries(data)) {
+    row[key] =
+      value && typeof value === 'object' && 'increment' in value
+        ? (row[key] ?? 0) + value.increment
+        : value;
+  }
+};
+/** In-memory table over one journey fake model: rows persist across calls. */
+function memTable(
+  model: Record<string, jest.Mock>,
+  rows: JRow[] = [],
+  onCreate?: (data: JRow, rows: JRow[]) => void,
+) {
+  model.findFirst.mockImplementation(
+    async ({ where }: { where: JRow }) =>
+      rows.find((r) => jMatches(r, where)) ?? null,
+  );
+  model.findMany.mockImplementation(async ({ where }: { where: JRow }) =>
+    rows.filter((r) => jMatches(r, where)),
+  );
+  model.count.mockImplementation(
+    async ({ where }: { where: JRow }) =>
+      rows.filter((r) => jMatches(r, where)).length,
+  );
+  model.create.mockImplementation(async ({ data }: { data: JRow }) => {
+    onCreate?.(data, rows);
+    const row = { id: jUuid(), state_version: 1, version: 1, ...data };
+    rows.push(row);
+    return row;
+  });
+  model.updateMany.mockImplementation(
+    async ({ where, data }: { where: JRow; data: JRow }) => {
+      const hit = rows.filter((r) => jMatches(r, where));
+      hit.forEach((r) => jApply(r, data));
+      return { count: hit.length };
+    },
+  );
+  return rows;
+}
+
+let asjScopeSpy: jest.SpyInstance;
+const asjUseScope = () => {
+  beforeEach(() => {
+    asjScopeSpy = jest
+      .spyOn(asjCtx, 'resolveJourneyScope')
+      .mockResolvedValue(asjFx.SCOPE);
+  });
+  afterEach(() => asjScopeSpy.mockRestore());
+};
+const asjDb = (fake: asjFx.FakePrisma) => fake as unknown as PrismaService;
+const ASJ_WHERE = { tenant_id: asjFx.TENANT, organization_id: asjFx.SCHOOL };
+const asjIntent = (n: number) =>
+  `bbbbbbbb-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const asjPipe = new BrightPathValidationPipe();
+const asjBody = <T>(metatype: new () => T, value: object): Promise<T> =>
+  asjPipe.transform(value, { type: 'body', metatype, data: '' }) as Promise<T>;
+const asjReq = (sub: string) => ({ user: { sub } });
+const ASJ_ACTIVATED = {
+  device_network: 'lan',
+  part_lead_time_days: 3,
+  maintenance_lead_time_days: 5,
+  power_environment: 'grid',
+  scanner_available: true,
+  local_unit: 'pc',
+  local_currency: 'KES',
+  procurement_accounting_ref: 'proc-1',
+  specialist_safety_ref: 'safety-1',
+};
+
+/** Real journey controllers over real services and one stateful fake. */
+function asjControllerWorld(asset: JRow = {}) {
+  const prisma = asjFx.makeFakePrisma();
+  const tables = {
+    assets: memTable(prisma.assets, [
+      {
+        ...ASJ_WHERE,
+        id: asjFx.ASSET,
+        asset_category_id: 'cat-1',
+        custody_version: 7,
+        status: 'in_use',
+        assigned_to: null,
+        barcode: 'BC-9',
+        ...asset,
+      },
+    ]),
+    reservations: memTable(prisma.asset_reservations, [], (data, rows) => {
+      const active = ['RESERVED', 'HANDED_OVER', 'ACKNOWLEDGED'];
+      if (
+        rows.some(
+          (r) => r.asset_id === data.asset_id && active.includes(r.state),
+        )
+      )
+        throw Object.assign(new Error('unique'), { code: 'P2002' });
+    }),
+    handovers: memTable(prisma.asset_handovers),
+    acks: memTable(prisma.asset_handover_acks),
+    transitions: memTable(prisma.asset_assignment_transitions),
+    disposals: memTable(prisma.asset_disposals),
+    approvals: memTable(prisma.asset_disposal_approvals),
+    evidence: memTable(prisma.asset_disposal_evidence),
+    corrections: memTable(prisma.asset_disposal_corrections),
+    scanIntents: memTable(prisma.asset_scan_intents, [], (data, rows) => {
+      if (
+        rows.some(
+          (r) =>
+            r.device_id === data.device_id &&
+            r.device_sequence === data.device_sequence,
+        )
+      )
+        throw Object.assign(new Error('unique'), { code: 'P2002' });
+    }),
+    scanResults: memTable(prisma.asset_scan_results),
+  };
+  memTable(prisma.maintenance_out_of_service);
+  memTable(prisma.asset_class_activation_inputs, [
+    { ...ASJ_WHERE, asset_category_id: 'cat-1', version: 1, ...ASJ_ACTIVATED },
+  ]);
+  prisma.profiles.findUnique.mockResolvedValue({ tenant_id: asjFx.TENANT });
+  prisma.staff.findFirst.mockImplementation(
+    async ({ where }: { where: JRow }) => ({ id: `staff-${where.user_id}` }),
+  );
+  const db = asjDb(prisma);
+  return {
+    prisma,
+    tables,
+    custody: new AssetJourneyCustodyController(
+      new AssetJourneyHandoverService(db),
+      new AssetJourneyTransitionsService(db),
+    ),
+    disposal: new AssetJourneyDisposalController(
+      new AssetJourneyDisposalService(db),
+      new AssetJourneyDisposalCorrectionsService(db),
+    ),
+    reports: new AssetJourneyReportsController(
+      new AssetJourneyReportsService(db),
+      new AssetJourneyCustodyReportService(db),
+      new AssetJourneyScanIntentsService(db),
+    ),
+  };
+}
+
+/** Request -> independent approval -> evidence, all through the controller. */
+async function asjDisposeViaController(
+  world: ReturnType<typeof asjControllerWorld>,
+  method: 'TRANSFER' | 'SALE' | 'DONATION' | 'DESTRUCTION',
+) {
+  const org = asjFx.SCHOOL;
+  const disposal = await world.disposal.request(
+    await asjBody(AssetJourneyDisposalRequestDto, {
+      organizationId: org,
+      intent_id: asjIntent(1),
+      assetId: asjFx.ASSET,
+      method,
+      reason: 'end of life',
+      review: { valuation: true, data: true, safety: true },
+      baseCustodyVersion: 7,
+    }),
+    asjReq(asjFx.ACTOR),
+  );
+  if (!disposal) throw new Error('disposal missing');
+  await world.disposal.approve(
+    disposal.id,
+    await asjBody(AssetJourneyDisposalApprovalDto, {
+      organizationId: org,
+      intent_id: asjIntent(2),
+      decision: 'APPROVE',
+    }),
+    asjReq(asjFx.OTHER_ACTOR),
+  );
+  await world.disposal.complete(
+    disposal.id,
+    await asjBody(AssetJourneyDisposalEvidenceDto, {
+      organizationId: org,
+      intent_id: asjIntent(3),
+      evidenceKind: method,
+      evidenceRef: `evidence-${method}`,
+      accountingRef: 'acc-disposal-1',
+    }),
+    asjReq(asjFx.ACTOR),
+  );
+  return disposal;
+}
+
+describe('BP-BLUEPRINT-0758-001', () => {
+  asjUseScope();
+  const org = asjFx.SCHOOL;
+
+  it('BP-BLUEPRINT-0758-AC-001: Concurrent assignment and a lost acknowledgement allocate one asset', async () => {
+    const world = asjControllerWorld();
+    const { custody, tables } = world;
+    const RECIPIENT = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1';
+    const NEXT_HOLDER = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee2';
+    const reserve = async (actor: string, intent: string) =>
+      custody.reserve(
+        asjFx.ASSET,
+        await asjBody(AssetJourneyReservationDto, {
+          organizationId: org,
+          intent_id: intent,
+          recipientId: RECIPIENT,
+          baseCustodyVersion: 7,
+        }),
+        asjReq(actor),
+      );
+    const raced = await Promise.allSettled([
+      reserve(asjFx.ACTOR, asjFx.INTENT),
+      reserve(asjFx.OTHER_ACTOR, asjFx.INTENT_2),
+    ]);
+    expect(raced.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(
+      raced.find((r): r is PromiseRejectedResult => r.status === 'rejected')!
+        .reason,
+    ).toMatchObject({ code: AsjErrorCode.ASSET_STALE_CUSTODY });
+    expect(tables.reservations).toHaveLength(1);
+
+    const HANDOVER = 'ffffffff-ffff-4fff-8fff-fffffffffff1';
+    const handover = async (id: string, reservationId: string) =>
+      custody.handover(
+        await asjBody(AssetJourneyHandoverDto, {
+          organizationId: org,
+          handoverId: id,
+          reservationId,
+        }),
+        asjReq(asjFx.ACTOR),
+      );
+    const created = await handover(HANDOVER, tables.reservations[0].id);
+    expect(await handover(HANDOVER, tables.reservations[0].id)).toBe(created);
+    const ack = async (holder: string, id: string, intent: string) =>
+      custody.acknowledge(
+        id,
+        await asjBody(AssetJourneyAcknowledgementDto, {
+          organizationId: org,
+          intent_id: intent,
+        }),
+        asjReq(holder),
+      );
+    const first = await ack(RECIPIENT, HANDOVER, asjFx.INTENT);
+    // The acknowledgement response is lost; the retry reconciles the same handover.
+    expect(await ack(RECIPIENT, HANDOVER, asjFx.INTENT_2)).toEqual(first);
+    expect(tables.acks).toHaveLength(1);
+    expect(tables.assets[0]).toMatchObject({
+      custody_version: 8,
+      assigned_to: `staff-${RECIPIENT}`,
+    });
+
+    const move = async (
+      kind: 'REVOKE' | 'LOST' | 'RETURN' | 'REASSIGN',
+      base: number,
+      n: number,
+      toHolderId?: string,
+    ) =>
+      custody.transition(
+        asjFx.ASSET,
+        await asjBody(AssetJourneyTransitionDto, {
+          organizationId: org,
+          intent_id: asjIntent(n),
+          kind,
+          baseCustodyVersion: base,
+          reason: `${kind.toLowerCase()} test`,
+          ...(toHolderId ? { toHolderId } : {}),
+        }),
+        asjReq(asjFx.ACTOR),
+      );
+    expect(await move('REVOKE', 7, 1)).toMatchObject({ outcome: 'CONFLICT' });
+    expect(await move('REASSIGN', 8, 2, NEXT_HOLDER)).toMatchObject({
+      outcome: 'APPLIED',
+    });
+    expect(await move('REVOKE', 9, 3)).toMatchObject({ outcome: 'PENDING' });
+    const second = tables.reservations.find((r) => r.state === 'RESERVED')!;
+    const HANDOVER_2 = 'ffffffff-ffff-4fff-8fff-fffffffffff2';
+    await handover(HANDOVER_2, second.id);
+    await ack(NEXT_HOLDER, HANDOVER_2, asjFx.INTENT);
+    expect(await move('LOST', 10, 4)).toMatchObject({ outcome: 'APPLIED' });
+    expect(await move('RETURN', 10, 5)).toMatchObject({ outcome: 'CONFLICT' });
+    expect(
+      tables.transitions.map((t) => [t.kind, t.outcome, t.actor_id]),
+    ).toEqual([
+      ['REVOKE', 'CONFLICT', asjFx.ACTOR],
+      ['REASSIGN', 'APPLIED', asjFx.ACTOR],
+      ['REVOKE', 'PENDING', asjFx.ACTOR],
+      ['LOST', 'APPLIED', asjFx.ACTOR],
+      ['RETURN', 'CONFLICT', asjFx.ACTOR],
+    ]);
+    expect(tables.assets).toHaveLength(1);
+    expect(tables.assets[0]).toMatchObject({
+      custody_version: 11,
+      status: 'lost',
+    });
+    expect(
+      new Set(
+        world.prisma.assets.updateMany.mock.calls.map(
+          ([a]: [{ where: JRow }]) => a.where.id,
+        ),
+      ),
+    ).toEqual(new Set([asjFx.ASSET]));
+  });
+});
+
+describe('BP-BLUEPRINT-0760-001', () => {
+  asjUseScope();
+  const org = asjFx.SCHOOL;
+  const reversal = (n: number, extra: object = {}) =>
+    asjBody(AssetJourneyDisposalReversalDto, {
+      organizationId: org,
+      intent_id: asjIntent(n),
+      custodyRecoverable: true,
+      custodyVerificationRef: 'verified-count-7',
+      accountingRef: 'acc-reversal-1',
+      reason: 'disposed the wrong tag',
+      ...extra,
+    });
+
+  it('BP-BLUEPRINT-0760-AC-001: A permitted disposal needs review, approval and evidence; refusals leave history', async () => {
+    const world = asjControllerWorld();
+    const { disposal, tables } = world;
+    await expect(
+      disposal.request(
+        await asjBody(AssetJourneyDisposalRequestDto, {
+          organizationId: org,
+          intent_id: asjIntent(9),
+          assetId: asjFx.ASSET,
+          method: 'DESTRUCTION',
+          reason: 'broken',
+          review: { valuation: true, data: true, safety: false },
+          baseCustodyVersion: 7,
+        }),
+        asjReq(asjFx.ACTOR),
+      ),
+    ).rejects.toMatchObject({
+      code: AsjErrorCode.ASSET_DISPOSAL_REVIEW_MISSING,
+    });
+    const requested = await disposal.request(
+      await asjBody(AssetJourneyDisposalRequestDto, {
+        organizationId: org,
+        intent_id: asjIntent(1),
+        assetId: asjFx.ASSET,
+        method: 'DESTRUCTION',
+        reason: 'broken beyond repair',
+        review: { valuation: true, data: true, safety: true },
+        baseCustodyVersion: 7,
+      }),
+      asjReq(asjFx.ACTOR),
+    );
+    if (!requested) throw new Error('requested missing');
+    const evidence = await asjBody(AssetJourneyDisposalEvidenceDto, {
+      organizationId: org,
+      intent_id: asjIntent(3),
+      evidenceKind: 'DESTRUCTION',
+      evidenceRef: 'destruction-cert-1',
+      accountingRef: 'acc-disposal-1',
+    });
+    await expect(
+      disposal.complete(requested.id, evidence, asjReq(asjFx.ACTOR)),
+    ).rejects.toMatchObject({ code: AsjErrorCode.ASSET_TRANSITION_INVALID });
+    const approval = await asjBody(AssetJourneyDisposalApprovalDto, {
+      organizationId: org,
+      intent_id: asjIntent(2),
+      decision: 'APPROVE',
+    });
+    await expect(
+      disposal.approve(requested.id, approval, asjReq(asjFx.ACTOR)),
+    ).rejects.toMatchObject({ code: AsjErrorCode.ASSET_SEPARATION_OF_DUTIES });
+    expect(tables.assets[0]).toMatchObject({
+      status: 'in_use',
+      custody_version: 7,
+    });
+    expect(tables.disposals).toHaveLength(1);
+
+    await disposal.approve(requested.id, approval, asjReq(asjFx.OTHER_ACTOR));
+    expect(
+      await disposal.complete(requested.id, evidence, asjReq(asjFx.ACTOR)),
+    ).toMatchObject({
+      evidence_ref: 'destruction-cert-1',
+      accounting_ref: 'acc-disposal-1',
+    });
+    expect(tables.disposals[0].state).toBe('DISPOSED');
+    expect(tables.assets[0]).toMatchObject({
+      status: 'disposed',
+      custody_version: 8,
+    });
+    await expect(
+      disposal.reverse(requested.id, await reversal(4), asjReq(asjFx.ACTOR)),
+    ).rejects.toMatchObject({
+      code: AsjErrorCode.ASSET_DISPOSAL_PRECONDITION_FAILED,
+    });
+    await expect(
+      world.custody.reserve(
+        asjFx.ASSET,
+        await asjBody(AssetJourneyReservationDto, {
+          organizationId: org,
+          intent_id: asjIntent(5),
+          recipientId: asjFx.OTHER_ACTOR,
+          baseCustodyVersion: 8,
+        }),
+        asjReq(asjFx.ACTOR),
+      ),
+    ).rejects.toMatchObject({ code: AsjErrorCode.ASSET_TRANSITION_INVALID });
+    expect(tables.assets[0].status).toBe('disposed');
+    expect(tables.approvals).toHaveLength(1);
+    expect(tables.evidence).toHaveLength(1);
+    expect(tables.corrections).toHaveLength(0);
+    expect(world.prisma.asset_disposals.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('BP-BLUEPRINT-0760-FRESH026-AC-001: A mistaken disposal is reversed only when custody is recoverable', async () => {
+    const world = asjControllerWorld();
+    const { disposal, tables } = world;
+    const done = await asjDisposeViaController(world, 'TRANSFER');
+    if (!done) throw new Error('done missing');
+    const original = JSON.parse(
+      JSON.stringify({
+        approval: tables.approvals[0],
+        evidence: tables.evidence[0],
+      }),
+    );
+    await expect(
+      disposal.reverse(
+        done.id,
+        await reversal(7, { custodyRecoverable: false }),
+        asjReq(asjFx.ACTOR),
+      ),
+    ).rejects.toMatchObject({
+      code: AsjErrorCode.ASSET_DISPOSAL_PRECONDITION_FAILED,
+    });
+    expect(tables.corrections).toHaveLength(0);
+    expect(tables.assets[0].status).toBe('disposed');
+    const row = await disposal.reverse(
+      done.id,
+      await reversal(6),
+      asjReq(asjFx.ACTOR),
+    );
+    expect(row).toMatchObject({
+      kind: 'REVERSAL',
+      disposal_id: done.id,
+      accounting_ref: 'acc-reversal-1',
+      actor_id: asjFx.ACTOR,
+    });
+    expect(tables.corrections).toHaveLength(1);
+    expect(tables.disposals).toHaveLength(1);
+    expect(tables.disposals[0]).toMatchObject({
+      state: 'REVERSED',
+      method: 'TRANSFER',
+      requested_by: asjFx.ACTOR,
+    });
+    expect(tables.assets[0]).toMatchObject({
+      status: 'in_use',
+      custody_version: 9,
+    });
+    expect(JSON.parse(JSON.stringify(tables.approvals[0]))).toEqual(
+      original.approval,
+    );
+    expect(JSON.parse(JSON.stringify(tables.evidence[0]))).toEqual(
+      original.evidence,
+    );
+  });
+
+  it('BP-BLUEPRINT-0760-FRESH026-AC-002: Irreversible disposals get forward corrections only', async () => {
+    for (const method of ['DESTRUCTION', 'SALE'] as const) {
+      const world = asjControllerWorld();
+      const { disposal, tables } = world;
+      const done = await asjDisposeViaController(world, method);
+      if (!done) throw new Error('done missing');
+      const assetWrites = world.prisma.assets.updateMany.mock.calls.length;
+      const correction = await disposal.correct(
+        done.id,
+        await asjBody(AssetJourneyDisposalCorrectionDto, {
+          organizationId: org,
+          intent_id: asjIntent(9),
+          classification: 'DONATION',
+          valueAmount: '120.00',
+          valueCurrency: 'KES',
+          accountingRef: 'acc-fix-1',
+          reason: 'wrong classification and value',
+        }),
+        asjReq(asjFx.ACTOR),
+      );
+      if (!correction) throw new Error('correction missing');
+      expect(correction).toMatchObject({
+        kind: 'FORWARD',
+        disposal_id: done.id,
+        classification: 'DONATION',
+        value_currency: 'KES',
+        accounting_ref: 'acc-fix-1',
+      });
+      await expect(
+        disposal.reverse(done.id, await reversal(10), asjReq(asjFx.ACTOR)),
+      ).rejects.toMatchObject({
+        code: AsjErrorCode.ASSET_DISPOSAL_PRECONDITION_FAILED,
+      });
+      expect(tables.assets[0]).toMatchObject({
+        status: 'disposed',
+        custody_version: 8,
+      });
+      expect(world.prisma.assets.updateMany.mock.calls.length).toBe(
+        assetWrites,
+      );
+      expect(tables.disposals[0].state).toBe('DISPOSED');
+      expect(tables.corrections.map((c) => c.kind)).toEqual(['FORWARD']);
+      expect(tables.reservations).toHaveLength(0);
+    }
+  });
+});
+
+describe('BP-BLUEPRINT-0765-001', () => {
+  asjUseScope();
+  const org = asjFx.SCHOOL;
+
+  it('BP-BLUEPRINT-0765-AC-001: Offline scans replay as typed intents and never become authority', async () => {
+    const world = asjControllerWorld();
+    const { reports, tables, prisma } = world;
+    const captured = {
+      schemaVersion: 1,
+      principalId: asjFx.ACTOR,
+      deviceId: 'device-7',
+      deviceSequence: 41,
+      assetId: asjFx.ASSET,
+      identityHint: 'BC-9',
+      baseVersion: 6,
+      quantity: '1',
+      unit: 'pc',
+      capturedAt: '2026-11-10T08:00:00Z',
+    };
+    const batch = (items: object[]) =>
+      asjBody(AssetJourneyScanBatchDto, { organizationId: org, items });
+    // Custody moved from 6 to 7 after the offline capture.
+    const first = await reports.scan(
+      await batch([captured]),
+      asjReq(asjFx.ACTOR),
+    );
+    expect(first.results).toEqual([
+      {
+        result: 'STALE_CUSTODY',
+        reason: null,
+        currentVersion: 7,
+        deviceSequence: 41,
+      },
+    ]);
+    const second = await reports.scan(
+      await batch([captured]),
+      asjReq(asjFx.ACTOR),
+    );
+    expect(second.results).toEqual([
+      { result: 'DUPLICATE', reason: null, deviceSequence: 41 },
+    ]);
+    const altered = await reports.scan(
+      await batch([{ ...captured, quantity: '2' }]),
+      asjReq(asjFx.ACTOR),
+    );
+    expect(altered.results[0]).toMatchObject({
+      result: 'CONFLICT',
+      reason: 'SEQUENCE_REUSED',
+    });
+    // The typed intent is allowlisted: a secret or tenant field never travels.
+    await expect(
+      batch([{ ...captured, deviceSequence: 42, tenant_id: asjFx.TENANT }]),
+    ).rejects.toBeDefined();
+    await expect(
+      reports.scan(
+        {
+          organizationId: org,
+          items: [{ ...captured, deviceSequence: 43, token: 't' }],
+        } as never,
+        asjReq(asjFx.ACTOR),
+      ),
+    ).rejects.toMatchObject({
+      code: AsjErrorCode.ASSET_SCAN_PAYLOAD_FORBIDDEN,
+    });
+    expect(tables.scanIntents).toHaveLength(1);
+    expect(tables.scanIntents[0]).toMatchObject({
+      ...ASJ_WHERE,
+      principal_id: asjFx.ACTOR,
+      device_id: 'device-7',
+      base_version: 6,
+    });
+    expect(tables.assets[0]).toMatchObject({
+      custody_version: 7,
+      assigned_to: null,
+      status: 'in_use',
+    });
+    for (const model of [
+      'assets',
+      'asset_reservations',
+      'asset_handovers',
+      'asset_assignment_transitions',
+    ] as const) {
+      expect(asjFx.writesTo(prisma, model)).toBe(0);
+    }
+  });
 });

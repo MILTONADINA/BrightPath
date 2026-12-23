@@ -24,11 +24,34 @@ import EngineeringIcon from "@mui/icons-material/Engineering";
 import FolderIcon from "@mui/icons-material/Folder";
 
 import type { AddItemFn, CanAccessRouteFn } from "./types";
+import { NAV_OPERATION_BINDINGS } from "@/components/navigation/capability-projection/navOperationBindings";
 
 // Aliases for backward compatibility
 const FolderKanban = FolderIcon;
 
 export function addAcademicNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRouteFn): void {
+  // The grant-only teacher cannot open the legacy home, which calls no
+  // first-school handler. Offer the configured journey independently, with
+  // its explicit operation sourced from the same registry as deep-link routing.
+  if (canAccessRoute("/teacher/attendance/configured")) {
+    addItem({
+      label: "Mark Attendance",
+      href: "/teacher/attendance/configured",
+      icon: EventAvailableIcon,
+      operationId: NAV_OPERATION_BINDINGS['/teacher/attendance/configured'],
+    });
+  }
+
+  // Versioned draft entry is separate from the unbound legacy teacher home.
+  if (canAccessRoute("/grades/class-entry")) {
+    addItem({
+      label: "Grade Entry",
+      href: "/grades/class-entry",
+      icon: DescriptionIcon,
+      operationId: NAV_OPERATION_BINDINGS['/grades/class-entry'],
+    });
+  }
+
   // Teacher
   if (canAccessRoute("/teacher/home")) {
     addItem({

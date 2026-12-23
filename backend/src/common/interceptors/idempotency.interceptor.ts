@@ -214,6 +214,17 @@ export class IdempotencyInterceptor implements NestInterceptor {
         if (res.state === 'stale') throw staleIdempotencyKey();
         if (res.state === 'completed') {
           this.logger.debug(`Idempotency cache hit: ${storageKey}`);
+          // The handler's first result may declare replay provenance. This
+          // cache hit bypasses its domain replay branch (INV-MONEY-070).
+          const response = res.response;
+          if (
+            typeof response === 'object' &&
+            response !== null &&
+            'replayed' in response &&
+            typeof response.replayed === 'boolean'
+          ) {
+            return of({ ...response, replayed: true });
+          }
           return of(res.response);
         }
         if (res.state === 'in_progress') {
@@ -258,6 +269,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
             from(
               this.settleHandlerError(
                 storageKey,
+                tenantId,
                 requestFingerprint,
                 principalFingerprint,
                 err,
@@ -273,6 +285,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
             from(
               this.complete(
                 storageKey,
+                tenantId,
                 requestFingerprint,
                 principalFingerprint,
                 response,
@@ -311,6 +324,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
    */
   private async settleHandlerError(
     storageKey: string,
+    tenantId: string | undefined,
     requestFingerprint: string,
     principalFingerprint: string,
     err: unknown,
@@ -322,12 +336,13 @@ export class IdempotencyInterceptor implements NestInterceptor {
     );
     if (
       isProvenNoEffect(err) &&
-      (await this.releaseReservation(storageKey, pending))
+      (await this.releaseReservation(storageKey, tenantId, pending))
     ) {
       return;
     }
     await this.markIndeterminate(
       storageKey,
+      tenantId,
       pending,
       IdempotencyInterceptor.indeterminate(
         requestFingerprint,
@@ -344,11 +359,16 @@ export class IdempotencyInterceptor implements NestInterceptor {
    */
   private async releaseReservation(
     key: string,
+    tenantId: string | undefined,
     pending: Prisma.InputJsonValue,
   ): Promise<boolean> {
     try {
       const result = await this.prisma.idempotency_keys.deleteMany({
-        where: { key, response: { equals: pending } },
+        where: {
+          key,
+          tenant_id: tenantId ?? null,
+          response: { equals: pending },
+        },
       });
       return result.count === 1;
     } catch {
@@ -489,7 +509,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
       // the read (row maintenance); never authorize blindly.
       for (let inspection = 0; inspection < 3; inspection += 1) {
         const row = await this.prisma.idempotency_keys.findFirst({
-          where: { key },
+          where: { key, tenant_id: tenantId ?? null },
           select: { response: true, expires_at: true },
         });
         if (!row) {
@@ -533,6 +553,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
           if (lapsed) {
             await this.markIndeterminate(
               key,
+              tenantId,
               row.response,
               versioned
                 ? IdempotencyInterceptor.indeterminate(
@@ -619,6 +640,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
    */
   private async markIndeterminate(
     key: string,
+    tenantId: string | undefined,
     pending: Prisma.JsonValue | Prisma.InputJsonValue | null,
     indeterminate: Prisma.InputJsonValue,
     horizon: IdempotencyHorizon,
@@ -628,6 +650,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
       await this.prisma.idempotency_keys.updateMany({
         where: {
           key,
+          tenant_id: tenantId ?? null,
           response: {
             equals: pending === null ? Prisma.DbNull : pending,
           },
@@ -649,6 +672,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
   /** Persist the real response under the key before acknowledging success. */
   private async complete(
     key: string,
+    tenantId: string | undefined,
     requestFingerprint: string,
     principalFingerprint: string,
     response: unknown,
@@ -666,7 +690,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
     } as Prisma.InputJsonValue;
     try {
       await this.prisma.idempotency_keys.update({
-        where: { key },
+        where: { key, tenant_id: tenantId ?? null },
         data: {
           response: jsonResponse,
           status_code: 200,

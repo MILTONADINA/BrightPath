@@ -8,6 +8,8 @@ import { NotificationPreferencesController } from './notification-preferences.co
 import { NotificationService } from './notification.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { expectRefusal, fixture } from '../auth/refusal-proof.spec-helper';
+import { ForbiddenException } from '@nestjs/common';
 
 describe('NotificationController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
@@ -78,10 +80,6 @@ describe('NotificationController', () => {
   });
 
   afterEach(() => jest.clearAllMocks());
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
 
   describe('preferences', () => {
     it('should get preferences', async () => {
@@ -244,108 +242,146 @@ describe('NotificationController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
+  // Preferences and device tokens are self-service, user-keyed routes: the
+  // controller forwards the guard-supplied identity verbatim (the preference
+  // service resolves tenant ownership itself; the device-token service
+  // derives the tenant from the profile). No value is substituted.
   it('getMyPreferences — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getMyPreferences({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    service.getPreferences.mockResolvedValue({ email: true });
+    await expect(
+      controller.getMyPreferences({ sub: '', tenant_id: '' }),
+    ).resolves.toEqual({
+      email: true,
+    });
+    expect(service.getPreferences).toHaveBeenCalledTimes(1);
+    expect(service.getPreferences).toHaveBeenCalledWith('', '');
   });
 
   it('updateMyPreferences — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateMyPreferences(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    service.updatePreferences.mockResolvedValue({ updated: true });
+    await expect(
+      controller.updateMyPreferences(
+        { sub: '', tenant_id: '' },
+        { sms_enabled: true },
+      ),
+    ).resolves.toEqual({ updated: true });
+    expect(service.updatePreferences).toHaveBeenCalledWith(
+      '',
+      { sms_enabled: true },
+      '',
+    );
   });
 
   it('getUnreadCount — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getUnreadCount({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockService },
+      () =>
+        controller.getUnreadCount(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getNotifications — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockService },
+      () =>
         controller.getNotifications(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('markAsRead — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.markAsRead('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockService },
+      () =>
+        controller.markAsRead(
+          '00000000-0000-0000-0000-000000000001',
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('markAllAsRead — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.markAllAsRead({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockService },
+      () =>
+        controller.markAllAsRead(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('deleteNotification — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.deleteNotification('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockService },
+      () =>
+        controller.deleteNotification(
+          '00000000-0000-0000-0000-000000000001',
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('notifyGradeRelease — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockService },
+      () =>
         controller.notifyGradeRelease(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('registerDeviceToken — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.registerDeviceToken(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    service.registerDeviceToken.mockResolvedValue(undefined);
+    await expect(
+      controller.registerDeviceToken(
+        { sub: '', tenant_id: '' },
+        {
+          token: 'tk',
+          platform: 'android',
+        },
+      ),
+    ).resolves.toEqual({ success: true });
+    expect(service.registerDeviceToken).toHaveBeenCalledWith(
+      '',
+      'tk',
+      'android',
+    );
   });
 
   it('unregisterDeviceToken — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.unregisterDeviceToken(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    service.unregisterDeviceToken.mockResolvedValue(undefined);
+    await expect(
+      controller.unregisterDeviceToken(
+        { sub: '', tenant_id: '' },
+        { token: 'tk' },
+      ),
+    ).resolves.toEqual({ success: true });
+    expect(service.unregisterDeviceToken).toHaveBeenCalledWith('', 'tk');
   });
 });

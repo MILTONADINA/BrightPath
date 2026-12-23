@@ -59,11 +59,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('WhatsAppMessagingPage', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<WhatsAppMessagingPage />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows an honest "Not available yet" status (backend whatsapp route not shipped)', () => {
     // Regression: the page previously advertised a green "Ready" badge and an
     // enabled Send button while sendWhatsAppMessage is a hard stub that always

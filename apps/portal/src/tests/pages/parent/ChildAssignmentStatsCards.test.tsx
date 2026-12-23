@@ -34,11 +34,6 @@ const wrap = (ui: React.ReactElement) => render(
 const defaultStats = { total: 10, pending: 2, submitted: 3, graded: 4, overdue: 1 };
 
 describe('ChildAssignmentStatsCards', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ChildAssignmentStatsCards stats={defaultStats} />);
-    expect(container).toBeTruthy();
-  });
-
   it('displays total assignment count', () => {
     const { getByText } = wrap(<ChildAssignmentStatsCards stats={defaultStats} />);
     expect(getByText('10')).toBeTruthy();

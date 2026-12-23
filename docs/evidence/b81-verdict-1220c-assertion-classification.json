@@ -1,0 +1,786 @@
+{
+  "scope": "Source assertion classification, not a test PASS or release/convergence receipt. Base line numbers refer to the pinned merge base. Includes multiline expression edits and insertion-only changes inside existing assertions. Custom helpers and changed quantified test corpora are listed separately in the companion review.",
+  "base": "e2e717ddeba53a419af68d88a2d973728ce6c23a",
+  "reviewed_head": "7f4d4d4ba8e43a7a2a05a64edac3eb431320ae82",
+  "inventory_command": "node scripts/b81-verdict-assertion-inventory.mjs",
+  "assertions": [
+    {
+      "file": "backend/src/academic/BP-RELEASE-AC-001.fr-007.spec.ts",
+      "base_start": 45,
+      "base_end": 50,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same refusal assertion now provides switchToHttp with an empty request, explicitly proving refusal without the route-bound ADR-007 decision (INV-AUTHZ-190).",
+      "source_assertion": "expect(() =>\n          guard.canActivate({\n            getHandler: () => handler,\n            getClass: () => Object,\n          } as never),\n        ).toThrow(ServiceUnavailableException);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/academic/FR-007.catalogue-operation-gate.spec.ts",
+      "base_start": 112,
+      "base_end": 112,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "INV-AUTHZ-190 supersedes the obsolete empty static set. The own-route/other-route manifest decision test replaces list authority; the deployment matrix refuses missing decisions and academicCellsAdmit still refuses PENDING rows.",
+      "source_assertion": "expect(FIRST_SCHOOL_PORTAL_V1_ADMITTED_ACADEMIC_OPERATIONS.size).toBe(0);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/academic/FR-007.catalogue-operation-gate.spec.ts",
+      "base_start": 114,
+      "base_end": 116,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "The deployment matrix checks production refusal without a route-bound ADR-007 decision; the deny-only academic cell term remains independently asserted (INV-AUTHZ-190).",
+      "source_assertion": "expect(\n        isAcademicOperationAdmitted(op as never, { NODE_ENV: 'production' }),\n      ).toBe(false);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/academic/FR-007.catalogue-operation-gate.spec.ts",
+      "base_start": 117,
+      "base_end": 122,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "The deployment matrix retains NODE_ENV=test plus VERCEL=1 and checks refusal both without context and with an empty request context.",
+      "source_assertion": "expect(\n        isAcademicOperationAdmitted(op as never, {\n          NODE_ENV: 'test',\n          VERCEL: '1',\n        }),\n      ).toBe(false);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/academic/FR-007.catalogue-operation-gate.spec.ts",
+      "base_start": 123,
+      "base_end": 128,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "The deployment matrix retains NODE_ENV=test plus VERCEL_ENV=preview and checks refusal both without context and with an empty request context.",
+      "source_assertion": "expect(\n        isAcademicOperationAdmitted(op as never, {\n          NODE_ENV: 'test',\n          VERCEL_ENV: 'preview',\n        }),\n      ).toBe(false);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/academic/FR-007.catalogue-operation-gate.spec.ts",
+      "base_start": 133,
+      "base_end": 137,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "The explicit development/test test still asserts isAcademicOperationAdmitted({ NODE_ENV: 'test' }) is true after the helper stops consulting static per-operation lists.",
+      "source_assertion": "expect(\n      isAcademicOperationAdmitted('academic.assessment_policy.publish', {\n        NODE_ENV: 'test',\n      }),\n    ).toBe(true);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/academic/FR-007.catalogue-operation-gate.spec.ts",
+      "base_start": 138,
+      "base_end": 144,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "The explicit development/test test still refuses production despite ACADEMIC_OPERATIONS_ENABLED=true and RELEASE_PROFILE=FIRST_SCHOOL_PORTAL_V1.",
+      "source_assertion": "expect(\n      isAcademicOperationAdmitted('academic.assessment_policy.publish', {\n        NODE_ENV: 'production',\n        ACADEMIC_OPERATIONS_ENABLED: 'true',\n        RELEASE_PROFILE: 'FIRST_SCHOOL_PORTAL_V1',\n      }),\n    ).toBe(false);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/academic/FR-007.catalogue-operation-gate.spec.ts",
+      "base_start": 145,
+      "base_end": 151,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "INV-AUTHZ-190 supersedes static-set production authority. The own-route manifest decision is admitted, a decision for another route refuses, and the actual guard admits only with its PENDING cell term explicitly held open.",
+      "source_assertion": "expect(\n      isAcademicOperationAdmitted(\n        'academic.assessment_policy.publish',\n        { NODE_ENV: 'production' },\n        new Set(['academic.assessment_policy.publish'] as const),\n      ),\n    ).toBe(true);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/common/canonical-mount-inputs.repo-contract.test.ts",
+      "base_start": 15,
+      "base_end": 17,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "Exact canonical success text increases from 19 to 22 inputs; per-input byte equality assertions remain.",
+      "source_assertion": "expect(output.trim()).toBe(\n    'PASS: 19 backend Jest inputs match their canonical sources',\n  );",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/common/canonical-mount-inputs.repo-contract.test.ts",
+      "base_start": 30,
+      "base_end": 30,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "Exact canonical input count increases from 19 to 22; per-input byte equality assertions remain.",
+      "source_assertion": "expect(inputs).toHaveLength(19);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/identity/identity-FR-005-FR-008.spec.ts",
+      "base_start": 66,
+      "base_end": 70,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "Owner-signed OWNER-CELLS-1218 supersedes invitation issue PENDING. The exact admitted list is only BP-INVITATION-ISSUE-001, still refused without profile admission, and every row is checked against its current cells.",
+      "source_assertion": "expect(\n      IDENTITY_REQUIREMENT_IDS.some((id) =>\n        isRequirementAdmitted(id, admitted),\n      ),\n    ).toBe(false);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/identity/identity-FR-005-FR-008.spec.ts",
+      "base_start": 75,
+      "base_end": 75,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "The signed owner-settled invitation issue cell is asserted APPLIES; invitation accept cell 005 is separately asserted PENDING in the same test.",
+      "source_assertion": "expect(issue.cells['005']).toBe('PENDING');",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/identity/identity-feature-21-fr-008-applicability.repo-contract.test.ts",
+      "base_start": 38,
+      "base_end": 38,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The all-PENDING assumption becomes the exact owner-settled invitation-issue exception; per-row admission matches pending state and every row refuses under an empty profile.",
+      "source_assertion": "expect(Object.values(row.cells)).toContain('PENDING');",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/identity/identity-feature-21-fr-008-applicability.repo-contract.test.ts",
+      "base_start": 39,
+      "base_end": 39,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "Every row's admission equals its explicitly asserted pending state, with only the owner-settled invitation-issue exception; every row also refuses under an empty profile.",
+      "source_assertion": "expect(isRequirementAdmitted(id, new Set([id]))).toBe(false);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/locale-policy/feature-24-fr-008-applicability.repo-contract.test.ts",
+      "base_start": 38,
+      "base_end": 38,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "Every row's pending state is pinned exactly, with only the owner-settled BP-ACADEMIC-LEVEL-001 exception; activation must equal absence of PENDING cells.",
+      "source_assertion": "expect(Object.values(cells)).toContain('PENDING');",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/locale-policy/feature-24-fr-008-applicability.repo-contract.test.ts",
+      "base_start": 39,
+      "base_end": 39,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "Every row's activation equals its exactly pinned pending state, with only the owner-settled BP-ACADEMIC-LEVEL-001 exception.",
+      "source_assertion": "expect(requirementActivatable(requirement)).toBe(false);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/locale-policy/locale-policy.FR-008.spec.ts",
+      "base_start": 34,
+      "base_end": 34,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "Owner-signed OWNER-CELLS-1218 changes level 005 to APPLIES, now asserted exactly; subject 005 remains separately asserted PENDING in the same test.",
+      "source_assertion": "expect(level['BP-GLOBAL-AC-005']).toBe('PENDING');",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/locale-policy/locale-policy.FR-008.spec.ts",
+      "base_start": 35,
+      "base_end": 35,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "Owner-signed OWNER-CELLS-1218 changes level 006 to APPLIES, now asserted exactly; subject 006 remains separately asserted PENDING in the same test.",
+      "source_assertion": "expect(level['BP-GLOBAL-AC-006']).toBe('PENDING');",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/locale-policy/locale-policy.FR-008.spec.ts",
+      "base_start": 48,
+      "base_end": 48,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "Every row's activation matches its explicitly pinned pending state with only the owner-settled level exception; unknown requirement still refuses.",
+      "source_assertion": "expect(requirementActivatable(requirement)).toBe(false);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/release-authority/profile-contract-set.repo-contract.test.ts",
+      "base_start": 99,
+      "base_end": 101,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same elevate membership assertion now covers challenge, verify and elevate, including PUBLICATION exclusion for all three.",
+      "source_assertion": "expect(cohort.enabled_operations).toContain(\n    'backend:POST /api/v1/auth/web-session/elevate',\n  );",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/release-authority/profile-contract-set.repo-contract.test.ts",
+      "base_start": 102,
+      "base_end": 106,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same SCHOOL scope assertion now quantifies over challenge, verify and elevate.",
+      "source_assertion": "expect(\n    selectProfileContract(installed, cohort.scope)?.operation_scope_kinds[\n      'backend:POST /api/v1/auth/web-session/elevate'\n    ],\n  ).toBe('SCHOOL');",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/release-authority/staging-boot-policy.loader.spec.ts",
+      "base_start": 141,
+      "base_end": 143,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "Signed owner-settled invitation issue now admits without its redundant override; the same test proves invitation accept still throws without an override and does not throw with its explicit 005 override.",
+      "source_assertion": "expect(() =>\n          assertRequirementAdmitted(requirement, result.admitted),\n        ).toThrow();",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "scripts/vendor-backend-jest-inputs.test.mjs",
+      "base_start": 8,
+      "base_end": 8,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "Exact check success text increases from 19 to 22 inputs; stale, missing-copy and missing-source rejections remain.",
+      "source_assertion": "assert.equal(vendorInputs(), 'PASS: 19 backend Jest inputs match their canonical sources');",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "scripts/vendor-backend-jest-inputs.test.mjs",
+      "base_start": 19,
+      "base_end": 19,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "Exact write success text increases from 19 to 22 inputs; stale, missing-copy and missing-source rejections remain.",
+      "source_assertion": "assert.equal(vendorInputs(root, false), 'PASS: 19 backend Jest inputs vendored verbatim');",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "scripts/vendor-backend-jest-inputs.test.mjs",
+      "base_start": 20,
+      "base_end": 20,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "Exact check success text increases from 19 to 22 inputs; stale, missing-copy and missing-source rejections remain.",
+      "source_assertion": "assert.equal(vendorInputs(root), 'PASS: 19 backend Jest inputs match their canonical sources');",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/academic/academic-calendar-dates.spec.ts",
+      "base_start": 107,
+      "base_end": 107,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "A shape-only date-string regex is replaced by exact UTC-midnight Date equality for both start and end, matching Prisma DateTime write validation.",
+      "source_assertion": "expect(String(data.start_date)).toMatch(/^\\d{4}-\\d{2}-\\d{2}$/);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/academic/academic-calendar-dates.spec.ts",
+      "base_start": 142,
+      "base_end": 142,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "A shape-only date-string regex is replaced by exact UTC-midnight Date equality for both start and end, matching Prisma DateTime write validation.",
+      "source_assertion": "expect(String(data.start_date)).toMatch(/^\\d{4}-\\d{2}-\\d{2}$/);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/academic/research-projects.service.spec.ts",
+      "base_start": 280,
+      "base_end": 280,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
+      "source_assertion": "expect(arg.where).toEqual({ id: 'rp-9' });",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/alumni/alumni.service.spec.ts",
+      "base_start": 877,
+      "base_end": 883,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
+      "source_assertion": "expect(\n        mockPrismaService.alumni_event_registrations.update,\n      ).toHaveBeenCalledWith({\n        where: { id: 'reg-old' },\n        data: { attendance_status: 'registered' },\n        select: ALUMNI_EVENT_REGISTRATION_LIVE_SELECT,\n      });",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/boarding/boarding-stats.service.spec.ts",
+      "base_start": 72,
+      "base_end": 79,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "The old approved-leave-as-away expectation is intentionally replaced by departed-only custody semantics; boarding-dashboard.spec.ts and BoardingCustodyRows.test.tsx distinguish permission from observed departure.",
+      "source_assertion": "expect(mockPrismaService.exeat_requests.count).toHaveBeenNthCalledWith(2, {\n      where: {\n        tenant_id: 'tenant-1',\n        status: 'approved',\n        sign_in_time: null,\n        students: { tenant_id: 'tenant-1', deleted_at: null },\n      },\n    });",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/common/interceptors/idempotency.interceptor.spec.ts",
+      "base_start": 382,
+      "base_end": 389,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
+      "source_assertion": "expect(update).toHaveBeenCalledWith(\n          expect.objectContaining({\n            where: { key: `__none__:${method}:/api/v1/things:key-${method}` },\n            data: expect.objectContaining({\n              response: completed({ created: true }),\n            }),\n          }),\n        );",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/common/interceptors/idempotency.interceptor.spec.ts",
+      "base_start": 1050,
+      "base_end": 1054,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
+      "source_assertion": "expect(update).toHaveBeenCalledWith(\n        expect.objectContaining({\n          where: { key: 'tenant-a:POST:/api/v1/invoices:invoice-123' },\n        }),\n      );",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/common/interceptors/idempotency.interceptor.spec.ts",
+      "base_start": 1171,
+      "base_end": 1175,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
+      "source_assertion": "expect(findFirst).toHaveBeenCalledWith(\n        expect.objectContaining({\n          where: { key: 'tenant-a:POST:/api/v1/invoices:invoice-123' },\n        }),\n      );",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/common/interceptors/idempotency.interceptor.spec.ts",
+      "base_start": 1193,
+      "base_end": 1202,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
+      "source_assertion": "expect(updateMany).toHaveBeenCalledWith({\n        where: {\n          key: '__none__:POST:/api/v1/things:boom',\n          response: { equals: pending() },\n        },\n        data: expect.objectContaining({\n          response: indeterminate(),\n          status_code: 409,\n        }),\n      });",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/common/interceptors/idempotency.interceptor.spec.ts",
+      "base_start": 1330,
+      "base_end": 1332,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
+      "source_assertion": "expect(deleteMany).toHaveBeenCalledWith({\n        where: { key: KEY, response: { equals: pending() } },\n      });",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/common/interceptors/idempotency.interceptor.spec.ts",
+      "base_start": 1359,
+      "base_end": 1365,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
+      "source_assertion": "expect(updateMany).toHaveBeenCalledWith({\n        where: { key: KEY, response: { equals: pending() } },\n        data: expect.objectContaining({\n          response: indeterminate(),\n          status_code: 409,\n        }),\n      });",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts",
+      "base_start": 691,
+      "base_end": 691,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "Exact census equality is retained at 69 guard-decided ids and finance.reversal.decide; the first-half derives from the expanded catalogue, not an exception or reduced floor.",
+      "source_assertion": "expect(GUARD_IDS.length).toBe(63);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts",
+      "base_start": 692,
+      "base_end": 692,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "Exact census equality is retained at 69 guard-decided ids and finance.reversal.decide; the first-half derives from the expanded catalogue, not an exception or reduced floor.",
+      "source_assertion": "expect(FIRST_HALF_IDS.at(-1)).toBe('finance.credit.decide');",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/common/validation/G3.6.release-route-validation-census.spec.ts",
+      "base_start": 214,
+      "base_end": 236,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "BP-ATTENDANCE-PROJECTION-001 leaves the exact unbound-row list because row 28 now has typed reads; release-catalogue-rows23-28.spec.ts enumerates bindings, execution identity, scope and gates.",
+      "source_assertion": "expect(LIST_A_ROWS.filter((row) => !bound.has(row))).toEqual([\n      'BP-TENANT-PROVISION-001',\n      'BP-TENANT-RESTRICT-001',\n      'BP-PRINCIPAL-BIND-001',\n      'BP-IDENTITY-PASSWORD-001',\n      'BP-IDENTITY-RECOVERY-001',\n      'BP-SESSION-CREATE-001',\n      'BP-SESSION-REFRESH-001',\n      'BP-SESSION-REVOKE-001',\n\n      'BP-ASSESSMENT-POLICY-001',\n      'BP-ATTENDANCE-CAPTURE-001',\n      'BP-ATTENDANCE-PROJECTION-001',\n      'BP-STATEMENT-VIEW-001',\n      'BP-REPORT-VIEW-001',\n      'BP-AUDIT-WRITE-001',\n      'BP-AUDIT-SEARCH-001',\n      'BP-OPS-SIGNAL-001',\n      'BP-LEARNER-ONBOARD-BATCH-001',\n\n      'BP-SESSION-ELEVATE-001',\n      'BP-CRASH-EVENT-001',\n    ]);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/enrolment-create/BP-ENROLMENT-CREATE-001.policy.spec.ts",
+      "base_start": 257,
+      "base_end": 257,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "Untyped rejection becomes ForbiddenException; fixtures now refuse ADMIN labels with no current capability grant, with no transaction. Sibling-school grant refusal remains.",
+      "source_assertion": "await expect(service.draft(TENANT, ACTOR, draftDto())).rejects.toThrow();",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/enrolment-create/BP-ENROLMENT-CREATE-001.policy.spec.ts",
+      "base_start": 381,
+      "base_end": 383,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "Untyped rejection becomes ForbiddenException; fixtures now refuse ADMIN labels with no current capability grant, with no transaction. Sibling-school grant refusal remains.",
+      "source_assertion": "await expect(\n        service.publish(TENANT, ACTOR, VERSION, publishDto()),\n      ).rejects.toThrow();",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/enrolment-create/enrolment-grant-scope.helper.spec.ts",
+      "base_start": 133,
+      "base_end": 140,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The old create/authorize role-metadata absence assertion is preserved per handler and extended to policy draft/publish; callable handler, capability guard and capability metadata are checked.",
+      "source_assertion": "expect(\n        Reflect.getMetadata(\n          'roles',\n          'create' in controller.prototype\n            ? controller.prototype.create\n            : controller.prototype.authorize,\n        ),\n      ).toBeUndefined();",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/finance/finance-idempotency.service.spec.ts",
+      "base_start": 53,
+      "base_end": 55,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
+      "source_assertion": "expect(prisma.idempotency_keys.findUnique.mock.calls[0][0].where).toEqual({\n      key: 'finance:tenant-1:k1',\n    });",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/grades/grades-enrollments.service.spec.ts",
+      "base_start": 319,
+      "base_end": 324,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
+      "source_assertion": "expect(prisma.student_course_enrollments.update).toHaveBeenCalledWith(\n      expect.objectContaining({\n        where: { id: 'e-old' },\n        data: expect.objectContaining({ status: 'enrolled' }),\n      }),\n    );",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/guardians/guardian-import.service.spec.ts",
+      "base_start": 415,
+      "base_end": 418,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
+      "source_assertion": "expect(h.tx.guardians.update).toHaveBeenCalledWith({\n      where: { id: 'guardian-unowned' },\n      data: { user_id: 'parent-new', updated_at: expect.any(Date) },\n    });",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/hod/hod.service.spec.ts",
+      "base_start": 473,
+      "base_end": 480,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
+      "source_assertion": "expect(\n        mockPrismaService.department_delegations.update,\n      ).toHaveBeenCalledWith(\n        expect.objectContaining({\n          data: expect.objectContaining({ is_active: false }),\n          omit: { permission_key: true },\n        }),\n      );",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/institution/institution.service.spec.ts",
+      "base_start": 232,
+      "base_end": 234,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
+      "source_assertion": "expect(mockPrisma.child_milestone_progress.update).toHaveBeenCalledWith(\n      expect.objectContaining({ where: { id: 'existing-1' } }),\n    );",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/institution/services/pre-primary-milestones.service.spec.ts",
+      "base_start": 133,
+      "base_end": 135,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
+      "source_assertion": "expect(mockPrisma.child_milestone_progress.update).toHaveBeenCalledWith(\n        expect.objectContaining({ where: { id: 'progress-1' } }),\n      );",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/institution/services/pre-primary-milestones.service.spec.ts",
+      "base_start": 248,
+      "base_end": 253,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
+      "source_assertion": "expect(mockPrisma.child_milestone_progress.update).toHaveBeenCalledWith(\n          expect.objectContaining({\n            where: { id: 'progress-1' },\n            data: expect.objectContaining({ observed_date: '2026-07-25' }),\n          }),\n        );",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/institution/services/secondary-prefect.service.spec.ts",
+      "base_start": 243,
+      "base_end": 246,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
+      "source_assertion": "expect(mockPrisma.prefect_board.update).toHaveBeenCalledWith({\n        where: { id: 'prefect-1' },\n        data: expect.objectContaining({ is_active: false }),\n      });",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/institution/services/secondary.service.spec.ts",
+      "base_start": 630,
+      "base_end": 636,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
+      "source_assertion": "expect(mockPrisma.prefect_board.update).toHaveBeenCalledWith({\n        where: { id: 'pb-1' },\n        data: expect.objectContaining({\n          is_active: false,\n          end_date: expect.any(Date),\n        }),\n      });",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/integrations/integrations-credentials.service.spec.ts",
+      "base_start": 297,
+      "base_end": 303,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
+      "source_assertion": "expect(prisma.integration_settings.update).toHaveBeenCalledWith({\n      where: { id: 'legacy-row-tag' },\n      data: expect.objectContaining({\n        provider: 'smtp',\n        config_encrypted: expect.stringMatching(/^canonical:/),\n      }),\n    });",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/integrations/integrations-credentials.service.spec.ts",
+      "base_start": 337,
+      "base_end": 342,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
+      "source_assertion": "expect(prisma.integration_settings.update).toHaveBeenCalledWith({\n      where: { id: 'legacy-row-tag' },\n      data: expect.objectContaining({\n        config_encrypted: expect.stringMatching(/^canonical:/),\n      }),\n    });",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/integrations/integrations.service.spec.ts",
+      "base_start": 348,
+      "base_end": 353,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same update assertion now uses the declared integration_settings Jest mock without a cast, retains the exact row id and provider, and additionally requires the tenant predicate. source_assertion is a verbatim historical merge-base quote, not current source.",
+      "source_assertion": "expect(\n        (mockPrismaService as any).integration_settings.update,\n      ).toHaveBeenCalledWith({\n        where: { id: 'sms-africastalking' },\n        data: expect.objectContaining({ provider: 'africastalking' }),\n      });",
+      "replacement_assertion": "expect(\n        mockPrismaService.integration_settings.update,\n      ).toHaveBeenCalledWith({\n        where: { id: 'sms-africastalking', tenant_id: 't1' },\n        data: expect.objectContaining({ provider: 'africastalking' }),\n      });",
+      "source_origin": "historical-merge-base",
+      "replacement_origin": "current-worktree"
+    },
+    {
+      "file": "backend/src/integrations/integrations.service.spec.ts",
+      "base_start": 387,
+      "base_end": 392,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same update assertion now uses the declared integration_settings Jest mock without a cast, retains the exact row id and provider, and additionally requires the tenant predicate. source_assertion is a verbatim historical merge-base quote, not current source.",
+      "source_assertion": "expect(\n        (mockPrismaService as any).integration_settings.update,\n      ).toHaveBeenCalledWith({\n        where: { id: 'existing-sms-row' },\n        data: expect.objectContaining({ provider: 'africastalking' }),\n      });",
+      "replacement_assertion": "expect(\n        mockPrismaService.integration_settings.update,\n      ).toHaveBeenCalledWith({\n        where: { id: 'existing-sms-row', tenant_id: 't1' },\n        data: expect.objectContaining({ provider: 'africastalking' }),\n      });",
+      "source_origin": "historical-merge-base",
+      "replacement_origin": "current-worktree"
+    },
+    {
+      "file": "backend/src/library/library-title-edit.spec.ts",
+      "base_start": 67,
+      "base_end": 67,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
+      "source_assertion": "expect(where).toEqual({ id: 'title-1' });",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/misc/misc-templates.service.spec.ts",
+      "base_start": 173,
+      "base_end": 177,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
+      "source_assertion": "expect(prisma.sms_templates.update).toHaveBeenCalledWith(\n      expect.objectContaining({\n        data: expect.objectContaining({ is_active: false }),\n      }),\n    );",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/notifications/notification.service.spec.ts",
+      "base_start": 389,
+      "base_end": 392,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
+      "source_assertion": "expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({\n        where: { id: 'n1' },\n        data: { status: 'read' },\n      });",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/notifications/notification.service.spec.ts",
+      "base_start": 520,
+      "base_end": 523,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
+      "source_assertion": "expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({\n        where: { id: 'n1' },\n        data: { deleted_at: expect.any(Date) },\n      });",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/notifications/notifications.service.spec.ts",
+      "base_start": 632,
+      "base_end": 635,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
+      "source_assertion": "expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({\n        where: { id: 'notif-1' },\n        data: { status: 'read' },\n      });",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/notifications/notifications.service.spec.ts",
+      "base_start": 720,
+      "base_end": 723,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
+      "source_assertion": "expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({\n        where: { id: 'notif-1' },\n        data: { deleted_at: expect.any(Date) },\n      });",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/release-authority/native-bearer.http.spec.ts",
+      "base_start": 205,
+      "base_end": 205,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "Exact source-census/adapter equality is retained for seven modelled operations rather than four; each added read is exercised for admission, channel exclusion, scope and revocation in this same suite.",
+      "source_assertion": "expect(modelled).toHaveLength(4);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/release-catalogue/release-catalogue-rows23-28.spec.ts",
+      "base_start": 146,
+      "base_end": 146,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "Writes still require ZERO_OR_ONE and INTENT_ID; reads require NONE and NONE. All require school-capability and tenant-school predicates. Exact four policy bindings, common scope and acceptance equality now cover all four entries.",
+      "source_assertion": "expect(entry.effect_class).toBe('ZERO_OR_ONE');",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/release-catalogue/release-catalogue-rows23-28.spec.ts",
+      "base_start": 147,
+      "base_end": 147,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "Writes still require ZERO_OR_ONE and INTENT_ID; reads require NONE and NONE. All require school-capability and tenant-school predicates. Exact four policy bindings, common scope and acceptance equality now cover all four entries.",
+      "source_assertion": "expect(entry.idempotency).toBe('INTENT_ID');",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/release-catalogue/release-catalogue-rows23-28.spec.ts",
+      "base_start": 178,
+      "base_end": 184,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "Writes still require ZERO_OR_ONE and INTENT_ID; reads require NONE and NONE. All require school-capability and tenant-school predicates. Exact four policy bindings, common scope and acceptance equality now cover all four entries.",
+      "source_assertion": "expect(forRow.map((e) => [e.catalogue_operation_id, e.binding])).toEqual([\n      ['attendance.policy.draft', 'POST /api/v1/attendance/policies'],\n      [\n        'attendance.policy.publish',\n        'POST /api/v1/attendance/policies/:id/publish',\n      ],\n    ]);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/release-catalogue/release-catalogue-rows23-28.spec.ts",
+      "base_start": 185,
+      "base_end": 188,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "Writes still require ZERO_OR_ONE and INTENT_ID; reads require NONE and NONE. All require school-capability and tenant-school predicates. Exact four policy bindings, common scope and acceptance equality now cover all four entries.",
+      "source_assertion": "expect(forRow.map((e) => e.scope_kind)).toEqual([\n      'TENANT_SCHOOL_RESOURCE',\n      'TENANT_SCHOOL_RESOURCE',\n    ]);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/release-catalogue/release-catalogue-rows23-28.spec.ts",
+      "base_start": 189,
+      "base_end": 189,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "Writes still require ZERO_OR_ONE and INTENT_ID; reads require NONE and NONE. All require school-capability and tenant-school predicates. Exact four policy bindings, common scope and acceptance equality now cover all four entries.",
+      "source_assertion": "expect(forRow[0].acceptance_ids).toEqual(forRow[1].acceptance_ids);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/security/security-apikeys.service.spec.ts",
+      "base_start": 216,
+      "base_end": 219,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
+      "source_assertion": "expect(prisma.api_keys.update).toHaveBeenCalledWith({\n        where: { id: 'k-1' },\n        data: { is_active: false },\n      });",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/sync/sync-upsert.service.spec.ts",
+      "base_start": 1314,
+      "base_end": 1323,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
+      "source_assertion": "expect(tx.grades.update).toHaveBeenCalledWith({\n      where: { id: 'natural-key-tombstone' },\n      data: expect.objectContaining({\n        marks_obtained: 91,\n        letter_grade: 'A',\n        remarks: 'fresh-offline-revival',\n        deleted_at: null,\n        updated_at: expect.any(Date),\n      }),\n    });",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/tvet/tvet-equipment.service.spec.ts",
+      "base_start": 47,
+      "base_end": 50,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
+      "source_assertion": "expect(prisma.tvet_equipment.update).toHaveBeenCalledWith({\n      where: { id: 'eq1' },\n      data: expect.objectContaining({ status: 'maintenance' }),\n    });",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/users/users-identity-email-binding.spec.ts",
+      "base_start": 242,
+      "base_end": 249,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
+      "source_assertion": "expect(prisma.profiles.update).toHaveBeenCalledWith(\n      expect.objectContaining({\n        data: expect.objectContaining({\n          email: 'old@x.test',\n          full_name: 'Ada',\n        }),\n      }),\n    );",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "deploy/selfhost/tests/first-school-smoke.test.mjs",
+      "base_start": 216,
+      "base_end": 216,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "Eight-to-seven GAP equality is intentional: catalogued current-policy GET replaces one GAP. Exact request sequence now includes that GET, refusal loop covers 12 requests, and policy readback mismatch tests require matching id, published state and configuration.",
+      "source_assertion": "assert.deepEqual(await f.run(), { status: 'FAIL', exitCode: 1, gaps: 8, enabledGaps: 8 });",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "deploy/selfhost/tests/first-school-smoke.test.mjs",
+      "base_start": 218,
+      "base_end": 233,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "Eight-to-seven GAP equality is intentional: catalogued current-policy GET replaces one GAP. Exact request sequence now includes that GET, refusal loop covers 12 requests, and policy readback mismatch tests require matching id, published state and configuration.",
+      "source_assertion": "assert.deepEqual(\n    f.requests.map((r) => `${r.method} ${r.path}`),\n    [\n      'POST /api/v1/auth/web-session/login',\n      'GET /api/v1/auth/web-session/status',\n      'POST /api/v1/auth/web-session/mfa/enroll',\n      'POST /api/v1/auth/web-session/mfa/verify',\n      'POST /api/v1/auth/web-session/mfa/challenge',\n      'GET /api/v1/auth/web-session/status',\n      `GET /api/v1/academic/level-structures/in-force?organization_id=${id(4)}`,\n      'POST /api/v1/academic/level-structures',\n      `GET /api/v1/academic/level-structures/in-force?organization_id=${id(4)}`,\n      'POST /api/v1/attendance/policies',\n      `POST /api/v1/attendance/policies/${id(7)}/publish`,\n    ]\n  );",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "deploy/selfhost/tests/first-school-smoke.test.mjs",
+      "base_start": 249,
+      "base_end": 249,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "Eight-to-seven GAP equality is intentional: catalogued current-policy GET replaces one GAP. Exact request sequence now includes that GET, refusal loop covers 12 requests, and policy readback mismatch tests require matching id, published state and configuration.",
+      "source_assertion": "assert.deepEqual(await f.run(), { status: 'FAIL', exitCode: 1, gaps: 8, enabledGaps: 8 });",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "deploy/selfhost/tests/first-school-smoke.test.mjs",
+      "base_start": 267,
+      "base_end": 267,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "Eight-to-seven GAP equality is intentional: catalogued current-policy GET replaces one GAP. Exact request sequence now includes that GET, refusal loop covers 12 requests, and policy readback mismatch tests require matching id, published state and configuration.",
+      "source_assertion": "assert.deepEqual(await passed.run(), { status: 'PASS', exitCode: 0, gaps: 8, enabledGaps: 0 });",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "deploy/selfhost/tests/first-school-smoke.test.mjs",
+      "base_start": 268,
+      "base_end": 268,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "Eight-to-seven GAP equality is intentional: catalogued current-policy GET replaces one GAP. Exact request sequence now includes that GET, refusal loop covers 12 requests, and policy readback mismatch tests require matching id, published state and configuration.",
+      "source_assertion": "assert.equal(passed.lines.at(-1), `${PASS_LINE} gaps=8`);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "deploy/selfhost/tests/first-school-smoke.test.mjs",
+      "base_start": 271,
+      "base_end": 271,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "Eight-to-seven GAP equality is intentional: catalogued current-policy GET replaces one GAP. Exact request sequence now includes that GET, refusal loop covers 12 requests, and policy readback mismatch tests require matching id, published state and configuration.",
+      "source_assertion": "assert.deepEqual(await blocked.run(), { status: 'NOT_REACHED', exitCode: 2, gaps: 8, enabledGaps: 0 });",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "scripts/backend-build-artifact.test.mjs",
+      "base_start": 119,
+      "base_end": 122,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The runner wiring assertion now requires the raised measured minimum of eight rather than six tests.",
+      "source_assertion": "assert.match(\n    gates,\n    /node_test_floor 'backend build artifact completeness' scripts\\/backend-build-artifact\\.test\\.mjs 6/,\n  );",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "scripts/check-flutter-release-calls.test.mjs",
+      "base_start": 67,
+      "base_end": 67,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "Exact source census remains 89 operations; three attendance reads move from uncatalogued to catalogued (12/77). Native HTTP census independently joins these reads to actual controllers and refusal boundaries.",
+      "source_assertion": "assert.equal(report.catalogued_count, 9);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "scripts/check-flutter-release-calls.test.mjs",
+      "base_start": 70,
+      "base_end": 70,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "Exact source census remains 89 operations; three attendance reads move from uncatalogued to catalogued (12/77). Native HTTP census independently joins these reads to actual controllers and refusal boundaries.",
+      "source_assertion": "assert.equal(report.operations.find((row) => row.binding === 'GET /api/v1/attendance/configured-sessions/:id/commit').catalogued, false);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "scripts/check-flutter-release-calls.test.mjs",
+      "base_start": 80,
+      "base_end": 80,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "Exact source census remains 89 operations; three attendance reads move from uncatalogued to catalogued (12/77). Native HTTP census independently joins these reads to actual controllers and refusal boundaries.",
+      "source_assertion": "assert.match(checked.stdout, /89 operations; 9 catalogued; 80 uncatalogued/);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "scripts/lighthouse-ci.test.mjs",
+      "base_start": 88,
+      "base_end": 88,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "The exact executable pin is updated from 0.15.1 to 0.17.0; a new lock-derived Node-engine-floor assertion requires the root floor to cover every installed toolchain package.",
+      "source_assertion": "assert.equal(packageJson.devDependencies?.['@lhci/cli'], '0.15.1');",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "scripts/r122-verification-wiring.test.mjs",
+      "base_start": 106,
+      "base_end": 109,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "Exact wiring regexes are retained at raised measured minima (run-round 54, portal security verifier 21).",
+      "source_assertion": "assert.match(\n    gates,\n    /node_test_floor 'masterpiece frozen-runner mutation proof' scripts\\/masterpiece\\/run-round\\.test\\.mjs 48/\n  );",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "scripts/r122-verification-wiring.test.mjs",
+      "base_start": 851,
+      "base_end": 851,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "Exact wiring regexes are retained at raised measured minima (run-round 54, portal security verifier 21).",
+      "source_assertion": "assert.match(section, /verify-portal-security-report\\.test\\.mjs 19/);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "scripts/script-tests-registered.test.mjs",
+      "base_start": 347,
+      "base_end": 347,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The exact allowed mismatch count shrinks from three to zero; no floor-parity exception remains.",
+      "source_assertion": "assert.equal(FLOOR_MISMATCH_DEBT.length, 3, 'FLOOR_MISMATCH_DEBT may only shrink');",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "scripts/workspace-dev-audit-gate.test.mjs",
+      "base_start": 117,
+      "base_end": 117,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "HIGH replaces CRITICAL, with an explicit prohibition on CRITICAL; planted HIGH dev advisory must fail and MODERATE must pass.",
+      "source_assertion": "assert.match(block, /--threshold CRITICAL/);",
+      "source_origin": "historical-merge-base"
+    }
+  ]
+}

@@ -66,11 +66,6 @@ const mockHistory: BillingHistoryItem[] = [
 ];
 
 describe('BillingHistoryCard', () => {
-  it('renders without crashing with empty history', () => {
-    const { container } = wrap(<BillingHistoryCard history={[]} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows empty state when no history provided', () => {
     const { getByText } = wrap(<BillingHistoryCard history={[]} />);
     expect(getByText('No billing activity found')).toBeTruthy();

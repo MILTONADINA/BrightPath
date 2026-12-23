@@ -1,0 +1,1674 @@
+{
+  "verdict": "DONE",
+  "scope": "Bounded round-2 integration task only; aggregate preflight remains red, generated refresh is deliberately deferred, no code-convergence/release/deployment claim.",
+  "base": "4069ba2b5cf932a2bf6dfc14dc02bcf5f7ea6d3e",
+  "branch": "feature/b84-integration-wave4-20261221",
+  "merged": [
+    {
+      "tip": "1e0d2dc6957d6e3f135b6f129f9caef3ca42e541",
+      "merge_commit": "5781f62c372eadba902d6c9a75e6f025cd13fab7",
+      "status": "resolved",
+      "files_resolved": [
+        "apps/portal/playwright.config.ts"
+      ],
+      "resolution_note": "Clean Git merge; explicitly retained round-one per-job ports rather than incoming automatic revert.",
+      "evidence_command": "git log --first-parent --merges --reverse --format='%H%x09%P%x09%s' 4069ba2b5c..HEAD",
+      "evidence_log_line": "5781f62c372eadba902d6c9a75e6f025cd13fab7\t4069ba2b5cf932a2bf6dfc14dc02bcf5f7ea6d3e 1e0d2dc6957d6e3f135b6f129f9caef3ca42e541\tmerge(integration): retain per-job Playwright ports from 1e0d2dc695; all 61 wiring tests pass"
+    },
+    {
+      "tip": "fd658bab8aed964a920bfc3d4712f24f2f302d51",
+      "merge_commit": "a656058bf8809bdafadb978fc5aae725a06a7bc4",
+      "status": "clean",
+      "files_resolved": [],
+      "resolution_note": "No textual conflicts.",
+      "evidence_command": "git log --first-parent --merges --reverse --format='%H%x09%P%x09%s' 4069ba2b5c..HEAD",
+      "evidence_log_line": "a656058bf8809bdafadb978fc5aae725a06a7bc4\t5781f62c372eadba902d6c9a75e6f025cd13fab7 fd658bab8aed964a920bfc3d4712f24f2f302d51\tmerge(integration): contain learner-number topology oracle from fd658bab8a; 13 commit opacity tests pass"
+    },
+    {
+      "tip": "69eb01496444467dd7012226ba0f3e37baf29dd6",
+      "merge_commit": "90ac98764372f972e54718cd8fad2d1a136738ba",
+      "status": "clean",
+      "files_resolved": [],
+      "resolution_note": "No textual conflicts.",
+      "evidence_command": "git log --first-parent --merges --reverse --format='%H%x09%P%x09%s' 4069ba2b5c..HEAD",
+      "evidence_log_line": "90ac98764372f972e54718cd8fad2d1a136738ba\ta656058bf8809bdafadb978fc5aae725a06a7bc4 69eb01496444467dd7012226ba0f3e37baf29dd6\tmerge(integration): integrate 69eb014964 opaque finance details and invoice paging; changed specs pass"
+    },
+    {
+      "tip": "ae0268242c0550b7f20fde9371d79e776be55023",
+      "merge_commit": "8dd62f10ba77c02c4a043c17fbe0d83bf0df4862",
+      "status": "clean",
+      "files_resolved": [],
+      "resolution_note": "No textual conflicts.",
+      "evidence_command": "git log --first-parent --merges --reverse --format='%H%x09%P%x09%s' 4069ba2b5c..HEAD",
+      "evidence_log_line": "8dd62f10ba77c02c4a043c17fbe0d83bf0df4862\t90ac98764372f972e54718cd8fad2d1a136738ba ae0268242c0550b7f20fde9371d79e776be55023\tmerge(integration): cached allocations from ae0268242c need replay provenance; interceptor and ledger specs pass"
+    },
+    {
+      "tip": "2d87a644ad9e97e7eb5e6171266e1296ca42470d",
+      "merge_commit": "5902f91bf831d64153b283c63ca88278448b6285",
+      "status": "clean",
+      "files_resolved": [],
+      "resolution_note": "No textual conflicts.",
+      "evidence_command": "git log --first-parent --merges --reverse --format='%H%x09%P%x09%s' 4069ba2b5c..HEAD",
+      "evidence_log_line": "5902f91bf831d64153b283c63ca88278448b6285\t8dd62f10ba77c02c4a043c17fbe0d83bf0df4862 2d87a644ad9e97e7eb5e6171266e1296ca42470d\tmerge(integration): retain 2d87a644ad DNS deadline regressions; all four SEC-040 cases pass"
+    },
+    {
+      "tip": "bb95f921f226f38108ed7a210876cec54207fd35",
+      "merge_commit": "63fd42fbbc838dca07fa69c922eed210e3ab95d2",
+      "status": "clean",
+      "files_resolved": [],
+      "resolution_note": "No textual conflicts.",
+      "evidence_command": "git log --first-parent --merges --reverse --format='%H%x09%P%x09%s' 4069ba2b5c..HEAD",
+      "evidence_log_line": "63fd42fbbc838dca07fa69c922eed210e3ab95d2\t5902f91bf831d64153b283c63ca88278448b6285 bb95f921f226f38108ed7a210876cec54207fd35\tmerge(integration): integrate bb95f921f2 instruction repairs; path and instruction-reader tests pass"
+    }
+  ],
+  "skipped": [],
+  "excluded": [
+    {
+      "tip": "b42ceabde4",
+      "evidence_command": "git merge-base --is-ancestor b42ceabde4 HEAD (exit 1)",
+      "evidence_log_line": "EXCLUDED_TIP_ABSENT b42ceabde4"
+    }
+  ],
+  "fixes": [],
+  "format_fix": {
+    "commit": "the single ordinary commit containing this report (resolve git log -1 --format=%H -- docs/evidence/b84-integration-round2-20261221.json)",
+    "files": [
+      "backend/src/record-boundaries/finance/statement-cohort.BP-STATEMENT-VIEW-001.spec.ts",
+      "backend/src/staff/feature-16-exit-replay-row.spec.ts"
+    ],
+    "command": "nice -n 10 pnpm --filter backend exec prettier --write src/record-boundaries/finance/statement-cohort.BP-STATEMENT-VIEW-001.spec.ts src/staff/feature-16-exit-replay-row.spec.ts; nice -n 10 pnpm --filter backend exec eslint src/record-boundaries/finance/statement-cohort.BP-STATEMENT-VIEW-001.spec.ts src/staff/feature-16-exit-replay-row.spec.ts --max-warnings=0",
+    "ESLint_last_line": "FORMAT_ESLINT PASS: both incoming specs; no warnings",
+    "assertions_changed": false
+  },
+  "gate11": {
+    "evidence_file": "docs/evidence/gate11-floor-evidence-20261221.md",
+    "data_file": "docs/evidence/gate11-floor-measurements-20261221.json",
+    "counts": [
+      {
+        "label": "base",
+        "ref": "6743a871c1499c1cf7385fac111bff9083cc9f2e",
+        "files": 7012,
+        "blocks": 2384
+      },
+      {
+        "label": "real-tests-p0",
+        "ref": "26487118abde98773447477e84f5e3e3e5764d82",
+        "files": 7016,
+        "blocks": 1857
+      },
+      {
+        "label": "real-tests-p1",
+        "ref": "7947e32f1d83eb562fd08740d6204d8fdd759000",
+        "files": 7016,
+        "blocks": 1573
+      },
+      {
+        "label": "real-tests-p2",
+        "ref": "d34eb7b58d4494495e8fa32cb513a678f28a72cb",
+        "files": 7017,
+        "blocks": 1312
+      },
+      {
+        "label": "real-tests-p3",
+        "ref": "4e2a2e96e7a79045adcc3ceb09e044b6a7b8d69a",
+        "files": 7017,
+        "blocks": 836
+      },
+      {
+        "label": "real-tests-p5",
+        "ref": "ad694b255acff24797713bcd569bbe36fbf41f8c",
+        "files": 7017,
+        "blocks": 643
+      },
+      {
+        "label": "real-tests-p4",
+        "ref": "af0531969bfb65ce748aca1faeff0ecfb82898af",
+        "files": 7017,
+        "blocks": 175
+      },
+      {
+        "label": "head",
+        "ref": "63fd42fbbc838dca07fa69c922eed210e3ab95d2",
+        "files": 7056,
+        "blocks": 175
+      }
+    ],
+    "rewritten": 1239,
+    "deleted": 970,
+    "deleted_definition": "Original flagged catch occurrences in declarations no longer matched by stable/uniquely-extended title; includes deletions, renames beyond that rule and consolidation into data-driven tests. Not a count of deleted behaviors.",
+    "retained": 173,
+    "outside_test": 2,
+    "unresolved": 0,
+    "files_that_lost_tests": [
+      {
+        "file": "backend/src/academic/courses.service.spec.ts",
+        "flaggedBefore": 1,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 24,
+        "literalTestsAfter": 22,
+        "allTestDeclarationsBefore": 24,
+        "allTestDeclarationsAfter": 22
+      },
+      {
+        "file": "backend/src/academic/grade-levels.service.spec.ts",
+        "flaggedBefore": 2,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 20,
+        "literalTestsAfter": 17,
+        "allTestDeclarationsBefore": 21,
+        "allTestDeclarationsAfter": 18
+      },
+      {
+        "file": "backend/src/academic/programs.service.spec.ts",
+        "flaggedBefore": 1,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 28,
+        "literalTestsAfter": 26,
+        "allTestDeclarationsBefore": 29,
+        "allTestDeclarationsAfter": 27
+      },
+      {
+        "file": "backend/src/academic/report-cards/report-cards.controller.spec.ts",
+        "flaggedBefore": 2,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 17,
+        "literalTestsAfter": 16,
+        "allTestDeclarationsBefore": 18,
+        "allTestDeclarationsAfter": 17
+      },
+      {
+        "file": "backend/src/academic/terms.service.spec.ts",
+        "flaggedBefore": 1,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 30,
+        "literalTestsAfter": 28,
+        "allTestDeclarationsBefore": 30,
+        "allTestDeclarationsAfter": 28
+      },
+      {
+        "file": "backend/src/activities/activities-sports-facade.spec.ts",
+        "flaggedBefore": 3,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 48,
+        "literalTestsAfter": 46,
+        "allTestDeclarationsBefore": 48,
+        "allTestDeclarationsAfter": 46
+      },
+      {
+        "file": "backend/src/activities/activities.controller.spec.ts",
+        "flaggedBefore": 120,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 240,
+        "literalTestsAfter": 235,
+        "allTestDeclarationsBefore": 240,
+        "allTestDeclarationsAfter": 235
+      },
+      {
+        "file": "backend/src/activities/activities.service.spec.ts",
+        "flaggedBefore": 3,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 78,
+        "literalTestsAfter": 74,
+        "allTestDeclarationsBefore": 78,
+        "allTestDeclarationsAfter": 74
+      },
+      {
+        "file": "backend/src/ai/ai.controller.spec.ts",
+        "flaggedBefore": 6,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 15,
+        "literalTestsAfter": 14,
+        "allTestDeclarationsBefore": 17,
+        "allTestDeclarationsAfter": 16
+      },
+      {
+        "file": "backend/src/ai/ai.service.spec.ts",
+        "flaggedBefore": 1,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 36,
+        "literalTestsAfter": 34,
+        "allTestDeclarationsBefore": 37,
+        "allTestDeclarationsAfter": 35
+      },
+      {
+        "file": "backend/src/alumni/alumni-contributions.controller.spec.ts",
+        "flaggedBefore": 3,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 26,
+        "literalTestsAfter": 25,
+        "allTestDeclarationsBefore": 26,
+        "allTestDeclarationsAfter": 25
+      },
+      {
+        "file": "backend/src/alumni/alumni.controller.spec.ts",
+        "flaggedBefore": 8,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 35,
+        "literalTestsAfter": 25,
+        "allTestDeclarationsBefore": 35,
+        "allTestDeclarationsAfter": 25
+      },
+      {
+        "file": "backend/src/alumni/alumni.service.spec.ts",
+        "flaggedBefore": 3,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 79,
+        "literalTestsAfter": 77,
+        "allTestDeclarationsBefore": 79,
+        "allTestDeclarationsAfter": 77
+      },
+      {
+        "file": "backend/src/analytics/advanced-analytics.controller.spec.ts",
+        "flaggedBefore": 5,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 12,
+        "literalTestsAfter": 11,
+        "allTestDeclarationsBefore": 12,
+        "allTestDeclarationsAfter": 11
+      },
+      {
+        "file": "backend/src/analytics/advanced-analytics.service.spec.ts",
+        "flaggedBefore": 12,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 69,
+        "literalTestsAfter": 61,
+        "allTestDeclarationsBefore": 69,
+        "allTestDeclarationsAfter": 61
+      },
+      {
+        "file": "backend/src/analytics/analytics.controller.spec.ts",
+        "flaggedBefore": 6,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 34,
+        "literalTestsAfter": 33,
+        "allTestDeclarationsBefore": 36,
+        "allTestDeclarationsAfter": 35
+      },
+      {
+        "file": "backend/src/analytics/insights.service.spec.ts",
+        "flaggedBefore": 8,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 47,
+        "literalTestsAfter": 39,
+        "allTestDeclarationsBefore": 47,
+        "allTestDeclarationsAfter": 39
+      },
+      {
+        "file": "backend/src/analytics/stats.service.spec.ts",
+        "flaggedBefore": 26,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 125,
+        "literalTestsAfter": 117,
+        "allTestDeclarationsBefore": 125,
+        "allTestDeclarationsAfter": 117
+      },
+      {
+        "file": "backend/src/assessments/assessments.controller.spec.ts",
+        "flaggedBefore": 8,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 27,
+        "literalTestsAfter": 15,
+        "allTestDeclarationsBefore": 27,
+        "allTestDeclarationsAfter": 18
+      },
+      {
+        "file": "backend/src/assessments/assessments.service.spec.ts",
+        "flaggedBefore": 7,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 85,
+        "literalTestsAfter": 77,
+        "allTestDeclarationsBefore": 85,
+        "allTestDeclarationsAfter": 77
+      },
+      {
+        "file": "backend/src/assignments/assignments-admin.controller.spec.ts",
+        "flaggedBefore": 10,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 24,
+        "literalTestsAfter": 12,
+        "allTestDeclarationsBefore": 24,
+        "allTestDeclarationsAfter": 12
+      },
+      {
+        "file": "backend/src/assignments/assignments.controller.spec.ts",
+        "flaggedBefore": 4,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 9,
+        "literalTestsAfter": 5,
+        "allTestDeclarationsBefore": 9,
+        "allTestDeclarationsAfter": 5
+      },
+      {
+        "file": "backend/src/assignments/assignments.service.spec.ts",
+        "flaggedBefore": 1,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 67,
+        "literalTestsAfter": 65,
+        "allTestDeclarationsBefore": 67,
+        "allTestDeclarationsAfter": 65
+      },
+      {
+        "file": "backend/src/attendance/attendance.controller.spec.ts",
+        "flaggedBefore": 36,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 101,
+        "literalTestsAfter": 64,
+        "allTestDeclarationsBefore": 101,
+        "allTestDeclarationsAfter": 65
+      },
+      {
+        "file": "backend/src/attendance/attendance.service.spec.ts",
+        "flaggedBefore": 39,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 102,
+        "literalTestsAfter": 79,
+        "allTestDeclarationsBefore": 102,
+        "allTestDeclarationsAfter": 80
+      },
+      {
+        "file": "backend/src/auth/app-roles.spec.ts",
+        "flaggedBefore": 2,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 30,
+        "literalTestsAfter": 28,
+        "allTestDeclarationsBefore": 30,
+        "allTestDeclarationsAfter": 28
+      },
+      {
+        "file": "backend/src/auth/auth.controller.spec.ts",
+        "flaggedBefore": 12,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 124,
+        "literalTestsAfter": 120,
+        "allTestDeclarationsBefore": 125,
+        "allTestDeclarationsAfter": 121
+      },
+      {
+        "file": "backend/src/auth/auth.module.spec.ts",
+        "flaggedBefore": 5,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 9,
+        "literalTestsAfter": 6,
+        "allTestDeclarationsBefore": 9,
+        "allTestDeclarationsAfter": 6
+      },
+      {
+        "file": "backend/src/auth/roles.controller.spec.ts",
+        "flaggedBefore": 3,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 54,
+        "literalTestsAfter": 53,
+        "allTestDeclarationsBefore": 55,
+        "allTestDeclarationsAfter": 54
+      },
+      {
+        "file": "backend/src/auth/roles.guard.spec.ts",
+        "flaggedBefore": 3,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 29,
+        "literalTestsAfter": 28,
+        "allTestDeclarationsBefore": 29,
+        "allTestDeclarationsAfter": 28
+      },
+      {
+        "file": "backend/src/auth/supabase.strategy.spec.ts",
+        "flaggedBefore": 1,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 30,
+        "literalTestsAfter": 29,
+        "allTestDeclarationsBefore": 32,
+        "allTestDeclarationsAfter": 31
+      },
+      {
+        "file": "backend/src/backup/backup.controller.spec.ts",
+        "flaggedBefore": 6,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 12,
+        "literalTestsAfter": 6,
+        "allTestDeclarationsBefore": 12,
+        "allTestDeclarationsAfter": 6
+      },
+      {
+        "file": "backend/src/backup/backup.service.spec.ts",
+        "flaggedBefore": 8,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 29,
+        "literalTestsAfter": 20,
+        "allTestDeclarationsBefore": 29,
+        "allTestDeclarationsAfter": 21
+      },
+      {
+        "file": "backend/src/boarding/boarding-mess.controller.spec.ts",
+        "flaggedBefore": 2,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 12,
+        "literalTestsAfter": 11,
+        "allTestDeclarationsBefore": 12,
+        "allTestDeclarationsAfter": 11
+      },
+      {
+        "file": "backend/src/boarding/boarding-rooms.controller.spec.ts",
+        "flaggedBefore": 4,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 14,
+        "literalTestsAfter": 13,
+        "allTestDeclarationsBefore": 14,
+        "allTestDeclarationsAfter": 13
+      },
+      {
+        "file": "backend/src/boarding/boarding.controller.spec.ts",
+        "flaggedBefore": 6,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 23,
+        "literalTestsAfter": 22,
+        "allTestDeclarationsBefore": 23,
+        "allTestDeclarationsAfter": 22
+      },
+      {
+        "file": "backend/src/boarding/boarding.service.spec.ts",
+        "flaggedBefore": 9,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 82,
+        "literalTestsAfter": 78,
+        "allTestDeclarationsBefore": 82,
+        "allTestDeclarationsAfter": 78
+      },
+      {
+        "file": "backend/src/calendar/calendar.controller.spec.ts",
+        "flaggedBefore": 1,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 22,
+        "literalTestsAfter": 21,
+        "allTestDeclarationsBefore": 22,
+        "allTestDeclarationsAfter": 21
+      },
+      {
+        "file": "backend/src/calendar/calendar.service.spec.ts",
+        "flaggedBefore": 10,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 47,
+        "literalTestsAfter": 38,
+        "allTestDeclarationsBefore": 47,
+        "allTestDeclarationsAfter": 38
+      },
+      {
+        "file": "backend/src/classes/classes.service.spec.ts",
+        "flaggedBefore": 1,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 52,
+        "literalTestsAfter": 50,
+        "allTestDeclarationsBefore": 52,
+        "allTestDeclarationsAfter": 50
+      },
+      {
+        "file": "backend/src/common/encryption.service.spec.ts",
+        "flaggedBefore": 2,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 17,
+        "literalTestsAfter": 15,
+        "allTestDeclarationsBefore": 17,
+        "allTestDeclarationsAfter": 15
+      },
+      {
+        "file": "backend/src/common/guards/subscription.guard.spec.ts",
+        "flaggedBefore": 1,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 37,
+        "literalTestsAfter": 34,
+        "allTestDeclarationsBefore": 37,
+        "allTestDeclarationsAfter": 34
+      },
+      {
+        "file": "backend/src/common/interceptors/logging.interceptor.spec.ts",
+        "flaggedBefore": 4,
+        "flaggedAfter": 3,
+        "literalTestsBefore": 16,
+        "literalTestsAfter": 14,
+        "allTestDeclarationsBefore": 16,
+        "allTestDeclarationsAfter": 14
+      },
+      {
+        "file": "backend/src/common/logger/winston.config.spec.ts",
+        "flaggedBefore": 1,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 6,
+        "literalTestsAfter": 5,
+        "allTestDeclarationsBefore": 6,
+        "allTestDeclarationsAfter": 5
+      },
+      {
+        "file": "backend/src/communication/announcements.service.spec.ts",
+        "flaggedBefore": 1,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 26,
+        "literalTestsAfter": 25,
+        "allTestDeclarationsBefore": 26,
+        "allTestDeclarationsAfter": 25
+      },
+      {
+        "file": "backend/src/communication/communication.controller.spec.ts",
+        "flaggedBefore": 7,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 42,
+        "literalTestsAfter": 41,
+        "allTestDeclarationsBefore": 42,
+        "allTestDeclarationsAfter": 41
+      },
+      {
+        "file": "backend/src/communication/communication.service.spec.ts",
+        "flaggedBefore": 3,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 31,
+        "literalTestsAfter": 27,
+        "allTestDeclarationsBefore": 31,
+        "allTestDeclarationsAfter": 27
+      },
+      {
+        "file": "backend/src/communication/messages.service.spec.ts",
+        "flaggedBefore": 8,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 44,
+        "literalTestsAfter": 39,
+        "allTestDeclarationsBefore": 45,
+        "allTestDeclarationsAfter": 40
+      },
+      {
+        "file": "backend/src/communication/sms/sms.controller.spec.ts",
+        "flaggedBefore": 4,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 12,
+        "literalTestsAfter": 11,
+        "allTestDeclarationsBefore": 12,
+        "allTestDeclarationsAfter": 11
+      },
+      {
+        "file": "backend/src/communication/sms/sms.service.spec.ts",
+        "flaggedBefore": 16,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 54,
+        "literalTestsAfter": 37,
+        "allTestDeclarationsBefore": 54,
+        "allTestDeclarationsAfter": 37
+      },
+      {
+        "file": "backend/src/departments/departments.controller.spec.ts",
+        "flaggedBefore": 12,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 27,
+        "literalTestsAfter": 26,
+        "allTestDeclarationsBefore": 27,
+        "allTestDeclarationsAfter": 26
+      },
+      {
+        "file": "backend/src/enrollments/enrollments.controller.spec.ts",
+        "flaggedBefore": 67,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 196,
+        "literalTestsAfter": 192,
+        "allTestDeclarationsBefore": 196,
+        "allTestDeclarationsAfter": 192
+      },
+      {
+        "file": "backend/src/enrollments/enrollments.service.spec.ts",
+        "flaggedBefore": 6,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 125,
+        "literalTestsAfter": 121,
+        "allTestDeclarationsBefore": 125,
+        "allTestDeclarationsAfter": 121
+      },
+      {
+        "file": "backend/src/entitlements/entitlements.controller.spec.ts",
+        "flaggedBefore": 31,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 76,
+        "literalTestsAfter": 48,
+        "allTestDeclarationsBefore": 76,
+        "allTestDeclarationsAfter": 49
+      },
+      {
+        "file": "backend/src/entitlements/entitlements.service.spec.ts",
+        "flaggedBefore": 14,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 44,
+        "literalTestsAfter": 29,
+        "allTestDeclarationsBefore": 45,
+        "allTestDeclarationsAfter": 30
+      },
+      {
+        "file": "backend/src/exams/exams.controller.spec.ts",
+        "flaggedBefore": 82,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 153,
+        "literalTestsAfter": 71,
+        "allTestDeclarationsBefore": 155,
+        "allTestDeclarationsAfter": 73
+      },
+      {
+        "file": "backend/src/exams/exams.service.spec.ts",
+        "flaggedBefore": 19,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 110,
+        "literalTestsAfter": 87,
+        "allTestDeclarationsBefore": 111,
+        "allTestDeclarationsAfter": 88
+      },
+      {
+        "file": "backend/src/export/export.service.spec.ts",
+        "flaggedBefore": 5,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 39,
+        "literalTestsAfter": 33,
+        "allTestDeclarationsBefore": 39,
+        "allTestDeclarationsAfter": 33
+      },
+      {
+        "file": "backend/src/feature-flags/feature-flag.guard.spec.ts",
+        "flaggedBefore": 2,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 9,
+        "literalTestsAfter": 8,
+        "allTestDeclarationsBefore": 9,
+        "allTestDeclarationsAfter": 8
+      },
+      {
+        "file": "backend/src/feature-flags/feature-flags.controller.spec.ts",
+        "flaggedBefore": 4,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 20,
+        "literalTestsAfter": 19,
+        "allTestDeclarationsBefore": 20,
+        "allTestDeclarationsAfter": 19
+      },
+      {
+        "file": "backend/src/feature-flags/feature-flags.service.spec.ts",
+        "flaggedBefore": 9,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 44,
+        "literalTestsAfter": 36,
+        "allTestDeclarationsBefore": 44,
+        "allTestDeclarationsAfter": 36
+      },
+      {
+        "file": "backend/src/files/files.controller.spec.ts",
+        "flaggedBefore": 9,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 14,
+        "literalTestsAfter": 8,
+        "allTestDeclarationsBefore": 14,
+        "allTestDeclarationsAfter": 11
+      },
+      {
+        "file": "backend/src/files/files.service.spec.ts",
+        "flaggedBefore": 8,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 48,
+        "literalTestsAfter": 40,
+        "allTestDeclarationsBefore": 48,
+        "allTestDeclarationsAfter": 40
+      },
+      {
+        "file": "backend/src/finance/billing.controller.spec.ts",
+        "flaggedBefore": 8,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 39,
+        "literalTestsAfter": 38,
+        "allTestDeclarationsBefore": 39,
+        "allTestDeclarationsAfter": 38
+      },
+      {
+        "file": "backend/src/finance/invoices.service.spec.ts",
+        "flaggedBefore": 8,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 71,
+        "literalTestsAfter": 62,
+        "allTestDeclarationsBefore": 72,
+        "allTestDeclarationsAfter": 63
+      },
+      {
+        "file": "backend/src/finance/payment-cleanup.service.spec.ts",
+        "flaggedBefore": 12,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 47,
+        "literalTestsAfter": 37,
+        "allTestDeclarationsBefore": 47,
+        "allTestDeclarationsAfter": 37
+      },
+      {
+        "file": "backend/src/finance/payments.service.spec.ts",
+        "flaggedBefore": 13,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 87,
+        "literalTestsAfter": 75,
+        "allTestDeclarationsBefore": 88,
+        "allTestDeclarationsAfter": 76
+      },
+      {
+        "file": "backend/src/finance/reconciliation.service.spec.ts",
+        "flaggedBefore": 19,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 78,
+        "literalTestsAfter": 61,
+        "allTestDeclarationsBefore": 79,
+        "allTestDeclarationsAfter": 62
+      },
+      {
+        "file": "backend/src/financial/financial.controller.spec.ts",
+        "flaggedBefore": 30,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 62,
+        "literalTestsAfter": 61,
+        "allTestDeclarationsBefore": 62,
+        "allTestDeclarationsAfter": 61
+      },
+      {
+        "file": "backend/src/financial/financial.service.spec.ts",
+        "flaggedBefore": 31,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 105,
+        "literalTestsAfter": 81,
+        "allTestDeclarationsBefore": 106,
+        "allTestDeclarationsAfter": 82
+      },
+      {
+        "file": "backend/src/gdpr/gdpr.controller.spec.ts",
+        "flaggedBefore": 10,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 18,
+        "literalTestsAfter": 17,
+        "allTestDeclarationsBefore": 18,
+        "allTestDeclarationsAfter": 17
+      },
+      {
+        "file": "backend/src/gdpr/gdpr.service.spec.ts",
+        "flaggedBefore": 13,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 34,
+        "literalTestsAfter": 22,
+        "allTestDeclarationsBefore": 34,
+        "allTestDeclarationsAfter": 22
+      },
+      {
+        "file": "backend/src/grades/assessments/assessments.controller.spec.ts",
+        "flaggedBefore": 7,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 18,
+        "literalTestsAfter": 11,
+        "allTestDeclarationsBefore": 18,
+        "allTestDeclarationsAfter": 12
+      },
+      {
+        "file": "backend/src/grades/grades-read.controller.spec.ts",
+        "flaggedBefore": 3,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 14,
+        "literalTestsAfter": 10,
+        "allTestDeclarationsBefore": 14,
+        "allTestDeclarationsAfter": 11
+      },
+      {
+        "file": "backend/src/grades/grades.controller.spec.ts",
+        "flaggedBefore": 19,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 58,
+        "literalTestsAfter": 38,
+        "allTestDeclarationsBefore": 58,
+        "allTestDeclarationsAfter": 39
+      },
+      {
+        "file": "backend/src/grades/grades.service.spec.ts",
+        "flaggedBefore": 7,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 232,
+        "literalTestsAfter": 222,
+        "allTestDeclarationsBefore": 232,
+        "allTestDeclarationsAfter": 222
+      },
+      {
+        "file": "backend/src/guardians/guardians.controller.spec.ts",
+        "flaggedBefore": 39,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 66,
+        "literalTestsAfter": 65,
+        "allTestDeclarationsBefore": 66,
+        "allTestDeclarationsAfter": 65
+      },
+      {
+        "file": "backend/src/hod/hod.controller.spec.ts",
+        "flaggedBefore": 56,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 104,
+        "literalTestsAfter": 47,
+        "allTestDeclarationsBefore": 104,
+        "allTestDeclarationsAfter": 49
+      },
+      {
+        "file": "backend/src/institution/institution.controller.spec.ts",
+        "flaggedBefore": 159,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 312,
+        "literalTestsAfter": 311,
+        "allTestDeclarationsBefore": 312,
+        "allTestDeclarationsAfter": 311
+      },
+      {
+        "file": "backend/src/institution/services/jss.service.spec.ts",
+        "flaggedBefore": 1,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 93,
+        "literalTestsAfter": 91,
+        "allTestDeclarationsBefore": 93,
+        "allTestDeclarationsAfter": 91
+      },
+      {
+        "file": "backend/src/institution/services/pre-primary.service.spec.ts",
+        "flaggedBefore": 23,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 73,
+        "literalTestsAfter": 57,
+        "allTestDeclarationsBefore": 73,
+        "allTestDeclarationsAfter": 57
+      },
+      {
+        "file": "backend/src/institution/services/primary.service.spec.ts",
+        "flaggedBefore": 6,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 45,
+        "literalTestsAfter": 40,
+        "allTestDeclarationsBefore": 45,
+        "allTestDeclarationsAfter": 40
+      },
+      {
+        "file": "backend/src/institution/services/secondary.service.spec.ts",
+        "flaggedBefore": 2,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 65,
+        "literalTestsAfter": 64,
+        "allTestDeclarationsBefore": 65,
+        "allTestDeclarationsAfter": 64
+      },
+      {
+        "file": "backend/src/integrations/integrations.controller.spec.ts",
+        "flaggedBefore": 2,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 13,
+        "literalTestsAfter": 12,
+        "allTestDeclarationsBefore": 14,
+        "allTestDeclarationsAfter": 13
+      },
+      {
+        "file": "backend/src/integrations/integrations.service.spec.ts",
+        "flaggedBefore": 17,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 62,
+        "literalTestsAfter": 45,
+        "allTestDeclarationsBefore": 62,
+        "allTestDeclarationsAfter": 45
+      },
+      {
+        "file": "backend/src/lab/lab.controller.spec.ts",
+        "flaggedBefore": 52,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 113,
+        "literalTestsAfter": 60,
+        "allTestDeclarationsBefore": 113,
+        "allTestDeclarationsAfter": 61
+      },
+      {
+        "file": "backend/src/library/library-circulation.controller.spec.ts",
+        "flaggedBefore": 15,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 36,
+        "literalTestsAfter": 20,
+        "allTestDeclarationsBefore": 36,
+        "allTestDeclarationsAfter": 22
+      },
+      {
+        "file": "backend/src/library/library-fines.controller.spec.ts",
+        "flaggedBefore": 3,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 9,
+        "literalTestsAfter": 7,
+        "allTestDeclarationsBefore": 9,
+        "allTestDeclarationsAfter": 9
+      },
+      {
+        "file": "backend/src/library/library.controller.spec.ts",
+        "flaggedBefore": 24,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 54,
+        "literalTestsAfter": 37,
+        "allTestDeclarationsBefore": 54,
+        "allTestDeclarationsAfter": 39
+      },
+      {
+        "file": "backend/src/logs/logs.controller.spec.ts",
+        "flaggedBefore": 2,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 10,
+        "literalTestsAfter": 9,
+        "allTestDeclarationsBefore": 12,
+        "allTestDeclarationsAfter": 11
+      },
+      {
+        "file": "backend/src/medical-records/medical-records.controller.spec.ts",
+        "flaggedBefore": 11,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 31,
+        "literalTestsAfter": 21,
+        "allTestDeclarationsBefore": 31,
+        "allTestDeclarationsAfter": 21
+      },
+      {
+        "file": "backend/src/messages/messages.controller.spec.ts",
+        "flaggedBefore": 5,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 11,
+        "literalTestsAfter": 5,
+        "allTestDeclarationsBefore": 11,
+        "allTestDeclarationsAfter": 6
+      },
+      {
+        "file": "backend/src/messages/messages.service.spec.ts",
+        "flaggedBefore": 7,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 40,
+        "literalTestsAfter": 33,
+        "allTestDeclarationsBefore": 40,
+        "allTestDeclarationsAfter": 33
+      },
+      {
+        "file": "backend/src/notifications/notification.controller.spec.ts",
+        "flaggedBefore": 10,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 27,
+        "literalTestsAfter": 26,
+        "allTestDeclarationsBefore": 27,
+        "allTestDeclarationsAfter": 26
+      },
+      {
+        "file": "backend/src/notifications/notification.service.spec.ts",
+        "flaggedBefore": 18,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 147,
+        "literalTestsAfter": 134,
+        "allTestDeclarationsBefore": 147,
+        "allTestDeclarationsAfter": 134
+      },
+      {
+        "file": "backend/src/notifications/notifications.service.spec.ts",
+        "flaggedBefore": 12,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 74,
+        "literalTestsAfter": 73,
+        "allTestDeclarationsBefore": 74,
+        "allTestDeclarationsAfter": 73
+      },
+      {
+        "file": "backend/src/onboarding/onboarding.controller.spec.ts",
+        "flaggedBefore": 4,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 20,
+        "literalTestsAfter": 18,
+        "allTestDeclarationsBefore": 20,
+        "allTestDeclarationsAfter": 18
+      },
+      {
+        "file": "backend/src/onboarding/onboarding.service.spec.ts",
+        "flaggedBefore": 3,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 38,
+        "literalTestsAfter": 37,
+        "allTestDeclarationsBefore": 39,
+        "allTestDeclarationsAfter": 38
+      },
+      {
+        "file": "backend/src/organization/organization-onboarding.controller.spec.ts",
+        "flaggedBefore": 4,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 10,
+        "literalTestsAfter": 9,
+        "allTestDeclarationsBefore": 10,
+        "allTestDeclarationsAfter": 9
+      },
+      {
+        "file": "backend/src/organization/organization.controller.spec.ts",
+        "flaggedBefore": 3,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 20,
+        "literalTestsAfter": 19,
+        "allTestDeclarationsBefore": 20,
+        "allTestDeclarationsAfter": 19
+      },
+      {
+        "file": "backend/src/organization/organization.service.spec.ts",
+        "flaggedBefore": 15,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 74,
+        "literalTestsAfter": 57,
+        "allTestDeclarationsBefore": 75,
+        "allTestDeclarationsAfter": 58
+      },
+      {
+        "file": "backend/src/owner/owner.controller.spec.ts",
+        "flaggedBefore": 12,
+        "flaggedAfter": 2,
+        "literalTestsBefore": 49,
+        "literalTestsAfter": 38,
+        "allTestDeclarationsBefore": 50,
+        "allTestDeclarationsAfter": 41
+      },
+      {
+        "file": "backend/src/owner/owner.service.spec.ts",
+        "flaggedBefore": 16,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 91,
+        "literalTestsAfter": 81,
+        "allTestDeclarationsBefore": 91,
+        "allTestDeclarationsAfter": 82
+      },
+      {
+        "file": "backend/src/parents/parents.controller.spec.ts",
+        "flaggedBefore": 14,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 29,
+        "literalTestsAfter": 28,
+        "allTestDeclarationsBefore": 31,
+        "allTestDeclarationsAfter": 30
+      },
+      {
+        "file": "backend/src/parents/parents.service.spec.ts",
+        "flaggedBefore": 14,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 60,
+        "literalTestsAfter": 54,
+        "allTestDeclarationsBefore": 60,
+        "allTestDeclarationsAfter": 54
+      },
+      {
+        "file": "backend/src/platform/platform.controller.spec.ts",
+        "flaggedBefore": 4,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 25,
+        "literalTestsAfter": 24,
+        "allTestDeclarationsBefore": 25,
+        "allTestDeclarationsAfter": 24
+      },
+      {
+        "file": "backend/src/platform/platform.service.spec.ts",
+        "flaggedBefore": 28,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 104,
+        "literalTestsAfter": 83,
+        "allTestDeclarationsBefore": 104,
+        "allTestDeclarationsAfter": 83
+      },
+      {
+        "file": "backend/src/queues/processors/email.processor.spec.ts",
+        "flaggedBefore": 6,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 25,
+        "literalTestsAfter": 19,
+        "allTestDeclarationsBefore": 25,
+        "allTestDeclarationsAfter": 20
+      },
+      {
+        "file": "backend/src/queues/processors/report.processor.spec.ts",
+        "flaggedBefore": 1,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 27,
+        "literalTestsAfter": 26,
+        "allTestDeclarationsBefore": 28,
+        "allTestDeclarationsAfter": 27
+      },
+      {
+        "file": "backend/src/queues/processors/sms.processor.spec.ts",
+        "flaggedBefore": 2,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 18,
+        "literalTestsAfter": 16,
+        "allTestDeclarationsBefore": 18,
+        "allTestDeclarationsAfter": 16
+      },
+      {
+        "file": "backend/src/search/indexers/student.indexer.spec.ts",
+        "flaggedBefore": 1,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 11,
+        "literalTestsAfter": 9,
+        "allTestDeclarationsBefore": 11,
+        "allTestDeclarationsAfter": 9
+      },
+      {
+        "file": "backend/src/search/search.controller.spec.ts",
+        "flaggedBefore": 5,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 13,
+        "literalTestsAfter": 12,
+        "allTestDeclarationsBefore": 13,
+        "allTestDeclarationsAfter": 12
+      },
+      {
+        "file": "backend/src/security/security.controller.spec.ts",
+        "flaggedBefore": 3,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 44,
+        "literalTestsAfter": 43,
+        "allTestDeclarationsBefore": 44,
+        "allTestDeclarationsAfter": 43
+      },
+      {
+        "file": "backend/src/security/security.service.spec.ts",
+        "flaggedBefore": 15,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 85,
+        "literalTestsAfter": 73,
+        "allTestDeclarationsBefore": 85,
+        "allTestDeclarationsAfter": 73
+      },
+      {
+        "file": "backend/src/settings/settings.controller.spec.ts",
+        "flaggedBefore": 50,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 104,
+        "literalTestsAfter": 103,
+        "allTestDeclarationsBefore": 104,
+        "allTestDeclarationsAfter": 103
+      },
+      {
+        "file": "backend/src/settings/settings.service.spec.ts",
+        "flaggedBefore": 14,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 62,
+        "literalTestsAfter": 61,
+        "allTestDeclarationsBefore": 62,
+        "allTestDeclarationsAfter": 61
+      },
+      {
+        "file": "backend/src/staff/staff.controller.spec.ts",
+        "flaggedBefore": 26,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 46,
+        "literalTestsAfter": 45,
+        "allTestDeclarationsBefore": 48,
+        "allTestDeclarationsAfter": 47
+      },
+      {
+        "file": "backend/src/staff/staff.service.spec.ts",
+        "flaggedBefore": 7,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 53,
+        "literalTestsAfter": 46,
+        "allTestDeclarationsBefore": 53,
+        "allTestDeclarationsAfter": 46
+      },
+      {
+        "file": "backend/src/students/students.controller.spec.ts",
+        "flaggedBefore": 3,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 24,
+        "literalTestsAfter": 23,
+        "allTestDeclarationsBefore": 24,
+        "allTestDeclarationsAfter": 23
+      },
+      {
+        "file": "backend/src/students/students.service.spec.ts",
+        "flaggedBefore": 11,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 78,
+        "literalTestsAfter": 70,
+        "allTestDeclarationsBefore": 80,
+        "allTestDeclarationsAfter": 72
+      },
+      {
+        "file": "backend/src/subscriptions/subscription.service.spec.ts",
+        "flaggedBefore": 13,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 43,
+        "literalTestsAfter": 33,
+        "allTestDeclarationsBefore": 43,
+        "allTestDeclarationsAfter": 33
+      },
+      {
+        "file": "backend/src/supabase/supabase.service.spec.ts",
+        "flaggedBefore": 4,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 10,
+        "literalTestsAfter": 5,
+        "allTestDeclarationsBefore": 10,
+        "allTestDeclarationsAfter": 5
+      },
+      {
+        "file": "backend/src/teacher/teacher.controller.spec.ts",
+        "flaggedBefore": 108,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 235,
+        "literalTestsAfter": 234,
+        "allTestDeclarationsBefore": 235,
+        "allTestDeclarationsAfter": 234
+      },
+      {
+        "file": "backend/src/teacher/teacher.service.spec.ts",
+        "flaggedBefore": 22,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 129,
+        "literalTestsAfter": 110,
+        "allTestDeclarationsBefore": 129,
+        "allTestDeclarationsAfter": 110
+      },
+      {
+        "file": "backend/src/timetable/timetable-entries-crud.controller.spec.ts",
+        "flaggedBefore": 6,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 28,
+        "literalTestsAfter": 21,
+        "allTestDeclarationsBefore": 28,
+        "allTestDeclarationsAfter": 23
+      },
+      {
+        "file": "backend/src/timetable/timetable-entries.controller.spec.ts",
+        "flaggedBefore": 6,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 22,
+        "literalTestsAfter": 15,
+        "allTestDeclarationsBefore": 22,
+        "allTestDeclarationsAfter": 17
+      },
+      {
+        "file": "backend/src/timetable/timetable.controller.spec.ts",
+        "flaggedBefore": 9,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 40,
+        "literalTestsAfter": 30,
+        "allTestDeclarationsBefore": 40,
+        "allTestDeclarationsAfter": 32
+      },
+      {
+        "file": "backend/src/timetable/timetable.service.spec.ts",
+        "flaggedBefore": 9,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 85,
+        "literalTestsAfter": 80,
+        "allTestDeclarationsBefore": 85,
+        "allTestDeclarationsAfter": 80
+      },
+      {
+        "file": "backend/src/transport/transport-drivers.controller.spec.ts",
+        "flaggedBefore": 6,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 19,
+        "literalTestsAfter": 18,
+        "allTestDeclarationsBefore": 20,
+        "allTestDeclarationsAfter": 19
+      },
+      {
+        "file": "backend/src/transport/transport-route-stops.controller.spec.ts",
+        "flaggedBefore": 3,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 14,
+        "literalTestsAfter": 13,
+        "allTestDeclarationsBefore": 15,
+        "allTestDeclarationsAfter": 14
+      },
+      {
+        "file": "backend/src/transport/transport-routes.controller.spec.ts",
+        "flaggedBefore": 5,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 28,
+        "literalTestsAfter": 27,
+        "allTestDeclarationsBefore": 28,
+        "allTestDeclarationsAfter": 27
+      },
+      {
+        "file": "backend/src/transport/transport.controller.spec.ts",
+        "flaggedBefore": 6,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 28,
+        "literalTestsAfter": 27,
+        "allTestDeclarationsBefore": 28,
+        "allTestDeclarationsAfter": 27
+      },
+      {
+        "file": "backend/src/transport/transport.service.spec.ts",
+        "flaggedBefore": 1,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 75,
+        "literalTestsAfter": 74,
+        "allTestDeclarationsBefore": 75,
+        "allTestDeclarationsAfter": 74
+      },
+      {
+        "file": "backend/src/tvet/tvet.controller.spec.ts",
+        "flaggedBefore": 165,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 318,
+        "literalTestsAfter": 317,
+        "allTestDeclarationsBefore": 318,
+        "allTestDeclarationsAfter": 317
+      },
+      {
+        "file": "backend/src/tvet/tvet.service.spec.ts",
+        "flaggedBefore": 1,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 84,
+        "literalTestsAfter": 83,
+        "allTestDeclarationsBefore": 86,
+        "allTestDeclarationsAfter": 85
+      },
+      {
+        "file": "backend/src/university/university.controller.spec.ts",
+        "flaggedBefore": 116,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 216,
+        "literalTestsAfter": 215,
+        "allTestDeclarationsBefore": 216,
+        "allTestDeclarationsAfter": 215
+      },
+      {
+        "file": "backend/src/university/university.service.spec.ts",
+        "flaggedBefore": 10,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 90,
+        "literalTestsAfter": 82,
+        "allTestDeclarationsBefore": 90,
+        "allTestDeclarationsAfter": 82
+      },
+      {
+        "file": "backend/src/users/users.controller.spec.ts",
+        "flaggedBefore": 10,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 39,
+        "literalTestsAfter": 33,
+        "allTestDeclarationsBefore": 41,
+        "allTestDeclarationsAfter": 36
+      },
+      {
+        "file": "backend/src/users/users.service.spec.ts",
+        "flaggedBefore": 6,
+        "flaggedAfter": 0,
+        "literalTestsBefore": 45,
+        "literalTestsAfter": 41,
+        "allTestDeclarationsBefore": 45,
+        "allTestDeclarationsAfter": 41
+      }
+    ],
+    "sample_count": 40,
+    "mutation_proofs": [
+      {
+        "sample": 1,
+        "source": "academic/report-cards/report-cards.controller.ts",
+        "method": "generateReportCard",
+        "mutation": "return { wrong: true };",
+        "evidence_command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node docs/evidence/gate11-sample-mutations-20261221.mjs /Users/milton/.hermes/cache/scratch/bp-int-round2.mB1CM8/audit.json /Users/milton/.hermes/cache/scratch/bp-int-round2.mB1CM8/mutations.json",
+        "expected_failure_line": "GATE11 MUTATION sample=1 method=generateReportCard exit=1 Tests:       1 failed, 17 skipped, 18 total",
+        "restored_pass_line": "GATE11 RESTORED sample=1 method=generateReportCard exit=0 Tests:       17 skipped, 1 passed, 18 total"
+      },
+      {
+        "sample": 2,
+        "source": "activities/activities-session-actions.controller.ts",
+        "method": "recordSessionAttendance",
+        "mutation": "return { wrong: true };",
+        "evidence_command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node docs/evidence/gate11-sample-mutations-20261221.mjs /Users/milton/.hermes/cache/scratch/bp-int-round2.mB1CM8/audit.json /Users/milton/.hermes/cache/scratch/bp-int-round2.mB1CM8/mutations.json",
+        "expected_failure_line": "GATE11 MUTATION sample=2 method=recordSessionAttendance exit=1 Tests:       1 failed, 234 skipped, 235 total",
+        "restored_pass_line": "GATE11 RESTORED sample=2 method=recordSessionAttendance exit=0 Tests:       234 skipped, 1 passed, 235 total"
+      },
+      {
+        "sample": 16,
+        "source": "institution/institution-pre-primary.controller.ts",
+        "method": "createPrePrimaryAssessment",
+        "mutation": "this.prePrimaryService.create(req.user.sub, data); return { wrong: true };",
+        "evidence_command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node docs/evidence/gate11-sample-mutations-20261221.mjs /Users/milton/.hermes/cache/scratch/bp-int-round2.mB1CM8/audit.json /Users/milton/.hermes/cache/scratch/bp-int-round2.mB1CM8/mutations.json",
+        "expected_failure_line": "GATE11 MUTATION sample=16 method=createPrePrimaryAssessment exit=1 Tests:       1 failed, 310 skipped, 311 total",
+        "restored_pass_line": "GATE11 RESTORED sample=16 method=createPrePrimaryAssessment exit=0 Tests:       310 skipped, 1 passed, 311 total"
+      },
+      {
+        "sample": 17,
+        "source": "institution/institution-secondary-prefect.controller.ts",
+        "method": "appointPrefect",
+        "mutation": "this.secondaryService.appointPrefect(req.user.sub, data); return { wrong: true };",
+        "evidence_command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node docs/evidence/gate11-sample-mutations-20261221.mjs /Users/milton/.hermes/cache/scratch/bp-int-round2.mB1CM8/audit.json /Users/milton/.hermes/cache/scratch/bp-int-round2.mB1CM8/mutations.json",
+        "expected_failure_line": "GATE11 MUTATION sample=17 method=appointPrefect exit=1 Tests:       1 failed, 310 skipped, 311 total",
+        "restored_pass_line": "GATE11 RESTORED sample=17 method=appointPrefect exit=0 Tests:       310 skipped, 1 passed, 311 total"
+      },
+      {
+        "sample": 22,
+        "source": "notifications/notification.service.ts",
+        "method": "getUnreadCount",
+        "mutation": "return this.records.getUnreadCount(userId, tenantId).then(() => 999);",
+        "evidence_command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node docs/evidence/gate11-sample-mutations-20261221.mjs /Users/milton/.hermes/cache/scratch/bp-int-round2.mB1CM8/audit.json /Users/milton/.hermes/cache/scratch/bp-int-round2.mB1CM8/mutations.json",
+        "expected_failure_line": "GATE11 MUTATION sample=22 method=getUnreadCount exit=1 Tests:       1 failed, 72 skipped, 73 total",
+        "restored_pass_line": "GATE11 RESTORED sample=22 method=getUnreadCount exit=0 Tests:       72 skipped, 1 passed, 73 total"
+      }
+    ],
+    "proposed_floor": 150,
+    "installed_floor": 2075,
+    "proposal_applied": false,
+    "evidence_command": "nice -n 10 node docs/evidence/gate11-floor-audit-20261221.mjs HEAD /Users/milton/.hermes/cache/scratch/bp-int-round2.mB1CM8/audit.json",
+    "evidence_log_line": "GATE11 DISPOSITIONS {\"rewritten\":1239,\"deleted\":970,\"retained\":173,\"unresolved\":0,\"outsideTest\":2}"
+  },
+  "regen_needed": [
+    "backend/openapi.json",
+    "backend/operation-catalogue.json",
+    "packages/shared/src/api/generated/**",
+    "packages/dart-sdk/lib/src/**",
+    "packages/dart-sdk/mobile/lib/src/**",
+    "docs/security/inventories/crypto-inventory.json",
+    "docs/security/inventories/portal-release-calls.json",
+    "docs/security/inventories/portal-release-calls.md",
+    "docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.json",
+    "docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md"
+  ],
+  "regen_notes": {
+    "backend/openapi.json": "Round-one attendance paging modes plus round-two invoice query and public envelope/schema changed. Do not regenerate by hand.",
+    "backend/operation-catalogue.json": "Source-derived --check reports STALE; retained inventory omits the asset quarantine binding already present on the round-one base.",
+    "client_projections": "Transitive refresh required after canonical OpenAPI export; no client generator or freshness command that internally regenerates was invoked.",
+    "profile_reconciliation": "Carry-forward regeneration handoff from round-one report; not independently re-derived here.",
+    "egress_inventory": "Not included: the live security-inventories --check reports crypto stale only, not egress.",
+    "paging_census": "Re-run src/release-catalogue/release-catalogue-list-paging.census.spec.ts after export. It is a handwritten test over generated OpenAPI, not a generated census artifact to hand-edit."
+  },
+  "clause_ids_changed": [],
+  "incoming_clause_note": "INV-MONEY-070 arrives unchanged from the explicitly authorized ae0268242c merge; no new worker-authored invariant or renumbering.",
+  "tests": [
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/enrollments/learner-batch/learner-number-commit-opacity.SEC-114.spec.ts src/finance/fee-structures.service.spec.ts src/finance/finance-invoice-opacity.R3-money-02.http.spec.ts src/finance/finance-invoice-pagination.R3-admin-02.http.spec.ts src/finance/finance-response-schema-generation.spec.ts src/finance/invoices.service.spec.ts src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts src/finance/payments.service.spec.ts src/common/interceptors/idempotency.interceptor.spec.ts src/finance/momo-dns-absolute-deadline.SEC-040.spec.ts src/finance-collection/ledger/ledger-allocation.fr-022.spec.ts src/academic/report-cards/report-cards.controller.spec.ts src/activities/activities.controller.spec.ts src/institution/institution.controller.spec.ts src/notifications/notifications.service.spec.ts src/record-boundaries/finance/statement-cohort.BP-STATEMENT-VIEW-001.spec.ts src/staff/feature-16-exit-replay-row.spec.ts --maxWorkers=2",
+      "exit_code": 0,
+      "evidence_log_line": "Tests:       993 passed, 993 total",
+      "last_line": "Ran all test suites within paths \"src/enrollments/learner-batch/learner-number-commit-opacity.SEC-114.spec.ts\", \"src/finance/fee-structures.service.spec.ts\", \"src/finance/finance-invoice-opacity.R3-money-02.http.spec.ts\", \"src/finance/finance-invoice-pagination.R3-admin-02.http.spec.ts\", \"src/finance/finance-response-schema-generation.spec.ts\", \"src/finance/invoices.service.spec.ts\", \"src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts\", \"src/finance/payments.service.spec.ts\", \"src/common/interceptors/idempotency.interceptor.spec.ts\", \"src/finance/momo-dns-absolute-deadline.SEC-040.spec.ts\", \"src/finance-collection/ledger/ledger-allocation.fr-022.spec.ts\", \"src/academic/report-cards/report-cards.controller.spec.ts\", \"src/activities/activities.controller.spec.ts\", \"src/institution/institution.controller.spec.ts\", \"src/notifications/notifications.service.spec.ts\", \"src/record-boundaries/finance/statement-cohort.BP-STATEMENT-VIEW-001.spec.ts\", \"src/staff/feature-16-exit-replay-row.spec.ts\"."
+    },
+    {
+      "command": "python3 scripts/count-assertion-free-specs.py --selftest",
+      "exit_code": 0,
+      "last_line": "PASS: assertion-free detector selftest (3 positive, 2 negative shapes)"
+    },
+    {
+      "command": "sh scripts/assertion-free-spec-ratchet.sh",
+      "exit_code": 1,
+      "last_line": "FAIL: detector found only 175 assertion-free blocks (floor 2075); the pattern may be blind"
+    },
+    {
+      "command": "node --test scripts/r122-verification-wiring.test.mjs",
+      "exit_code": 0,
+      "evidence_log_line": "ℹ pass 61",
+      "last_line": "ℹ duration_ms 1504.011583"
+    },
+    {
+      "command": "node --test scripts/check-instruction-paths.test.mjs",
+      "exit_code": 0,
+      "evidence_log_line": "ℹ pass 5",
+      "last_line": "ℹ duration_ms 262.732958"
+    },
+    {
+      "command": "node --test scripts/candidate-input-inventory.test.mjs",
+      "exit_code": 0,
+      "evidence_log_line": "ℹ pass 13",
+      "last_line": "ℹ duration_ms 2159.759958"
+    },
+    {
+      "command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node --test scripts/check-pr-spec-contract.test.mjs",
+      "exit_code": 0,
+      "evidence_log_line": "ℹ pass 105",
+      "last_line": "ℹ duration_ms 11005.886375"
+    },
+    {
+      "command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node --test scripts/test-edge-functions.test.mjs",
+      "exit_code": 0,
+      "evidence_log_line": "ℹ pass 8",
+      "last_line": "ℹ duration_ms 898.125875"
+    },
+    {
+      "command": "nice -n 10 node docs/evidence/sec-114-persistence-probe.mjs",
+      "exit_code": 0,
+      "evidence_log_line": "SEC114 PGlite replay PASS: 734 migrations, 0 failures",
+      "last_line": "SEC114 PGlite refusal PASS: learnerOnly=true, item + counter + audit persisted as service_role"
+    },
+    {
+      "command": "nice -n 10 node scripts/check-spec-traceability.mjs",
+      "exit_code": 0,
+      "evidence_log_line": "spec traceability: 556 clauses, 109 gates, 541 mechanical, 13 PROCESS, 0 UNENFORCED, 554 falsifiable / 0 not, 554 justified",
+      "last_line": "PASS"
+    },
+    {
+      "command": "cd backend && NODE_OPTIONS=--max-old-space-size=16384 nice -n 10 npx tsc --noEmit -p tsconfig.json --incremental false && printf 'ROUND2_BACKEND_TSC PASS: noEmit, incremental=false\\n'",
+      "exit_code": 0,
+      "last_line": "ROUND2_BACKEND_TSC PASS: noEmit, incremental=false"
+    },
+    {
+      "command": "node docs/evidence/gate11-floor-audit-20261221.mjs --selftest",
+      "exit_code": 0,
+      "last_line": "GATE11 AUDIT_SELFTEST PASS: helpers, renamed/deleted/ambiguous titles and matcher-only assertions"
+    },
+    {
+      "command": "node docs/evidence/gate11-sample-mutations-20261221.mjs --selftest",
+      "exit_code": 0,
+      "last_line": "GATE11 MUTATION_SELFTEST PASS: equality/diff/refusal formats admitted; module/exit errors refused; installed binary only"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node scripts/check-tenancy-invariants.mjs --selftest && nice -n 10 node scripts/check-tenancy-invariants.mjs",
+      "exit_code": 0,
+      "last_line": "tenancy invariants: 436 findings (TENANCY-001=430, TENANCY-002=6); 114 current / 114 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 310 triaged BASELINE; 9281 tenant-scoped calls scanned",
+      "evidence_log_line": "tenancy invariants: 436 findings (TENANCY-001=430, TENANCY-002=6); 114 current / 114 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 310 triaged BASELINE; 9281 tenant-scoped calls scanned"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node scripts/security-inventories.mjs --check",
+      "exit_code": 1,
+      "last_line": "docs/security/inventories/crypto-inventory.json is stale: run node scripts/security-inventories.mjs --write",
+      "evidence_log_line": "docs/security/inventories/crypto-inventory.json is stale: run node scripts/security-inventories.mjs --write"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node scripts/generate-operation-catalogue.mjs --check",
+      "exit_code": 1,
+      "last_line": "STALE: backend/operation-catalogue.json does not match source",
+      "evidence_log_line": "STALE: backend/operation-catalogue.json does not match source"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node scripts/check-release-catalogue.mjs",
+      "exit_code": 1,
+      "last_line": "release-catalogue: entries=170 failures=1 catalogue_unmapped_binding_total=3071 unmapped_new=0 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline)",
+      "evidence_log_line": "release-catalogue: entries=170 failures=1 catalogue_unmapped_binding_total=3071 unmapped_new=0 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline)"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node scripts/check-backend-jest-mount-scope.mjs",
+      "exit_code": 0,
+      "last_line": "PASS: 7056 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+      "evidence_log_line": "PASS: 7056 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    },
+    {
+      "command": "node --test scripts/script-tests-registered.test.mjs",
+      "exit_code": 0,
+      "last_line": "ℹ duration_ms 125.720292",
+      "evidence_log_line": "ℹ pass 15"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec eslint src/common/interceptors/idempotency.interceptor.spec.ts src/common/interceptors/idempotency.interceptor.ts src/enrollments/learner-batch/learner-batch-item-commit.helper.ts src/enrollments/learner-batch/learner-batch.spec-helper.ts src/enrollments/learner-batch/learner-number-commit-opacity.SEC-114.spec.ts src/enrollments/learner-batch/learner-only-item-helper.ts src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts src/finance/dto/finance-list-response.dto.ts src/finance/dto/invoices-query.dto.ts src/finance/fee-structures.service.spec.ts src/finance/fee-structures.service.ts src/finance/finance-invoice-findings.spec-helper.ts src/finance/finance-invoice-opacity.R3-money-02.http.spec.ts src/finance/finance-invoice-pagination.R3-admin-02.http.spec.ts src/finance/finance-invoices.controller.ts src/finance/finance-response-schema-generation.spec.ts src/finance/invoice-list-http-page.helper.ts src/finance/invoices-query.service.ts src/finance/invoices.service.spec.ts src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts src/finance/momo-dns-absolute-deadline.SEC-040.spec.ts src/finance/payments-scoped-read.helper.ts src/finance/payments.service.spec.ts src/record-boundaries/finance/statement-cohort.BP-STATEMENT-VIEW-001.spec.ts src/staff/feature-16-exit-replay-row.spec.ts --max-warnings=0 && printf \"ROUND2_BACKEND_ESLINT PASS: all merged and formatted TypeScript files\\n\"",
+      "exit_code": 0,
+      "last_line": "ROUND2_BACKEND_ESLINT PASS: all merged and formatted TypeScript files",
+      "evidence_log_line": "ROUND2_BACKEND_ESLINT PASS: all merged and formatted TypeScript files"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/release-catalogue/adr007-release-exclusion.spec.ts src/release-catalogue/adr007-release-subset.spec.ts src/release-catalogue/adr007-totality.spec.ts src/release-catalogue/adr007-unregistered-route.helper.spec.ts src/release-catalogue/adr007-unregistered-route.indistinguishable.spec.ts src/release-catalogue/cohort-release-restricted.http.spec.ts src/release-catalogue/first-school-entitlement.spec.ts src/release-catalogue/release-catalogue-academic-publication-reads.spec.ts src/release-catalogue/release-catalogue-admission.cov.spec.ts src/release-catalogue/release-catalogue-asset-alerts.spec.ts src/release-catalogue/release-catalogue-asset-lot-quarantine.spec.ts src/release-catalogue/release-catalogue-authentication-class.spec.ts src/release-catalogue/release-catalogue-binding.cov.spec.ts src/release-catalogue/release-catalogue-binding.helper.cov.spec.ts src/release-catalogue/release-catalogue-enrolment-batch.spec.ts src/release-catalogue/release-catalogue-finance-bindings.spec.ts src/release-catalogue/release-catalogue-first-school.spec.ts src/release-catalogue/release-catalogue-fr-007.spec.ts src/release-catalogue/release-catalogue-fr-012.spec.ts src/release-catalogue/release-catalogue-list-paging.census.spec.ts src/release-catalogue/release-catalogue-rows-grade-writes.spec.ts src/release-catalogue/release-catalogue-rows-grades.spec.ts src/release-catalogue/release-catalogue-rows-views.spec.ts src/release-catalogue/release-catalogue-rows10-14.spec.ts src/release-catalogue/release-catalogue-rows15-22.spec.ts src/release-catalogue/release-catalogue-rows23-28.spec.ts src/release-catalogue/release-catalogue-startup.cov.spec.ts src/release-catalogue/release-catalogue-startup.spec.ts src/release-catalogue/release-catalogue-supporting-reads.spec.ts src/release-catalogue/release-catalogue-timetable-draft-projection.spec.ts src/release-catalogue/release-catalogue-timetable-replay.spec.ts src/release-catalogue/release-catalogue-timetable-versions.spec.ts src/release-catalogue/release-catalogue-us-39.3.spec.ts src/common/guards/release-operation-disabled.census.G5.5.spec.ts src/common/validation/response-projection-route-wide.spec.ts src/common/separation-of-duty.census.spec.ts --maxWorkers=2 --colors=false",
+      "exit_code": 1,
+      "last_line": " ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: jest --runTestsByPath src/release-catalogue/adr007-release-exclusion.spec.ts src/release-catalogue/adr007-release-subset.spec.ts src/release-catalogue/adr007-totality.spec.ts src/release-catalogue/adr007-unregistered-route.helper.spec.ts src/release-catalogue/adr007-unregistered-route.indistinguishable.spec.ts src/release-catalogue/cohort-release-restricted.http.spec.ts src/release-catalogue/first-school-entitlement.spec.ts src/release-catalogue/release-catalogue-academic-publication-reads.spec.ts src/release-catalogue/release-catalogue-admission.cov.spec.ts src/release-catalogue/release-catalogue-asset-alerts.spec.ts src/release-catalogue/release-catalogue-asset-lot-quarantine.spec.ts src/release-catalogue/release-catalogue-authentication-class.spec.ts src/release-catalogue/release-catalogue-binding.cov.spec.ts src/release-catalogue/release-catalogue-binding.helper.cov.spec.ts src/release-catalogue/release-catalogue-enrolment-batch.spec.ts src/release-catalogue/release-catalogue-finance-bindings.spec.ts src/release-catalogue/release-catalogue-first-school.spec.ts src/release-catalogue/release-catalogue-fr-007.spec.ts src/release-catalogue/release-catalogue-fr-012.spec.ts src/release-catalogue/release-catalogue-list-paging.census.spec.ts src/release-catalogue/release-catalogue-rows-grade-writes.spec.ts src/release-catalogue/release-catalogue-rows-grades.spec.ts src/release-catalogue/release-catalogue-rows-views.spec.ts src/release-catalogue/release-catalogue-rows10-14.spec.ts src/release-catalogue/release-catalogue-rows15-22.spec.ts src/release-catalogue/release-catalogue-rows23-28.spec.ts src/release-catalogue/release-catalogue-startup.cov.spec.ts src/release-catalogue/release-catalogue-startup.spec.ts src/release-catalogue/release-catalogue-supporting-reads.spec.ts src/release-catalogue/release-catalogue-timetable-draft-projection.spec.ts src/release-catalogue/release-catalogue-timetable-replay.spec.ts src/release-catalogue/release-catalogue-timetable-versions.spec.ts src/release-catalogue/release-catalogue-us-39.3.spec.ts src/common/guards/release-operation-disabled.census.G5.5.spec.ts src/common/validation/response-projection-route-wide.spec.ts src/common/separation-of-duty.census.spec.ts --maxWorkers=2 --colors=false",
+      "evidence_log_line": "Tests:       1 failed, 437 passed, 438 total"
+    }
+  ],
+  "owner_receipt_line": "OWNER ACCEPT VERIFIED: docs/product/receipts/OWNER-CELLS-FIRST-SCHOOL-20261218.draft.md signed by the owner in 87bf0351505f140152a3e99f9d7a01d58eda9b07",
+  "owner_receipt_command": "python3 -I scripts/owner-cells-accept.py signed",
+  "remaining_failures": [
+    {
+      "command": "sh scripts/assertion-free-spec-ratchet.sh",
+      "evidence_log_line": "FAIL: detector found only 175 assertion-free blocks (floor 2075); the pattern may be blind",
+      "disposition": "Evidence and 150 proposal supplied; unchanged floor deliberately stays red."
+    },
+    {
+      "command_reference": "The tests entry with evidence_log_line Tests:       1 failed, 437 passed, 438 total contains the exact 36-path command.",
+      "evidence_log_line": "Tests:       1 failed, 437 passed, 438 total",
+      "disposition": "Only paging census fails for four existing attendance NO_MODE entries in retained OpenAPI. Exact command is in tests above; same failure reproduced from 4069ba2b5c in a fresh scratch export."
+    },
+    {
+      "command": "node scripts/check-release-catalogue.mjs",
+      "evidence_log_line": "release-catalogue: UNRECOGNIZED_BINDING asset.stock.lot.quarantine_expired -> POST /api/v1/assets/stores/lots/quarantine-expired",
+      "disposition": "Same line reproduced against 4069ba2b5c; generated operation catalogue refresh deferred."
+    },
+    {
+      "command": "node scripts/generate-operation-catalogue.mjs --check",
+      "evidence_log_line": "STALE: backend/operation-catalogue.json does not match source",
+      "disposition": "No --write allowed in this job."
+    },
+    {
+      "command": "node scripts/security-inventories.mjs --check",
+      "evidence_log_line": "docs/security/inventories/crypto-inventory.json is stale: run node scripts/security-inventories.mjs --write",
+      "disposition": "No inventory generation allowed in this job."
+    },
+    {
+      "command": "nice -n 10 node scripts/check-portal-release-calls.mjs --check-fresh",
+      "evidence_log_line": "portal_release_calls_exit 1 (freshness only): inventory STALE",
+      "disposition": "Both retained portal inventories stale; findings are not adjudicated or hidden by this freshness-only run. Refresh alone is not a claim those findings are closed."
+    }
+  ],
+  "inherited_proof": {
+    "command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 python3 -I /Users/milton/.hermes/cache/scratch/bp-int-round2.mB1CM8/inherited.py",
+    "evidence_log_lines": [
+      "Tests:       1 failed, 16 passed, 17 total",
+      "release-catalogue: UNRECOGNIZED_BINDING asset.stock.lot.quarantine_expired -> POST /api/v1/assets/stores/lots/quarantine-expired",
+      "INHERITED_INPUTS_UNCHANGED: census, OpenAPI, operation catalogue and checker equal 4069ba2b5c"
+    ]
+  },
+  "unrun": [
+    {
+      "command": "node scripts/canonical-backend-verification.mjs run/check; bash scripts/ci-local-gates.sh; batch-preflight.sh",
+      "reason": "Whole-backend/full-preflight and Docker runs prohibited; orchestrator-owned."
+    },
+    {
+      "command": "src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts and real-PostgreSQL ledger runners",
+      "reason": "Required owned PostgreSQL not provisioned under this no-Docker job. Changed integration proof retained and linted, never reported passing."
+    },
+    {
+      "command": "Backend module-wide coverage comparisons and repository-contract/G3.4 aggregate batteries",
+      "reason": "This integration brief selects changed spec files only; accepted builder receipts are context, not executions claimed by this worker."
+    },
+    {
+      "command": "All canonical OpenAPI, TypeScript, Dart, inventory and profile reconciliation generators",
+      "reason": "Explicit no-regeneration override; requested handoff listed above."
+    },
+    {
+      "command": "Browser/portal Vitest, Flutter/Dart and live/provider/staging tests",
+      "reason": "No round-two client source change; no live systems or port 8080 permitted."
+    }
+  ],
+  "LESSONS": [
+    {
+      "anomaly": "Partial scratch export launched an auto-install against a dependency symlink",
+      "instance_fix": "Quarantined the owned partial backend node_modules and reran CI=true timeout 300 pnpm install --frozen-lockfile --prefer-offline from the repository root.",
+      "tool_cause": "docs/evidence/gate11-sample-mutations-20261221.mjs: direct installed-Jest launcher replaces scratch pnpm.",
+      "class_check": "Mutation probe self-test refuses dependency/module-admission failures and requires a repository-installed Jest binary.",
+      "proof": "GATE11 MUTATION_SELFTEST PASS: equality/diff/refusal formats admitted; module/exit errors refused; installed binary only"
+    },
+    {
+      "anomaly": "Naive census classified helper-based assertions and extended titles incorrectly",
+      "instance_fix": "Final declaration classifier follows local/named spec-helper calls and admits only unique recognized title extensions; deleted declarations remain distinct from removed behaviors.",
+      "tool_cause": "docs/evidence/gate11-floor-audit-20261221.mjs: assertionsOf/currentTest.",
+      "class_check": "Positive/negative in-memory helper/title/matcher fixtures plus total reconciliation assertions.",
+      "proof": "GATE11 AUDIT_SELFTEST PASS: helpers, renamed/deleted/ambiguous titles and matcher-only assertions"
+    }
+  ]
+}

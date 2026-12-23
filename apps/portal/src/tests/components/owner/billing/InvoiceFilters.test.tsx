@@ -47,9 +47,14 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('InvoiceFilters', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<InvoiceFilters onFilterChange={vi.fn()} />);
-    expect(container).toBeTruthy();
+  it('starts with empty search/amounts and both selects on "all", without emitting a filter change', () => {
+    const onFilterChange = vi.fn();
+    const { getByPlaceholderText, getAllByTestId } = wrap(<InvoiceFilters onFilterChange={onFilterChange} />);
+    expect(getByPlaceholderText('Invoice number, customer...')).toHaveValue('');
+    expect(getAllByTestId('select-native').map((s) => (s as HTMLSelectElement).value)).toEqual(['all', 'all']);
+    const amountInputs = getAllByTestId('input').filter((i) => i.getAttribute('type') === 'number');
+    expect(amountInputs.map((i) => (i as HTMLInputElement).value)).toEqual(['', '']);
+    expect(onFilterChange).not.toHaveBeenCalled();
   });
 
   it('shows Filters heading', () => {

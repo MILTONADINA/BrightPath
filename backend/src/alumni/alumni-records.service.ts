@@ -90,7 +90,7 @@ export class AlumniRecordsService {
     refuseNonConformingAlumniWrite(data);
     await this.findAlumniById(id, tenantId, scope);
     return this.prisma.alumni.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: { ...data, updated_at: new Date() },
     });
   }

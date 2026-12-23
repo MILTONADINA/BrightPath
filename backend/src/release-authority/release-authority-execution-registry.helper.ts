@@ -8,6 +8,10 @@
  */
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
 import { nativeExecutionPermitted } from './native-execution-policy.helper';
+import {
+  firstSchoolPlatformDefinition,
+  firstSchoolPlatformEntry,
+} from './first-school-platform-execution.helper';
 import { resolveBffSessionExecution } from './release-authority-bff-session-execution.helper';
 import { INSTALLED_PRE_PRINCIPAL_CATALOGUE_IDS } from '../common/release-pre-principal-ids';
 import {
@@ -321,7 +325,9 @@ export function buildExecutionRegistry(
       entry.catalogue_operation_id,
     );
     const platformInvitation =
-      platformInvitationEntry(entry) || platformActivationEntry(entry);
+      platformInvitationEntry(entry) ||
+      platformActivationEntry(entry) ||
+      firstSchoolPlatformEntry(entry);
     const controlPlane = isControlPlaneExecution(entry);
     if ((prePrincipal || controlPlane || platformInvitation) && !publicationKey)
       continue;
@@ -355,6 +361,14 @@ export function buildExecutionRegistry(
       const scopeKind = scopeKindOf(entry);
       const dependencies = translateDependencies(entry, operationIdOf);
       if (dependencies === null) continue;
+      if (firstSchoolPlatformEntry(entry)) {
+        if (publicationKey)
+          definitions.set(
+            handler as CompiledHandler,
+            firstSchoolPlatformDefinition(entry, dependencies, publicationKey),
+          );
+        continue;
+      }
       if (platformInvitationEntry(entry) || platformActivationEntry(entry)) {
         if (publicationKey)
           definitions.set(

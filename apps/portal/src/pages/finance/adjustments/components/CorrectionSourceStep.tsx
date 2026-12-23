@@ -3,6 +3,7 @@
  * form appears only for a source the server returned to this user.
  */
 import { useState, type FormEvent } from 'react';
+import { useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
@@ -19,6 +20,7 @@ export function CorrectionSourceStep(props: {
 }) {
   const [id, setId] = useState('');
   const [error, setError] = useState<string | undefined>();
+  useUnsavedInputGuard(props.loading || (id.trim() !== '' && props.source?.id !== id.trim().toLowerCase()), id);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();

@@ -46,10 +46,6 @@ describe('PlatformAuditJobsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('getAuditLogs', () => {
     it('caps an oversized limit at 100', async () => {
       prisma.audit_log_entries.findMany.mockResolvedValue([]);

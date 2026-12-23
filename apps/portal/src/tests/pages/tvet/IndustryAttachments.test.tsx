@@ -73,9 +73,10 @@ describe('IndustryAttachments', () => {
     attachmentsData = [];
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<IndustryAttachments />);
-    expect(container).toBeTruthy();
+  it('shows the page header and the no-attachments empty state when there are none', () => {
+    const { getByTestId } = wrap(<IndustryAttachments />);
+    expect(getByTestId('pageheader')).toHaveAttribute('title', 'Industry Attachments');
+    expect(getByTestId('emptystate')).toHaveAttribute('title', 'No industry attachments found');
   });
 
   it('counts backend "ongoing" status toward the In-Progress KPI and renders the days-remaining badge', () => {

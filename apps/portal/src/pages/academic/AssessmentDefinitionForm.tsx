@@ -5,6 +5,7 @@
  * Scores are never entered here; a blank score is never zero.
  */
 import { useState, type FormEvent } from 'react';
+import { useGuardedLeave, useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -49,6 +50,8 @@ export default function AssessmentDefinitionForm() {
   // One intent per open form: a retry after a lost response reuses it (INV-CONC-006).
   const [intentId, setIntentId] = useState(newIntentId);
   const online = useOnlineStatus();
+  useUnsavedInputGuard(saving || JSON.stringify(draft) !== JSON.stringify(EMPTY_DEFINITION_DRAFT), JSON.stringify(draft));
+  const guardedLeave = useGuardedLeave();
 
   const policiesQuery = useAssessmentPolicies(organizationId);
   const assignmentsQuery = useAssessmentAssignments(organizationId);
@@ -79,7 +82,7 @@ export default function AssessmentDefinitionForm() {
         },
         { headers: { 'Idempotency-Key': intentId } }
       );
-      setDraft(EMPTY_DEFINITION_DRAFT);
+      setDraft((latest) => JSON.stringify(latest) === JSON.stringify(draft) ? EMPTY_DEFINITION_DRAFT : latest);
       setIntentId(newIntentId());
       setServerError(null);
       setNotice('Assessment defined.');
@@ -172,7 +175,7 @@ export default function AssessmentDefinitionForm() {
               select
               label="Subject and cohort"
               value={draft.pair_key}
-              onChange={(e) => update({ pair_key: e.target.value, period_id: '', responsible_actor_ids: [] })}
+              onChange={(e) => { const value = e.target.value; void guardedLeave(async () => update({ pair_key: value, period_id: '', responsible_actor_ids: [] })); }}
               error={Boolean(errors.pair_key)}
               helperText={errors.pair_key}
             >
@@ -187,7 +190,7 @@ export default function AssessmentDefinitionForm() {
               label="Academic period"
               value={draft.period_id}
               disabled={!pair}
-              onChange={(e) => update({ period_id: e.target.value, responsible_actor_ids: [] })}
+              onChange={(e) => { const value = e.target.value; void guardedLeave(async () => update({ period_id: value, responsible_actor_ids: [] })); }}
               error={Boolean(errors.period_id)}
               helperText={errors.period_id}
             >

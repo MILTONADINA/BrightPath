@@ -24,10 +24,6 @@ describe('NotificationsSentController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('forwards the caller sub to the service and ignores senderId param', async () => {
     service.listSent.mockResolvedValue([]);
     const user = { sub: 'u-1', tenant_id: 't-1' };

@@ -91,11 +91,6 @@ describe('EnrollmentsManager', () => {
     });
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<EnrollmentsManager />);
-    expect(container).toBeTruthy();
-  });
-
   it('uses the paginated all-status class query', () => {
     wrap(<EnrollmentsManager />);
 

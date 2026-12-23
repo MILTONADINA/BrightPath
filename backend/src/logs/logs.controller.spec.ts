@@ -3,7 +3,7 @@ import { LogsController } from './logs.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { ServiceUnavailableException } from '@nestjs/common';
+import { Logger, ServiceUnavailableException } from '@nestjs/common';
 
 describe('LogsController', () => {
   let controller: LogsController;
@@ -41,10 +41,6 @@ describe('LogsController', () => {
   });
 
   afterEach(() => jest.clearAllMocks());
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
 
   const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
 
@@ -192,31 +188,50 @@ describe('LogsController', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
+  // ========== FALSY TENANT/SUB AND NON-Error FAULTS ==========
+  type LogsRequest = Parameters<LogsController['logError']>[0];
+  const falsyCaller = {
+    user: { sub: '', tenant_id: '' },
+  } as LogsRequest;
 
-  it('logError — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.logError(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+  it('logError — falsy tenant/sub degrades to a console log and persists nothing', async () => {
+    const result = await controller.logError(falsyCaller, {
+      message: 'falsy tenant',
+    });
+    expect(result).toEqual({
+      success: true,
+      note: 'No tenant context; logged to console',
+    });
+    expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
   });
 
-  it('logError — error handler non-Error', async () => {
-    // Error handler || branch covered when service throws string/object
+  it('logError — a non-Error persistence fault is still 503 ERROR_LOG_PERSISTENCE_FAILED', async () => {
+    mockPrisma.$executeRaw.mockRejectedValueOnce('string fault');
+    const failure = await controller
+      .logError(req, { message: 'Test error' })
+      .catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(ServiceUnavailableException);
+    expect((failure as ServiceUnavailableException).getResponse()).toEqual({
+      code: 'ERROR_LOG_PERSISTENCE_FAILED',
+      message: 'Error report could not be persisted',
+    });
   });
 
-  it('logDebug — falsy tenant/sub', async () => {
+  it('logDebug — falsy tenant/sub logs to stdout only, never the database', () => {
+    const debug = jest
+      .spyOn(Logger.prototype, 'debug')
+      .mockImplementation(() => undefined);
     try {
-      await Promise.resolve(
-        controller.logDebug(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
+      expect(
+        controller.logDebug(falsyCaller, { message: 'falsy debug' }),
+      ).toEqual({ success: true });
+      expect(debug).toHaveBeenCalledTimes(1);
+      expect(String(debug.mock.calls[0][0])).toMatch(
+        /^\[frontend:[^\]]*\] falsy debug$/,
       );
-    } catch (_) {}
+      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
+    } finally {
+      debug.mockRestore();
+    }
   });
 });

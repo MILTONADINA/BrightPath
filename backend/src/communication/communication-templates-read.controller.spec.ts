@@ -29,10 +29,6 @@ describe('CommunicationTemplatesReadController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('gates the template list to composer roles (not @SkipRoles)', () => {
     const roles = Reflect.getMetadata(
       ROLES_KEY,

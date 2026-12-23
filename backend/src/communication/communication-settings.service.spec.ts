@@ -202,7 +202,7 @@ describe('CommunicationSettingsService', () => {
     await service.saveSettings(TENANT, { sms_enabled: false });
     expect(prisma.communication_settings.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 'row-sms' },
+        where: { id: 'row-sms', tenant_id: 't-1' },
         data: expect.objectContaining({ is_enabled: false }),
       }),
     );

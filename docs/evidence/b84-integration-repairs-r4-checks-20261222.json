@@ -1,0 +1,102 @@
+{
+  "checks": [
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node docs/evidence/b84-integration-repairs-r4-measure-20261222.mjs",
+      "exit_code": 0,
+      "last_line": "PASS read-only integration delta and citation review",
+      "output": "OK level=1 swap_rate=0p/s available=72.4GB swap_used=0.0GB\nMEASURED operations_old=175 operations_current=176 added=1 removed=0\nMEASURED compiled_candidates=3241 typed_non_generic_non_probe=169 method=static_inventory_minus_dev_only_cleanup actual_graph_check=G5_5\nMEASURED operation_classes={\"SCHEDULED_JOB\":10,\"BUSINESS_HTTP\":131,\"PUBLIC\":4,\"AUTHENTICATION_BFF\":11,\"PROVIDER_CALLBACK\":2,\"RELEASE_CONTROL\":12,\"RECONCILIATION_RECOVERY\":1,\"GENERIC_SYNC\":5}\nENTRY id=publication.policy.current.read binding=GET /api/v1/academic-publication/policy/current scope=TENANT_SCHOOL effect=NONE\nPIN supabase/migrations/tests/preflight-g3-4.helper.mjs old=175 new=176 measured_operations=176 tables_unchanged=307\nPIN scripts/run-preflight-g3-4-postgres.mjs old=175 new=176 measured_operations=176 tables_unchanged=308\nBASELINE_DELTA removed=0 added=0 current_policy_line_absent=true\nSIBLING_ROUTES backend/src/finance/finance-students.controller.ts before=6 current=6 added=0 removed=0\nSIBLING_ROUTES backend/src/settings/settings.controller.ts before=7 current=7 added=0 removed=0\nTENANCY_CITATION old=30 current=35 query_line=35 rows_old=298 rows_current=298 identities_classes_rationales_unchanged=true\nTENANCY_REVIEW required_TRIAGE_SHA256=ee2fa096a937299c0002459b8dde68a2f46e95398a67dbb9fb4f35429e8c1b81\nTENANCY_BASELINE_AND_ALLOWLIST unchanged=true checker_unchanged=true\nPASS read-only integration delta and citation review",
+      "runs": 1
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node --test scripts/preflight-g3-4-postgres.test.mjs",
+      "exit_code": 0,
+      "last_line": "\u2139 duration_ms 652.948666",
+      "output": "OK level=1 swap_rate=0p/s available=71.0GB swap_used=0.0GB\n\u2714 PG admission accepts only an owned-name loopback disposable target (1.73125ms)\n\u2714 PG affectedRows uses actual pg rowCount, including nonzero mutations (0.28175ms)\n\u2714 PG runner refuses failed, partial, skipped, duplicate and substituted proof summaries (1.350625ms)\n\u2714 census pin maintenance expands measured coverage without changing behavioural assertions (0.299083ms)\n\u2714 census pin maintenance refuses shrinking, invalid, missing or duplicated coverage pins (0.793916ms)\n\u2139 tests 5\n\u2139 suites 0\n\u2139 pass 5\n\u2139 fail 0\n\u2139 cancelled 0\n\u2139 skipped 0\n\u2139 todo 0\n\u2139 duration_ms 652.948666",
+      "runs": 1
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node scripts/check-tenancy-invariants.mjs",
+      "exit_code": 1,
+      "last_line": "  blind-spot triage content does not match TRIAGE_SHA256: a new, changed or removed row needs a reviewed pin update",
+      "output": "OK level=1 swap_rate=0p/s available=70.6GB swap_used=0.0GB\nscanned backend/src: 8073 files, 9282 tenant-scoped calls\nscanned apps/portal/src: 2239 files, 3 tenant-scoped calls\nscanned packages/shared/src: 16 files, 0 tenant-scoped calls\nscanned apps/flutter/lib: 797 files\nFAIL: blind-spot triage\n  blind-spot triage content does not match TRIAGE_SHA256: a new, changed or removed row needs a reviewed pin update",
+      "runs": 1
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node scripts/check-spec-traceability.mjs",
+      "exit_code": 0,
+      "last_line": "PASS",
+      "output": "OK level=1 swap_rate=0p/s available=69.9GB swap_used=0.0GB\n  new clauses this round: INV-TRUTH-041, INV-TRUTH-027, INV-TRUTH-028, INV-TRUTH-033, INV-TRUTH-036, INV-TRUTH-037, INV-TRUTH-040, INV-TRUTH-034, INV-TRUTH-035, INV-TRUTH-038, INV-MONEY-018, INV-MONEY-026, INV-MONEY-023, INV-MONEY-025, INV-MONEY-027, INV-MONEY-041, INV-MONEY-070, INV-MONEY-063, INV-MONEY-043, INV-MONEY-042, INV-TIME-008, INV-TENANCY-009, INV-TENANCY-010, INV-TENANCY-012, INV-TENANCY-013, INV-TENANCY-020, INV-TENANCY-021, INV-TENANCY-025, INV-TENANCY-024, INV-TENANCY-034, INV-TENANCY-023, INV-TENANCY-022, INV-TENANCY-026, INV-TENANCY-027, INV-TENANCY-029, INV-TENANCY-030, INV-TENANCY-032, INV-TENANCY-031, INV-TENANCY-033, INV-TENANCY-035, INV-TENANCY-039, INV-TENANCY-040, INV-TENANCY-041, INV-TENANCY-061, INV-TENANCY-081, INV-TENANCY-097, INV-TENANCY-098, INV-TENANCY-089, INV-SEC-185, INV-SEC-217, INV-SEC-218, INV-SEC-219, INV-SEC-220, INV-SEC-221, INV-SEC-235, INV-AUTHZ-046, INV-AUTHZ-047, INV-AUTHZ-048, INV-AUTHZ-045, INV-AUTHZ-028, INV-AUTHZ-037, INV-AUTHZ-038, INV-AUTHZ-039, INV-AUTHZ-040, INV-AUTHZ-041, INV-AUTHZ-042, INV-AUTHZ-043, INV-AUTHZ-044, INV-AUTHZ-055, INV-AUTHZ-054, INV-AUTHZ-059, INV-AUTHZ-070, INV-AUTHZ-053, INV-CONTRACT-043, INV-CONTRACT-044, INV-CONTRACT-045, INV-CONTRACT-027, INV-CONTRACT-028, INV-CONTRACT-032, INV-CONTRACT-038, INV-CONTRACT-033, INV-CONTRACT-031, INV-CONC-066, INV-CONC-036, INV-CONC-037, INV-CONC-039, INV-CONC-040, INV-CONC-043, INV-CONC-042, INV-CONC-044, INV-CONC-046, INV-CONC-060, INV-CONC-067, INV-STORAGE-003, INV-STORAGE-055, INV-STORAGE-056, INV-STORAGE-010, INV-STORAGE-030, INV-STORAGE-050, INV-STORAGE-009, INV-STORAGE-031, INV-STRUCT-010, INV-STRUCT-011, INV-STRUCT-012, INV-SEC-144, INV-SEC-085, INV-SEC-146, INV-SEC-231, INV-SEC-240, INV-SEC-241, INV-SEC-242, INV-SEC-243, INV-SEC-196, INV-SEC-216, INV-SEC-197, INV-SEC-086, INV-SEC-073, INV-SEC-074, INV-SEC-075, INV-SEC-166, INV-SEC-076, INV-SEC-257, INV-SEC-258, INV-SEC-259, INV-SEC-077, INV-SEC-265, INV-SEC-269, INV-SEC-268, INV-SEC-266, INV-SEC-078, INV-SEC-142, INV-SEC-080, INV-SEC-082, INV-SEC-110, INV-SEC-083, INV-SEC-101, INV-SEC-092, INV-SEC-093, INV-SEC-094, INV-SEC-113, INV-SEC-081, INV-SEC-098, INV-SEC-230, INV-SEC-125, INV-SEC-270, INV-SEC-084, INV-SEC-021, INV-SEC-022, INV-SEC-023, INV-SEC-024, INV-SEC-025, INV-SEC-026, INV-SEC-033, INV-SEC-035, INV-SEC-036, INV-SEC-037, INV-SEC-038, INV-SEC-039, INV-SEC-040, INV-SEC-041, INV-SEC-042, INV-SEC-043, INV-SEC-044, INV-SEC-045, INV-SEC-062, INV-SEC-065, INV-SEC-066, INV-SEC-234, INV-SEC-067, INV-SEC-068, INV-SEC-069, INV-SEC-070, INV-SEC-071, INV-SEC-264, INV-SEC-087, INV-SEC-117, INV-SEC-120, INV-SEC-119, INV-SEC-122, INV-SEC-109, INV-SEC-143, INV-SEC-123, INV-SEC-232, INV-SEC-124, INV-SEC-233, INV-SEC-236, INV-SEC-267, INV-SEC-263, INV-SEC-262, INV-SEC-261, INV-SEC-260, INV-SEC-127, INV-SEC-165, INV-VERIFY-170, INV-VERIFY-161, INV-VERIFY-052, INV-VERIFY-056, INV-VERIFY-057, INV-VERIFY-058, INV-VERIFY-066, INV-VERIFY-067, INV-VERIFY-068, INV-VERIFY-069, INV-VERIFY-070, INV-VERIFY-071, INV-VERIFY-072, INV-VERIFY-073, INV-VERIFY-074, INV-VERIFY-075, INV-VERIFY-076, INV-VERIFY-077, INV-VERIFY-078, INV-VERIFY-059, INV-VERIFY-061, INV-VERIFY-082, INV-VERIFY-079, INV-VERIFY-081, INV-DATA-001, INV-DATA-005, INV-DATA-012, INV-DATA-034, INV-SEC-047, INV-SEC-051, INV-SEC-048, INV-SEC-049, INV-SEC-050, INV-VERIFY-083, INV-VERIFY-087, INV-VERIFY-085, INV-SEC-053, INV-SEC-054, INV-SEC-056, INV-DATA-006, INV-DATA-008, INV-DATA-009, INV-DATA-007, INV-DATA-011, INV-DATA-033, INV-SEC-058, INV-SEC-057, INV-SEC-102, INV-SEC-104, INV-SEC-103, INV-SEC-061, INV-SEC-063, INV-SEC-059, INV-SEC-060, INV-SEC-088, INV-SEC-090, INV-SEC-091, INV-SEC-100, INV-SEC-108, INV-SEC-111, INV-VERIFY-086, INV-VERIFY-094, INV-DATA-013, INV-VERIFY-088, INV-VERIFY-160, INV-VERIFY-090, INV-VERIFY-091, INV-VERIFY-092, INV-VERIFY-093, INV-VERIFY-095, INV-VERIFY-097, INV-VERIFY-098, INV-VERIFY-099, INV-VERIFY-100, INV-SCALE-001, INV-SCALE-002, INV-SCALE-003, INV-SCALE-004, INV-SCALE-005, INV-AUTHZ-090, INV-AUTHZ-110, INV-AUTHZ-131, INV-VERIFY-118, INV-SEC-145, INV-VERIFY-138, INV-VERIFY-158, INV-SEC-106, INV-SEC-198, INV-SEC-126, INV-AUTHZ-130, INV-AUTHZ-151, INV-AUTHZ-152, INV-AUTHZ-153, INV-AUTHZ-154, INV-AUTHZ-156, INV-AUTHZ-157, INV-SEC-250, INV-SEC-251, INV-AUTHZ-169, INV-AUTHZ-167, INV-AUTHZ-341, INV-AUTHZ-342, INV-AUTHZ-170, INV-AUTHZ-176, INV-AUTHZ-172, INV-VERIFY-173, INV-VERIFY-214, INV-VERIFY-172, INV-VERIFY-174, INV-VERIFY-175, INV-VERIFY-215, INV-VERIFY-191, INV-VERIFY-211, INV-VERIFY-212, INV-VERIFY-217, INV-VERIFY-202, INV-VERIFY-203, INV-AUTHZ-160, INV-SEC-252, INV-SEC-253, INV-AUTHZ-173, INV-AUTHZ-174, INV-AUTHZ-175, INV-AUTHZ-190, INV-AUTHZ-191, INV-AUTHZ-195, INV-AUTHZ-321, INV-AUTHZ-322, INV-AUTHZ-323, INV-AUTHZ-324, INV-SEC-274, INV-SEC-275, INV-SEC-276, INV-VERIFY-220, INV-VERIFY-221, INV-VERIFY-222, INV-VERIFY-223\nspec traceability: 556 clauses, 109 gates, 541 mechanical, 13 PROCESS, 0 UNENFORCED, 554 falsifiable / 0 not, 554 justified\nPASS",
+      "runs": 1
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node scripts/generate-operation-catalogue.mjs --check",
+      "exit_code": 1,
+      "last_line": "STALE: backend/operation-catalogue.json does not match source",
+      "output": "OK level=1 swap_rate=0p/s available=70.1GB swap_used=0.0GB\nSTALE: backend/operation-catalogue.json does not match source",
+      "runs": 1
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node scripts/check-release-catalogue.mjs",
+      "exit_code": 1,
+      "last_line": "release-catalogue: entries=176 failures=2 catalogue_unmapped_binding_total=3066 unmapped_new=0 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline)",
+      "output": "OK level=1 swap_rate=0p/s available=70.2GB swap_used=0.0GB\nrelease-catalogue: UNRECOGNIZED_BINDING publication.policy.current.read -> GET /api/v1/academic-publication/policy/current\nrelease-catalogue: UNRECOGNIZED_BINDING asset.stock.lot.quarantine_expired -> POST /api/v1/assets/stores/lots/quarantine-expired\nrelease-catalogue: entries=176 failures=2 catalogue_unmapped_binding_total=3066 unmapped_new=0 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline)",
+      "runs": 1
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node scripts/check-backend-jest-mount-scope.mjs",
+      "exit_code": 0,
+      "last_line": "PASS: 7067 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+      "output": "OK level=1 swap_rate=0p/s available=73.7GB swap_used=0.0GB\nPASS: 7067 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+      "runs": 1
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node --test scripts/script-tests-registered.test.mjs",
+      "exit_code": 0,
+      "last_line": "\u2139 duration_ms 619.566125",
+      "output": "OK level=1 swap_rate=0p/s available=73.3GB swap_used=0.0GB\n\u2714 fixture: registrations reads run_proof and node_test_floor, ignoring comments and echo (1.402541ms)\n\u2714 fixture: an unregistered test file is reported as an orphan (1.1035ms)\n\u2714 fixture: a registration whose file does not exist is reported as stale (0.388625ms)\n\u2714 fixture: a node --test command line registers its files; a mere mention does not (0.46775ms)\n\u2714 fixture: debt entries that are registered or missing are reported (0.150708ms)\n\u2714 fixture: lines that do not execute the file are not registrations (0.971ms)\n\u2714 every scripts/**/*.test.mjs is executed by a registered gate and every registration exists (32.795ms)\n\u2714 unregistered debt may only shrink (pinned to the exact one entry) (0.127625ms)\n\u2714 the former orphans and this guard are registered with run_proof in workflow-guard-tests.yml (0.952291ms)\n\u2714 fixture: a node_test_floor call not followed by its own status check is reported (0.516208ms)\n\u2714 every node_test_floor call in ci-local-gates.sh records its own exit status on the next line (1.595166ms)\n\u2714 registered floor equals the real test count (0.614375ms)\n\u2714 fixture: a file whose floors differ between a workflow and ci-local-gates.sh is reported (0.569375ms)\n\u2714 fixture: the governance proof runner registry is compared with the other gates (0.204167ms)\n\u2714 every file registered with a floor in more than one gate carries the same floor in each (45.143208ms)\n\u2139 tests 15\n\u2139 suites 0\n\u2139 pass 15\n\u2139 fail 0\n\u2139 cancelled 0\n\u2139 skipped 0\n\u2139 todo 0\n\u2139 duration_ms 619.566125",
+      "runs": 1
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec eslint src/release-catalogue/release-catalogue.entries.ts src/release-catalogue/release-catalogue-fr-007.spec.ts src/release-catalogue/release-catalogue-rows15-22.spec.ts src/common/separation-of-duty.census.spec.ts src/common/guards/release-operation-disabled.census.G5.5.spec.ts --max-warnings=0 && printf \"PASS changed backend ESLint\\n\"",
+      "exit_code": 1,
+      "last_line": "\u2009ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL\u2009 Command failed with exit code 1: eslint src/release-catalogue/release-catalogue.entries.ts src/release-catalogue/release-catalogue-fr-007.spec.ts src/release-catalogue/release-catalogue-rows15-22.spec.ts src/common/separation-of-duty.census.spec.ts src/common/guards/release-operation-disabled.census.G5.5.spec.ts --max-warnings=0",
+      "output": "OK level=1 swap_rate=0p/s available=75.4GB swap_used=0.0GB\n\n/Users/milton/Projects/BrightPath-runtime/work/w-b84-int-1221/backend/src/release-catalogue/release-catalogue-rows15-22.spec.ts\n  445:81  error  Insert `\u23ce\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7`              prettier/prettier\n  446:1   error  Insert `\u00b7\u00b7`                   prettier/prettier\n  447:1   error  Insert `\u00b7\u00b7`                   prettier/prettier\n  448:7   error  Insert `\u00b7\u00b7`                   prettier/prettier\n  449:5   error  Replace `}` with `\u00b7\u00b7},\u23ce\u00b7\u00b7\u00b7\u00b7`  prettier/prettier\n\n\u2716 5 problems (5 errors, 0 warnings)\n  5 errors and 0 warnings potentially fixable with the `--fix` option.\n\nundefined\n/Users/milton/Projects/BrightPath-runtime/work/w-b84-int-1221/backend:\n\u2009ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL\u2009 Command failed with exit code 1: eslint src/release-catalogue/release-catalogue.entries.ts src/release-catalogue/release-catalogue-fr-007.spec.ts src/release-catalogue/release-catalogue-rows15-22.spec.ts src/common/separation-of-duty.census.spec.ts src/common/guards/release-operation-disabled.census.G5.5.spec.ts --max-warnings=0",
+      "runs": 1
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && node --check scripts/run-preflight-g3-4-postgres.mjs && node --check supabase/migrations/tests/preflight-g3-4.helper.mjs && node --check docs/evidence/b84-integration-repairs-r4-measure-20261222.mjs && git diff --check && printf \"PASS changed script syntax and diff whitespace\\n\"",
+      "exit_code": 0,
+      "last_line": "PASS changed script syntax and diff whitespace",
+      "output": "OK level=1 swap_rate=0p/s available=77.9GB swap_used=0.0GB\nPASS changed script syntax and diff whitespace",
+      "runs": 1
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest -c jest.repo-contract.config.js src/release-catalogue src/release-authority/profile-contract-set.repo-contract.test.ts src/release-authority/boot-baseline-sign-in.repo-contract.test.ts --maxWorkers=2",
+      "exit_code": 1,
+      "last_line": "\u2009ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL\u2009 Command failed with exit code 1: jest -c jest.repo-contract.config.js src/release-catalogue src/release-authority/profile-contract-set.repo-contract.test.ts src/release-authority/boot-baseline-sign-in.repo-contract.test.ts --maxWorkers=2",
+      "output": "OK level=1 swap_rate=0p/s available=82.7GB swap_used=0.0GB\nFAIL src/release-authority/profile-contract-set.repo-contract.test.ts\n  \u25cf INV-SEC-265 generator pins PUBLICATION exactly and SCHOOL by kind without operator elevation\n\n    expect(received).toMatchObject(expected)\n\n    - Expected  - 1\n    + Received  + 1\n\n      Object {\n    -   \"ok\": true,\n    +   \"ok\": false,\n      }\n\n      161 |     );\n      162 |   expect(check(publication, null)).toMatchObject({ ok: true });\n    > 163 |   expect(check(cohort, publication)).toMatchObject({ ok: true });\n          |                                      ^\n      164 |   expect(\n      165 |     check(\n      166 |       {\n\n      at Object.<anonymous> (release-authority/profile-contract-set.repo-contract.test.ts:163:38)\n\nSECTION8_HTTP practice_empty_boot=true operator_fixture_sign_in=200 durable_bff_sessions=1 provider=double\nSECTION8_HTTP missing_boot_receipt sign_in=503 code=RELEASE_AUTHORITY_UNAVAILABLE reason=NOT_ENABLED provider_calls=0\nSECTION8_HTTP production_without_owner_receipts sign_in=503 code=RELEASE_AUTHORITY_UNAVAILABLE reason=NOT_ENABLED provider_calls=0\n\nTest Suites: 1 failed, 4 passed, 5 total\nTests:       1 failed, 30 passed, 31 total\nSnapshots:   0 total\nTime:        31.44 s\nRan all test suites matching src/release-catalogue|src/release-authority/profile-contract-set.repo-contract.test.ts|src/release-authority/boot-baseline-sign-in.repo-contract.test.ts.\nundefined\n/Users/milton/Projects/BrightPath-runtime/work/w-b84-int-1221/backend:\n\u2009ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL\u2009 Command failed with exit code 1: jest -c jest.repo-contract.config.js src/release-catalogue src/release-authority/profile-contract-set.repo-contract.test.ts src/release-authority/boot-baseline-sign-in.repo-contract.test.ts --maxWorkers=2",
+      "runs": 1
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && NODE_OPTIONS=--max-old-space-size=16384 nice -n 10 pnpm --filter backend exec tsc --noEmit --incremental false && printf \"PASS backend nonincremental typecheck\\n\"",
+      "exit_code": 0,
+      "last_line": "PASS backend nonincremental typecheck",
+      "output": "OK level=1 swap_rate=0p/s available=83.3GB swap_used=0.0GB\nPASS backend nonincremental typecheck",
+      "runs": 1
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec eslint src/release-catalogue/release-catalogue.entries.ts src/release-catalogue/release-catalogue-fr-007.spec.ts src/release-catalogue/release-catalogue-rows15-22.spec.ts src/common/separation-of-duty.census.spec.ts src/common/guards/release-operation-disabled.census.G5.5.spec.ts --max-warnings=0 && printf \"PASS changed backend ESLint\\n\"",
+      "exit_code": 0,
+      "last_line": "PASS changed backend ESLint",
+      "output": "OK level=1 swap_rate=0p/s available=82.1GB swap_used=0.0GB\nPASS changed backend ESLint",
+      "runs": 1
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && git diff --exit-code ed5937c163dd879a66040f635dde12784d15d041 -- backend/src/release-catalogue/release-catalogue-list-paging.census.spec.ts backend/src/release-catalogue/release-catalogue-rows-views.spec.ts backend/src/release-authority/production-mode-admission-census.spec.ts backend/src/finance/finance-students.controller.ts backend/openapi.json backend/operation-catalogue.json && printf \"INHERITED_INPUTS failed specs, statement controller, OpenAPI and retained inventory unchanged from launch base\\n\"",
+      "exit_code": 0,
+      "last_line": "INHERITED_INPUTS failed specs, statement controller, OpenAPI and retained inventory unchanged from launch base",
+      "output": "OK level=1 swap_rate=0p/s available=82.3GB swap_used=0.0GB\nINHERITED_INPUTS failed specs, statement controller, OpenAPI and retained inventory unchanged from launch base",
+      "runs": 1
+    }
+  ]
+}

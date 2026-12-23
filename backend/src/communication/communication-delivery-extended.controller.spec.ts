@@ -42,10 +42,6 @@ describe('CommunicationDeliveryExtendedController', () => {
     organizationScope: { tenantWide: false, organizationIds: ['school-a'] },
   });
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('getBroadcast forwards JWT tenant and id', () => {
     service.getBroadcast.mockReturnValue({ id: 'b-1' });
     expect(controller.getBroadcast('b-1', req('t-1', 'u-1'))).toEqual({

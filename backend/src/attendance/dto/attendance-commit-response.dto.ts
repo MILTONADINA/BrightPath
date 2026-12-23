@@ -42,6 +42,8 @@ export class AttendanceCorrectionViewDto {
 
 /** `listPolicies` (attendance-policy-read.helper.ts): `pageOf` of policy views. */
 export class AttendancePolicyPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) paging_mode!: 'LIVE_KEYSET';
   @ApiProperty({ type: [AttendancePolicyViewDto] })
   data!: AttendancePolicyViewDto[];
   @ApiProperty({ type: PageMetaDto }) meta!: PageMetaDto;

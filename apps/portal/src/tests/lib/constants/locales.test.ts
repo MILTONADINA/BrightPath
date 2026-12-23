@@ -51,6 +51,7 @@ describe('LOCALES', () => {
   });
 
   it('every entry has value and label', () => {
+    expect(LOCALES.length).toBeGreaterThan(0);
     for (const locale of LOCALES) {
       expect(typeof locale.value).toBe('string');
       expect(typeof locale.label).toBe('string');
@@ -67,6 +68,7 @@ describe('LOCALES', () => {
 
   it('all values follow BCP-47 format (xx-XX)', () => {
     const bcp47Pattern = /^[a-z]{2,3}-[A-Z]{2}$/;
+    expect(LOCALES.length).toBeGreaterThan(0);
     for (const locale of LOCALES) {
       expect(locale.value).toMatch(bcp47Pattern);
     }

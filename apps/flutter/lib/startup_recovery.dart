@@ -5,6 +5,7 @@ import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 
 import 'i18n/locale_activation_gate.dart';
+import 'core/database/local_store_key.dart' show LocalStoreRecoveryInterrupted;
 import 'l10n/app_localizations_generated/l10n/app_localizations.dart';
 
 /// The business application cannot open until critical initialization succeeds.
@@ -15,9 +16,17 @@ Future<void> startWithCriticalRecovery({
 }) async {
   try {
     await initialize();
-  } catch (_) {
+    await onReady();
+  } catch (error) {
     runApp(
       StartupRecovery(
+        message: error is LocalStoreRecoveryInterrupted
+            ? 'Local changes are indeterminate. Local data could not be opened. '
+                'Recovery is incomplete and unreadable data may have been '
+                'removed. Changes not confirmed by the server may not have '
+                'been recorded. Unlock this device and retry. Check server '
+                'records before repeating any possibly sent change.'
+            : null,
         onRetry: () async {
           await initialize();
           await onReady();
@@ -26,15 +35,21 @@ Future<void> startWithCriticalRecovery({
     );
     return;
   }
-  await onReady();
 }
 
 /// Critical-startup failure surface. Never receives or renders an exception,
 /// account identity or credential. The business application remains unopened.
 class StartupRecovery extends StatefulWidget {
-  const StartupRecovery({required this.onRetry, super.key});
+  const StartupRecovery({
+    required this.onRetry,
+    this.message,
+    this.actionLabel,
+    super.key,
+  });
 
   final Future<void> Function() onRetry;
+  final String? message;
+  final String? actionLabel;
 
   @override
   State<StartupRecovery> createState() => _StartupRecoveryState();
@@ -75,23 +90,25 @@ class _StartupRecoveryState extends State<StartupRecovery> {
             return Scaffold(
               body: SafeArea(
                 child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.lock_outline, size: 48),
-                        const SizedBox(height: 16),
-                        Text(strings.error),
-                        const SizedBox(height: 16),
-                        if (_retrying)
-                          const CircularProgressIndicator()
-                        else
-                          FilledButton(
-                            onPressed: _retry,
-                            child: Text(strings.retry),
-                          ),
-                      ],
+                  child: SingleChildScrollView(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.lock_outline, size: 48),
+                          const SizedBox(height: 16),
+                          Text(widget.message ?? strings.error),
+                          const SizedBox(height: 16),
+                          if (_retrying)
+                            const CircularProgressIndicator()
+                          else
+                            FilledButton(
+                              onPressed: _retry,
+                              child: Text(widget.actionLabel ?? strings.retry),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

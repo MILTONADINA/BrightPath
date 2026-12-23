@@ -71,12 +71,6 @@ const wrap = (ui: React.ReactElement) => render(
 import { act } from 'react';
 
 describe('AttendanceReportsTab', () => {
-  it('renders AttendanceReportsTab without crashing', () => {
-    classStatsData = null;
-    const { container } = wrap(<AttendanceReportsTab />);
-    expect(container).toBeTruthy();
-  });
-
   it('disables Export to Excel when no class is selected (no silent no-op)', () => {
     classStatsData = null;
     wrap(<AttendanceReportsTab />);

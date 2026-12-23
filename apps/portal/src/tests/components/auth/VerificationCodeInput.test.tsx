@@ -36,17 +36,47 @@ const emptyCode = ['', '', '', '', '', ''];
 const fullCode = ['1', '2', '3', '4', '5', '6'];
 
 describe('VerificationCodeInput', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('rejects a non-digit, and verifies the joined code once the last digit is typed', () => {
+    const setCode = vi.fn();
+    const setError = vi.fn();
+    const onVerify = vi.fn();
+    const { getByLabelText } = wrap(
+      <VerificationCodeInput
+        code={['1', '2', '3', '4', '5', '']}
+        setCode={setCode}
+        isVerifying={false}
+        onVerify={onVerify}
+        setError={setError}
+      />
+    );
+    const last = getByLabelText('Digit 6');
+    fireEvent.change(last, { target: { value: 'x' } });
+    expect(setCode).not.toHaveBeenCalled();
+    expect(onVerify).not.toHaveBeenCalled();
+
+    fireEvent.change(last, { target: { value: '6' } });
+    expect(setCode).toHaveBeenCalledWith(['1', '2', '3', '4', '5', '6']);
+    expect(setError).toHaveBeenCalledWith(null);
+    expect(onVerify).toHaveBeenCalledWith('123456');
+  });
+
+  it('verifies a pasted six-digit code and ignores a malformed paste', () => {
+    const setCode = vi.fn();
+    const onVerify = vi.fn();
+    const { getByLabelText } = wrap(
       <VerificationCodeInput
         code={emptyCode}
-        setCode={vi.fn()}
+        setCode={setCode}
         isVerifying={false}
-        onVerify={vi.fn()}
+        onVerify={onVerify}
         setError={vi.fn()}
       />
     );
-    expect(container).toBeTruthy();
+    fireEvent.paste(getByLabelText('Digit 1'), { clipboardData: { getData: () => '12ab56' } });
+    expect(onVerify).not.toHaveBeenCalled();
+    fireEvent.paste(getByLabelText('Digit 1'), { clipboardData: { getData: () => ' 654321 ' } });
+    expect(setCode).toHaveBeenCalledWith(['6', '5', '4', '3', '2', '1']);
+    expect(onVerify).toHaveBeenCalledWith('654321');
   });
 
   it('renders 6 code input fields', () => {
@@ -174,11 +204,12 @@ describe('VerificationCodeInput', () => {
 });
 
 describe('ResendSection', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('shows the no-code prompt above an enabled Resend Code button when idle', () => {
+    const { getByText, getByRole } = wrap(
       <ResendSection isResending={false} resendCooldown={0} onResend={vi.fn()} />
     );
-    expect(container).toBeTruthy();
+    expect(getByText("Didn't receive the code?")).toBeTruthy();
+    expect(getByRole('button', { name: 'Resend Code' })).toBeEnabled();
   });
 
   it('renders Resend Code button when cooldown is 0', () => {

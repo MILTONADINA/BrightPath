@@ -23,12 +23,17 @@ export function declareEnrolmentCreationJourney(target: () => PublishedPlacement
   test('BP-ENROLMENT-CREATE-001: an administrator authorizes a prerequisite for a fresh learner, places it in this run\'s published cohort and reads the same active membership back by durable intent replay', async ({
     adminPage: page,
   }) => {
-    test.setTimeout(90_000);
+    // Keep the original work budget plus the full long-tier read windows.
+    test.setTimeout(480_000);
     const placement = target();
     const run = randomUUID().replaceAll('-', '').slice(0, 16).toUpperCase();
     const number = `E2E-PLACE-${run}`;
     const effectiveFrom = new Date().toISOString().slice(0, 10);
     await skipToursLikeAUser(page);
+    // The setup group has just exercised many shell reads. Let its entire
+    // 60 s long-tier window expire on THIS session before the new document's
+    // initial status read; never replace a throttled session with a login.
+    await page.waitForTimeout(60_000);
     await page.goto('/students/onboard', { waitUntil: 'domcontentloaded' });
     await expectAuthenticatedView(page, '/students/onboard', /add one learner/i);
     await page.getByLabel('Learner number').fill(number);

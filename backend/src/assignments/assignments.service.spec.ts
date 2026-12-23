@@ -6,6 +6,7 @@ import {
   InternalServerErrorException,
   Logger,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { AssignmentsService } from './assignments.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -55,6 +56,7 @@ jest.mock('../common/capabilities/lms-assignment-journey.capabilities', () => {
 
 describe('AssignmentsService', () => {
   let service: AssignmentsService;
+  let liveService: AssignmentsService;
 
   const mockPrismaService = {
     // remove() now holds the assignment locked FOR UPDATE across the submission
@@ -156,7 +158,7 @@ describe('AssignmentsService', () => {
       ],
     }).compile();
 
-    const liveService = module.get<AssignmentsService>(AssignmentsService);
+    liveService = module.get<AssignmentsService>(AssignmentsService);
     // Most legacy unit calls predate controller-forwarded actor context. Keep
     // those cases on the legitimate tenant-wide ADMIN path while explicit
     // caller tests continue to exercise their supplied identity/roles.
@@ -196,8 +198,37 @@ describe('AssignmentsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
+  it('findOne — branch edge cases', async () => {
+    // Preserve the historical call through the legacy actor-injecting proxy.
+    await expect(
+      Reflect.apply(service.findOne, service, []),
+    ).resolves.toBeNull();
+    expect(mockPrismaService.lms_assignments.findFirst).toHaveBeenCalledTimes(
+      1,
+    );
+    expect(mockPrismaService.lms_assignments.findFirst).toHaveBeenCalledWith({
+      where: { id: undefined, tenant_id: undefined },
+      select: {
+        id: true,
+        class_id: true,
+        subject_id: true,
+        created_by: true,
+        max_score: true,
+        classes: { select: { organization_id: true } },
+      },
+    });
+    expect(mockPrismaService.user_roles.findMany).not.toHaveBeenCalled();
+    expect(mockPrismaService.lms_submissions.findMany).not.toHaveBeenCalled();
+    expect(mockPrismaService.assignment_files.findMany).not.toHaveBeenCalled();
+  });
+
+  it('findOne without the legacy proxy refuses an absent actor before any query', async () => {
+    await expect(
+      Reflect.apply(liveService.findOne, liveService, []),
+    ).rejects.toThrow(UnauthorizedException);
+    expect(mockPrismaService.lms_assignments.findFirst).not.toHaveBeenCalled();
+    expect(mockPrismaService.user_roles.findMany).not.toHaveBeenCalled();
+    expect(mockPrismaService.assignment_files.findMany).not.toHaveBeenCalled();
   });
 
   describe('create', () => {
@@ -1541,14 +1572,6 @@ describe('AssignmentsService', () => {
         expect(mockPrismaService.lms_assignments.deleteMany).toHaveBeenCalled();
       });
     });
-  });
-
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('findOne — branch edge cases', async () => {
-    try {
-      await service.findOne();
-    } catch (_) {}
   });
 });
 

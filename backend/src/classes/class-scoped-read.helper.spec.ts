@@ -219,6 +219,24 @@ describe('class writes carry the school predicate (finding 12: no 403 oracle)', 
     expect(writePrisma.classes.update).not.toHaveBeenCalled();
   });
 
+  it('update of an own class writes under the tenant and school it was proven in (INV-TENANCY-001)', async () => {
+    await updateScopedClass(
+      writePrisma,
+      'class-s1',
+      'tenant-a',
+      { name: 'renamed' },
+      school1,
+    );
+    expect(writePrisma.classes.update).toHaveBeenCalledWith({
+      where: {
+        id: 'class-s1',
+        tenant_id: 'tenant-a',
+        organization_id: 'school-1',
+      },
+      data: { name: 'renamed' },
+    });
+  });
+
   it('removal of a sibling-school class is a 404 and deletes nothing', async () => {
     await expect(
       removeScopedClass(writePrisma, 'class-s2', 'tenant-a', school1),

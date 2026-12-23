@@ -59,9 +59,9 @@ pilot-template atomic rows: 46 + 45 + 50. This profile enables 55 rows: the 46,
 four promoted from list B, and five that have no row in that partition
 (fee-policy draft and publish, the two learner-onboarding rows, and the
 enrolment batch row, row 55, which carries `BP-ENROLMENT-BATCH-001`); list B keeps 41
-rows, 2 of them refused outright by O-7. The register holds 617
+rows, 2 of them refused outright by O-7. The register holds 618
 `FULL_SCOPE_PROPOSAL_UNAPPROVED` rows; five of them are enabled here as list A
-rows 48 to 51 and 55, and the other 612 stay disabled. Every row's
+rows 48 to 51 and 55, and the other 613 stay disabled. Every row's
 `catalogue_operation_id` set is **assigned by
 LB-09** (the release-authority lane keys off list A); none exists today. Each
 row's register disposition `APPROVED_REQUIREMENT` is a preparer's label, not

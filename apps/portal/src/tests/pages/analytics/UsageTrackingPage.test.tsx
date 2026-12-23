@@ -53,11 +53,6 @@ describe('UsageTrackingPage', () => {
     });
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<UsageTrackingPage />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders the API-call not-tracked sentinel without inventing measured zeroes', () => {
     usageTrackingMock.mockReturnValue({
       currentUsage: {

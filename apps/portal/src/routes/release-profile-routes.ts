@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { portalRoutingPathEnabled } from '@/release/enabled-screens';
 /**
  * Feature 13 FR-003 (LB-06-F15, decision O-13-1): the version-controlled
  * release state of portal routes whose backend operations are absent from the
@@ -114,27 +115,35 @@ export function currentBuildMode(): string {
 }
 
 /**
- * Whether a route path is part of this build. A path the profile does not
- * list is unaffected; a listed path is present only when the profile enables
- * it or the bundle is an explicit development or test build.
+ * Release builds refuse unlisted paths. The legacy ABSENT export above is
+ * compatibility documentation only; the enabled-screen projection is canonical.
  */
 export function portalRouteInBuild(
   path: string,
   mode: string = currentBuildMode(),
-  profile: Readonly<Record<string, PortalRouteReleaseState>> = PORTAL_RELEASE_PROFILE_ROUTES,
+  profile?: Readonly<Record<string, PortalRouteReleaseState>>,
 ): boolean {
-  if (!Object.prototype.hasOwnProperty.call(profile, path)) return true;
-  if (profile[path] === "ENABLED") return true;
-  return NON_RELEASE_BUILD_MODES.has(mode);
+  if (isNonReleaseBuildMode(mode)) return true;
+  if (profile && profile[path] !== 'ENABLED') return false;
+  return portalRoutingPathEnabled(path);
 }
 
 /** The route objects of `routes` whose path is part of this build. */
-export function routesInBuild<T extends { path?: string }>(
+export function routesInBuild<T extends { path?: string; index?: boolean; children?: T[] }>(
   routes: readonly T[],
   mode: string = currentBuildMode(),
-  profile: Readonly<Record<string, PortalRouteReleaseState>> = PORTAL_RELEASE_PROFILE_ROUTES,
+  profile?: Readonly<Record<string, PortalRouteReleaseState>>,
+  parentPath = '',
 ): T[] {
-  return routes.filter(
-    (route) => route.path === undefined || portalRouteInBuild(route.path, mode, profile),
-  );
+  if (isNonReleaseBuildMode(mode)) return [...routes];
+  return routes.flatMap((route) => {
+    const path = route.path?.startsWith('/') ? route.path
+      : [parentPath, route.path].filter(Boolean).join('/');
+    const children = route.children
+      ? routesInBuild(route.children, mode, profile, path) : undefined;
+    const enabled = portalRouteInBuild(path || '/', mode, profile);
+    // Preserve a layout only for admitted children; never preserve an unlisted index.
+    if (!enabled && (route.index || !children?.length)) return [];
+    return [{ ...route, ...(children ? { children } : {}) }];
+  });
 }

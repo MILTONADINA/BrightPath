@@ -7,12 +7,14 @@ import { CalendarService } from './calendar.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import type { CreateCalendarEventDto } from './dto/calendar.dto';
 
 describe('CalendarController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
   let controller: CalendarController &
     CalendarToolsController &
     CalendarEventsReadController;
+  let baseController: CalendarController;
 
   const mockCalendarService = {
     createEvent: jest.fn(),
@@ -68,6 +70,7 @@ describe('CalendarController', () => {
       .compile();
 
     const _baseCtrl = module.get<CalendarController>(CalendarController);
+    baseController = _baseCtrl;
     const _toolsCtrl = module.get<CalendarToolsController>(
       CalendarToolsController,
     );
@@ -93,10 +96,6 @@ describe('CalendarController', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
   });
 
   // ========== getTenantId (private, tested via endpoints) ==========
@@ -483,15 +482,27 @@ describe('CalendarController', () => {
     });
   });
 
-  // Branch coverage: L82 arm=1 — user.sub is falsy, falls back to user.id
-  describe('createEvent branch: no sub, uses id', () => {
-    it('should use user.id when user.sub is undefined', async () => {
-      try {
-        await controller.createEvent(
-          { user: { id: 'u1', tenant_id: 't1' } } as any,
-          { title: 'Test Event', start_date: '2024-01-01' } as any,
-        );
-      } catch (_) {}
+  // createEvent takes the tenant from the subject's profile, never from the
+  // token (the former block passed its arguments swapped and asserted
+  // nothing; there is no user.id fallback any more).
+  describe('createEvent tenant resolution', () => {
+    it('refuses a subject with no tenant profile with 401 and writes nothing', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValueOnce(null);
+      const dto: CreateCalendarEventDto = {
+        title: 'Test Event',
+        startDate: '2024-01-01',
+        endDate: '2024-01-01',
+      };
+      await expect(
+        baseController.createEvent(dto, { sub: 'u-no-tenant' }),
+      ).rejects.toThrow(
+        new UnauthorizedException('User not associated with a tenant'),
+      );
+      expect(mockPrismaService.profiles.findUnique).toHaveBeenCalledWith({
+        where: { id: 'u-no-tenant' },
+        select: { tenant_id: true },
+      });
+      expect(mockCalendarService.createEvent).not.toHaveBeenCalled();
     });
   });
 });

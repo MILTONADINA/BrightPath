@@ -51,7 +51,7 @@ export class PlatformSettingsJsonService {
         });
         if (existing) {
           await tx.system_settings.update({
-            where: { id: existing.id },
+            where: { id: existing.id, tenant_id: null },
             data: { value: json, updated_at: new Date() },
           });
         } else {
@@ -153,7 +153,7 @@ export class PlatformSettingsJsonService {
         });
       } else if (globalRow) {
         await tx.system_settings.update({
-          where: { id: globalRow.id },
+          where: { id: globalRow.id, tenant_id: null },
           data: {
             value: next as Prisma.InputJsonValue,
             updated_at: new Date(),

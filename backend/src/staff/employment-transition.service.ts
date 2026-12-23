@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -12,19 +13,30 @@ import {
 } from './staff-organization-scope.helper';
 import {
   assertEmploymentTransitionAllowed,
+  replayTransitionOrConflict,
   staffExitDataFor,
   toIsoDate,
 } from './employment-transition.rules';
 import { CreateEmploymentTransitionDto } from './dto/employment-transition.dto';
+import {
+  assertExitFenceable,
+  EmploymentExitFenceTrigger,
+} from './employment-exit-fence.helper';
+import { loadBoundContractTerms } from './employment-transition-contract.helper';
 
 /**
- * feature-16 US-16.5: attributable employment exit transitions. Each call writes
- * one append-only fact, the dated HR column for that exit type, and a
- * value-free audit row in the same serializable transaction (FR-023).
+ * feature-16 US-16.5: one append-only fact, the dated HR column and a value-free
+ * audit row in one serializable transaction (FR-023), refused first when the
+ * fence would refuse (FR-008 preflight). The recorded exit then drives the
+ * fence; a replayed intent returns the stored fact and re-drives it.
  */
 @Injectable()
 export class EmploymentTransitionService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    @Inject(EmploymentExitFenceTrigger)
+    private exitFence: Pick<EmploymentExitFenceTrigger, 'fromTransition'>,
+  ) {}
 
   async record(
     staffId: string,
@@ -33,8 +45,9 @@ export class EmploymentTransitionService {
     dto: CreateEmploymentTransitionDto,
     actorUserId: string,
   ) {
+    let transition: Awaited<ReturnType<typeof this.recordInTransaction>>;
     try {
-      return await this.prisma.$transaction(
+      transition = await this.prisma.$transaction(
         (tx) =>
           this.recordInTransaction(
             tx,
@@ -57,6 +70,17 @@ export class EmploymentTransitionService {
       }
       throw error;
     }
+    // FR-008 (CTO ruling 2026-12-18): fence every access; refusals propagate.
+    await this.exitFence.fromTransition({
+      tenantId,
+      actorUserId,
+      staffId,
+      scope,
+      intentId: dto.intent_id,
+      transitionType: dto.transition_type,
+      effectiveDate: dto.effective_date,
+    });
+    return transition;
   }
 
   private async recordInTransaction(
@@ -77,14 +101,19 @@ export class EmploymentTransitionService {
           staffOrganizationScopeWhere(scope),
         ),
       },
-      select: { id: true, organization_id: true, contract_end_date: true },
+      select: {
+        id: true,
+        organization_id: true,
+        contract_end_date: true,
+        user_id: true,
+      },
     });
     if (!staff) throw new BadRequestException('Staff member not found');
 
     const replay = await tx.employment_transitions.findFirst({
       where: { tenant_id: tenantId, intent_id: dto.intent_id },
     });
-    if (replay) return this.replayOrConflict(replay, staffId, dto);
+    if (replay) return replayTransitionOrConflict(replay, staffId, dto);
 
     const effectiveDate = new Date(`${dto.effective_date}T00:00:00.000Z`);
     const policy = await tx.employment_policy_versions.findFirst({
@@ -106,8 +135,19 @@ export class EmploymentTransitionService {
       recordedBy: actorUserId,
       verifiedBy: dto.verified_by ?? null,
       staff: { contract_end_date: staff.contract_end_date },
+      boundTerms:
+        dto.transition_type === 'contract_end'
+          ? await loadBoundContractTerms(
+              tx,
+              tenantId,
+              staff.organization_id,
+              staff.id,
+            )
+          : null,
       policy,
     });
+    const fenceInput = { tenantId, actorUserId, scope, staff };
+    await assertExitFenceable(tx, { ...fenceInput, intentId: dto.intent_id });
 
     const transition = await tx.employment_transitions.create({
       data: {
@@ -152,27 +192,5 @@ export class EmploymentTransitionService {
     });
 
     return transition;
-  }
-
-  /** A replayed intent returns the stored fact; reuse for a different exit is refused. */
-  private replayOrConflict(
-    existing: {
-      staff_id: string;
-      transition_type: string;
-      effective_date: Date;
-    },
-    staffId: string,
-    dto: CreateEmploymentTransitionDto,
-  ) {
-    const sameFact =
-      existing.staff_id === staffId &&
-      existing.transition_type === dto.transition_type &&
-      toIsoDate(existing.effective_date) === dto.effective_date;
-    if (!sameFact) {
-      throw new ConflictException(
-        'This intent id was already used for a different employment transition',
-      );
-    }
-    return existing;
   }
 }

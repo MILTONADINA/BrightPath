@@ -25,11 +25,11 @@ import {
   ApiAssetMissingReportOk,
   ApiAssetRegisterReportOk,
   ApiAssetScanIntentsCreated,
+  ApiAssetStockReportOk,
   ApiAssetValuationReportOk,
 } from './asj-reports-docs.helper';
 import { AssetJourneyReportsService } from './asj-reports.service';
 import { AssetJourneyCustodyReportService } from './asj-reports-custody.service';
-import { denyStockReportRoute } from './asj-reports-stock-route.helper';
 import { AssetJourneyScanIntentsService } from './asj-scan-intents.service';
 import { AssetJourneyReportQueryDto } from './dto/asj-reports.dto';
 import { AssetJourneyCustodyReportDto } from './dto/asj-reports-custody.dto';
@@ -112,15 +112,16 @@ export class AssetJourneyReportsController {
   @AssetJourneyRead('asset.report.stock')
   @ApiOperation({
     summary:
-      'Stock/lot/expiry/reservation/variance report (disabled: Feature 59 ledger absent)',
+      'As-of stock per item and lot: buckets, expiry, held reservations, open variances',
   })
+  @ApiAssetStockReportOk()
   @ApiResponse({
-    status: 422,
+    status: 403,
     description:
-      'ASSET.REPORT.DEPENDENCY_MISSING: names the Feature 59 dependency; no read',
+      'ASSET.REPORT.IDENTITY_FIELD_DENIED: identity field without capability',
   })
-  stock(@Query() query: AssetJourneyReportQueryDto): never {
-    return denyStockReportRoute(query);
+  stock(@Query() query: AssetJourneyReportQueryDto, @Request() req: Req) {
+    return this.reports.stock(req.user.sub, query);
   }
 
   @Post('scan-intents')

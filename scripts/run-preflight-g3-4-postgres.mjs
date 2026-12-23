@@ -9,12 +9,11 @@ import { setTimeout } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { censusSources, ROOT } from './lib/preflight-g3-4-census.mjs';
 import { MIGRATION_FILE } from './lib/pglite-whole-chain-replay.mjs';
+import { singleTapCounts } from './lib/node-test-count.mjs';
 
 export function requireProofSummary(output, status, domain, tables) {
-  const metric = (name) => {
-    const matches = [...output.matchAll(new RegExp(`^# ${name} (\\d+)$`, 'gm'))];
-    return matches.length === 1 ? Number(matches[0][1]) : NaN;
-  };
+  const counts = singleTapCounts(output);
+  const metric = (name) => counts[name] ?? NaN;
   const summaries = [
     ...output.matchAll(
       /^# G3\.4 ([a-z-]+): engine=postgresql migrations=(\d+) replay_failures=0 tables=(\d+)$/gm
@@ -154,12 +153,20 @@ async function main() {
   // Combined SEC-090/092 landing: measured 149 = 148 + security.lockouts.read, no new tables. First-school integration
   // (measured 155): + release.authority.change_cohort, academic.year.create, learner.onboard.create and SEC-127's
   // auth.bff.web_session_mfa_{factors,enroll,replace}.
-  assert.equal(census.operations.length, 157);
+  // 175 measured by catalogue-owner-pass2-measure-20261222.mjs:
+  // 170 + two own-session reads, tenant restrict/lift and journey signal read.
+  // Integration round 4: 176 measured by b84-integration-repairs-r4-measure-20261222.mjs,
+  // adding only publication.policy.current.read; table pins await canonical inventory refresh.
+  assert.equal(census.operations.length, 176);
   // asset.alert.list adds stock_movements to the conservative import-closure census;
   // 302 = 238 + the tables reached by the scheduler.* entries' import closure. Measured 304: dev already measured 303
   // (this pin was stale at 302 on f2df2f0d68, matching preflight-g3-4.helper.mjs's 303), + learner_onboard_intents,
   // reached only by learner.onboard.create (backend/src/learner-onboard/learner-onboard.helper.ts).
-  assert.equal(census.tables.length, 307);
+  // 308 = 307 + existing stock_reservations, reached by the quarantine's held-stock check.
+  // Measured coverage count: 316 (docs/evidence/b85-four-reds/measure.mjs).
+  // f72f82cb42's own-session and journey-signal bindings reach eight existing
+  // tables beyond 86ec3c0dc9's measured 308; no ACL/RLS assertion changes.
+  assert.equal(census.tables.length, 316);
 
   const inputs = new Set(census.operations.flatMap((o) => o.sources));
   for (const path of [

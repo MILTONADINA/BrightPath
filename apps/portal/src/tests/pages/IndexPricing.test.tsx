@@ -58,20 +58,27 @@ const baseProps = {
 };
 
 describe('IndexPricing', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<IndexPricing {...baseProps} />);
-    expect(container).toBeTruthy();
+  it('shows the pricing heading and both plan sections once loaded', () => {
+    const { getByRole, getByText } = wrap(<IndexPricing {...baseProps} />);
+    expect(getByRole('heading', { level: 2, name: 'Pricing' })).toBeTruthy();
+    expect(getByText('Standalone School Plans')).toBeTruthy();
+    expect(getByText('Group & Network Plans')).toBeTruthy();
   });
 
-  it('renders loading state', () => {
-    const { container } = wrap(<IndexPricing {...baseProps} pricingLoading={true} />);
-    expect(container).toBeTruthy();
+  it('shows only the loading indicator instead of the plan sections while pricing loads', () => {
+    const { queryByText } = wrap(<IndexPricing {...baseProps} pricingLoading={true} />);
+    expect(queryByText('Standalone School Plans')).toBeNull();
+    expect(queryByText('Group & Network Plans')).toBeNull();
   });
 
-  it('renders with plans', () => {
+  it('renders each plan in both catalogues and asks unpriced group plans to contact sales', () => {
     const plans = [{ id: 'p1', name: 'Basic', features: { attendance: true, grades: true } }];
-    const { container } = wrap(<IndexPricing {...baseProps} standalonePlans={plans} groupPlans={plans} />);
-    expect(container).toBeTruthy();
+    const { getAllByRole, getByText } = wrap(<IndexPricing {...baseProps} standalonePlans={plans} groupPlans={plans} />);
+    const headings = getAllByRole('heading', { level: 4, name: 'Basic' });
+    expect(headings).toHaveLength(2);
+    expect(headings[0].nextElementSibling).toHaveTextContent('$ 2,000/month');
+    expect(headings[1].nextElementSibling).toHaveTextContent(/^Contact Sales$/);
+    expect(getByText('$ 2,000')).toBeTruthy();
   });
 
   it('labels the canonical plan catalogue in USD', () => {

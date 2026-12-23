@@ -53,7 +53,7 @@ describe('dispatchDunningNotifications failure handling', () => {
     });
     await expect(s.run()).resolves.toBeUndefined();
     expect(s.prisma.dunning_dispatches.updateMany).toHaveBeenCalledWith({
-      where: { id: 'disp-1', status: 'dispatching' },
+      where: { id: 'disp-1', tenant_id: 't1', status: 'dispatching' },
       data: expect.objectContaining({
         status: 'failed',
         last_error: 'smtp 550',

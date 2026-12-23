@@ -8,6 +8,8 @@
  * prefilled or inferred: with none configured the editor starts empty.
  */
 import { useMemo, useRef, useState } from 'react';
+import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
+import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -52,6 +54,8 @@ export function GradingScaleEditor() {
   const activate = useActivateGradingScale();
   const [draft, setDraftState] = useState<ScaleDraft>(EMPTY_SCALE_DRAFT);
   const intentRef = useRef<string>(newIntentId());
+  const markSaved = useUnsavedDraft(draft, activate.isPending);
+  const leave = useGuardedLeave();
 
   // A changed scale is a different intent; an unchanged draft keeps its intent so
   // a retry after a lost response cannot activate a second version.
@@ -80,7 +84,7 @@ export function GradingScaleEditor() {
     if (!canActivate) return;
     activate.mutate(
       { intent_id: intentRef.current, ...draft, input_unit: draft.input_unit.trim() },
-      { onSuccess: () => { intentRef.current = newIntentId(); } },
+      { onSuccess: () => { markSaved(draft); intentRef.current = newIntentId(); } },
     );
   };
 
@@ -88,7 +92,7 @@ export function GradingScaleEditor() {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {!online && <OnlineOnlyNotice />}
       {inForce ? (
-        <Alert severity="info" action={<Button color="inherit" size="small" onClick={() => setDraft(draftFromSpec(inForce.spec))}>Start from this version</Button>}>
+        <Alert severity="info" action={<Button color="inherit" size="small" onClick={() => { void leave(async () => setDraft(draftFromSpec(inForce.spec))); }}>Start from this version</Button>}>
           Version {inForce.version_no} is in force: {inForce.spec.bands.length} bands over
           {' '}{inForce.spec.input_unit}, {inForce.spec.rounding
             ? `rounded half up to ${inForce.spec.rounding.places} places before banding`

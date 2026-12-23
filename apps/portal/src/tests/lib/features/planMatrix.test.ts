@@ -32,6 +32,7 @@ describe('planMatrix', () => {
     });
 
     it('every plan has required fields', () => {
+      expect(Object.entries(PLAN_MATRIX).length).toBeGreaterThan(0);
       for (const [code, plan] of Object.entries(PLAN_MATRIX)) {
         expect(plan.code, `code missing for ${code}`).toBe(code);
         expect(plan.name, `name missing for ${code}`).toBeTruthy();
@@ -65,6 +66,7 @@ describe('planMatrix', () => {
     });
 
     it('all limits have value, period fields', () => {
+      expect(Object.values(PLAN_MATRIX).length).toBeGreaterThan(0);
       for (const plan of Object.values(PLAN_MATRIX)) {
         for (const [key, limit] of Object.entries(plan.limits)) {
           expect(typeof limit.value, `value not number for ${key}`).toBe('number');

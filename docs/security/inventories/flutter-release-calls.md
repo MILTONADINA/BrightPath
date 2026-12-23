@@ -5,7 +5,7 @@ This source census includes generated mobile operations actually referenced by F
 It is a candidate v1 native operation set, not an enabled profile or custody evidence. Merge/activation waits for the owner-signed ADR-012 A2 (INV-SEC-077).
 Uncatalogued calls remain refused (503); this change adds no catalogue entry. Adapter sites are recorded in JSON.
 
-Operations: 89; catalogued: 9; uncatalogued: 80.
+Operations: 89; catalogued: 13; uncatalogued: 76.
 
 | Screen/feature (source) | Operation | Binding | Catalogued? | Verdict |
 | --- | --- | --- | --- | --- |
@@ -13,13 +13,13 @@ Operations: 89; catalogued: 9; uncatalogued: 80.
 | core/offline (apps/flutter/lib/core/offline/sync_record_dispatch.dart:17)<br>offline/legacy_replay_gate.dart (apps/flutter/lib/offline/legacy_replay_gate.dart:93) | backend:DELETE /api/v1/sync/record/:table/:id | DELETE /api/v1/sync/record/:table/:id | yes | REFUSED_UNMODELLED_CLASS |
 | dashboard (apps/flutter/lib/features/dashboard/screens/home_screen.dart:13) | backend:GET /api/v1/analytics/dashboard/stats | GET /api/v1/analytics/dashboard/stats | no | REFUSED_UNCATALOGUED |
 | core/update (apps/flutter/lib/core/update/update_checker.dart:45) | backend:GET /api/v1/app/version-check | GET /api/v1/app/version-check | yes | REFUSED_UNMODELLED_CLASS |
-| core/api (apps/flutter/lib/core/api/api_client.dart:107) | attendanceCommitReadControllerCommitted | GET /api/v1/attendance/configured-sessions/:id/commit | no | REFUSED_UNCATALOGUED |
-| attendance (apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart:161)<br>attendance (apps/flutter/lib/features/attendance/data/attendance_configured_session.dart:143) | backend:GET /api/v1/attendance/configured-sessions/:id/roster | GET /api/v1/attendance/configured-sessions/:id/roster | no | REFUSED_UNCATALOGUED |
+| core/api (apps/flutter/lib/core/api/api_client.dart:107) | attendanceCommitReadControllerCommitted | GET /api/v1/attendance/configured-sessions/:id/commit | yes | PROFILE_REQUIRED |
+| attendance (apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart:165)<br>attendance (apps/flutter/lib/features/attendance/data/attendance_configured_session.dart:143) | backend:GET /api/v1/attendance/configured-sessions/:id/roster | GET /api/v1/attendance/configured-sessions/:id/roster | yes | PROFILE_REQUIRED |
 | core/offline (apps/flutter/lib/core/offline/attendance_class_scope.dart:58) | backend:GET /api/v1/attendance/markable-classes | GET /api/v1/attendance/markable-classes | no | REFUSED_UNCATALOGUED |
-| attendance (apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart:112)<br>attendance (apps/flutter/lib/features/attendance/data/attendance_configured_session.dart:94) | backend:GET /api/v1/attendance/policies/current | GET /api/v1/attendance/policies/current | no | REFUSED_UNCATALOGUED |
+| attendance (apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart:115)<br>attendance (apps/flutter/lib/features/attendance/data/attendance_configured_session.dart:94)<br>attendance (apps/flutter/lib/features/attendance/screens/attendance_session_gate.dart:32) | backend:GET /api/v1/attendance/policies/current | GET /api/v1/attendance/policies/current | yes | PROFILE_REQUIRED |
 | core/offline (apps/flutter/lib/core/offline/sync_create_preflight.dart:61)<br>attendance (apps/flutter/lib/features/attendance/screens/attendance_base_version.dart:16) | backend:GET /api/v1/attendance/records | GET /api/v1/attendance/records | no | REFUSED_UNCATALOGUED |
 | core/offline (apps/flutter/lib/core/offline/sync_create_preflight.dart:29) | backend:GET /api/v1/attendance/records/:id | GET /api/v1/attendance/records/:id | no | REFUSED_UNCATALOGUED |
-| core/auth (apps/flutter/lib/core/auth/auth_identity_fetcher.dart:45) | backend:GET /api/v1/auth/roles | GET /api/v1/auth/roles | no | REFUSED_UNCATALOGUED |
+| core/auth (apps/flutter/lib/core/auth/auth_identity_fetcher.dart:45) | backend:GET /api/v1/auth/roles | GET /api/v1/auth/roles | yes | REFUSED_NOT_INSTALLED_NATIVE |
 | core/offline (apps/flutter/lib/core/offline/class_cache.dart:37) | backend:GET /api/v1/classes | GET /api/v1/classes | no | REFUSED_UNCATALOGUED |
 | clinic (apps/flutter/lib/features/clinic/data/clinic_api.dart:28)<br>clinic (apps/flutter/lib/features/clinic/data/clinic_api.dart:46) | backend:GET /api/v1/clinic-visits | GET /api/v1/clinic-visits | no | REFUSED_UNCATALOGUED |
 | messaging (apps/flutter/lib/features/messaging/repositories/messages_repository.dart:150) | backend:GET /api/v1/conversations/available-teachers | GET /api/v1/conversations/available-teachers | no | REFUSED_UNCATALOGUED |
@@ -66,7 +66,7 @@ Operations: 89; catalogued: 9; uncatalogued: 80.
 | assets (apps/flutter/lib/features/assets/data/asset_journeys_api.dart:52) | backend:POST /api/v1/assets/handovers/:id/acknowledgement | POST /api/v1/assets/handovers/:id/acknowledgement | no | REFUSED_UNCATALOGUED |
 | assets (apps/flutter/lib/features/assets/data/asset_journeys_api.dart:25) | backend:POST /api/v1/assets/scan-intents | POST /api/v1/assets/scan-intents | no | REFUSED_UNCATALOGUED |
 | attendance (apps/flutter/lib/features/attendance/correction/attendance_correction_submitter.dart:41)<br>attendance (apps/flutter/lib/features/attendance/correction/attendance_correction_submitter.dart:55) | backend:POST /api/v1/attendance/commits/:id/corrections | POST /api/v1/attendance/commits/:id/corrections | yes | PROFILE_REQUIRED |
-| attendance (apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart:135)<br>attendance (apps/flutter/lib/features/attendance/data/attendance_configured_session.dart:114) | backend:POST /api/v1/attendance/configured-sessions | POST /api/v1/attendance/configured-sessions | yes | PROFILE_REQUIRED |
+| attendance (apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart:139)<br>attendance (apps/flutter/lib/features/attendance/data/attendance_configured_session.dart:114) | backend:POST /api/v1/attendance/configured-sessions | POST /api/v1/attendance/configured-sessions | yes | PROFILE_REQUIRED |
 | core/api (apps/flutter/lib/core/api/api_client.dart:97)<br>attendance (apps/flutter/lib/features/attendance/data/attendance_configured_aggregate_commit.dart:99)<br>attendance (apps/flutter/lib/features/attendance/data/attendance_configured_commit.dart:121) | attendanceConfiguredCommitControllerCommit | POST /api/v1/attendance/configured-sessions/:id/commits | yes | PROFILE_REQUIRED |
 | core/auth (apps/flutter/lib/core/auth/generated_native_session_port.dart:64) | nativeSessionControllerBind | POST /api/v1/auth/native/session/bind | no | REFUSED_UNCATALOGUED |
 | core/auth (apps/flutter/lib/core/auth/generated_native_session_port.dart:111) | nativeSessionControllerLogout | POST /api/v1/auth/native/session/logout | no | REFUSED_UNCATALOGUED |

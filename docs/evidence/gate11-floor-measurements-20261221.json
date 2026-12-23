@@ -1,0 +1,3353 @@
+{
+  "measured": [
+    {
+      "label": "base",
+      "ref": "6743a871c1499c1cf7385fac111bff9083cc9f2e",
+      "files": 7012,
+      "blocks": 2384
+    },
+    {
+      "label": "real-tests-p0",
+      "ref": "26487118abde98773447477e84f5e3e3e5764d82",
+      "files": 7016,
+      "blocks": 1857
+    },
+    {
+      "label": "real-tests-p1",
+      "ref": "7947e32f1d83eb562fd08740d6204d8fdd759000",
+      "files": 7016,
+      "blocks": 1573
+    },
+    {
+      "label": "real-tests-p2",
+      "ref": "d34eb7b58d4494495e8fa32cb513a678f28a72cb",
+      "files": 7017,
+      "blocks": 1312
+    },
+    {
+      "label": "real-tests-p3",
+      "ref": "4e2a2e96e7a79045adcc3ceb09e044b6a7b8d69a",
+      "files": 7017,
+      "blocks": 836
+    },
+    {
+      "label": "real-tests-p5",
+      "ref": "ad694b255acff24797713bcd569bbe36fbf41f8c",
+      "files": 7017,
+      "blocks": 643
+    },
+    {
+      "label": "real-tests-p4",
+      "ref": "af0531969bfb65ce748aca1faeff0ecfb82898af",
+      "files": 7017,
+      "blocks": 175
+    },
+    {
+      "label": "head",
+      "ref": "63fd42fbbc838dca07fa69c922eed210e3ab95d2",
+      "files": 7056,
+      "blocks": 175
+    }
+  ],
+  "dispositions": {
+    "rewritten": 1239,
+    "deleted": 970,
+    "retained": 173,
+    "unresolved": 0,
+    "outsideTest": 2
+  },
+  "lostFiles": [
+    {
+      "file": "backend/src/academic/courses.service.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 24,
+      "literalTestsAfter": 22,
+      "allTestDeclarationsBefore": 24,
+      "allTestDeclarationsAfter": 22
+    },
+    {
+      "file": "backend/src/academic/grade-levels.service.spec.ts",
+      "flaggedBefore": 2,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 20,
+      "literalTestsAfter": 17,
+      "allTestDeclarationsBefore": 21,
+      "allTestDeclarationsAfter": 18
+    },
+    {
+      "file": "backend/src/academic/programs.service.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 28,
+      "literalTestsAfter": 26,
+      "allTestDeclarationsBefore": 29,
+      "allTestDeclarationsAfter": 27
+    },
+    {
+      "file": "backend/src/academic/report-cards/report-cards.controller.spec.ts",
+      "flaggedBefore": 2,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 17,
+      "literalTestsAfter": 16,
+      "allTestDeclarationsBefore": 18,
+      "allTestDeclarationsAfter": 17
+    },
+    {
+      "file": "backend/src/academic/terms.service.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 30,
+      "literalTestsAfter": 28,
+      "allTestDeclarationsBefore": 30,
+      "allTestDeclarationsAfter": 28
+    },
+    {
+      "file": "backend/src/activities/activities-sports-facade.spec.ts",
+      "flaggedBefore": 3,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 48,
+      "literalTestsAfter": 46,
+      "allTestDeclarationsBefore": 48,
+      "allTestDeclarationsAfter": 46
+    },
+    {
+      "file": "backend/src/activities/activities.controller.spec.ts",
+      "flaggedBefore": 120,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 240,
+      "literalTestsAfter": 235,
+      "allTestDeclarationsBefore": 240,
+      "allTestDeclarationsAfter": 235
+    },
+    {
+      "file": "backend/src/activities/activities.service.spec.ts",
+      "flaggedBefore": 3,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 78,
+      "literalTestsAfter": 74,
+      "allTestDeclarationsBefore": 78,
+      "allTestDeclarationsAfter": 74
+    },
+    {
+      "file": "backend/src/admin/admin.controller.spec.ts",
+      "flaggedBefore": 3,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 12,
+      "literalTestsAfter": 12,
+      "allTestDeclarationsBefore": 12,
+      "allTestDeclarationsAfter": 12
+    },
+    {
+      "file": "backend/src/ai/ai.controller.spec.ts",
+      "flaggedBefore": 6,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 15,
+      "literalTestsAfter": 14,
+      "allTestDeclarationsBefore": 17,
+      "allTestDeclarationsAfter": 16
+    },
+    {
+      "file": "backend/src/ai/ai.service.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 36,
+      "literalTestsAfter": 34,
+      "allTestDeclarationsBefore": 37,
+      "allTestDeclarationsAfter": 35
+    },
+    {
+      "file": "backend/src/alumni/alumni-contributions.controller.spec.ts",
+      "flaggedBefore": 3,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 26,
+      "literalTestsAfter": 25,
+      "allTestDeclarationsBefore": 26,
+      "allTestDeclarationsAfter": 25
+    },
+    {
+      "file": "backend/src/alumni/alumni.controller.spec.ts",
+      "flaggedBefore": 8,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 35,
+      "literalTestsAfter": 25,
+      "allTestDeclarationsBefore": 35,
+      "allTestDeclarationsAfter": 25
+    },
+    {
+      "file": "backend/src/alumni/alumni.service.spec.ts",
+      "flaggedBefore": 3,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 79,
+      "literalTestsAfter": 77,
+      "allTestDeclarationsBefore": 79,
+      "allTestDeclarationsAfter": 77
+    },
+    {
+      "file": "backend/src/analytics/advanced-analytics.controller.spec.ts",
+      "flaggedBefore": 5,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 12,
+      "literalTestsAfter": 11,
+      "allTestDeclarationsBefore": 12,
+      "allTestDeclarationsAfter": 11
+    },
+    {
+      "file": "backend/src/analytics/advanced-analytics.service.spec.ts",
+      "flaggedBefore": 12,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 69,
+      "literalTestsAfter": 61,
+      "allTestDeclarationsBefore": 69,
+      "allTestDeclarationsAfter": 61
+    },
+    {
+      "file": "backend/src/analytics/analytics.controller.spec.ts",
+      "flaggedBefore": 6,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 34,
+      "literalTestsAfter": 33,
+      "allTestDeclarationsBefore": 36,
+      "allTestDeclarationsAfter": 35
+    },
+    {
+      "file": "backend/src/analytics/insights.service.spec.ts",
+      "flaggedBefore": 8,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 47,
+      "literalTestsAfter": 39,
+      "allTestDeclarationsBefore": 47,
+      "allTestDeclarationsAfter": 39
+    },
+    {
+      "file": "backend/src/analytics/stats.service.spec.ts",
+      "flaggedBefore": 26,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 125,
+      "literalTestsAfter": 117,
+      "allTestDeclarationsBefore": 125,
+      "allTestDeclarationsAfter": 117
+    },
+    {
+      "file": "backend/src/assessments/assessments.controller.spec.ts",
+      "flaggedBefore": 8,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 27,
+      "literalTestsAfter": 15,
+      "allTestDeclarationsBefore": 27,
+      "allTestDeclarationsAfter": 18
+    },
+    {
+      "file": "backend/src/assessments/assessments.service.spec.ts",
+      "flaggedBefore": 7,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 85,
+      "literalTestsAfter": 77,
+      "allTestDeclarationsBefore": 85,
+      "allTestDeclarationsAfter": 77
+    },
+    {
+      "file": "backend/src/assets/assets.controller.spec.ts",
+      "flaggedBefore": 5,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 28,
+      "literalTestsAfter": 28,
+      "allTestDeclarationsBefore": 29,
+      "allTestDeclarationsAfter": 29
+    },
+    {
+      "file": "backend/src/assets/assets.service.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 64,
+      "literalTestsAfter": 68,
+      "allTestDeclarationsBefore": 64,
+      "allTestDeclarationsAfter": 68
+    },
+    {
+      "file": "backend/src/assignments/assignments-admin.controller.spec.ts",
+      "flaggedBefore": 10,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 24,
+      "literalTestsAfter": 12,
+      "allTestDeclarationsBefore": 24,
+      "allTestDeclarationsAfter": 12
+    },
+    {
+      "file": "backend/src/assignments/assignments.controller.spec.ts",
+      "flaggedBefore": 4,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 9,
+      "literalTestsAfter": 5,
+      "allTestDeclarationsBefore": 9,
+      "allTestDeclarationsAfter": 5
+    },
+    {
+      "file": "backend/src/assignments/assignments.service.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 67,
+      "literalTestsAfter": 65,
+      "allTestDeclarationsBefore": 67,
+      "allTestDeclarationsAfter": 65
+    },
+    {
+      "file": "backend/src/attendance/attendance.controller.spec.ts",
+      "flaggedBefore": 36,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 101,
+      "literalTestsAfter": 64,
+      "allTestDeclarationsBefore": 101,
+      "allTestDeclarationsAfter": 65
+    },
+    {
+      "file": "backend/src/attendance/attendance.service.spec.ts",
+      "flaggedBefore": 39,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 102,
+      "literalTestsAfter": 79,
+      "allTestDeclarationsBefore": 102,
+      "allTestDeclarationsAfter": 80
+    },
+    {
+      "file": "backend/src/auth/app-roles.spec.ts",
+      "flaggedBefore": 2,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 30,
+      "literalTestsAfter": 28,
+      "allTestDeclarationsBefore": 30,
+      "allTestDeclarationsAfter": 28
+    },
+    {
+      "file": "backend/src/auth/auth.controller.spec.ts",
+      "flaggedBefore": 12,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 124,
+      "literalTestsAfter": 120,
+      "allTestDeclarationsBefore": 125,
+      "allTestDeclarationsAfter": 121
+    },
+    {
+      "file": "backend/src/auth/auth.module.spec.ts",
+      "flaggedBefore": 5,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 9,
+      "literalTestsAfter": 6,
+      "allTestDeclarationsBefore": 9,
+      "allTestDeclarationsAfter": 6
+    },
+    {
+      "file": "backend/src/auth/roles.controller.spec.ts",
+      "flaggedBefore": 3,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 54,
+      "literalTestsAfter": 53,
+      "allTestDeclarationsBefore": 55,
+      "allTestDeclarationsAfter": 54
+    },
+    {
+      "file": "backend/src/auth/roles.guard.spec.ts",
+      "flaggedBefore": 3,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 29,
+      "literalTestsAfter": 28,
+      "allTestDeclarationsBefore": 29,
+      "allTestDeclarationsAfter": 28
+    },
+    {
+      "file": "backend/src/auth/supabase.strategy.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 30,
+      "literalTestsAfter": 29,
+      "allTestDeclarationsBefore": 32,
+      "allTestDeclarationsAfter": 31
+    },
+    {
+      "file": "backend/src/backup/backup.controller.spec.ts",
+      "flaggedBefore": 6,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 12,
+      "literalTestsAfter": 6,
+      "allTestDeclarationsBefore": 12,
+      "allTestDeclarationsAfter": 6
+    },
+    {
+      "file": "backend/src/backup/backup.service.spec.ts",
+      "flaggedBefore": 8,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 29,
+      "literalTestsAfter": 20,
+      "allTestDeclarationsBefore": 29,
+      "allTestDeclarationsAfter": 21
+    },
+    {
+      "file": "backend/src/boarding/boarding-exeat-mess.controller.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 10,
+      "literalTestsAfter": 12,
+      "allTestDeclarationsBefore": 10,
+      "allTestDeclarationsAfter": 12
+    },
+    {
+      "file": "backend/src/boarding/boarding-mess.controller.spec.ts",
+      "flaggedBefore": 2,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 12,
+      "literalTestsAfter": 11,
+      "allTestDeclarationsBefore": 12,
+      "allTestDeclarationsAfter": 11
+    },
+    {
+      "file": "backend/src/boarding/boarding-rooms.controller.spec.ts",
+      "flaggedBefore": 4,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 14,
+      "literalTestsAfter": 13,
+      "allTestDeclarationsBefore": 14,
+      "allTestDeclarationsAfter": 13
+    },
+    {
+      "file": "backend/src/boarding/boarding.controller.spec.ts",
+      "flaggedBefore": 6,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 23,
+      "literalTestsAfter": 22,
+      "allTestDeclarationsBefore": 23,
+      "allTestDeclarationsAfter": 22
+    },
+    {
+      "file": "backend/src/boarding/boarding.service.spec.ts",
+      "flaggedBefore": 9,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 82,
+      "literalTestsAfter": 78,
+      "allTestDeclarationsBefore": 82,
+      "allTestDeclarationsAfter": 78
+    },
+    {
+      "file": "backend/src/calendar/calendar.controller.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 22,
+      "literalTestsAfter": 21,
+      "allTestDeclarationsBefore": 22,
+      "allTestDeclarationsAfter": 21
+    },
+    {
+      "file": "backend/src/calendar/calendar.service.spec.ts",
+      "flaggedBefore": 10,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 47,
+      "literalTestsAfter": 38,
+      "allTestDeclarationsBefore": 47,
+      "allTestDeclarationsAfter": 38
+    },
+    {
+      "file": "backend/src/classes/classes.service.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 52,
+      "literalTestsAfter": 50,
+      "allTestDeclarationsBefore": 52,
+      "allTestDeclarationsAfter": 50
+    },
+    {
+      "file": "backend/src/common/encryption.service.spec.ts",
+      "flaggedBefore": 2,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 17,
+      "literalTestsAfter": 15,
+      "allTestDeclarationsBefore": 17,
+      "allTestDeclarationsAfter": 15
+    },
+    {
+      "file": "backend/src/common/filters/http-exception.filter.spec.ts",
+      "flaggedBefore": 5,
+      "flaggedAfter": 1,
+      "literalTestsBefore": 44,
+      "literalTestsAfter": 44,
+      "allTestDeclarationsBefore": 45,
+      "allTestDeclarationsAfter": 45
+    },
+    {
+      "file": "backend/src/common/guards/subscription.guard.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 37,
+      "literalTestsAfter": 34,
+      "allTestDeclarationsBefore": 37,
+      "allTestDeclarationsAfter": 34
+    },
+    {
+      "file": "backend/src/common/interceptors/logging.interceptor.spec.ts",
+      "flaggedBefore": 4,
+      "flaggedAfter": 3,
+      "literalTestsBefore": 16,
+      "literalTestsAfter": 14,
+      "allTestDeclarationsBefore": 16,
+      "allTestDeclarationsAfter": 14
+    },
+    {
+      "file": "backend/src/common/logger/winston.config.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 6,
+      "literalTestsAfter": 5,
+      "allTestDeclarationsBefore": 6,
+      "allTestDeclarationsAfter": 5
+    },
+    {
+      "file": "backend/src/communication/announcements.service.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 26,
+      "literalTestsAfter": 25,
+      "allTestDeclarationsBefore": 26,
+      "allTestDeclarationsAfter": 25
+    },
+    {
+      "file": "backend/src/communication/communication.controller.spec.ts",
+      "flaggedBefore": 7,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 42,
+      "literalTestsAfter": 41,
+      "allTestDeclarationsBefore": 42,
+      "allTestDeclarationsAfter": 41
+    },
+    {
+      "file": "backend/src/communication/communication.service.spec.ts",
+      "flaggedBefore": 3,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 31,
+      "literalTestsAfter": 27,
+      "allTestDeclarationsBefore": 31,
+      "allTestDeclarationsAfter": 27
+    },
+    {
+      "file": "backend/src/communication/messages.service.spec.ts",
+      "flaggedBefore": 8,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 44,
+      "literalTestsAfter": 39,
+      "allTestDeclarationsBefore": 45,
+      "allTestDeclarationsAfter": 40
+    },
+    {
+      "file": "backend/src/communication/sms/sms.controller.spec.ts",
+      "flaggedBefore": 4,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 12,
+      "literalTestsAfter": 11,
+      "allTestDeclarationsBefore": 12,
+      "allTestDeclarationsAfter": 11
+    },
+    {
+      "file": "backend/src/communication/sms/sms.service.spec.ts",
+      "flaggedBefore": 16,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 54,
+      "literalTestsAfter": 37,
+      "allTestDeclarationsBefore": 54,
+      "allTestDeclarationsAfter": 37
+    },
+    {
+      "file": "backend/src/departments/departments.controller.spec.ts",
+      "flaggedBefore": 12,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 27,
+      "literalTestsAfter": 26,
+      "allTestDeclarationsBefore": 27,
+      "allTestDeclarationsAfter": 26
+    },
+    {
+      "file": "backend/src/disciplinary/disciplinary.controller.spec.ts",
+      "flaggedBefore": 69,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 170,
+      "literalTestsAfter": 171,
+      "allTestDeclarationsBefore": 173,
+      "allTestDeclarationsAfter": 174
+    },
+    {
+      "file": "backend/src/disciplinary/disciplinary.service.spec.ts",
+      "flaggedBefore": 7,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 84,
+      "literalTestsAfter": 85,
+      "allTestDeclarationsBefore": 84,
+      "allTestDeclarationsAfter": 85
+    },
+    {
+      "file": "backend/src/enrollments/enrollments.controller.spec.ts",
+      "flaggedBefore": 67,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 196,
+      "literalTestsAfter": 192,
+      "allTestDeclarationsBefore": 196,
+      "allTestDeclarationsAfter": 192
+    },
+    {
+      "file": "backend/src/enrollments/enrollments.service.spec.ts",
+      "flaggedBefore": 6,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 125,
+      "literalTestsAfter": 121,
+      "allTestDeclarationsBefore": 125,
+      "allTestDeclarationsAfter": 121
+    },
+    {
+      "file": "backend/src/entitlements/entitlements.controller.spec.ts",
+      "flaggedBefore": 31,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 76,
+      "literalTestsAfter": 48,
+      "allTestDeclarationsBefore": 76,
+      "allTestDeclarationsAfter": 49
+    },
+    {
+      "file": "backend/src/entitlements/entitlements.service.spec.ts",
+      "flaggedBefore": 14,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 44,
+      "literalTestsAfter": 29,
+      "allTestDeclarationsBefore": 45,
+      "allTestDeclarationsAfter": 30
+    },
+    {
+      "file": "backend/src/exams/exams.controller.spec.ts",
+      "flaggedBefore": 82,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 153,
+      "literalTestsAfter": 71,
+      "allTestDeclarationsBefore": 155,
+      "allTestDeclarationsAfter": 73
+    },
+    {
+      "file": "backend/src/exams/exams.service.spec.ts",
+      "flaggedBefore": 19,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 110,
+      "literalTestsAfter": 87,
+      "allTestDeclarationsBefore": 111,
+      "allTestDeclarationsAfter": 88
+    },
+    {
+      "file": "backend/src/export/export.service.spec.ts",
+      "flaggedBefore": 5,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 39,
+      "literalTestsAfter": 33,
+      "allTestDeclarationsBefore": 39,
+      "allTestDeclarationsAfter": 33
+    },
+    {
+      "file": "backend/src/feature-flags/feature-flag.guard.spec.ts",
+      "flaggedBefore": 2,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 9,
+      "literalTestsAfter": 8,
+      "allTestDeclarationsBefore": 9,
+      "allTestDeclarationsAfter": 8
+    },
+    {
+      "file": "backend/src/feature-flags/feature-flags.controller.spec.ts",
+      "flaggedBefore": 4,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 20,
+      "literalTestsAfter": 19,
+      "allTestDeclarationsBefore": 20,
+      "allTestDeclarationsAfter": 19
+    },
+    {
+      "file": "backend/src/feature-flags/feature-flags.service.spec.ts",
+      "flaggedBefore": 9,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 44,
+      "literalTestsAfter": 36,
+      "allTestDeclarationsBefore": 44,
+      "allTestDeclarationsAfter": 36
+    },
+    {
+      "file": "backend/src/files/files.controller.spec.ts",
+      "flaggedBefore": 9,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 14,
+      "literalTestsAfter": 8,
+      "allTestDeclarationsBefore": 14,
+      "allTestDeclarationsAfter": 11
+    },
+    {
+      "file": "backend/src/files/files.service.spec.ts",
+      "flaggedBefore": 8,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 48,
+      "literalTestsAfter": 40,
+      "allTestDeclarationsBefore": 48,
+      "allTestDeclarationsAfter": 40
+    },
+    {
+      "file": "backend/src/finance/billing.controller.spec.ts",
+      "flaggedBefore": 8,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 39,
+      "literalTestsAfter": 38,
+      "allTestDeclarationsBefore": 39,
+      "allTestDeclarationsAfter": 38
+    },
+    {
+      "file": "backend/src/finance/invoices.service.spec.ts",
+      "flaggedBefore": 8,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 71,
+      "literalTestsAfter": 62,
+      "allTestDeclarationsBefore": 72,
+      "allTestDeclarationsAfter": 63
+    },
+    {
+      "file": "backend/src/finance/payment-cleanup.service.spec.ts",
+      "flaggedBefore": 12,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 47,
+      "literalTestsAfter": 37,
+      "allTestDeclarationsBefore": 47,
+      "allTestDeclarationsAfter": 37
+    },
+    {
+      "file": "backend/src/finance/payments.service.spec.ts",
+      "flaggedBefore": 13,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 87,
+      "literalTestsAfter": 75,
+      "allTestDeclarationsBefore": 88,
+      "allTestDeclarationsAfter": 76
+    },
+    {
+      "file": "backend/src/finance/reconciliation.service.spec.ts",
+      "flaggedBefore": 19,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 78,
+      "literalTestsAfter": 61,
+      "allTestDeclarationsBefore": 79,
+      "allTestDeclarationsAfter": 62
+    },
+    {
+      "file": "backend/src/financial/financial.controller.spec.ts",
+      "flaggedBefore": 30,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 62,
+      "literalTestsAfter": 61,
+      "allTestDeclarationsBefore": 62,
+      "allTestDeclarationsAfter": 61
+    },
+    {
+      "file": "backend/src/financial/financial.service.spec.ts",
+      "flaggedBefore": 31,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 105,
+      "literalTestsAfter": 81,
+      "allTestDeclarationsBefore": 106,
+      "allTestDeclarationsAfter": 82
+    },
+    {
+      "file": "backend/src/gdpr/gdpr.controller.spec.ts",
+      "flaggedBefore": 10,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 18,
+      "literalTestsAfter": 17,
+      "allTestDeclarationsBefore": 18,
+      "allTestDeclarationsAfter": 17
+    },
+    {
+      "file": "backend/src/gdpr/gdpr.service.spec.ts",
+      "flaggedBefore": 13,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 34,
+      "literalTestsAfter": 22,
+      "allTestDeclarationsBefore": 34,
+      "allTestDeclarationsAfter": 22
+    },
+    {
+      "file": "backend/src/grades/assessments/assessments.controller.spec.ts",
+      "flaggedBefore": 7,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 18,
+      "literalTestsAfter": 11,
+      "allTestDeclarationsBefore": 18,
+      "allTestDeclarationsAfter": 12
+    },
+    {
+      "file": "backend/src/grades/grades-read.controller.spec.ts",
+      "flaggedBefore": 3,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 14,
+      "literalTestsAfter": 10,
+      "allTestDeclarationsBefore": 14,
+      "allTestDeclarationsAfter": 11
+    },
+    {
+      "file": "backend/src/grades/grades.controller.spec.ts",
+      "flaggedBefore": 19,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 58,
+      "literalTestsAfter": 38,
+      "allTestDeclarationsBefore": 58,
+      "allTestDeclarationsAfter": 39
+    },
+    {
+      "file": "backend/src/grades/grades.service.spec.ts",
+      "flaggedBefore": 7,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 232,
+      "literalTestsAfter": 222,
+      "allTestDeclarationsBefore": 232,
+      "allTestDeclarationsAfter": 222
+    },
+    {
+      "file": "backend/src/guardians/guardians.controller.spec.ts",
+      "flaggedBefore": 39,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 66,
+      "literalTestsAfter": 65,
+      "allTestDeclarationsBefore": 66,
+      "allTestDeclarationsAfter": 65
+    },
+    {
+      "file": "backend/src/hod/hod.controller.spec.ts",
+      "flaggedBefore": 56,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 104,
+      "literalTestsAfter": 47,
+      "allTestDeclarationsBefore": 104,
+      "allTestDeclarationsAfter": 49
+    },
+    {
+      "file": "backend/src/institution/institution.controller.spec.ts",
+      "flaggedBefore": 159,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 312,
+      "literalTestsAfter": 311,
+      "allTestDeclarationsBefore": 312,
+      "allTestDeclarationsAfter": 311
+    },
+    {
+      "file": "backend/src/institution/services/jss.service.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 93,
+      "literalTestsAfter": 91,
+      "allTestDeclarationsBefore": 93,
+      "allTestDeclarationsAfter": 91
+    },
+    {
+      "file": "backend/src/institution/services/pre-primary.service.spec.ts",
+      "flaggedBefore": 23,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 73,
+      "literalTestsAfter": 57,
+      "allTestDeclarationsBefore": 73,
+      "allTestDeclarationsAfter": 57
+    },
+    {
+      "file": "backend/src/institution/services/primary.service.spec.ts",
+      "flaggedBefore": 6,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 45,
+      "literalTestsAfter": 40,
+      "allTestDeclarationsBefore": 45,
+      "allTestDeclarationsAfter": 40
+    },
+    {
+      "file": "backend/src/institution/services/secondary.service.spec.ts",
+      "flaggedBefore": 2,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 65,
+      "literalTestsAfter": 64,
+      "allTestDeclarationsBefore": 65,
+      "allTestDeclarationsAfter": 64
+    },
+    {
+      "file": "backend/src/integrations/integrations.controller.spec.ts",
+      "flaggedBefore": 2,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 13,
+      "literalTestsAfter": 12,
+      "allTestDeclarationsBefore": 14,
+      "allTestDeclarationsAfter": 13
+    },
+    {
+      "file": "backend/src/integrations/integrations.service.spec.ts",
+      "flaggedBefore": 17,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 62,
+      "literalTestsAfter": 45,
+      "allTestDeclarationsBefore": 62,
+      "allTestDeclarationsAfter": 45
+    },
+    {
+      "file": "backend/src/lab/lab.controller.spec.ts",
+      "flaggedBefore": 52,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 113,
+      "literalTestsAfter": 60,
+      "allTestDeclarationsBefore": 113,
+      "allTestDeclarationsAfter": 61
+    },
+    {
+      "file": "backend/src/library/library-circulation.controller.spec.ts",
+      "flaggedBefore": 15,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 36,
+      "literalTestsAfter": 20,
+      "allTestDeclarationsBefore": 36,
+      "allTestDeclarationsAfter": 22
+    },
+    {
+      "file": "backend/src/library/library-fines.controller.spec.ts",
+      "flaggedBefore": 3,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 9,
+      "literalTestsAfter": 7,
+      "allTestDeclarationsBefore": 9,
+      "allTestDeclarationsAfter": 9
+    },
+    {
+      "file": "backend/src/library/library.controller.spec.ts",
+      "flaggedBefore": 24,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 54,
+      "literalTestsAfter": 37,
+      "allTestDeclarationsBefore": 54,
+      "allTestDeclarationsAfter": 39
+    },
+    {
+      "file": "backend/src/library/library.service.spec.ts",
+      "flaggedBefore": 7,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 48,
+      "literalTestsAfter": 48,
+      "allTestDeclarationsBefore": 48,
+      "allTestDeclarationsAfter": 49
+    },
+    {
+      "file": "backend/src/logs/logs.controller.spec.ts",
+      "flaggedBefore": 2,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 10,
+      "literalTestsAfter": 9,
+      "allTestDeclarationsBefore": 12,
+      "allTestDeclarationsAfter": 11
+    },
+    {
+      "file": "backend/src/medical-records/medical-records.controller.spec.ts",
+      "flaggedBefore": 11,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 31,
+      "literalTestsAfter": 21,
+      "allTestDeclarationsBefore": 31,
+      "allTestDeclarationsAfter": 21
+    },
+    {
+      "file": "backend/src/medical-records/medical-records.service.spec.ts",
+      "flaggedBefore": 2,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 29,
+      "literalTestsAfter": 29,
+      "allTestDeclarationsBefore": 29,
+      "allTestDeclarationsAfter": 29
+    },
+    {
+      "file": "backend/src/messages/messages.controller.spec.ts",
+      "flaggedBefore": 5,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 11,
+      "literalTestsAfter": 5,
+      "allTestDeclarationsBefore": 11,
+      "allTestDeclarationsAfter": 6
+    },
+    {
+      "file": "backend/src/messages/messages.service.spec.ts",
+      "flaggedBefore": 7,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 40,
+      "literalTestsAfter": 33,
+      "allTestDeclarationsBefore": 40,
+      "allTestDeclarationsAfter": 33
+    },
+    {
+      "file": "backend/src/notifications/notification.controller.spec.ts",
+      "flaggedBefore": 10,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 27,
+      "literalTestsAfter": 26,
+      "allTestDeclarationsBefore": 27,
+      "allTestDeclarationsAfter": 26
+    },
+    {
+      "file": "backend/src/notifications/notification.service.spec.ts",
+      "flaggedBefore": 18,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 147,
+      "literalTestsAfter": 134,
+      "allTestDeclarationsBefore": 147,
+      "allTestDeclarationsAfter": 134
+    },
+    {
+      "file": "backend/src/notifications/notifications.service.spec.ts",
+      "flaggedBefore": 12,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 74,
+      "literalTestsAfter": 73,
+      "allTestDeclarationsBefore": 74,
+      "allTestDeclarationsAfter": 73
+    },
+    {
+      "file": "backend/src/onboarding/onboarding.controller.spec.ts",
+      "flaggedBefore": 4,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 20,
+      "literalTestsAfter": 18,
+      "allTestDeclarationsBefore": 20,
+      "allTestDeclarationsAfter": 18
+    },
+    {
+      "file": "backend/src/onboarding/onboarding.service.spec.ts",
+      "flaggedBefore": 3,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 38,
+      "literalTestsAfter": 37,
+      "allTestDeclarationsBefore": 39,
+      "allTestDeclarationsAfter": 38
+    },
+    {
+      "file": "backend/src/organization/organization-onboarding.controller.spec.ts",
+      "flaggedBefore": 4,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 10,
+      "literalTestsAfter": 9,
+      "allTestDeclarationsBefore": 10,
+      "allTestDeclarationsAfter": 9
+    },
+    {
+      "file": "backend/src/organization/organization.controller.spec.ts",
+      "flaggedBefore": 3,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 20,
+      "literalTestsAfter": 19,
+      "allTestDeclarationsBefore": 20,
+      "allTestDeclarationsAfter": 19
+    },
+    {
+      "file": "backend/src/organization/organization.service.spec.ts",
+      "flaggedBefore": 15,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 74,
+      "literalTestsAfter": 57,
+      "allTestDeclarationsBefore": 75,
+      "allTestDeclarationsAfter": 58
+    },
+    {
+      "file": "backend/src/owner/owner.controller.spec.ts",
+      "flaggedBefore": 12,
+      "flaggedAfter": 2,
+      "literalTestsBefore": 49,
+      "literalTestsAfter": 38,
+      "allTestDeclarationsBefore": 50,
+      "allTestDeclarationsAfter": 41
+    },
+    {
+      "file": "backend/src/owner/owner.service.spec.ts",
+      "flaggedBefore": 16,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 91,
+      "literalTestsAfter": 81,
+      "allTestDeclarationsBefore": 91,
+      "allTestDeclarationsAfter": 82
+    },
+    {
+      "file": "backend/src/parents/parents.controller.spec.ts",
+      "flaggedBefore": 14,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 29,
+      "literalTestsAfter": 28,
+      "allTestDeclarationsBefore": 31,
+      "allTestDeclarationsAfter": 30
+    },
+    {
+      "file": "backend/src/parents/parents.service.spec.ts",
+      "flaggedBefore": 14,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 60,
+      "literalTestsAfter": 54,
+      "allTestDeclarationsBefore": 60,
+      "allTestDeclarationsAfter": 54
+    },
+    {
+      "file": "backend/src/platform/platform.controller.spec.ts",
+      "flaggedBefore": 4,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 25,
+      "literalTestsAfter": 24,
+      "allTestDeclarationsBefore": 25,
+      "allTestDeclarationsAfter": 24
+    },
+    {
+      "file": "backend/src/platform/platform.service.spec.ts",
+      "flaggedBefore": 28,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 104,
+      "literalTestsAfter": 83,
+      "allTestDeclarationsBefore": 104,
+      "allTestDeclarationsAfter": 83
+    },
+    {
+      "file": "backend/src/queues/processors/email.processor.spec.ts",
+      "flaggedBefore": 6,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 25,
+      "literalTestsAfter": 19,
+      "allTestDeclarationsBefore": 25,
+      "allTestDeclarationsAfter": 20
+    },
+    {
+      "file": "backend/src/queues/processors/report.processor.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 27,
+      "literalTestsAfter": 26,
+      "allTestDeclarationsBefore": 28,
+      "allTestDeclarationsAfter": 27
+    },
+    {
+      "file": "backend/src/queues/processors/sms.processor.spec.ts",
+      "flaggedBefore": 2,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 18,
+      "literalTestsAfter": 16,
+      "allTestDeclarationsBefore": 18,
+      "allTestDeclarationsAfter": 16
+    },
+    {
+      "file": "backend/src/search/indexers/student.indexer.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 11,
+      "literalTestsAfter": 9,
+      "allTestDeclarationsBefore": 11,
+      "allTestDeclarationsAfter": 9
+    },
+    {
+      "file": "backend/src/search/search.controller.spec.ts",
+      "flaggedBefore": 5,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 13,
+      "literalTestsAfter": 12,
+      "allTestDeclarationsBefore": 13,
+      "allTestDeclarationsAfter": 12
+    },
+    {
+      "file": "backend/src/security/security.controller.spec.ts",
+      "flaggedBefore": 3,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 44,
+      "literalTestsAfter": 43,
+      "allTestDeclarationsBefore": 44,
+      "allTestDeclarationsAfter": 43
+    },
+    {
+      "file": "backend/src/security/security.service.spec.ts",
+      "flaggedBefore": 15,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 85,
+      "literalTestsAfter": 73,
+      "allTestDeclarationsBefore": 85,
+      "allTestDeclarationsAfter": 73
+    },
+    {
+      "file": "backend/src/settings/settings.controller.spec.ts",
+      "flaggedBefore": 50,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 104,
+      "literalTestsAfter": 103,
+      "allTestDeclarationsBefore": 104,
+      "allTestDeclarationsAfter": 103
+    },
+    {
+      "file": "backend/src/settings/settings.service.spec.ts",
+      "flaggedBefore": 14,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 62,
+      "literalTestsAfter": 61,
+      "allTestDeclarationsBefore": 62,
+      "allTestDeclarationsAfter": 61
+    },
+    {
+      "file": "backend/src/staff/staff.controller.spec.ts",
+      "flaggedBefore": 26,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 46,
+      "literalTestsAfter": 45,
+      "allTestDeclarationsBefore": 48,
+      "allTestDeclarationsAfter": 47
+    },
+    {
+      "file": "backend/src/staff/staff.service.spec.ts",
+      "flaggedBefore": 7,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 53,
+      "literalTestsAfter": 46,
+      "allTestDeclarationsBefore": 53,
+      "allTestDeclarationsAfter": 46
+    },
+    {
+      "file": "backend/src/students/students.controller.spec.ts",
+      "flaggedBefore": 3,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 24,
+      "literalTestsAfter": 23,
+      "allTestDeclarationsBefore": 24,
+      "allTestDeclarationsAfter": 23
+    },
+    {
+      "file": "backend/src/students/students.service.spec.ts",
+      "flaggedBefore": 11,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 78,
+      "literalTestsAfter": 70,
+      "allTestDeclarationsBefore": 80,
+      "allTestDeclarationsAfter": 72
+    },
+    {
+      "file": "backend/src/subscriptions/subscription.service.spec.ts",
+      "flaggedBefore": 13,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 43,
+      "literalTestsAfter": 33,
+      "allTestDeclarationsBefore": 43,
+      "allTestDeclarationsAfter": 33
+    },
+    {
+      "file": "backend/src/supabase/supabase.service.spec.ts",
+      "flaggedBefore": 4,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 10,
+      "literalTestsAfter": 5,
+      "allTestDeclarationsBefore": 10,
+      "allTestDeclarationsAfter": 5
+    },
+    {
+      "file": "backend/src/teacher/teacher.controller.spec.ts",
+      "flaggedBefore": 108,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 235,
+      "literalTestsAfter": 234,
+      "allTestDeclarationsBefore": 235,
+      "allTestDeclarationsAfter": 234
+    },
+    {
+      "file": "backend/src/teacher/teacher.service.spec.ts",
+      "flaggedBefore": 22,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 129,
+      "literalTestsAfter": 110,
+      "allTestDeclarationsBefore": 129,
+      "allTestDeclarationsAfter": 110
+    },
+    {
+      "file": "backend/src/timetable/timetable-entries-crud.controller.spec.ts",
+      "flaggedBefore": 6,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 28,
+      "literalTestsAfter": 21,
+      "allTestDeclarationsBefore": 28,
+      "allTestDeclarationsAfter": 23
+    },
+    {
+      "file": "backend/src/timetable/timetable-entries.controller.spec.ts",
+      "flaggedBefore": 6,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 22,
+      "literalTestsAfter": 15,
+      "allTestDeclarationsBefore": 22,
+      "allTestDeclarationsAfter": 17
+    },
+    {
+      "file": "backend/src/timetable/timetable.controller.spec.ts",
+      "flaggedBefore": 9,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 40,
+      "literalTestsAfter": 30,
+      "allTestDeclarationsBefore": 40,
+      "allTestDeclarationsAfter": 32
+    },
+    {
+      "file": "backend/src/timetable/timetable.service.spec.ts",
+      "flaggedBefore": 9,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 85,
+      "literalTestsAfter": 80,
+      "allTestDeclarationsBefore": 85,
+      "allTestDeclarationsAfter": 80
+    },
+    {
+      "file": "backend/src/transport/transport-drivers.controller.spec.ts",
+      "flaggedBefore": 6,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 19,
+      "literalTestsAfter": 18,
+      "allTestDeclarationsBefore": 20,
+      "allTestDeclarationsAfter": 19
+    },
+    {
+      "file": "backend/src/transport/transport-route-stops.controller.spec.ts",
+      "flaggedBefore": 3,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 14,
+      "literalTestsAfter": 13,
+      "allTestDeclarationsBefore": 15,
+      "allTestDeclarationsAfter": 14
+    },
+    {
+      "file": "backend/src/transport/transport-routes.controller.spec.ts",
+      "flaggedBefore": 5,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 28,
+      "literalTestsAfter": 27,
+      "allTestDeclarationsBefore": 28,
+      "allTestDeclarationsAfter": 27
+    },
+    {
+      "file": "backend/src/transport/transport.controller.spec.ts",
+      "flaggedBefore": 6,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 28,
+      "literalTestsAfter": 27,
+      "allTestDeclarationsBefore": 28,
+      "allTestDeclarationsAfter": 27
+    },
+    {
+      "file": "backend/src/transport/transport.service.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 75,
+      "literalTestsAfter": 74,
+      "allTestDeclarationsBefore": 75,
+      "allTestDeclarationsAfter": 74
+    },
+    {
+      "file": "backend/src/tvet/tvet.controller.spec.ts",
+      "flaggedBefore": 165,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 318,
+      "literalTestsAfter": 317,
+      "allTestDeclarationsBefore": 318,
+      "allTestDeclarationsAfter": 317
+    },
+    {
+      "file": "backend/src/tvet/tvet.service.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 84,
+      "literalTestsAfter": 83,
+      "allTestDeclarationsBefore": 86,
+      "allTestDeclarationsAfter": 85
+    },
+    {
+      "file": "backend/src/university/university.controller.spec.ts",
+      "flaggedBefore": 116,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 216,
+      "literalTestsAfter": 215,
+      "allTestDeclarationsBefore": 216,
+      "allTestDeclarationsAfter": 215
+    },
+    {
+      "file": "backend/src/university/university.service.spec.ts",
+      "flaggedBefore": 10,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 90,
+      "literalTestsAfter": 82,
+      "allTestDeclarationsBefore": 90,
+      "allTestDeclarationsAfter": 82
+    },
+    {
+      "file": "backend/src/users/users.controller.spec.ts",
+      "flaggedBefore": 10,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 39,
+      "literalTestsAfter": 33,
+      "allTestDeclarationsBefore": 41,
+      "allTestDeclarationsAfter": 36
+    },
+    {
+      "file": "backend/src/users/users.service.spec.ts",
+      "flaggedBefore": 6,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 45,
+      "literalTestsAfter": 41,
+      "allTestDeclarationsBefore": 45,
+      "allTestDeclarationsAfter": 41
+    }
+  ],
+  "lostTests": [
+    {
+      "file": "backend/src/academic/courses.service.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 24,
+      "literalTestsAfter": 22,
+      "allTestDeclarationsBefore": 24,
+      "allTestDeclarationsAfter": 22
+    },
+    {
+      "file": "backend/src/academic/grade-levels.service.spec.ts",
+      "flaggedBefore": 2,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 20,
+      "literalTestsAfter": 17,
+      "allTestDeclarationsBefore": 21,
+      "allTestDeclarationsAfter": 18
+    },
+    {
+      "file": "backend/src/academic/programs.service.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 28,
+      "literalTestsAfter": 26,
+      "allTestDeclarationsBefore": 29,
+      "allTestDeclarationsAfter": 27
+    },
+    {
+      "file": "backend/src/academic/report-cards/report-cards.controller.spec.ts",
+      "flaggedBefore": 2,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 17,
+      "literalTestsAfter": 16,
+      "allTestDeclarationsBefore": 18,
+      "allTestDeclarationsAfter": 17
+    },
+    {
+      "file": "backend/src/academic/terms.service.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 30,
+      "literalTestsAfter": 28,
+      "allTestDeclarationsBefore": 30,
+      "allTestDeclarationsAfter": 28
+    },
+    {
+      "file": "backend/src/activities/activities-sports-facade.spec.ts",
+      "flaggedBefore": 3,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 48,
+      "literalTestsAfter": 46,
+      "allTestDeclarationsBefore": 48,
+      "allTestDeclarationsAfter": 46
+    },
+    {
+      "file": "backend/src/activities/activities.controller.spec.ts",
+      "flaggedBefore": 120,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 240,
+      "literalTestsAfter": 235,
+      "allTestDeclarationsBefore": 240,
+      "allTestDeclarationsAfter": 235
+    },
+    {
+      "file": "backend/src/activities/activities.service.spec.ts",
+      "flaggedBefore": 3,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 78,
+      "literalTestsAfter": 74,
+      "allTestDeclarationsBefore": 78,
+      "allTestDeclarationsAfter": 74
+    },
+    {
+      "file": "backend/src/ai/ai.controller.spec.ts",
+      "flaggedBefore": 6,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 15,
+      "literalTestsAfter": 14,
+      "allTestDeclarationsBefore": 17,
+      "allTestDeclarationsAfter": 16
+    },
+    {
+      "file": "backend/src/ai/ai.service.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 36,
+      "literalTestsAfter": 34,
+      "allTestDeclarationsBefore": 37,
+      "allTestDeclarationsAfter": 35
+    },
+    {
+      "file": "backend/src/alumni/alumni-contributions.controller.spec.ts",
+      "flaggedBefore": 3,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 26,
+      "literalTestsAfter": 25,
+      "allTestDeclarationsBefore": 26,
+      "allTestDeclarationsAfter": 25
+    },
+    {
+      "file": "backend/src/alumni/alumni.controller.spec.ts",
+      "flaggedBefore": 8,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 35,
+      "literalTestsAfter": 25,
+      "allTestDeclarationsBefore": 35,
+      "allTestDeclarationsAfter": 25
+    },
+    {
+      "file": "backend/src/alumni/alumni.service.spec.ts",
+      "flaggedBefore": 3,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 79,
+      "literalTestsAfter": 77,
+      "allTestDeclarationsBefore": 79,
+      "allTestDeclarationsAfter": 77
+    },
+    {
+      "file": "backend/src/analytics/advanced-analytics.controller.spec.ts",
+      "flaggedBefore": 5,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 12,
+      "literalTestsAfter": 11,
+      "allTestDeclarationsBefore": 12,
+      "allTestDeclarationsAfter": 11
+    },
+    {
+      "file": "backend/src/analytics/advanced-analytics.service.spec.ts",
+      "flaggedBefore": 12,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 69,
+      "literalTestsAfter": 61,
+      "allTestDeclarationsBefore": 69,
+      "allTestDeclarationsAfter": 61
+    },
+    {
+      "file": "backend/src/analytics/analytics.controller.spec.ts",
+      "flaggedBefore": 6,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 34,
+      "literalTestsAfter": 33,
+      "allTestDeclarationsBefore": 36,
+      "allTestDeclarationsAfter": 35
+    },
+    {
+      "file": "backend/src/analytics/insights.service.spec.ts",
+      "flaggedBefore": 8,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 47,
+      "literalTestsAfter": 39,
+      "allTestDeclarationsBefore": 47,
+      "allTestDeclarationsAfter": 39
+    },
+    {
+      "file": "backend/src/analytics/stats.service.spec.ts",
+      "flaggedBefore": 26,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 125,
+      "literalTestsAfter": 117,
+      "allTestDeclarationsBefore": 125,
+      "allTestDeclarationsAfter": 117
+    },
+    {
+      "file": "backend/src/assessments/assessments.controller.spec.ts",
+      "flaggedBefore": 8,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 27,
+      "literalTestsAfter": 15,
+      "allTestDeclarationsBefore": 27,
+      "allTestDeclarationsAfter": 18
+    },
+    {
+      "file": "backend/src/assessments/assessments.service.spec.ts",
+      "flaggedBefore": 7,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 85,
+      "literalTestsAfter": 77,
+      "allTestDeclarationsBefore": 85,
+      "allTestDeclarationsAfter": 77
+    },
+    {
+      "file": "backend/src/assignments/assignments-admin.controller.spec.ts",
+      "flaggedBefore": 10,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 24,
+      "literalTestsAfter": 12,
+      "allTestDeclarationsBefore": 24,
+      "allTestDeclarationsAfter": 12
+    },
+    {
+      "file": "backend/src/assignments/assignments.controller.spec.ts",
+      "flaggedBefore": 4,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 9,
+      "literalTestsAfter": 5,
+      "allTestDeclarationsBefore": 9,
+      "allTestDeclarationsAfter": 5
+    },
+    {
+      "file": "backend/src/assignments/assignments.service.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 67,
+      "literalTestsAfter": 65,
+      "allTestDeclarationsBefore": 67,
+      "allTestDeclarationsAfter": 65
+    },
+    {
+      "file": "backend/src/attendance/attendance.controller.spec.ts",
+      "flaggedBefore": 36,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 101,
+      "literalTestsAfter": 64,
+      "allTestDeclarationsBefore": 101,
+      "allTestDeclarationsAfter": 65
+    },
+    {
+      "file": "backend/src/attendance/attendance.service.spec.ts",
+      "flaggedBefore": 39,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 102,
+      "literalTestsAfter": 79,
+      "allTestDeclarationsBefore": 102,
+      "allTestDeclarationsAfter": 80
+    },
+    {
+      "file": "backend/src/auth/app-roles.spec.ts",
+      "flaggedBefore": 2,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 30,
+      "literalTestsAfter": 28,
+      "allTestDeclarationsBefore": 30,
+      "allTestDeclarationsAfter": 28
+    },
+    {
+      "file": "backend/src/auth/auth.controller.spec.ts",
+      "flaggedBefore": 12,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 124,
+      "literalTestsAfter": 120,
+      "allTestDeclarationsBefore": 125,
+      "allTestDeclarationsAfter": 121
+    },
+    {
+      "file": "backend/src/auth/auth.module.spec.ts",
+      "flaggedBefore": 5,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 9,
+      "literalTestsAfter": 6,
+      "allTestDeclarationsBefore": 9,
+      "allTestDeclarationsAfter": 6
+    },
+    {
+      "file": "backend/src/auth/roles.controller.spec.ts",
+      "flaggedBefore": 3,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 54,
+      "literalTestsAfter": 53,
+      "allTestDeclarationsBefore": 55,
+      "allTestDeclarationsAfter": 54
+    },
+    {
+      "file": "backend/src/auth/roles.guard.spec.ts",
+      "flaggedBefore": 3,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 29,
+      "literalTestsAfter": 28,
+      "allTestDeclarationsBefore": 29,
+      "allTestDeclarationsAfter": 28
+    },
+    {
+      "file": "backend/src/auth/supabase.strategy.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 30,
+      "literalTestsAfter": 29,
+      "allTestDeclarationsBefore": 32,
+      "allTestDeclarationsAfter": 31
+    },
+    {
+      "file": "backend/src/backup/backup.controller.spec.ts",
+      "flaggedBefore": 6,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 12,
+      "literalTestsAfter": 6,
+      "allTestDeclarationsBefore": 12,
+      "allTestDeclarationsAfter": 6
+    },
+    {
+      "file": "backend/src/backup/backup.service.spec.ts",
+      "flaggedBefore": 8,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 29,
+      "literalTestsAfter": 20,
+      "allTestDeclarationsBefore": 29,
+      "allTestDeclarationsAfter": 21
+    },
+    {
+      "file": "backend/src/boarding/boarding-mess.controller.spec.ts",
+      "flaggedBefore": 2,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 12,
+      "literalTestsAfter": 11,
+      "allTestDeclarationsBefore": 12,
+      "allTestDeclarationsAfter": 11
+    },
+    {
+      "file": "backend/src/boarding/boarding-rooms.controller.spec.ts",
+      "flaggedBefore": 4,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 14,
+      "literalTestsAfter": 13,
+      "allTestDeclarationsBefore": 14,
+      "allTestDeclarationsAfter": 13
+    },
+    {
+      "file": "backend/src/boarding/boarding.controller.spec.ts",
+      "flaggedBefore": 6,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 23,
+      "literalTestsAfter": 22,
+      "allTestDeclarationsBefore": 23,
+      "allTestDeclarationsAfter": 22
+    },
+    {
+      "file": "backend/src/boarding/boarding.service.spec.ts",
+      "flaggedBefore": 9,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 82,
+      "literalTestsAfter": 78,
+      "allTestDeclarationsBefore": 82,
+      "allTestDeclarationsAfter": 78
+    },
+    {
+      "file": "backend/src/calendar/calendar.controller.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 22,
+      "literalTestsAfter": 21,
+      "allTestDeclarationsBefore": 22,
+      "allTestDeclarationsAfter": 21
+    },
+    {
+      "file": "backend/src/calendar/calendar.service.spec.ts",
+      "flaggedBefore": 10,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 47,
+      "literalTestsAfter": 38,
+      "allTestDeclarationsBefore": 47,
+      "allTestDeclarationsAfter": 38
+    },
+    {
+      "file": "backend/src/classes/classes.service.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 52,
+      "literalTestsAfter": 50,
+      "allTestDeclarationsBefore": 52,
+      "allTestDeclarationsAfter": 50
+    },
+    {
+      "file": "backend/src/common/encryption.service.spec.ts",
+      "flaggedBefore": 2,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 17,
+      "literalTestsAfter": 15,
+      "allTestDeclarationsBefore": 17,
+      "allTestDeclarationsAfter": 15
+    },
+    {
+      "file": "backend/src/common/guards/subscription.guard.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 37,
+      "literalTestsAfter": 34,
+      "allTestDeclarationsBefore": 37,
+      "allTestDeclarationsAfter": 34
+    },
+    {
+      "file": "backend/src/common/interceptors/logging.interceptor.spec.ts",
+      "flaggedBefore": 4,
+      "flaggedAfter": 3,
+      "literalTestsBefore": 16,
+      "literalTestsAfter": 14,
+      "allTestDeclarationsBefore": 16,
+      "allTestDeclarationsAfter": 14
+    },
+    {
+      "file": "backend/src/common/logger/winston.config.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 6,
+      "literalTestsAfter": 5,
+      "allTestDeclarationsBefore": 6,
+      "allTestDeclarationsAfter": 5
+    },
+    {
+      "file": "backend/src/communication/announcements.service.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 26,
+      "literalTestsAfter": 25,
+      "allTestDeclarationsBefore": 26,
+      "allTestDeclarationsAfter": 25
+    },
+    {
+      "file": "backend/src/communication/communication.controller.spec.ts",
+      "flaggedBefore": 7,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 42,
+      "literalTestsAfter": 41,
+      "allTestDeclarationsBefore": 42,
+      "allTestDeclarationsAfter": 41
+    },
+    {
+      "file": "backend/src/communication/communication.service.spec.ts",
+      "flaggedBefore": 3,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 31,
+      "literalTestsAfter": 27,
+      "allTestDeclarationsBefore": 31,
+      "allTestDeclarationsAfter": 27
+    },
+    {
+      "file": "backend/src/communication/messages.service.spec.ts",
+      "flaggedBefore": 8,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 44,
+      "literalTestsAfter": 39,
+      "allTestDeclarationsBefore": 45,
+      "allTestDeclarationsAfter": 40
+    },
+    {
+      "file": "backend/src/communication/sms/sms.controller.spec.ts",
+      "flaggedBefore": 4,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 12,
+      "literalTestsAfter": 11,
+      "allTestDeclarationsBefore": 12,
+      "allTestDeclarationsAfter": 11
+    },
+    {
+      "file": "backend/src/communication/sms/sms.service.spec.ts",
+      "flaggedBefore": 16,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 54,
+      "literalTestsAfter": 37,
+      "allTestDeclarationsBefore": 54,
+      "allTestDeclarationsAfter": 37
+    },
+    {
+      "file": "backend/src/departments/departments.controller.spec.ts",
+      "flaggedBefore": 12,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 27,
+      "literalTestsAfter": 26,
+      "allTestDeclarationsBefore": 27,
+      "allTestDeclarationsAfter": 26
+    },
+    {
+      "file": "backend/src/enrollments/enrollments.controller.spec.ts",
+      "flaggedBefore": 67,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 196,
+      "literalTestsAfter": 192,
+      "allTestDeclarationsBefore": 196,
+      "allTestDeclarationsAfter": 192
+    },
+    {
+      "file": "backend/src/enrollments/enrollments.service.spec.ts",
+      "flaggedBefore": 6,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 125,
+      "literalTestsAfter": 121,
+      "allTestDeclarationsBefore": 125,
+      "allTestDeclarationsAfter": 121
+    },
+    {
+      "file": "backend/src/entitlements/entitlements.controller.spec.ts",
+      "flaggedBefore": 31,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 76,
+      "literalTestsAfter": 48,
+      "allTestDeclarationsBefore": 76,
+      "allTestDeclarationsAfter": 49
+    },
+    {
+      "file": "backend/src/entitlements/entitlements.service.spec.ts",
+      "flaggedBefore": 14,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 44,
+      "literalTestsAfter": 29,
+      "allTestDeclarationsBefore": 45,
+      "allTestDeclarationsAfter": 30
+    },
+    {
+      "file": "backend/src/exams/exams.controller.spec.ts",
+      "flaggedBefore": 82,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 153,
+      "literalTestsAfter": 71,
+      "allTestDeclarationsBefore": 155,
+      "allTestDeclarationsAfter": 73
+    },
+    {
+      "file": "backend/src/exams/exams.service.spec.ts",
+      "flaggedBefore": 19,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 110,
+      "literalTestsAfter": 87,
+      "allTestDeclarationsBefore": 111,
+      "allTestDeclarationsAfter": 88
+    },
+    {
+      "file": "backend/src/export/export.service.spec.ts",
+      "flaggedBefore": 5,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 39,
+      "literalTestsAfter": 33,
+      "allTestDeclarationsBefore": 39,
+      "allTestDeclarationsAfter": 33
+    },
+    {
+      "file": "backend/src/feature-flags/feature-flag.guard.spec.ts",
+      "flaggedBefore": 2,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 9,
+      "literalTestsAfter": 8,
+      "allTestDeclarationsBefore": 9,
+      "allTestDeclarationsAfter": 8
+    },
+    {
+      "file": "backend/src/feature-flags/feature-flags.controller.spec.ts",
+      "flaggedBefore": 4,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 20,
+      "literalTestsAfter": 19,
+      "allTestDeclarationsBefore": 20,
+      "allTestDeclarationsAfter": 19
+    },
+    {
+      "file": "backend/src/feature-flags/feature-flags.service.spec.ts",
+      "flaggedBefore": 9,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 44,
+      "literalTestsAfter": 36,
+      "allTestDeclarationsBefore": 44,
+      "allTestDeclarationsAfter": 36
+    },
+    {
+      "file": "backend/src/files/files.controller.spec.ts",
+      "flaggedBefore": 9,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 14,
+      "literalTestsAfter": 8,
+      "allTestDeclarationsBefore": 14,
+      "allTestDeclarationsAfter": 11
+    },
+    {
+      "file": "backend/src/files/files.service.spec.ts",
+      "flaggedBefore": 8,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 48,
+      "literalTestsAfter": 40,
+      "allTestDeclarationsBefore": 48,
+      "allTestDeclarationsAfter": 40
+    },
+    {
+      "file": "backend/src/finance/billing.controller.spec.ts",
+      "flaggedBefore": 8,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 39,
+      "literalTestsAfter": 38,
+      "allTestDeclarationsBefore": 39,
+      "allTestDeclarationsAfter": 38
+    },
+    {
+      "file": "backend/src/finance/invoices.service.spec.ts",
+      "flaggedBefore": 8,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 71,
+      "literalTestsAfter": 62,
+      "allTestDeclarationsBefore": 72,
+      "allTestDeclarationsAfter": 63
+    },
+    {
+      "file": "backend/src/finance/payment-cleanup.service.spec.ts",
+      "flaggedBefore": 12,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 47,
+      "literalTestsAfter": 37,
+      "allTestDeclarationsBefore": 47,
+      "allTestDeclarationsAfter": 37
+    },
+    {
+      "file": "backend/src/finance/payments.service.spec.ts",
+      "flaggedBefore": 13,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 87,
+      "literalTestsAfter": 75,
+      "allTestDeclarationsBefore": 88,
+      "allTestDeclarationsAfter": 76
+    },
+    {
+      "file": "backend/src/finance/reconciliation.service.spec.ts",
+      "flaggedBefore": 19,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 78,
+      "literalTestsAfter": 61,
+      "allTestDeclarationsBefore": 79,
+      "allTestDeclarationsAfter": 62
+    },
+    {
+      "file": "backend/src/financial/financial.controller.spec.ts",
+      "flaggedBefore": 30,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 62,
+      "literalTestsAfter": 61,
+      "allTestDeclarationsBefore": 62,
+      "allTestDeclarationsAfter": 61
+    },
+    {
+      "file": "backend/src/financial/financial.service.spec.ts",
+      "flaggedBefore": 31,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 105,
+      "literalTestsAfter": 81,
+      "allTestDeclarationsBefore": 106,
+      "allTestDeclarationsAfter": 82
+    },
+    {
+      "file": "backend/src/gdpr/gdpr.controller.spec.ts",
+      "flaggedBefore": 10,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 18,
+      "literalTestsAfter": 17,
+      "allTestDeclarationsBefore": 18,
+      "allTestDeclarationsAfter": 17
+    },
+    {
+      "file": "backend/src/gdpr/gdpr.service.spec.ts",
+      "flaggedBefore": 13,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 34,
+      "literalTestsAfter": 22,
+      "allTestDeclarationsBefore": 34,
+      "allTestDeclarationsAfter": 22
+    },
+    {
+      "file": "backend/src/grades/assessments/assessments.controller.spec.ts",
+      "flaggedBefore": 7,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 18,
+      "literalTestsAfter": 11,
+      "allTestDeclarationsBefore": 18,
+      "allTestDeclarationsAfter": 12
+    },
+    {
+      "file": "backend/src/grades/grades-read.controller.spec.ts",
+      "flaggedBefore": 3,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 14,
+      "literalTestsAfter": 10,
+      "allTestDeclarationsBefore": 14,
+      "allTestDeclarationsAfter": 11
+    },
+    {
+      "file": "backend/src/grades/grades.controller.spec.ts",
+      "flaggedBefore": 19,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 58,
+      "literalTestsAfter": 38,
+      "allTestDeclarationsBefore": 58,
+      "allTestDeclarationsAfter": 39
+    },
+    {
+      "file": "backend/src/grades/grades.service.spec.ts",
+      "flaggedBefore": 7,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 232,
+      "literalTestsAfter": 222,
+      "allTestDeclarationsBefore": 232,
+      "allTestDeclarationsAfter": 222
+    },
+    {
+      "file": "backend/src/guardians/guardians.controller.spec.ts",
+      "flaggedBefore": 39,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 66,
+      "literalTestsAfter": 65,
+      "allTestDeclarationsBefore": 66,
+      "allTestDeclarationsAfter": 65
+    },
+    {
+      "file": "backend/src/hod/hod.controller.spec.ts",
+      "flaggedBefore": 56,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 104,
+      "literalTestsAfter": 47,
+      "allTestDeclarationsBefore": 104,
+      "allTestDeclarationsAfter": 49
+    },
+    {
+      "file": "backend/src/institution/institution.controller.spec.ts",
+      "flaggedBefore": 159,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 312,
+      "literalTestsAfter": 311,
+      "allTestDeclarationsBefore": 312,
+      "allTestDeclarationsAfter": 311
+    },
+    {
+      "file": "backend/src/institution/services/jss.service.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 93,
+      "literalTestsAfter": 91,
+      "allTestDeclarationsBefore": 93,
+      "allTestDeclarationsAfter": 91
+    },
+    {
+      "file": "backend/src/institution/services/pre-primary.service.spec.ts",
+      "flaggedBefore": 23,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 73,
+      "literalTestsAfter": 57,
+      "allTestDeclarationsBefore": 73,
+      "allTestDeclarationsAfter": 57
+    },
+    {
+      "file": "backend/src/institution/services/primary.service.spec.ts",
+      "flaggedBefore": 6,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 45,
+      "literalTestsAfter": 40,
+      "allTestDeclarationsBefore": 45,
+      "allTestDeclarationsAfter": 40
+    },
+    {
+      "file": "backend/src/institution/services/secondary.service.spec.ts",
+      "flaggedBefore": 2,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 65,
+      "literalTestsAfter": 64,
+      "allTestDeclarationsBefore": 65,
+      "allTestDeclarationsAfter": 64
+    },
+    {
+      "file": "backend/src/integrations/integrations.controller.spec.ts",
+      "flaggedBefore": 2,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 13,
+      "literalTestsAfter": 12,
+      "allTestDeclarationsBefore": 14,
+      "allTestDeclarationsAfter": 13
+    },
+    {
+      "file": "backend/src/integrations/integrations.service.spec.ts",
+      "flaggedBefore": 17,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 62,
+      "literalTestsAfter": 45,
+      "allTestDeclarationsBefore": 62,
+      "allTestDeclarationsAfter": 45
+    },
+    {
+      "file": "backend/src/lab/lab.controller.spec.ts",
+      "flaggedBefore": 52,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 113,
+      "literalTestsAfter": 60,
+      "allTestDeclarationsBefore": 113,
+      "allTestDeclarationsAfter": 61
+    },
+    {
+      "file": "backend/src/library/library-circulation.controller.spec.ts",
+      "flaggedBefore": 15,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 36,
+      "literalTestsAfter": 20,
+      "allTestDeclarationsBefore": 36,
+      "allTestDeclarationsAfter": 22
+    },
+    {
+      "file": "backend/src/library/library-fines.controller.spec.ts",
+      "flaggedBefore": 3,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 9,
+      "literalTestsAfter": 7,
+      "allTestDeclarationsBefore": 9,
+      "allTestDeclarationsAfter": 9
+    },
+    {
+      "file": "backend/src/library/library.controller.spec.ts",
+      "flaggedBefore": 24,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 54,
+      "literalTestsAfter": 37,
+      "allTestDeclarationsBefore": 54,
+      "allTestDeclarationsAfter": 39
+    },
+    {
+      "file": "backend/src/logs/logs.controller.spec.ts",
+      "flaggedBefore": 2,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 10,
+      "literalTestsAfter": 9,
+      "allTestDeclarationsBefore": 12,
+      "allTestDeclarationsAfter": 11
+    },
+    {
+      "file": "backend/src/medical-records/medical-records.controller.spec.ts",
+      "flaggedBefore": 11,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 31,
+      "literalTestsAfter": 21,
+      "allTestDeclarationsBefore": 31,
+      "allTestDeclarationsAfter": 21
+    },
+    {
+      "file": "backend/src/messages/messages.controller.spec.ts",
+      "flaggedBefore": 5,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 11,
+      "literalTestsAfter": 5,
+      "allTestDeclarationsBefore": 11,
+      "allTestDeclarationsAfter": 6
+    },
+    {
+      "file": "backend/src/messages/messages.service.spec.ts",
+      "flaggedBefore": 7,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 40,
+      "literalTestsAfter": 33,
+      "allTestDeclarationsBefore": 40,
+      "allTestDeclarationsAfter": 33
+    },
+    {
+      "file": "backend/src/notifications/notification.controller.spec.ts",
+      "flaggedBefore": 10,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 27,
+      "literalTestsAfter": 26,
+      "allTestDeclarationsBefore": 27,
+      "allTestDeclarationsAfter": 26
+    },
+    {
+      "file": "backend/src/notifications/notification.service.spec.ts",
+      "flaggedBefore": 18,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 147,
+      "literalTestsAfter": 134,
+      "allTestDeclarationsBefore": 147,
+      "allTestDeclarationsAfter": 134
+    },
+    {
+      "file": "backend/src/notifications/notifications.service.spec.ts",
+      "flaggedBefore": 12,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 74,
+      "literalTestsAfter": 73,
+      "allTestDeclarationsBefore": 74,
+      "allTestDeclarationsAfter": 73
+    },
+    {
+      "file": "backend/src/onboarding/onboarding.controller.spec.ts",
+      "flaggedBefore": 4,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 20,
+      "literalTestsAfter": 18,
+      "allTestDeclarationsBefore": 20,
+      "allTestDeclarationsAfter": 18
+    },
+    {
+      "file": "backend/src/onboarding/onboarding.service.spec.ts",
+      "flaggedBefore": 3,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 38,
+      "literalTestsAfter": 37,
+      "allTestDeclarationsBefore": 39,
+      "allTestDeclarationsAfter": 38
+    },
+    {
+      "file": "backend/src/organization/organization-onboarding.controller.spec.ts",
+      "flaggedBefore": 4,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 10,
+      "literalTestsAfter": 9,
+      "allTestDeclarationsBefore": 10,
+      "allTestDeclarationsAfter": 9
+    },
+    {
+      "file": "backend/src/organization/organization.controller.spec.ts",
+      "flaggedBefore": 3,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 20,
+      "literalTestsAfter": 19,
+      "allTestDeclarationsBefore": 20,
+      "allTestDeclarationsAfter": 19
+    },
+    {
+      "file": "backend/src/organization/organization.service.spec.ts",
+      "flaggedBefore": 15,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 74,
+      "literalTestsAfter": 57,
+      "allTestDeclarationsBefore": 75,
+      "allTestDeclarationsAfter": 58
+    },
+    {
+      "file": "backend/src/owner/owner.controller.spec.ts",
+      "flaggedBefore": 12,
+      "flaggedAfter": 2,
+      "literalTestsBefore": 49,
+      "literalTestsAfter": 38,
+      "allTestDeclarationsBefore": 50,
+      "allTestDeclarationsAfter": 41
+    },
+    {
+      "file": "backend/src/owner/owner.service.spec.ts",
+      "flaggedBefore": 16,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 91,
+      "literalTestsAfter": 81,
+      "allTestDeclarationsBefore": 91,
+      "allTestDeclarationsAfter": 82
+    },
+    {
+      "file": "backend/src/parents/parents.controller.spec.ts",
+      "flaggedBefore": 14,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 29,
+      "literalTestsAfter": 28,
+      "allTestDeclarationsBefore": 31,
+      "allTestDeclarationsAfter": 30
+    },
+    {
+      "file": "backend/src/parents/parents.service.spec.ts",
+      "flaggedBefore": 14,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 60,
+      "literalTestsAfter": 54,
+      "allTestDeclarationsBefore": 60,
+      "allTestDeclarationsAfter": 54
+    },
+    {
+      "file": "backend/src/platform/platform.controller.spec.ts",
+      "flaggedBefore": 4,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 25,
+      "literalTestsAfter": 24,
+      "allTestDeclarationsBefore": 25,
+      "allTestDeclarationsAfter": 24
+    },
+    {
+      "file": "backend/src/platform/platform.service.spec.ts",
+      "flaggedBefore": 28,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 104,
+      "literalTestsAfter": 83,
+      "allTestDeclarationsBefore": 104,
+      "allTestDeclarationsAfter": 83
+    },
+    {
+      "file": "backend/src/queues/processors/email.processor.spec.ts",
+      "flaggedBefore": 6,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 25,
+      "literalTestsAfter": 19,
+      "allTestDeclarationsBefore": 25,
+      "allTestDeclarationsAfter": 20
+    },
+    {
+      "file": "backend/src/queues/processors/report.processor.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 27,
+      "literalTestsAfter": 26,
+      "allTestDeclarationsBefore": 28,
+      "allTestDeclarationsAfter": 27
+    },
+    {
+      "file": "backend/src/queues/processors/sms.processor.spec.ts",
+      "flaggedBefore": 2,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 18,
+      "literalTestsAfter": 16,
+      "allTestDeclarationsBefore": 18,
+      "allTestDeclarationsAfter": 16
+    },
+    {
+      "file": "backend/src/search/indexers/student.indexer.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 11,
+      "literalTestsAfter": 9,
+      "allTestDeclarationsBefore": 11,
+      "allTestDeclarationsAfter": 9
+    },
+    {
+      "file": "backend/src/search/search.controller.spec.ts",
+      "flaggedBefore": 5,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 13,
+      "literalTestsAfter": 12,
+      "allTestDeclarationsBefore": 13,
+      "allTestDeclarationsAfter": 12
+    },
+    {
+      "file": "backend/src/security/security.controller.spec.ts",
+      "flaggedBefore": 3,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 44,
+      "literalTestsAfter": 43,
+      "allTestDeclarationsBefore": 44,
+      "allTestDeclarationsAfter": 43
+    },
+    {
+      "file": "backend/src/security/security.service.spec.ts",
+      "flaggedBefore": 15,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 85,
+      "literalTestsAfter": 73,
+      "allTestDeclarationsBefore": 85,
+      "allTestDeclarationsAfter": 73
+    },
+    {
+      "file": "backend/src/settings/settings.controller.spec.ts",
+      "flaggedBefore": 50,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 104,
+      "literalTestsAfter": 103,
+      "allTestDeclarationsBefore": 104,
+      "allTestDeclarationsAfter": 103
+    },
+    {
+      "file": "backend/src/settings/settings.service.spec.ts",
+      "flaggedBefore": 14,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 62,
+      "literalTestsAfter": 61,
+      "allTestDeclarationsBefore": 62,
+      "allTestDeclarationsAfter": 61
+    },
+    {
+      "file": "backend/src/staff/staff.controller.spec.ts",
+      "flaggedBefore": 26,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 46,
+      "literalTestsAfter": 45,
+      "allTestDeclarationsBefore": 48,
+      "allTestDeclarationsAfter": 47
+    },
+    {
+      "file": "backend/src/staff/staff.service.spec.ts",
+      "flaggedBefore": 7,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 53,
+      "literalTestsAfter": 46,
+      "allTestDeclarationsBefore": 53,
+      "allTestDeclarationsAfter": 46
+    },
+    {
+      "file": "backend/src/students/students.controller.spec.ts",
+      "flaggedBefore": 3,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 24,
+      "literalTestsAfter": 23,
+      "allTestDeclarationsBefore": 24,
+      "allTestDeclarationsAfter": 23
+    },
+    {
+      "file": "backend/src/students/students.service.spec.ts",
+      "flaggedBefore": 11,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 78,
+      "literalTestsAfter": 70,
+      "allTestDeclarationsBefore": 80,
+      "allTestDeclarationsAfter": 72
+    },
+    {
+      "file": "backend/src/subscriptions/subscription.service.spec.ts",
+      "flaggedBefore": 13,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 43,
+      "literalTestsAfter": 33,
+      "allTestDeclarationsBefore": 43,
+      "allTestDeclarationsAfter": 33
+    },
+    {
+      "file": "backend/src/supabase/supabase.service.spec.ts",
+      "flaggedBefore": 4,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 10,
+      "literalTestsAfter": 5,
+      "allTestDeclarationsBefore": 10,
+      "allTestDeclarationsAfter": 5
+    },
+    {
+      "file": "backend/src/teacher/teacher.controller.spec.ts",
+      "flaggedBefore": 108,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 235,
+      "literalTestsAfter": 234,
+      "allTestDeclarationsBefore": 235,
+      "allTestDeclarationsAfter": 234
+    },
+    {
+      "file": "backend/src/teacher/teacher.service.spec.ts",
+      "flaggedBefore": 22,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 129,
+      "literalTestsAfter": 110,
+      "allTestDeclarationsBefore": 129,
+      "allTestDeclarationsAfter": 110
+    },
+    {
+      "file": "backend/src/timetable/timetable-entries-crud.controller.spec.ts",
+      "flaggedBefore": 6,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 28,
+      "literalTestsAfter": 21,
+      "allTestDeclarationsBefore": 28,
+      "allTestDeclarationsAfter": 23
+    },
+    {
+      "file": "backend/src/timetable/timetable-entries.controller.spec.ts",
+      "flaggedBefore": 6,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 22,
+      "literalTestsAfter": 15,
+      "allTestDeclarationsBefore": 22,
+      "allTestDeclarationsAfter": 17
+    },
+    {
+      "file": "backend/src/timetable/timetable.controller.spec.ts",
+      "flaggedBefore": 9,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 40,
+      "literalTestsAfter": 30,
+      "allTestDeclarationsBefore": 40,
+      "allTestDeclarationsAfter": 32
+    },
+    {
+      "file": "backend/src/timetable/timetable.service.spec.ts",
+      "flaggedBefore": 9,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 85,
+      "literalTestsAfter": 80,
+      "allTestDeclarationsBefore": 85,
+      "allTestDeclarationsAfter": 80
+    },
+    {
+      "file": "backend/src/transport/transport-drivers.controller.spec.ts",
+      "flaggedBefore": 6,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 19,
+      "literalTestsAfter": 18,
+      "allTestDeclarationsBefore": 20,
+      "allTestDeclarationsAfter": 19
+    },
+    {
+      "file": "backend/src/transport/transport-route-stops.controller.spec.ts",
+      "flaggedBefore": 3,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 14,
+      "literalTestsAfter": 13,
+      "allTestDeclarationsBefore": 15,
+      "allTestDeclarationsAfter": 14
+    },
+    {
+      "file": "backend/src/transport/transport-routes.controller.spec.ts",
+      "flaggedBefore": 5,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 28,
+      "literalTestsAfter": 27,
+      "allTestDeclarationsBefore": 28,
+      "allTestDeclarationsAfter": 27
+    },
+    {
+      "file": "backend/src/transport/transport.controller.spec.ts",
+      "flaggedBefore": 6,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 28,
+      "literalTestsAfter": 27,
+      "allTestDeclarationsBefore": 28,
+      "allTestDeclarationsAfter": 27
+    },
+    {
+      "file": "backend/src/transport/transport.service.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 75,
+      "literalTestsAfter": 74,
+      "allTestDeclarationsBefore": 75,
+      "allTestDeclarationsAfter": 74
+    },
+    {
+      "file": "backend/src/tvet/tvet.controller.spec.ts",
+      "flaggedBefore": 165,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 318,
+      "literalTestsAfter": 317,
+      "allTestDeclarationsBefore": 318,
+      "allTestDeclarationsAfter": 317
+    },
+    {
+      "file": "backend/src/tvet/tvet.service.spec.ts",
+      "flaggedBefore": 1,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 84,
+      "literalTestsAfter": 83,
+      "allTestDeclarationsBefore": 86,
+      "allTestDeclarationsAfter": 85
+    },
+    {
+      "file": "backend/src/university/university.controller.spec.ts",
+      "flaggedBefore": 116,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 216,
+      "literalTestsAfter": 215,
+      "allTestDeclarationsBefore": 216,
+      "allTestDeclarationsAfter": 215
+    },
+    {
+      "file": "backend/src/university/university.service.spec.ts",
+      "flaggedBefore": 10,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 90,
+      "literalTestsAfter": 82,
+      "allTestDeclarationsBefore": 90,
+      "allTestDeclarationsAfter": 82
+    },
+    {
+      "file": "backend/src/users/users.controller.spec.ts",
+      "flaggedBefore": 10,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 39,
+      "literalTestsAfter": 33,
+      "allTestDeclarationsBefore": 41,
+      "allTestDeclarationsAfter": 36
+    },
+    {
+      "file": "backend/src/users/users.service.spec.ts",
+      "flaggedBefore": 6,
+      "flaggedAfter": 0,
+      "literalTestsBefore": 45,
+      "literalTestsAfter": 41,
+      "allTestDeclarationsBefore": 45,
+      "allTestDeclarationsAfter": 41
+    }
+  ],
+  "sample": [
+    {
+      "sample": 1,
+      "rank": 1,
+      "file": "backend/src/academic/report-cards/report-cards.controller.spec.ts",
+      "title": "generateReportCard — falsy tenant/sub",
+      "path": "ReportCardsController > generateReportCard — falsy tenant/sub",
+      "occurrence": 0,
+      "oldLine": 324,
+      "oldHit": 11941,
+      "state": "rewritten",
+      "newLine": 321,
+      "newTitle": "generateReportCard — falsy tenant/sub — refused with ForbiddenException before any service call",
+      "assertions": [
+        "expectRefusedBeforeAnyService: expect(Promise.resolve().then(call)).rejects.toThrow(error)",
+        "expectRefusedBeforeAnyService: expect(calledServiceMocks()).toEqual([])"
+      ]
+    },
+    {
+      "sample": 2,
+      "rank": 32,
+      "file": "backend/src/activities/activities.controller.spec.ts",
+      "title": "recordSessionAttendance — falsy tenant/sub",
+      "path": "ActivitiesController > recordSessionAttendance — falsy tenant/sub",
+      "occurrence": 0,
+      "oldLine": 1909,
+      "oldHit": 63980,
+      "state": "rewritten",
+      "newLine": 1848,
+      "newTitle": "recordSessionAttendance — falsy tenant/sub",
+      "assertions": [
+        "expectRefusedWithoutServiceCall: expect((async () => invoke())()).rejects.toThrow(refusal)",
+        "expectRefusedWithoutServiceCall: expect(fn).not.toHaveBeenCalled()"
+      ]
+    },
+    {
+      "sample": 3,
+      "rank": 64,
+      "file": "backend/src/activities/activities.controller.spec.ts",
+      "title": "updateSportsEvent — falsy tenant/sub",
+      "path": "ActivitiesController > updateSportsEvent — falsy tenant/sub",
+      "occurrence": 0,
+      "oldLine": 2218,
+      "oldHit": 71756,
+      "state": "rewritten",
+      "newLine": 2106,
+      "newTitle": "updateSportsEvent — falsy tenant/sub",
+      "assertions": [
+        "expectRefusedWithoutServiceCall: expect((async () => invoke())()).rejects.toThrow(refusal)",
+        "expectRefusedWithoutServiceCall: expect(fn).not.toHaveBeenCalled()"
+      ]
+    },
+    {
+      "sample": 4,
+      "rank": 96,
+      "file": "backend/src/activities/activities.controller.spec.ts",
+      "title": "createHouse with user but no tenant_id",
+      "path": "ActivitiesController > null-user branch coverage — ?. and ?? falsy arms > createHouse with user but no tenant_id",
+      "occurrence": 0,
+      "oldLine": 2397,
+      "oldHit": 77453,
+      "state": "rewritten",
+      "newLine": 2279,
+      "newTitle": "createHouse with user but no tenant_id",
+      "assertions": [
+        "expectRefusedWithoutServiceCall: expect((async () => invoke())()).rejects.toThrow(refusal)",
+        "expectRefusedWithoutServiceCall: expect(fn).not.toHaveBeenCalled()"
+      ]
+    },
+    {
+      "sample": 5,
+      "rank": 127,
+      "file": "backend/src/admin/admin.controller.spec.ts",
+      "title": "getImportHistory — non-numeric limit (validated upstream by the DTO pipe)",
+      "path": "AdminController > getImportHistory — non-numeric limit (validated upstream by the DTO pipe)",
+      "occurrence": 0,
+      "oldLine": 151,
+      "oldHit": 5442,
+      "state": "rewritten",
+      "newLine": 165,
+      "newTitle": "getImportHistory — non-numeric limit (validated upstream by the DTO pipe)",
+      "assertions": [
+        "expect(errorsFor('abc')).resolves.toEqual(['limit'])",
+        "expect(errorsFor('101')).resolves.toEqual(['limit'])",
+        "expect(errorsFor('50')).resolves.toEqual([])"
+      ]
+    },
+    {
+      "sample": 6,
+      "rank": 159,
+      "file": "backend/src/analytics/stats.service.spec.ts",
+      "title": "getRevenueByPaymentMethod — branch edge cases",
+      "path": "StatsService > getRevenueByPaymentMethod — branch edge cases",
+      "occurrence": 0,
+      "oldLine": 1773,
+      "oldHit": 58780,
+      "state": "rewritten",
+      "newLine": 1821,
+      "newTitle": "getRevenueByPaymentMethod — branch edge cases",
+      "assertions": [
+        "expectEveryQueryScopedToTenant: expect(calls.length).toBeGreaterThan(0)",
+        "expectEveryQueryScopedToTenant: expect(ownProfileLookup || json.includes('\"tenant-1\"')).toBe(true)",
+        "expectEveryQueryScopedToTenant: expect(invoke()).resolves.not.toBeInstanceOf(Error)",
+        "expectEveryQueryScopedToTenant: assertScoped: expect(calls.length).toBeGreaterThan(0)",
+        "expectEveryQueryScopedToTenant: assertScoped: expect(ownProfileLookup || json.includes('\"tenant-1\"')).toBe(true)"
+      ]
+    },
+    {
+      "sample": 7,
+      "rank": 191,
+      "file": "backend/src/auth/auth.controller.spec.ts",
+      "title": "getCurrentUserRoles — falsy tenant/sub",
+      "path": "AuthController > getCurrentUserRoles — falsy tenant/sub",
+      "occurrence": 0,
+      "oldLine": 1491,
+      "oldHit": 52350,
+      "state": "rewritten",
+      "newLine": 1492,
+      "newTitle": "getCurrentUserRoles — falsy tenant/sub",
+      "assertions": [
+        "expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(1)",
+        "expect(bound.filter((v: unknown) => v !== '')).toEqual(\n      bound.filter((v: unknown) => v !== '').map(() => null),\n    )",
+        "expect(result).toEqual(\n      expect.objectContaining({ roles: [], grant_schools: [] }),\n    )"
+      ]
+    },
+    {
+      "sample": 8,
+      "rank": 223,
+      "file": "backend/src/boarding/boarding.controller.spec.ts",
+      "title": "deleteDormitory — user absent",
+      "path": "BoardingController > null/empty user branch coverage > deleteDormitory — user absent",
+      "occurrence": 0,
+      "oldLine": 273,
+      "oldHit": 9259,
+      "state": "rewritten",
+      "newLine": 282,
+      "newTitle": "deleteDormitory — user absent",
+      "assertions": [
+        "expectRefusedWithoutServiceCall: expect((async () => invoke())()).rejects.toThrow(refusal)",
+        "expectRefusedWithoutServiceCall: expect(fn).not.toHaveBeenCalled()"
+      ]
+    },
+    {
+      "sample": 9,
+      "rank": 254,
+      "file": "backend/src/disciplinary/disciplinary.controller.spec.ts",
+      "title": "findAllIncidents — falsy tenant/sub",
+      "path": "DisciplinaryController > findAllIncidents — falsy tenant/sub",
+      "occurrence": 0,
+      "oldLine": 1433,
+      "oldHit": 48853,
+      "state": "rewritten",
+      "newLine": 1499,
+      "newTitle": "findAllIncidents — falsy tenant/sub → ForbiddenException, nothing reached",
+      "assertions": [
+        "expectRefusal: expect(thrown).toBeInstanceOf(refusal)",
+        "expectRefusal: expect(thrown instanceof Error ? thrown.message : '').toContain(message)",
+        "expectRefusal: expect([name, fn.mock.calls.length]).toEqual([name, 0])",
+        "expectRefusal: expect(mockAudit.log).not.toHaveBeenCalled()"
+      ]
+    },
+    {
+      "sample": 10,
+      "rank": 286,
+      "file": "backend/src/disciplinary/disciplinary.controller.spec.ts",
+      "title": "updateCounselingSession — falsy tenant/sub",
+      "path": "DisciplinaryController > updateCounselingSession — falsy tenant/sub",
+      "occurrence": 0,
+      "oldLine": 1800,
+      "oldHit": 58091,
+      "state": "rewritten",
+      "newLine": 1873,
+      "newTitle": "updateCounselingSession — falsy tenant/sub → ForbiddenException, nothing reached",
+      "assertions": [
+        "expectRefusal: expect(thrown).toBeInstanceOf(refusal)",
+        "expectRefusal: expect(thrown instanceof Error ? thrown.message : '').toContain(message)",
+        "expectRefusal: expect([name, fn.mock.calls.length]).toEqual([name, 0])",
+        "expectRefusal: expect(mockAudit.log).not.toHaveBeenCalled()"
+      ]
+    },
+    {
+      "sample": 11,
+      "rank": 318,
+      "file": "backend/src/enrollments/enrollments.controller.spec.ts",
+      "title": "findByStudent — user absent",
+      "path": "EnrollmentsController > findByStudent — user absent",
+      "occurrence": 0,
+      "oldLine": 1272,
+      "oldHit": 46186,
+      "state": "rewritten",
+      "newLine": 1270,
+      "newTitle": "findByStudent — user absent",
+      "assertions": [
+        "expectRefusedWithoutServiceCall: expect((async () => invoke())()).rejects.toThrow(refusal)",
+        "expectRefusedWithoutServiceCall: expect(fn).not.toHaveBeenCalled()"
+      ]
+    },
+    {
+      "sample": 12,
+      "rank": 350,
+      "file": "backend/src/enrollments/enrollments.controller.spec.ts",
+      "title": "complete — user absent",
+      "path": "EnrollmentsController > complete — user absent",
+      "occurrence": 0,
+      "oldLine": 1607,
+      "oldHit": 54399,
+      "state": "rewritten",
+      "newLine": 1558,
+      "newTitle": "complete — user absent",
+      "assertions": [
+        "expectRefusedWithoutServiceCall: expect((async () => invoke())()).rejects.toThrow(refusal)",
+        "expectRefusedWithoutServiceCall: expect(fn).not.toHaveBeenCalled()"
+      ]
+    },
+    {
+      "sample": 13,
+      "rank": 381,
+      "file": "backend/src/feature-flags/feature-flags.controller.spec.ts",
+      "title": "setOverride — user absent",
+      "path": "FeatureFlagsController > setOverride — user absent",
+      "occurrence": 0,
+      "oldLine": 219,
+      "oldHit": 7827,
+      "state": "rewritten",
+      "newLine": 224,
+      "newTitle": "setOverride — user absent",
+      "assertions": [
+        "expect(\n      controller.setOverride('param1', { enabled: true }, fixture({})),\n    ).resolves.toEqual({ error: 'No tenant_id available' })",
+        "expect(mockFlagsService.setTenantOverride).not.toHaveBeenCalled()"
+      ]
+    },
+    {
+      "sample": 14,
+      "rank": 413,
+      "file": "backend/src/financial/financial.controller.spec.ts",
+      "title": "initiateMpesaPayment user empty",
+      "path": "FinancialController > initiateMpesaPayment user empty",
+      "occurrence": 0,
+      "oldLine": 770,
+      "oldHit": 25736,
+      "state": "rewritten",
+      "newLine": 778,
+      "newTitle": "initiateMpesaPayment user empty",
+      "assertions": [
+        "expectRefusedWithoutServiceCall: expect((async () => invoke())()).rejects.toThrow(refusal)",
+        "expectRefusedWithoutServiceCall: expect(fn).not.toHaveBeenCalled()"
+      ]
+    },
+    {
+      "sample": 15,
+      "rank": 445,
+      "file": "backend/src/guardians/guardians.controller.spec.ts",
+      "title": "findOne — user absent",
+      "path": "GuardiansController > findOne — user absent",
+      "occurrence": 0,
+      "oldLine": 487,
+      "oldHit": 17007,
+      "state": "rewritten",
+      "newLine": 493,
+      "newTitle": "findOne — user absent — refused with ForbiddenException before any service call",
+      "assertions": [
+        "expectRefusedBeforeAnyService: expect(Promise.resolve().then(call)).rejects.toThrow(error)",
+        "expectRefusedBeforeAnyService: expect(calledServiceMocks()).toEqual([])"
+      ]
+    },
+    {
+      "sample": 16,
+      "rank": 477,
+      "file": "backend/src/institution/institution.controller.spec.ts",
+      "title": "createPrePrimaryAssessment — falsy tenant/sub",
+      "path": "InstitutionController > createPrePrimaryAssessment — falsy tenant/sub",
+      "occurrence": 0,
+      "oldLine": 1455,
+      "oldHit": 46385,
+      "state": "rewritten",
+      "newLine": 1452,
+      "newTitle": "createPrePrimaryAssessment — falsy tenant/sub — forwards exactly create with the request's own values",
+      "assertions": [
+        "expectDelegatesExactly: expect(calledServiceMocks()).toEqual(expected)",
+        "expectDelegatesExactly: expect(result).toBe(sentinel)"
+      ]
+    },
+    {
+      "sample": 17,
+      "rank": 508,
+      "file": "backend/src/institution/institution.controller.spec.ts",
+      "title": "appointPrefect — falsy tenant/sub",
+      "path": "InstitutionController > appointPrefect — falsy tenant/sub",
+      "occurrence": 0,
+      "oldLine": 1796,
+      "oldHit": 55342,
+      "state": "rewritten",
+      "newLine": 1915,
+      "newTitle": "appointPrefect — falsy tenant/sub — forwards exactly appointPrefect with the request's own values",
+      "assertions": [
+        "expectDelegatesExactly: expect(calledServiceMocks()).toEqual(expected)",
+        "expectDelegatesExactly: expect(result).toBe(sentinel)"
+      ]
+    },
+    {
+      "sample": 18,
+      "rank": 540,
+      "file": "backend/src/institution/institution.controller.spec.ts",
+      "title": "getChildMilestoneProgress with user but no sub",
+      "path": "InstitutionController > null-user branch coverage — ?.  and ?? falsy arms > getChildMilestoneProgress with user but no sub",
+      "occurrence": 0,
+      "oldLine": 2092,
+      "oldHit": 63680,
+      "state": "rewritten",
+      "newLine": 2368,
+      "newTitle": "getChildMilestoneProgress with user but no sub — forwards exactly getMilestoneProgress with the request's own values",
+      "assertions": [
+        "expectDelegatesExactly: expect(calledServiceMocks()).toEqual(expected)",
+        "expectDelegatesExactly: expect(result).toBe(sentinel)"
+      ]
+    },
+    {
+      "sample": 19,
+      "rank": 572,
+      "file": "backend/src/institution/institution.controller.spec.ts",
+      "title": "getJSSScores with user but no sub",
+      "path": "InstitutionController > null-user branch coverage — ?.  and ?? falsy arms > getJSSScores with user but no sub",
+      "occurrence": 0,
+      "oldLine": 2261,
+      "oldHit": 68987,
+      "state": "rewritten",
+      "newLine": 2727,
+      "newTitle": "getJSSScores with user but no sub — forwards exactly getScores with the request's own values",
+      "assertions": [
+        "expectDelegatesExactly: expect(calledServiceMocks()).toEqual(expected)",
+        "expectDelegatesExactly: expect(result).toBe(sentinel)"
+      ]
+    },
+    {
+      "sample": 20,
+      "rank": 604,
+      "file": "backend/src/institution/institution.controller.spec.ts",
+      "title": "getStudentClubs with user but no sub",
+      "path": "InstitutionController > null-user branch coverage — ?.  and ?? falsy arms > getStudentClubs with user but no sub",
+      "occurrence": 0,
+      "oldLine": 2427,
+      "oldHit": 74227,
+      "state": "rewritten",
+      "newLine": 3073,
+      "newTitle": "getStudentClubs with user but no sub — forwards exactly getClubs with the request's own values",
+      "assertions": [
+        "expectDelegatesExactly: expect(calledServiceMocks()).toEqual(expected)",
+        "expectDelegatesExactly: expect(result).toBe(sentinel)"
+      ]
+    },
+    {
+      "sample": 21,
+      "rank": 635,
+      "file": "backend/src/institution/services/pre-primary.service.spec.ts",
+      "title": "should use null when staff not found for toilet log",
+      "path": "PrePrimaryService > feeding/toilet log — staffId null when no staff row > should use null when staff not found for toilet log",
+      "occurrence": 0,
+      "oldLine": 1278,
+      "oldHit": 42657,
+      "state": "rewritten",
+      "newLine": 1191,
+      "newTitle": "should use null when staff not found for toilet log",
+      "assertions": [
+        "expect(result).toEqual({ id: 'tl-1' })",
+        "expect(toiletCreate).toHaveBeenCalledWith({\n        data: expect.objectContaining({\n          tenant_id: 'tn1',\n          student_id: 's1',\n          success: true,\n          prompted: false,\n          recorded_by: null, // staff-less: nullable FK, NOT the auth id\n        }),\n      })"
+      ]
+    },
+    {
+      "sample": 22,
+      "rank": 667,
+      "file": "backend/src/notifications/notifications.service.spec.ts",
+      "title": "getUnreadCount — empty ids",
+      "path": "NotificationService > getUnreadCount — empty ids",
+      "occurrence": 0,
+      "oldLine": 1595,
+      "oldHit": 54561,
+      "state": "rewritten",
+      "newLine": 1620,
+      "newTitle": "getUnreadCount — empty ids",
+      "assertions": [
+        "expect(service.getUnreadCount('', '')).resolves.toBe(0)",
+        "expect(mockPrismaService.notifications.count).toHaveBeenCalledWith({\n      where: {\n        recipient_id: '',\n        tenant_id: '',\n        status: { not: 'read' },\n        deleted_at: null,\n      },\n    })"
+      ]
+    },
+    {
+      "sample": 23,
+      "rank": 699,
+      "file": "backend/src/parents/parents.controller.spec.ts",
+      "title": "grantConsent — user absent",
+      "path": "ParentsController > grantConsent — user absent",
+      "occurrence": 0,
+      "oldLine": 527,
+      "oldHit": 17278,
+      "state": "rewritten",
+      "newLine": 511,
+      "newTitle": "grantConsent — user absent",
+      "assertions": [
+        "expectRefusedWithoutServiceCall: expect((async () => invoke())()).rejects.toThrow(refusal)",
+        "expectRefusedWithoutServiceCall: expect(fn).not.toHaveBeenCalled()"
+      ]
+    },
+    {
+      "sample": 24,
+      "rank": 731,
+      "file": "backend/src/settings/settings.controller.spec.ts",
+      "title": "upsertAdmissionNumberSettings — user absent",
+      "path": "SettingsController > upsertAdmissionNumberSettings — user absent",
+      "occurrence": 0,
+      "oldLine": 772,
+      "oldHit": 29283,
+      "state": "rewritten",
+      "newLine": 770,
+      "newTitle": "upsertAdmissionNumberSettings — user absent",
+      "assertions": [
+        "expectRefusedWithoutServiceCall: expect((async () => invoke())()).rejects.toThrow(refusal)",
+        "expectRefusedWithoutServiceCall: expect(fn).not.toHaveBeenCalled()"
+      ]
+    },
+    {
+      "sample": 25,
+      "rank": 762,
+      "file": "backend/src/settings/settings.controller.spec.ts",
+      "title": "findAuditLogs null",
+      "path": "SettingsController > findAuditLogs null",
+      "occurrence": 0,
+      "oldLine": 999,
+      "oldHit": 35263,
+      "state": "rewritten",
+      "newLine": 972,
+      "newTitle": "findAuditLogs null",
+      "assertions": [
+        "expectRefusedWithoutServiceCall: expect((async () => invoke())()).rejects.toThrow(refusal)",
+        "expectRefusedWithoutServiceCall: expect(fn).not.toHaveBeenCalled()"
+      ]
+    },
+    {
+      "sample": 26,
+      "rank": 794,
+      "file": "backend/src/staff/staff.controller.spec.ts",
+      "title": "assignSubject with null tenant_id",
+      "path": "StaffController > staff controller — null tenant_id ?? fallback > assignSubject with null tenant_id",
+      "occurrence": 0,
+      "oldLine": 359,
+      "oldHit": 12093,
+      "state": "rewritten",
+      "newLine": 379,
+      "newTitle": "assignSubject with null tenant_id",
+      "assertions": [
+        "expectRefusal: expect(outcome).toBeInstanceOf(errorClass)",
+        "expectRefusal: expect(outcome).toHaveProperty('message', message)",
+        "expectRefusal: expect(grown).toBe(0)"
+      ]
+    },
+    {
+      "sample": 27,
+      "rank": 826,
+      "file": "backend/src/teacher/teacher.controller.spec.ts",
+      "title": "getTeacherStats — falsy tenant/sub",
+      "path": "TeacherController > getTeacherStats — falsy tenant/sub",
+      "occurrence": 0,
+      "oldLine": 1602,
+      "oldHit": 59007,
+      "state": "rewritten",
+      "newLine": 1610,
+      "newTitle": "getTeacherStats — falsy tenant/sub",
+      "assertions": [
+        "expectRefusal: expect(outcome).toBeInstanceOf(errorClass)",
+        "expectRefusal: expect(outcome).toHaveProperty('message', message)",
+        "expectRefusal: expect(grown).toBe(0)"
+      ]
+    },
+    {
+      "sample": 28,
+      "rank": 858,
+      "file": "backend/src/teacher/teacher.controller.spec.ts",
+      "title": "getClassStudentCount — falsy tenant/sub",
+      "path": "TeacherController > getClassStudentCount — falsy tenant/sub",
+      "occurrence": 0,
+      "oldLine": 1943,
+      "oldHit": 67695,
+      "state": "rewritten",
+      "newLine": 2047,
+      "newTitle": "getClassStudentCount — falsy tenant/sub",
+      "assertions": [
+        "expectRefusal: expect(outcome).toBeInstanceOf(errorClass)",
+        "expectRefusal: expect(outcome).toHaveProperty('message', message)",
+        "expectRefusal: expect(grown).toBe(0)"
+      ]
+    },
+    {
+      "sample": 29,
+      "rank": 889,
+      "file": "backend/src/teacher/teacher.controller.spec.ts",
+      "title": "getMyClasses null user",
+      "path": "TeacherController > null user / empty user — falsy arm of every ?? || ?. operator > getMyClasses null user",
+      "occurrence": 0,
+      "oldLine": 2106,
+      "oldHit": 72448,
+      "state": "rewritten",
+      "newLine": 2302,
+      "newTitle": "getMyClasses null user",
+      "assertions": [
+        "expectRefusal: expect(outcome).toBeInstanceOf(errorClass)",
+        "expectRefusal: expect(outcome).toHaveProperty('message', message)",
+        "expectRefusal: expect(grown).toBe(0)"
+      ]
+    },
+    {
+      "sample": 30,
+      "rank": 921,
+      "file": "backend/src/teacher/teacher.controller.spec.ts",
+      "title": "getParentsByIds null user",
+      "path": "TeacherController > null user / empty user — falsy arm of every ?? || ?. operator > getParentsByIds null user",
+      "occurrence": 0,
+      "oldLine": 2266,
+      "oldHit": 77277,
+      "state": "rewritten",
+      "newLine": 2552,
+      "newTitle": "getParentsByIds null user",
+      "assertions": [
+        "expectRefusal: expect(outcome).toBeInstanceOf(errorClass)",
+        "expectRefusal: expect(outcome).toHaveProperty('message', message)",
+        "expectRefusal: expect(grown).toBe(0)"
+      ]
+    },
+    {
+      "sample": 31,
+      "rank": 953,
+      "file": "backend/src/transport/transport.controller.spec.ts",
+      "title": "findAllVehicles null user",
+      "path": "TransportController > null/empty user coverage > findAllVehicles null user",
+      "occurrence": 0,
+      "oldLine": 362,
+      "oldHit": 12117,
+      "state": "rewritten",
+      "newLine": 375,
+      "newTitle": "findAllVehicles null user",
+      "assertions": [
+        "expectRefusedWithoutServiceCall: expect((async () => invoke())()).rejects.toThrow(refusal)",
+        "expectRefusedWithoutServiceCall: expect(fn).not.toHaveBeenCalled()"
+      ]
+    },
+    {
+      "sample": 32,
+      "rank": 985,
+      "file": "backend/src/tvet/tvet.controller.spec.ts",
+      "title": "approveAttachment — falsy tenant/sub",
+      "path": "TvetController > approveAttachment — falsy tenant/sub",
+      "occurrence": 0,
+      "oldLine": 2061,
+      "oldHit": 70441,
+      "state": "rewritten",
+      "newLine": 2125,
+      "newTitle": "approveAttachment — falsy tenant/sub",
+      "assertions": [
+        "expectRefusal: expect(outcome).toBeInstanceOf(errorClass)",
+        "expectRefusal: expect(outcome).toHaveProperty('message', message)",
+        "expectRefusal: expect(grown).toBe(0)"
+      ]
+    },
+    {
+      "sample": 33,
+      "rank": 1016,
+      "file": "backend/src/tvet/tvet.controller.spec.ts",
+      "title": "getInstructorTraineeCount — user absent",
+      "path": "TvetController > getInstructorTraineeCount — user absent",
+      "occurrence": 0,
+      "oldLine": 2361,
+      "oldHit": 77996,
+      "state": "rewritten",
+      "newLine": 2523,
+      "newTitle": "getInstructorTraineeCount — user absent",
+      "assertions": [
+        "expectRefusal: expect(outcome).toBeInstanceOf(errorClass)",
+        "expectRefusal: expect(outcome).toHaveProperty('message', message)",
+        "expectRefusal: expect(grown).toBe(0)"
+      ]
+    },
+    {
+      "sample": 34,
+      "rank": 1048,
+      "file": "backend/src/tvet/tvet.controller.spec.ts",
+      "title": "deleteCompetencyUnit with no user",
+      "path": "TvetController > null-user branch coverage — ?. and ?? falsy arms > deleteCompetencyUnit with no user",
+      "occurrence": 0,
+      "oldLine": 2639,
+      "oldHit": 85533,
+      "state": "rewritten",
+      "newLine": 2902,
+      "newTitle": "deleteCompetencyUnit with no user",
+      "assertions": [
+        "expectRefusal: expect(outcome).toBeInstanceOf(errorClass)",
+        "expectRefusal: expect(outcome).toHaveProperty('message', message)",
+        "expectRefusal: expect(grown).toBe(0)"
+      ]
+    },
+    {
+      "sample": 35,
+      "rank": 1080,
+      "file": "backend/src/tvet/tvet.controller.spec.ts",
+      "title": "approveLogbookEntry with user but no tenant_id or sub",
+      "path": "TvetController > null-user branch coverage — ?. and ?? falsy arms > approveLogbookEntry with user but no tenant_id or sub",
+      "occurrence": 0,
+      "oldLine": 2807,
+      "oldHit": 91026,
+      "state": "rewritten",
+      "newLine": 3178,
+      "newTitle": "approveLogbookEntry with user but no tenant_id or sub",
+      "assertions": [
+        "expectRefusal: expect(outcome).toBeInstanceOf(errorClass)",
+        "expectRefusal: expect(outcome).toHaveProperty('message', message)",
+        "expectRefusal: expect(grown).toBe(0)"
+      ]
+    },
+    {
+      "sample": 36,
+      "rank": 1112,
+      "file": "backend/src/tvet/tvet.controller.spec.ts",
+      "title": "deleteTrade with user but no tenant_id",
+      "path": "TvetController > null-user branch coverage — ?. and ?? falsy arms > deleteTrade with user but no tenant_id",
+      "occurrence": 0,
+      "oldLine": 2967,
+      "oldHit": 96127,
+      "state": "rewritten",
+      "newLine": 3435,
+      "newTitle": "deleteTrade with user but no tenant_id",
+      "assertions": [
+        "expectRefusal: expect(outcome).toBeInstanceOf(errorClass)",
+        "expectRefusal: expect(outcome).toHaveProperty('message', message)",
+        "expectRefusal: expect(grown).toBe(0)"
+      ]
+    },
+    {
+      "sample": 37,
+      "rank": 1143,
+      "file": "backend/src/university/university.controller.spec.ts",
+      "title": "createDepartment — falsy tenant/sub",
+      "path": "UniversityController > createDepartment — falsy tenant/sub",
+      "occurrence": 0,
+      "oldLine": 1368,
+      "oldHit": 48440,
+      "state": "rewritten",
+      "newLine": 1397,
+      "newTitle": "createDepartment — falsy tenant/sub — refused with ForbiddenException before any service call",
+      "assertions": [
+        "expectRefusedBeforeAnyService: expect(Promise.resolve().then(call)).rejects.toThrow(error)",
+        "expectRefusedBeforeAnyService: expect(calledServiceMocks()).toEqual([])"
+      ]
+    },
+    {
+      "sample": 38,
+      "rank": 1175,
+      "file": "backend/src/university/university.controller.spec.ts",
+      "title": "getThesisSubmissions — falsy tenant/sub",
+      "path": "UniversityController > getThesisSubmissions — falsy tenant/sub",
+      "occurrence": 0,
+      "oldLine": 1639,
+      "oldHit": 55438,
+      "state": "rewritten",
+      "newLine": 1730,
+      "newTitle": "getThesisSubmissions — falsy tenant/sub — refused with ForbiddenException before any service call",
+      "assertions": [
+        "expectRefusedBeforeAnyService: expect(Promise.resolve().then(call)).rejects.toThrow(error)",
+        "expectRefusedBeforeAnyService: expect(calledServiceMocks()).toEqual([])"
+      ]
+    },
+    {
+      "sample": 39,
+      "rank": 1207,
+      "file": "backend/src/university/university.controller.spec.ts",
+      "title": "getFacultiesSimple empty user",
+      "path": "UniversityController > null user / empty user — falsy arm of every ?? || ?. operator > getFacultiesSimple empty user",
+      "occurrence": 0,
+      "oldLine": 1824,
+      "oldHit": 60716,
+      "state": "rewritten",
+      "newLine": 2002,
+      "newTitle": "getFacultiesSimple empty user — refused with ForbiddenException before any service call",
+      "assertions": [
+        "expectRefusedBeforeAnyService: expect(Promise.resolve().then(call)).rejects.toThrow(error)",
+        "expectRefusedBeforeAnyService: expect(calledServiceMocks()).toEqual([])"
+      ]
+    },
+    {
+      "sample": 40,
+      "rank": 1239,
+      "file": "backend/src/university/university.controller.spec.ts",
+      "title": "getDeptStaff empty user",
+      "path": "UniversityController > null user / empty user — falsy arm of every ?? || ?. operator > getDeptStaff empty user",
+      "occurrence": 0,
+      "oldLine": 1984,
+      "oldHit": 65476,
+      "state": "rewritten",
+      "newLine": 2233,
+      "newTitle": "getDeptStaff empty user — refused with ForbiddenException before any service call",
+      "assertions": [
+        "expectRefusedBeforeAnyService: expect(Promise.resolve().then(call)).rejects.toThrow(error)",
+        "expectRefusedBeforeAnyService: expect(calledServiceMocks()).toEqual([])"
+      ]
+    }
+  ],
+  "definitions": {
+    "rewritten": "Original flagged catch occurrences whose same/uniquely-extended-title test declaration remains, has no flagged catch, and reaches a Jest matcher directly or through local/named spec-helper functions.",
+    "deleted": "Original flagged catch occurrences in declarations no longer matched by stable/uniquely-extended title; includes deletions, renames beyond that rule and consolidation into data-driven tests. Not a count of deleted behaviors.",
+    "test_counts": "literalTests counts AST direct it()/test() declarations; allTestDeclarations additionally includes each/modifier declarations, not expanded runtime case counts.",
+    "sample": "From rewritten occurrences sorted by file (English collation), then original UTF-16 catch offset: zero-based ranks floor(i*(N-1)/39), i=0..39; N=1239."
+  }
+}

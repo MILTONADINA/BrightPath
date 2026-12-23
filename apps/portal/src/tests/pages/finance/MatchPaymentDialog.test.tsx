@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -37,6 +37,7 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 import { MatchPaymentDialog } from '@/pages/finance/MatchPaymentDialog';
+import type { UnmatchedPayment } from '@/lib/api/finance';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -56,12 +57,54 @@ const props = (over: Record<string, unknown> = {}) => ({
 });
 
 describe('MatchPaymentDialog', () => {
-  it('renders MatchPaymentDialog without crashing', () => {
-    // The previous version passed `openfalse` — a typo'd boolean attribute, so
-    // `open` was undefined and the dialog never opened. Nothing inside it had
-    // ever been rendered by a test.
-    const { container } = wrap(<MatchPaymentDialog {...(props() as any)} />);
-    expect(container).toBeTruthy();
+  it('with no payment selected shows the title, no payment panel, a disabled Confirm Match, and Cancel closes', () => {
+    const onOpenChange = vi.fn();
+    const onMatch = vi.fn();
+    const { getByText, queryByText } = wrap(
+      <MatchPaymentDialog
+        open
+        onOpenChange={onOpenChange}
+        selectedPayment={null}
+        selectedInvoiceId=""
+        setSelectedInvoiceId={vi.fn()}
+        studentInvoices={undefined}
+        onMatch={onMatch}
+        isPending={false}
+      />,
+    );
+    expect(getByText('Match Payment to Invoice')).toBeTruthy();
+    expect(queryByText(/^Payment:/)).toBeNull();
+    expect(queryByText('Select Invoice')).toBeNull();
+    const confirm = getByText('Confirm Match');
+    expect(confirm).toHaveAttribute('disabled');
+    fireEvent.click(getByText('Cancel'));
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  it('tells the operator when the student has no unpaid invoices, and confirms with a chosen invoice', () => {
+    const onMatch = vi.fn();
+    const payment: UnmatchedPayment = {
+      id: 'p9', receipt_number: 'RCT-9', amount: '500.00', payment_date: '2026-01-02',
+      payment_method: 'mpesa', payment_reference: null, status: 'unmatched', student_id: 's1',
+      currency: 'KES', students: { first_name: 'Ada', last_name: 'O', admission_number: 'A1' },
+    };
+    const base = {
+      open: true, onOpenChange: vi.fn(), selectedPayment: payment,
+      setSelectedInvoiceId: vi.fn(), onMatch, isPending: false,
+    };
+    const { getByText, rerender } = wrap(<MatchPaymentDialog {...base} selectedInvoiceId="" studentInvoices={[]} />);
+    expect(getByText('Payment: RCT-9')).toBeTruthy();
+    expect(getByText('No unpaid invoices found for this student')).toBeTruthy();
+
+    rerender(
+      <QueryClientProvider client={qc}><MemoryRouter>
+        <MatchPaymentDialog {...base} selectedInvoiceId="i1" studentInvoices={[{ id: 'i1', invoice_number: 'INV-1', total_amount: '500.00', amount_paid: '0.00', currency: 'KES' }]} />
+      </MemoryRouter></QueryClientProvider>,
+    );
+    const confirm = getByText('Confirm Match');
+    expect(confirm).not.toHaveAttribute('disabled');
+    fireEvent.click(confirm);
+    expect(onMatch).toHaveBeenCalledTimes(1);
   });
 
   /**

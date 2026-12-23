@@ -13,6 +13,7 @@ import {
 import { asOfStatuses } from './asj-reports-asof.helper';
 import { REGISTER_SELECT, reportCohort } from './asj-reports-cohort.helper';
 import { assertReportFieldsAuthorized } from './asj-reports-identity.helper';
+import { stockReport } from './asj-reports-stock.helper';
 import type { AssetJourneyReportQueryDto } from './dto/asj-reports.dto';
 
 /** FR-010 / US-58.5: exact-cohort register and per-currency valuation. */
@@ -176,5 +177,10 @@ export class AssetJourneyReportsService {
         nextCursor: hasMore ? (data.at(-1)?.id ?? null) : null,
       },
     };
+  }
+
+  /** FR-010 stock/lot/expiry/reservation/variance report from the ledger. */
+  stock(actorId: string, query: AssetJourneyReportQueryDto) {
+    return stockReport(this.prisma, actorId, query);
   }
 }

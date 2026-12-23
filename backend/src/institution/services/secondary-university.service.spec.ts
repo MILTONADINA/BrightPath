@@ -37,10 +37,6 @@ describe('SecondaryUniversityService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // R5-02 — cross-tenant write IDOR on the bare-id update.
   describe('updateUniversityApplication (R5-02)', () => {
     it('uses route roles instead of an excluded assigned staff role', async () => {
@@ -91,7 +87,7 @@ describe('SecondaryUniversityService', () => {
         },
       );
       expect(mockPrisma.university_applications.update).toHaveBeenCalledWith({
-        where: { id: 'app-1' },
+        where: { id: 'app-1', tenant_id: 'tenant-1' },
         data: { status: 'accepted', notes: 'ok' },
       });
     });
@@ -156,7 +152,7 @@ describe('SecondaryUniversityService', () => {
       });
 
       expect(mockPrisma.university_applications.update).toHaveBeenCalledWith({
-        where: { id: 'own-app' },
+        where: { id: 'own-app', tenant_id: 'tenant-1' },
         data: { notes: 'please admit me' },
       });
     });
@@ -178,7 +174,7 @@ describe('SecondaryUniversityService', () => {
       });
 
       expect(mockPrisma.university_applications.update).toHaveBeenCalledWith({
-        where: { id: 'app-1' },
+        where: { id: 'app-1', tenant_id: 'tenant-1' },
         data: { status: 'accepted', notes: 'admitted' },
       });
     });

@@ -15,6 +15,7 @@ import type { CapabilityProjection, OperationBoundNavItem } from './capabilityPr
 import { NAV_OPERATION_BINDINGS } from './navOperationBindings';
 import { isProjectionStale } from './capabilityProjectionStore';
 import { untrustedReadView } from './capabilityProjectionClient';
+import { portalRouteInBuild } from '@/routes/release-profile-routes';
 
 export interface FilteredNavigation<T> {
   items: T[];
@@ -28,6 +29,7 @@ export interface FilteredNavigation<T> {
 export interface FilterNavigationOptions {
   bindings?: Readonly<Record<string, string>>;
   nowMs?: number;
+  mode?: string;
 }
 
 /** The operation id an entry opens: explicit id first, then the registry. */
@@ -45,13 +47,15 @@ function filterAdmitted<T extends OperationBoundNavItem>(
   items: readonly T[],
   admitted: ReadonlySet<string>,
   bindings: Readonly<Record<string, string>>,
+  mode?: string,
 ): T[] {
   const out: T[] = [];
   for (const item of items) {
+    if (!portalRouteInBuild(item.href, mode)) continue;
     const operationId = operationIdOf(item, bindings);
     if (!operationId || !admitted.has(operationId)) continue;
     if (item.children && item.children.length > 0) {
-      const children = filterAdmitted(item.children as T[], admitted, bindings);
+      const children = filterAdmitted(item.children as T[], admitted, bindings, mode);
       out.push({ ...item, children } as T);
     } else {
       out.push(item);
@@ -76,7 +80,7 @@ export function filterNavigation<T extends OperationBoundNavItem>(
   if (isProjectionStale(projection, nowMs)) {
     return { items: [], notice: untrustedReadView() };
   }
-  const items = filterAdmitted(navItems, projection.admitted, bindings);
+  const items = filterAdmitted(navItems, projection.admitted, bindings, options.mode);
   return { items, notice: null };
 }
 
@@ -98,7 +102,7 @@ export function unadmittedNavigationExposures(
   const walk = (list: readonly OperationBoundNavItem[]) => {
     for (const item of list) {
       const id = operationIdOf(item, bindings);
-      if (!id || !admitted.has(id)) exposed.push(item.href);
+      if (!portalRouteInBuild(item.href, options.mode) || !id || !admitted.has(id)) exposed.push(item.href);
       if (item.children) walk(item.children);
     }
   };

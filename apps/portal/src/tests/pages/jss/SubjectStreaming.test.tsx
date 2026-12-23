@@ -41,11 +41,6 @@ describe('SubjectStreaming', () => {
     pathwayState.error = null;
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<SubjectStreaming />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders Subject Pathways heading', () => {
     wrap(<SubjectStreaming />);
     expect(screen.getByText('Subject Pathways')).toBeTruthy();

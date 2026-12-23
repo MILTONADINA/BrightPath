@@ -52,10 +52,6 @@ describe('LmsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('getMaterialsDetailed', () => {
     it('should delegate to the query service and return its result', async () => {
       const rows = [{ id: 'm1', title: 'Intro' }];

@@ -1,68 +1,61 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+const rt = vi.hoisted(() => ({
+  createTemplate: vi.fn(),
+  isCreating: false,
+}));
 
 vi.mock('@/hooks/useReportTemplates', () => ({
-  useReportTemplates: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, ...props }: any) => <div data-testid="label" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, ...props }: any) => <div data-testid="select" {...props}>{children}</div>,
-  SelectContent: ({ children, ...props }: any) => <div data-testid="selectcontent" {...props}>{children}</div>,
-  SelectItem: ({ children, ...props }: any) => <div data-testid="selectitem" {...props}>{children}</div>,
-  SelectTrigger: ({ children, ...props }: any) => <div data-testid="selecttrigger" {...props}>{children}</div>,
-  SelectValue: ({ children, ...props }: any) => <div data-testid="selectvalue" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/textarea', () => ({
-  Textarea: ({ children, ...props }: any) => <div data-testid="textarea" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/switch', () => ({
-  Switch: ({ children, ...props }: any) => <div data-testid="switch" {...props}>{children}</div>
+  useReportTemplates: () => ({ createTemplate: rt.createTemplate, isCreating: rt.isCreating }),
 }));
 
 import { ReportBuilder } from '@/components/analytics/ReportBuilder';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+beforeEach(() => {
+  rt.createTemplate.mockReset();
+  rt.isCreating = false;
+});
 
 describe('ReportBuilder', () => {
-  it('renders ReportBuilder without crashing', () => {
-    const { container } = wrap(<ReportBuilder />);
-    expect(container).toBeTruthy();
+  it('renders the labelled template form with Finance as the default type and private by default', async () => {
+    render(<ReportBuilder />);
+    expect(screen.getByText('Build a reusable report template for your analytics needs')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Report Name/)).toBeRequired();
+    expect(screen.getByLabelText('Description')).toHaveValue('');
+    await waitFor(() => expect(screen.getByRole('combobox')).toHaveTextContent('Finance'));
+    expect(screen.getByRole('switch')).not.toBeChecked();
+  });
+
+  it('submits the typed name, description, chosen type and visibility with empty configs', async () => {
+    render(<ReportBuilder />);
+    fireEvent.change(screen.getByLabelText(/Report Name/), { target: { value: 'Term attendance' } });
+    fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'Per class' } });
+    fireEvent.mouseDown(screen.getByRole('combobox'));
+    fireEvent.click(await screen.findByRole('option', { name: 'Attendance' }));
+    fireEvent.click(screen.getByRole('switch'));
+    fireEvent.click(screen.getByRole('button', { name: 'Create Report Template' }));
+    expect(rt.createTemplate).toHaveBeenCalledTimes(1);
+    expect(rt.createTemplate).toHaveBeenCalledWith({
+      name: 'Term attendance',
+      description: 'Per class',
+      report_type: 'attendance',
+      is_public: true,
+      query_config: {},
+      visualization_config: {},
+      filters: {},
+    });
+  });
+
+  it('does not submit when the required report name is empty', () => {
+    render(<ReportBuilder />);
+    fireEvent.click(screen.getByRole('button', { name: 'Create Report Template' }));
+    expect(rt.createTemplate).not.toHaveBeenCalled();
+  });
+
+  it('disables the submit button and shows progress while a template is being created', () => {
+    rt.isCreating = true;
+    render(<ReportBuilder />);
+    expect(screen.getByRole('button', { name: 'Creating...' })).toBeDisabled();
   });
 });

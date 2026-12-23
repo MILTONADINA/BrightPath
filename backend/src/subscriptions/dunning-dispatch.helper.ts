@@ -89,6 +89,7 @@ async function reserveDispatch(
   const retry = await prisma.dunning_dispatches.updateMany({
     where: {
       id: existing.id,
+      tenant_id: input.tenantId,
       OR: [
         { status: 'failed' },
         { status: 'dispatching', updated_at: { lt: staleBefore } },
@@ -162,7 +163,11 @@ export async function dispatchDunningNotifications(
       });
       const sent = outcome === 'sent';
       await deps.prisma.dunning_dispatches.updateMany({
-        where: { id: dispatchId, status: 'dispatching' },
+        where: {
+          id: dispatchId,
+          tenant_id: input.tenantId,
+          status: 'dispatching',
+        },
         data: {
           status: sent ? 'sent' : 'failed',
           sent_at: sent ? new Date() : null,
@@ -177,7 +182,11 @@ export async function dispatchDunningNotifications(
       if (error instanceof PendingMigrationException) throw error;
       if (dispatchId) {
         await deps.prisma.dunning_dispatches.updateMany({
-          where: { id: dispatchId, status: 'dispatching' },
+          where: {
+            id: dispatchId,
+            tenant_id: input.tenantId,
+            status: 'dispatching',
+          },
           data: {
             status: 'failed',
             last_error: error instanceof Error ? error.message : String(error),

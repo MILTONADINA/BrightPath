@@ -8,6 +8,11 @@ import { requestSnapshotReads } from './request-snapshot-prisma.spec-helper';
 import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
 import { ROLE_CONTEXT_RESPONSE_SELECT } from './role-context-response.mapper';
+import {
+  expectRefusal,
+  fixture,
+  mocksCalledDuring,
+} from './refusal-proof.spec-helper';
 
 describe('RolesController', () => {
   let controller: RolesController;
@@ -93,10 +98,6 @@ describe('RolesController', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
   });
 
   // ========== GET ROLES ==========
@@ -865,37 +866,47 @@ describe('RolesController', () => {
   // (the canonical handler is AuthController.getCurrentUserRoles). This probe
   // now exercises the falsy-tenant branch on a surviving handler instead.
   it('getEffectiveRoles — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getEffectiveRoles(
-          {
-            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-          } as any,
-          'user-2',
-        ),
-      );
-    } catch (_) {}
+    // A tenantless caller fails closed: an empty answer, no role read at all
+    // (a NULL tenant predicate must never match every tenant's rows).
+    const roleReads = await mocksCalledDuring(
+      { mockPrismaService },
+      async () => {
+        await expect(
+          controller.getEffectiveRoles(
+            fixture({ user: { sub: '', tenant_id: '' } }),
+            'user-2',
+          ),
+        ).resolves.toEqual([]);
+      },
+    );
+    expect(roleReads).toBe(0);
   });
 
   it('getAllContexts — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        contextsController.getAllContexts({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockPrismaService, mockReq },
+      () =>
+        contextsController.getAllContexts(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'No tenant context',
+    );
   });
 
   it('createRoleContext — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockPrismaService, mockReq },
+      () =>
         contextsController.createRoleContext(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'No tenant context',
+    );
   });
 });
 

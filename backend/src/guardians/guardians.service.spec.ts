@@ -73,10 +73,6 @@ describe('GuardiansService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('create', () => {
     it('should create a guardian with tenant_id and updated_at', async () => {
       const dto = {
@@ -242,7 +238,7 @@ describe('GuardiansService', () => {
 
       expect(result.first_name).toBe('New');
       expect(mockPrismaService.guardians.update).toHaveBeenCalledWith({
-        where: { id: 'g-1' },
+        where: { id: 'g-1', tenant_id: 'tenant-1' },
         data: expect.objectContaining({
           first_name: 'New',
           updated_at: expect.any(Date),
@@ -275,7 +271,7 @@ describe('GuardiansService', () => {
       );
 
       const callArg = mockPrismaService.guardians.update.mock.calls[0][0];
-      expect(callArg.where).toEqual({ id: 'g-1' });
+      expect(callArg.where).toEqual({ id: 'g-1', tenant_id: 'tenant-1' });
       expect(callArg.data.first_name).toBe('New');
       expect(callArg.data).not.toHaveProperty('tenant_id');
       expect(callArg.data).not.toHaveProperty('user_id');

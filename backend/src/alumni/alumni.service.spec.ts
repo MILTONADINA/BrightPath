@@ -190,10 +190,6 @@ describe('AlumniService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('findAllAlumni', () => {
     it('should return all alumni', async () => {
       const mockAlumni = [
@@ -378,7 +374,7 @@ describe('AlumniService', () => {
 
       expect(result.full_name).toBe('Ama Mensah');
       expect(mockPrismaService.alumni.update).toHaveBeenCalledWith({
-        where: { id: 'alumni-1' },
+        where: { id: 'alumni-1', tenant_id: 'tenant-1' },
         data: expect.objectContaining({
           full_name: 'Ama Mensah',
           updated_at: expect.any(Date),
@@ -877,7 +873,7 @@ describe('AlumniService', () => {
       expect(
         mockPrismaService.alumni_event_registrations.update,
       ).toHaveBeenCalledWith({
-        where: { id: 'reg-old' },
+        where: { id: 'reg-old', alumni_events: { tenant_id: 'tenant-1' } },
         data: { attendance_status: 'registered' },
         select: ALUMNI_EVENT_REGISTRATION_LIVE_SELECT,
       });
@@ -1280,6 +1276,10 @@ describe('AlumniService', () => {
         mockPrismaService.alumni_event_registrations.update,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
+          where: {
+            id: 'reg-1',
+            alumni_events: { tenant_id: 'tenant-1' },
+          },
           select: ALUMNI_EVENT_REGISTRATION_LIVE_SELECT,
         }),
       );
@@ -1462,40 +1462,35 @@ describe('AlumniService', () => {
     });
   });
 
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('getContributions without date filters (L168,L169 if arm1)', async () => {
-      (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
-      };
-      try {
-        (await service.getContributions?.('u1', {})) ?? true;
-      } catch (_) {}
-    });
-  });
+  // Contribution list date filters: no dates add no contribution_date
+  // predicate; both dates become gte/lte; the tenant predicate is always
+  // present and the list is bounded. (Replaces swallowed blocks, one of which
+  // called a getContributions method that no longer exists.)
+  describe('findContributions — date filters under the tenant predicate', () => {
+    const where = () =>
+      mockPrismaService.alumni_contributions.findMany.mock.calls[0][0].where;
 
-  // === Branch: no date filters (L168,L169) ===
-  describe('no date filter fallbacks', () => {
-    it('getContributions without dates (L168,L169)', async () => {
+    it('without dates: tenant predicate, no contribution_date, take 100', async () => {
       mockPrismaService.alumni_contributions.findMany.mockResolvedValueOnce([]);
-      try {
-        await service.findContributions('t1', {});
-      } catch (_) {}
+      await expect(service.findContributions('t1', {})).resolves.toEqual([]);
+      expect(where()).toEqual(expect.objectContaining({ tenant_id: 't1' }));
+      expect(where()).not.toHaveProperty('contribution_date');
+      expect(
+        mockPrismaService.alumni_contributions.findMany.mock.calls[0][0].take,
+      ).toBe(100);
     });
-  });
 
-  // ====================================================================
-  // BRANCH COVERAGE: getContributions — with date filters (L168,L169 arm=1)
-  // ====================================================================
-  describe('getContributions — with date filters', () => {
-    it('should apply fromDate and toDate (L168,L169)', async () => {
+    it('applies fromDate and toDate as gte/lte', async () => {
       mockPrismaService.alumni_contributions.findMany.mockResolvedValue([]);
-      try {
-        await service.findContributions('tn1', {
-          fromDate: new Date('2026-01-01'),
-          toDate: new Date('2026-06-30'),
-        });
-      } catch (_) {}
+      const fromDate = new Date('2026-01-01');
+      const toDate = new Date('2026-06-30');
+      await service.findContributions('tn1', { fromDate, toDate });
+      expect(where()).toEqual(
+        expect.objectContaining({
+          tenant_id: 'tn1',
+          contribution_date: { gte: fromDate, lte: toDate },
+        }),
+      );
     });
   });
 

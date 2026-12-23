@@ -56,6 +56,12 @@ const PLAN_PROOF =
   'src/finance-adjustments/finance-plan-agreements.service.spec.ts';
 const F18_6_PROOF = 'src/finance-adjustments/f18-row-proofs-us18.6.spec.ts';
 const FEE_PUBLISH = 'src/finance/fee-policy-publish.service.spec.ts';
+const GRADE_APPROVAL_PROOF =
+  'src/academic-publication/fr-008.grade-approval.spec.ts';
+const GRADE_PUBLICATION_PROOFS = [
+  'src/academic-publication/fr-009.grade-publication.spec.ts',
+  'src/academic-publication/fr-014.separation-of-duties.spec.ts',
+] as const;
 const ROLE_GRANT_PROOFS = [
   'src/auth/role-grants/capped-grant-read-none-decisions.spec.ts',
   'src/auth/role-grants/role-catalogue.LB-06-F04-F06.spec.ts',
@@ -135,6 +141,10 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   { id: 'finance.dispute.open', proofs: [DISPUTE_PROOF] },
   { id: 'finance.dispute.resolve', proofs: [DISPUTE_PROOF] },
   { id: 'finance.refund.request', proofs: [REFUND_PROOF] },
+  // Rows 32, 33: the preparer of a grade can neither decide nor publish it
+  // (GRADE.APPROVAL.SELF_FORBIDDEN in each proof).
+  { id: 'publication.grade.decide', proofs: [GRADE_APPROVAL_PROOF] },
+  { id: 'publication.grade.publish', proofs: [...GRADE_PUBLICATION_PROOFS] },
   { id: 'access.role_grant.issue', proofs: ROLE_GRANT_PROOFS },
 ];
 
@@ -176,6 +186,11 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // A5 setup accepts only the invitation's own claim subject; not maker/checker.
   'auth.bff.setup_complete',
   'auth.bff.web_session_status',
+  // BP-SESSION-CREATE-001: feature-42-web-native-credentials.md:100,174-179
+  // and FIRST_SCHOOL_PORTAL_V1.md:94 bind live authority to the own session;
+  // these two shell prerequisites only read it, with no second actor.
+  'identity.self.roles.read',
+  'identity.self.password_status.read',
   'auth.bff.web_session_refresh',
   'auth.bff.web_session_logout',
   // Amendment 4 OD-RUNTIME-4: purpose-bound prerequisites and platform
@@ -192,6 +207,15 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // offer authoring/approval are separate operations, no second principal here.
   'platform.tenant.activation_offers_read',
   'platform.tenant.subscription_activate',
+  // BP-TENANT-RESTRICT-001: feature-36-tenancy-lifecycle.md:99,199,228-229
+  // and FIRST_SCHOOL_PORTAL_V1.md:89 name separate operator transitions,
+  // not separate principals. The lift's distinct grant is not a second actor.
+  'platform.tenant.restrict',
+  'platform.tenant.restriction_lift',
+  // BP-OPS-SIGNAL-001: feature-08-cohort-profiles.md:74,154,185-186 and
+  // FIRST_SCHOOL_PORTAL_V1.md:133: redacted read, not inventory approval
+  // or the manifest author/approver separation at feature-08:157.
+  'operations.signal.journey.read',
   'release.authority.admit_artifact',
   'release.authority.admit_profile',
   'release.authority.change_cohort',
@@ -231,6 +255,11 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'publication.grade.published.read',
   'publication.grade.history.read',
   'publication.grade.draft.cohort.read',
+  // BP-ASSESSMENT-POLICY-001: feature-02-academic-structure.md:18,149,153
+  // names the school administrator's policy reads; :485-488 separates policy
+  // publication from grade effects, not from a second read actor. This current
+  // signed-policy read has no approval/signing effect or distinct-principal duty.
+  'publication.policy.current.read',
   'enrolment.batch.options.read',
   'identity.invitation.issue',
   'identity.invitation.revoke',
@@ -254,6 +283,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'academic.assignment.assign',
   'academic.assignment.supersede',
   'academic.assignment.end',
+  'enrolment.prerequisite-policy.draft',
+  'enrolment.prerequisite-policy.publish',
+  'enrolment.prerequisite.authorize',
   'enrolment.membership.create',
   'enrolment.existing_batch.validate',
   'enrolment.existing_batch.commit',
@@ -266,11 +298,18 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'attendance.session.open',
   'attendance.session.commit',
   'attendance.mark.correct',
+  'attendance.policy.list',
+  'attendance.policy.current',
+  'attendance.commit.read',
+  'attendance.session.list',
+  'attendance.session.read',
+  'attendance.session.roster',
   'academic.assessment_definition.define',
   'academic.assessment_definition.change',
   'publication.grade.submit',
   'publication.grade.correct',
   'publication.grade.withdraw',
+  'publication.grade.draft.save',
   'legacy.sync.table_push',
   'legacy.sync.record_create',
   'legacy.sync.record_update',
@@ -285,6 +324,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   ...TIMETABLE_SINGLE_ACTOR_BY_DOCUMENTS,
   // asset.alert.list is an advisory-only read, with no second-actor duty.
   'asset.alert.list',
+  // FR-012 quarantines one expired lot; it names no approving second actor.
+  'asset.stock.lot.quarantine_expired',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

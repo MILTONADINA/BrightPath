@@ -60,6 +60,14 @@ import {
 } from '../../finance-adjustments/finance-adjustments-admission.guard';
 import * as financeAdjustmentsCatalogue from '../../finance-adjustments/finance-adjustments.catalogue';
 import { PrismaService } from '../../prisma/prisma.service';
+import type { RoleScopedRequest } from '../../auth/roles.guard';
+import { FinanceRefundsController } from '../../finance/finance-refunds.controller';
+import { RefundsService } from '../../finance/refunds.service';
+import {
+  LEGACY_REFUND_CAPABILITY,
+  LegacyRefundDelegationService,
+} from '../../finance/legacy-refund-delegation.service';
+import { FinanceRefundsLedgerService } from '../../finance-adjustments/finance-refunds-ledger.service';
 import { CommDispatchCapabilityGuard } from '../../communication/outbox/comm-dispatch-capability.guard';
 import {
   COMM_CAPABILITY_GRANTS,
@@ -180,7 +188,12 @@ const NOT_PROVEN: Readonly<
 };
 
 type GuardKind =
-  'COLLECTION' | 'ADJUSTMENTS' | 'DISPATCH' | 'SCHEDULER' | ControlGuardKind;
+  | 'COLLECTION'
+  | 'ADJUSTMENTS'
+  | 'DISPATCH'
+  | 'SCHEDULER'
+  | 'LEGACY_REFUND'
+  | ControlGuardKind;
 
 interface Row {
   readonly id: string;
@@ -265,6 +278,17 @@ function rowOf(id: string, route: CompiledRoute): Row | undefined {
       route,
       guard: 'ADJUSTMENTS',
       holder: holderOf(op ? (FINANCE_ADJUSTMENTS_LIST_A[op] ?? []) : []),
+    };
+  }
+  if (
+    route.controller === FinanceRefundsController &&
+    route.handler === FinanceRefundsController.prototype.createRefund
+  ) {
+    return {
+      id,
+      route,
+      guard: 'LEGACY_REFUND',
+      holder: holderOf(collectionCapabilities('finance.refund.request')),
     };
   }
   return undefined;
@@ -430,6 +454,49 @@ function request(row: Row, extra: Rec = {}): Req {
  * useValue, so no constructor is called by hand and no type is cast.
  */
 async function guardFor(row: Row, s: Store, defaultDispatchGrants = false) {
+  if (row.guard === 'LEGACY_REFUND') {
+    // The delegated route decides authority in its handler, not in a route
+    // capability guard. Use the real controller/service and the same live
+    // capability provider as FinanceModule; an unmapped capability stays denied.
+    const ledgerRequest = jest.fn();
+    const moduleRef = await Test.createTestingModule({
+      controllers: [FinanceRefundsController],
+      providers: [
+        LegacyRefundDelegationService,
+        FinanceCollectionCapabilityService,
+        { provide: PrismaService, useValue: s.prisma },
+        { provide: RefundsService, useValue: {} },
+        {
+          provide: FinanceRefundsLedgerService,
+          useValue: { request: ledgerRequest },
+        },
+        {
+          provide: LEGACY_REFUND_CAPABILITY,
+          useExisting: FinanceCollectionCapabilityService,
+        },
+      ],
+    }).compile();
+    return {
+      canActivate: async (context: ReturnType<typeof routeContext>) => {
+        try {
+          await moduleRef.get(FinanceRefundsController).createRefund(
+            context.switchToHttp().getRequest<RoleScopedRequest>(),
+            {
+              payment_id: MESSAGE_REF,
+              amount: '1.00',
+              reason: 'Census refund authority probe',
+              custody_evidence_ref: 'cash-voucher-1',
+            },
+            `refund:${MESSAGE_REF}:idem-0001`,
+          );
+          return true;
+        } finally {
+          expect(ledgerRequest).not.toHaveBeenCalled();
+          await moduleRef.close();
+        }
+      },
+    };
+  }
   const moduleRef = await Test.createTestingModule({
     providers: [
       Reflector,
@@ -688,10 +755,20 @@ describe('PREFLIGHT G3.3 first half: enumeration', () => {
     // First-school activation, operator step-up and SEC-128 merges (2026-12-17): one more
     // existing guard-decided id, finance.credit.decide, enters the first half; measured
     // 63 guard-decided + the unchanged 15 NOT_PROVEN; no exception added.
-    expect(GUARD_IDS.length).toBe(63);
-    expect(FIRST_HALF_IDS.at(-1)).toBe('finance.credit.decide');
+    // Draft #872 rebuild (2026-12-18) lists twelve SchoolCapabilityGuard bindings:
+    // measured N=169, 84 first-half ids = 69 guard-decided + the unchanged 15
+    // NOT_PROVEN; boundary is finance.reversal.decide, no exception added.
+    // Composed measurement with quarantine: N=170; 85 first-half ids,
+    // 70 guard-decided and the same 15 NOT_PROVEN, ending at reversal.list.
+    // Batch 85 measured by docs/evidence/b85-four-reds/measure.mjs:
+    // N=176, 88 first-half ids = 73 decided + the same 15 NOT_PROVEN.
+    // Catalogue growth brings the delegated refund handler into this half.
+    expect(GUARD_IDS.length).toBe(73);
+    expect(FIRST_HALF_IDS.at(-1)).toBe('finance.refund.request');
+    expect(rowsById.get('finance.refund.request')?.guard).toBe('LEGACY_REFUND');
     expect(GUARD_IDS).toContain('finance.credit.request');
     expect(GUARD_IDS).toContain('finance.credit.decide');
+    expect(GUARD_IDS).toContain('finance.waiver.request');
     expect(rowsById.get('communication.dispatch.accept')?.guard).toBe(
       'DISPATCH',
     );

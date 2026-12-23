@@ -5,6 +5,7 @@
  * prior versions stay visible and unchanged. Online-only (FR-006).
  */
 import { useState, type FormEvent } from 'react';
+import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -88,7 +89,6 @@ export default function LevelStructuresPage() {
     mutationFn: createLevelStructure,
     onSuccess: (row) => {
       setIntentId(newLocalePolicyIntentId());
-      setLevelsText('');
       setSavedVersion(row.version_no);
       void queryClient.invalidateQueries({ queryKey: ['locale-level-structures', organizationId] });
       void queryClient.invalidateQueries({ queryKey: ['locale-level-in-force', organizationId] });
@@ -103,6 +103,8 @@ export default function LevelStructuresPage() {
     },
   });
 
+  const draft = { variantId, effectiveFrom, levelsText };
+  const markSaved = useUnsavedDraft(draft, create.isPending || saveUnconfirmed);
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError(null);
@@ -121,7 +123,7 @@ export default function LevelStructuresPage() {
       schema_variant_id: variantId,
       effective_from: effectiveFrom,
       levels,
-    });
+    }, { onSuccess: () => markSaved(draft) });
   };
 
   const rows = structures.data?.data ?? [];

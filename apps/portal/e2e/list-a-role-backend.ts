@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { boundaryBody, requireBackendRefusalWithoutChange } from './role-boundary-evidence';
 import { portalBff } from './portal-client-bff';
+import { strandedOperatorGrants } from './operator-grant-fixture';
 
 async function readState(page: Page, path: string): Promise<Record<string, unknown>> {
   const answer = await portalBff(page, { method: 'GET', path });
@@ -70,16 +71,22 @@ async function recipientCapabilities(recipient: Page): Promise<unknown> {
 
 /** A tenant school administrator can never satisfy the platform purpose:
  * PurposeElevationVerifier re-reads live operator authority and scope at USE.
- * Read the recipient's complete live projection before and after the attempt;
- * the staging adapter includes platformOperatorOperations even in tenant scope.
+ * The target is the dedicated tenant-less platform grantee, not a school
+ * account: otherwise INV-AUTHZ-174 could mask the caller boundary. The teacher
+ * remains the independent tenant-capability observer before and after. The
+ * exact grantee's live platform grants are also read back from local stack B
+ * before and after and must remain unchanged; the exact AUTH.ELEVATION.REQUIRED
+ * refusal proves the caller fails before issuance.
  */
-export async function expectPlatformGrantBackendDenied(page: Page, recipient: Page, recipientId: string): Promise<void> {
+export async function expectPlatformGrantBackendDenied(page: Page, observer: Page, granteeId: string): Promise<void> {
+  const grantsBefore = strandedOperatorGrants(granteeId);
   await requireBackendRefusalWithoutChange(
-    () => recipientCapabilities(recipient),
+    () => recipientCapabilities(observer),
     () => portalBff(page, {
       method: 'POST', path: '/access/role-grants/platform',
-      body: { intent_id: randomUUID(), principal_id: recipientId, reason: 'E2E role boundary refusal' },
+      body: { intent_id: randomUUID(), principal_id: granteeId, reason: 'E2E role boundary refusal' },
     }),
     'AUTH.ELEVATION.REQUIRED',
   );
+  expect(strandedOperatorGrants(granteeId), 'the refused attempt must not change the exact grantee\'s live platform grants').toEqual(grantsBefore);
 }

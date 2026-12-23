@@ -29,6 +29,7 @@ import {
   refusalMessage,
   revokeGrant,
   toIsoInstant,
+  isUnconfirmedChange,
 } from "./accessCapabilities";
 
 export type GrantChangeMode = "narrow" | "revoke";
@@ -86,7 +87,7 @@ export function GrantNarrowRevokeDialog({ mode, grant, open, onClose, onDone }: 
       setIntentId(crypto.randomUUID());
       onDone();
     } catch (error) {
-      const lost = !(error as { response?: unknown })?.response;
+      const lost = isUnconfirmedChange(error);
       if (!lost) setIntentId(crypto.randomUUID());
       setFailure({
         message: lost

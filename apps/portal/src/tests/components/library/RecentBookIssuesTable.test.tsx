@@ -72,11 +72,6 @@ const sampleTransactions = [
 ];
 
 describe('RecentBookIssuesTable', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<RecentBookIssuesTable today="2025-02-01" transactions={[]} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders the table element', () => {
     wrap(<RecentBookIssuesTable today="2025-02-01" transactions={[]} />);
     expect(screen.getByTestId('table')).toBeDefined();

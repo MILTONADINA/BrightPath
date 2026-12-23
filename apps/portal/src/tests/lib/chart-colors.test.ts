@@ -36,12 +36,14 @@ describe('CHART_COLORS', () => {
   });
 
   it('all color values are HSL strings', () => {
+    expect(Object.entries(CHART_COLORS).length).toBeGreaterThan(0);
     for (const [, value] of Object.entries(CHART_COLORS)) {
       expect(value).toMatch(/^hsl\(/);
     }
   });
 
   it('does not use raw hex color values', () => {
+    expect(Object.entries(CHART_COLORS).length).toBeGreaterThan(0);
     for (const [, value] of Object.entries(CHART_COLORS)) {
       expect(value).not.toMatch(/#[0-9a-fA-F]{3,6}\b/);
     }
@@ -63,6 +65,7 @@ describe('getChartColor', () => {
 
   it('returns an HSL string for every exported key', () => {
     const keys = Object.keys(CHART_COLORS) as ChartColorKey[];
+    expect(keys.length).toBeGreaterThan(0);
     for (const key of keys) {
       expect(getChartColor(key)).toMatch(/^hsl\(/);
     }
@@ -88,6 +91,7 @@ describe('getChartPalette', () => {
   });
 
   it('all returned values are HSL strings', () => {
+    expect(getChartPalette(8).length).toBeGreaterThan(0);
     for (const color of getChartPalette(8)) {
       expect(color).toMatch(/^hsl\(/);
     }

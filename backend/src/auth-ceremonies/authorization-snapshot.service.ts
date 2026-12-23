@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { DISABLED_PROFILE_STATUSES } from '../auth/account-access-status';
 import {
   type Assurance,
   attachSnapshot,
@@ -15,11 +16,14 @@ import {
   type OperationRequirement,
 } from './capability-decision.helper';
 
+/**
+ * public_users statuses that revoke the snapshot session: the one access-ending
+ * list (INV-AUTHZ-195) plus the lockout and revocation states this row carries.
+ */
 const REVOKED_STATUSES = new Set([
-  'suspended',
   'locked',
   'revoked',
-  'disabled',
+  ...DISABLED_PROFILE_STATUSES,
 ]);
 const ACTIVE_TENANT_STATUSES = new Set(['active', 'trial']);
 const ACTIVE_SUBSCRIPTIONS = new Set(['active', 'trialing']);

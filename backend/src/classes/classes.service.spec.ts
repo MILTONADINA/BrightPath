@@ -3,6 +3,7 @@ import { NotFoundException } from '@nestjs/common';
 import { ClassesService } from './classes.service';
 import { ClassesGradeLevelsService } from './classes-grade-levels.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { expectNoPrismaCall } from '../academic/prisma-untouched.spec-helper';
 import {
   CLASS_TEACHER_SELECT,
   CLASS_WITH_TEACHER_INCLUDE,
@@ -121,10 +122,6 @@ describe('ClassesService', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
   });
 
   // =========================================================================
@@ -1234,16 +1231,76 @@ describe('ClassesService', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('getStudentCount — branch edge cases', async () => {
-    try {
-      await service.getStudentCount();
-    } catch (_) {}
-  });
-
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
+    it('getStudentCount with no arguments rejects a missing section before counting', async () => {
+      jest.clearAllMocks();
+      mockPrismaService.class_sections.findFirst.mockResolvedValue(null);
+
+      await expect(
+        Reflect.apply(service.getStudentCount, service, []),
+      ).rejects.toMatchObject({
+        name: 'ForbiddenException',
+        message: 'Tenant context required',
+      });
+      expect(mockPrismaService.class_sections.findFirst).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.student_enrollments.count,
+      ).not.toHaveBeenCalled();
+      expectNoPrismaCall(mockPrismaService);
+    });
+
+    // INV-TENANCY-001: without a tenant both filters lose `tenant_id`, so
+    // another tenant's section would be found and its learners counted.
+    it.each<[string, unknown[], string, string]>([
+      [
+        'tenant id',
+        ['foreign-section', undefined],
+        'ForbiddenException',
+        'Tenant context required',
+      ],
+      [
+        'section id',
+        [undefined, 't1'],
+        'NotFoundException',
+        'Class section not found',
+      ],
+    ])(
+      'getStudentCount with no %s refuses before any query',
+      async (_missing, ids, name, message) => {
+        jest.clearAllMocks();
+        // Behaves like the database: an undefined filter matches every row.
+        const matches = (where: object, row: Record<string, string>) =>
+          Object.entries(where).every(
+            ([key, v]) => typeof v !== 'string' || row[key] === v,
+          );
+        const sections = [
+          { id: 'foreign-section', tenant_id: 'other' },
+          { id: 'own-section', tenant_id: 't1' },
+        ];
+        const learners = [
+          { class_section_id: 'foreign-section', tenant_id: 'other' },
+          { class_section_id: 'own-section', tenant_id: 't1' },
+        ];
+        mockPrismaService.class_sections.findFirst.mockImplementation(
+          ({ where }: { where: object }) =>
+            Promise.resolve(sections.find((r) => matches(where, r)) ?? null),
+        );
+        mockPrismaService.student_enrollments.count.mockImplementation(
+          ({ where }: { where: object }) =>
+            Promise.resolve(learners.filter((r) => matches(where, r)).length),
+        );
+
+        await expect(
+          Reflect.apply(service.getStudentCount, service, [
+            ...ids,
+            tenantWideScope,
+          ]),
+        ).rejects.toMatchObject({ name, message });
+        expectNoPrismaCall(mockPrismaService);
+      },
+    );
+
     it('getStudentCount returns 0 for an empty class', async () => {
       mockPrismaService.student_enrollments.count.mockResolvedValue(0);
       const count = await service.getStudentCount('cs1', 'tn1');

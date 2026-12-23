@@ -42,11 +42,12 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('PageTemplate', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('renders the title as the page h1 followed by its children', () => {
+    wrap(
       <PageTemplate title="Test Page"><div>Content</div></PageTemplate>
     );
-    expect(container).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Test Page' })).toBeInTheDocument();
+    expect(screen.getByText('Content')).toBeInTheDocument();
   });
 
   it('renders the page title', () => {
@@ -141,11 +142,12 @@ describe('TabbedPageTemplate', () => {
 });
 
 describe('ListPageTemplate', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('renders its title as the page h1 and the list body', () => {
+    wrap(
       <ListPageTemplate title="List Page"><div>List</div></ListPageTemplate>
     );
-    expect(container).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'List Page' })).toBeInTheDocument();
+    expect(screen.getByText('List')).toBeInTheDocument();
   });
 
   it('renders filters when provided', () => {
@@ -168,9 +170,9 @@ describe('ListPageTemplate', () => {
 });
 
 describe('DashboardPageTemplate', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<DashboardPageTemplate title="Dashboard" />);
-    expect(container).toBeTruthy();
+  it('renders its title as the page h1', () => {
+    wrap(<DashboardPageTemplate title="Dashboard" />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument();
   });
 
   it('renders stats when provided', () => {

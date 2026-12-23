@@ -780,12 +780,4 @@ describe('ReportProcessor', () => {
       );
     });
   });
-
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('super — branch edge cases', async () => {
-    try {
-      await processor.super();
-    } catch (_) {}
-  });
 });

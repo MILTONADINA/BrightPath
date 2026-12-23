@@ -95,11 +95,6 @@ describe('MaintenanceDashboard', () => {
     expect(queryByText('Broken Window')).toBeNull();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<MaintenanceDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders the heading', () => {
     const { getByText } = wrap(<MaintenanceDashboard />);
     expect(getByText('Maintenance Dashboard')).toBeTruthy();

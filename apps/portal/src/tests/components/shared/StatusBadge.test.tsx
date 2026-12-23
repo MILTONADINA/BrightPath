@@ -1,32 +1,46 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
+import { describe, it, expect } from 'vitest';
+import { render, screen } from '@testing-library/react';
 
 import { StatusBadge } from '@/components/shared/StatusBadge';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
-
 describe('StatusBadge', () => {
-  it('renders StatusBadge without crashing', () => {
-    const { container } = wrap(<StatusBadge status="test" variant={undefined as any} size={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('displays the status text as given', () => {
+    render(<StatusBadge status="Overdue" />);
+    expect(screen.getByText('Overdue')).toBeInTheDocument();
+  });
+
+  it('colours statuses by meaning: success, warning, danger and neutral differ', () => {
+    render(
+      <>
+        <StatusBadge status="paid" />
+        <StatusBadge status="pending" />
+        <StatusBadge status="absent" />
+        <StatusBadge status="unknown" />
+      </>,
+    );
+    const colour = (t: string) => {
+      const chip = screen.getByText(t).closest('.MuiChip-root');
+      expect(chip).not.toBeNull();
+      return chip ? getComputedStyle(chip).backgroundColor : '';
+    };
+    const colours = new Set([colour('paid'), colour('pending'), colour('absent'), colour('unknown')]);
+    expect(colours.size).toBe(4);
+  });
+
+  it('lets an explicit variant override the status mapping', () => {
+    render(
+      <>
+        <StatusBadge status="paid" />
+        <StatusBadge status="custom" variant="success" />
+        <StatusBadge status="absent" variant="success" />
+      </>,
+    );
+    const colour = (t: string) => {
+      const chip = screen.getByText(t).closest('.MuiChip-root');
+      expect(chip).not.toBeNull();
+      return chip ? getComputedStyle(chip).backgroundColor : '';
+    };
+    expect(colour('custom')).toBe(colour('paid'));
+    expect(colour('absent')).toBe(colour('paid'));
   });
 });

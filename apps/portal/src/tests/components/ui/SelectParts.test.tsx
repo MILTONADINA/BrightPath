@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -53,9 +53,9 @@ describe('SelectGroup', () => {
 });
 
 describe('SelectValue', () => {
-  it('renders without crashing (renders null)', () => {
-    const { container } = withContext(<SelectValue placeholder="Choose..." />);
-    expect(container).toBeTruthy();
+  it('renders nothing itself but publishes its placeholder to the trigger', () => {
+    withContext(<SelectTrigger><SelectValue placeholder="Choose..." /></SelectTrigger>);
+    expect(screen.getByRole('combobox')).toHaveTextContent('Choose...');
   });
 });
 
@@ -93,11 +93,16 @@ describe('SelectLabel', () => {
 });
 
 describe('SelectItem', () => {
-  it('renders null (registers item in context)', () => {
-    const { container } = withContext(
-      <SelectItem value="opt1">Option 1</SelectItem>
+  it('renders nothing itself but registers an option the opened select lists', async () => {
+    withContext(
+      <>
+        <SelectTrigger><SelectValue placeholder="Pick" /></SelectTrigger>
+        <SelectItem value="opt1">Option 1</SelectItem>
+      </>
     );
-    expect(container).toBeTruthy();
+    expect(screen.queryByText('Option 1')).toBeNull();
+    fireEvent.mouseDown(screen.getByRole('combobox'));
+    expect(await screen.findByRole('option', { name: 'Option 1' })).toBeInTheDocument();
   });
 
   it('has displayName', () => {

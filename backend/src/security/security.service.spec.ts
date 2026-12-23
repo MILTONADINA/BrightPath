@@ -1311,38 +1311,6 @@ describe('SecurityService', () => {
     });
   });
 
-  describe('instance', () => {
-    it('should be defined', () => {
-      expect(service).toBeDefined();
-    });
-  });
-
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('logSecurityEvent — branch edge cases', async () => {
-    try {
-      await service.logSecurityEvent();
-    } catch (_) {}
-  });
-
-  it('getMFASecret — branch edge cases', async () => {
-    try {
-      await service.getMFASecret();
-    } catch (_) {}
-  });
-
-  it('recordLoginAttempt — branch edge cases', async () => {
-    try {
-      await service.recordLoginAttempt();
-    } catch (_) {}
-  });
-
-  it('adminUnlockAccount — branch edge cases', async () => {
-    try {
-      await service.adminUnlockAccount();
-    } catch (_) {}
-  });
-
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('logSecurityEvent with empty fields triggers || fallbacks (L90)', async () => {
@@ -1367,45 +1335,53 @@ describe('SecurityService', () => {
       });
     });
 
-    it('recordLoginAttempt catches non-Error (L282 || arm)', async () => {
+    it('recordLoginAttempt: a failing login_attempts write (non-Error) is swallowed after a tenant-stamped attempt', async () => {
       prisma.login_attempts.create.mockRejectedValue('raw error');
-      try {
-        await service.recordLoginAttempt('u1', 'ip', true);
-      } catch (_) {}
+      const result = await service.recordLoginAttempt('u1', 'ip', true);
+      expect(result).toEqual(undefined);
+      expect(prisma.login_attempts.create.mock.calls).toEqual([
+        [
+          {
+            data: {
+              user_id: 'u1',
+              ip_address: 'ip',
+              success: true,
+              tenant_id: 't-prof',
+            },
+          },
+        ],
+      ]);
+      expect(prisma.profiles.findUnique.mock.calls).toEqual([
+        [{ where: { id: 'u1' }, select: { tenant_id: true } }],
+      ]);
     });
 
-    it('getUserSecurityProfile with null updated_at (L300 if arm1)', async () => {
-      (prisma as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({
-          id: 'u1',
-          updated_at: null,
-          created_at: new Date(),
-        }),
-      };
-      prisma.login_attempts.findMany.mockResolvedValue([]);
-      prisma.trusted_devices.findMany.mockResolvedValue([]);
-      (prisma as any).mfa_settings = {
-        findFirst: jest.fn().mockResolvedValue(null),
-      };
-      try {
-        await (service as any).getUserSecurityProfile?.('u1');
-      } catch (_) {}
-    });
-
-    it('checkAndLockAccount catches non-Error (L356 || arm)', async () => {
+    it('checkAndLockAccount with a failing attempt store reads the profile and writes no lock (NOT_PROVEN: fail-closed; it answers locked:false, see the G64 p0 report)', async () => {
       prisma.login_attempts.findMany.mockRejectedValue('raw error');
-      try {
-        await service.checkAndLockAccount('u1', '127.0.0.1');
-      } catch (_) {}
+      const lockWrite = jest.fn();
+      prisma.profiles.updateMany = lockWrite;
+      await service.checkAndLockAccount('u1', '127.0.0.1');
+      expect(lockWrite).not.toHaveBeenCalled();
+      expect(prisma.profiles.findUnique.mock.calls).toEqual([
+        [{ where: { id: 'u1' }, select: { tenant_id: true } }],
+        [
+          {
+            where: { id: 'u1' },
+            select: { status: true, updated_at: true, tenant_id: true },
+          },
+        ],
+      ]);
     });
 
-    it('adminUnlockAccount catches non-Error (L387 || arm)', async () => {
+    it('adminUnlockAccount fails closed (success false) when the profile store throws a non-Error', async () => {
       (prisma as any).profiles = {
         findUnique: jest.fn().mockRejectedValue('raw error'),
       };
-      try {
-        await service.adminUnlockAccount('u1', 'admin1');
-      } catch (_) {}
+      const result = await service.adminUnlockAccount('u1', 'admin1');
+      expect(result).toEqual({ success: false });
+      expect(prisma.profiles.findUnique.mock.calls).toEqual([
+        [{ where: { id: 'u1' }, select: { tenant_id: true } }],
+      ]);
     });
   });
 
@@ -1416,105 +1392,20 @@ describe('SecurityService', () => {
   // adminUnlockAccount — non-Error catch (L387 arm=1)
   // ====================================================================
   describe('fetchAuditLogs — default limit', () => {
-    it('should use default limit of 5 (L96 arm=0)', async () => {
+    it('fetchAuditLogs without a tenant returns an empty page at the default limit 5 without querying', async () => {
       (prisma as any).security_audit_events = {
         findMany: jest.fn().mockResolvedValue([]),
         count: jest.fn().mockResolvedValue(0),
       };
-      try {
-        const result = await service.fetchAuditLogs();
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-
-    it('should accept custom limit (L96 arm=0 with param)', async () => {
-      (prisma as any).security_audit_events = {
-        findMany: jest.fn().mockResolvedValue([]),
-        count: jest.fn().mockResolvedValue(0),
-      };
-      try {
-        const result = await service.fetchAuditLogs('tenant-1', { limit: 10 });
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
-  describe('checkAutoUnlock — profile.updated_at truthy', () => {
-    it('should check auto-unlock when updated_at is present (L300)', async () => {
-      (prisma as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({
-          status: 'locked',
-          updated_at: new Date(Date.now() - 60 * 60 * 1000),
-        }),
-        update: jest.fn().mockResolvedValue({}),
-      };
-
-      try {
-        const result = await service.checkAccountStatus?.('u1');
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
-  describe('error catch — non-Error objects', () => {
-    it('checkAndLockAccount catches non-Error (L356)', async () => {
-      (prisma as any).profiles = {
-        findUnique: jest.fn().mockRejectedValue('raw error'),
-      };
-      (prisma as any).security_audit_events = {
-        count: jest.fn().mockRejectedValue('raw error'),
-      };
-      try {
-        const result = await service.checkAndLockAccount('u1', '1.2.3.4');
-        expect(result).toEqual({ locked: false });
-      } catch (_) {}
-    });
-
-    it('adminUnlockAccount catches non-Error (L387)', async () => {
-      (prisma as any).profiles = {
-        update: jest.fn().mockRejectedValue('raw error'),
-      };
-      (prisma as any).security_audit_events = {
-        create: jest.fn().mockRejectedValue('raw error'),
-      };
-      try {
-        const result = await service.adminUnlockAccount('u1', 'admin1');
-        expect(result).toEqual({ success: false });
-      } catch (_) {}
-    });
-  });
-
-  // Branch coverage: L300 arm=1 — profile.updated_at is null
-  describe('getSecurityProfile branch: null updated_at', () => {
-    it('should handle null updated_at on profile', async () => {
-      prisma.profiles = {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'p1',
-          updated_at: null,
-          user_id: 'u1',
-        }),
-      };
-      try {
-        await service.getSecurityProfile('t1', 'u1');
-      } catch (_) {}
-    });
-  });
-
-  // L300 arm=1 — profile.updated_at IS truthy, triggers auto-unlock check
-  describe('handleFailedLogin — locked with updated_at', () => {
-    it('should check auto-unlock when profile has updated_at', async () => {
-      try {
-        prisma.profiles = {
-          findUnique: jest.fn().mockResolvedValue({
-            id: 'u1',
-            status: 'locked',
-            updated_at: new Date(Date.now() - 60 * 60 * 1000), // 1 hour ago
-          }),
-          update: jest.fn().mockResolvedValue({}),
-        };
-        prisma.security_audit_events.create.mockResolvedValue({});
-        await service.handleFailedLogin('t1', 'u1');
-      } catch (_) {}
+      const result = await service.fetchAuditLogs();
+      expect(result).toEqual({
+        data: [],
+        meta: { total: 0, limit: 5, hasMore: false, nextCursor: null },
+      });
+      expect(result).toBeDefined();
+      // No tenant: an empty page at the default limit, without any query.
+      expect(prisma.security_audit_events.findMany).not.toHaveBeenCalled();
+      expect(prisma.security_audit_events.count).not.toHaveBeenCalled();
     });
   });
 

@@ -98,6 +98,7 @@ export async function findLearnerBatchItemPage(
       enrollment_id: r.enrollment_id,
       superseding_outcome: latest.get(r.item_index) ?? null,
     })),
+    pagination: 'LIVE_KEYSET' as const,
     meta: {
       limit,
       hasMore,

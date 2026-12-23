@@ -323,14 +323,8 @@ GET /api/v1/assignments/parent/:studentId/children
 GET /api/v1/assignments/submissions/:attemptId/results
 GET /api/v1/assignments/submissions/:id
 GET /api/v1/assignments/submissions/student/:studentId
-GET /api/v1/attendance/configured-sessions
-GET /api/v1/attendance/configured-sessions/:id
-GET /api/v1/attendance/configured-sessions/:id/commit
-GET /api/v1/attendance/configured-sessions/:id/roster
 GET /api/v1/attendance/exports/:id
 GET /api/v1/attendance/markable-classes
-GET /api/v1/attendance/policies
-GET /api/v1/attendance/policies/current
 GET /api/v1/attendance/projections/cohorts/:cohortId/learners
 GET /api/v1/attendance/projections/learners/:studentId/courses
 GET /api/v1/attendance/records
@@ -356,7 +350,6 @@ GET /api/v1/auth/identity/by-username
 GET /api/v1/auth/mfa/factors
 GET /api/v1/auth/otp/phone-verified
 GET /api/v1/auth/resolve-username/:username
-GET /api/v1/auth/roles
 GET /api/v1/auth/roles/:userId/contexts
 GET /api/v1/auth/roles/:userId/effective
 GET /api/v1/auth/roles/contexts
@@ -954,7 +947,6 @@ GET /api/v1/onboarding/state
 GET /api/v1/onboarding/status
 GET /api/v1/onboarding/validation
 GET /api/v1/ops/signals
-GET /api/v1/ops/signals/:journey
 GET /api/v1/organization/:tenantId/config
 GET /api/v1/organization/billing/invoices
 GET /api/v1/organization/billing/invoices/:id/download
@@ -1496,7 +1488,6 @@ GET /api/v1/users/:id/roles
 GET /api/v1/users/accessibility
 GET /api/v1/users/me/notification-preferences
 GET /api/v1/users/me/organization
-GET /api/v1/users/me/password-status
 GET /api/v1/users/me/profile
 GET /api/v1/users/profiles-with-roles
 GET /api/v1/users/profiles-with-roles/page
@@ -1658,9 +1649,7 @@ PATCH /api/v1/users/me/consents
 PATCH /api/v1/users/me/profile
 POST /api/v1/academic-publication/attendance/sessions/:sessionId/bulk-mark
 POST /api/v1/academic-publication/grades/:versionId/appeals
-POST /api/v1/academic-publication/grades/:versionId/decision
 POST /api/v1/academic-publication/grades/:versionId/moderation
-POST /api/v1/academic-publication/grades/:versionId/publication
 POST /api/v1/academic-publication/grades/appeals/:appealId/resolution
 POST /api/v1/academic-publication/grades/drafts/:assessmentId/bulk-transform
 POST /api/v1/academic-publication/grades/drafts/:assessmentId/bulk-transform/preview
@@ -2086,9 +2075,6 @@ POST /api/v1/enrollments/batches/:batchId/items/:itemIndex/supersede
 POST /api/v1/enrollments/bulk
 POST /api/v1/enrollments/bulk-students
 POST /api/v1/enrollments/promote
-POST /api/v1/enrolment-prerequisite-policies
-POST /api/v1/enrolment-prerequisite-policies/:id/publish
-POST /api/v1/enrolment-prerequisites
 POST /api/v1/entitlements/denial
 POST /api/v1/entitlements/quota/increment
 POST /api/v1/entitlements/subscription
@@ -2586,8 +2572,6 @@ POST /api/v1/platform/tenants/:tenantId/domain-claims
 POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/remove
 POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/rotate
 POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/verify
-POST /api/v1/platform/tenants/:tenantId/restrictions
-POST /api/v1/platform/tenants/:tenantId/restrictions/:restrictionId/lift
 POST /api/v1/platform/tenants/:tenantId/slug-claims
 POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/confirm
 POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/release
@@ -3038,7 +3022,6 @@ POST /api/v1/users/me/password-changed
 POST /api/v1/users/notification-preferences
 POST /api/v1/workflow-contract/admissions
 POST /api/v1/workflow-contract/admissions/entries
-PUT /api/v1/academic-publication/grades/drafts/:assessmentId/:learnerId
 PUT /api/v1/activities/events/:eventId
 PUT /api/v1/alumni/:id/free-text/achievements
 PUT /api/v1/alumni/:id/free-text/biography

@@ -1,46 +1,84 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/alert', () => ({
-  Alert: ({ children, ...props }: any) => <div data-testid="alert" {...props}>{children}</div>,
-  AlertDescription: ({ children, ...props }: any) => <div data-testid="alertdescription" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/dialog', () => ({
-  Dialog: ({ children, ...props }: any) => <div data-testid="dialog" {...props}>{children}</div>,
-  DialogContent: ({ children, ...props }: any) => <div data-testid="dialogcontent" {...props}>{children}</div>,
-  DialogDescription: ({ children, ...props }: any) => <div data-testid="dialogdescription" {...props}>{children}</div>,
-  DialogFooter: ({ children, ...props }: any) => <div data-testid="dialogfooter" {...props}>{children}</div>,
-  DialogHeader: ({ children, ...props }: any) => <div data-testid="dialogheader" {...props}>{children}</div>,
-  DialogTitle: ({ children, ...props }: any) => <div data-testid="dialogtitle" {...props}>{children}</div>
-}));
-
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, within } from '@testing-library/react';
+import { format } from 'date-fns';
+import type { ComponentProps } from 'react';
 import { BackupRestoreDialog } from '@/pages/platform/BackupRestoreDialog';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+type Props = ComponentProps<typeof BackupRestoreDialog>;
+type Backup = NonNullable<Props['selectedBackup']>;
+
+const backup: Backup = {
+  id: 'b-1',
+  created_at: '2026-05-06T09:30:00.000Z',
+  size_mb: 48.2,
+  type: 'automatic',
+  status: 'completed',
+  retention_days: 30,
+  storage_location: 's3://backups/b-1',
+};
+
+const onOpenChange = vi.fn<(open: boolean) => void>();
+const onRestore = vi.fn<() => void>();
+
+function renderDialog(overrides: Partial<Props> = {}) {
+  return render(
+    <BackupRestoreDialog open onOpenChange={onOpenChange} selectedBackup={backup} onRestore={onRestore} {...overrides} />,
+  );
+}
+
+beforeEach(() => {
+  onOpenChange.mockReset();
+  onRestore.mockReset();
+});
 
 describe('BackupRestoreDialog', () => {
-  it('renders BackupRestoreDialog without crashing', () => {
-    const { container } = wrap(<BackupRestoreDialog open={false} onOpenChange={undefined as any} selectedBackup={undefined as any} onRestore={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('renders no dialog while closed', () => {
+    renderDialog({ open: false });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByText('Restore from Backup')).toBeNull();
+  });
+
+  it('is an accessible dialog titled "Restore from Backup" that warns the restore is irreversible', () => {
+    renderDialog();
+    const dialog = screen.getByRole('dialog', { name: 'Restore from Backup' });
+    expect(
+      within(dialog).getByText('Are you sure you want to restore from this backup? This will replace current data.'),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText('This operation cannot be undone. Verify that you have a recovery backup before restoring.'),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the selected backup date, size and type', () => {
+    renderDialog();
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText(format(new Date(backup.created_at), 'PPpp'))).toBeInTheDocument();
+    expect(within(dialog).getByText('48.2 MB')).toBeInTheDocument();
+    expect(within(dialog).getByText('automatic')).toBeInTheDocument();
+  });
+
+  it('omits backup details when no backup is selected', () => {
+    renderDialog({ selectedBackup: null });
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).queryByText('Backup Date:')).toBeNull();
+    expect(within(dialog).queryByText('Size:')).toBeNull();
+    expect(within(dialog).getByRole('button', { name: 'Restore data' })).toBeInTheDocument();
+  });
+
+  it('calls onRestore exactly once, and does not close itself, when Restore is confirmed', () => {
+    renderDialog();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Confirmation phrase' }), {
+      target: { value: 'RESTORE_TENANT_DATA' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Restore data' }));
+    expect(onRestore).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('Cancel closes the dialog without restoring', () => {
+    renderDialog();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(onRestore).not.toHaveBeenCalled();
   });
 });

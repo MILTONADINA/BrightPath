@@ -154,6 +154,12 @@ export class LocalePolicySubjectPageDto {
 
 /** GET /academic/subject-versions/in-force: the page is the school-date view. */
 export class LocalePolicySubjectInForcePageDto {
+  @ApiProperty({
+    enum: ['LIVE_KEYSET'],
+    description:
+      'Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim',
+  })
+  pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [LocalePolicySubjectDto] })
   data!: LocalePolicySubjectDto[];
   @ApiProperty({ type: LocalePolicyPageMetaDto })

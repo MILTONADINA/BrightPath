@@ -34,10 +34,6 @@ describe('NotificationPreferencesController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('getMyPreferences', () => {
     it('should return the current user preferences', async () => {
       service.getPreferences.mockResolvedValue({ email: true });

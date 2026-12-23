@@ -9,7 +9,8 @@
  * The recipient is entered by profile id: no platform-scope people lookup
  * exists. One intent is frozen per request, so a retry can never apply twice.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
 import { useMutation } from '@tanstack/react-query';
 import { Alert, Box, Button, Skeleton, Stack, TextField, Typography } from '@mui/material';
 import { useCapabilityProjection } from '@/components/navigation/capability-projection/useCapabilityProjection';
@@ -30,6 +31,9 @@ export default function PlatformGrantsPage() {
   const [revokeReason, setRevokeReason] = useState('');
   const [last, setLast] = useState<PlatformGrantRequest | null>(null);
   const [notice, setNotice] = useState('');
+  const submitted = useRef({ principal, issueReason, grantId, revokeReason });
+  const markIssued = useUnsavedDraft({ principal, issueReason }, !!last);
+  const markRevoked = useUnsavedDraft({ grantId, revokeReason }, !!last);
   const mutation = useMutation({
     mutationFn: (request: PlatformGrantRequest) =>
       runWithStepUp('PLATFORM_ROLE_GRANT', () => sendPlatformGrantRequest(request)),
@@ -37,9 +41,14 @@ export default function PlatformGrantsPage() {
     onSuccess: (grant, request) => {
       setLast(null);
       if (request.kind === 'issue') {
-        setGrantId(grant.id);
+        markIssued({ principal: submitted.current.principal, issueReason: submitted.current.issueReason });
+        if (!grantId && !revokeReason) {
+          markRevoked({ grantId: grant.id, revokeReason: '' });
+          setGrantId(grant.id);
+        }
         setNotice(`Platform access granted. Grant ${grant.id} is ${grant.state}.`);
       } else {
+        markRevoked({ grantId: submitted.current.grantId, revokeReason: submitted.current.revokeReason });
         setNotice(`Platform access removed. Grant ${grant.id} is ${grant.state}.`);
       }
     },
@@ -49,7 +58,10 @@ export default function PlatformGrantsPage() {
     return <Alert severity="warning">Platform access management is not available for this account.</Alert>;
   }
   const pending = !!last;
-  const submit = (request: PlatformGrantRequest) => { setNotice(''); setLast(request); mutation.mutate(request); };
+  const submit = (request: PlatformGrantRequest) => {
+    submitted.current = { principal, issueReason, grantId, revokeReason };
+    setNotice(''); setLast(request); mutation.mutate(request);
+  };
   const cancelled = mutation.error instanceof Error && mutation.error.message === 'VERIFICATION_CANCELLED';
   return <Box component="main" sx={{ p: { xs: 2, md: 3 }, maxWidth: 900, mx: 'auto' }}>
     <Stack spacing={2}>

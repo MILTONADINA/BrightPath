@@ -16,7 +16,8 @@ export async function decideLearnerOnlyItem(
   item: Prisma.learner_batch_itemsGetPayload<object>,
 ): Promise<LearnerBatchItemDecision> {
   // INV-TENANCY-097: a tenant-wide unique key does not authorize reading a
-  // sibling school. Leave uniqueness collisions to the existing write handler.
+  // sibling school. The caller's standalone-topology guard also prevents
+  // tenant-wide uniqueness collisions from becoming a sibling-number oracle.
   const existing = await tx.students.findFirst({
     where: {
       tenant_id: ctx.tenantId,

@@ -25,6 +25,7 @@ import {
   ApiFinanceSummaryStats,
 } from './finance-stats-docs.decorator';
 import { ApiFinanceInvoiceList } from './finance-list-docs.decorator';
+import { findInvoiceHttpPage } from './invoice-list-http-page.helper';
 
 const SUMMARY_ROLES = [
   UserRole.ADMIN,
@@ -57,18 +58,10 @@ export class FinanceInvoicesController {
     @Request() req: RoleScopedRequest,
     @Query() query: InvoicesQueryDto,
   ) {
-    const filters = {
-      startDate: query.start_date,
-      endDate: query.end_date,
-      termId: query.term_id,
-    };
-
-    return this.invoiceService.findAll(
+    return findInvoiceHttpPage(
+      this.invoiceService,
       req.user.sub,
-      query.student_id,
-      query.status,
-      filters,
-      { limit: query.limit ?? 25, after: query.after },
+      query,
       req.organizationScope,
     );
   }

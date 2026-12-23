@@ -34,19 +34,26 @@ describe("FR-003 departments absent from the portal release build", () => {
     expect(portalRouteInBuild("/departments", "")).toBe(false);
     expect(portalRouteInBuild("/departments", "development")).toBe(true);
     expect(portalRouteInBuild("/departments", "test")).toBe(true);
-    // A path the profile does not list is unaffected.
-    expect(portalRouteInBuild("/staff", "production")).toBe(true);
+    // Unlisted screens are refused, including in unknown release modes.
+    for (const mode of ["production", "staging", ""]) {
+      expect(portalRouteInBuild("/staff", mode)).toBe(false);
+      expect(portalRouteInBuild("/students", mode)).toBe(true);
+      expect(portalRouteInBuild("/auth", mode)).toBe(true);
+    }
+    expect(portalRouteInBuild("/staff", "development")).toBe(true);
+    expect(portalRouteInBuild("/staff", "test")).toBe(true);
     // An inherited key is never a profile row.
-    expect(portalRouteInBuild("toString", "production")).toBe(true);
-    // Admitting is an edit of the profile, not a build flag.
+    expect(portalRouteInBuild("toString", "production")).toBe(false);
+    // A legacy profile override cannot widen the canonical enabled-screen list.
     expect(
       portalRouteInBuild("/departments", "production", { "/departments": "ENABLED" }),
-    ).toBe(true);
+    ).toBe(false);
   });
 
-  it("FR-003: routesInBuild filters only the absent paths", () => {
-    const routes = [{ path: "/departments" }, { path: "/staff" }, {}];
-    expect(routesInBuild(routes, "production")).toEqual([{ path: "/staff" }, {}]);
+  it("FR-003: routesInBuild refuses absent and unlisted screens but keeps listed and public routes", () => {
+    const routes = [{ path: "/departments" }, { path: "/staff" }, { path: "/students" }, { path: "/auth" }, {}];
+    expect(routesInBuild(routes, "production")).toEqual([{ path: "/students" }, { path: "/auth" }, {}]);
+    expect(routesInBuild(routes, "development")).toEqual(routes);
     expect(routesInBuild(routes, "test")).toEqual(routes);
   });
 
@@ -55,7 +62,9 @@ describe("FR-003 departments absent from the portal release build", () => {
     vi.resetModules();
     const { sharedRoutes } = await import("@/routes/shared.routes");
     expect(sharedRoutes.some((route) => route.path === "/departments")).toBe(false);
-    expect(sharedRoutes.some((route) => route.path === "/staff")).toBe(true);
+    // sharedRoutes is a candidate table; the router applies the release ceiling.
+    expect(routesInBuild(sharedRoutes).some((route) => route.path === "/staff")).toBe(false);
+    expect(routesInBuild(sharedRoutes).some((route) => route.path === "/students")).toBe(true);
   });
 
   it("FR-003: the test bundle keeps /departments so the screen stays verifiable", async () => {

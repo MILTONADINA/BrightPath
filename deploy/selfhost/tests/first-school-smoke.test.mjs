@@ -41,6 +41,7 @@ async function fixture(
     mismatch = false,
     variant = id(5),
     principalTenant = id(1),
+    policyReadback = {},
     gapCatalogue,
   } = {}
 ) {
@@ -129,6 +130,19 @@ async function fixture(
         assert.deepEqual(body, { intent_id: body.intent_id, configuration });
         policy = { id: id(7), status: 'draft', version_no: 1, configuration };
         data = policy;
+      } else if (req.url.endsWith('/policies/current')) {
+        assert.equal(req.method, 'GET');
+        data = {
+          id: policy.id,
+          status: 'published',
+          version_no: 1,
+          configuration: {
+            statuses: ['PRESENT'],
+            sessions: [{ id: 'smoke' }],
+            correction_window_days: 0,
+          },
+          ...policyReadback,
+        };
       } else if (req.url.endsWith('/publish')) {
         assert.equal(req.url, `/api/v1/attendance/policies/${id(7)}/publish`);
         assert.match(body.intent_id, uuid);
@@ -197,14 +211,13 @@ async function fixture(
 }
 
 const PASS_LINE = 'STEP14 verdict PASS scope=administrator-aal2-tenant-school-read-school-write-readback';
-const FAIL_GAPS = 'STEP14 verdict FAIL at=academic-year enabled-gaps=8';
+const FAIL_GAPS = 'STEP14 verdict FAIL at=academic-year enabled-gaps=7';
 const gapNames = [
   'academic-year',
   'calendar',
   'class',
   'learner',
   'enrolment',
-  'attendance-policy-readback',
   'attendance-mark',
   'attendance-readback',
 ];
@@ -213,7 +226,7 @@ const gapText = (g) =>
 
 test('real DTO sequence, rotated cookie/CSRF and readback; enabled-row GAPs make the verdict FAIL', async (t) => {
   const f = await fixture(t);
-  assert.deepEqual(await f.run(), { status: 'FAIL', exitCode: 1, gaps: 8, enabledGaps: 8 });
+  assert.deepEqual(await f.run(), { status: 'FAIL', exitCode: 1, gaps: 7, enabledGaps: 7 });
   assert.deepEqual(f.errors, []);
   assert.deepEqual(
     f.requests.map((r) => `${r.method} ${r.path}`),
@@ -229,6 +242,7 @@ test('real DTO sequence, rotated cookie/CSRF and readback; enabled-row GAPs make
       `GET /api/v1/academic/level-structures/in-force?organization_id=${id(4)}`,
       'POST /api/v1/attendance/policies',
       `POST /api/v1/attendance/policies/${id(7)}/publish`,
+      'GET /api/v1/attendance/policies/current',
     ]
   );
   // The acceptance write and its independent readback were observed...
@@ -239,6 +253,8 @@ test('real DTO sequence, rotated cookie/CSRF and readback; enabled-row GAPs make
     f.lines.filter((line) => / GAP /.test(line)),
     gapNames.map((name) => gapText(STEP14_GAPS[name]))
   );
+  // The policy write is confirmed by the catalogued GET /attendance/policies/current readback.
+  assert.ok(f.lines.includes('STEP14 attendance-policy-readback PASS status=200'));
   assert.equal(f.lines.at(-1), FAIL_GAPS);
   assert.ok(f.lines.every((line) => STEP14_LINE.test(line)), 'every printed line has a forwardable shape');
   assert.ok(!f.lines.some((line) => line.startsWith('STEP14 verdict PASS')));
@@ -246,7 +262,7 @@ test('real DTO sequence, rotated cookie/CSRF and readback; enabled-row GAPs make
 
 test('without an admitted schema variant the acceptance write is BLOCKED; enabled-row GAPs still make it FAIL', async (t) => {
   const f = await fixture(t, { variant: null });
-  assert.deepEqual(await f.run(), { status: 'FAIL', exitCode: 1, gaps: 8, enabledGaps: 8 });
+  assert.deepEqual(await f.run(), { status: 'FAIL', exitCode: 1, gaps: 7, enabledGaps: 7 });
   assert.deepEqual(f.errors, []);
   const paths = f.requests.map((r) => `${r.method} ${r.path}`);
   assert.ok(paths.includes(`GET /api/v1/academic/level-structures/in-force?organization_id=${id(4)}`));
@@ -264,11 +280,11 @@ const excludedCatalogue = Object.fromEntries(
 
 test('with only excluded-row GAPs: PASS needs the confirmed readback; a BLOCKED write is NOT_REACHED', async (t) => {
   const passed = await fixture(t, { gapCatalogue: excludedCatalogue });
-  assert.deepEqual(await passed.run(), { status: 'PASS', exitCode: 0, gaps: 8, enabledGaps: 0 });
-  assert.equal(passed.lines.at(-1), `${PASS_LINE} gaps=8`);
+  assert.deepEqual(await passed.run(), { status: 'PASS', exitCode: 0, gaps: 7, enabledGaps: 0 });
+  assert.equal(passed.lines.at(-1), `${PASS_LINE} gaps=7`);
   assert.ok(passed.lines.includes('STEP14 level-readback PASS status=200'));
   const blocked = await fixture(t, { gapCatalogue: excludedCatalogue, variant: null });
-  assert.deepEqual(await blocked.run(), { status: 'NOT_REACHED', exitCode: 2, gaps: 8, enabledGaps: 0 });
+  assert.deepEqual(await blocked.run(), { status: 'NOT_REACHED', exitCode: 2, gaps: 7, enabledGaps: 0 });
   assert.equal(blocked.lines.at(-1), 'STEP14 verdict NOT_REACHED at=level');
   assert.ok(!blocked.lines.some((line) => line.startsWith('STEP14 level-readback')));
   for (const f of [passed, blocked]) {
@@ -394,7 +410,7 @@ test('step-14 evidence keeps exact shapes only and drops any line with a private
 });
 
 test('refusal stops immediately with exact status and error code at every request', async (t) => {
-  for (let index = 0; index < 11; index++) {
+  for (let index = 0; index < 12; index++) {
     const f = await fixture(t, { refuseAt: index });
     await assert.rejects(f.run(), { message: 'SMOKE_STOP' });
     assert.deepEqual(f.errors, []);
@@ -442,6 +458,25 @@ test('read-back mismatch stops before later mutations', async (t) => {
     'STEP14 verdict FAIL at=level-readback',
   ]);
   assert.deepEqual(f.errors, []);
+});
+
+test('policy readback replaces the removed GAP only with the same published policy and configuration', async (t) => {
+  assert.equal(STEP14_GAPS['attendance-policy-readback'], undefined);
+  assert.equal(STEP14_GAPS['attendance-readback'].reason, 'roster-read-requires-configured-session');
+  for (const policyReadback of [
+    { id: id(99) },
+    { status: 'draft' },
+    { configuration: { ...configuration, statuses: ['ABSENT'] } },
+  ]) {
+    const f = await fixture(t, { policyReadback, gapCatalogue: excludedCatalogue });
+    await assert.rejects(f.run(), { message: 'SMOKE_STOP' });
+    assert.deepEqual(f.errors, []);
+    assert.deepEqual(f.lines.slice(-2), [
+      'STEP14 attendance-policy-readback REFUSED status=200 code=RESPONSE_MISMATCH',
+      'STEP14 verdict FAIL at=attendance-policy-readback',
+    ]);
+    assert.equal(f.requests.at(-1).path, '/api/v1/attendance/policies/current');
+  }
 });
 
 test('CLI exits nonzero at uncatalogued MFA enrol, without printing credentials', async (t) => {
@@ -492,21 +527,22 @@ test('mapped writes exist and documented missing operations remain gaps in this 
     // Catalogued creates whose rows stay GAPs only for want of an independent readback.
     'POST /api/v1/academic/calendar-years',
     'POST /api/v1/schools/:organizationId/learner-onboarding',
+    'GET /api/v1/attendance/policies/current',
+    'GET /api/v1/attendance/configured-sessions/:id/roster',
   ]) {
     assert.ok(catalogue.includes(`binding: '${binding}'`), binding);
   }
   // The GAP reasons claim no catalogued readback: no catalogued GET serves those resources.
   // (A grade-history read keyed by a learner id is not a learner-record readback.)
-  for (const resource of ['calendar-years', 'academic/calendars', 'academic/cohorts', 'learners', 'learner-onboarding',
-    'attendance/policies', 'configured-sessions'])
+  // attendance/policies and configured-sessions GETs are catalogued (asserted above); the
+  // attendance-readback GAP now rests on the missing configured session, not on a missing read.
+  for (const resource of ['calendar-years', 'academic/calendars', 'academic/cohorts', 'learners', 'learner-onboarding'])
     assert.equal(new RegExp(`'GET /api/v1/[^']*${resource}`).test(catalogue), false, resource);
   for (const binding of [
     'POST /api/v1/academic-years',
     'POST /api/v1/classes',
     'POST /api/v1/students',
     'POST /api/v1/attendance/records/bulk',
-    'GET /api/v1/attendance/policies/current',
-    'GET /api/v1/attendance/configured-sessions/:id/roster',
   ]) {
     assert.equal(catalogue.includes(`binding: '${binding}'`), false, binding);
   }

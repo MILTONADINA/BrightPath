@@ -12,9 +12,18 @@
  * which the signed boot policy pins; it needs a new owner receipt, so the
  * debt entries stay until the owner re-signs.
  */
-import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
-import { TCB_MODULES } from './production-boot-probe.helper';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, extname, join, relative, resolve } from 'node:path';
+import { mkdtempSync } from '../../test/temp-root';
+import { DISABLED_PROFILE_STATUSES } from '../auth/account-access-status';
+import { measureModules, TCB_MODULES } from './production-boot-probe.helper';
 
 type Status = 'OUTSIDE' | 'UNMEASURED_TCB_CODE';
 interface Allowed {
@@ -129,7 +138,10 @@ export const ALLOWED_UNMEASURED: Readonly<Record<string, Allowed>> = {
   },
 };
 
-/** Ratchet: may only go down. */
+/** Ratchet: may only go down. INV-AUTHZ-195 has no receipt authorizing new debt:
+ * account-access-status and its import closure (a leaf) are measured in
+ * FENCE_READER_OPERATION_GATE. A changed digest still requires owner admission;
+ * this test does not authorize installation or re-sign any policy. */
 export const UNMEASURED_CEILING = 12;
 
 const DIR = __dirname;
@@ -182,6 +194,39 @@ function unmeasuredImports(): Map<string, string[]> {
 }
 
 describe('ADR-007 TCB measurement import closure', () => {
+  it('INV-AUTHZ-195 account status bytes and its complete leaf closure are measured by the fence', () => {
+    // Exercise the measured leaf's runtime export as well as its source closure.
+    // Source spelling alone cannot establish the status contract readers consume.
+    for (const status of ['suspended', 'compromised', 'archived', 'disabled']) {
+      expect(DISABLED_PROFILE_STATUSES.includes(status)).toBe(true);
+    }
+    expect(DISABLED_PROFILE_STATUSES.includes('active')).toBe(false);
+    expect(Object.isFrozen(DISABLED_PROFILE_STATUSES)).toBe(true);
+    const leaf = '../auth/account-access-status';
+    const modules = TCB_MODULES.FENCE_READER_OPERATION_GATE;
+    expect(modules).toContain(leaf);
+    expect(valueImports(readFileSync(join(DIR, `${leaf}.ts`), 'utf8'))).toEqual(
+      [],
+    );
+    const authority = join(
+      mkdtempSync(join(tmpdir(), 'account-status-tcb-')),
+      'release-authority',
+    );
+    const ext = extname(__filename);
+    for (const name of modules) {
+      const target = join(authority, `${name}${ext}`);
+      mkdirSync(dirname(target), { recursive: true });
+      copyFileSync(join(DIR, `${name}${ext}`), target);
+    }
+    const pristine = measureModules(authority, modules);
+    expect(pristine).not.toBeNull();
+    writeFileSync(
+      join(authority, `${leaf}${ext}`),
+      'export const DISABLED_PROFILE_STATUSES = [];\n',
+    );
+    expect(measureModules(authority, modules)).not.toEqual(pristine);
+  });
+
   it('canonicalizes sibling-directory aliases without admitting an unknown module', () => {
     expect(
       canonicalTcbImport(

@@ -211,6 +211,10 @@ check_repository() {
     || need "commit 6ce6f5b2da is not in this clone — [98] provider limiter test (fetch full history)"
   git cat-file -e '1033ef052^{commit}' 2>/dev/null \
     || need "commit 1033ef052 is not in this clone — [41] K14 reconciliation freshness reads its brief (fetch full history)"
+  git cat-file -e 'ad4df21bda^{commit}' 2>/dev/null \
+    || need "commit ad4df21bda (TRUST-R2) is not in this clone — [6] owner signature tools' show path checks ancestry (fetch full history)"
+  [ -x /usr/bin/ssh-keygen ] \
+    || need "/usr/bin/ssh-keygen missing — [6] owner signature tool tests create disposable signing keys"
   if [ "$(git rev-parse --is-shallow-repository 2>/dev/null)" = "true" ]; then
     warn "shallow clone: [73] prints a NOTE and does not verify the migration population against 68076acae8"
   else

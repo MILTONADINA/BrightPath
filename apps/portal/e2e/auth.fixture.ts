@@ -23,7 +23,7 @@ import { dropSessionState, keepSessionState, readSessionCookies, specOf } from '
 import { freshTotp } from './totp';
 import { observeSignIn, signInStage, waitForSignInLanding } from './sign-in-readiness';
 import { shellReadEvidence } from './shell-read-evidence';
-import { THROTTLE_REREADS, throttleWait, type ObservedReadFailure } from './throttle-pacing';
+import { listASessionReadPause, THROTTLE_REREADS, throttleWait, type ObservedReadFailure } from './throttle-pacing';
 
 /**
  * E2E auth fixtures sign in through the real portal form. This deliberately
@@ -194,7 +194,7 @@ async function landingAfterThrottle(
   }
 }
 
-async function loginViaUI(page: Page, principal: AuthPrincipal) {
+export async function loginViaUI(page: Page, principal: AuthPrincipal) {
   const diagnostic = observeSignIn(page, principal);
   try {
     diagnostic.stage('form-loading');
@@ -424,6 +424,11 @@ async function authenticatedPage(
   testInfo: TestInfo
 ) {
   shellReadEvidence(page); // observe the shell's reads from before the first navigation of the journey
+  const pauseMs = listASessionReadPause(process.env);
+  if (pauseMs) {
+    console.log(`[session-read-pacing] principal=${principal} wait_ms=${pauseMs} route=full-window-before-navigation`);
+    await page.waitForTimeout(pauseMs);
+  }
   const reuse = usesSharedSession(principal, options.freshSignIn, options.readOnlyJourneys);
   if (!(reuse && (await restoredSession(page, principal, testInfo)))) {
     await countedSignIn(page, principal, testInfo);
@@ -440,7 +445,9 @@ async function authenticatedPage(
  * unspent TOTP window (totp.ts, up to one 30 s step) because the provider refuses a replayed code, so serial
  * journeys that sign the same principal in twice inside one window need sign-in time plus that wait.
  */
-const SIGN_IN_FIXTURE_TIMEOUT_MS = 75_000;
+// Two landing reads (30 s each), an unspent factor window (30 s), the
+// challenge round-trip and shell (30 s), plus three throttled-read waits.
+const SIGN_IN_FIXTURE_TIMEOUT_MS = 360_000;
 
 /**
  * A principal signed in on a page of its OWN browser context.

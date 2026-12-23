@@ -3,8 +3,10 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
-import { canonicalPath, census, generatedOperations, joinCalls, markdown, sourceCalls, tokens } from './check-flutter-release-calls.mjs';
+import { createRequire } from 'node:module';
+import { canonicalPath, census, generatedOperations, installedNativeOperations, joinCalls, markdown, sourceCalls, tokens } from './check-flutter-release-calls.mjs';
 
+const typescript = createRequire(resolve('backend/package.json'))('typescript');
 const call = { method: 'POST', path: '/api/v1/widgets/:parameter', file: 'apps/flutter/lib/features/widgets/test.dart', feature: 'widgets', line: 1, operation: null, transport: 'RAW_OR_DELEGATED' };
 const binding = 'POST /api/v1/widgets/:id';
 const entry = { binding, operation_class: 'BUSINESS_HTTP', catalogue_operation_id: 'widget.create' };
@@ -48,14 +50,49 @@ test('generated operation bodies supply the method and path, not the app method 
 });
 
 test('join is exact by verb and path shape, retains every source and reports gaps without granting authority', () => {
-  const joined = joinCalls([call, { ...call, line: 2 }, { ...call, method: 'GET' }], [entry], inventory);
+  const installed = new Set([`backend:${binding}`]);
+  const joined = joinCalls([call, { ...call, line: 2 }, { ...call, method: 'GET' }], [entry], inventory, installed);
   assert.equal(joined.length, 2);
   assert.equal(joined.find((row) => row.catalogued).sources.length, 2);
   assert.equal(joined.find((row) => row.catalogued).verdict, 'PROFILE_REQUIRED');
   assert.equal(joined.find((row) => !row.catalogued).verdict, 'REFUSED_UNCATALOGUED');
-  assert.equal(joinCalls([call], [{ ...entry, operation_class: 'GENERIC_SYNC' }], inventory)[0].verdict, 'REFUSED_UNMODELLED_CLASS');
-  assert.throws(() => joinCalls([call], [entry, entry], inventory), /Duplicate release binding/);
-  assert.throws(() => joinCalls([call], [], [...inventory, { id: 'backend:POST /api/v1/widgets/:other' }]), /Ambiguous native binding/);
+  assert.equal(joinCalls([call], [{ ...entry, operation_class: 'GENERIC_SYNC' }], inventory, installed)[0].verdict, 'REFUSED_UNMODELLED_CLASS');
+  assert.throws(() => joinCalls([call], [entry, entry], inventory, installed), /Duplicate release binding/);
+  assert.throws(() => joinCalls([call], [], [...inventory, { id: 'backend:POST /api/v1/widgets/:other' }], installed), /Ambiguous native binding/);
+});
+
+test('a catalogued business call is profile-required only inside the installed native set', () => {
+  const verdictFor = (installed) => joinCalls([call], [entry], inventory, installed)[0];
+  assert.equal(verdictFor(new Set([`backend:${binding}`])).verdict, 'PROFILE_REQUIRED');
+  const refused = verdictFor(new Set(['backend:GET /api/v1/other']));
+  assert.equal(refused.verdict, 'REFUSED_NOT_INSTALLED_NATIVE');
+  assert.equal(refused.catalogued, true);
+  assert.equal(refused.sources.length, 1);
+  assert.throws(() => joinCalls([call], [entry], inventory), TypeError);
+});
+
+test('live census keeps the roles read catalogued and refused while the installed set stays seven', () => {
+  const report = census();
+  assert.equal(report.operation_count, 89);
+  assert.equal(report.catalogued_count, 13);
+  assert.equal(report.operations.filter((row) => !row.catalogued).length, 76);
+  const roles = report.operations.find((row) => row.binding === 'GET /api/v1/auth/roles');
+  assert.equal(roles?.catalogued, true);
+  assert.equal(roles.verdict, 'REFUSED_NOT_INSTALLED_NATIVE');
+  const native = readFileSync('backend/src/release-authority/native-execution-policy.helper.ts', 'utf8');
+  const installed = [...native.matchAll(/'(backend:[^']+)'/g)].map((match) => match[1]).sort();
+  assert.equal(installed.length, 7);
+  assert.deepEqual(installed, report.operations.filter((row) => row.verdict === 'PROFILE_REQUIRED').map((row) => row.operation).sort());
+  assert.deepEqual(report.operations.filter((row) => row.verdict === 'REFUSED_NOT_INSTALLED_NATIVE').map((row) => row.binding), ['GET /api/v1/auth/roles']);
+});
+
+test('the installed set is read only from literal members and refuses every other shape', () => {
+  const read = (body) => installedNativeOperations(`export const NATIVE_V1_OPERATION_IDS: ReadonlySet<string> = ${body};`, typescript);
+  assert.deepEqual([...read("new Set([\n  // 'backend:GET /commented'\n  'backend:GET /a',\n])")], ['backend:GET /a']);
+  for (const body of ['new Set([])', 'new Set([OTHER])', 'new Set([...more])', 'build()']) {
+    assert.throws(() => read(body), /non-empty set of string literals/);
+  }
+  assert.throws(() => installedNativeOperations('', typescript), /non-empty set of string literals/);
 });
 
 test('current Flutter sources, generated mobile client and typed catalogue reproduce both committed inventories', () => {
@@ -64,10 +101,17 @@ test('current Flutter sources, generated mobile client and typed catalogue repro
   assert.deepEqual(report, stored);
   assert.equal(markdown(report), readFileSync('docs/security/inventories/flutter-release-calls.md', 'utf8'));
   assert.equal(report.operation_count, 89);
-  assert.equal(report.catalogued_count, 9);
+  // Batch 81 wave 3 (ce1c10935a's twelve-entry catalogue) catalogued the three
+  // attendance reads the Flutter sources call — attendance.commit.read,
+  // attendance.session.roster and attendance.policy.current: catalogued 9 -> 12,
+  // uncatalogued 80 -> 77; the operation total and the generated-client rows
+  // (7) are unchanged.
+  // f72f82cb42 catalogued identity.self.roles.read, which the Flutter sources
+  // call: 12 -> 13. It is not in the installed native set (INV-SEC-257).
+  assert.equal(report.catalogued_count, 13);
   const generated = report.operations.filter((row) => row.sources.some((source) => source.transport === 'GENERATED'));
   assert.equal(generated.length, 7);
-  assert.equal(report.operations.find((row) => row.binding === 'GET /api/v1/attendance/configured-sessions/:id/commit').catalogued, false);
+  assert.equal(report.operations.find((row) => row.binding === 'GET /api/v1/attendance/configured-sessions/:id/commit').catalogued, true);
   assert.ok(report.native_step_up_unavailable.some((row) => row.handler === 'RoleGrantsController.issue'));
   const native = readFileSync('backend/src/release-authority/native-execution-policy.helper.ts', 'utf8');
   const installed = [...native.matchAll(/'(backend:[^']+)'/g)].map((match) => match[1]).sort();
@@ -77,7 +121,7 @@ test('current Flutter sources, generated mobile client and typed catalogue repro
 test('CLI checks freshness and rejects unknown modes instead of silently writing', () => {
   const checked = spawnSync(process.execPath, ['scripts/check-flutter-release-calls.mjs', '--check'], { encoding: 'utf8' });
   assert.equal(checked.status, 0, checked.stderr);
-  assert.match(checked.stdout, /89 operations; 9 catalogued; 80 uncatalogued/);
+  assert.match(checked.stdout, /89 operations; 13 catalogued; 76 uncatalogued/);
   const invalid = spawnSync(process.execPath, ['scripts/check-flutter-release-calls.mjs', '--enable'], { encoding: 'utf8' });
   assert.equal(invalid.status, 1);
   assert.match(invalid.stderr, /usage:/);

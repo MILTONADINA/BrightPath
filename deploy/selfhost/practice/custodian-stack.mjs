@@ -3,6 +3,11 @@ import { randomBytes, createHmac } from 'node:crypto';
 
 const refuse = () => { throw new Error('PRACTICE_CUSTODIAN_REFUSED'); };
 const present = value => typeof value === 'string' && value.length > 0;
+// Keep 32 random bytes; guarantee the backend's required character classes
+// independently of the random base64url encoding. Never log the result.
+export function generatePracticePassword(entropy = randomBytes) {
+  return `${entropy(32).toString('base64url')}Aa9!`;
+}
 export function code(secret, now) {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
   let bits = '';
@@ -40,7 +45,7 @@ export async function createOperator(t, env, bootstrap, entropy = randomBytes) {
   // secret. Its enrolment reply is the only usable source of that secret.
   if (!present(env.SUPABASE_SERVICE_ROLE_KEY) || !present(env.DATABASE_URL) || !present(env.BFF_PORTAL_ORIGIN)) refuse();
   const EMAIL = `custodian-${entropy(16).toString('hex')}@practice.example`;
-  const PASSWORD = `${entropy(32).toString('base64url')}!9a`;
+  const PASSWORD = generatePracticePassword(entropy);
   const api = async (path, body, bearer = env.SUPABASE_SERVICE_ROLE_KEY) => {
     const r = await t.http(`http://auth:9999${path}`, { method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${bearer}` }, body: JSON.stringify(body) });

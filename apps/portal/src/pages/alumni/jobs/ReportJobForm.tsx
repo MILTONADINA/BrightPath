@@ -3,7 +3,7 @@ import { Alert, Box, Button, CircularProgress, Stack, TextField } from '@mui/mat
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
 import { reportAlumniJob } from '@/lib/api/alumni-jobs';
-import { classifyAlumniJobsError, type AlumniJobsError } from './jobs-errors';
+import { classifyAlumniJobsSaveError, type AlumniJobsError } from './jobs-errors';
 import { JobsErrorAlert, JOBS_TARGET_SX } from './JobsStateView';
 import { useJobsIntent } from './useJobsIntent';
 
@@ -49,7 +49,7 @@ export function ReportJobForm({
       setDone(true);
       setReason('');
     } catch (caught) {
-      const classified = classifyAlumniJobsError(caught);
+      const classified = classifyAlumniJobsSaveError(caught);
       setError(classified);
       if (classified.kind === 'absent') onAbsent?.();
     } finally {

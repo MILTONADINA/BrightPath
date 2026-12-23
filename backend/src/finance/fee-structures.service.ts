@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
@@ -93,7 +93,7 @@ export class FeeStructuresService {
   ) {
     const tenantId = await this.tenant(userId, authorizedTenantId);
     if (!tenantId) {
-      return null;
+      throw new NotFoundException('Fee structure not found');
     }
 
     const row = await this.prisma.fee_structures.findFirst({
@@ -107,7 +107,8 @@ export class FeeStructuresService {
         grade_levels: true,
       },
     });
-    if (row) assertFeeStructureGradePair(row);
+    if (!row) throw new NotFoundException('Fee structure not found');
+    assertFeeStructureGradePair(row);
     return row;
   }
 

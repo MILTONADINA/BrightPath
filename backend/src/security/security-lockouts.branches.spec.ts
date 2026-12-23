@@ -48,6 +48,8 @@ describe('SEC-092 lockout read defensive branches', () => {
       rows = [{ created_at: occurred, details }];
       expect(await service.list('tenant-a', {})).toEqual({
         data: [],
+        pagination: 'LIVE_KEYSET',
+        next_cursor: null,
         page: 1,
         limit: 20,
         has_more: false,
@@ -85,22 +87,16 @@ describe('SEC-092 lockout read defensive branches', () => {
           resource_type: 'login_budget',
           details: { path: ['tenant_id'], equals: 'tenant-a' },
         },
-        select: { created_at: true, details: true },
+        select: { id: true, created_at: true, details: true },
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-        skip: 0,
         take: 21,
       });
     },
   );
 
   it.each([
-    { query: { page: -1, limit: -1 }, page: 1, limit: 1, skip: 0 },
-    {
-      query: { page: 1001, limit: 101 },
-      page: 1000,
-      limit: 100,
-      skip: 99900,
-    },
+    { query: { limit: -1 }, page: 1, limit: 1 },
+    { query: { limit: 101 }, page: 1, limit: 100 },
   ])(
     'bounds internal pagination as well as HTTP DTOs (%j)',
     async (scenario) => {
@@ -110,11 +106,11 @@ describe('SEC-092 lockout read defensive branches', () => {
         limit: scenario.limit,
       });
       expect(findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          skip: scenario.skip,
-          take: scenario.limit + 1,
-        }),
+        expect.objectContaining({ take: scenario.limit + 1 }),
       );
+      // INV-VERIFY-203: a page number never becomes an offset over live rows.
+      expect(findMany.mock.calls[0][0]).not.toHaveProperty('skip');
+      expect(findMany.mock.calls[0][0]).not.toHaveProperty('cursor');
     },
   );
 

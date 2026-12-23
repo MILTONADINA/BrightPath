@@ -87,9 +87,9 @@ const defaultProps = {
 };
 
 describe('FacultyFormDialog', () => {
-  it('renders without crashing when closed', () => {
-    const { container } = wrap(<FacultyFormDialog {...defaultProps} />);
-    expect(container).toBeTruthy();
+  it('passes the closed state through to the dialog', () => {
+    const { getByTestId } = wrap(<FacultyFormDialog {...defaultProps} isOpen={false} />);
+    expect(getByTestId('dialog')).toHaveAttribute('data-open', 'false');
   });
 
   it('shows "Add New Faculty" title when no editingFaculty', () => {

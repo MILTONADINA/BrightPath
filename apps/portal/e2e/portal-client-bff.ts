@@ -51,13 +51,22 @@ export async function portalBff(page: Page, input: PortalRequest): Promise<Porta
       const client: { backendApi: { request: (request: object) => Promise<{ status: number; data: unknown }> } } =
         await import(/* @vite-ignore */ modulePath);
       const intent = input.body?.intent_id;
-      const response = await client.backendApi.request({
-        method: input.method, url: input.path, data: input.body,
-        headers: typeof intent === 'string' ? { 'Idempotency-Key': intent } : {},
-        // Preserve the real HTTP status/body instead of serializing an AxiosError (which contains credentials).
-        validateStatus() { return true; },
-      });
-      return { status: response.status, json: response.data };
+      try {
+        const response = await client.backendApi.request({
+          method: input.method, url: input.path, data: input.body,
+          headers: typeof intent === 'string' ? { 'Idempotency-Key': intent } : {},
+        });
+        return { status: response.status, json: response.data };
+      } catch (error: unknown) {
+        // Keep errors on the production error path: treating them as successes
+        // unwraps the canonical { success: false, data: null, error } to null.
+        // Return ONLY the HTTP answer, never Axios config/headers/credentials.
+        if (typeof error !== 'object' || error === null || !('response' in error)) throw error;
+        const response = error.response;
+        if (typeof response !== 'object' || response === null ||
+            !('status' in response) || typeof response.status !== 'number' || !('data' in response)) throw error;
+        return { status: response.status, json: response.data };
+      }
     }, { input, modulePath: CLIENT_MODULE });
   } finally {
     await page.unroute(`**${CLIENT_MODULE}`);

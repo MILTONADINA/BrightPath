@@ -9,6 +9,7 @@
  * Online only: nothing is queued or replayed from the device.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -53,6 +54,7 @@ export function WithdrawLearnerPanel({ enrolmentId, schoolTimeZone }: WithdrawLe
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<WithdrawFailure | null>(null);
+  const markSaved = useUnsavedDraft(values, busy || failure?.kind === 'unconfirmed');
   const intent = useRef<IntentSlot | null>(null);
   const failureRef = useRef<HTMLDivElement | null>(null);
 
@@ -141,6 +143,7 @@ export function WithdrawLearnerPanel({ enrolmentId, schoolTimeZone }: WithdrawLe
       });
       setConfirmOpen(false);
       setLoad({ status: 'ready', exit });
+      markSaved(values);
       // The result view is the server's recorded exit; refresh it from the read route.
       void getEnrolmentExit(enrolmentId)
         .then((recorded) => {

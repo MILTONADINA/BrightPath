@@ -70,8 +70,8 @@ const mockAssessment: ActivityAssessmentDraft = {
 };
 
 describe('RecordActivityDialog', () => {
-  it('renders without crashing with open=false', () => {
-    const { container } = wrap(
+  it('renders no dialog or form controls while open=false', () => {
+    const { queryByTestId } = wrap(
       <RecordActivityDialog
         open={false}
         onOpenChange={vi.fn()}
@@ -83,7 +83,8 @@ describe('RecordActivityDialog', () => {
         isPending={false}
       />
     );
-    expect(container).toBeTruthy();
+    expect(queryByTestId('dialog')).toBeNull();
+    expect(queryByTestId('input')).toBeNull();
   });
 
   it('renders dialog when open=true', () => {

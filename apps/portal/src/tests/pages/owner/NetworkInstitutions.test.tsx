@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -57,6 +57,12 @@ vi.mock('@/components/ui/select', () => ({
 }));
 
 import NetworkInstitutions from '@/pages/owner/NetworkInstitutions';
+import { fetchOwnerInstitutions, fetchOwnerOrganization, type TenantWithSchools } from '@/lib/api/owner';
+
+const lakeview: TenantWithSchools = {
+  id: 'inst-1', name: 'Lakeview Academy', status: 'active', schools: [],
+  school_count: 3, student_count: 420, staff_count: 31, created_at: '2026-01-01T00:00:00Z',
+};
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -64,9 +70,17 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('NetworkInstitutions', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<NetworkInstitutions />);
-    expect(container).toBeTruthy();
+  it('fetches the owner institutions and shows each one with its school and student counts', async () => {
+    vi.mocked(fetchOwnerInstitutions).mockResolvedValue([lakeview]);
+    vi.mocked(fetchOwnerOrganization).mockResolvedValue(null);
+    const freshQc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={freshQc}><MemoryRouter><NetworkInstitutions /></MemoryRouter></QueryClientProvider>);
+    expect(screen.getByRole('heading', { level: 1, name: 'Institutions' })).toBeInTheDocument();
+    const card = (await screen.findByText('Lakeview Academy')).closest('[data-testid="card"]');
+    expect(card).toHaveTextContent('Schools: 3');
+    expect(card).toHaveTextContent('Students: 420');
+    expect(fetchOwnerInstitutions).toHaveBeenCalledTimes(1);
+    expect(fetchOwnerOrganization).toHaveBeenCalledTimes(1);
   });
 
   it('does not render the unwired Country Code field (dead UI removed)', () => {

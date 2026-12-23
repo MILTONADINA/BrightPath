@@ -53,11 +53,12 @@ const assignment: StudentAssignmentView = {
 };
 
 describe('StudentAssignmentInfo', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('marks an unsubmitted, not-overdue assignment Not Started with the outline badge', () => {
+    const { getByTestId } = wrap(
       <StudentAssignmentInfo assignment={assignment} submission={null} isOverdue={false} />
     );
-    expect(container).toBeTruthy();
+    expect(getByTestId('badge')).toHaveTextContent(/^Not Started$/);
+    expect(getByTestId('badge')).toHaveAttribute('variant', 'outline');
   });
 
   it('renders assignment title', () => {
@@ -81,28 +82,32 @@ describe('StudentAssignmentInfo', () => {
     expect(getByText('Show all working')).toBeTruthy();
   });
 
-  it('renders with submitted status', () => {
+  it('shows a submitted submission as submitted with the secondary badge', () => {
     const submission: StudentSubmissionView = { id: 'sub1', status: 'submitted', submission_text: 'My answer', files: [] };
-    const { container } = wrap(
+    const { getByTestId } = wrap(
       <StudentAssignmentInfo assignment={assignment} submission={submission} isOverdue={false} />
     );
-    expect(container).toBeTruthy();
+    expect(getByTestId('badge')).toHaveTextContent(/^submitted$/);
+    expect(getByTestId('badge')).toHaveAttribute('variant', 'secondary');
   });
 
-  it('renders overdue state', () => {
-    const { container } = wrap(
+  it('marks an overdue unsubmitted assignment Not Started with the destructive badge', () => {
+    const { getByTestId } = wrap(
       <StudentAssignmentInfo assignment={assignment} submission={null} isOverdue={true} />
     );
-    expect(container).toBeTruthy();
+    expect(getByTestId('badge')).toHaveTextContent(/^Not Started$/);
+    expect(getByTestId('badge')).toHaveAttribute('variant', 'destructive');
   });
 });
 
 describe('StudentAssignmentSidebar', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('shows time remaining and that late submissions are not allowed when not overdue', () => {
+    const { getByText, queryByText } = wrap(
       <StudentAssignmentSidebar assignment={assignment} isOverdue={false} />
     );
-    expect(container).toBeTruthy();
+    expect(getByText(/remaining$/)).toBeInTheDocument();
+    expect(queryByText(/^Overdue by/)).toBeNull();
+    expect(getByText('Not Allowed')).toBeInTheDocument();
   });
 
   it('renders due date section', () => {
@@ -119,10 +124,11 @@ describe('StudentAssignmentSidebar', () => {
     expect(getByText('50')).toBeTruthy();
   });
 
-  it('renders overdue state', () => {
-    const { container } = wrap(
+  it('shows Overdue by instead of time remaining when overdue', () => {
+    const { getByText, queryByText } = wrap(
       <StudentAssignmentSidebar assignment={assignment} isOverdue={true} />
     );
-    expect(container).toBeTruthy();
+    expect(getByText(/^Overdue by/)).toBeInTheDocument();
+    expect(queryByText(/remaining$/)).toBeNull();
   });
 });

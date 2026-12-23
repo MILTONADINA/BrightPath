@@ -1,78 +1,55 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+const h = vi.hoisted(() => ({
+  fetchRoutes: vi.fn(),
+  createRoute: vi.fn(),
+}));
 
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/api/transport', () => ({
-  fetchTransportRoutes: vi.fn(),
-  createTransportRoute: vi.fn()
-}));
-
-vi.mock('@/lib/api/profile', () => ({
-  fetchMyOrganizationId: vi.fn()
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/table', () => ({
-  Table: ({ children, ...props }: any) => <div data-testid="table" {...props}>{children}</div>,
-  TableBody: ({ children, ...props }: any) => <div data-testid="tablebody" {...props}>{children}</div>,
-  TableCell: ({ children, ...props }: any) => <div data-testid="tablecell" {...props}>{children}</div>,
-  TableHead: ({ children, ...props }: any) => <div data-testid="tablehead" {...props}>{children}</div>,
-  TableHeader: ({ children, ...props }: any) => <div data-testid="tableheader" {...props}>{children}</div>,
-  TableRow: ({ children, ...props }: any) => <div data-testid="tablerow" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/dialog', () => ({
-  Dialog: ({ children, ...props }: any) => <div data-testid="dialog" {...props}>{children}</div>,
-  DialogContent: ({ children, ...props }: any) => <div data-testid="dialogcontent" {...props}>{children}</div>,
-  DialogHeader: ({ children, ...props }: any) => <div data-testid="dialogheader" {...props}>{children}</div>,
-  DialogTitle: ({ children, ...props }: any) => <div data-testid="dialogtitle" {...props}>{children}</div>,
-  DialogTrigger: ({ children, ...props }: any) => <div data-testid="dialogtrigger" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, ...props }: any) => <div data-testid="label" {...props}>{children}</div>
-}));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' } }) }));
+vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+vi.mock('@/lib/api/transport', () => ({ fetchTransportRoutes: h.fetchRoutes, createTransportRoute: h.createRoute }));
+vi.mock('@/lib/api/profile', () => ({ fetchMyOrganizationId: vi.fn() }));
+vi.mock('@/pages/transport/custody/AssignLearnerDialog', () => ({ AssignLearnerDialog: () => null }));
 
 import TransportManagement from '@/pages/transport/TransportManagement';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = () => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={qc}><TransportManagement /></QueryClientProvider>);
+};
 
 describe('TransportManagement', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<TransportManagement />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    h.fetchRoutes.mockReset();
+  });
+
+  it('fetches routes for the profile tenant and lists each route with driver, vehicle, capacity and fee', async () => {
+    h.fetchRoutes.mockResolvedValue([
+      { id: 'r1', route_name: 'Westlands Loop', driver_name: 'John Kamau', driver_phone: '+254700000001', vehicle_registration: 'KCA 123A', capacity: 33, monthly_fee: '2500.00' },
+    ]);
+    wrap();
+    expect(screen.getByRole('heading', { level: 1, name: 'Transport Management' })).toBeInTheDocument();
+    const cell = await screen.findByText('Westlands Loop');
+    const row = cell.closest('tr');
+    expect(row).not.toBeNull();
+    const cells = within(row as HTMLElement).getAllByRole('cell').map((c) => c.textContent);
+    expect(cells).toEqual(['Westlands Loop', 'John Kamau+254700000001', 'KCA 123A', '33', '2500.00']);
+    expect(h.fetchRoutes).toHaveBeenCalledWith('t1');
+  });
+
+  it('shows "No routes found" when the tenant has no routes', async () => {
+    h.fetchRoutes.mockResolvedValue([]);
+    wrap();
+    expect(await screen.findByText('No routes found')).toBeInTheDocument();
+    expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
+  });
+
+  it('shows "Loading..." in the table while routes are being fetched', () => {
+    h.fetchRoutes.mockReturnValue(new Promise(() => undefined));
+    wrap();
+    expect(screen.getByText('Loading...')).toBeInTheDocument();
   });
 });

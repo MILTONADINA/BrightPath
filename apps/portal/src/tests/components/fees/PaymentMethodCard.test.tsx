@@ -55,11 +55,11 @@ describe('PaymentMethodCard', () => {
     vi.clearAllMocks();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <PaymentMethodCard method="mpesa" title="M-Pesa" description="Pay via mobile" />
-    );
-    expect(container).toBeTruthy();
+  it('shows the given title and description with an Available badge for an available method', () => {
+    wrap(<PaymentMethodCard method="mpesa" title="M-Pesa" description="Pay via mobile" />);
+    expect(screen.getByText('M-Pesa')).toBeInTheDocument();
+    expect(screen.getByText('Pay via mobile')).toBeInTheDocument();
+    expect(screen.getByText('Available')).toBeInTheDocument();
   });
 
   it('displays the title', () => {

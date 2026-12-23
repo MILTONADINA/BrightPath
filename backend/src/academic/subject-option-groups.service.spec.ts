@@ -29,8 +29,6 @@ describe('SubjectOptionGroupsService', () => {
   const withTenant = () =>
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
 
-  it('is defined', () => expect(service).toBeDefined());
-
   describe('list', () => {
     it('returns an empty page with no tenant', async () => {
       prisma.profiles.findUnique.mockResolvedValue(null);

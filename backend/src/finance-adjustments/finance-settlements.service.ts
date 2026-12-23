@@ -29,6 +29,10 @@ import {
   manualUnallocatedMinor,
   writeManualCollectionFact,
 } from './finance-settlement-projection.helper';
+import {
+  resolveSettlementCustodyHolder,
+  type SettlementCustodyIdentity,
+} from './finance-settlement-custody-holder.helper';
 
 /**
  * BP-FIN-MANUAL-SETTLEMENT-001 / US-18.1. Records one cash or bank settlement
@@ -45,6 +49,7 @@ export class FinanceSettlementsService {
   async record(
     p: FinanceAdjustmentsPrincipal,
     dto: FinanceAdjustmentsRecordSettlementDto,
+    holderIdentity: SettlementCustodyIdentity = 'staff_id',
   ): Promise<FinanceAdjustmentsSettlementResponseDto> {
     if (SETTLEMENT_NAMESPACE[dto.kind] !== dto.reference_namespace) {
       throw new DomainException(
@@ -79,6 +84,12 @@ export class FinanceSettlementsService {
             dto.currency,
           );
         }
+        const custodyHolderId = await resolveSettlementCustodyHolder(
+          tx,
+          p,
+          dto.custody_holder_id,
+          holderIdentity,
+        );
         const row = await tx.ledger_settlements.create({
           data: {
             ...leafWhere(p),
@@ -91,7 +102,7 @@ export class FinanceSettlementsService {
             amount_minor: amountMinor,
             currency: dto.currency,
             custody_evidence_ref: dto.custody_evidence_ref,
-            custody_holder_id: dto.custody_holder_id,
+            custody_holder_id: custodyHolderId,
             proposed_obligation_id: dto.proposed_obligation_id ?? null,
             recorded_by: p.actorId,
             intent_id: dto.intent_id,

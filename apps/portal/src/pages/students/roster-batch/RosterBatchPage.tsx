@@ -8,6 +8,8 @@
  * Online-only: nothing is queued locally.
  */
 import { useEffect, useMemo, useState } from 'react';
+import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
+import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 import { useQuery } from '@tanstack/react-query';
 import Alert from '@mui/material/Alert';
 import AlertTitle from '@mui/material/AlertTitle';
@@ -74,8 +76,16 @@ export default function RosterBatchPage() {
   const [superseding, setSuperseding] = useState<LearnerBatchItem | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [revision, setRevision] = useState(0);
+  const [paste, setPaste] = useState('');
+  const leave = useGuardedLeave();
+  const markRowsSaved = useUnsavedDraft(rows, flow.phase === 'validating' || flow.phase === 'committing');
+  useUnsavedDraft(paste);
+  useUnsavedDraft(nextDraft);
 
   const summary = flow.summary;
+  useEffect(() => {
+    if (summary?.state === 'committed') markRowsSaved(flow.submittedRows);
+  }, [summary, flow.submittedRows, markRowsSaved]);
   useEffect(() => {
     if (summary) setPeriodId(summary.academic_year_id);
     else if (!periodId) {
@@ -133,6 +143,8 @@ export default function RosterBatchPage() {
   };
 
   const startNew = () => {
+    setPaste('');
+    markRowsSaved([]);
     flow.startNew();
     setRows(nextDraft);
     setNextDraft([]);
@@ -189,7 +201,7 @@ export default function RosterBatchPage() {
                   </Button>
                 )}
                 {!busy && summary.state !== 'processing' && (
-                  <Button variant="outlined" onClick={startNew} sx={targetSx}>
+                  <Button variant="outlined" onClick={() => { void leave(async () => startNew()); }} sx={targetSx}>
                     {t('startNew')}
                     {nextDraft.length > 0 ? ` (${nextDraft.length})` : ''}
                   </Button>
@@ -204,7 +216,7 @@ export default function RosterBatchPage() {
                 select
                 label={t('periodLabel')}
                 value={periodId}
-                onChange={(e) => setPeriodId(e.target.value)}
+                onChange={(e) => { const next = e.target.value; void leave(async () => setPeriodId(next)); }}
                 disabled={busy}
                 helperText={periodId ? undefined : t('periodRequired')}
                 sx={{ maxInlineSize: 360, '& .MuiInputBase-root': targetSx }}
@@ -221,6 +233,7 @@ export default function RosterBatchPage() {
                 </Alert>
               )}
               <RosterBatchEntryGrid rows={rows} onRowsChange={setRows} cohorts={periodCohorts}
+                pasteBuffer={{ value: paste, onChange: setPaste }}
                 disabled={busy || !periodId || optionsQuery.isPlaceholderData || optionsQuery.isError} t={t} />
               {rows.length === 0 ? (
                 <Box sx={{ textAlign: 'center', py: 4 }}>

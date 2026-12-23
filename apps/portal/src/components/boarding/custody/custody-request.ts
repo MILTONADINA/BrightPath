@@ -12,6 +12,7 @@
  * codes may arrive flat (`BED_TAKEN`) or dotted (`BOARDING.ROLL_CALL.STALE_ROSTER`);
  * `codeIs` matches on the final segment so both forms work.
  */
+import { isSaveOutcomeUnknown } from '@/lib/domain-persistence/save-outcome';
 
 export interface CustodyIntent {
   intentId: string;
@@ -94,6 +95,8 @@ export function classifyCustodyError(error: unknown): { kind: CustodyErrorKind; 
   if (NOT_CONFIRMED.includes(code)) return { kind: 'not_confirmed', code };
   if (DENIED.includes(code)) return { kind: 'denied', code };
   if (UNAVAILABLE.includes(code)) return { kind: 'unavailable', code };
+  // INV-VERIFY-191: a 408 or a 5xx with an unregistered code may have landed.
+  if (isSaveOutcomeUnknown(error)) return { kind: 'not_confirmed', code };
   return { kind: 'refused', code };
 }
 

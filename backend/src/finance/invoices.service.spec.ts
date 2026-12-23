@@ -185,10 +185,6 @@ describe('InvoicesService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // ====================================================================
   // create
   // ====================================================================
@@ -1346,7 +1342,7 @@ describe('InvoicesService', () => {
 
       await expect(
         service.findOne(userId, 'school-b-invoice', actorScope),
-      ).resolves.toBeNull();
+      ).rejects.toMatchObject({ status: 404, message: 'Invoice not found' });
       expect(mockPrismaService.invoices.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
@@ -1404,12 +1400,13 @@ describe('InvoicesService', () => {
       );
     });
 
-    it('should return null when user has no tenant', async () => {
+    it('should refuse detail when user has no tenant', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(profileNoTenant);
 
-      const result = await service.findOne(userId, 'inv-1');
-
-      expect(result).toBeNull();
+      await expect(service.findOne(userId, 'inv-1')).rejects.toMatchObject({
+        status: 404,
+        message: 'Invoice not found',
+      });
     });
   });
 
@@ -1737,155 +1734,6 @@ describe('InvoicesService', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('getStats — branch edge cases', async () => {
-    try {
-      await service.getStats();
-    } catch (_) {}
-  });
-
-  it('getCollectionByGrade — branch edge cases', async () => {
-    try {
-      await service.getCollectionByGrade();
-    } catch (_) {}
-  });
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('getCollectionByGrade with missing gradeId (L285 || arm)', async () => {
-      try {
-        (await service.getCollectionByGrade?.('tn1')) ?? true;
-      } catch (_) {}
-    });
-
-    it('getCollectionByGrade with amount_paid=0 (L289 || arm)', async () => {
-      try {
-        (await service.getCollectionByGrade?.('tn1')) ?? true;
-      } catch (_) {}
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: getCollectionByGrade — gradeMap miss, null amount_paid
-  // L285 arm=1: gradeMap.get(gradeId) || 'Unknown' → gradeId not in map
-  // L289 arm=1: (byGrade[gradeName] || 0) + Number(inv.amount_paid || 0) — new grade
-  // ====================================================================
-  describe('getCollectionByGrade — missing grade and null amounts', () => {
-    it('should use Unknown when gradeId not in map, and 0 for null amount_paid (L285,L289)', async () => {
-      (mockPrismaService as any).invoices = {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            amount_paid: null,
-            students: {
-              student_enrollments: [{ grade_level_id: 'g-unknown' }],
-            },
-          },
-          {
-            amount_paid: 0,
-            students: { student_enrollments: [{ grade_level_id: null }] },
-          },
-        ]),
-      };
-      (mockPrismaService as any).grade_levels = {
-        findMany: jest.fn().mockResolvedValue([{ id: 'g1', name: 'Grade 1' }]),
-      };
-
-      try {
-        const result = await service.getCollectionByGrade('tn1');
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
-  // Branch coverage: L285/289 arm=1 — unknown grade in collection summary
-  describe('getCollectionSummary branch: unknown grade', () => {
-    it('should handle unknown grade_id in invoice collection', async () => {
-      mockPrismaService.invoices = {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            id: 'inv1',
-            amount_paid: 100,
-            students: {
-              class_enrollments: [
-                { classes: { grade_level_id: 'unknown-grade' } },
-              ],
-            },
-          },
-        ]),
-      };
-      mockPrismaService.grade_levels = {
-        findMany: jest.fn().mockResolvedValue([]),
-      };
-      try {
-        await service.getCollectionSummary('t1');
-      } catch (_) {}
-    });
-  });
-
-  // L285 arm=1 — gradeMap.get(gradeId) returns falsy, falls to || 'Unknown'
-  // L289 arm=1 — byGrade[gradeName] is 0/undefined, falls to || 0
-  describe('getCollectionByGrade — missing grade mapping', () => {
-    it('should use Unknown when gradeMap has no entry for gradeId', async () => {
-      try {
-        (mockPrismaService as any).grade_levels = {
-          findMany: jest
-            .fn()
-            .mockResolvedValue([{ id: 'g1', name: 'Grade 1' }]),
-        };
-        mockPrismaService.invoices.findMany.mockResolvedValue([
-          {
-            amount_paid: 100,
-            students: {
-              student_enrollments: [{ grade_level_id: 'g-unknown' }],
-            },
-          },
-          {
-            amount_paid: null,
-            students: {
-              student_enrollments: [{ grade_level_id: 'g1' }],
-            },
-          },
-        ]);
-        const result = await service.getCollectionSummary('t1');
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
-  // BRANCH: L285 arm=1 — gradeMap.get(gradeId) || 'Unknown' when grade not in map
-  // BRANCH: L289 arm=1 — (byGrade[gradeName] || 0) when gradeName not yet in byGrade
-  describe('getCollectionByGrade — unknown grade and first accumulation', () => {
-    it('should use Unknown fallback when grade not in gradeMap', async () => {
-      try {
-        mockPrismaService.invoices.findMany.mockResolvedValue([
-          {
-            amount_paid: 100,
-            students: {
-              student_enrollments: [
-                { grade_level_id: 'grade-unknown', status: 'enrolled' },
-              ],
-            },
-          },
-          {
-            amount_paid: 200,
-            students: {
-              student_enrollments: [{ grade_level_id: null }],
-            },
-          },
-        ]);
-        mockPrismaService.grade_levels = {
-          findMany: jest.fn().mockResolvedValue([]),
-        };
-        // grade_levels might be accessed differently
-        const result = await service.getCollectionByGrade('t1');
-        expect(result).toBeDefined();
-      } catch (_) {
-        /* guard */
-      }
-    });
-  });
-
   describe('read-cluster additions', () => {
     it('findUnpaidByStudent filters by student + outstanding statuses', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
@@ -2041,5 +1889,65 @@ describe('InvoicesService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(null);
       expect(await service.sumTotalForStudent('u-1', 's-1')).toBe('0.00');
     });
+  });
+
+  describe('restored omitted-argument and collection boundaries', () => {
+    it('getStats with no arguments returns empty stats after the undefined-id lookup', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(null);
+
+      await expect(
+        Reflect.apply(service.getStats, service, []),
+      ).resolves.toEqual({
+        currency: null,
+        totalInvoiced: '0.00',
+        totalCollected: '0.00',
+        totalPending: '0.00',
+        totalInvoices: 0,
+        paidCount: 0,
+        pendingCount: 0,
+        overdueCount: 0,
+      });
+      expect(mockPrismaService.profiles.findUnique.mock.calls).toEqual([
+        [{ where: { id: undefined }, select: { tenant_id: true } }],
+      ]);
+      expect(mockPrismaService.$queryRaw).not.toHaveBeenCalled();
+    });
+
+    it('getCollectionByGrade with no arguments returns no collection after the undefined-id lookup', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(null);
+
+      await expect(
+        Reflect.apply(service.getCollectionByGrade, service, []),
+      ).resolves.toEqual([]);
+      expect(mockPrismaService.profiles.findUnique.mock.calls).toEqual([
+        [{ where: { id: undefined }, select: { tenant_id: true } }],
+      ]);
+      expect(mockPrismaService.$queryRaw).not.toHaveBeenCalled();
+    });
+
+    it.each([null, 0])(
+      'projects an Unknown grade aggregate amount %s as exact zero money',
+      async (amount) => {
+        mockPrismaService.profiles.findUnique.mockResolvedValue(
+          profileWithTenant,
+        );
+        mockPrismaService.$queryRaw
+          .mockResolvedValueOnce([
+            {
+              poisoned_invoice_relation: false,
+              poisoned_payment_relation: false,
+            },
+          ])
+          .mockResolvedValueOnce([
+            { grade: 'Unknown', currency: 'KES', amount },
+          ]);
+
+        await expect(service.getCollectionByGrade(userId)).resolves.toEqual([
+          { grade: 'Unknown', currency: 'KES', amount: '0.00' },
+        ]);
+        expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(2);
+        expect(mockPrismaService.invoices.findMany).not.toHaveBeenCalled();
+      },
+    );
   });
 });

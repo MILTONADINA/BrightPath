@@ -11,6 +11,7 @@ import {
   requireAppliedSchema,
 } from '../common/pending-schema.helper';
 import type { PrismaService } from '../prisma/prisma.service';
+import { DISABLED_PROFILE_STATUSES } from './account-access-status';
 import type {
   PasskeyRegistrationOptionsDto,
   VerifyPasskeyRegistrationDto,
@@ -52,9 +53,7 @@ async function requireRegistrationProfile(
   });
   if (
     !profile ||
-    ['locked', 'suspended', 'archived', 'disabled'].includes(
-      profile.status ?? '',
-    )
+    ['locked', ...DISABLED_PROFILE_STATUSES].includes(profile.status ?? '')
   ) {
     throw new ForbiddenException('Passkey registration is not available');
   }

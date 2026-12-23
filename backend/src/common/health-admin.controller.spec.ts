@@ -67,10 +67,6 @@ describe('HealthAdminController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('checkRlsPolicies', () => {
     it('should return passed/failed counts for hardcoded tables', async () => {
       mockPrisma.$queryRaw.mockResolvedValue(rlsRows());

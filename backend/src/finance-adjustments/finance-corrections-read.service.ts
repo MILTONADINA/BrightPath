@@ -76,6 +76,7 @@ export class FinanceCorrectionsReadService {
     const rows = page.slice(0, limit);
     return {
       items: rows.map((row) => this.toSummary(p, row)),
+      pagination: 'LIVE_KEYSET',
       next_cursor: page.length > limit ? rows[rows.length - 1].id : null,
       completeness: page.length > limit ? 'INCOMPLETE' : 'COMPLETE',
     };

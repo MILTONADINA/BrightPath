@@ -155,6 +155,13 @@ const V1_EFFECTFUL_ROUTES: ReadonlyArray<readonly [string, string]> = [
     'BP-ACADEMIC-ASSIGNMENT-001',
     'POST /api/v1/academic/assignments/:assignmentKey/end',
   ],
+  // Row 21 prerequisite authorize, 2026-12-11 delegated decision (not owner-signed).
+  ['BP-ENROLMENT-CREATE-001', 'POST /api/v1/enrolment-prerequisite-policies'],
+  [
+    'BP-ENROLMENT-CREATE-001',
+    'POST /api/v1/enrolment-prerequisite-policies/:id/publish',
+  ],
+  ['BP-ENROLMENT-CREATE-001', 'POST /api/v1/enrolment-prerequisites'],
   ['BP-ENROLMENT-CREATE-001', 'POST /api/v1/enrolment-memberships'],
   ['BP-PROGRESSION-WITHDRAW-001', 'POST /api/v1/enrollments/:id/withdraw'],
   ['BP-ATTENDANCE-POLICY-001', 'POST /api/v1/attendance/policies'],
@@ -182,10 +189,33 @@ const V1_EFFECTFUL_ROUTES: ReadonlyArray<readonly [string, string]> = [
     'BP-GRADE-WITHDRAW-001',
     'POST /api/v1/academic-publication/grades/:versionId/withdrawal',
   ],
+  // Rows 30, 32, 33: the grade writes behind the listed read-backs.
+  [
+    'BP-GRADE-DRAFT-001',
+    'PUT /api/v1/academic-publication/grades/drafts/:assessmentId/:learnerId',
+  ],
+  [
+    'BP-GRADE-APPROVE-001',
+    'POST /api/v1/academic-publication/grades/:versionId/decision',
+  ],
+  [
+    'BP-GRADE-PUBLISH-001',
+    'POST /api/v1/academic-publication/grades/:versionId/publication',
+  ],
   // Row 55, the separate enrolment batch (PRODUCT_SPEC BP-ENROLMENT-BATCH-001).
   ['BP-ENROLMENT-BATCH-001', 'POST /api/v1/enrolment-batches'],
   ['BP-ENROLMENT-BATCH-001', 'POST /api/v1/enrolment-batches/:batchId/commit'],
   ['BP-ENROLMENT-BATCH-001', 'POST /api/v1/enrolment-batches/:batchId/cancel'],
+  // f72f82cb42 catalogued these existing operator transitions. Including them
+  // here runs every lifecycle/principal fence proof over both handlers too.
+  [
+    'BP-TENANT-RESTRICT-001',
+    'POST /api/v1/platform/tenants/:tenantId/restrictions',
+  ],
+  [
+    'BP-TENANT-RESTRICT-001',
+    'POST /api/v1/platform/tenants/:tenantId/restrictions/:restrictionId/lift',
+  ],
 ];
 
 /**
@@ -246,8 +276,6 @@ const AUTHENTICATED_BFF_CEREMONY_EFFECTFUL_ROUTES: ReadonlyArray<
  * the catalogue is not yet total for list A (G2.1).
  */
 const UNCATALOGUED_LIST_A_CAPABILITY_ROUTES: readonly string[] = [
-  'POST /api/v1/academic-publication/grades/:versionId/decision',
-  'POST /api/v1/academic-publication/grades/:versionId/publication',
   'POST /api/v1/academic-publication/policy/drafts',
   'POST /api/v1/academic-publication/policy/drafts/:id/sign',
   'POST /api/v1/academic/assessment-policies',
@@ -259,14 +287,12 @@ const UNCATALOGUED_LIST_A_CAPABILITY_ROUTES: readonly string[] = [
   'POST /api/v1/enrollments/batches/:batchId/cancel',
   'POST /api/v1/enrollments/batches/:batchId/commit',
   'POST /api/v1/enrollments/batches/:batchId/items/:itemIndex/supersede',
-  'POST /api/v1/enrolment-prerequisites',
   'POST /api/v1/finance/payment-reversals/:id/approve',
   'POST /api/v1/finance/payment-reversals/:id/reject',
   'POST /api/v1/finance/payments/:id/reversals',
   'POST /api/v1/imports/staff/assign-class-teacher',
   'POST /api/v1/security/sessions/:userId/revoke-all',
   'POST /api/v1/timetables/assign-teacher',
-  'PUT /api/v1/academic-publication/grades/drafts/:assessmentId/:learnerId',
 ];
 
 /** INV-SEC-221 / INV-AUTHZ-154: not list A, but still subject to every fence. */
@@ -310,6 +336,11 @@ const IN_SERVICE_CURRENT_GRANT_ROUTES: readonly string[] = [
   // proves missing-grant refusal before any offer read or activation write.
   'POST /api/v1/platform/tenants/:tenantId/subscriptions',
   'POST /api/v1/platform/tenants/:tenantId/administrator-invitations',
+  // Both handlers call TenancyLifecycleAuthority.assert before the writer;
+  // role-grant-module-adapters.spec.ts proves the live platform grant source,
+  // and tenancy-lifecycle-controllers.cov.spec.ts proves both denial paths.
+  'POST /api/v1/platform/tenants/:tenantId/restrictions',
+  'POST /api/v1/platform/tenants/:tenantId/restrictions/:restrictionId/lift',
 ];
 
 type Route = {

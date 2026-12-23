@@ -31,12 +31,21 @@ async function bffCall(
       // The browser adopts Set-Cookie itself. A caller's proof may predate a
       // verify/challenge/elevation rotation, so derive it from the current jar
       // before EVERY write, just as the portal rederives after ceremonies.
-      if (method !== 'GET') {
-        const status = await fetch('/api/v1/auth/web-session/status', {
-          credentials: 'same-origin',
-          cache: 'no-store',
-          redirect: 'error',
-        });
+      if (method !== 'GET' || url === '/api/v1/auth/web-session/status') {
+        let status: Response;
+        for (let attempt = 0; ; attempt += 1) {
+          status = await fetch('/api/v1/auth/web-session/status', {
+            credentials: 'same-origin',
+            cache: 'no-store',
+            redirect: 'error',
+          });
+          if (status.status !== 429 || attempt === 3) break;
+          const seconds = Number(status.headers.get('retry-after') ?? '1.5');
+          if (!Number.isFinite(seconds) || seconds < 0 || seconds > 60) break;
+          // Wait the FULL server window on this session; never retry a write,
+          // clear cookies, sign in again or change a server rate counter.
+          await new Promise((resolve) => setTimeout(resolve, Math.max(1_500, seconds * 1_000)));
+        }
         const envelope: unknown = await status.json();
         const data =
           envelope && typeof envelope === 'object' && 'data' in envelope ? envelope.data : envelope;
@@ -45,6 +54,7 @@ async function bffCall(
         if (status.status !== 200 || typeof csrf !== 'string' || !csrf) {
           throw new Error(`the current BFF session answered ${status.status} without a CSRF proof`);
         }
+        if (method === 'GET') return { status: status.status, json: envelope };
         headers['x-bp-csrf'] = csrf;
       }
       const response = await fetch(url, {

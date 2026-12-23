@@ -1,4 +1,5 @@
 import type { ExamApiErrorInfo } from "@/lib/api/tertiary-exams-core";
+import { isSaveOutcomeUnknown } from "@/lib/domain-persistence/save-outcome";
 
 export const ERROR_COPY: Record<ExamApiErrorInfo["kind"], { title: string; body: string }> = {
   denied: { title: "Not available", body: "Your account does not have access to this exam task." },
@@ -19,4 +20,15 @@ export const ERROR_COPY: Record<ExamApiErrorInfo["kind"], { title: string; body:
 
 export function examErrorCopy(info: ExamApiErrorInfo) {
   return ERROR_COPY[info.kind];
+}
+
+/** INV-VERIFY-191: a save answered by nothing, a 408 or an uncoded 5xx may have been applied. */
+export const UNCONFIRMED_SAVE_COPY = {
+  title: "Not confirmed",
+  body: "We could not confirm whether this was saved. Try again: the retry sends the same request and cannot apply it twice.",
+};
+
+/** True for a failed save whose outcome is unknown (a release refusal code stays a refusal). */
+export function isUnconfirmedExamSave(error: unknown, code: string | null): boolean {
+  return !(code && code.startsWith("RELEASE")) && isSaveOutcomeUnknown(error);
 }

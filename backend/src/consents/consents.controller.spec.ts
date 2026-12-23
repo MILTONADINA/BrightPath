@@ -48,8 +48,6 @@ describe('ConsentsController', () => {
     controller = module.get(ConsentsController);
   });
 
-  it('is defined', () => expect(controller).toBeDefined());
-
   it('checks consent using the authenticated tenant', async () => {
     prisma.$queryRaw.mockResolvedValueOnce([{ id: 'active-tag' }]);
     await expect(controller.checkConsent(req, 'analytics')).resolves.toEqual({

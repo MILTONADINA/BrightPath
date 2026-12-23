@@ -174,11 +174,21 @@ describe('CareerSessionDialog', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it('renders without crashing', () => {
-    selectProps.length = 0;
-    buttonProps.length = 0;
-    const { container } = wrap(<CareerSessionDialog open onOpenChange={vi.fn()} />);
-    expect(container).toBeTruthy();
+  it('lists the loaded students as selectable options and enables Save Session', () => {
+    wrap(<CareerSessionDialog open onOpenChange={vi.fn()} />);
+    expect(screen.getByText('New Counseling Session')).toBeTruthy();
+    expect(screen.getByText('Ada Obi').getAttribute('value')).toBe('stu-1');
+    expect(screen.queryByText('No students found')).toBeNull();
+    expect(screen.queryByText('Students unavailable')).toBeNull();
+    expect(screen.getByText('Save Session')).toBeTruthy();
+    expect(buttonProps[buttonProps.length - 1].disabled).toBe(false);
+  });
+
+  it('shows "No students found" when the student directory is empty', () => {
+    studentFx.state.value = { ...studentFx.state.value, data: [] };
+    wrap(<CareerSessionDialog open onOpenChange={vi.fn()} />);
+    expect(screen.getByText('No students found')).toBeTruthy();
+    expect(screen.queryByText('Ada Obi')).toBeNull();
   });
 
   it('renders a student-directory failure and disables Save instead of showing an empty selector', () => {

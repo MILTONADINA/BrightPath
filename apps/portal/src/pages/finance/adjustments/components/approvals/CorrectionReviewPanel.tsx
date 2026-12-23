@@ -5,6 +5,7 @@
  * not shown (the server does not send them).
  */
 import { useEffect } from 'react';
+import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 import Alert from '@mui/material/Alert';
 import AlertTitle from '@mui/material/AlertTitle';
 import Box from '@mui/material/Box';
@@ -50,6 +51,7 @@ export function CorrectionReviewPanel(props: {
   onBack: () => void;
 }) {
   const { detail } = props;
+  const leave = useGuardedLeave();
   const view = correctionStateView(detail.state);
   // Focus moves to the opened correction's heading (focus order, WCAG 2.4.3).
   useEffect(() => {
@@ -108,7 +110,7 @@ export function CorrectionReviewPanel(props: {
           onDecide={props.onDecide}
         />
       ) : null}
-      <Button variant="text" onClick={props.onBack} sx={{ mt: 2, minHeight: 48 }}>
+      <Button variant="text" onClick={() => { void leave(async () => props.onBack()); }} sx={{ mt: 2, minHeight: 48 }}>
         Back to the list
       </Button>
     </Box>

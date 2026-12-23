@@ -45,10 +45,6 @@ describe('AnalyticsGradeLevelsController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('getGradeLevelOverview delegates to the service scoped by userId', async () => {
     const payload = [{ gradeLevel: 'Grade 1', enrollment: 42 }];
     mockGradeLevelsService.getGradeLevelOverview.mockResolvedValue(payload);

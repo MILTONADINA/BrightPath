@@ -192,14 +192,24 @@ function item(over: Partial<Item> = {}): Item {
 async function alerts(
   fake: Awaited<ReturnType<typeof makeDb>>,
   org = SCHOOL,
-  page = 1,
+  cursor?: string,
   limit = 100,
 ): Promise<AlertRow[]> {
-  const out = await fake.service.list(ADMIN, org, TENANT, page, limit, NOW);
+  const out = await fake.service.list(ADMIN, org, TENANT, cursor, limit, NOW);
   return out.data;
 }
 
 describe('FR-016 stock and expiry alerts for the school administrator', () => {
+  // The LIVE_KEYSET cursor MAC key derives from this root (no new secret).
+  const savedRoot = process.env.ENCRYPTION_KEY;
+  beforeAll(() => {
+    process.env.ENCRYPTION_KEY = 'fr-016-alerts-test-root-0123456789abcdef';
+  });
+  afterAll(() => {
+    if (savedRoot === undefined) delete process.env.ENCRYPTION_KEY;
+    else process.env.ENCRYPTION_KEY = savedRoot;
+  });
+
   it.each([null, undefined, '', 'not-a-day', '2026-99-99'])(
     `${ROW}: invalid calendar input %s never becomes an expiry day`,
     (value) => {
@@ -229,7 +239,14 @@ describe('FR-016 stock and expiry alerts for the school administrator', () => {
         lot(addDays(TODAY, 31)),
         lot(TODAY, { lot: 'VALID' }),
       ]);
-    const page = await fake.service.list(ADMIN, SCHOOL, TENANT, 1, 25, NOW);
+    const page = await fake.service.list(
+      ADMIN,
+      SCHOOL,
+      TENANT,
+      undefined,
+      25,
+      NOW,
+    );
     expect(page.data.map((row) => [row.lot, row.days_to_expiry])).toEqual([
       ['VALID', 0],
     ]);
@@ -250,11 +267,20 @@ describe('FR-016 stock and expiry alerts for the school administrator', () => {
       items: [item()],
       lots: [lot(addDays(TODAY, 30))],
     });
-    const page = await fake.service.list(ADMIN, SCHOOL, TENANT, 1, 25, NOW);
+    const page = await fake.service.list(
+      ADMIN,
+      SCHOOL,
+      TENANT,
+      undefined,
+      25,
+      NOW,
+    );
     expect(page.data.map((row) => row.kind)).toEqual([
       'EXPIRING_SOON',
       'LOW_STOCK',
     ]);
+    expect(page.pagination).toBe('LIVE_KEYSET');
+    expect(page.next_cursor).toBeNull();
     expect(page.meta).toEqual({
       page: 1,
       limit: 25,
@@ -569,7 +595,14 @@ describe('FR-016 stock and expiry alerts for the school administrator', () => {
       item({ id: `i${String(n).padStart(3, '0')}`, quantity: 1 }),
     );
     const fake = await makeDb({ items });
-    const first = await fake.service.list(ADMIN, SCHOOL, TENANT, 1, 1000, NOW);
+    const first = await fake.service.list(
+      ADMIN,
+      SCHOOL,
+      TENANT,
+      undefined,
+      1000,
+      NOW,
+    );
     expect(first.data).toHaveLength(100);
     expect(first.meta).toMatchObject({
       page: 1,
@@ -578,9 +611,17 @@ describe('FR-016 stock and expiry alerts for the school administrator', () => {
       hasMore: true,
       truncated: false,
     });
-    const second = await fake.service.list(ADMIN, SCHOOL, TENANT, 2, 1000, NOW);
+    const second = await fake.service.list(
+      ADMIN,
+      SCHOOL,
+      TENANT,
+      first.next_cursor!,
+      1000,
+      NOW,
+    );
     expect(second.data).toHaveLength(30);
     expect(second.meta.hasMore).toBe(false);
+    expect(second.next_cursor).toBeNull();
 
     const dto = plainToInstance(AssetJourneyAlertsQueryDto, {
       organizationId: 'not-a-uuid',

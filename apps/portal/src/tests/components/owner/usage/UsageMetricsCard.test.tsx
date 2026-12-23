@@ -72,7 +72,7 @@ vi.mock('@/components/shared/ErrorState', () => ({
 }));
 
 import { UsageMetricsCard } from '@/components/owner/usage/UsageMetricsCard';
-import { fetchTenantPlanCode } from '@/lib/api/owner';
+import { fetchTenantPlanCode, fetchUsageMetrics, fetchLatestUsageSnapshot } from '@/lib/api/owner';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -85,9 +85,13 @@ beforeEach(() => {
 });
 
 describe('UsageMetricsCard', () => {
-  it('renders UsageMetricsCard without crashing', () => {
-    const { container } = wrap(<UsageMetricsCard organizationId="id1" />);
-    expect(container).toBeTruthy();
+  it('reads the tenant plan and, with no plan, shows No usage data available without fetching usage', async () => {
+    const { findByText, queryByTestId } = wrap(<UsageMetricsCard organizationId="id1" />);
+    expect(await findByText('No usage data available')).toBeInTheDocument();
+    await waitFor(() => expect(fetchTenantPlanCode).toHaveBeenCalledTimes(1));
+    expect(fetchUsageMetrics).not.toHaveBeenCalled();
+    expect(fetchLatestUsageSnapshot).not.toHaveBeenCalled();
+    expect(queryByTestId('usage-error')).toBeNull();
   });
 
   it('renders an error instead of no usage data when the plan-code read fails', async () => {

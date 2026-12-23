@@ -66,11 +66,6 @@ describe('ReceiptOptions', () => {
     vi.clearAllMocks();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<ReceiptOptions {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows Generate Receipt label', () => {
     wrap(<ReceiptOptions {...defaultProps} />);
     expect(screen.getByText('Generate Receipt')).toBeInTheDocument();

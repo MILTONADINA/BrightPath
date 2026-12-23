@@ -6,6 +6,7 @@
  * result is neutral (it never says whether an account or address exists).
  */
 import { useState, type FormEvent } from "react";
+import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Paper from "@mui/material/Paper";
@@ -55,7 +56,7 @@ interface InviteStaffFormProps {
   online: boolean;
   submitting: boolean;
   result: InviteStaffResult | null;
-  onSubmit: (values: InviteStaffValues) => void;
+  onSubmit: (values: InviteStaffValues) => void | Promise<boolean>;
   onRevoke: (issued: IdentityInvitationIssued) => void;
   /** INV-SEC-221: replace a pending invitation whose link is no longer shown. */
   onReissue?: (issued: IdentityInvitationIssued) => void;
@@ -97,6 +98,12 @@ function InviteFields({
   const [emailMissing, setEmailMissing] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [reissueOpen, setReissueOpen] = useState(false);
+  const draft = { organizationId, contactEmail, ceilingRef };
+  const markSaved = useUnsavedDraft(draft, submitting || (result?.kind === 'failed' && result.outcome.kind === 'indeterminate'));
+  const send = async () => {
+    const saved = await onSubmit({ ...draft, contactEmail: contactEmail.trim() });
+    if (saved === true) markSaved(draft);
+  };
 
   if (data.schools.length === 0) return <IdentityEmpty message={C.noSchools} />;
   const noAccess = data.ceilingOptions.length === 0;
@@ -107,7 +114,7 @@ function InviteFields({
     const trimmed = contactEmail.trim();
     setEmailMissing(trimmed === "");
     if (trimmed === "" || !canSend) return;
-    onSubmit({ organizationId, contactEmail: trimmed, ceilingRef });
+    void send();
   };
 
   const live =
@@ -248,6 +255,6 @@ function InviteFields({
       return;
     }
     const trimmed = contactEmail.trim();
-    if (trimmed !== "" && canSend) onSubmit({ organizationId, contactEmail: trimmed, ceilingRef });
+    if (trimmed !== "" && canSend) void send();
   }
 }

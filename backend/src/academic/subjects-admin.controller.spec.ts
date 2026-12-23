@@ -116,10 +116,6 @@ describe('SubjectsAdminController', () => {
     });
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('create should include tenant_id from request', async () => {
     await controller.create(req, { name: 'Science' } as any);
     expect(mockPrisma.subjects.create).toHaveBeenCalledWith(

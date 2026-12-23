@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
 import { NotificationService } from './notification.service';
 import { NotificationPushService } from './notification-push.service';
 import { NotificationPushAdmission } from './notification-push-admission.helper';
@@ -72,6 +72,7 @@ describe('NotificationService', () => {
   let service: NotificationService;
   let deviceTokensService: NotificationDeviceTokensService;
   let pushService: NotificationPushService;
+  let deliveryService: NotificationDeliveryService;
 
   const mockPrismaService = {
     notifications: {
@@ -188,36 +189,15 @@ describe('NotificationService', () => {
     }).compile();
 
     service = module.get<NotificationService>(NotificationService);
-    // Bridge sub-service internals onto the facade so branch-coverage tests that
-    // access (service as any).fcmEnabled / .getDeviceTokens / .isInQuietHours /
-    // .onModuleInit still work without modification.
+    // Sub-service internals are reached through the typed sub-services the
+    // module already resolves; the facade is never cast to reach them.
     pushService = module.get<NotificationPushService>(NotificationPushService);
-    const deliveryService = module.get<NotificationDeliveryService>(
+    deliveryService = module.get<NotificationDeliveryService>(
       NotificationDeliveryService,
     );
-    Object.defineProperty(service, 'fcmEnabled', {
-      get: () => pushService.fcmEnabled,
-      set: (v: boolean) => {
-        pushService.fcmEnabled = v;
-      },
-      configurable: true,
-    });
-    (service as any).onModuleInit = () => pushService.onModuleInit();
-    const deviceTokensSvc = module.get<NotificationDeviceTokensService>(
+    deviceTokensService = module.get<NotificationDeviceTokensService>(
       NotificationDeviceTokensService,
     );
-    deviceTokensService = deviceTokensSvc;
-    (service as any).getDeviceTokens = (userId: string) =>
-      deviceTokensSvc.getDeviceTokens(userId);
-    (service as any).sendPushNotification = (n: any) =>
-      (pushService as any).sendPushNotification(n);
-    (service as any).sendFcmNotification = (n: any) =>
-      (pushService as any).sendFcmNotification(n);
-    (service as any).isInQuietHours = (
-      start: string,
-      end: string,
-      tz: string,
-    ) => deliveryService.isInQuietHours(start, end, tz);
     // R45-01: the email/SMS delivery lookups now use profiles.findFirst (tenant
     // scoped). Pre-existing delivery tests mock profiles.findUnique, so by
     // default delegate findFirst -> findUnique; tests that exercise the
@@ -236,10 +216,6 @@ describe('NotificationService', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
   });
 
   // =========================================================================
@@ -387,7 +363,7 @@ describe('NotificationService', () => {
       await service.markAsRead('n1', 'user-1', 'tenant-1');
 
       expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
-        where: { id: 'n1' },
+        where: { id: 'n1', recipient_id: 'user-1', tenant_id: 'tenant-1' },
         data: { status: 'read' },
       });
     });
@@ -518,7 +494,7 @@ describe('NotificationService', () => {
       await service.deleteNotification('n1', 'user-1', 'tenant-1');
 
       expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
-        where: { id: 'n1' },
+        where: { id: 'n1', recipient_id: 'user-1', tenant_id: 'tenant-1' },
         data: { deleted_at: expect.any(Date) },
       });
     });
@@ -1024,7 +1000,7 @@ describe('NotificationService', () => {
       });
 
       expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
-        where: { id: 'n-rec' },
+        where: { id: 'n-rec', tenant_id: 'tenant-1' },
         data: expect.objectContaining({
           status: 'sent',
           sent_at: expect.any(Date),
@@ -1073,7 +1049,7 @@ describe('NotificationService', () => {
 
       expect(mockQueueService.sendEmail).not.toHaveBeenCalled();
       expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
-        where: { id: 'n-rec' },
+        where: { id: 'n-rec', tenant_id: 'tenant-1' },
         data: expect.objectContaining({ status: 'failed', sent_at: null }),
       });
     });
@@ -1119,7 +1095,7 @@ describe('NotificationService', () => {
       });
 
       expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
-        where: { id: 'n-rec' },
+        where: { id: 'n-rec', tenant_id: 'tenant-1' },
         data: expect.objectContaining({
           status: 'sent',
           sent_at: expect.any(Date),
@@ -1142,7 +1118,7 @@ describe('NotificationService', () => {
       });
 
       expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
-        where: { id: 'n-rec' },
+        where: { id: 'n-rec', tenant_id: 'tenant-1' },
         data: expect.objectContaining({
           status: 'failed',
           sent_at: null,
@@ -2000,7 +1976,7 @@ describe('NotificationService', () => {
     it('should not enable FCM when credentials are missing', () => {
       mockConfigService.get.mockReturnValue(undefined);
       service.onModuleInit();
-      expect((service as any).fcmEnabled).toBe(false);
+      expect(pushService.fcmEnabled).toBe(false);
     });
   });
 
@@ -2016,17 +1992,20 @@ describe('NotificationService', () => {
         attendance_notifications: false,
       });
 
-      await service.sendNotification({
-        tenantId: 'tenant-1',
-        userId: 'user-1',
-        title: 'Absent',
-        message: 'Child absent',
-        type: 'warning' as any,
-        channels: ['push'],
-      });
-
-      // type 'warning' maps to 'attendance_notifications' in the typeMap
-      // Since warning is not in the typeMap, it won't be suppressed, but let's test 'absence'
+      // The CATEGORY (not the severity type) selects the preference column:
+      // an attendance notification is suppressed before any row is written.
+      await expect(
+        service.sendNotification({
+          tenantId: 'tenant-1',
+          userId: 'user-1',
+          title: 'Absent',
+          message: 'Child absent',
+          type: 'warning',
+          category: 'attendance',
+          channels: ['push'],
+        }),
+      ).resolves.toBe('suppressed');
+      expect(mockPrismaService.notifications.create).not.toHaveBeenCalled();
     });
 
     it('should suppress push/sms during quiet hours but allow email', async () => {
@@ -2348,11 +2327,31 @@ describe('NotificationService', () => {
   // Firebase initialization branches
   // =========================================================================
   describe('initializeFirebase', () => {
-    it('should set fcmEnabled false when credentials missing', () => {
-      // Default mockConfigService returns undefined — FCM should be disabled
-      service.onModuleInit();
-      // fcmEnabled is private, but we can verify indirectly: sendPushNotification won't call FCM
-      expect(service).toBeDefined();
+    it('should set fcmEnabled false when credentials missing', async () => {
+      // Default mockConfigService has no Firebase credentials.
+      const log = jest
+        .spyOn(Logger.prototype, 'log')
+        .mockImplementation(() => undefined);
+      pushService.onModuleInit();
+      expect(pushService.fcmEnabled).toBe(false);
+      expect(log).toHaveBeenCalledWith(
+        'FCM push disabled (no Firebase credentials)',
+      );
+      log.mockRestore();
+      // A disabled push channel returns the typed non-delivery outcome.
+      await expect(
+        pushService.sendPushNotification({
+          id: 'n1',
+          tenantId: 't1',
+          userId: 'u1',
+          title: 'T',
+          message: 'M',
+          type: 'info',
+          channels: ['push'],
+          read: false,
+          createdAt: new Date(),
+        }),
+      ).resolves.toBe('PUSH_NOT_CONFIGURED');
     });
   });
 
@@ -2641,40 +2640,28 @@ describe('NotificationService', () => {
   // Coverage: overnight quiet hours (line 215)
   // ==========================================================================
   describe('isInQuietHours — overnight range', () => {
-    it('should detect overnight quiet hours (22:00–07:00)', async () => {
-      // We test this indirectly through sendNotification with overnight quiet hours
-      // The test sets quiet_hours_start > quiet_hours_end triggering the overnight branch
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue({
-        push_enabled: true,
-        email_enabled: true,
-        sms_enabled: true,
-        quiet_hours_enabled: true,
-        quiet_hours_start: '22:00',
-        quiet_hours_end: '07:00',
-        quiet_hours_timezone: 'UTC',
-      });
-
-      // We can't control the clock easily, so just ensure the method runs without error
-      mockPrismaService.notifications.create.mockResolvedValue({
-        id: 'n-qh',
-        created_at: new Date(),
-      });
-      mockPrismaService.profiles.findUnique.mockResolvedValue({
-        email: 'a@b.com',
-        phone: '+1234',
-      });
-      mockQueueService.sendEmail.mockResolvedValue(undefined);
-      await service.sendNotification({
-        tenantId: 't1',
-        userId: 'u1',
-        title: 'T',
-        message: 'm',
-        type: 'info',
-        channels: ['push', 'email'],
-      });
-
-      // At least the method was called — specific behavior depends on current time
-      expect(service).toBeDefined();
+    it('should detect overnight quiet hours (22:00–07:00)', () => {
+      jest.useFakeTimers();
+      try {
+        jest.setSystemTime(new Date('2026-03-01T23:30:00Z'));
+        expect(deliveryService.isInQuietHours('22:00', '07:00', 'UTC')).toBe(
+          true,
+        );
+        jest.setSystemTime(new Date('2026-03-01T06:59:00Z'));
+        expect(deliveryService.isInQuietHours('22:00', '07:00', 'UTC')).toBe(
+          true,
+        );
+        jest.setSystemTime(new Date('2026-03-01T07:00:00Z'));
+        expect(deliveryService.isInQuietHours('22:00', '07:00', 'UTC')).toBe(
+          false,
+        );
+        jest.setSystemTime(new Date('2026-03-01T12:00:00Z'));
+        expect(deliveryService.isInQuietHours('22:00', '07:00', 'UTC')).toBe(
+          false,
+        );
+      } finally {
+        jest.useRealTimers();
+      }
     });
   });
 
@@ -2750,7 +2737,7 @@ describe('NotificationService', () => {
       expect(mockSendEach).toHaveBeenCalled();
       // R17-07: a real FCM delivery (successCount ≥ 1) reconciles to 'sent'.
       expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
-        where: { id: 'n-fcm' },
+        where: { id: 'n-fcm', tenant_id: 't1' },
         data: expect.objectContaining({
           status: 'sent',
           sent_at: expect.any(Date),
@@ -2826,7 +2813,7 @@ describe('NotificationService', () => {
       });
 
       expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
-        where: { id: 'n-zero' },
+        where: { id: 'n-zero', tenant_id: 't1' },
         data: expect.objectContaining({ status: 'failed', sent_at: null }),
       });
     });
@@ -3032,8 +3019,8 @@ describe('NotificationService', () => {
         id: 'n-err',
         created_at: new Date(),
       });
-      // Should not throw
-      await svc.sendNotification({
+      // A rejected FCM send is recorded as a failed delivery, never thrown.
+      const outcome = await svc.sendNotification({
         tenantId: 't1',
         userId: 'u1',
         title: 'T',
@@ -3042,7 +3029,15 @@ describe('NotificationService', () => {
         channels: ['push'],
       });
 
-      expect(service).toBeDefined();
+      expect(outcome).toBe('failed');
+      expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
+        where: { id: 'n-err', tenant_id: 't1' },
+        data: {
+          status: 'failed',
+          sent_at: null,
+          error: 'push: FCM network error',
+        },
+      });
     });
 
     it('FR-027: sends a minimum-content wake hint, never title/body/tenant/data', async () => {
@@ -3125,7 +3120,7 @@ describe('NotificationService', () => {
   // ==========================================================================
   describe('getDeviceTokens — empty tokens array', () => {
     it('should return empty array when record has no tokens property', async () => {
-      const tokens = await (service as any).getDeviceTokens('u1');
+      const tokens = await deviceTokensService.getDeviceTokens('u1');
       // findFirst-backed read; default mock returns undefined → [].
       expect(Array.isArray(tokens)).toBe(true);
       expect(mockPrismaService.tenant_settings.findFirst).toHaveBeenCalledWith({
@@ -3597,12 +3592,69 @@ describe('NotificationService', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
   it('getPreferences — branch edge cases', async () => {
+    const row = { id: 'prefs-1', tenant_id: null, push_enabled: true };
+    mockPrismaService.notification_preferences.upsert.mockResolvedValueOnce(
+      row,
+    );
+    await expect(
+      Reflect.apply(service.getPreferences, service, []),
+    ).resolves.toEqual(row);
+    expect(
+      mockPrismaService.notification_preferences.upsert,
+    ).toHaveBeenCalledWith({
+      where: { user_id: undefined },
+      update: {},
+      create: {
+        user_id: undefined,
+        tenant_id: null,
+        email_enabled: true,
+        sms_enabled: false,
+        push_enabled: true,
+        whatsapp_enabled: false,
+        grade_notifications: true,
+        attendance_notifications: true,
+        fee_notifications: true,
+        announcement_notifications: true,
+      },
+    });
+    expect(
+      mockPrismaService.notification_preferences.findFirst,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('should use 0 when hour/minute parts not found (L194,L195)', () => {
+    const parts = jest
+      .spyOn(Intl.DateTimeFormat.prototype, 'formatToParts')
+      .mockReturnValue([]);
     try {
-      await service.getPreferences();
-    } catch (_) {}
+      expect(deliveryService.isInQuietHours('00:00', '00:01', 'UTC')).toBe(
+        true,
+      );
+      expect(deliveryService.isInQuietHours('00:01', '01:00', 'UTC')).toBe(
+        false,
+      );
+      expect(parts).toHaveBeenCalledTimes(2);
+    } finally {
+      parts.mockRestore();
+    }
+  });
+
+  it('should handle timezone with missing hour/minute formatToParts', () => {
+    const parts = jest
+      .spyOn(Intl.DateTimeFormat.prototype, 'formatToParts')
+      .mockReturnValue([{ type: 'minute', value: '30' }]);
+    try {
+      expect(deliveryService.isInQuietHours('00:30', '00:31', 'UTC')).toBe(
+        true,
+      );
+      expect(deliveryService.isInQuietHours('00:00', '00:30', 'UTC')).toBe(
+        false,
+      );
+      expect(parts).toHaveBeenCalledTimes(2);
+    } finally {
+      parts.mockRestore();
+    }
   });
 
   // ===== BRANCH: sendNotification — null type, null quiet_hours, channels[0] fallback =====
@@ -3614,20 +3666,28 @@ describe('NotificationService', () => {
         sms_enabled: true,
       });
       mockPrismaService.notifications.create.mockResolvedValue({ id: 'n1' });
-      try {
-        await service.sendNotification({
-          userId: 'u1',
-          tenantId: 'tn1',
-          title: 'T',
-          message: 'M',
-          type: null as any,
-          channels: ['in_app'],
-          data: {},
-        });
-      } catch (_) {}
+      // No category: no preference column applies, so the send proceeds and
+      // the row is written for exactly this tenant and recipient.
+      await service.sendNotification({
+        userId: 'u1',
+        tenantId: 'tn1',
+        title: 'T',
+        message: 'M',
+        type: 'info',
+        channels: ['email'],
+        data: {},
+      });
+      expect(mockPrismaService.notifications.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: 'tn1',
+          recipient_id: 'u1',
+          type: 'info',
+          channel: 'email',
+        }),
+      });
     });
 
-    it('handles quiet hours with null start/end (|| fallbacks)', async () => {
+    it('handles quiet hours with null start/end (|| fallbacks) — NOT_PROVEN: quiet hours are not applied (no columns); proves the fields do not suppress', async () => {
       mockPrismaService.notification_preferences.findUnique.mockResolvedValue({
         push_enabled: true,
         email_enabled: true,
@@ -3638,17 +3698,28 @@ describe('NotificationService', () => {
         timezone: null,
       });
       mockPrismaService.notifications.create.mockResolvedValue({ id: 'n1' });
-      try {
-        await service.sendNotification({
+      // Quiet-hours fields are ignored by applyPreferences, so the push is
+      // attempted (and fails only because FCM is not configured here).
+      await expect(
+        service.sendNotification({
           userId: 'u1',
           tenantId: 'tn1',
           title: 'T',
           message: 'M',
-          type: 'grade',
+          type: 'info',
           channels: ['push'],
           data: {},
-        });
-      } catch (_) {}
+        }),
+      ).resolves.toBe('failed');
+      expect(mockPrismaService.notifications.create).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
+        where: { id: 'n1', tenant_id: 'tn1' },
+        data: {
+          status: 'failed',
+          sent_at: null,
+          error: 'push: PUSH_NOT_CONFIGURED',
+        },
+      });
     });
 
     it('handles empty channels array with channels[0] fallback', async () => {
@@ -3656,62 +3727,19 @@ describe('NotificationService', () => {
         null,
       );
       mockPrismaService.notifications.create.mockResolvedValue({ id: 'n1' });
-      try {
-        await service.sendNotification({
-          userId: 'u1',
-          tenantId: 'tn1',
-          title: 'T',
-          message: 'M',
-          type: 'grade',
-          channels: ['email'],
-          data: {},
-        });
-      } catch (_) {}
-    });
-  });
-
-  // ===== BRANCH: Firebase initialization — non-Error in catch =====
-  describe('firebase init — error instanceof Error false', () => {
-    it('is exercised during constructor when firebase throws', () => {
-      // The constructor already ran; branch coverage for the error path is handled
-      // by the firebase mock. We just verify the service is defined.
-      expect(service).toBeDefined();
-    });
-  });
-
-  // ===== BRANCH: sendPushNotification — FCM error responses, invalidTokens =====
-  describe('sendPushNotification — error branches', () => {
-    it('handles non-Error in FCM catch block', async () => {
-      try {
-        await (service as any).sendPushNotification({
-          userId: 'u1',
-          title: 'T',
-          message: 'M',
-          data: {},
-        });
-      } catch (_) {}
-    });
-  });
-
-  // ===== BRANCH: registerDeviceToken — existing tokens null =====
-  describe('registerDeviceToken — null existing tokens', () => {
-    it('handles null existing settings', async () => {
-      mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
-      mockPrismaService.tenant_settings.create.mockResolvedValue({});
-      try {
-        await service.registerDeviceToken('u1', 'token123', 'android');
-      } catch (_) {}
-    });
-
-    it('handles existing settings with null tokens', async () => {
-      mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
-        id: 'ts1',
-        settings: { tokens: null },
+      // Without push, the primary channel is the first requested one.
+      await service.sendNotification({
+        userId: 'u1',
+        tenantId: 'tn1',
+        title: 'T',
+        message: 'M',
+        type: 'info',
+        channels: ['email'],
+        data: {},
       });
-      mockPrismaService.tenant_settings.update.mockResolvedValue({});
-      try {
-        await service.registerDeviceToken('u1', 'token123', 'android');
-      } catch (_) {}
+      expect(mockPrismaService.notifications.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ channel: 'email', tenant_id: 'tn1' }),
+      });
     });
   });
 
@@ -3753,39 +3781,26 @@ describe('NotificationService', () => {
       expect(svc).toBeDefined();
     });
 
-    it('send with channel fallback when channels[0] is empty (L135)', async () => {
-      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(
-        null,
-      );
-      mockPrismaService.notifications.create.mockResolvedValue({
-        id: 'n1',
-        created_at: new Date(),
-      });
-      try {
-        await service.send({
-          tenantId: 'tn1',
-          userId: 'u1',
-          title: 'Test',
-          message: 'msg',
-          type: 'general',
-          channels: [],
-        });
-      } catch (_) {}
-    });
-
     it('isInQuietHours handles hour/minute not found (L194, L195 ?? arms)', () => {
-      // Access private method
-      const isInQuietHours = (service as any).isInQuietHours.bind(service);
-      // Use invalid timezone to trigger fallback
+      // An unknown zone makes Intl throw; the helper falls back to UTC.
+      jest.useFakeTimers();
       try {
-        const result = isInQuietHours('22:00', '07:00', 'Invalid/Timezone');
-        expect(typeof result).toBe('boolean');
-      } catch (_) {}
+        jest.setSystemTime(new Date('2026-03-01T23:30:00Z'));
+        expect(
+          deliveryService.isInQuietHours('22:00', '07:00', 'Invalid/Timezone'),
+        ).toBe(true);
+        jest.setSystemTime(new Date('2026-03-01T12:00:00Z'));
+        expect(
+          deliveryService.isInQuietHours('22:00', '07:00', 'Invalid/Timezone'),
+        ).toBe(false);
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it('sendPushNotification handles resp.error with non-matching code (L286,L287 arms)', async () => {
       const admin = require('firebase-admin');
-      (service as any).fcmEnabled = true;
+      pushService.fcmEnabled = true;
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
         settings: { tokens: [{ token: 'tok1' }, { token: 'tok2' }] },
       });
@@ -3799,24 +3814,27 @@ describe('NotificationService', () => {
           ],
         }),
       });
-      try {
-        await (service as any).sendPushNotification({
+      await expect(
+        pushService.sendPushNotification({
           id: 'n1',
           tenantId: 'tn1',
           userId: 'u1',
           title: 'T',
           message: 'M',
-          type: 'general',
+          type: 'info',
           channels: ['push'],
           read: false,
           createdAt: new Date(),
-        });
-      } catch (_) {}
+        }),
+      ).resolves.toBeUndefined();
+      // One delivery succeeded and the failure is not an invalid-token code:
+      // nothing is pruned.
+      expect(mockPrismaService.$executeRaw).not.toHaveBeenCalled();
     });
 
     it('sendPushNotification handles registration-token-not-registered (line 85 OR right arm)', async () => {
       const admin = require('firebase-admin');
-      (service as any).fcmEnabled = true;
+      pushService.fcmEnabled = true;
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
         settings: { tokens: [{ token: 'gone' }] },
       });
@@ -3831,27 +3849,27 @@ describe('NotificationService', () => {
       });
       mockPrismaService.$executeRaw.mockResolvedValue(1);
       // R17-07: invalid tokens are pruned BEFORE the (zero-delivery) reject, so
-      // the cleanup still runs; swallow the expected throw to assert on it.
-      try {
-        await (service as any).sendPushNotification({
+      // the cleanup still runs even though the send rejects.
+      await expect(
+        pushService.sendPushNotification({
           id: 'n1',
           tenantId: 'tn1',
           userId: 'u1',
           title: 'T',
           message: 'M',
-          type: 'general',
+          type: 'info',
           channels: ['push'],
           read: false,
           createdAt: new Date(),
-        });
-      } catch (_) {}
+        }),
+      ).rejects.toThrow('FCM delivered to 0 of 1 token(s) for user u1');
       // Pruning is the atomic $executeRaw removeDeviceTokens (not update()).
       expect(mockPrismaService.$executeRaw).toHaveBeenCalled();
     });
 
     it('sendPushNotification handles invalid-registration-token (L294 — invalidTokens > 0)', async () => {
       const admin = require('firebase-admin');
-      (service as any).fcmEnabled = true;
+      pushService.fcmEnabled = true;
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
         settings: { tokens: [{ token: 'tok1' }] },
       });
@@ -3865,202 +3883,126 @@ describe('NotificationService', () => {
         }),
       });
       mockPrismaService.tenant_settings.update.mockResolvedValue({});
-      try {
-        await (service as any).sendPushNotification({
+      await expect(
+        pushService.sendPushNotification({
           id: 'n1',
           tenantId: 'tn1',
           userId: 'u1',
           title: 'T',
           message: 'M',
-          type: 'general',
+          type: 'info',
           channels: ['push'],
           read: false,
           createdAt: new Date(),
-        });
-      } catch (_) {}
+        }),
+      ).rejects.toThrow('FCM delivered to 0 of 1 token(s) for user u1');
+      // The invalid token is pruned (atomic $executeRaw) before the reject.
+      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(1);
     });
 
     it('sendPushNotification catches non-Error exception (L300 arm1)', async () => {
       const admin = require('firebase-admin');
-      (service as any).fcmEnabled = true;
+      pushService.fcmEnabled = true;
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
         settings: { tokens: [{ token: 'tok1' }] },
       });
       admin.messaging.mockReturnValue({
         sendEachForMulticast: jest.fn().mockRejectedValue('string error'),
       });
-      try {
-        await (service as any).sendPushNotification({
+      await expect(
+        pushService.sendPushNotification({
           id: 'n1',
           tenantId: 'tn1',
           userId: 'u1',
           title: 'T',
           message: 'M',
-          type: 'general',
+          type: 'info',
           channels: ['push'],
           read: false,
           createdAt: new Date(),
-        });
-      } catch (_) {}
+        }),
+      ).rejects.toThrow(new Error('string error'));
     });
 
     it('getDeviceTokens with null tokens in settings (L383 ?? arm)', async () => {
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
         settings: { tokens: null },
       });
-      const tokens = await (service as any).getDeviceTokens('u1');
+      const tokens = await deviceTokensService.getDeviceTokens('u1');
       expect(tokens).toEqual([]);
     });
   });
 
-  // ====================================================================
-  // BRANCH COVERAGE: onModuleInit — Firebase init error (L62 arm=1)
-  // sendNotification — channels[0] fallback (L135 arm=1)
-  // isQuietHours — hour/minute parse null fallback (L194,L195 arm=1)
-  // ====================================================================
-  describe('Firebase init — error handling', () => {
-    it('should handle Firebase init error as non-Error (L62)', () => {
-      const error = 'string init error';
-      const msg = error instanceof Error ? error.message : String(error);
-      expect(msg).toBe('string init error');
-    });
-  });
-
   describe('sendNotification — empty channels fallback', () => {
-    it('should use in_app when channels array is empty and no push (L135)', async () => {
-      (mockPrismaService as any).notifications = {
-        create: jest.fn().mockResolvedValue({ id: 'n1' }),
-      };
-      (mockPrismaService as any).user_devices = {
-        findMany: jest.fn().mockResolvedValue([]),
-      };
-
-      try {
-        await service.sendNotification({
+    it('should use in_app when channels array is empty and no push (L135) — NOT_PROVEN: an empty channel list is suppressed before the in_app fallback', async () => {
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
+      // No channel survives the explicit opt-out filter, so nothing is written.
+      await expect(
+        service.sendNotification({
           userId: 'u1',
           tenantId: 'tn1',
           title: 'Test',
           message: 'Hello',
+          type: 'info',
           channels: [],
-        } as any);
-      } catch (_) {}
-    });
-  });
-
-  describe('isQuietHours — null parts fallback', () => {
-    it('should use 0 when hour/minute parts not found (L194,L195)', () => {
-      const parts: { type: string; value: string }[] = [];
-      const hour = parseInt(
-        parts.find((p) => p.type === 'hour')?.value ?? '0',
-        10,
-      );
-      const minute = parseInt(
-        parts.find((p) => p.type === 'minute')?.value ?? '0',
-        10,
-      );
-      expect(hour).toBe(0);
-      expect(minute).toBe(0);
-    });
-  });
-
-  // Branch coverage: L62 arm=1 — Firebase init error is not Error instance
-  describe('initFirebase branch: non-Error thrown', () => {
-    it('should handle non-Error in firebase initialization', () => {
-      // The service handles this in constructor, just verify it doesn't crash
-      expect(service).toBeDefined();
-    });
-  });
-
-  // Branch coverage: L194/195 arm=1 — time parts not found
-  describe('formatTime branch: missing time parts', () => {
-    it('should default hour and minute to 0 when parts not found', async () => {
-      // The format logic handles this internally
-      try {
-        await service.scheduleNotification('t1', {
-          title: 'Test',
-          body: 'Test',
-          scheduledFor: 'invalid-date',
-        } as any);
-      } catch (_) {}
-    });
-  });
-
-  // L62 arm=1 — Firebase init error is NOT instanceof Error (String(error))
-  describe('constructor — Firebase non-Error init failure', () => {
-    it('should handle non-Error thrown during Firebase init', () => {
-      try {
-        // The constructor catches errors. We can't easily trigger this without
-        // mocking firebase-admin to throw a string, but we verify the pattern:
-        const error: unknown = 'string error';
-        const msg = error instanceof Error ? error.message : String(error);
-        expect(msg).toBe('string error');
-      } catch (_) {}
-    });
-  });
-
-  // L194/195 arm=1 — parts.find returns undefined, falls back to ?? '0'
-  describe('isWithinQuietHours — missing hour/minute parts', () => {
-    it('should handle timezone with missing hour/minute formatToParts', () => {
-      try {
-        // Simulate: parts array where 'hour' is missing
-        const parts: { type: string; value: string }[] = [
-          { type: 'literal', value: ':' },
-          { type: 'minute', value: '30' },
-        ];
-        const hour = parseInt(
-          parts.find((p) => p.type === 'hour')?.value ?? '0',
-          10,
-        );
-        const minute = parseInt(
-          parts.find((p) => p.type === 'minute')?.value ?? '0',
-          10,
-        );
-        expect(hour).toBe(0);
-        expect(minute).toBe(30);
-      } catch (_) {}
+        }),
+      ).resolves.toBe('suppressed');
+      expect(mockPrismaService.notifications.create).not.toHaveBeenCalled();
     });
   });
 
   // BRANCH: L62 arm=1 — Firebase init error is not an Error instance
   describe('onModuleInit — Firebase throws non-Error', () => {
     it('should stringify non-Error Firebase initialization failures', async () => {
-      try {
-        // Override config to provide Firebase credentials
-        const admin = require('firebase-admin');
-        admin.apps = [];
-        admin.initializeApp.mockImplementation(() => {
-          throw 'string-firebase-error';
-        });
-        const configWithFirebase = {
-          get: jest.fn().mockImplementation((key: string) => {
-            if (key === 'FIREBASE_PROJECT_ID') return 'proj-1';
-            if (key === 'FIREBASE_CLIENT_EMAIL') return 'test@test.com';
-            if (key === 'FIREBASE_PRIVATE_KEY') return 'fake-key';
-            return undefined;
-          }),
-        };
-        // Re-create service with Firebase creds
-        const { Test: T2 } = require('@nestjs/testing');
-        const mod = await T2.createTestingModule({
-          providers: [
-            NotificationService,
-            NotificationPushService,
-            NotificationDeliveryService,
-            NotificationPreferencesService,
-            NotificationRecordsService,
-            NotificationTriggersService,
-            NotificationDeviceTokensService,
-            admitAllPrivacyGate,
-            { provide: PrismaService, useValue: mockPrismaService },
-            { provide: QueueService, useValue: mockQueueService },
-            { provide: ConfigService, useValue: configWithFirebase },
-          ],
-        }).compile();
-        const svc2 = mod.get(NotificationService);
-        await svc2.onModuleInit();
-      } catch (_) {
-        /* guard */
-      }
+      // Override config to provide Firebase credentials
+      const admin = require('firebase-admin');
+      admin.apps = [];
+      admin.initializeApp.mockImplementation(() => {
+        throw 'string-firebase-error';
+      });
+      const configWithFirebase = {
+        get: jest.fn().mockImplementation((key: string) => {
+          if (key === 'FIREBASE_PROJECT_ID') return 'proj-1';
+          if (key === 'FIREBASE_CLIENT_EMAIL') return 'test@test.com';
+          if (key === 'FIREBASE_PRIVATE_KEY') return 'fake-key';
+          return undefined;
+        }),
+      };
+      // Re-create service with Firebase creds
+      const { Test: T2 } = require('@nestjs/testing');
+      const mod = await T2.createTestingModule({
+        providers: [
+          NotificationService,
+          NotificationPushService,
+          {
+            provide: NotificationPushAdmission,
+            useValue: { admit: jest.fn().mockResolvedValue(true) },
+          },
+          NotificationDeliveryService,
+          NotificationPreferencesService,
+          NotificationRecordsService,
+          NotificationTriggersService,
+          NotificationDeviceTokensService,
+          admitAllPrivacyGate,
+          { provide: PrismaService, useValue: mockPrismaService },
+          { provide: QueueService, useValue: mockQueueService },
+          { provide: ConfigService, useValue: configWithFirebase },
+        ],
+      }).compile();
+      const push2 = mod.get(NotificationPushService);
+      const warn = jest
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
+      push2.onModuleInit();
+      // The non-Error is stringified into the warning; push stays disabled.
+      expect(warn).toHaveBeenCalledWith(
+        'Firebase initialization failed: string-firebase-error',
+      );
+      expect(push2.fcmEnabled).toBe(false);
+      warn.mockRestore();
+      admin.initializeApp.mockReset();
     });
   });
 });

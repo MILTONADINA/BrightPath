@@ -32,7 +32,7 @@ do not weaken gates to make this adapter pass.
 ## One-round contract
 
 - Run a learning round in `DETECT → CLASSIFY → SPECIFY → FIX → VERIFY → RECORD`
-  order, within the graph-selected node and its admitted scope.
+  order, within the selected work item and its admitted scope.
 - Validate the canonical control inputs and current source identity before
   creating any evidence. The mode and matrix come from machine-validated
   state; do not select, add, retire, rotate, or rename an angle manually.

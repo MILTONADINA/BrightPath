@@ -1,35 +1,23 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
+import { describe, it, expect } from 'vitest';
+import { render, screen } from '@testing-library/react';
 
 import { TeacherAssessmentsStatCards } from '@/pages/teacher/TeacherAssessmentsStatCards';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const valueFor = (title: string) => screen.getByRole('heading', { level: 3, name: title }).parentElement?.nextElementSibling;
 
 describe('TeacherAssessmentsStatCards', () => {
-  it('renders TeacherAssessmentsStatCards without crashing', () => {
-    const { container } = wrap(<TeacherAssessmentsStatCards totalAssessments={undefined as any} draftCount={undefined as any} publishedCount={undefined as any} coursesCount={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('shows each count under its own card title', () => {
+    render(<TeacherAssessmentsStatCards totalAssessments={12} draftCount={3} publishedCount={9} coursesCount={4} />);
+    expect(valueFor('Total Assessments')).toHaveTextContent('12');
+    expect(valueFor('Draft')).toHaveTextContent('3');
+    expect(valueFor('Published')).toHaveTextContent('9');
+    expect(valueFor('Courses')).toHaveTextContent('4');
+  });
+
+  it('shows zero counts as 0 rather than blank', () => {
+    render(<TeacherAssessmentsStatCards totalAssessments={0} draftCount={0} publishedCount={0} coursesCount={0} />);
+    for (const title of ['Total Assessments', 'Draft', 'Published', 'Courses']) {
+      expect(valueFor(title)).toHaveTextContent('0');
+    }
   });
 });

@@ -48,11 +48,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CreateAssignmentSubmissionSettings', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<CreateAssignmentSubmissionSettings form={makeForm()} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders Submission Settings heading', () => {
     const { getByText } = wrap(<CreateAssignmentSubmissionSettings form={makeForm()} />);
     expect(getByText('Submission Settings')).toBeTruthy();

@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ProgramsService } from './programs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { LIVE_CASCADE_CHILDREN } from './live-cascade-children.helper';
+import { expectNoPrismaCall } from './prisma-untouched.spec-helper';
 
 /**
  * The live-DDL cascade guard refuses to run an unqualified count for a
@@ -81,10 +82,6 @@ describe('ProgramsService', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
   });
 
   describe('create', () => {
@@ -562,11 +559,16 @@ describe('ProgramsService', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
   it('findAll — branch edge cases', async () => {
-    try {
-      await service.findAll();
-    } catch (_) {}
+    jest.clearAllMocks();
+    mockPrismaService.profiles.findUnique.mockResolvedValue(null);
+
+    await expect(
+      Reflect.apply(service.findAll, service, []),
+    ).rejects.toMatchObject({
+      name: 'BadRequestException',
+      message: 'User not found or not associated with a tenant',
+    });
+    expectNoPrismaCall(mockPrismaService);
   });
 });

@@ -52,11 +52,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('NetworkAnalytics (owner)', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<NetworkAnalytics />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders the page heading', () => {
     wrap(<NetworkAnalytics />);
     expect(screen.getByText('Network Analytics')).toBeTruthy();

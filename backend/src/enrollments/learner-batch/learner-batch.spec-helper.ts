@@ -118,6 +118,13 @@ export function itemTx(opts: ItemTxOptions = {}) {
         }
       : opts.item;
   return {
+    organizations: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([
+          { id: SCHOOL, type: 'school', parent_organization_id: null },
+        ]),
+    },
     learner_batches: {
       findFirst: jest
         .fn()

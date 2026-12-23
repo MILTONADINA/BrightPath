@@ -10,6 +10,7 @@
  * value (headroom), conflict, and the decided result.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Link from '@mui/material/Link';
@@ -50,6 +51,7 @@ function FailureBlock({ failure, onReload }: { failure: FinanceAdjustmentsFailur
 
 export default function CorrectionApprovalsPage() {
   const online = useOnlineStatus();
+  const leave = useGuardedLeave();
   const decideLedger = useRef(new IntentLedger());
   const [cursors, setCursors] = useState<Array<string | undefined>>([undefined]);
   const [page, setPage] = useState<CorrectionListPage | null>(null);
@@ -136,7 +138,7 @@ export default function CorrectionApprovalsPage() {
       {detailFailure ? (
         <FailureBlock
           failure={detailFailure}
-          onReload={detail && needsReload(detailFailure) ? () => void open(detail.id) : undefined}
+          onReload={detail && needsReload(detailFailure) ? () => { void leave(() => open(detail.id)); } : undefined}
         />
       ) : null}
       {loadingDetail ? <LoadingState label="Loading the correction." /> : null}

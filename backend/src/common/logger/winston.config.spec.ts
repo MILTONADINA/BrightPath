@@ -28,30 +28,29 @@ describe('winstonLogger', () => {
     expect(winstonLogger.level).toBe('info');
   });
 
-  it('should export WinstonLoggerModule', () => {
-    const { WinstonLoggerModule } = require('./winston.config');
-    expect(WinstonLoggerModule).toBeDefined();
+  // With NODE_ENV unset the module itself (not a copy of its expression, as
+  // the former block asserted) runs at debug level, labels its lines
+  // 'development' and keeps stdout as the only sink.
+  it('with NODE_ENV unset logs at debug, labels development and writes only to the console', () => {
+    delete process.env.NODE_ENV;
+    jest.resetModules();
+    const winston: typeof import('winston') = require('winston');
+    const config: typeof import('./winston.config') = require('./winston.config');
+    expect(config.winstonLogger.level).toBe('debug');
+    expect(config.winstonLogger.defaultMeta).toEqual({
+      service: 'brightpath-backend',
+      environment: 'development',
+    });
+    expect(config.winstonLogger.transports).toHaveLength(1);
+    expect(config.winstonLogger.transports[0]).toBeInstanceOf(
+      winston.transports.Console,
+    );
   });
 
-  // Branch coverage: L15 arm=1 — NODE_ENV is undefined
-  describe('winston config branch: no NODE_ENV', () => {
-    it('should default environment to development when NODE_ENV missing', () => {
-      const origEnv = process.env.NODE_ENV;
-      delete process.env.NODE_ENV;
-      const env = process.env.NODE_ENV || 'development';
-      expect(env).toBe('development');
-      process.env.NODE_ENV = origEnv;
-    });
-
-    it('should create logger with development environment when NODE_ENV is undefined', () => {
-      const origEnv = process.env.NODE_ENV;
-      delete process.env.NODE_ENV;
-      jest.resetModules();
-      try {
-        const { winstonLogger } = require('./winston.config');
-        expect(winstonLogger).toBeDefined();
-      } catch (_) {}
-      if (origEnv !== undefined) process.env.NODE_ENV = origEnv;
-    });
+  it('WinstonLoggerModule is the nest-winston module bound to that logger', () => {
+    // Same module registry as the config (afterEach resets it).
+    const nestWinston: typeof import('nest-winston') = require('nest-winston');
+    const config: typeof import('./winston.config') = require('./winston.config');
+    expect(config.WinstonLoggerModule.module).toBe(nestWinston.WinstonModule);
   });
 });

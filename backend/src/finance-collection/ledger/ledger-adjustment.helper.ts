@@ -156,6 +156,7 @@ export async function listAdjustments(
   const hasMore = rows.length > limit;
   return {
     data: page.map(toAdjustmentResponse),
+    pagination: 'LIVE_KEYSET' as const,
     next_cursor: hasMore
       ? encodeListCursor(page[page.length - 1].id, binding)
       : null,

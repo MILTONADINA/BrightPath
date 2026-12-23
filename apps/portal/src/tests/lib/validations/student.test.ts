@@ -91,6 +91,7 @@ describe('studentSchema', () => {
 
   describe('gender', () => {
     it('accepts male, female, other', () => {
+      expect((['male', 'female', 'other'] as const).length).toBeGreaterThan(0);
       (['male', 'female', 'other'] as const).forEach((gender) => {
         expect(() =>
           studentSchema.parse({ ...validStudent, gender })
@@ -145,6 +146,7 @@ describe('studentSchema', () => {
     });
 
     it('accepts all valid guardian relationships', () => {
+      expect(GUARDIAN_RELATIONSHIPS.length).toBeGreaterThan(0);
       GUARDIAN_RELATIONSHIPS.forEach((rel) => {
         expect(() =>
           studentSchema.parse({ ...validStudent, guardian_relationship: rel })
@@ -173,6 +175,7 @@ describe('studentSchema', () => {
 
   describe('medical fields', () => {
     it('accepts valid blood group', () => {
+      expect(BLOOD_GROUPS.length).toBeGreaterThan(0);
       BLOOD_GROUPS.forEach((blood_group) => {
         expect(() =>
           studentSchema.parse({ ...validStudent, blood_group })
@@ -181,6 +184,7 @@ describe('studentSchema', () => {
     });
 
     it('accepts valid genotype', () => {
+      expect(GENOTYPES.length).toBeGreaterThan(0);
       GENOTYPES.forEach((genotype) => {
         expect(() =>
           studentSchema.parse({ ...validStudent, genotype })

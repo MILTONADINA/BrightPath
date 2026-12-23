@@ -59,11 +59,6 @@ const defaultProps = {
 };
 
 describe('OnboardingLayout', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<OnboardingLayout {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders title', () => {
     wrap(<OnboardingLayout {...defaultProps} />);
     expect(screen.getByText('School Setup')).toBeTruthy();

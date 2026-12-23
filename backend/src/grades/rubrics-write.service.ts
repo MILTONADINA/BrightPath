@@ -104,7 +104,7 @@ export class RubricsWriteService {
     }
 
     await this.prisma.grading_rubrics.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: {
         ...(dto.name !== undefined ? { name: dto.name } : {}),
         ...(dto.description !== undefined

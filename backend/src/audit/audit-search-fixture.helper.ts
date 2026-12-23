@@ -99,23 +99,40 @@ export function inMemoryAuditPrisma(
       },
     },
     audit_search_snapshots: {
+      // The compound unique plus any extra unique-where filter (tenant_id),
+      // exactly as Prisma applies it: a row of another scope is invisible.
       findUnique: ({
-        where,
+        where: { principal_id_intent_id: key, ...rest },
       }: {
         where: {
           principal_id_intent_id: { principal_id: string; intent_id: string };
-        };
+        } & Where;
       }) =>
         Promise.resolve(
           snapshots.find(
             (s) =>
-              s.principal_id === where.principal_id_intent_id.principal_id &&
-              s.intent_id === where.principal_id_intent_id.intent_id,
+              s.principal_id === key.principal_id &&
+              s.intent_id === key.intent_id &&
+              matches(s, rest),
           ) ?? null,
         ),
       findFirst: ({ where }: { where: Where }) =>
         Promise.resolve(snapshots.find((s) => matches(s, where)) ?? null),
       create: ({ data }: { data: Record<string, unknown> }) => {
+        // @@unique([principal_id, intent_id]) (schema.prisma) is global.
+        if (
+          snapshots.some(
+            (s) =>
+              s.principal_id === data.principal_id &&
+              s.intent_id === data.intent_id,
+          )
+        ) {
+          return Promise.reject(
+            Object.assign(new Error('Unique constraint failed'), {
+              code: 'P2002',
+            }),
+          );
+        }
         const row = { id: `snap-${snapshots.length + 1}`, ...data };
         snapshots.push(row);
         return Promise.resolve(row);

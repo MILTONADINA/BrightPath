@@ -1,32 +1,77 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { NetworkStats } from '@/lib/api/owner';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/components/owner/UsageMonitoringTab', () => ({
-  UsageMonitoringTab: (props: any) => <div data-testid="UsageMonitoringTab">{props.children || 'UsageMonitoringTab'}</div>
+const st = vi.hoisted(() => ({
+  tenantId: 't1' as string | null,
+  fetchNetworkStats: vi.fn(),
 }));
+
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ profile: st.tenantId ? { id: 'u1', tenant_id: st.tenantId } : null }),
+}));
+
+vi.mock('@/lib/api/owner', () => ({ fetchNetworkStats: st.fetchNetworkStats }));
 
 import { UsageTab } from '@/components/owner/UsageTab';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const stats: NetworkStats = { totalSchools: 4, totalStudents: 1250, totalStaff: 87 };
 
-describe('UsageTab', () => {
-  it('renders UsageTab without crashing', () => {
-    const { container } = wrap(<UsageTab />);
-    expect(container).toBeTruthy();
+function renderIt() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <UsageTab />
+    </QueryClientProvider>,
+  );
+}
+
+function valueFor(title: string): string {
+  const card = screen.getByText(title).parentElement?.parentElement;
+  if (!card) throw new Error(`card ${title} not found`);
+  return card.textContent ?? '';
+}
+
+beforeEach(() => {
+  st.tenantId = 't1';
+  st.fetchNetworkStats.mockReset().mockResolvedValue(stats);
+});
+
+describe('UsageTab (delegates to UsageMonitoringTab)', () => {
+  it('shows a loading indicator while network stats are fetched', () => {
+    st.fetchNetworkStats.mockReturnValue(new Promise<NetworkStats>(() => undefined));
+    renderIt();
+    expect(screen.getByText('Loading...')).toBeInTheDocument();
+    expect(screen.queryByText('Total Students')).toBeNull();
+  });
+
+  it('shows the measured student, staff and school totals from the network stats call', async () => {
+    renderIt();
+    expect(await screen.findByText('Total Students')).toBeInTheDocument();
+    expect(st.fetchNetworkStats).toHaveBeenCalledTimes(1);
+    expect(st.fetchNetworkStats).toHaveBeenCalledWith();
+    expect(valueFor('Total Students')).toContain('1250');
+    expect(valueFor('Active Staff')).toContain('87');
+    expect(valueFor('Active Schools')).toContain('4');
+    expect(screen.getByText(/metering is not yet available/)).toBeInTheDocument();
+  });
+
+  it('shows an error with retry and no totals when the stats call fails; retry refetches', async () => {
+    st.fetchNetworkStats.mockRejectedValueOnce(new Error('403 Forbidden'));
+    renderIt();
+    expect(await screen.findByText('Network usage could not be loaded')).toBeInTheDocument();
+    expect(screen.getByText('No usage totals are shown because the measurement failed.')).toBeInTheDocument();
+    expect(screen.queryByText('Total Students')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /retry/i }));
+    await waitFor(() => expect(st.fetchNetworkStats).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText('Total Students')).toBeInTheDocument();
+  });
+
+  it('without a tenant it does not call the API and shows nothing measured', async () => {
+    st.tenantId = null;
+    renderIt();
+    expect(st.fetchNetworkStats).not.toHaveBeenCalled();
+    expect(await screen.findByText('Usage has not been measured for this organisation yet.')).toBeInTheDocument();
   });
 });

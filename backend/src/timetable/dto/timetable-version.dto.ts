@@ -516,6 +516,12 @@ export class TimetableVersionCurrentMetaDto {
 }
 
 export class TimetableVersionCurrentViewDto {
+  @ApiProperty({
+    enum: ['LIVE_KEYSET'],
+    description:
+      'Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim',
+  })
+  pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: TimetableVersionCurrentVersionDto })
   version!: TimetableVersionCurrentVersionDto;
   @ApiProperty({ type: TimetableVersionFreshnessDto })

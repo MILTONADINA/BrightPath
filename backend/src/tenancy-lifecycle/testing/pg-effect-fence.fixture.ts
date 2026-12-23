@@ -12,6 +12,7 @@ export async function seedEffectFenceFixture(
     tenant: randomUUID(),
     school: randomUUID(),
     actor: randomUUID(),
+    staff: randomUUID(),
     admin: randomUUID(),
     student: randomUUID(),
     guardian: randomUUID(),
@@ -68,6 +69,21 @@ export async function seedEffectFenceFixture(
         },
       });
     }
+    await tx.staff.create({
+      data: {
+        id: ids.staff,
+        tenant_id: ids.tenant,
+        organization_id: ids.school,
+        user_id: ids.actor,
+        staff_number: 'FENCE-STAFF-1',
+        employee_type: 'administrative',
+        designation: 'Cash custodian',
+        gender: 'other',
+        phone: '+254****0000',
+        hire_date: new Date('2026-01-01T00:00:00Z'),
+        employment_status: 'active',
+      },
+    });
     await tx.students.create({
       data: {
         id: ids.student,
@@ -149,7 +165,7 @@ export async function seedEffectFenceFixture(
     amount: '100.00',
     currency: 'KES',
     custody_evidence_ref: 'synthetic-custody-proof',
-    custody_holder_id: ids.actor,
+    custody_holder_id: ids.staff,
   };
   return { ids, body };
 }

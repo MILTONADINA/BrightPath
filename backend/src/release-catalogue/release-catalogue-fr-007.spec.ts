@@ -16,6 +16,15 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  'publication.policy.current.read':
+    'GET /api/v1/academic-publication/policy/current',
+  'identity.self.roles.read': 'GET /api/v1/auth/roles',
+  'identity.self.password_status.read': 'GET /api/v1/users/me/password-status',
+  'platform.tenant.restrict':
+    'POST /api/v1/platform/tenants/:tenantId/restrictions',
+  'platform.tenant.restriction_lift':
+    'POST /api/v1/platform/tenants/:tenantId/restrictions/:restrictionId/lift',
+  'operations.signal.journey.read': 'GET /api/v1/ops/signals/:journey',
   'platform.tenant.subscription_activate':
     'POST /api/v1/platform/tenants/:tenantId/subscriptions',
   'platform.tenant.activation_offers_read':
@@ -205,6 +214,11 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/academic/assignments/:assignmentKey/supersede',
   'academic.assignment.end':
     'POST /api/v1/academic/assignments/:assignmentKey/end',
+  'enrolment.prerequisite-policy.draft':
+    'POST /api/v1/enrolment-prerequisite-policies',
+  'enrolment.prerequisite-policy.publish':
+    'POST /api/v1/enrolment-prerequisite-policies/:id/publish',
+  'enrolment.prerequisite.authorize': 'POST /api/v1/enrolment-prerequisites',
   'enrolment.membership.create': 'POST /api/v1/enrolment-memberships',
   'progression.enrolment.withdraw': 'POST /api/v1/enrollments/:id/withdraw',
   // Attendance (FIRST_SCHOOL_PORTAL_V1 rows 23, 24, 26, 27).
@@ -214,6 +228,14 @@ const PINNED: Record<string, string> = {
   'attendance.session.commit':
     'POST /api/v1/attendance/configured-sessions/:id/commits',
   'attendance.mark.correct': 'POST /api/v1/attendance/commits/:id/corrections',
+  'attendance.policy.list': 'GET /api/v1/attendance/policies',
+  'attendance.policy.current': 'GET /api/v1/attendance/policies/current',
+  'attendance.commit.read':
+    'GET /api/v1/attendance/configured-sessions/:id/commit',
+  'attendance.session.list': 'GET /api/v1/attendance/configured-sessions',
+  'attendance.session.read': 'GET /api/v1/attendance/configured-sessions/:id',
+  'attendance.session.roster':
+    'GET /api/v1/attendance/configured-sessions/:id/roster',
   // Grades (FIRST_SCHOOL_PORTAL_V1 rows 29, 31, 34, 35).
   'academic.assessment_definition.define': 'POST /api/v1/academic/assessments',
   'academic.assessment_definition.change':
@@ -224,6 +246,12 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/academic-publication/grades/:versionId/corrections',
   'publication.grade.withdraw':
     'POST /api/v1/academic-publication/grades/:versionId/withdrawal',
+  'publication.grade.draft.save':
+    'PUT /api/v1/academic-publication/grades/drafts/:assessmentId/:learnerId',
+  'publication.grade.decide':
+    'POST /api/v1/academic-publication/grades/:versionId/decision',
+  'publication.grade.publish':
+    'POST /api/v1/academic-publication/grades/:versionId/publication',
   // Versioned timetable (G2.1 slice B; release-catalogue-timetable-versions.spec.ts
   // reads each binding from its controller).
   'timetable.draft.create': 'POST /api/v1/timetables/drafts',
@@ -245,6 +273,9 @@ const PINNED: Record<string, string> = {
   'timetable.utilization.read': 'GET /api/v1/timetables/utilization',
   // asset.alert.list adds one immutable read binding; it is not release admission.
   'asset.alert.list': 'GET /api/v1/assets/stores/alerts',
+  // FR-012 adds one immutable effect binding; it is not release admission.
+  'asset.stock.lot.quarantine_expired':
+    'POST /api/v1/assets/stores/lots/quarantine-expired',
   // Views (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50-54): all NOT_MAPPED,
   // so no id is pinned; release-catalogue-rows-views.spec.ts pins the absence.
 };

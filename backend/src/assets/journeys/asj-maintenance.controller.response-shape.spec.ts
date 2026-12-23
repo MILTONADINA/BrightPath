@@ -260,6 +260,10 @@ describe('INV-CONTRACT-023 asset maintenance journey responses match their publi
         asset_id: ASSET,
       }),
     );
+    prisma.assets.findFirst.mockResolvedValue({ asset_category_id: uuid(9) });
+    prisma.asset_class_activation_inputs.findFirst.mockResolvedValue(
+      modelRow('asset_class_activation_inputs', { ...where }),
+    );
     const svc = new AssetJourneyMaintenanceService(prisma as never);
     const body = {
       organizationId: SCHOOL,

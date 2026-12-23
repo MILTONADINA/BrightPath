@@ -89,10 +89,6 @@ describe('SyncOfflineController', () => {
     admissionSpy.mockRestore();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('FR-016 signed pull cursor denial', () => {
     beforeEach(() => {
       mockHelper.queryTableSafe.mockResolvedValue([{ id: '1' }]);

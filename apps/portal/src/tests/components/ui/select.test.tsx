@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -36,9 +36,10 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('Select', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <Select>
+  it('shows the placeholder in the combobox and selecting an option reports its value and shows its label', () => {
+    const onValueChange = vi.fn();
+    wrap(
+      <Select onValueChange={onValueChange}>
         <SelectTrigger><SelectValue placeholder="Pick one" /></SelectTrigger>
         <SelectContent>
           <SelectItem value="a">Option A</SelectItem>
@@ -46,11 +47,18 @@ describe('Select', () => {
         </SelectContent>
       </Select>
     );
-    expect(container).toBeTruthy();
+    const combo = screen.getByRole('combobox');
+    expect(combo).toHaveTextContent('Pick one');
+    fireEvent.mouseDown(combo);
+    const listbox = screen.getByRole('listbox');
+    expect(within(listbox).getAllByRole('option').map((o) => o.textContent)).toEqual(['Option A', 'Option B']);
+    fireEvent.click(within(listbox).getByRole('option', { name: 'Option B' }));
+    expect(onValueChange).toHaveBeenCalledWith('b');
+    expect(screen.getByRole('combobox')).toHaveTextContent('Option B');
   });
 
-  it('renders with a controlled value', () => {
-    const { container } = wrap(
+  it('shows the label of a controlled value', () => {
+    wrap(
       <Select value="a" onValueChange={vi.fn()}>
         <SelectTrigger><SelectValue /></SelectTrigger>
         <SelectContent>
@@ -58,11 +66,11 @@ describe('Select', () => {
         </SelectContent>
       </Select>
     );
-    expect(container).toBeTruthy();
+    expect(screen.getByRole('combobox')).toHaveTextContent('Alpha');
   });
 
-  it('renders with defaultValue', () => {
-    const { container } = wrap(
+  it('shows the label of defaultValue when uncontrolled', () => {
+    wrap(
       <Select defaultValue="b">
         <SelectTrigger><SelectValue /></SelectTrigger>
         <SelectContent>
@@ -70,11 +78,11 @@ describe('Select', () => {
         </SelectContent>
       </Select>
     );
-    expect(container).toBeTruthy();
+    expect(screen.getByRole('combobox')).toHaveTextContent('Bravo');
   });
 
-  it('is disabled when disabled=true', () => {
-    const { container } = wrap(
+  it('is disabled when disabled=true and does not open', () => {
+    wrap(
       <Select disabled={true}>
         <SelectTrigger><SelectValue placeholder="Disabled" /></SelectTrigger>
         <SelectContent>
@@ -82,24 +90,15 @@ describe('Select', () => {
         </SelectContent>
       </Select>
     );
-    expect(container).toBeTruthy();
-  });
-});
-
-describe('SelectValue', () => {
-  it('renders null (registers placeholder via context)', () => {
-    const { container } = wrap(
-      <Select>
-        <SelectTrigger><SelectValue placeholder="Select one" /></SelectTrigger>
-        <SelectContent><SelectItem value="x">X</SelectItem></SelectContent>
-      </Select>
-    );
-    expect(container).toBeTruthy();
+    const combo = screen.getByRole('combobox');
+    expect(combo).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.mouseDown(combo);
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 });
 
 describe('SelectGroup', () => {
-  it('renders children as-is', () => {
+  it('renders grouped items as ordinary options', () => {
     wrap(
       <Select>
         <SelectTrigger><SelectValue /></SelectTrigger>
@@ -110,13 +109,14 @@ describe('SelectGroup', () => {
         </SelectContent>
       </Select>
     );
-    expect(document.body).toBeTruthy();
+    fireEvent.mouseDown(screen.getByRole('combobox'));
+    expect(screen.getByRole('option', { name: 'Group Item' })).toBeInTheDocument();
   });
 });
 
 describe('SelectSeparator', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('keeps both items on either side of the separator selectable', () => {
+    wrap(
       <Select>
         <SelectTrigger><SelectValue /></SelectTrigger>
         <SelectContent>
@@ -126,7 +126,8 @@ describe('SelectSeparator', () => {
         </SelectContent>
       </Select>
     );
-    expect(container).toBeTruthy();
+    fireEvent.mouseDown(screen.getByRole('combobox'));
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['A', 'B']);
   });
 });
 

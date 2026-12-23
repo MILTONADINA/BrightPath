@@ -402,7 +402,11 @@ export async function publishAlumniEventVersion(
       data: { state: 'SUPERSEDED' },
     });
     const published = await tx.alumni_event_versions.update({
-      where: { id: version.id },
+      where: {
+        id: version.id,
+        tenant_id: ctx.tenantId,
+        organization_id: event.organization_id,
+      },
       data: {
         state: 'PUBLISHED',
         start_utc: verdict.startUtc,

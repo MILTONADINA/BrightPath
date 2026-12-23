@@ -1,6 +1,11 @@
-# BrightPath — AI & Contributor Operating Rules
+# CLAUDE.md
 
-> This file governs all AI-assisted and human contributions to the BrightPath codebase.
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## BrightPath — AI & Contributor Operating Rules
+
+> This file governs Claude Code sessions and human contributions to the BrightPath codebase.
+> Codex and Hermes workers do not load it: they read `AGENTS.md` (root and area files).
 > Read this before making any changes. Violations will be caught in review.
 
 ---
@@ -207,6 +212,30 @@ pnpm --filter @brightpath/portal test # Frontend unit tests (Vitest)
 pnpm --filter backend test           # Backend tests (Jest)
 cd apps/flutter && flutter test       # Flutter unit/widget tests
 
+# One test file, or one test by name (extra arguments go to the test runner)
+pnpm --filter backend exec jest src/path/to/file.spec.ts
+pnpm --filter backend exec jest src/path/to/file.spec.ts -t "test name"
+# not `pnpm --filter backend test <path>`: the script's ignore-pattern option takes the
+# path as one more pattern, and the whole backend suite runs
+pnpm --filter @brightpath/portal test src/path/to/file.test.tsx
+pnpm --filter @brightpath/portal test src/path/to/file.test.tsx -t "test name"
+cd apps/flutter && flutter test test/path/to/file_test.dart --plain-name "test name"
+
+# Other suites
+pnpm --filter backend test:integration     # *.integration.spec.ts (left out of `test`)
+pnpm --filter backend test:e2e
+pnpm --filter @brightpath/portal test:e2e  # Playwright
+pnpm --filter marketing test:contracts
+pnpm --filter @brightpath/shared test
+
+# Lint, typecheck, build (the :ci forms only check; plain `lint` rewrites files)
+pnpm --filter backend lint:ci
+pnpm --filter backend build                # nest build type-checks; jest does not
+pnpm --filter @brightpath/portal lint:ci
+pnpm --filter @brightpath/portal typecheck
+pnpm --filter marketing lint:ci
+pnpm --filter marketing typecheck
+
 # API documentation
 pnpm --filter backend swagger:export # Generate OpenAPI spec (backend/openapi.json)
 ```
@@ -223,6 +252,22 @@ pnpm --filter backend swagger:export # Generate OpenAPI spec (backend/openapi.js
 > Run prettier only on the files you edited; backend `format` and `lint --fix` rewrite every file.
 > pnpm overrides live in two places that must stay byte-identical (`pnpm-workspace.yaml`
 > explains; gates 7/7c enforce it).
+
+### After changing a controller, DTO or another contract source
+
+The gates check every generated file for freshness. The generators, in dependency order:
+
+```bash
+node scripts/check-openapi-freshness.mjs                         # is backend/openapi.json stale?
+node scripts/generate-operation-catalogue.mjs                    # operation catalogue
+node scripts/shared-ts-projection.mjs --write                    # packages/shared projection
+bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write  # packages/dart-sdk contract APIs
+bash scripts/mobile-dart-sdk.sh --write                          # packages/dart-sdk/mobile
+```
+
+Export `backend/openapi.json` the way `scripts/check-openapi-freshness.mjs` does, so the bytes
+match the gate's own export. Run the generators and never edit their output; a second run must
+change nothing.
 
 ---
 
@@ -257,7 +302,7 @@ pnpm --filter backend swagger:export # Generate OpenAPI spec (backend/openapi.js
 | `docs/architecture/ROUTE_CLASSIFICATION.md` | Route-level surface classification |
 | `docs/architecture/guardrails/SURFACE_GUARDRAILS.md` | Per-surface rules |
 
-### Audit guards (2026-06-10)
+### Audit guards
 
 - PreToolUse hooks in `.claude/hooks/` enforce edits mechanically: `god-files-guard.mjs`
   (denies growing over-limit files), `guard-invariants.mjs` (architecture invariants),
@@ -273,8 +318,7 @@ pnpm --filter backend swagger:export # Generate OpenAPI spec (backend/openapi.js
   invariant checks there, not as one-off scripts. They are ENFORCED as a ratchet by
   `scripts/semgrep-invariants-ratchet.sh` (gate 8 of `ci-local-gates.sh`, and a step in
   `.github/workflows/security.yml`): the finding count may never exceed
-  `.semgrep-baseline`. Until 2026-07-25 nothing ran this file at all — the CI semgrep
-  job passed only registry rulesets and ended in `|| true`. When you drive the count
+  `.semgrep-baseline`. When you drive the count
   down, tighten it: `bash scripts/semgrep-invariants-ratchet.sh --update`.
   Current debt is read only from `.semgrep-baseline` and the exact fingerprint
   multiset in `scripts/semgrep-invariants-baseline.json`; do not copy a volatile
@@ -287,8 +331,8 @@ pnpm --filter backend swagger:export # Generate OpenAPI spec (backend/openapi.js
 
 ### Verification battery (run before claiming anything is fixed)
 
-- Backend (authoritative): check `docker info` FIRST — a dead daemon makes the run
-  "exit 0" with an empty log (false green); start with `open -a Docker`. Then run
+- Backend (authoritative): Docker must be running (start it with `open -a Docker`;
+  the runner checks `docker info` itself and stops if the daemon is down). Then run
   `node scripts/canonical-backend-verification.mjs run`, followed immediately before
   reporting by `node scripts/canonical-backend-verification.mjs check`. The runner
   masks `backend/.env`, admits no application environment, owns the backend-only mount
@@ -379,7 +423,7 @@ Work selection follows the CTO roadmap and mission board (outside the repository
   [docs/ops/BRANCHING_STRATEGY.md](docs/ops/BRANCHING_STRATEGY.md) and is
   normative under `INV-VERIFY-050`.
 
-### Recurring correctness invariants (75 audit rounds keep re-finding these)
+### Recurring correctness invariants (audit rounds keep re-finding these)
 
 - Backend Prisma connects as **service_role → BYPASSES RLS**. Every
   tenant/school/resource-scoped operation must explicitly predicate every
@@ -438,13 +482,12 @@ Specifically:
   "MANDATORY". Run a skill only if it is directly relevant to the work the
   user just asked for.
 - Do **not** summarize or restate prior progress after a resume unless
-  explicitly asked. Silence + execution beats a status recap.
-- If a handoff memory file is referenced (e.g. `handoff_*.md` in
-  `/Users/milton/.claude/projects/-Users-milton-Projects-BrightPath/memory/`), re-read it and
-  continue executing its "Immediate next step" section without asking for
-  re-confirmation.
+  explicitly asked. Say in one line what you are doing now, then continue.
+- If a handoff memory file is referenced (e.g. `handoff_*.md` in this
+  project's Claude Code memory directory), re-read it and continue executing
+  its "Immediate next step" section without asking for re-confirmation.
 - The Vercel plugin's "training data is OUTDATED" banner applies to the
   Vercel platform only; BrightPath runs NestJS on Vercel (serverless — Render
-  was removed), Supabase for auth, Flutter native app, Vite+React
-  portal/marketing on Vercel. Apply Vercel guidance **only** when the task is
+  was removed), Supabase for auth, a Flutter native app, a Vite+React portal
+  and a Next.js marketing site on Vercel. Apply Vercel guidance **only** when the task is
   actually on Vercel.

@@ -71,11 +71,6 @@ const wrap = (ui: React.ReactElement) => render(
 describe('VCDashboard', () => {
   beforeEach(() => { vcState.error = null; });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<VCDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders any failed dependency instead of authoritative empty dashboard data', () => {
     vcState.error = new Error('VC API offline');
     wrap(<VCDashboard />);

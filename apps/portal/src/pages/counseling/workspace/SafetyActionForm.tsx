@@ -13,6 +13,7 @@ import {
   classifyCounselingError,
   newIntentId,
   type SafetyActionRecord,
+  counselingSaveText,
 } from '@/lib/api/counseling-cases';
 import { useRecordSafetyAction } from '@/hooks/useCounselingCases';
 import { CounselingDenied, CounselingStatusChip } from '../CounselingStates';
@@ -75,7 +76,7 @@ export default function SafetyActionForm({ caseId }: { caseId: string }) {
       />
       {failure ? (
         <Alert severity="error" role="alert">
-          The safety action could not be recorded. Please try again or escalate by phone.
+          {counselingSaveText(record.error, 'The safety action could not be recorded. Please try again or escalate by phone.')}
         </Alert>
       ) : null}
       <Button

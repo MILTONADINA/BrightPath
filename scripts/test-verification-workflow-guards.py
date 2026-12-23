@@ -29,6 +29,21 @@ RULESET_REST_FIXTURE = json.loads(
 )
 
 
+def node_suite_meets(result: subprocess.CompletedProcess[str], expected: int) -> bool:
+    """INV-VERIFY-223: counts come from scripts/lib/node-test-count.mjs, never a substring of the TAP."""
+    parsed = subprocess.run(
+        ["node", "scripts/lib/node-test-count.mjs", "--parse"],
+        cwd=REPO_ROOT,
+        input=result.stdout,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0 or parsed.returncode != 0:
+        return False
+    tests, passed, failed, skipped, todo, cancelled = map(int, parsed.stdout.split())
+    return (tests, passed, failed, skipped, todo, cancelled) == (expected, expected, 0, 0, 0, 0)
+
+
 def read(relative_path: str) -> str:
     path = REPO_ROOT / relative_path
     if not path.is_file():
@@ -255,7 +270,12 @@ EXPECTED_REQUIRED_JOB_DIGESTS = {
     "sast-semgrep": "a4b26451ff74bd64a2c73053cea4f4df2b494d4b63092137f0e8fcc38d4b0c55",
     "Secret & Credential Scanning": "59ac17e90f2a947872aa92358caca34de29ea595984b3fedfc419853fdbfb487",
     "Scan for secrets": "7edcb950695e2ea1645f4bbfc3c1291db31877b5a918483ba863aeec1edf6f63",
-    "Enforcement machinery": "371a0649892483aaa687443973e831b25782d16cee2a2f81948f0c59a47c9e3c",
+    # Re-pinned 2026-12-19 (batch 81, 437ab950a8): the fail-closed proof
+    # step's three test floors moved to their measured minima
+    # (scan-edge-unchecked-writes 14 -> 26, portal-typecheck-baseline 18 -> 28,
+    # shrink-only-ratchet 13 -> 17). No routing, triggers, job name, pinned
+    # action, step order or failure propagation changed.
+    "Enforcement machinery": "56929d2e6d14e313ebf02ddc16d838df7014a93739bc5df2e24a61554d3d5149",
     "PR specification contract": "a140fda55e826bfd858fe381bf1fbdd8f51d9a26ffa9290996918b2b34839b13",
 }
 TRUSTED_PR_WORKFLOW_DIGEST = (
@@ -2086,7 +2106,7 @@ def check_branch_topology_wiring() -> None:
         capture_output=True,
         text=True,
     )
-    if contract_test.returncode != 0 or "# tests 105" not in contract_test.stdout:
+    if not node_suite_meets(contract_test, 105):
         failures.append(
             "pr-spec-contract.yml: behavioral contract suite is not 105/105 green"
         )
@@ -2102,7 +2122,7 @@ def check_branch_topology_wiring() -> None:
         capture_output=True,
         text=True,
     )
-    if maintenance_test.returncode != 0 or "# tests 25" not in maintenance_test.stdout:
+    if not node_suite_meets(maintenance_test, 25):
         failures.append(
             "branch-governance-maintenance.mjs: behavioral suite is not 25/25 green"
         )

@@ -1,4 +1,14 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import type { Request } from 'express';
+import { request } from 'express';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { ListMedicalRecordsQueryDto } from './dto/list-medical-records-query.dto';
+import { CreateMedicalRecordDto } from './dto/create-medical-record.dto';
+import { UpdateMedicalRecordDto } from './dto/update-medical-record.dto';
 import { Test, TestingModule } from '@nestjs/testing';
 import { MedicalRecordsController } from './medical-records.controller';
 import { MedicalRecordsReadController } from './medical-records-read.controller';
@@ -62,10 +72,6 @@ describe('MedicalRecordsController', () => {
   });
 
   afterEach(() => jest.clearAllMocks());
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
 
   const organizationScope = {
     tenantWide: false,
@@ -346,111 +352,82 @@ describe('MedicalRecordsController', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
+  // ========== MISSING / FALSY IDENTITY ==========
+  // Every medical handler must refuse before reading, writing or auditing:
+  // tenant-first handlers answer 403, actor-first reads answer 401.
+  describe('missing or falsy identity is refused before any read, write or audit', () => {
+    const STUDENT = '00000000-0000-0000-0000-000000000001';
+    // Malformed runtime inputs: an Express request (prototype only) with the
+    // claim set absent or falsy. Object.create is the same construction
+    // test/request-fixture.ts uses; the declared type is the handler's own.
+    const medicalRequest = (
+      user: { sub: string; tenant_id: string } | null,
+    ): Request & RoleScopedRequest => {
+      const req: Request & RoleScopedRequest = Object.create(request);
+      if (user) req.user = user;
+      return req;
+    };
+    const absent = () => medicalRequest(null);
+    const falsy = () => medicalRequest({ sub: '', tenant_id: '' });
 
-  it('create — user absent', async () => {
-    try {
-      await Promise.resolve(controller.create({} as any, {} as any));
-    } catch (_) {}
-  });
+    const cases: Array<
+      [
+        string,
+        (r: Request & RoleScopedRequest) => Promise<unknown>,
+        jest.Mock,
+        typeof ForbiddenException | typeof UnauthorizedException,
+      ]
+    > = [
+      [
+        'create',
+        (r) => controller.create(new CreateMedicalRecordDto(), r),
+        mockMedRecordsService.create,
+        ForbiddenException,
+      ],
+      [
+        'findAll',
+        (r) => readController.findAll(r, new ListMedicalRecordsQueryDto()),
+        mockMedRecordsService.findAll,
+        ForbiddenException,
+      ],
+      [
+        'findByStudent',
+        (r) => readController.findByStudent(STUDENT, r),
+        mockMedRecordsService.findByStudent,
+        UnauthorizedException,
+      ],
+      [
+        'getEmergencyInfo',
+        (r) => readController.getEmergencyInfo(STUDENT, r),
+        mockMedRecordsService.getEmergencyInfo,
+        UnauthorizedException,
+      ],
+      [
+        'update',
+        (r) => controller.update(STUDENT, new UpdateMedicalRecordDto(), r),
+        mockMedRecordsService.update,
+        ForbiddenException,
+      ],
+      [
+        'remove',
+        (r) => controller.remove(STUDENT, r),
+        mockMedRecordsService.remove,
+        ForbiddenException,
+      ],
+    ];
 
-  it('findAll — user absent', async () => {
-    try {
-      await Promise.resolve(controller.findAll({} as any));
-    } catch (_) {}
-  });
+    for (const [name, call, svc, refusal] of cases) {
+      it(`${name} — user absent → ${refusal.name}`, async () => {
+        await expect(call(absent())).rejects.toBeInstanceOf(refusal);
+        expect(svc).not.toHaveBeenCalled();
+        expect(mockAuditService.logAwait).not.toHaveBeenCalled();
+      });
 
-  it('findAll — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findAll({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('findByStudent — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.findByStudent(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('findByStudent — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findByStudent('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('getEmergencyInfo — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.getEmergencyInfo(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('getEmergencyInfo — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getEmergencyInfo('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('update — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.update(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('update — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.update(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('remove — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.remove('00000000-0000-0000-0000-000000000001', {} as any),
-      );
-    } catch (_) {}
-  });
-
-  it('remove — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.remove('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+      it(`${name} — falsy tenant/sub → ${refusal.name}`, async () => {
+        await expect(call(falsy())).rejects.toBeInstanceOf(refusal);
+        expect(svc).not.toHaveBeenCalled();
+        expect(mockAuditService.logAwait).not.toHaveBeenCalled();
+      });
+    }
   });
 });

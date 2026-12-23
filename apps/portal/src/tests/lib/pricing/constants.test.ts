@@ -86,6 +86,7 @@ describe('STANDALONE_FEATURE_PRICING', () => {
   });
 
   it('all features have name and price', () => {
+    expect(Object.values(STANDALONE_FEATURE_PRICING).length).toBeGreaterThan(0);
     Object.values(STANDALONE_FEATURE_PRICING).forEach((feature) => {
       expect(feature).toHaveProperty('name');
       expect(feature).toHaveProperty('price');
@@ -96,6 +97,7 @@ describe('STANDALONE_FEATURE_PRICING', () => {
   });
 
   it('all features have included: false (not included by default)', () => {
+    expect(Object.values(STANDALONE_FEATURE_PRICING).length).toBeGreaterThan(0);
     Object.values(STANDALONE_FEATURE_PRICING).forEach((feature) => {
       expect(feature.included).toBe(false);
     });
@@ -119,6 +121,7 @@ describe('GROUP_FEATURE_PRICING', () => {
 
   it('group prices are 3x standalone prices', () => {
     const standaloneFeatures = Object.keys(STANDALONE_FEATURE_PRICING) as Array<keyof typeof STANDALONE_FEATURE_PRICING>;
+    expect(standaloneFeatures.length).toBeGreaterThan(0);
     standaloneFeatures.forEach((key) => {
       expect(GROUP_FEATURE_PRICING[key].price).toBe(
         multiplyExactMoneyByInteger(STANDALONE_FEATURE_PRICING[key].price, 3),
@@ -198,6 +201,7 @@ describe('COUNTRIES', () => {
   });
 
   it('each country has code, name, and currency', () => {
+    expect(COUNTRIES.length).toBeGreaterThan(0);
     COUNTRIES.forEach((country) => {
       expect(country).toHaveProperty('code');
       expect(country).toHaveProperty('name');
@@ -237,6 +241,7 @@ describe('SCHOOL_LEVELS', () => {
   });
 
   it('each level has value and label', () => {
+    expect(SCHOOL_LEVELS.length).toBeGreaterThan(0);
     SCHOOL_LEVELS.forEach((level) => {
       expect(level).toHaveProperty('value');
       expect(level).toHaveProperty('label');

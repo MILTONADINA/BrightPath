@@ -107,13 +107,6 @@ describe('ReceiptVerificationDialog', () => {
     expect(screen.queryByTestId('dialog')).not.toBeInTheDocument();
   });
 
-  it('renders without crashing when receipt is provided', () => {
-    const { container } = wrap(
-      <ReceiptVerificationDialog open={true} onOpenChange={vi.fn()} receipt={mockReceipt} />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('shows Verify Payment Receipt title', () => {
     wrap(<ReceiptVerificationDialog open={true} onOpenChange={vi.fn()} receipt={mockReceipt} />);
     expect(screen.getByText('Verify Payment Receipt')).toBeInTheDocument();

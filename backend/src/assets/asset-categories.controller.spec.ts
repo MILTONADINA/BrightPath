@@ -13,6 +13,24 @@ import { AssetPolicyVersionsController } from './asset-policy-versions.controlle
 import { AssetPolicyVersionsService } from './asset-policy-versions.service';
 import { AssetCategoryPolicyStatusDto } from './dto/asset-category-policy-status.dto';
 import { AssetPolicyVersionDto } from './dto/asset-policy-versions.dto';
+import { ErrorCode as AsjErrorCode } from '../common/errors/error-codes';
+import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
+import * as asjCtx from './journeys/asj-context.helper';
+import * as asjFx from './journeys/asj-test-fixtures.spec-helper';
+import { AssetJourneyAcquisitionController } from './journeys/asj-acquisition.controller';
+import { AssetJourneyAcquisitionService } from './journeys/asj-acquisition.service';
+import { AssetJourneyAdvisoriesService } from './journeys/asj-advisories.service';
+import { AssetJourneyClassActivationService } from './journeys/asj-class-activation.service';
+import { AssetJourneyDisposalController } from './journeys/asj-disposal.controller';
+import { AssetJourneyDisposalService } from './journeys/asj-disposal.service';
+import { AssetJourneyDisposalCorrectionsService } from './journeys/asj-disposal-corrections.service';
+import { AssetJourneyReportsController } from './journeys/asj-reports.controller';
+import { AssetJourneyReportsService } from './journeys/asj-reports.service';
+import { AssetJourneyCustodyReportService } from './journeys/asj-reports-custody.service';
+import { AssetJourneyScanIntentsService } from './journeys/asj-scan-intents.service';
+import { AssetJourneyClassActivationDto } from './journeys/dto/asj-reports.dto';
+import { AssetJourneyDisposalEvidenceDto } from './journeys/dto/asj-disposal.dto';
+import { AssetJourneyScanBatchDto } from './journeys/dto/asj-scan.dto';
 
 describe('AssetCategoriesController', () => {
   let controller: AssetCategoriesController;
@@ -45,10 +63,6 @@ describe('AssetCategoriesController', () => {
   });
 
   const req: any = { user: { sub: 'u1' } };
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
 
   describe('getCategories', () => {
     it('forwards userId to the service', async () => {
@@ -225,4 +239,250 @@ it('BP-BLUEPRINT-0750-001 BP-BLUEPRINT-0750-AC-001: Valuation uses approved poli
     body,
   );
   expect(service.publishVersion).toHaveBeenCalledWith(ACTOR, CATEGORY, body);
+});
+
+// ---- Feature 58 (BPB-ASSET-STOCK-JOURNEYS) journey cases --------------------
+type JRow = Record<string, any>;
+let jSeq = 0;
+const jUuid = () =>
+  `aaaaaaaa-0000-4000-8000-${String(++jSeq).padStart(12, '0')}`;
+const jMatches = (row: JRow, where: JRow = {}): boolean =>
+  Object.entries(where).every(([key, cond]) => {
+    if (key === 'OR') return (cond as JRow[]).some((w) => jMatches(row, w));
+    if (cond && typeof cond === 'object' && !(cond instanceof Date)) {
+      if ('in' in cond) return (cond.in as unknown[]).includes(row[key]);
+      return true;
+    }
+    return row[key] === cond;
+  });
+const jApply = (row: JRow, data: JRow) => {
+  for (const [key, value] of Object.entries(data)) {
+    row[key] =
+      value && typeof value === 'object' && 'increment' in value
+        ? (row[key] ?? 0) + value.increment
+        : value;
+  }
+};
+/** In-memory table over one journey fake model: rows persist across calls. */
+function memTable(
+  model: Record<string, jest.Mock>,
+  rows: JRow[] = [],
+  onCreate?: (data: JRow, rows: JRow[]) => void,
+) {
+  model.findFirst.mockImplementation(
+    async ({ where }: { where: JRow }) =>
+      rows.find((r) => jMatches(r, where)) ?? null,
+  );
+  model.findMany.mockImplementation(async ({ where }: { where: JRow }) =>
+    rows.filter((r) => jMatches(r, where)),
+  );
+  model.count.mockImplementation(
+    async ({ where }: { where: JRow }) =>
+      rows.filter((r) => jMatches(r, where)).length,
+  );
+  model.create.mockImplementation(async ({ data }: { data: JRow }) => {
+    onCreate?.(data, rows);
+    const row = { id: jUuid(), state_version: 1, version: 1, ...data };
+    rows.push(row);
+    return row;
+  });
+  model.updateMany.mockImplementation(
+    async ({ where, data }: { where: JRow; data: JRow }) => {
+      const hit = rows.filter((r) => jMatches(r, where));
+      hit.forEach((r) => jApply(r, data));
+      return { count: hit.length };
+    },
+  );
+  return rows;
+}
+
+let asjScopeSpy: jest.SpyInstance;
+const asjUseScope = () => {
+  beforeEach(() => {
+    asjScopeSpy = jest
+      .spyOn(asjCtx, 'resolveJourneyScope')
+      .mockResolvedValue(asjFx.SCOPE);
+  });
+  afterEach(() => asjScopeSpy.mockRestore());
+};
+const asjDb = (fake: asjFx.FakePrisma) => fake as unknown as PrismaService;
+const ASJ_WHERE = { tenant_id: asjFx.TENANT, organization_id: asjFx.SCHOOL };
+const asjIntent = (n: number) =>
+  `bbbbbbbb-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const asjPipe = new BrightPathValidationPipe();
+const asjBody = <T>(metatype: new () => T, value: object): Promise<T> =>
+  asjPipe.transform(value, { type: 'body', metatype, data: '' }) as Promise<T>;
+const asjReq = { user: { sub: asjFx.ACTOR } };
+
+describe('BP-BLUEPRINT-0763-001', () => {
+  asjUseScope();
+  const org = asjFx.SCHOOL;
+  const CATEGORY = '99999999-9999-4999-8999-999999999999';
+
+  it('BP-BLUEPRINT-0763-AC-001: Class activation needs real inputs and a scan never proves custody', async () => {
+    const prisma = asjFx.makeFakePrisma();
+    const assets = memTable(prisma.assets, [
+      {
+        ...ASJ_WHERE,
+        id: asjFx.ASSET,
+        asset_category_id: CATEGORY,
+        custody_version: 4,
+        status: 'in_use',
+        assigned_to: null,
+        location: 'Store A',
+        barcode: 'BC-77',
+      },
+    ]);
+    const inputs = memTable(prisma.asset_class_activation_inputs);
+    prisma.asset_class_activation_inputs.findFirst.mockImplementation(
+      async ({ where }: { where: JRow }) =>
+        inputs
+          .filter((r) => jMatches(r, where))
+          .sort((a, b) => b.version - a.version)[0] ?? null,
+    );
+    memTable(prisma.asset_categories, [
+      { id: CATEGORY, tenant_id: asjFx.TENANT },
+    ]);
+    const disposals = memTable(prisma.asset_disposals, [
+      {
+        ...ASJ_WHERE,
+        id: 'aaaaaaaa-1111-4111-8111-111111111111',
+        asset_id: asjFx.ASSET,
+        method: 'TRANSFER',
+        state: 'APPROVED',
+        requested_by: asjFx.OTHER_ACTOR,
+        base_custody_version: 4,
+        version: 2,
+      },
+    ]);
+    memTable(prisma.asset_disposal_evidence);
+    const scanIntents = memTable(prisma.asset_scan_intents);
+    memTable(prisma.asset_scan_results);
+    const db = asjDb(prisma);
+    const acquisition = new AssetJourneyAcquisitionController(
+      new AssetJourneyAcquisitionService(db),
+      new AssetJourneyAdvisoriesService(db),
+      new AssetJourneyClassActivationService(db),
+    );
+    const disposal = new AssetJourneyDisposalController(
+      new AssetJourneyDisposalService(db),
+      new AssetJourneyDisposalCorrectionsService(db),
+    );
+    const reports = new AssetJourneyReportsController(
+      new AssetJourneyReportsService(db),
+      new AssetJourneyCustodyReportService(db),
+      new AssetJourneyScanIntentsService(db),
+    );
+    const activation = {
+      organizationId: org,
+      intent_id: asjIntent(1),
+      assetCategoryId: CATEGORY,
+      deviceNetwork: 'lan',
+      partLeadTimeDays: 3,
+      maintenanceLeadTimeDays: 5,
+      powerEnvironment: 'grid',
+      scannerAvailable: true,
+      localUnit: 'pc',
+      localCurrency: 'KES',
+      procurementAccountingRef: 'proc-1',
+      specialistSafetyRef: 'safety-1',
+    };
+    // Activation without the operating inputs is refused at the boundary, naming them.
+    const refused = await asjBody(AssetJourneyClassActivationDto, {
+      organizationId: org,
+      intent_id: asjIntent(1),
+      assetCategoryId: CATEGORY,
+      scannerAvailable: true,
+      localUnit: 'pc',
+    }).catch((e: unknown) => e);
+    expect(refused).toBeInstanceOf(Error);
+    const named = JSON.stringify(
+      (refused as { getResponse(): unknown }).getResponse(),
+    );
+    for (const field of [
+      'deviceNetwork',
+      'partLeadTimeDays',
+      'maintenanceLeadTimeDays',
+      'powerEnvironment',
+      'localCurrency',
+      'procurementAccountingRef',
+      'specialistSafetyRef',
+    ]) {
+      expect(named).toContain(field);
+    }
+    expect(inputs).toHaveLength(0);
+    // The dependent operation is blocked while the class is not activated.
+    const evidence = await asjBody(AssetJourneyDisposalEvidenceDto, {
+      organizationId: org,
+      intent_id: asjIntent(2),
+      evidenceKind: 'TRANSFER',
+      evidenceRef: 'transfer-note',
+      accountingRef: 'acc-1',
+    });
+    const blocked = await disposal
+      .complete(disposals[0].id, evidence, asjReq)
+      .catch(
+        (e: {
+          code?: string;
+          response?: { details?: { missing?: string[] } };
+        }) => e,
+      );
+    expect(blocked).toMatchObject({
+      code: AsjErrorCode.ASSET_CLASS_INPUTS_MISSING,
+    });
+    expect(
+      (blocked as { response: { details: { missing: string[] } } }).response
+        .details.missing,
+    ).toContain('specialist_safety_ref');
+    const scan = async (n: number) =>
+      reports.scan(
+        await asjBody(AssetJourneyScanBatchDto, {
+          organizationId: org,
+          items: [
+            {
+              schemaVersion: 1,
+              principalId: asjFx.ACTOR,
+              deviceId: 'device-1',
+              deviceSequence: n,
+              identityHint: 'BC-77',
+              baseVersion: 4,
+              quantity: '1',
+              unit: 'pc',
+              capturedAt: '2026-11-10T08:00:00Z',
+            },
+          ],
+        }),
+        asjReq,
+      );
+    expect((await scan(1)).results[0]).toMatchObject({
+      result: 'CONFLICT',
+      reason: 'CLASS_INPUTS_MISSING',
+    });
+    // With the real inputs recorded, a scan is still an identity hint only.
+    await acquisition.activateClass(
+      await asjBody(AssetJourneyClassActivationDto, activation),
+      asjReq,
+    );
+    expect(inputs).toEqual([
+      expect.objectContaining({
+        version: 1,
+        scanner_available: true,
+        local_currency: 'KES',
+      }),
+    ]);
+    expect((await scan(2)).results[0]).toMatchObject({ result: 'APPLIED' });
+    expect(scanIntents.map((r) => r.identity_hint)).toEqual(['BC-77', 'BC-77']);
+    expect(assets[0]).toMatchObject({
+      custody_version: 4,
+      assigned_to: null,
+      location: 'Store A',
+    });
+    for (const model of [
+      'assets',
+      'asset_reservations',
+      'asset_handovers',
+    ] as const) {
+      expect(asjFx.writesTo(prisma, model)).toBe(0);
+    }
+  });
 });

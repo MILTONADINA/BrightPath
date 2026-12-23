@@ -21,6 +21,10 @@ jest.mock('./asset-stock-item.helper', () => ({
   ...jest.requireActual<object>('./asset-stock-item.helper'),
   lockStockItem: jest.fn(),
 }));
+// The expiry rule has its own spec (asset-stock-expiry.helper.spec.ts).
+jest.mock('./asset-stock-expiry.helper', () => ({
+  assertNotIssuingExpiredStock: jest.fn().mockResolvedValue(undefined),
+}));
 jest.mock('./asset-stock-reconciliation.helper', () => ({
   ...jest.requireActual<object>('./asset-stock-reconciliation.helper'),
   refreshStockProjection: jest.fn(),

@@ -1,3 +1,6 @@
+import { UnauthorizedException } from '@nestjs/common';
+import type { Request } from 'express';
+import { requestFixture } from '../../test/request-fixture';
 import { CreateTimetableDto } from './dto/timetable.dto';
 import { TimetableQueryDto } from './dto/timetable.dto';
 import { UpdateTimetableDto } from './dto/timetable.dto';
@@ -29,10 +32,6 @@ describe('TimetableController', () => {
     lifecycle = module.get<TimetableLifecycleController>(
       TimetableLifecycleController,
     );
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
   });
 
   const mockReq = (overrides?: Partial<{ tenant_id: string; sub: string }>) =>
@@ -372,94 +371,147 @@ describe('TimetableController', () => {
     expect(getSvc().clearTimetable).not.toHaveBeenCalled();
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-  it('create — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.create(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+  // ========== MISSING IDENTITY: FAIL CLOSED ==========
+
+  // Every route reads tenant and actor from the verified JWT. A request without
+  // them is refused before the service runs (Prisma is service_role: a
+  // tenantless call would be an unscoped query).
+  const ID = '00000000-0000-0000-0000-000000000001';
+  /** Every service method a route may reach, as a fresh spy. */
+  beforeEach(() => {
+    for (const m of [
+      'clearTimetable',
+      'create',
+      'delete',
+      'findActive',
+      'findAll',
+      'findById',
+      'getStats',
+      'setActive',
+      'update',
+    ]) {
+      Object.assign(controller['timetableService'], { [m]: jest.fn() });
+    }
+  });
+  type IdentityRoute = [
+    name: string,
+    owner: () => object,
+    method: string,
+    call: (r: Request) => unknown,
+    refusal: new (...args: never[]) => Error,
+  ];
+  const identityRoutes = (): IdentityRoute[] => [
+    [
+      'create',
+      () => controller['timetableService'],
+      'create',
+      (r) => controller.create(new CreateTimetableDto(), r),
+      ForbiddenException,
+    ],
+    [
+      'findAll',
+      () => controller['timetableService'],
+      'findAll',
+      (r) => controller.findAll(r, new TimetableQueryDto()),
+      ForbiddenException,
+    ],
+    [
+      'findActive',
+      () => controller['timetableService'],
+      'findActive',
+      (r) => lifecycle.findActive(r),
+      ForbiddenException,
+    ],
+    [
+      'getStats',
+      () => controller['timetableService'],
+      'getStats',
+      (r) => lifecycle.getStats(r),
+      ForbiddenException,
+    ],
+    [
+      'findOne',
+      () => controller['timetableService'],
+      'findById',
+      (r) => controller.findOne(ID, r),
+      ForbiddenException,
+    ],
+    [
+      'update',
+      () => controller['timetableService'],
+      'update',
+      (r) => controller.update(ID, new UpdateTimetableDto(), r),
+      ForbiddenException,
+    ],
+    [
+      'remove',
+      () => controller['timetableService'],
+      'delete',
+      (r) => controller.remove(ID, r),
+      ForbiddenException,
+    ],
+    [
+      'setActive',
+      () => controller['timetableService'],
+      'setActive',
+      (r) => lifecycle.setActive(ID, r),
+      ForbiddenException,
+    ],
+    [
+      'clearTimetable',
+      () => controller['timetableService'],
+      'clearTimetable',
+      (r) => controller.clearTimetable(ID, r),
+      ForbiddenException,
+    ],
+  ];
+  const CLAIMLESS: [string, () => Request][] = [
+    ['user absent', () => requestFixture()],
+    ['user empty', () => requestFixture({ user: {} })],
+    [
+      'falsy tenant/sub',
+      () => requestFixture({ user: { sub: '', tenant_id: '' } }),
+    ],
+  ];
+
+  describe.each(CLAIMLESS)('request with %s', (_shape, build) => {
+    it.each(identityRoutes().map((route) => [route[0], route] as const))(
+      '%s is refused and never reaches the service',
+      async (_name, [, owner, method, call, refusal]) => {
+        jest.clearAllMocks();
+        await expect(
+          Promise.resolve().then(() => call(build())),
+        ).rejects.toThrow(refusal);
+        expect(Reflect.get(owner(), method)).not.toHaveBeenCalled();
+      },
+    );
   });
 
-  it('findAll — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findAll(
-          { user: { sub: '', tenant_id: '' } } as any,
-          {} as any,
-        ),
+  it.each(
+    identityRoutes()
+      .filter((route) =>
+        [
+          'create',
+          'findAll',
+          'findActive',
+          'getStats',
+          'findOne',
+          'update',
+          'remove',
+          'setActive',
+          'clearTimetable',
+        ].includes(route[0]),
+      )
+      .map((route) => [route[0], route] as const),
+  )(
+    '%s is refused with 401 when the tenant is present but the actor is not',
+    async (_name, [, owner, method, call]) => {
+      jest.clearAllMocks();
+      const r = requestFixture({ user: { tenant_id: 'tenant-1', sub: '' } });
+      await expect(Promise.resolve().then(() => call(r))).rejects.toThrow(
+        UnauthorizedException,
       );
-    } catch (_) {}
-  });
-
-  it('findActive — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        lifecycle.findActive({ user: { sub: '', tenant_id: '' } } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('getStats — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        lifecycle.getStats({ user: { sub: '', tenant_id: '' } } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('findOne — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findOne('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('update — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.update(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('remove — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.remove('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('setActive — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        lifecycle.setActive('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('clearTimetable — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.clearTimetable('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
+      expect(Reflect.get(owner(), method)).not.toHaveBeenCalled();
+    },
+  );
 });

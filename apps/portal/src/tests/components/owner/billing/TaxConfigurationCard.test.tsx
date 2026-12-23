@@ -94,9 +94,20 @@ describe('TaxConfigurationCard', () => {
     saveTaxConfig.mockResolvedValue(SAMPLE);
   });
 
-  it('renders TaxConfigurationCard without crashing', () => {
-    const { container } = wrap(<TaxConfigurationCard />);
-    expect(container).toBeTruthy();
+  it('shows the fetched tax rate once the stored configuration has loaded', async () => {
+    fetchTaxConfig.mockResolvedValue({ ...SAMPLE, rate: 7.5 });
+    const { findByText, getByText } = wrap(<TaxConfigurationCard />);
+    expect(getByText('Tax Configuration')).toBeTruthy();
+    expect(await findByText('Current rate: 7.5%')).toBeTruthy();
+    expect(fetchTaxConfig).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps Save disabled and states the read failure when the tax configuration cannot be loaded', async () => {
+    fetchTaxConfig.mockRejectedValue(new Error('owner api down'));
+    const { findByTestId, getAllByTestId } = wrap(<TaxConfigurationCard />);
+    expect((await findByTestId('tax-config-unread')).textContent).toMatch(/could not be loaded/);
+    expect(getAllByTestId('button')[0]).toBeDisabled();
+    expect(saveTaxConfig).not.toHaveBeenCalled();
   });
 
   it('loads existing config on mount via the API', async () => {

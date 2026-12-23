@@ -4,6 +4,7 @@
  * school's values come only from its signed policy: nothing is pre-filled (LB-07-ACADEMIC).
  */
 import { useState, type FormEvent } from 'react';
+import { useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -17,6 +18,7 @@ import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
+import { PublicationPolicySection } from '@/components/academic-publication-policy/PublicationPolicySection';
 import { backendApi } from '@/lib/backend-api';
 import {
   OFFLINE_COPY,
@@ -43,7 +45,7 @@ function currentVersionOf(items: AssessmentPolicyVersion[]): AssessmentPolicyVer
   return items.find((policy) => policy.effective_to === null);
 }
 
-export default function AssessmentPolicyManager() {
+function GradingPolicySection() {
   const { getCurrentOrganizationId } = useAuth();
   const organizationId = getCurrentOrganizationId();
   const queryClient = useQueryClient();
@@ -80,8 +82,8 @@ export default function AssessmentPolicyManager() {
       }
       return backendApi.post('/academic/assessment-policies', body, { headers });
     },
-    onSuccess: () => {
-      setDraft(EMPTY_DRAFT);
+    onSuccess: (_response, body) => {
+      setDraft((latest) => JSON.stringify(toPolicyBody(latest, organizationId ?? '', intentId)) === JSON.stringify(body) ? EMPTY_DRAFT : latest);
       setIntentId(newIntentId());
       setServerError(null);
       setConfirming(false);
@@ -96,6 +98,7 @@ export default function AssessmentPolicyManager() {
     },
   });
 
+  useUnsavedInputGuard(save.isPending || JSON.stringify(draft) !== JSON.stringify(EMPTY_DRAFT), JSON.stringify(draft));
   const update = (patch: Partial<PolicyDraft>) => setDraft((prev) => ({ ...prev, ...patch }));
   const updateWeight = (index: number, patch: Partial<AssessmentWeight>) =>
     update({
@@ -147,7 +150,7 @@ export default function AssessmentPolicyManager() {
 
   return (
     <Stack spacing={3} sx={{ p: 3 }}>
-      <Typography variant="h5" component="h1">
+      <Typography variant="h5" component="h2">
         Grading policy
       </Typography>
 
@@ -282,4 +285,15 @@ export default function AssessmentPolicyManager() {
       />
     </Stack>
   );
+}
+
+export default function AssessmentPolicyManager() {
+  const { getCurrentOrganizationId } = useAuth();
+  const organizationId = getCurrentOrganizationId();
+  if (!organizationId) return <Alert severity="warning">No school is selected for this account.</Alert>;
+  return <Stack spacing={3}>
+    <Typography variant="h5" component="h1">Assessment policies</Typography>
+    <PublicationPolicySection key={organizationId} organizationId={organizationId} />
+    <GradingPolicySection key={`grading-${organizationId}`} />
+  </Stack>;
 }

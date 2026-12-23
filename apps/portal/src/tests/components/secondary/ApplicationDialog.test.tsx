@@ -81,11 +81,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ApplicationDialog', () => {
-  it('renders without crashing when open', () => {
-    const { container } = wrap(<ApplicationDialog {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('does not render when open is false', () => {
     wrap(<ApplicationDialog {...defaultProps} open={false} />);
     expect(screen.queryByTestId('dialog')).toBeNull();

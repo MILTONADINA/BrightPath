@@ -1,36 +1,53 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
+const h = vi.hoisted(() => ({ cleanup: vi.fn(), makeTableNavigable: vi.fn() }));
 vi.mock('@/lib/accessibility/keyboard-navigation', () => ({
-  makeTableNavigable: vi.fn()
+  makeTableNavigable: (table: HTMLTableElement) => {
+    h.makeTableNavigable(table);
+    return h.cleanup;
+  },
 }));
 
-vi.mock('@/components/ui/table', () => ({
-  Table: (props: any) => <div data-testid="Table">{props.children || 'Table'}</div>
-}));
+import { AccessibleTable, TableBody, TableRow, TableCell } from '@/components/ui/accessible-table';
 
-import { AccessibleTable } from '@/components/ui/accessible-table';
-
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+const body = (
+  <TableBody>
+    <TableRow>
+      <TableCell>Alice</TableCell>
+    </TableRow>
+  </TableBody>
 );
 
 describe('AccessibleTable', () => {
-  it('renders AccessibleTable without crashing', () => {
-    const { container } = wrap(<AccessibleTable />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('renders the table as a grid and wires arrow-key navigation to that table element, cleaning up on unmount', () => {
+    const { unmount } = render(<AccessibleTable>{body}</AccessibleTable>);
+    const grid = screen.getByRole('grid');
+    expect(grid.tagName).toBe('TABLE');
+    expect(screen.getByRole('cell', { name: 'Alice' })).toBeInTheDocument();
+    expect(h.makeTableNavigable).toHaveBeenCalledWith(grid);
+    expect(h.cleanup).not.toHaveBeenCalled();
+    unmount();
+    expect(h.cleanup).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not wire keyboard navigation when keyboardNavigable is false', () => {
+    render(<AccessibleTable keyboardNavigable={false}>{body}</AccessibleTable>);
+    expect(h.makeTableNavigable).not.toHaveBeenCalled();
+  });
+
+  it('describes the grid with the description text via aria-describedby', () => {
+    render(<AccessibleTable description="Students sorted by admission number">{body}</AccessibleTable>);
+    expect(screen.getByRole('grid')).toHaveAccessibleDescription('Students sorted by admission number');
+  });
+
+  it('omits aria-describedby when there is no description, and renders the caption text', () => {
+    render(<AccessibleTable caption="Class 7A roster">{body}</AccessibleTable>);
+    expect(screen.getByRole('grid')).not.toHaveAttribute('aria-describedby');
+    expect(screen.getByText('Class 7A roster')).toBeInTheDocument();
   });
 });

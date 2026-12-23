@@ -32,10 +32,6 @@ describe('ConversationsCrudController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('editMessage forwards messageId, dto, sub and tenant', async () => {
     crud.editMessage.mockResolvedValue({ id: 'm-1' });
     const req = { user: { sub: 'u-1', tenant_id: 't-1' } };

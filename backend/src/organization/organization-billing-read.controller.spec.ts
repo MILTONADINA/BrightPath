@@ -37,10 +37,6 @@ describe('OrganizationBillingReadController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('listInvoices delegates with sub and jwt tenant', () => {
     const rows = [{ id: 'inv1' }];
     mockService.listInvoices.mockReturnValue(rows);

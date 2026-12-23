@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, within, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,42 +13,16 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const asg = vi.hoisted(() => ({
+  query: { data: undefined as unknown[] | undefined, isLoading: false, error: null as Error | null, refetch: vi.fn() },
+}));
 vi.mock('@/hooks/useAssignments', () => ({
-  useTeacherAssignments: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useTeacherAssignments: () => asg.query,
 }));
 
 vi.mock('@/hooks/useCapabilities', () => ({ useCapabilities: () => ({ canAccessRoute: () => true }) }));
 
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
-
-vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/shared/PageHeader', () => ({
-  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/table', () => ({
-  Table: ({ children, ...props }: any) => <div data-testid="table" {...props}>{children}</div>,
-  TableBody: ({ children, ...props }: any) => <div data-testid="tablebody" {...props}>{children}</div>,
-  TableCell: ({ children, ...props }: any) => <div data-testid="tablecell" {...props}>{children}</div>,
-  TableHead: ({ children, ...props }: any) => <div data-testid="tablehead" {...props}>{children}</div>,
-  TableHeader: ({ children, ...props }: any) => <div data-testid="tableheader" {...props}>{children}</div>,
-  TableRow: ({ children, ...props }: any) => <div data-testid="tablerow" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
 
 import AssignmentsDashboard from '@/pages/lms/AssignmentsDashboard';
 
@@ -58,8 +32,46 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AssignmentsDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<AssignmentsDashboard />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    asg.query = { data: [], isLoading: false, error: null, refetch: vi.fn() };
+  });
+
+  it('shows the labelled loading skeleton while assignments load', () => {
+    asg.query = { ...asg.query, data: undefined, isLoading: true };
+    wrap(<AssignmentsDashboard />);
+    expect(screen.getByRole('status', { name: 'Loading assignments' })).toBeInTheDocument();
+    expect(screen.getByText('Loading…')).toBeInTheDocument();
+  });
+
+  it('shows a retryable error notice, not the empty state, when the read fails', () => {
+    asg.query = { ...asg.query, data: undefined, error: new Error('boom') };
+    wrap(<AssignmentsDashboard />);
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByText('No assignments yet')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(asg.query.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the empty state and an enabled New assignment button when there are no assignments', () => {
+    wrap(<AssignmentsDashboard />);
+    expect(screen.getByText('No assignments yet')).toBeInTheDocument();
+    expect(screen.getByText('0 assignments')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'New assignment' })).toBeEnabled();
+  });
+
+  it('lists each assignment with course, class and status and a named Publish action', () => {
+    asg.query = {
+      ...asg.query,
+      data: [
+        { id: 'a1', title: 'Fractions worksheet', status: 'draft', due_date: null, class_id: 'c1', courses: { course_name: 'Mathematics' }, classes: { name: 'Grade 5 Blue' } },
+      ],
+    };
+    wrap(<AssignmentsDashboard />);
+    expect(screen.getByText('1 assignment')).toBeInTheDocument();
+    const row = screen.getByRole('row', { name: /Fractions worksheet/ });
+    expect(within(row).getByText('Mathematics')).toBeInTheDocument();
+    expect(within(row).getByText('Grade 5 Blue')).toBeInTheDocument();
+    expect(within(row).getByText('draft')).toBeInTheDocument();
+    expect(within(row).getByRole('button', { name: 'Publish Fractions worksheet' })).toBeEnabled();
   });
 });

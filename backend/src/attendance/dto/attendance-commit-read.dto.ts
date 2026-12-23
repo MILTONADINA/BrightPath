@@ -70,6 +70,8 @@ export class CommittedMarkVersionDto {
 }
 
 export class CommittedMarkVersionPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) paging_mode!: 'LIVE_KEYSET';
   @ApiProperty({ type: [CommittedMarkVersionDto] })
   data!: CommittedMarkVersionDto[];
 
@@ -78,6 +80,7 @@ export class CommittedMarkVersionPageDto {
 
 /** The committed aggregate of one configured session (BP-ATTENDANCE-CORRECT-001 base read). */
 export class CommittedSessionViewDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
   @ApiProperty({ format: 'uuid' }) commit_id!: string;
   @ApiProperty({ format: 'uuid' }) session_id!: string;
   @ApiProperty({ format: 'uuid' }) intent_id!: string;

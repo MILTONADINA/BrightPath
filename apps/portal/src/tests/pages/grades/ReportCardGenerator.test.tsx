@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,9 +13,13 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const cards = vi.hoisted(() => ({
+  single: { mutate: vi.fn(), isPending: false },
+  bulk: { mutate: vi.fn(), isPending: false },
+}));
 vi.mock('@/hooks/useReportCards', () => ({
-  useGenerateReportCard: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useGenerateBulkReportCards: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useGenerateReportCard: () => cards.single,
+  useGenerateBulkReportCards: () => cards.bulk,
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -23,7 +27,9 @@ vi.mock('@/components/shared/PageHeader', () => ({
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, onClick, disabled }: { children: React.ReactNode; onClick?: () => void; disabled?: boolean }) => (
+    <button data-testid="button" onClick={onClick} disabled={disabled}>{children}</button>
+  )
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -35,7 +41,9 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
+  Input: ({ value, onChange, placeholder }: React.InputHTMLAttributes<HTMLInputElement>) => (
+    <input data-testid="input" value={value} onChange={onChange} placeholder={placeholder} />
+  )
 }));
 
 vi.mock('@/components/ui/label', () => ({
@@ -57,8 +65,31 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ReportCardGenerator', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ReportCardGenerator />);
-    expect(container).toBeTruthy();
+  it('labels generated cards as unofficial and keeps both generate buttons disabled until filled', () => {
+    wrap(<ReportCardGenerator />);
+    expect(screen.getByTestId('pageheader').getAttribute('title')).toBe('Report Card Generator');
+    expect(screen.getByTestId('report-card-preview-labels')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /generate & download/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /generate all/i })).toBeDisabled();
+  });
+
+  it('generates a single report card for the typed student and term', () => {
+    cards.single.mutate.mockClear();
+    wrap(<ReportCardGenerator />);
+    fireEvent.change(screen.getByPlaceholderText('Enter student ID...'), { target: { value: 'stu-1' } });
+    fireEvent.change(screen.getAllByPlaceholderText('Enter term ID...')[0], { target: { value: 'term-2' } });
+    fireEvent.click(screen.getByRole('button', { name: /generate & download/i }));
+    expect(cards.single.mutate).toHaveBeenCalledWith({ studentId: 'stu-1', termId: 'term-2' });
+  });
+
+  it('generates bulk report cards for the typed class and term', () => {
+    cards.bulk.mutate.mockClear();
+    cards.single.mutate.mockClear();
+    wrap(<ReportCardGenerator />);
+    fireEvent.change(screen.getByPlaceholderText('Enter class ID...'), { target: { value: 'cls-9' } });
+    fireEvent.change(screen.getAllByPlaceholderText('Enter term ID...')[1], { target: { value: 'term-3' } });
+    fireEvent.click(screen.getByRole('button', { name: /generate all/i }));
+    expect(cards.bulk.mutate).toHaveBeenCalledWith({ classId: 'cls-9', termId: 'term-3' });
+    expect(cards.single.mutate).not.toHaveBeenCalled();
   });
 });

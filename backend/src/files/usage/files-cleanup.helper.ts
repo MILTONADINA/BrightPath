@@ -59,6 +59,9 @@ export interface CleanupCandidate {
 export interface CleanupClaim {
   attemptId: string;
   claimToken: string;
+  /** The claimed object's own scope; every write to the claim carries it. */
+  tenantId: string;
+  organizationId: string;
 }
 
 /**
@@ -130,7 +133,12 @@ export async function claimCandidate(
       },
       select: { id: true },
     });
-    return { attemptId: row.id, claimToken };
+    return {
+      attemptId: row.id,
+      claimToken,
+      tenantId: candidate.tenant_id,
+      organizationId: candidate.organization_id,
+    };
   } catch (e) {
     if (isUniqueViolation(e)) return null;
     throw e;
@@ -245,6 +253,8 @@ export async function closeClaim(
   const result = await prisma.file_cleanup_attempts.updateMany({
     where: {
       id: claim.attemptId,
+      tenant_id: claim.tenantId,
+      organization_id: claim.organizationId,
       claim_token: claim.claimToken,
       outcome: 'CLAIMED',
     },

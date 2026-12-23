@@ -13,6 +13,8 @@ import { TeacherService } from './teacher.service';
 import { GradesOwnershipService } from '../grades/grades-ownership.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { expectRefusal, fixture } from '../auth/refusal-proof.spec-helper';
+import { UnauthorizedException } from '@nestjs/common';
 
 describe('TeacherController', () => {
   let controller: any;
@@ -120,10 +122,6 @@ describe('TeacherController', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
   });
 
   // ── Profile ─────────────────────────────────────────────────────────
@@ -1569,749 +1567,1067 @@ describe('TeacherController', () => {
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
   it('getStaffRecord — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getStaffRecord({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
+        controller.getStaffRecord(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getTeacherClasses — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getTeacherClasses({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
+        controller.getTeacherClasses(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getTimetable — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
         controller.getTimetable(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          undefined,
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getTeacherStats — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getTeacherStats({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
+        controller.getTeacherStats(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getLMSStats — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getLMSStats({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
+        controller.getLMSStats(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getTeacherAssignments — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getTeacherAssignments({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
+        controller.getTeacherAssignments(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getClassEnrollments — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
         controller.getClassEnrollments(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
           'param1',
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getClassGrades — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
         controller.getClassGrades(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
           'param1',
           'param1',
-          undefined as any,
+          undefined,
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getTeacherMaterials — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getTeacherMaterials({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
+        controller.getTeacherMaterials(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      UnauthorizedException,
+      'Authenticated actor required',
+    );
   });
 
   it('getRecentAssignments — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
         controller.getRecentAssignments(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          undefined,
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getRecentSubmissions — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
         controller.getRecentSubmissions(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          undefined,
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getCurrentTerm — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getCurrentTerm({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
+        controller.getCurrentTerm(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getTeacherStudents — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getTeacherStudents({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
+        controller.getTeacherStudents(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getHomework — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
         controller.getHomework(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          undefined,
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('createHomework — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
         controller.createHomework(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getMyClasses — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getMyClasses({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
+        controller.getMyClasses(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getClassRoster — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
         controller.getClassRoster(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
           'param1',
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getSubjects — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getSubjects({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
+        controller.getSubjects(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getCourses — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getCourses({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
+        controller.getCourses(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getClassesAndSubjects — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getClassesAndSubjects({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
+        controller.getClassesAndSubjects(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getAssessments — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getAssessments({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
+        controller.getAssessments(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('createAssessment — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
         controller.createAssessment(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('deleteAssessment — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
         controller.deleteAssessment(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
           'param1',
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getAssessmentDetail — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
         controller.getAssessmentDetail(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
           'param1',
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getAssessmentRoster — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
         controller.getAssessmentRoster(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
           'param1',
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('saveGrades — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
         controller.saveGrades(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
           'param1',
-          {} as any,
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getAnalyticsClasses — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getAnalyticsClasses({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
+        controller.getAnalyticsClasses(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getAnalyticsPerformance — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getAnalyticsPerformance({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
+        controller.getAnalyticsPerformance(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getAssignmentStats — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getAssignmentStats({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
+        controller.getAssignmentStats(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getClassParents — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
         controller.getClassParents(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
           'param1',
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getAllParents — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getAllParents({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
+        controller.getAllParents(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      UnauthorizedException,
+      'Authenticated actor required',
+    );
   });
 
   it('getParentsByIds — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
         controller.getParentsByIds(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getTermAssessments — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getTermAssessments({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
+        controller.getTermAssessments(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getCATs — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
         controller.getCATs(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-          undefined as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          undefined,
+          undefined,
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getGradeStatus — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
         controller.getGradeStatus(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-          undefined as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          undefined,
+          undefined,
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getClassStudentCount — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockOwnership, mockTeacherService, mockReq },
+      () =>
         controller.getClassStudentCount(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
           'param1',
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   // ========== NULL USER BRANCH COVERAGE ==========
   describe('null user / empty user — falsy arm of every ?? || ?. operator', () => {
     it('getStaffRecord null user', async () => {
-      try {
-        await controller.getStaffRecord({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getStaffRecord(fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getStaffRecord empty user', async () => {
-      try {
-        await controller.getStaffRecord({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getStaffRecord(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getTeacherClasses null user', async () => {
-      try {
-        await controller.getTeacherClasses({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getTeacherClasses(fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getTeacherClasses empty user', async () => {
-      try {
-        await controller.getTeacherClasses({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getTeacherClasses(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getTimetable null user', async () => {
-      try {
-        await controller.getTimetable({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getTimetable(fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getTimetable empty user', async () => {
-      try {
-        await controller.getTimetable({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getTimetable(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getTeacherStats null user', async () => {
-      try {
-        await controller.getTeacherStats({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getTeacherStats(fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getTeacherStats empty user', async () => {
-      try {
-        await controller.getTeacherStats({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getTeacherStats(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getLMSStats null user', async () => {
-      try {
-        await controller.getLMSStats({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getLMSStats(fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getLMSStats empty user', async () => {
-      try {
-        await controller.getLMSStats({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getLMSStats(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getTeacherAssignments null user', async () => {
-      try {
-        await controller.getTeacherAssignments({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getTeacherAssignments(fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getTeacherAssignments empty user', async () => {
-      try {
-        await controller.getTeacherAssignments({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getTeacherAssignments(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getClassEnrollments null user', async () => {
-      try {
-        await controller.getClassEnrollments({} as any, 'c1');
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getClassEnrollments(fixture({}), 'c1'),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getClassEnrollments empty user', async () => {
-      try {
-        await controller.getClassEnrollments({ user: {} } as any, 'c1');
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getClassEnrollments(fixture({ user: {} }), 'c1'),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getClassGrades null user', async () => {
-      try {
-        await controller.getClassGrades({} as any, 'c1', 's1');
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getClassGrades(fixture({}), 'c1', 's1'),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getClassGrades empty user', async () => {
-      try {
-        await controller.getClassGrades({ user: {} } as any, 'c1', 's1');
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getClassGrades(fixture({ user: {} }), 'c1', 's1'),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getTeacherMaterials null user', async () => {
-      try {
-        await controller.getTeacherMaterials({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getTeacherMaterials(fixture({})),
+        UnauthorizedException,
+        'Authenticated actor required',
+      );
     });
     it('getTeacherMaterials empty user', async () => {
-      try {
-        await controller.getTeacherMaterials({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getTeacherMaterials(fixture({ user: {} })),
+        UnauthorizedException,
+        'Authenticated actor required',
+      );
     });
     it('getRecentAssignments null user', async () => {
-      try {
-        await controller.getRecentAssignments({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getRecentAssignments(fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getRecentAssignments empty user', async () => {
-      try {
-        await controller.getRecentAssignments({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getRecentAssignments(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getRecentSubmissions null user', async () => {
-      try {
-        await controller.getRecentSubmissions({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getRecentSubmissions(fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getRecentSubmissions empty user', async () => {
-      try {
-        await controller.getRecentSubmissions({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getRecentSubmissions(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getCurrentTerm null user', async () => {
-      try {
-        await controller.getCurrentTerm({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getCurrentTerm(fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getCurrentTerm empty user', async () => {
-      try {
-        await controller.getCurrentTerm({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getCurrentTerm(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getTeacherStudents null user', async () => {
-      try {
-        await controller.getTeacherStudents({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getTeacherStudents(fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getTeacherStudents empty user', async () => {
-      try {
-        await controller.getTeacherStudents({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getTeacherStudents(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getHomework null user', async () => {
-      try {
-        await controller.getHomework({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getHomework(fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getHomework empty user', async () => {
-      try {
-        await controller.getHomework({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getHomework(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('createHomework null user', async () => {
-      try {
-        await controller.createHomework({} as any, {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.createHomework(fixture({}), fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('createHomework empty user', async () => {
-      try {
-        await controller.createHomework({ user: {} } as any, {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.createHomework(fixture({ user: {} }), fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getMyClasses null user', async () => {
-      try {
-        await controller.getMyClasses({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getMyClasses(fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getMyClasses empty user', async () => {
-      try {
-        await controller.getMyClasses({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getMyClasses(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getClassRoster null user', async () => {
-      try {
-        await controller.getClassRoster({} as any, 'c1');
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getClassRoster(fixture({}), 'c1'),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getClassRoster empty user', async () => {
-      try {
-        await controller.getClassRoster({ user: {} } as any, 'c1');
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getClassRoster(fixture({ user: {} }), 'c1'),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getSubjects null user', async () => {
-      try {
-        await controller.getSubjects({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getSubjects(fixture({})),
+        TypeError,
+      );
     });
     it('getSubjects empty user', async () => {
-      try {
-        await controller.getSubjects({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getSubjects(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getCourses null user', async () => {
-      try {
-        await controller.getCourses({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getCourses(fixture({})),
+        TypeError,
+      );
     });
     it('getCourses empty user', async () => {
-      try {
-        await controller.getCourses({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getCourses(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getClassesAndSubjects null user', async () => {
-      try {
-        await controller.getClassesAndSubjects({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getClassesAndSubjects(fixture({})),
+        TypeError,
+      );
     });
     it('getClassesAndSubjects empty user', async () => {
-      try {
-        await controller.getClassesAndSubjects({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getClassesAndSubjects(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getAssessments null user', async () => {
-      try {
-        await controller.getAssessments({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getAssessments(fixture({})),
+        TypeError,
+      );
     });
     it('getAssessments empty user', async () => {
-      try {
-        await controller.getAssessments({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getAssessments(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('createAssessment null user', async () => {
-      try {
-        await controller.createAssessment({} as any, {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.createAssessment(fixture({}), fixture({})),
+        TypeError,
+      );
     });
     it('createAssessment empty user', async () => {
-      try {
-        await controller.createAssessment({ user: {} } as any, {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.createAssessment(fixture({ user: {} }), fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('deleteAssessment null user', async () => {
-      try {
-        await controller.deleteAssessment({} as any, 'a1');
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.deleteAssessment(fixture({}), 'a1'),
+        TypeError,
+      );
     });
     it('deleteAssessment empty user', async () => {
-      try {
-        await controller.deleteAssessment({ user: {} } as any, 'a1');
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.deleteAssessment(fixture({ user: {} }), 'a1'),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getAssessmentDetail null user', async () => {
-      try {
-        await controller.getAssessmentDetail({} as any, 'a1');
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getAssessmentDetail(fixture({}), 'a1'),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getAssessmentDetail empty user', async () => {
-      try {
-        await controller.getAssessmentDetail({ user: {} } as any, 'a1');
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getAssessmentDetail(fixture({ user: {} }), 'a1'),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getAssessmentRoster null user', async () => {
-      try {
-        await controller.getAssessmentRoster({} as any, 'a1');
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getAssessmentRoster(fixture({}), 'a1'),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getAssessmentRoster empty user', async () => {
-      try {
-        await controller.getAssessmentRoster({ user: {} } as any, 'a1');
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getAssessmentRoster(fixture({ user: {} }), 'a1'),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('saveGrades null user', async () => {
-      try {
-        await controller.saveGrades({} as any, 'a1', {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.saveGrades(fixture({}), 'a1', fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('saveGrades empty user', async () => {
-      try {
-        await controller.saveGrades({ user: {} } as any, 'a1', {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.saveGrades(fixture({ user: {} }), 'a1', fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getAnalyticsClasses null user', async () => {
-      try {
-        await controller.getAnalyticsClasses({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getAnalyticsClasses(fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getAnalyticsClasses empty user', async () => {
-      try {
-        await controller.getAnalyticsClasses({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getAnalyticsClasses(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getAnalyticsPerformance null user', async () => {
-      try {
-        await controller.getAnalyticsPerformance({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getAnalyticsPerformance(fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getAnalyticsPerformance empty user', async () => {
-      try {
-        await controller.getAnalyticsPerformance({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getAnalyticsPerformance(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getAssignmentStats null user', async () => {
-      try {
-        await controller.getAssignmentStats({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getAssignmentStats(fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getAssignmentStats empty user', async () => {
-      try {
-        await controller.getAssignmentStats({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getAssignmentStats(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getClassParents null user', async () => {
-      try {
-        await controller.getClassParents({} as any, 'c1');
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getClassParents(fixture({}), 'c1'),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getClassParents empty user', async () => {
-      try {
-        await controller.getClassParents({ user: {} } as any, 'c1');
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getClassParents(fixture({ user: {} }), 'c1'),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getAllParents null user', async () => {
-      try {
-        await controller.getAllParents({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getAllParents(fixture({})),
+        UnauthorizedException,
+        'Authenticated actor required',
+      );
     });
     it('getAllParents empty user', async () => {
-      try {
-        await controller.getAllParents({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getAllParents(fixture({ user: {} })),
+        UnauthorizedException,
+        'Authenticated actor required',
+      );
     });
     it('getParentsByIds null user', async () => {
-      try {
-        await controller.getParentsByIds({} as any, {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getParentsByIds(fixture({}), fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getParentsByIds empty user', async () => {
-      try {
-        await controller.getParentsByIds({ user: {} } as any, {} as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getParentsByIds(fixture({ user: {} }), fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getTermAssessments null user', async () => {
-      try {
-        await controller.getTermAssessments({} as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getTermAssessments(fixture({})),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getTermAssessments empty user', async () => {
-      try {
-        await controller.getTermAssessments({ user: {} } as any);
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getTermAssessments(fixture({ user: {} })),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getCATs null user', async () => {
-      try {
-        await controller.getCATs({} as any, 'c1', 't1');
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getCATs(fixture({}), 'c1', 't1'),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getCATs empty user', async () => {
-      try {
-        await controller.getCATs({ user: {} } as any, 'c1', 't1');
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getCATs(fixture({ user: {} }), 'c1', 't1'),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getGradeStatus null user', async () => {
-      try {
-        await controller.getGradeStatus({} as any, 'c1', 's1');
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getGradeStatus(fixture({}), 'c1', 's1'),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getGradeStatus empty user', async () => {
-      try {
-        await controller.getGradeStatus({ user: {} } as any, 'c1', 's1');
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getGradeStatus(fixture({ user: {} }), 'c1', 's1'),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getClassStudentCount null user', async () => {
-      try {
-        await controller.getClassStudentCount({} as any, 'c1');
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getClassStudentCount(fixture({}), 'c1'),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
     it('getClassStudentCount empty user', async () => {
-      try {
-        await controller.getClassStudentCount({ user: {} } as any, 'c1');
-      } catch {}
+      await expectRefusal(
+        { mockOwnership, mockTeacherService, mockReq },
+        () => controller.getClassStudentCount(fixture({ user: {} }), 'c1'),
+        ForbiddenException,
+        'Tenant context required',
+      );
     });
   });
 });

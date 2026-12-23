@@ -204,6 +204,43 @@ test('write retains failures without turning the gate green; check rejects stale
   assert.equal(JSON.parse(readFileSync(resolve(f.root, inventory + '.json'), 'utf8')).failures, 1);
 });
 
+// INV-VERIFY-221: --check used to print "inventory CURRENT" and exit 1 for findings, so a reader could not
+// tell freshness from findings. --check-fresh answers freshness alone; every mode's last line names its causes.
+test('--check-fresh separates inventory freshness from findings; --check keeps both and names each cause', (t) => {
+  const f = fixture(t);
+  f.put('apps/portal/src/Screen.tsx', goodScreen.replace('/records/row-a', '/uncatalogued'));
+  assert.equal(f.run('--write').status, 1); // findings retained, gate stays red
+  const fresh = f.run('--check-fresh');
+  assert.equal(fresh.status, 0, fresh.stdout + fresh.stderr);
+  assert.match(fresh.stdout, /portal_release_calls_inventory CURRENT/);
+  assert.match(fresh.stdout, /^portal_release_calls_exit 0 \(freshness only\): none$/m);
+  const both = f.run('--check');
+  assert.equal(both.status, 1);
+  assert.match(both.stdout, /^portal_release_calls_exit 1 \(freshness and findings\): findings=1$/m);
+  const path = inventory + '.md';
+  const original = readFileSync(resolve(f.root, path), 'utf8');
+  f.put(path, original + '\n');
+  const stale = f.run('--check-fresh');
+  assert.equal(stale.status, 1);
+  assert.match(stale.stderr, /STALE_INVENTORY docs\/security\/inventories\/portal-release-calls\.md/);
+  assert.match(stale.stdout, /^portal_release_calls_exit 1 \(freshness only\): inventory STALE$/m);
+  assert.match(f.run('--check').stdout, /^portal_release_calls_exit 1 \(freshness and findings\): inventory STALE, findings=1$/m);
+  assert.equal(readFileSync(resolve(f.root, path), 'utf8'), original + '\n', '--check-fresh never writes');
+  f.put(path, original);
+  f.put('apps/portal/src/Screen.tsx', goodScreen);
+  assert.equal(f.run('--write').status, 0);
+  assert.match(f.run('--check').stdout, /^portal_release_calls_exit 0 \(freshness and findings\): none$/m);
+});
+
+test('--check-fresh refuses to be combined with --write or --check', (t) => {
+  const f = fixture(t);
+  for (const other of ['--write', '--check']) {
+    const out = f.run('--check-fresh', other);
+    assert.equal(out.status, 1);
+    assert.match(out.stderr, /USAGE --check-fresh is freshness only/);
+  }
+});
+
 test('list A parsing never enables candidate or disabled requirement rows', () => {
   const rows = enabledRequirements('### A. Proposed ENABLED\n| 1 | `BP-ONE-001` | yes | |\n### B.\n| 2 | `BP-TWO-001` | no | |');
   assert.deepEqual([...rows], ['BP-ONE-001']);

@@ -178,6 +178,7 @@ describe('US-41.3 ViewStateBoundary', () => {
 
   it('pairs every non-current state with text and an icon, never colour alone', () => {
     const others: ViewState[] = VIEW_STATES.filter((s) => s !== 'current' && s !== 'empty' && s !== 'loading');
+    expect(others.length).toBeGreaterThan(0);
     for (const s of others) {
       const { unmount } = render(<ViewStateBoundary view={viewDescriptor(s)} />);
       expect(screen.getByRole('heading')).toBeInTheDocument();

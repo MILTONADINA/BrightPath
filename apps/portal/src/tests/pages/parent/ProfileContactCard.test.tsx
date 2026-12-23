@@ -48,13 +48,6 @@ const defaultProfile: ProfileData = {
 };
 
 describe('ProfileContactCard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <ProfileContactCard profileData={defaultProfile} onChange={vi.fn()} onSave={vi.fn()} isSaving={false} />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('shows Contact Information title', () => {
     const { getByText } = wrap(
       <ProfileContactCard profileData={defaultProfile} onChange={vi.fn()} onSave={vi.fn()} isSaving={false} />

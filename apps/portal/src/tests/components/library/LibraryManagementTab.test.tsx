@@ -118,11 +118,6 @@ describe('LibraryManagementTab', () => {
 
   afterEach(() => vi.useRealTimers());
 
-  it('renders LibraryManagementTab without crashing', () => {
-    const { container } = wrap(<LibraryManagementTab />);
-    expect(container).toBeTruthy();
-  });
-
   it('queries the server when inventory search changes', () => {
     wrap(<LibraryManagementTab />);
 

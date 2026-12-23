@@ -1,36 +1,28 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+import { render, screen, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
 
 vi.mock('@/components/DashboardLayout', () => ({
-  DashboardLayout: ({ children, ...props }: any) => <div data-testid="dashboardlayout" {...props}>{children}</div>
+  DashboardLayout: ({ children }: { children: ReactNode }) => <main data-testid="dashboard-layout">{children}</main>,
 }));
 
 vi.mock('@/components/parents/SubscriptionBillingView', () => ({
-  SubscriptionBillingView: ({ children, ...props }: any) => <div data-testid="subscriptionbillingview" {...props}>{children}</div>
+  SubscriptionBillingView: () => <section data-testid="billing-view">billing view</section>,
 }));
 
 import ParentSubscriptionBilling from '@/pages/ParentSubscriptionBilling';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
-
 describe('ParentSubscriptionBilling', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ParentSubscriptionBilling />);
-    expect(container).toBeTruthy();
+  it('renders a level-1 "Subscription Billing" heading and description inside the dashboard layout', () => {
+    render(<ParentSubscriptionBilling />);
+    const layout = screen.getByTestId('dashboard-layout');
+    expect(within(layout).getByRole('heading', { level: 1, name: 'Subscription Billing' })).toBeInTheDocument();
+    expect(within(layout).getByText("View and manage your school's subscription invoices")).toBeInTheDocument();
+  });
+
+  it('delegates the invoice list to exactly one SubscriptionBillingView within the layout', () => {
+    render(<ParentSubscriptionBilling />);
+    const layout = screen.getByTestId('dashboard-layout');
+    expect(within(layout).getAllByTestId('billing-view')).toHaveLength(1);
   });
 });

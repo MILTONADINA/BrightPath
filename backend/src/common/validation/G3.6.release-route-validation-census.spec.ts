@@ -209,30 +209,47 @@ describe('G3.6 release catalogue route census', () => {
     // some are served under BP-RELEASE-TCB-001 bindings (web-session login,
     // refresh, logout), which the census does cover, and the rest have no
     // catalogue binding at all. Each stays NOT_PROVEN until it has one.
+    // Batch 85 now binds restrict, own-session reads, current publication
+    // policy and journey signals. The census above validates those DTOs too.
     expect(LIST_A_ROWS.length).toBe(55);
     const bound = new Set(resolved.map((r) => r.requirementId));
     expect(LIST_A_ROWS.filter((row) => !bound.has(row))).toEqual([
       'BP-TENANT-PROVISION-001',
-      'BP-TENANT-RESTRICT-001',
       'BP-PRINCIPAL-BIND-001',
       'BP-IDENTITY-PASSWORD-001',
       'BP-IDENTITY-RECOVERY-001',
-      'BP-SESSION-CREATE-001',
       'BP-SESSION-REFRESH-001',
       'BP-SESSION-REVOKE-001',
 
-      'BP-ASSESSMENT-POLICY-001',
       'BP-ATTENDANCE-CAPTURE-001',
-      'BP-ATTENDANCE-PROJECTION-001',
       'BP-STATEMENT-VIEW-001',
       'BP-REPORT-VIEW-001',
       'BP-AUDIT-WRITE-001',
       'BP-AUDIT-SEARCH-001',
-      'BP-OPS-SIGNAL-001',
       'BP-LEARNER-ONBOARD-BATCH-001',
 
       'BP-SESSION-ELEVATE-001',
       'BP-CRASH-EVENT-001',
     ]);
   });
+
+  it.each([
+    [
+      'BP-TENANT-RESTRICT-001',
+      'POST /api/v1/platform/tenants/:tenantId/restrictions',
+    ],
+    ['BP-SESSION-CREATE-001', 'GET /api/v1/auth/roles'],
+    [
+      'BP-ASSESSMENT-POLICY-001',
+      'GET /api/v1/academic-publication/policy/current',
+    ],
+    ['BP-OPS-SIGNAL-001', 'GET /api/v1/ops/signals/:journey'],
+  ])(
+    'proves the newly bound %s row at %s instead of exempting it',
+    (requirementId, binding) => {
+      expect(
+        resolved.find((row) => row.binding === binding)?.requirementId,
+      ).toBe(requirementId);
+    },
+  );
 });

@@ -301,28 +301,53 @@ describe('useFees Hooks', () => {
   });
 
   describe('Payment Validation', () => {
-    it('should validate positive payment amounts', () => {
-      const amount = 100;
-      expect(amount).toBeGreaterThan(0);
+    const paymentInput = {
+      invoice_id: 'inv1',
+      amount: '100.50',
+      payment_method: 'mpesa' as const,
+      student_id: 'student1',
+      receipt_number: 'RCP-9',
+      payment_date: '2026-01-01',
+      status: 'completed' as const,
+    };
+
+    it('forwards the exact decimal-string amount to the backend and audits the created payment', async () => {
+      const { recordPaymentFromHook } = await import('@/lib/api/financial');
+      const { requirePermission } = await import('@/lib/authorization/checkPermissions');
+      const { logPaymentProcessing } = await import('@/lib/audit/auditLogger');
+      const { result } = renderHook(() => useRecordPayment(), { wrapper });
+
+      await result.current.mutateAsync(paymentInput);
+
+      expect(requirePermission).toHaveBeenCalledWith('user1', 'create', 'payments');
+      expect(recordPaymentFromHook).toHaveBeenCalledExactlyOnceWith(paymentInput);
+      expect(logPaymentProcessing).toHaveBeenCalledExactlyOnceWith('payment1', 'inv1', '100.50', 'mpesa');
     });
 
-    it('should reject negative payment amounts', () => {
-      const amount = -100;
-      expect(amount).toBeLessThan(0);
+    it('refuses to record or audit a payment when the permission check rejects', async () => {
+      const { recordPaymentFromHook } = await import('@/lib/api/financial');
+      const { requirePermission } = await import('@/lib/authorization/checkPermissions');
+      const { logPaymentProcessing } = await import('@/lib/audit/auditLogger');
+      vi.mocked(requirePermission).mockRejectedValueOnce(new Error('Forbidden'));
+      const { result } = renderHook(() => useRecordPayment(), { wrapper });
+
+      await expect(result.current.mutateAsync(paymentInput)).rejects.toThrow('Forbidden');
+
+      expect(recordPaymentFromHook).not.toHaveBeenCalled();
+      expect(logPaymentProcessing).not.toHaveBeenCalled();
     });
 
-    it('should handle decimal amounts correctly', () => {
-      const amount = 100.50;
-      const roundedAmount = Math.round(amount * 100) / 100;
-      expect(roundedAmount).toBe(100.50);
-    });
+    it('surfaces a backend rejection (e.g. overpayment) without auditing or invalidating caches', async () => {
+      const { recordPaymentFromHook } = await import('@/lib/api/financial');
+      const { logPaymentProcessing } = await import('@/lib/audit/auditLogger');
+      vi.mocked(recordPaymentFromHook).mockRejectedValueOnce(new Error('Payment exceeds invoice balance'));
+      const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+      const { result } = renderHook(() => useRecordPayment(), { wrapper });
 
-    it('should prevent overpayment', () => {
-      const balance = 500;
-      const paymentAmount = 600;
-      const isValid = paymentAmount <= balance;
+      await expect(result.current.mutateAsync(paymentInput)).rejects.toThrow('Payment exceeds invoice balance');
 
-      expect(isValid).toBe(false);
+      expect(logPaymentProcessing).not.toHaveBeenCalled();
+      expect(invalidateSpy).not.toHaveBeenCalled();
     });
   });
 });

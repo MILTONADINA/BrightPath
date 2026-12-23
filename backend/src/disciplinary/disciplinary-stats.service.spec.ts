@@ -76,10 +76,6 @@ describe('DisciplinaryStatsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('getStudentBehaviorSummary', () => {
     it('counts only the sessions assigned to the caller, within the capability schools', async () => {
       mockPrismaService.behavior_incidents.findMany.mockResolvedValue([]);
@@ -353,6 +349,31 @@ describe('DisciplinaryStatsService', () => {
         mockPrismaService.disciplinary_hearings.count.mock.calls[0][0].where
           .behavior_incidents,
       ).toEqual(leafOf('tenant-4'));
+    });
+  });
+
+  describe('witness partition (FR-005, BP-BLUEPRINT-0738-001)', () => {
+    it('never reads incident witnesses into the summary or the dashboard', async () => {
+      mockPrismaService.behavior_incidents.findMany.mockResolvedValue([]);
+      mockPrismaService.behavior_incidents.count.mockResolvedValue(0);
+      mockPrismaService.behavior_incidents.groupBy.mockResolvedValue([]);
+      mockPrismaService.disciplinary_sanctions.findMany.mockResolvedValue([]);
+      mockPrismaService.disciplinary_sanctions.count.mockResolvedValue(0);
+      mockPrismaService.disciplinary_hearings.count.mockResolvedValue(0);
+      mockPrismaService.counseling_sessions.count.mockResolvedValue(0);
+
+      await service.getStudentBehaviorSummary(
+        's-9',
+        actor('tenant-9'),
+        ALL_SCHOOLS,
+      );
+      await service.getDisciplinaryStats(actor('tenant-9'));
+
+      const calls = mockPrismaService.behavior_incidents.findMany.mock.calls;
+      expect(calls).toHaveLength(2);
+      for (const [arg] of calls) {
+        expect(arg.omit).toEqual({ witnesses: true });
+      }
     });
   });
 });

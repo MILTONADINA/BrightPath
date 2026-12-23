@@ -154,7 +154,7 @@ export class ResearchProjectsService {
       );
     }
     return this.prisma.research_projects.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: {
         student_program_enrollment_id: dto.student_program_enrollment_id,
         title: dto.title,

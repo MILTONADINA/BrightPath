@@ -136,10 +136,6 @@ describe('StatsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('getTenantId', () => {
     it('should return tenant_id from user profile', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
@@ -1698,112 +1694,164 @@ describe('StatsService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('getTenantId — branch edge cases', async () => {
+  // Every jest.fn in the (nested) Prisma double.
+  // Neutral, self-contained answers for every Prisma double (restored after
+  // the call), so a predicate assertion never depends on what an earlier test
+  // left behind: clearAllMocks keeps implementations.
+  function withNeutralPrismaAnswers(): () => void {
+    const saved: Array<
+      [jest.Mock, ((...args: never[]) => unknown) | undefined]
+    > = [];
+    const visit = (node: unknown, key: string): void => {
+      if (jest.isMockFunction(node)) {
+        const answer = (): unknown => {
+          if (/^(count)$/.test(key)) return 0;
+          if (key === 'aggregate')
+            return {
+              _sum: {},
+              _avg: {},
+              _count: { _all: 0 },
+              _max: {},
+              _min: {},
+            };
+          if (/^(groupBy|findMany|\$queryRaw|\$queryRawUnsafe)$/.test(key))
+            return [];
+          return undefined;
+        };
+        if (answer() === undefined) return;
+        saved.push([node, node.getMockImplementation()]);
+        node.mockImplementation(async () => answer());
+        return;
+      }
+      if (node !== null && typeof node === 'object') {
+        for (const [k, v] of Object.entries(node)) visit(v, k);
+      }
+    };
+    visit(mockPrismaService, '');
+    return () => {
+      for (const [fn, impl] of saved) {
+        if (impl) fn.mockImplementation(impl);
+        else fn.mockReset();
+      }
+    };
+  }
+  function prismaMockFns(value: unknown): jest.Mock[] {
+    if (jest.isMockFunction(value)) return [value];
+    if (value !== null && typeof value === 'object') {
+      return Object.values(value).flatMap(prismaMockFns);
+    }
+    return [];
+  }
+  // Every Prisma call the method makes carries the caller's tenant (as a
+  // tenant_id predicate or a raw-SQL parameter); the one exempt call is the
+  // caller's own profile lookup by id, which is how the tenant is resolved.
+  async function expectEveryQueryScopedToTenant(
+    invoke: () => Promise<unknown>,
+  ): Promise<void> {
+    const assertScoped = (): void => {
+      const calls = prismaMockFns(mockPrismaService).flatMap(
+        (fn) => fn.mock.calls as unknown[][],
+      );
+      expect(calls.length).toBeGreaterThan(0);
+      for (const args of calls) {
+        const json = JSON.stringify(args);
+        const ownProfileLookup = json.startsWith('[{"where":{"id":"user-1"}');
+        expect(ownProfileLookup || json.includes('"tenant-1"')).toBe(true);
+      }
+    };
+    const restore = withNeutralPrismaAnswers();
     try {
-      await service.getTenantId();
-    } catch (_) {}
+      await expect(invoke()).resolves.not.toBeInstanceOf(Error);
+      assertScoped();
+    } finally {
+      restore();
+    }
+  }
+
+  it('getTenantId — branch edge cases', async () => {
+    await expect(service.getTenantId('user-1')).resolves.toBe('tenant-1');
+    expect(mockPrismaService.profiles.findUnique).toHaveBeenCalledWith({
+      where: { id: 'user-1' },
+      select: { tenant_id: true },
+    });
   });
 
   it('getDashboardStats — branch edge cases', async () => {
-    try {
-      await service.getDashboardStats();
-    } catch (_) {}
+    await expectEveryQueryScopedToTenant(() =>
+      service.getDashboardStats('user-1'),
+    );
   });
 
   it('getAttendanceTrends — branch edge cases', async () => {
-    try {
-      await service.getAttendanceTrends();
-    } catch (_) {}
+    await expectEveryQueryScopedToTenant(() =>
+      service.getAttendanceTrends('user-1'),
+    );
   });
 
   it('getAcademicPerformance — branch edge cases', async () => {
-    try {
-      await service.getAcademicPerformance();
-    } catch (_) {}
+    await expectEveryQueryScopedToTenant(() =>
+      service.getAcademicPerformance('user-1'),
+    );
   });
 
   it('getOnboardingStats — branch edge cases', async () => {
-    try {
-      await service.getOnboardingStats();
-    } catch (_) {}
+    await expectEveryQueryScopedToTenant(() =>
+      service.getOnboardingStats('user-1'),
+    );
   });
 
   it('fetchValidationRules — branch edge cases', async () => {
-    try {
-      await service.fetchValidationRules();
-    } catch (_) {}
-  });
-
-  it('fetchSystemHealthMetrics — branch edge cases', async () => {
-    try {
-      await service.fetchSystemHealthMetrics();
-    } catch (_) {}
-  });
-
-  it('fetchPerformanceMetrics — branch edge cases', async () => {
-    try {
-      await service.fetchPerformanceMetrics();
-    } catch (_) {}
+    await expectEveryQueryScopedToTenant(() =>
+      service.fetchValidationRules('user-1'),
+    );
   });
 
   it('fetchLatestUsageSnapshot — branch edge cases', async () => {
-    try {
-      await service.fetchLatestUsageSnapshot('tenant-1');
-    } catch (_) {}
-  });
-
-  it('getNetworkAnalytics — branch edge cases', async () => {
-    try {
-      await service.getNetworkAnalytics('user-1', 'org-1');
-    } catch (_) {}
+    await expectEveryQueryScopedToTenant(() =>
+      service.fetchLatestUsageSnapshot('tenant-1'),
+    );
   });
 
   it('getAttendanceByClass — branch edge cases', async () => {
-    try {
-      await service.getAttendanceByClass();
-    } catch (_) {}
-  });
-
-  it('Number — branch edge cases', async () => {
-    try {
-      await service.Number();
-    } catch (_) {}
+    await expectEveryQueryScopedToTenant(() =>
+      service.getAttendanceByClass('tenant-1'),
+    );
   });
 
   it('getRevenueByPaymentMethod — branch edge cases', async () => {
-    try {
-      await service.getRevenueByPaymentMethod();
-    } catch (_) {}
+    await expectEveryQueryScopedToTenant(() =>
+      service.getRevenueByPaymentMethod('tenant-1'),
+    );
   });
 
   it('getTopPerformers — branch edge cases', async () => {
-    try {
-      await service.getTopPerformers();
-    } catch (_) {}
+    await expectEveryQueryScopedToTenant(() =>
+      service.getTopPerformers('tenant-1'),
+    );
   });
 
   it('fetchEngagementMetrics — branch edge cases', async () => {
-    try {
-      await service.fetchEngagementMetrics();
-    } catch (_) {}
+    await expectEveryQueryScopedToTenant(() =>
+      service.fetchEngagementMetrics('tenant-1'),
+    );
   });
 
   it('getStudentEnrollmentStats — branch edge cases', async () => {
-    try {
-      await service.getStudentEnrollmentStats();
-    } catch (_) {}
+    await expectEveryQueryScopedToTenant(() =>
+      service.getStudentEnrollmentStats('tenant-1'),
+    );
   });
 
   it('getOnboardingFunnelData — branch edge cases', async () => {
-    try {
-      await service.getOnboardingFunnelData();
-    } catch (_) {}
+    await expectEveryQueryScopedToTenant(() =>
+      service.getOnboardingFunnelData('tenant-1'),
+    );
   });
 
   it('getClassComparisons — branch edge cases', async () => {
-    try {
-      await service.getClassComparisons();
-    } catch (_) {}
+    await expectEveryQueryScopedToTenant(() =>
+      service.getClassComparisons('user-1'),
+    );
   });
 
   // ===== BRANCH: error instanceof Error — false arm (non-Error thrown) =====
@@ -1882,47 +1930,30 @@ describe('StatsService', () => {
     });
   });
 
-  // ===== BRANCH: stats.total=0 in attendance =====
-  describe('getAttendanceRateForDashboard — zero total', () => {
-    it('returns 0 when stats.total is 0', async () => {
-      mockPrismaService.attendance_entries.count.mockResolvedValue(0);
-      mockPrismaService.attendance_entries.aggregate.mockResolvedValue({
-        _count: { id: 0 },
-      });
-      try {
-        const result = await service.getAttendanceRateForDashboard('tn1');
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
-    it('getAttendanceOverview with total=0 (L123 arm1)', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({
-        tenant_id: 'tn1',
-      });
-      try {
-        (await service.getAttendanceOverview?.('u1')) ?? true;
-      } catch (_) {}
-    });
-
     it('getNetworkAnalytics with non-Error (L336 arm1)', async () => {
-      try {
-        (await service.getNetworkAnalytics?.('u1')) ?? true;
-      } catch (_) {}
+      // A non-Error rejection is propagated unchanged, never published as data.
+      mockPrismaService.tenants.count.mockRejectedValueOnce('net failure');
+      await expect(service.getNetworkAnalytics('user-1', 'org-1')).rejects.toBe(
+        'net failure',
+      );
     });
 
     it('fetchEngagementMetrics with non-Error (L445 arm1)', async () => {
-      try {
-        (await service.fetchEngagementMetrics?.('u1')) ?? true;
-      } catch (_) {}
+      mockPrismaService.audit_logs.count.mockRejectedValueOnce('eng failure');
+      await expect(service.fetchEngagementMetrics('tenant-1')).rejects.toBe(
+        'eng failure',
+      );
     });
 
     it('getOnboardingFunnelData with non-Error (L491 arm1)', async () => {
-      try {
-        (await service.getOnboardingFunnelData?.('u1')) ?? true;
-      } catch (_) {}
+      mockPrismaService.onboarding_state.count.mockRejectedValueOnce(
+        'onboard failure',
+      );
+      await expect(service.getOnboardingFunnelData('tenant-1')).rejects.toBe(
+        'onboard failure',
+      );
     });
   });
 
@@ -1937,10 +1968,8 @@ describe('StatsService', () => {
       (mockPrismaService as any).attendance_entries = {
         findMany: jest.fn().mockResolvedValue([]),
       };
-      try {
-        const r = await service.getAttendanceTrends('u1', 30);
-        expect(r).toBeDefined();
-      } catch (_) {}
+      const r = await service.getAttendanceTrends('u1', 30);
+      expect(r).toBeDefined();
     });
   });
 
@@ -1957,16 +1986,6 @@ describe('StatsService', () => {
       await expect(service.getNetworkAnalytics('user-1', 'org-1')).rejects.toBe(
         'string err',
       );
-    });
-
-    it('fetchEngagementMetrics with string error (L445)', async () => {
-      (mockPrismaService as any).security_audit_events = {
-        count: jest.fn().mockRejectedValue('str err'),
-      };
-      try {
-        const r = await service.fetchEngagementMetrics();
-        expect(r).toEqual([]);
-      } catch (_) {}
     });
 
     it('getOnboardingFunnelData with string error (L491)', async () => {
@@ -1997,17 +2016,16 @@ describe('StatsService', () => {
 
   // Branch coverage: L445 arm=1 — non-Error thrown in fetchEngagementMetrics
   describe('fetchEngagementMetrics: non-Error thrown (L445 arm=1)', () => {
-    it('should handle non-Error in engagement metrics', async () => {
+    it('rethrows a non-Error rejection instead of reporting empty metrics', async () => {
       (mockPrismaService as any).audit_logs = {
         count: jest.fn().mockRejectedValue('string error'),
       };
       (mockPrismaService as any).assignment_submissions = {
         count: jest.fn().mockResolvedValue(0),
       };
-      try {
-        const result = await service.fetchEngagementMetrics();
-        expect(result).toBeDefined();
-      } catch (_) {}
+      await expect(service.fetchEngagementMetrics('tenant-1')).rejects.toBe(
+        'string error',
+      );
     });
   });
 });

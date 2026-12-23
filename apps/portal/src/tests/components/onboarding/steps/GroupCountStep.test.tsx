@@ -92,11 +92,6 @@ const defaultProps = {
 describe('GroupCountStep', () => {
   beforeEach(() => { vi.clearAllMocks(); });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<GroupCountStep {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows Configure Your School Group title', () => {
     wrap(<GroupCountStep {...defaultProps} />);
     expect(screen.getByText('Configure Your School Group')).toBeTruthy();

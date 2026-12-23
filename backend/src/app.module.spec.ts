@@ -12,6 +12,8 @@ import {
   ApplicationResponseFenceInterceptor,
   BffResponseFenceInterceptor,
 } from './release-authority/release-response-scope.interceptor';
+import { PurposeElevationGuard } from './auth/web-credentials/purpose-elevation.guard';
+import { PurposeElevationInterceptor } from './auth/web-credentials/purpose-elevation.interceptor';
 
 // AppModule validates production configuration as soon as it is imported.
 // This suite inspects Nest decorator metadata only, so replace the ConfigModule
@@ -52,6 +54,22 @@ describe('AppModule', () => {
     expect(Reflect.getMetadata('exports', ReleaseAuthorityModule)).toContain(
       ReleaseAuthorityFenceInterceptor,
     );
+  });
+  it('INV-SEC-276 evaluates step-up after every guard: an interceptor directly after the BFF fence, never a global guard', () => {
+    const providers: Array<{ provide?: unknown; useClass?: unknown }> =
+      Reflect.getMetadata('providers', AppModule);
+    const guards = providers.filter((p) => p.provide === APP_GUARD);
+    expect(guards.some((p) => p.useClass === PurposeElevationGuard)).toBe(
+      false,
+    );
+    const interceptors = providers.filter((p) => p.provide === APP_INTERCEPTOR);
+    expect(interceptors.slice(0, 2)).toEqual([
+      { provide: APP_INTERCEPTOR, useClass: BffResponseFenceInterceptor },
+      { provide: APP_INTERCEPTOR, useClass: PurposeElevationInterceptor },
+    ]);
+    expect(
+      interceptors.filter((p) => p.useClass === PurposeElevationInterceptor),
+    ).toHaveLength(1);
   });
   it('should be defined', () => {
     expect(AppModule).toBeDefined();

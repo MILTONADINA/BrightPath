@@ -68,9 +68,17 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('AlumniManager', () => {
   it('INV-TRUTH-001: distinguishes an alumni stats outage from zero alumni', () => { alumniStatsError = new Error('offline'); const { getByTestId, queryByText } = wrap(<AlumniManager />); expect(getByTestId('errorstate')).toBeTruthy(); expect(queryByText('Total Alumni')).toBeNull(); alumniStatsError = null; });
-  it('renders without crashing', () => {
-    const { container } = wrap(<AlumniManager />);
-    expect(container).toBeTruthy();
+  it('shows the stat cards and tab labels, and a missing contribution total reads "Amount unavailable" not $0', () => {
+    wrap(<AlumniManager />);
+    expect(screen.queryByTestId('errorstate')).toBeNull();
+    for (const title of ['Total Alumni', 'Active', 'Contributions']) {
+      expect(screen.getByText(title)).toBeInTheDocument();
+    }
+    expect(screen.getByText('Amount unavailable')).toBeInTheDocument();
+    for (const tab of ['Alumni', 'Jobs', 'Newsletter', 'Community', 'Preferences']) {
+      expect(screen.getByText(tab)).toBeInTheDocument();
+    }
+    expect(screen.getByText('No events')).toBeInTheDocument();
   });
 });
 

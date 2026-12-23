@@ -1,43 +1,43 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactElement } from 'react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/lib/api/parent', () => ({
-  fetchStudentAttendanceStats: vi.fn()
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/progress', () => ({
-  Progress: ({ children, ...props }: any) => <div data-testid="progress" {...props}>{children}</div>
-}));
+const api = vi.hoisted(() => ({ fetchStudentAttendanceStats: vi.fn() }));
+vi.mock('@/lib/api/parent', () => api);
 
 import { AttendanceOverview } from '@/components/parents/AttendanceOverview';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: ReactElement) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={qc}>{ui}</QueryClientProvider>);
+};
 
 describe('AttendanceOverview', () => {
-  it('renders AttendanceOverview without crashing', () => {
-    const { container } = wrap(<AttendanceOverview studentId="id1" />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    api.fetchStudentAttendanceStats.mockReset();
+  });
+
+  it('shows the loading card while the student stats are fetched', () => {
+    api.fetchStudentAttendanceStats.mockReturnValue(new Promise(() => {}));
+    wrap(<AttendanceOverview studentId="stu-7" />);
+    expect(screen.getByText('Loading attendance...')).toBeInTheDocument();
+    expect(api.fetchStudentAttendanceStats).toHaveBeenCalledWith('stu-7');
+  });
+
+  it('renders the rate, day count and per-status totals for the student', async () => {
+    api.fetchStudentAttendanceStats.mockResolvedValue({ present: 18, absent: 1, late: 1, total: 20, rate: 90 });
+    wrap(<AttendanceOverview studentId="stu-7" />);
+    expect(await screen.findByText('90%')).toBeInTheDocument();
+    expect(screen.getByText('Attendance Overview')).toBeInTheDocument();
+    expect(screen.getByText('18 out of 20 days')).toBeInTheDocument();
+    expect(screen.getByText('Present').previousSibling).toHaveTextContent('18');
+    expect(screen.getByText('Absent').previousSibling).toHaveTextContent('1');
+    expect(screen.getByText('Late').previousSibling).toHaveTextContent('1');
+  });
+
+  it('does not fetch when no student id is given', () => {
+    wrap(<AttendanceOverview studentId="" />);
+    expect(api.fetchStudentAttendanceStats).not.toHaveBeenCalled();
   });
 });

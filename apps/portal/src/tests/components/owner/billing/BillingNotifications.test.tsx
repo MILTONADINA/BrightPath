@@ -48,11 +48,6 @@ const sample: BillingNotification[] = [
 ];
 
 describe('BillingNotifications', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<BillingNotifications />);
-    expect(container).toBeTruthy();
-  });
-
   it('displays the card title', () => {
     const { getByText } = wrap(<BillingNotifications />);
     expect(getByText('Billing Notifications')).toBeTruthy();

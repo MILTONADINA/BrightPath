@@ -12,6 +12,13 @@ import { TimetableVersionViewController } from '../timetable/timetable-version-v
 import { AttendanceCorrectionController } from '../attendance/attendance-correction.controller';
 import { AttendanceConfiguredSessionController } from '../attendance/attendance-configured-session.controller';
 import { AttendanceConfiguredCommitController } from '../attendance/attendance-configured-commit.controller';
+import { AttendanceCommitReadController } from '../attendance/attendance-commit-read.controller';
+import { AttendancePolicyController } from '../attendance/attendance-policy.controller';
+import { AuthController } from '../auth/auth.controller';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { PrismaService } from '../prisma/prisma.service';
+import { SecurityService } from '../security/security.service';
+import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 import request = require('supertest');
 import { AmbiguousCredentialGuard } from '../auth/bff-intake.gate';
 import { RecentReauthGuard } from '../auth/recent-reauth.guard';
@@ -202,7 +209,9 @@ describe('v1 native Bearer production HTTP envelope', () => {
       modelled.map((row) => row.operation).sort(),
     );
     expect(CENSUS).toHaveLength(89);
-    expect(modelled).toHaveLength(4);
+    // 7 = the four original native operations plus batch 81 wave 3's three
+    // catalogued attendance reads (commit, roster, policies/current).
+    expect(modelled).toHaveLength(7);
     for (const row of modelled) {
       expect(
         [...registry.definitions.values()].some(
@@ -250,6 +259,10 @@ describe('v1 native Bearer production HTTP envelope', () => {
           AttendanceCorrectionController,
           AttendanceConfiguredSessionController,
           AttendanceConfiguredCommitController,
+          // Batch 81 wave 3: the commit read and the published-policy read
+          // live on their own compiled controllers.
+          AttendanceCommitReadController,
+          AttendancePolicyController,
         ]),
       );
       const installed = [...actual.definitions].find(
@@ -382,6 +395,82 @@ describe('v1 native Bearer production HTTP envelope', () => {
       .query({ tenant_id: TENANT, school_id: SCHOOL });
     expect(response.status).toBe(503);
     expect(handlerCalls).toBe(0);
+  });
+});
+
+// INV-SEC-257: the roles read is catalogued for the portal shell but is not in
+// the installed native set, so the compiled AuthController refuses BEARER.
+describe('the compiled AuthController roles read over native Bearer', () => {
+  const ROLES = 'backend:GET /api/v1/auth/roles';
+  const query = jest.fn(() => Promise.resolve([]));
+  const actual = buildExecutionRegistry(
+    RELEASE_CATALOGUE_ENTRIES,
+    discoverReleaseControllers([AuthController]),
+  );
+  let app: INestApplication;
+  let savedEnv: NodeJS.ProcessEnv;
+  beforeAll(async () => {
+    savedEnv = { ...process.env };
+    process.env.NODE_ENV = 'production';
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const module = await Test.createTestingModule({
+      controllers: [AuthController],
+      providers: [
+        { provide: PrismaService, useValue: asPrisma({ $queryRaw: query }) },
+        { provide: SecurityService, useValue: {} },
+        ReleaseAuthorityGate,
+        {
+          provide: RELEASE_AUTHORITY_BOOT,
+          useValue: { ...boot, execution: actual },
+        },
+        { provide: ReleaseAuthorityStore, useValue: store },
+        { provide: RELEASE_AUTHORITY_GATE, useExisting: ReleaseAuthorityGate },
+        { provide: APP_GUARD, useClass: AmbiguousCredentialGuard },
+        { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
+        { provide: APP_GUARD, useClass: NativeFixtureAuth },
+        {
+          provide: APP_INTERCEPTOR,
+          useClass: ReleaseAuthorityFenceInterceptor,
+        },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    app = module.createNestApplication({ logger: false });
+    app.setGlobalPrefix('api/v1');
+    await app.init();
+  }, 60_000);
+  afterAll(async () => {
+    await app.close();
+    process.env = savedEnv;
+    jest.restoreAllMocks();
+  });
+
+  it('refuses a signed, scoped, MFA-proven BEARER request before the handler', async () => {
+    Object.assign(state, {
+      tenant: TENANT,
+      leaf: SCHOOL,
+      named: [SCHOOL],
+      organizations: [SCHOOL],
+      session: 'LIVE',
+      mfaRequired: true,
+      mfaProven: true,
+    });
+    excludedChannel = null;
+    expect(operations).toContain(ROLES);
+    expect(
+      [...actual.definitions.values()].map(
+        (definition) => definition.operation_id,
+      ),
+    ).toContain(ROLES);
+    const response = await send(app, 'GET /api/v1/auth/roles').set(
+      'Authorization',
+      'Bearer test-token-1',
+    );
+    expect(query).not.toHaveBeenCalled();
+    expect(response.status).toBe(503);
+    expect(response.body.code).toBe('RELEASE_AUTHORITY_UNAVAILABLE');
   });
 });
 

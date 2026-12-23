@@ -120,10 +120,6 @@ describe('OnboardingService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('createInvitation', () => {
     it('issues a fixed 72-hour expiry and persists only the token digest', async () => {
       jest.useFakeTimers().setSystemTime(new Date('2026-08-21T12:00:00Z'));
@@ -565,8 +561,15 @@ describe('OnboardingService', () => {
   });
 
   describe('getOnboardingStatus edge case', () => {
-    it('should return null for nonexistent user', async () => {
-      expect(service).toBeDefined();
+    it('returns an empty page, read only for that user, when the user has no onboarding state (formerly: should return null for nonexistent user)', async () => {
+      mockPrismaService.onboarding_state.findMany.mockResolvedValue([]);
+      mockPrismaService.onboarding_state.count.mockResolvedValue(0);
+      const result = await service.getOnboardingState('ghost-user');
+      expect(result.data).toEqual([]);
+      expect(result.meta).toMatchObject({ total: 0, hasMore: false });
+      expect(mockPrismaService.onboarding_state.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { user_id: 'ghost-user' } }),
+      );
     });
   });
 
@@ -605,13 +608,31 @@ describe('OnboardingService', () => {
       });
       mockEmailService.sendEmail.mockResolvedValue({ success: true });
 
-      try {
-        await service.createInvitation('tenant-1', 'admin-1', {
-          email: 'teacher2@school.edu',
-          role: 'org_admin',
-          display_name: 'John Doe',
-        });
-      } catch (_) {}
+      const result = await service.createInvitation('tenant-1', 'admin-1', {
+        email: 'teacher2@school.edu',
+        role: 'org_admin',
+        display_name: 'John Doe',
+      });
+
+      expect(result).toMatchObject({
+        success: true,
+        invitation_id: 'inv-2',
+        recipient_email: 'teacher2@school.edu',
+      });
+      // The invitation is written in the inviter's tenant with the username
+      // derived from the display name.
+      expect(mockPrismaService.user_invitations_v2.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            invited_by: 'admin-1',
+            email: 'teacher2@school.edu',
+            username: 'john.doe',
+            display_name: 'John Doe',
+            status: 'pending',
+          }),
+        }),
+      );
     });
   });
 
@@ -624,12 +645,15 @@ describe('OnboardingService', () => {
       });
       mockEmailService.sendEmail.mockResolvedValue({ success: true });
 
-      try {
-        await service.createInvitation('tenant-1', 'admin-1', {
-          email: 'teacher3@school.edu',
-          role: 'org_admin',
-        });
-      } catch (_) {}
+      await service.createInvitation('tenant-1', 'admin-1', {
+        email: 'teacher3@school.edu',
+        role: 'org_admin',
+      });
+
+      expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(1);
+      const email = mockEmailService.sendEmail.mock.calls[0][0];
+      expect(email.to).toBe('teacher3@school.edu');
+      expect(email.html).toContain('https://bright-path-ten.vercel.app/accept');
     });
   });
 
@@ -642,12 +666,15 @@ describe('OnboardingService', () => {
       });
       mockEmailService.sendEmail.mockResolvedValue({ success: true });
 
-      try {
-        await service.createInvitation('tenant-1', 'admin-1', {
-          email: 'teacher4@school.edu',
-          role: 'org_admin',
-        });
-      } catch (_) {}
+      await service.createInvitation('tenant-1', 'admin-1', {
+        email: 'teacher4@school.edu',
+        role: 'org_admin',
+      });
+
+      expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(1);
+      const email = mockEmailService.sendEmail.mock.calls[0][0];
+      expect(email.subject).toBe('Welcome to BrightPath!');
+      expect(email.html).toContain('<strong>BrightPath</strong>');
     });
   });
 

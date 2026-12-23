@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { parseTapCounts } from './lib/node-test-count.mjs';
 
 const root = process.cwd();
 const original = readFileSync('.claude/semgrep/brightpath-invariants.yml', 'utf8');
@@ -35,7 +36,7 @@ const run = (name, pattern, env = {}) => {
     }
   );
   assert.ifError(r.error);
-  const failures = Number(r.stdout.match(/^# fail (\d+)$/m)?.[1]);
+  const failures = parseTapCounts(r.stdout).fail;
   assert.ok(Number.isInteger(failures), r.stdout + r.stderr);
   console.log(`${name} exit=${r.status} failures=${failures}`);
   return { exit: r.status, failures, transcript: r.stdout + r.stderr };

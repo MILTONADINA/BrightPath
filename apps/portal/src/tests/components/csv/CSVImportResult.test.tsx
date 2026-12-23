@@ -28,10 +28,11 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CSVImportResult', () => {
-  it('renders without crashing', () => {
+  it('shows no failure count or error list when every row imported', () => {
     const result = { success: 5, failed: 0, errors: [] };
-    const { container } = wrap(<CSVImportResult result={result} />);
-    expect(container).toBeTruthy();
+    const { getByText, queryByText } = wrap(<CSVImportResult result={result} />);
+    expect(getByText('5 imported')).toBeInTheDocument();
+    expect(queryByText(/failed$/)).toBeNull();
   });
 
   it('displays the success count', () => {

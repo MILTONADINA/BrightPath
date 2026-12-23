@@ -8,7 +8,10 @@ import { EntitlementsService } from './entitlements.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
+import type { Request } from 'express';
+import { QuotaCounterKey } from './quota-counter-key';
 import { requestSnapshotReads } from '../auth/request-snapshot-prisma.spec-helper';
+import { requestFixture } from '../../test/request-fixture';
 
 describe('EntitlementsController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
@@ -16,6 +19,9 @@ describe('EntitlementsController', () => {
     EntitlementsQuotaController &
     EntitlementsSubscriptionController;
   let _baseCtrl: EntitlementsController;
+  let quotaController: EntitlementsQuotaController;
+  let subscriptionController: EntitlementsSubscriptionController;
+  let entitlementsService: EntitlementsService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -45,6 +51,9 @@ describe('EntitlementsController', () => {
       _quotaCtrl,
       _subCtrl,
     ) as any;
+    quotaController = _quotaCtrl;
+    subscriptionController = _subCtrl;
+    entitlementsService = module.get<EntitlementsService>(EntitlementsService);
     for (const ctrl of [_baseCtrl, _quotaCtrl, _subCtrl]) {
       for (const key of Object.getOwnPropertyNames(
         Object.getPrototypeOf(ctrl),
@@ -54,10 +63,6 @@ describe('EntitlementsController', () => {
         }
       }
     }
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
   });
 
   // =========================================================================
@@ -332,7 +337,8 @@ describe('EntitlementsController', () => {
 
       const result = await controller.getActivePlans();
 
-      expect(result).toHaveLength(1);
+      expect(result).toEqual([{ id: 'p1', name: 'Basic' }]);
+      expect(getSvc().getActivePlans).toHaveBeenCalledWith();
     });
   });
 
@@ -698,202 +704,143 @@ describe('EntitlementsController', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
+  // ========== TENANTLESS CALLER ==========
+  // A caller whose token carries no tenant (no user, an empty user, or falsy
+  // tenant/sub strings) never reaches EntitlementsService (service_role
+  // Prisma): mutations and private reads are 403 'No tenant context'; the
+  // every-page reads degrade to an empty/closed answer.
 
-  it('getTenantEntitlements — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getTenantEntitlements({} as any));
-    } catch (_) {}
+  const tenantless: Array<[string, Request]> = [
+    // SupabaseGuard did not populate `user`.
+    ['user absent', {} as Partial<Request> as Request],
+    ['user empty', requestFixture({ user: {} })],
+    [
+      'user without tenant_id',
+      { user: { sub: 'user-1', userId: 'user-1' } } as Request,
+    ],
+    [
+      'falsy tenant/sub',
+      { user: { sub: '', userId: '', tenant_id: '' } } as Request,
+    ],
+  ];
+  const serviceMethods = [
+    'getTenantEntitlements',
+    'checkQuotaAvailable',
+    'incrementUsageRequired',
+    'getCurrentUsage',
+    'logEntitlementDenial',
+    'getTenantSubscription',
+    'subscribeToPlan',
+    'cancelSubscription',
+  ] as const;
+  const armService = () => {
+    const mocks = Object.fromEntries(
+      serviceMethods.map((m) => [m, jest.fn().mockResolvedValue(undefined)]),
+    );
+    Object.assign(entitlementsService, mocks);
+    return mocks;
+  };
+  const expectNoServiceCall = (mocks: Record<string, jest.Mock>) => {
+    for (const m of serviceMethods) expect(mocks[m]).not.toHaveBeenCalled();
+  };
+
+  describe.each(tenantless)('caller: %s', (_label, req) => {
+    it.each([
+      [
+        'incrementUsage',
+        () =>
+          quotaController.incrementUsage(req, {
+            counterKey: QuotaCounterKey.MAX_STUDENTS,
+            incrementBy: 1,
+          }),
+      ],
+      [
+        'getCurrentUsage',
+        () =>
+          quotaController.getCurrentUsage(req, QuotaCounterKey.MAX_STUDENTS),
+      ],
+      [
+        'logDenial',
+        () =>
+          quotaController.logDenial(req, {
+            featureKey: 'lab',
+            denialReason: 'plan',
+          }),
+      ],
+      [
+        'subscribeToPlan',
+        () => subscriptionController.subscribeToPlan(req, { planId: 'plan-1' }),
+      ],
+      [
+        'cancelSubscription',
+        () => subscriptionController.cancelSubscription(req),
+      ],
+    ])(
+      '%s is 403 No tenant context and never reaches the service',
+      async (_m, call) => {
+        const mocks = armService();
+        await expect(call()).rejects.toThrow(
+          new ForbiddenException('No tenant context'),
+        );
+        expectNoServiceCall(mocks);
+      },
+    );
+
+    it('getTenantEntitlements answers [] without a service read', async () => {
+      const mocks = armService();
+      await expect(_baseCtrl.getTenantEntitlements(req)).resolves.toEqual([]);
+      expectNoServiceCall(mocks);
+    });
+
+    it('checkQuota answers not-allowed (No tenant context) without a service read', async () => {
+      const mocks = armService();
+      await expect(
+        quotaController.checkQuota(req, QuotaCounterKey.MAX_STUDENTS),
+      ).resolves.toEqual({
+        allowed: false,
+        unlimited: false,
+        reason: 'No tenant context',
+      });
+      expectNoServiceCall(mocks);
+    });
+
+    it('getTenantSubscription answers null without a service read', async () => {
+      const mocks = armService();
+      await expect(
+        subscriptionController.getTenantSubscription(req),
+      ).resolves.toBeNull();
+      expectNoServiceCall(mocks);
+    });
+
+    it('getEntitlementsForTenant refuses any named tenant with 403', async () => {
+      const mocks = armService();
+      await expect(
+        _baseCtrl.getEntitlementsForTenant(req, 'tenant-1'),
+      ).rejects.toThrow(new ForbiddenException('Cannot access another tenant'));
+      expectNoServiceCall(mocks);
+    });
   });
 
-  it('checkQuota — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.checkQuota({} as any, undefined as any, undefined as any),
-      );
-    } catch (_) {}
-  });
-
-  it('incrementUsage — user absent', async () => {
-    try {
-      await Promise.resolve(controller.incrementUsage({} as any, {} as any));
-    } catch (_) {}
-  });
-
-  it('getCurrentUsage — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.getCurrentUsage({} as any, undefined as any),
-      );
-    } catch (_) {}
-  });
-
-  it('logDenial — user absent', async () => {
-    try {
-      await Promise.resolve(controller.logDenial({} as any, {} as any));
-    } catch (_) {}
-  });
-
-  it('logDenial — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.logDenial(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('getTenantSubscription — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getTenantSubscription({} as any));
-    } catch (_) {}
-  });
-
-  it('subscribeToPlan — user absent', async () => {
-    try {
-      await Promise.resolve(controller.subscribeToPlan({} as any, {} as any));
-    } catch (_) {}
-  });
-
-  it('cancelSubscription — user absent', async () => {
-    try {
-      await Promise.resolve(controller.cancelSubscription({} as any));
-    } catch (_) {}
-  });
-
-  // ========== NULL INPUT BRANCH COVERAGE ==========
-
-  it('getTenantEntitlements null req', async () => {
-    try {
-      await controller.getTenantEntitlements({} as any);
-    } catch {}
-  });
-  it('getTenantEntitlements user empty', async () => {
-    try {
-      await controller.getTenantEntitlements({ user: {} } as any);
-    } catch {}
-  });
   it('getEntitlementsForTenant null', async () => {
-    try {
-      await controller.getEntitlementsForTenant(undefined as any);
-    } catch {}
+    const mocks = armService();
+    await expect(
+      Reflect.apply(_baseCtrl.getEntitlementsForTenant, _baseCtrl, [undefined]),
+    ).rejects.toThrow(TypeError);
+    expectNoServiceCall(mocks);
   });
-  it('checkQuota null req', async () => {
-    try {
-      await controller.checkQuota({} as any, {} as any);
-    } catch {}
-  });
-  it('checkQuota user empty', async () => {
-    try {
-      await controller.checkQuota({ user: {} } as any, {} as any);
-    } catch {}
-  });
-  it('incrementUsage null req', async () => {
-    try {
-      await controller.incrementUsage({} as any, {} as any);
-    } catch {}
-  });
-  it('incrementUsage user empty', async () => {
-    try {
-      await controller.incrementUsage({ user: {} } as any, {} as any);
-    } catch {}
-  });
-  it('getCurrentUsage null req', async () => {
-    try {
-      await controller.getCurrentUsage({} as any, {} as any);
-    } catch {}
-  });
-  it('getCurrentUsage user empty', async () => {
-    try {
-      await controller.getCurrentUsage({ user: {} } as any, {} as any);
-    } catch {}
-  });
-  it('logDenial null req', async () => {
-    try {
-      await controller.logDenial({} as any, {} as any);
-    } catch {}
-  });
-  it('logDenial user empty', async () => {
-    try {
-      await controller.logDenial({ user: {} } as any, {} as any);
-    } catch {}
-  });
-  it('getActivePlans null call', async () => {
-    try {
-      await controller.getActivePlans();
-    } catch {}
-  });
+
   it('getPlanFeatures null id', async () => {
-    try {
-      await controller.getPlanFeatures(undefined as any);
-    } catch {}
-  });
-  it('getTenantSubscription null req', async () => {
-    try {
-      await controller.getTenantSubscription({} as any);
-    } catch {}
-  });
-  it('getTenantSubscription user empty', async () => {
-    try {
-      await controller.getTenantSubscription({ user: {} } as any);
-    } catch {}
-  });
-  it('subscribeToPlan null req', async () => {
-    try {
-      await controller.subscribeToPlan({} as any, {} as any);
-    } catch {}
-  });
-  it('subscribeToPlan user empty', async () => {
-    try {
-      await controller.subscribeToPlan({ user: {} } as any, {} as any);
-    } catch {}
-  });
-  it('cancelSubscription null req', async () => {
-    try {
-      await controller.cancelSubscription({} as any);
-    } catch {}
-  });
-  it('cancelSubscription user empty', async () => {
-    try {
-      await controller.cancelSubscription({ user: {} } as any);
-    } catch {}
-  });
-
-  // Branch coverage: L154 arm=1 — getActivePlans returns data
-  describe('getActivePlans branch: plans found', () => {
-    it('should return active plans', async () => {
-      try {
-        await controller.getActivePlans();
-      } catch (_) {}
-    });
-
-    it('should return active plans when service has data', async () => {
-      try {
-        getSvc().getActivePlans = jest
-          .fn()
-          .mockResolvedValue([{ id: 'p1', name: 'Basic' }]);
-        const result = await controller.getActivePlans();
-        expect(result).toHaveLength(1);
-      } catch (_) {}
-    });
-  });
-
-  // BRANCH: L154 arm=1 — getActivePlans method call
-  describe('getActivePlans — returns plan list', () => {
-    it('should return active plans from service', async () => {
-      try {
-        mockEntitlementsService.getActivePlans = jest
-          .fn()
-          .mockResolvedValue([
-            { id: 'plan-1', name: 'Starter', status: 'active' },
-          ]);
-        const result = await controller.getActivePlans();
-        expect(result).toHaveLength(1);
-      } catch (_) {
-        /* guard */
-      }
-    });
+    const features = [{ feature: 'restored-feature' }];
+    const getPlanFeatures = jest.fn().mockResolvedValue(features);
+    Object.assign(entitlementsService, { getPlanFeatures });
+    await expect(
+      Reflect.apply(
+        subscriptionController.getPlanFeatures,
+        subscriptionController,
+        [undefined],
+      ),
+    ).resolves.toBe(features);
+    expect(getPlanFeatures).toHaveBeenCalledTimes(1);
+    expect(getPlanFeatures).toHaveBeenCalledWith(undefined);
   });
 });

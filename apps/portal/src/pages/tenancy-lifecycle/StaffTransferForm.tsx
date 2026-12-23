@@ -23,6 +23,7 @@ import {
   newIntentId,
   refusalMessage,
   type TopologyNode,
+  saveFailureMessage,
 } from './lifecycle-screen-shared';
 
 interface StaffRow {
@@ -105,7 +106,7 @@ export default function StaffTransferForm({ nodes }: StaffTransferFormProps) {
       void staffQuery.refetch();
     } catch (err) {
       // Input is preserved; a retry reuses the same intent.
-      setError(refusalMessage(err));
+      setError(saveFailureMessage(err));
     } finally {
       setSaving(false);
     }

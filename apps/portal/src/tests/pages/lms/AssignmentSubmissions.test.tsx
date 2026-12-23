@@ -92,9 +92,19 @@ describe('AssignmentSubmissions', () => {
     readState.refetch.mockReset();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<AssignmentSubmissions />);
-    expect(container).toBeTruthy();
+  it('prompts for an assignment ID, flags an incomplete one, and keeps the attempt field and versions button disabled', () => {
+    wrap(<AssignmentSubmissions />);
+    expect(screen.getByText('Enter an assignment ID')).toBeInTheDocument();
+    expect(screen.getByLabelText('Attempt ID (audit)')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'View attempt versions' })).toBeDisabled();
+    expect(screen.queryByTestId('lateness')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Assignment ID'), { target: { value: '1111' } });
+    expect(screen.getByText('Enter a complete assignment ID.')).toBeInTheDocument();
+    expect(screen.queryByTestId('lateness')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Assignment ID'), { target: { value: '11111111-1111-4111-8111-111111111111' } });
+    expect(screen.queryByText('Enter an assignment ID')).toBeNull();
+    expect(screen.getByTestId('lateness')).toBeInTheDocument();
+    expect(screen.getByLabelText('Attempt ID (audit)')).toBeEnabled();
   });
 
   it('renders a retryable error instead of zero submission facts on outage', () => {

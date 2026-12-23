@@ -54,9 +54,11 @@ describe('OfflinePacksPage', () => {
     mockPacksRefetch.mockReset();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<OfflinePacksPage />);
-    expect(container).toBeTruthy();
+  it('shows "No offline packs available" (and no error) for a successful empty catalog', () => {
+    wrap(<OfflinePacksPage />);
+    expect(screen.getByText('No offline packs available')).toBeInTheDocument();
+    expect(screen.queryByText('Failed to load offline packs')).toBeNull();
+    expect(screen.queryByText(/^OfflinePackCard-/)).toBeNull();
   });
 
   it('renders a retryable error instead of an empty catalog when the read fails', () => {

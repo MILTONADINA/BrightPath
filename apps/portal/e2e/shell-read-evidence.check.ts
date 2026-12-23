@@ -60,8 +60,13 @@ describe('shell verification evidence', () => {
   });
   it('a wait above the cap is still not retried', () => {
     const evidence = createReadEvidence(SHELL_VERIFICATION_PATHS);
-    evidence.record(get(ROLES, 429, '60'));
+    evidence.record(get(ROLES, 429, '61'));
     assert.equal(recoveryWait(evidence.blocking(), 0).retry, false);
+  });
+  it('a wait at the full long-tier cap is honoured', () => {
+    const evidence = createReadEvidence(SHELL_VERIFICATION_PATHS);
+    evidence.record(get(ROLES, 429, '60'));
+    assert.deepEqual(recoveryWait(evidence.blocking(), 0), { retry: true, waitMs: 60_000 });
   });
   it('reset drops the previous document or attempt evidence', () => {
     const evidence = createReadEvidence(SHELL_VERIFICATION_PATHS);

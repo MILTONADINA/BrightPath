@@ -106,11 +106,6 @@ describe('HouseManagementPage', () => {
     houseRead.refetch = vi.fn();
   });
 
-  it('renders HouseManagementPage without crashing', () => {
-    const { container } = wrap(<HouseManagementPage />);
-    expect(container).toBeTruthy();
-  });
-
   it('preserves the exhaustive authoritative leaderboard order and signed totals', () => {
     wrap(<HouseManagementPage />);
     const totals = screen.getAllByText(/^(37|-4)$/).map((node) => node.textContent);

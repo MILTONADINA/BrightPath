@@ -39,10 +39,6 @@ describe('RubricsScoringController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('delegates listScores with the submission id and JWT subject', async () => {
     mockScoringService.listScores.mockResolvedValue([]);
     const result = await controller.listScores('s1', req);

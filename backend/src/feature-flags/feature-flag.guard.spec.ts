@@ -1,4 +1,5 @@
-import { ExecutionContext, ForbiddenException } from '@nestjs/common';
+import { ExecutionContext, ForbiddenException, Logger } from '@nestjs/common';
+import { fixture } from '../auth/refusal-proof.spec-helper';
 import { Reflector } from '@nestjs/core';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FeatureFlagGuard } from './feature-flag.guard';
@@ -36,10 +37,6 @@ describe('FeatureFlagGuard', () => {
 
     guard = module.get<FeatureFlagGuard>(FeatureFlagGuard);
     reflector = module.get<Reflector>(Reflector);
-  });
-
-  it('should be defined', () => {
-    expect(guard).toBeDefined();
   });
 
   describe('when no @FeatureFlag decorator is present', () => {
@@ -133,24 +130,46 @@ describe('FeatureFlagGuard', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('canActivate — branch edge cases', async () => {
-    try {
-      await guard.canActivate();
-    } catch (_) {}
+  it('canActivate with no arguments rejects before metadata or flag lookup', async () => {
+    const metadata = jest.spyOn(reflector, 'getAllAndOverride');
+
+    await expect(Reflect.apply(guard.canActivate, guard, [])).rejects.toThrow(
+      TypeError,
+    );
+    expect(metadata).not.toHaveBeenCalled();
+    expect(featureFlagsService.isEnabled).not.toHaveBeenCalled();
+  });
+
+  it('canActivate — a context without handler metadata fails closed before any flag lookup', async () => {
+    await expect(
+      guard.canActivate(fixture<ExecutionContext>({})),
+    ).rejects.toBeInstanceOf(TypeError);
+    expect(featureFlagsService.isEnabled).not.toHaveBeenCalled();
   });
 
   // Branch coverage: L53 arm=1 — tenantId is undefined
   describe('canActivate branch: undefined tenantId', () => {
     it('should show unknown in error when tenantId is undefined', async () => {
-      const req = { user: { sub: 'u1' }, params: {}, query: {} };
-      try {
-        const context = {
-          switchToHttp: () => ({ getRequest: () => req }),
-          getHandler: () => ({}),
-          getClass: () => ({}),
-        } as any;
-        await guard.canActivate(context);
-      } catch (_) {}
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue('my-feature');
+      featureFlagsService.isEnabled.mockResolvedValue(false);
+      const warn = jest
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
+      await expect(
+        guard.canActivate(mockExecutionContext({ sub: 'u1' })),
+      ).rejects.toThrow(
+        new ForbiddenException(
+          "Feature 'my-feature' is not enabled for your organization",
+        ),
+      );
+      expect(featureFlagsService.isEnabled).toHaveBeenCalledWith(
+        'my-feature',
+        undefined,
+      );
+      expect(warn).toHaveBeenCalledWith(
+        "Feature 'my-feature' is disabled for tenant unknown",
+      );
+      warn.mockRestore();
     });
   });
 

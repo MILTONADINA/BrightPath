@@ -57,8 +57,6 @@ describe('TransportFuelService', () => {
     ...over,
   });
 
-  it('is defined', () => expect(service).toBeDefined());
-
   describe('list', () => {
     it('takes the tenant from the actor and never reads the profile table', async () => {
       prisma.fuel_logs.findMany.mockResolvedValue([]);

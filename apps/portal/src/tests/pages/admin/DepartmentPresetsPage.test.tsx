@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -13,8 +13,16 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const presets = vi.hoisted(() => ({
+  state: {
+    data: [] as Array<{ id: string; name: string; code: string; type?: string; description?: string; tags?: string[] }>,
+    isLoading: false,
+    error: null as Error | null,
+  },
+}));
+
 vi.mock('@/hooks/useDepartmentPresets', () => ({
-  useDepartmentPresets: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useDepartmentPresets: () => presets.state,
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -53,9 +61,42 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+const statValue = (label: string, getByText: (t: string) => HTMLElement) =>
+  getByText(label).closest('[data-testid="card"]')?.querySelector('[data-testid="cardcontent"]')?.textContent;
+
 describe('DepartmentPresetsPage', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<DepartmentPresetsPage />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    presets.state = { data: [], isLoading: false, error: null };
+  });
+
+  it('shows the no-presets message when none are available', () => {
+    const { getByText, getByTestId } = wrap(<DepartmentPresetsPage />);
+    expect(getByTestId('pageheader')).toHaveAttribute('title', 'Department Presets');
+    expect(getByText('No presets available')).toBeInTheDocument();
+    expect(getByText('0 department presets available')).toBeInTheDocument();
+  });
+
+  it('lists presets with their first two tags and counts academic and administrative ones', () => {
+    presets.state.data = [
+      { id: 'p1', name: 'Mathematics', code: 'MATH', type: 'academic', description: 'Maths dept', tags: ['stem', 'core', 'exam'] },
+      { id: 'p2', name: 'Bursary', code: 'BUR', type: 'administrative' },
+      { id: 'p3', name: 'Sciences', code: 'SCI', type: 'academic' },
+    ];
+    const { getByText, queryByText } = wrap(<DepartmentPresetsPage />);
+    expect(getByText('Mathematics')).toBeInTheDocument();
+    expect(getByText('MATH')).toBeInTheDocument();
+    expect(getByText('core')).toBeInTheDocument();
+    expect(queryByText('exam')).toBeNull();
+    expect(getByText('Bursary')).toBeInTheDocument();
+    expect(statValue('Total', getByText)).toBe('3');
+    expect(statValue('Academic', getByText)).toBe('2');
+    expect(statValue('Administrative', getByText)).toBe('1');
+  });
+
+  it('shows the error state instead of the presets table when loading fails', () => {
+    presets.state.error = new Error('offline');
+    const { getByTestId, queryByText } = wrap(<DepartmentPresetsPage />);
+    expect(getByTestId('errorstate')).toHaveAttribute('title', 'Failed to load');
+    expect(queryByText('No presets available')).toBeNull();
   });
 });

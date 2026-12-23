@@ -133,6 +133,11 @@ describe('ReportCardEmailService', () => {
     expect(
       prisma.report_card_email_log.update.mock.calls[0][0].data.status,
     ).toBe('sent');
+    // INV-TENANCY-001: the outcome write is predicated on the caller tenant.
+    expect(prisma.report_card_email_log.update.mock.calls[0][0].where).toEqual({
+      id: 'log1',
+      tenant_id: TENANT,
+    });
     expect(res).toEqual({ success: true, logId: 'log1', status: 'sent' });
   });
 
@@ -412,6 +417,11 @@ describe('ReportCardEmailService', () => {
     expect(
       prisma.report_card_email_log.update.mock.calls[0][0].data.status,
     ).toBe('failed');
+    // INV-TENANCY-001: the failure write is predicated on the caller tenant.
+    expect(prisma.report_card_email_log.update.mock.calls[0][0].where).toEqual({
+      id: 'log1',
+      tenant_id: TENANT,
+    });
   });
 
   it('throws NotFound when the term is outside the tenant', async () => {

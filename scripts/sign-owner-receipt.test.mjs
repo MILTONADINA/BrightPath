@@ -26,9 +26,16 @@ const A4 = 'scripts/sign-adr007-amendment-4.py';
 // INV-AUTHZ-324: the host's own git configuration (HOME/.gitconfig such as a custom
 // gpg.ssh.program, /etc/gitconfig, or GIT_CONFIG_* environment entries) must not decide
 // a fixture's outcome: every child sees an empty home and no inherited git configuration.
-const home = mkdtempSync(join(scratch, 'bp-sign-owner-home-'));
-process.on('exit', () => rmSync(home, { recursive: true, force: true }));
-const env = { ...process.env, PYTHONDONTWRITEBYTECODE: '1', LC_ALL: 'C', HOME: home, GIT_CONFIG_NOSYSTEM: '1' };
+const hermeticHome = mkdtempSync(join(realpathSync(tmpdir()), 'bp-sign-home-'));
+process.on('exit', () => rmSync(hermeticHome, { recursive: true, force: true }));
+const env = {
+  ...process.env,
+  HOME: hermeticHome,
+  XDG_CONFIG_HOME: join(hermeticHome, '.config'),
+  GIT_CONFIG_NOSYSTEM: '1',
+  PYTHONDONTWRITEBYTECODE: '1',
+  LC_ALL: 'C',
+};
 for (const name of Object.keys(env))
   if (name === 'GIT_CONFIG_GLOBAL' || name === 'GIT_CONFIG_PARAMETERS' || /^GIT_CONFIG_(COUNT|KEY_|VALUE_)/.test(name)) delete env[name];
 const DRAFTS = {

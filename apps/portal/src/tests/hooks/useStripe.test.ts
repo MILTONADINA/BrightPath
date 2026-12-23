@@ -38,9 +38,13 @@ vi.mock('@/lib/error-utils', () => ({
   getErrorMessage: (err: unknown) => err instanceof Error ? err.message : String(err),
 }));
 
+const authState = vi.hoisted(() => ({
+  profile: { id: 'user1', tenant_id: 'tenant1' } as { id: string; tenant_id: string | null },
+}));
+
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
-    profile: { id: 'user1', tenant_id: 'tenant1' },
+    profile: authState.profile,
     user: { id: 'user1' },
   }),
 }));
@@ -125,19 +129,20 @@ describe('useStripe', () => {
     });
 
     it('throws error when profile is missing required fields', async () => {
-      // The mutation checks for profile.id and profile.tenant_id
-      // With our mock returning valid profile, we test other error paths instead
-      mockCreateStripePaymentIntent.mockRejectedValue(new Error('Not authenticated'));
+      // The mutation refuses before any payment call when the profile has no tenant.
+      authState.profile = { id: 'user1', tenant_id: null };
+      try {
+        const { result } = renderHook(() => useInitiateStripePayment(), { wrapper });
 
-      const { result } = renderHook(() => useInitiateStripePayment(), { wrapper });
-
-      await act(async () => {
-        try {
-          await result.current.mutateAsync({ invoiceId: 'inv-1', amount: '50000.00' });
-        } catch (e) {
-          expect((e as Error).message).toBe('Not authenticated');
-        }
-      });
+        await act(async () => {
+          await expect(
+            result.current.mutateAsync({ invoiceId: 'inv-1', amount: '50000.00' }),
+          ).rejects.toThrow('Not authenticated');
+        });
+        expect(mockCreateStripePaymentIntent).not.toHaveBeenCalled();
+      } finally {
+        authState.profile = { id: 'user1', tenant_id: 'tenant1' };
+      }
     });
 
     it('throws error when invoice not found', async () => {
@@ -146,12 +151,11 @@ describe('useStripe', () => {
       const { result } = renderHook(() => useInitiateStripePayment(), { wrapper });
 
       await act(async () => {
-        try {
-          await result.current.mutateAsync({ invoiceId: 'inv-bad', amount: '50000.00' });
-        } catch (e) {
-          expect((e as Error).message).toBe('Invoice not found');
-        }
+        await expect(
+          result.current.mutateAsync({ invoiceId: 'inv-bad', amount: '50000.00' }),
+        ).rejects.toThrow('Invoice not found');
       });
+      expect(mockCreateStripePaymentIntent).toHaveBeenCalledWith('inv-bad', '50000.00');
     });
 
     it('shows success toast on successful payment', async () => {

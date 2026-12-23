@@ -64,9 +64,14 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('StudentFeesView', () => {
-  it('renders StudentFeesView without crashing', () => {
-    const { container } = wrap(<StudentFeesView />);
-    expect(container).toBeTruthy();
+  it('shows a loading spinner first, then the student invoice without a profile-not-found alert', async () => {
+    const freshQc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={freshQc}><MemoryRouter><StudentFeesView /></MemoryRouter></QueryClientProvider>);
+    expect(screen.getByTestId('loadingspinner')).toBeInTheDocument();
+    expect(await screen.findByText('Invoice #INV-1')).toBeInTheDocument();
+    expect(screen.queryByTestId('loadingspinner')).toBeNull();
+    expect(screen.queryByText('Student profile not found')).toBeNull();
+    expect(screen.queryByText('No invoices found')).toBeNull();
   });
 
   it('uses invoice and payment row currencies for totals and details', async () => {

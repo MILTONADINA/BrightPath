@@ -26,7 +26,7 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { ICT_DEVICE_STATUSES, ICT_LIMITS, type IctDevice, type IctDeviceStatus } from './ict-types';
 import { ICT_DEVICE_STATUS_LABEL } from './ict-format';
 import { useIctIntent } from './ict-intent';
-import { classifyIctError, isIctIndeterminate, type IctErrorInfo } from './ict-errors';
+import { classifyIctWriteError, isIctIndeterminate, type IctErrorInfo } from './ict-errors';
 import { IctErrorAlert } from './IctViewStates';
 import { ICT_TARGET_SX } from './IctViewStates.helpers';
 
@@ -91,7 +91,7 @@ export function DeviceDialog({ open, device, onClose }: DeviceDialogProps) {
   };
 
   const onError = (error: unknown) => {
-    const info = classifyIctError(error);
+    const info = classifyIctWriteError(error);
     if (!isIctIndeterminate(info.kind)) intent.reset();
     // Reload so the next attempt is made against the current custodian/version.
     if (info.kind === 'conflict') void queryClient.invalidateQueries({ queryKey: ICT_QUERY_KEYS.devices });

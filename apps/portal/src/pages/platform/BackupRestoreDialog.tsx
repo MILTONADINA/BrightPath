@@ -4,6 +4,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
+import TextField from '@mui/material/TextField';
+import { useState } from 'react';
+import { RESTORE_CONFIRMATION } from '@/lib/api/backup';
 
 interface BackupRecord {
   id: string;
@@ -19,12 +22,19 @@ interface BackupRestoreDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   selectedBackup: BackupRecord | null;
-  onRestore: () => void;
+  onRestore: (confirmation: typeof RESTORE_CONFIRMATION) => void;
+  busy?: boolean;
 }
 
-export function BackupRestoreDialog({ open, onOpenChange, selectedBackup, onRestore }: BackupRestoreDialogProps) {
+export function BackupRestoreDialog(props: BackupRestoreDialogProps) {
+  // Unmount on close so no phrase survives a cancelled attempt.
+  return props.open ? <RestoreConfirmation {...props} /> : null;
+}
+
+function RestoreConfirmation({ open, onOpenChange, selectedBackup, onRestore, busy = false }: BackupRestoreDialogProps) {
+  const [confirmation, setConfirmation] = useState('');
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => { if (!busy) onOpenChange(next); }}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Restore from Backup</DialogTitle>
@@ -41,16 +51,27 @@ export function BackupRestoreDialog({ open, onOpenChange, selectedBackup, onRest
         )}
         <Alert>
           <AlertDescription sx={{ color: 'warning.dark' }}>
-            This operation cannot be undone. A new backup will be created before restoring.
+            This operation cannot be undone. Verify that you have a recovery backup before restoring.
           </AlertDescription>
         </Alert>
+        <TextField
+          label="Confirmation phrase"
+          value={confirmation}
+          onChange={(event) => setConfirmation(event.target.value)}
+          helperText={`Type ${RESTORE_CONFIRMATION} to restore data.`}
+          autoComplete="off"
+          disabled={busy}
+          fullWidth
+        />
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button variant="destructive" onClick={onRestore}>
+          <Button variant="destructive" disabled={busy || confirmation !== RESTORE_CONFIRMATION} onClick={() => {
+            if (!busy && confirmation === RESTORE_CONFIRMATION) onRestore(confirmation);
+          }}>
             <RestoreIcon sx={{ height: 16, width: 16, mr: 1 }} />
-            Restore
+            Restore data
           </Button>
         </DialogFooter>
       </DialogContent>

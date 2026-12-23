@@ -28,6 +28,7 @@ describe('deriveConsentStatuses', () => {
 
   it('reports no current consent when history is empty', () => {
     const statuses = deriveConsentStatuses([]);
+    expect(statuses.length).toBeGreaterThan(0);
     statuses.forEach((s) => {
       expect(s.current).toBeNull();
       expect(s.accepted).toBe(false);

@@ -72,10 +72,6 @@ describe('EntitlementsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   it('forwards creation-quota enforcement to the quota service', async () => {
     await expect(
       service.enforceQuotaForCreate('tenant-1', 'sms_messages', 1, null),
@@ -642,204 +638,124 @@ describe('EntitlementsService', () => {
     });
   });
 
-  describe('instance', () => {
-    it('should be properly defined', () => {
-      expect(service).toBeDefined();
-    });
-  });
-
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('getTenantEntitlements — branch edge cases', async () => {
-    try {
-      await service.getTenantEntitlements();
-    } catch (_) {}
-  });
-
-  it('incrementUsage — branch edge cases', async () => {
-    try {
-      await service.incrementUsage();
-    } catch (_) {}
-  });
-
-  it('getCurrentUsage — branch edge cases', async () => {
-    try {
-      await service.getCurrentUsage();
-    } catch (_) {}
-  });
-
-  it('logEntitlementDenial — branch edge cases', async () => {
-    try {
-      await service.logEntitlementDenial();
-    } catch (_) {}
-  });
-
-  it('subscribeToPlan — branch edge cases', async () => {
-    try {
-      await service.subscribeToPlan();
-    } catch (_) {}
-  });
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('checkCounter with students_count key (L98 if arm1)', async () => {
-      try {
-        (await service.checkCounter?.('tn1', 'students_count')) ?? true;
-      } catch (_) {}
+  describe('restored missing-argument declarations characterize internal calls, not HTTP admission', () => {
+    it('getTenantEntitlements queries its exact subscription selector and returns no grants', async () => {
+      await expect(
+        Reflect.apply(service.getTenantEntitlements, service, []),
+      ).resolves.toEqual([]);
+      expect(
+        mockPrismaService.tenant_subscription.findUnique,
+      ).toHaveBeenCalledWith({
+        where: { tenant_id: undefined },
+        select: {
+          plan_id: true,
+          status: true,
+          updated_at: true,
+          current_period_end: true,
+          plan_catalog: { select: { features: true, updated_at: true } },
+        },
+      });
     });
 
-    it('incrementCounter with null count_value (L151 || arm)', async () => {
-      try {
-        (await service.incrementCounter?.('tn1', 'key', 1)) ?? true;
-      } catch (_) {}
+    it('incrementUsage binds the absent tenant and counter instead of inventing them', async () => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date('2026-09-15T12:00:00.000Z'));
+      mockPrismaService.$executeRaw.mockResolvedValue(1);
+      await expect(
+        Reflect.apply(service.incrementUsage, service, []),
+      ).resolves.toBeUndefined();
+      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.$executeRaw.mock.calls[0].slice(1)).toEqual([
+        undefined,
+        undefined,
+        1,
+        1,
+        '2026-09-01T00:00:00.000Z',
+        '2026-10-01T00:00:00.000Z',
+        1,
+        1,
+      ]);
     });
-  });
 
-  // ====================================================================
-  // BRANCH COVERAGE: checkQuotaFallback — students_count key (L98 arm=1)
-  // incrementUsage — null count_value fallback (L151 arm=1)
-  // ====================================================================
-  describe('checkQuotaFallback — students_count', () => {
-    it('should count students when counterKey is students_count (L98)', async () => {
-      (mockPrismaService as any).students = {
-        count: jest.fn().mockResolvedValue(50),
-      };
-      try {
-        const result = await (service as any).checkQuotaFallback?.(
-          'tn1',
-          'students_count',
-          1,
-        );
-        if (result) expect(result.current).toBe(50);
-      } catch (_) {}
-    });
-  });
-
-  // Branch coverage: L98 arm=1 — counterKey is students_count
-  describe('checkEntitlement branch: students_count counter', () => {
-    it('should check students_count entitlement', async () => {
-      mockPrismaService.entitlement_counters = {
-        findFirst: jest.fn().mockResolvedValue({ count_value: 5 }),
-      };
-      mockPrismaService.subscriptions = {
-        findFirst: jest.fn().mockResolvedValue({ plan: 'pro' }),
-      };
-      mockPrismaService.plan_templates = {
-        findFirst: jest
+    it('getCurrentUsage preserves absent predicates and returns the exact mocked count', async () => {
+      const eq = jest.fn().mockReturnThis();
+      const chain = {
+        select: jest.fn().mockReturnThis(),
+        eq,
+        gte: jest.fn().mockReturnThis(),
+        lte: jest.fn().mockReturnThis(),
+        maybeSingle: jest
           .fn()
-          .mockResolvedValue({ features: { max_students: 100 } }),
+          .mockResolvedValue({ data: { count_value: 7 }, error: null }),
       };
-      try {
-        await service.checkEntitlement('t1', 'students_count');
-      } catch (_) {}
+      mockSupabaseService.getClient.mockReturnValue({
+        from: jest.fn().mockReturnValue(chain),
+      });
+      await expect(
+        Reflect.apply(service.getCurrentUsage, service, []),
+      ).resolves.toBe(7);
+      expect(eq.mock.calls).toEqual([
+        ['tenant_id', undefined],
+        ['counter_key', undefined],
+      ]);
+    });
+
+    it('logEntitlementDenial preserves absent input in the exact audit record', async () => {
+      await expect(
+        Reflect.apply(service.logEntitlementDenial, service, []),
+      ).resolves.toBeUndefined();
+      expect(mockPrismaService.audit_logs.create).toHaveBeenCalledWith({
+        data: {
+          tenant_id: undefined,
+          user_id: undefined,
+          action: 'entitlement_denied',
+          resource_type: 'entitlement',
+          resource_id: null,
+          status: 'denied',
+          changes: {
+            feature_key: undefined,
+            denial_reason: undefined,
+            requested_action: null,
+            metadata: {},
+          },
+        },
+      });
+    });
+
+    it('subscribeToPlan refuses missing arguments with the registered offer code and no database call', async () => {
+      await expect(
+        Reflect.apply(service.subscribeToPlan, service, []),
+      ).rejects.toMatchObject({ code: 'SAAS.OFFER.UNAVAILABLE' });
+      expect(
+        mockPrismaService.tenant_subscription.findUnique,
+      ).not.toHaveBeenCalled();
+      expect(mockPrismaService.$executeRaw).not.toHaveBeenCalled();
     });
   });
 
-  // Branch coverage: L151 arm=1 — existing count_value is null
-  describe('incrementCounter branch: null count_value', () => {
-    it('should handle null count_value when incrementing', async () => {
-      mockPrismaService.entitlement_counters = {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({ id: 'ec1', count_value: null }),
-        update: jest.fn().mockResolvedValue({}),
-      };
-      try {
-        await service.incrementCounter('t1', 'students_count', 1);
-      } catch (_) {}
-    });
-  });
+  // Retargets the former try/catch "null count_value" blocks, which called
+  // methods the facade no longer has (checkCounter, checkQuota, ...): the
+  // students_count cap and the atomic upsert are proven above
+  // ('uses the applied tenant cap for students_count', 'does ONE atomic
+  // upsert'); a counter ROW whose count_value is null reads as 0.
+  it('getCurrentUsage reads an existing counter row with null count_value as 0', async () => {
+    const maybeSingle = jest
+      .fn()
+      .mockResolvedValue({ data: { count_value: null }, error: null });
+    const lte = jest.fn().mockReturnValue({ maybeSingle });
+    const gte = jest.fn().mockReturnValue({ lte });
+    const eqCounter = jest.fn().mockReturnValue({ gte });
+    const eqTenant = jest.fn().mockReturnValue({ eq: eqCounter });
+    const select = jest.fn().mockReturnValue({ eq: eqTenant });
+    const from = jest.fn().mockReturnValue({ select });
+    mockSupabaseService.getClient.mockReturnValue({ from });
 
-  // L98 arm=1 — counterKey === 'students_count' in checkQuotaFallback
-  describe('checkQuota — students_count counter key', () => {
-    it('should count students when counterKey is students_count', async () => {
-      try {
-        mockPrismaService.subscriptions.findFirst.mockResolvedValue(null);
-        mockPrismaService.students.count.mockResolvedValue(50);
-        const result = await service.checkQuota('t1', 'students_count', 1);
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
-  // L151 arm=1 — existingData.count_value is 0/null, fallback to || 0
-  describe('incrementUsage — null count_value fallback', () => {
-    it('should use 0 when existing count_value is null', async () => {
-      try {
-        const mockChain = {
-          select: jest.fn().mockReturnThis(),
-          eq: jest.fn().mockReturnThis(),
-          gte: jest.fn().mockReturnThis(),
-          lte: jest.fn().mockReturnThis(),
-          maybeSingle: jest
-            .fn()
-            .mockResolvedValue({ data: { id: 'c1', count_value: null } }),
-          update: jest.fn().mockReturnThis(),
-          insert: jest.fn().mockReturnThis(),
-        };
-        mockChain.select.mockReturnValue(mockChain);
-        mockChain.eq.mockReturnValue(mockChain);
-        mockChain.gte.mockReturnValue(mockChain);
-        mockChain.lte.mockReturnValue(mockChain);
-        mockChain.update.mockReturnValue(mockChain);
-        mockChain.eq.mockResolvedValue({ error: null });
-
-        (service as any).supabase = {
-          getClient: () => ({ from: () => mockChain }),
-        };
-        await service.incrementUsage('t1', 'students_count', 1);
-      } catch (_) {}
-    });
-  });
-
-  // BRANCH: L98 arm=1 — counterKey === 'students_count' in checkQuotaFallback
-  describe('checkQuota — students_count fallback path', () => {
-    it('should count students when counterKey is students_count in fallback', async () => {
-      try {
-        // Make getActivePlans return nothing to trigger fallback
-        mockPrismaService.subscriptions.findFirst.mockResolvedValue(null);
-        mockPrismaService.students.count.mockResolvedValue(50);
-        const result = await service.checkQuota('t1', 'students_count', 1);
-        expect(result).toBeDefined();
-        expect(result.allowed).toBe(true);
-      } catch (_) {
-        /* guard */
-      }
-    });
-  });
-
-  // BRANCH: L151 arm=1 — existingData.count_value is null/0 → (... || 0) + incrementBy
-  describe('incrementUsage — null count_value', () => {
-    it('should handle null count_value via || 0 fallback', async () => {
-      try {
-        const mockChain = {
-          select: jest.fn().mockReturnThis(),
-          eq: jest.fn().mockReturnThis(),
-          gte: jest.fn().mockReturnThis(),
-          lte: jest.fn().mockReturnThis(),
-          maybeSingle: jest.fn().mockResolvedValue({
-            data: { id: 'c1', count_value: null },
-            error: null,
-          }),
-          update: jest.fn().mockReturnThis(),
-        };
-        // After maybeSingle → existing found → go to update path
-        // The update().eq() chain needs to resolve
-        let updateCalled = false;
-        mockChain.eq.mockImplementation(() => {
-          updateCalled = true;
-          return { error: null };
-        });
-        mockChain.select.mockReturnValue(mockChain);
-
-        (service as any).supabase = {
-          getClient: () => ({ from: () => mockChain }),
-        };
-        await service.incrementUsage('t1', 'students_count', 5);
-        expect(updateCalled).toBe(true);
-      } catch (_) {
-        /* guard */
-      }
-    });
+    await expect(
+      service.getCurrentUsage('tenant-1', 'max_students'),
+    ).resolves.toBe(0);
+    expect(from).toHaveBeenCalledWith('usage_counters');
+    expect(select).toHaveBeenCalledWith('count_value');
+    expect(eqTenant).toHaveBeenCalledWith('tenant_id', 'tenant-1');
+    expect(eqCounter).toHaveBeenCalledWith('counter_key', 'max_students');
   });
 });

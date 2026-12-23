@@ -13,12 +13,10 @@ export const STEP14_GAPS = Object.freeze({
   class: gap('class', 'no-catalogued-cohort-readback', 'BP-ACADEMIC-COHORT-001', 105, 'enabled'),
   learner: gap('learner', 'no-catalogued-learner-readback', 'BP-LEARNER-ONBOARD-001', 137, 'enabled'),
   enrolment: gap('enrolment', 'requires-learner-and-cohort-readbacks', 'BP-ENROLMENT-CREATE-001', 108, 'enabled'),
-  'attendance-policy-readback': gap(
-    'attendance-policy-readback', 'no-catalogued-policy-read', 'BP-ATTENDANCE-POLICY-001', 110, 'enabled'),
   'attendance-mark': gap(
     'attendance-mark', 'configured-session-and-commit-require-enrolled-class', 'BP-ATTENDANCE-CAPTURE-001', 112, 'enabled'),
   'attendance-readback': gap(
-    'attendance-readback', 'no-catalogued-configured-session-roster-read', 'BP-ATTENDANCE-PROJECTION-001', 115, 'enabled'),
+    'attendance-readback', 'roster-read-requires-configured-session', 'BP-ATTENDANCE-PROJECTION-001', 115, 'enabled'),
 });
 
 export function gapLine(name, catalogue = STEP14_GAPS) {

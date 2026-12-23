@@ -9,7 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show User;
 /// GoRouter requires a full platform environment to actually navigate.
 /// We test the pure-Dart helpers that live alongside the router:
 ///   - matchesRoute (route-matching helper, exposed via @visibleForTesting).
-///   - roleGuards table values are correct.
+///   - the compatibility roleGuards table grants nothing.
 ///   - AppShell is re-exported correctly (it is the sole export from the file).
 void main() {
   group('matchesRoute — exact match', () {
@@ -63,49 +63,46 @@ void main() {
   });
 
   group('roleGuards table', () {
-    test('exposes the expected route → roles map', () {
-      expect(roleGuards, contains('/attendance'));
-      expect(roleGuards, contains('/attendance/mark'));
-      expect(roleGuards, contains('/grades/entry'));
-      expect(roleGuards, contains('/payments'));
+    test('no route has role-label authority', () {
+      expect(roleGuards, isNot(contains('/attendance')));
+      expect(roleGuards, isNot(contains('/attendance/mark')));
+      expect(roleGuards, isNot(contains('/grades/entry')));
+      expect(roleGuards, isNot(contains('/payments')));
     });
 
-    test('attendance routes require teacher or admin', () {
-      expect(roleGuards['/attendance'], unorderedEquals(['teacher', 'admin']));
+    test('attendance routes defer to operation admission', () {
+      expect(roleGuards['/attendance'], isNull);
       expect(
         roleGuards['/attendance/mark'],
-        unorderedEquals(['teacher', 'admin']),
+        isNull,
       );
     });
 
-    test('principal-only sessions cannot enter backend-forbidden attendance',
+    test('principal-only sessions defer attendance to capability admission',
         () {
       const principal = AuthState(
         status: AuthStatus.authenticated,
         roles: ['principal'],
       );
 
-      expect(redirectForAuthState(principal, '/attendance'), '/home');
-      expect(redirectForAuthState(principal, '/attendance/mark'), '/home');
+      expect(redirectForAuthState(principal, '/attendance'), isNull);
+      expect(redirectForAuthState(principal, '/attendance/mark'), isNull);
     });
 
-    test('grades/entry restricted to teacher and admin', () {
+    test('grades/entry has no role-label guard', () {
       expect(
         roleGuards['/grades/entry'],
-        unorderedEquals(['teacher', 'admin']),
+        isNull,
       );
     });
 
-    test('payments restricted to parent and student', () {
-      expect(roleGuards['/payments'], unorderedEquals(['parent', 'student']));
+    test('payments has no role-label guard', () {
+      expect(roleGuards['/payments'], isNull);
     });
 
-    // GET /auth/roles returns the roles a tenant ASSIGNED; the backend expands
-    // class_teacher -> teacher (app-roles.ts ROLE_IMPLICATIONS) before it
-    // evaluates @Roles(...). Matching the raw list here bounced a form teacher
-    // off the two screens the app exists for, on requests the backend would
-    // have served.
-    test('REGRESSION: a form teacher may mark attendance and enter grades', () {
+    // Even an implied role label cannot decide route admission.
+    test('a form teacher defers attendance and grades to operation admission',
+        () {
       const formTeacher = AuthState(
         status: AuthStatus.authenticated,
         roles: ['class_teacher'],
@@ -116,25 +113,23 @@ void main() {
       expect(redirectForAuthState(formTeacher, '/grades/entry'), isNull);
     });
 
-    test('expansion does not hand a form teacher unrelated screens', () {
+    test('unrelated screens also defer to operation admission', () {
       const formTeacher = AuthState(
         status: AuthStatus.authenticated,
         roles: ['class_teacher'],
       );
 
-      // teacher is not on the clinic, security or payments guards, so the
-      // implication must widen exactly one role and nothing else.
-      expect(redirectForAuthState(formTeacher, '/clinic'), '/home');
-      expect(redirectForAuthState(formTeacher, '/security'), '/home');
-      expect(redirectForAuthState(formTeacher, '/payments'), '/home');
+      expect(redirectForAuthState(formTeacher, '/clinic'), isNull);
+      expect(redirectForAuthState(formTeacher, '/security'), isNull);
+      expect(redirectForAuthState(formTeacher, '/payments'), isNull);
     });
 
-    test('an unknown role is still refused', () {
+    test('an unknown role has the same authentication decision', () {
       const stranger = AuthState(
         status: AuthStatus.authenticated,
         roles: ['class_teacher_assistant'],
       );
-      expect(redirectForAuthState(stranger, '/attendance'), '/home');
+      expect(redirectForAuthState(stranger, '/attendance'), isNull);
     });
   });
 

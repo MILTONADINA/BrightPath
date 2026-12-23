@@ -7,6 +7,8 @@
  * server returned it.
  */
 import { useEffect, useState, type FormEvent } from 'react';
+import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
+import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -61,17 +63,23 @@ export default function TenantCancellationDialog({
   const [intentId, setIntentId] = useState(newIntentId);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const draft = { subscriptionId, policyVersion, effective, reason, confirmation };
+  const markSaved = useUnsavedDraft(draft, saving);
+  const leave = useGuardedLeave();
+  const close = () => { if (!saving) void leave(async () => onClose()); };
 
   useEffect(() => {
     if (!open) return;
     setSubscriptionId(initialSubscription ?? '');
     setPolicyVersion('');
-    setEffective(nowLocalInput());
+    const initialEffective = nowLocalInput();
+    setEffective(initialEffective);
+    markSaved({ subscriptionId: initialSubscription ?? '', policyVersion: '', effective: initialEffective, reason: '', confirmation: '' });
     setReason('');
     setConfirmation('');
     setError(null);
     setIntentId(newIntentId());
-  }, [open, initialSubscription]);
+  }, [open, initialSubscription, markSaved]);
 
   const effectiveIso = localInputToIso(effective);
   const version = /^\d+$/.test(policyVersion) ? Number(policyVersion) : NaN;
@@ -100,6 +108,7 @@ export default function TenantCancellationDialog({
         },
         intentId,
       );
+      markSaved(draft);
       onDone(result);
     } catch (err) {
       setError(mutationErrorMessage(err));
@@ -109,7 +118,7 @@ export default function TenantCancellationDialog({
   };
 
   return (
-    <Dialog open={open} onClose={saving ? undefined : onClose} aria-labelledby="tenant-cancellation-title" fullWidth maxWidth="sm">
+    <Dialog open={open} onClose={close} aria-labelledby="tenant-cancellation-title" fullWidth maxWidth="sm">
       <form onSubmit={(event) => { void handleSubmit(event); }} noValidate>
         <DialogTitle id="tenant-cancellation-title">Cancel service for {tenantName}</DialogTitle>
         <DialogContent>
@@ -176,7 +185,7 @@ export default function TenantCancellationDialog({
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={onClose} disabled={saving}>Keep service</Button>
+          <Button onClick={close} disabled={saving}>Keep service</Button>
           <Button
             type="submit"
             variant="contained"

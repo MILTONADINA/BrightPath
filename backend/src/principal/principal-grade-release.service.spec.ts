@@ -35,10 +35,6 @@ describe('PrincipalGradeReleaseService', () => {
     organizationIds: ['school-a', 'school-b'],
   };
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('currentTerm', () => {
     it('returns null when the caller has no tenant', async () => {
       noTenant();

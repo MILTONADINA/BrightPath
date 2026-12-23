@@ -1,0 +1,498 @@
+{
+  "verdict": "PARTIAL",
+  "base": "63fd42fbbc838dca07fa69c922eed210e3ab95d2",
+  "branch": "feature/findings-money-admin-20261221",
+  "parts": [
+    {
+      "name": "SEC-119",
+      "confirmed_at": [
+        "backend/src/finance-adjustments/finance-settlements.service.ts:70-94",
+        "backend/src/finance-adjustments/dto/finance-adjustments-settlement.dto.ts:98-103"
+      ],
+      "disposition": "OUT-OF-LANE; still open, source-confirmed only",
+      "changed": "None. The canonical writer and DTO are outside this job lane. Owner must validate the holder as current same-tenant/school staff in the settlement transaction before ledger, collection and audit effects; a legacy-only check cannot repair the canonical route."
+    },
+    {
+      "name": "SEC-121",
+      "confirmed_at": [
+        "backend/src/finance/legacy-settlement-delegation.helper.ts:39-51",
+        "backend/src/finance/legacy-settlement-delegation.service.ts:110-138",
+        "backend/prisma/schema.prisma:13129"
+      ],
+      "disposition": "IMPLEMENTED; local unit and PostgreSQL-engine proofs; model/invariant owner handoff remains",
+      "changed": "Uppercase validated ASCII manual references before deriving intent and custody evidence on both legacy aliases. Add expression uniqueness on tenant_id, kind, lower(reference COLLATE C), retaining the original unique constraint. Existing immutable spelling/value is never rewritten; existing folded collisions refuse migration creation. No money type changed."
+    },
+    {
+      "name": "R3-admin-01",
+      "confirmed_at": [
+        "backend/src/settings/settings.controller.ts:131-138 (base)",
+        "backend/src/settings/settings-ai.service.ts:157-163"
+      ],
+      "disposition": "IMPLEMENTED authorization containment; out-of-lane primitive fixture remains red",
+      "changed": "Apply the existing OrganizationTenantRootGuard before allocation, matching POST settings. Real role/scope guards reject school-only admin/principal/school_admin before service entry; root allocation remains available. Keep all existing SQL assertions under a root-scoped fixture. GET remains the existing effectful reservation for authorized tenant-root actors; no read-only-preview contract was invented."
+    },
+    {
+      "name": "R3-tenancy-01",
+      "confirmed_at": [
+        "backend/src/enrollments/learner-batch/learner-batch-item-commit.helper.ts:146-151",
+        "backend/src/enrollments/learner-batch/learner-only-item-helper.ts"
+      ],
+      "already_built_by": [
+        "5657a25a2b5",
+        "fd658bab8a"
+      ],
+      "disposition": "ALREADY BUILT; implementation skipped",
+      "changed": "No learner-batch edits. Existing scope and topology regressions ran once: 2 suites, 19 tests."
+    }
+  ],
+  "money_types_checked": {
+    "payments.amount": "backend/prisma/schema.prisma:4995: Decimal @db.Decimal(15, 2), serialized as string",
+    "ledger_settlements.amount_minor": "backend/prisma/schema.prisma:13119: BigInt",
+    "collection_settlements.amount": "backend/prisma/schema.prisma:13142: Decimal @db.Decimal(15, 2), serialized as string",
+    "changed_amount_columns": []
+  },
+  "tests": [
+    {
+      "name": "base-finance",
+      "command": "export TMPDIR=/Users/milton/.hermes/cache/scratch; export NODE_OPTIONS=--max-old-space-size=16384; python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest src/finance/ --testRegex='.*\\.(spec\\.ts|repo-contract\\.test\\.ts)$' --testPathIgnorePatterns='\\.integration\\.spec\\.ts$' --maxWorkers=2 --coverage --coverageDirectory=\"$TMPDIR/findings-money-admin-base-finance\" --coverageReporters=json --coverageReporters=text-summary --collectCoverageFrom='finance/**/*.ts' --collectCoverageFrom='!**/*.spec.ts' --collectCoverageFrom='!**/*.test.ts' --collectCoverageFrom='!**/*.spec-helper.ts' --collectCoverageFrom='!**/*.d.ts' --coverageThreshold='{}'",
+      "last_line": "Ran all test suites matching src/finance/.",
+      "result_lines": [
+        "Statements   : 98.78% ( 14787/14969 )",
+        "Branches     : 89.48% ( 8884/9928 )",
+        "Functions    : 98.88% ( 2208/2233 )",
+        "Lines        : 99.07% ( 13662/13789 )",
+        "Test Suites: 368 passed, 368 total",
+        "Tests:       4905 passed, 4905 total"
+      ],
+      "raw_log": "/Users/milton/.hermes/cache/scratch/findings-money-admin-1221/base-finance.log"
+    },
+    {
+      "name": "base-settings",
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest src/settings/ --testRegex='.*\\.(spec\\.ts|repo-contract\\.test\\.ts)$' --testPathIgnorePatterns='\\.integration\\.spec\\.ts$' --maxWorkers=2 --coverage --coverageDirectory=\"$TMPDIR/findings-money-admin-base-settings\" --coverageReporters=json --coverageReporters=text-summary --collectCoverageFrom='settings/**/*.ts' --collectCoverageFrom='!**/*.spec.ts' --collectCoverageFrom='!**/*.test.ts' --collectCoverageFrom='!**/*.spec-helper.ts' --collectCoverageFrom='!**/*.d.ts' --coverageThreshold='{}'",
+      "last_line": "Ran all test suites matching src/settings/.",
+      "result_lines": [
+        "Statements   : 97.73% ( 1467/1501 )",
+        "Branches     : 85.49% ( 878/1027 )",
+        "Functions    : 98.14% ( 265/270 )",
+        "Lines        : 97.89% ( 1349/1378 )",
+        "Test Suites: 44 passed, 44 total",
+        "Tests:       688 passed, 688 total"
+      ],
+      "raw_log": "/Users/milton/.hermes/cache/scratch/findings-money-admin-1221/base-settings.log"
+    },
+    {
+      "name": "existing-learner-scope",
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/enrollments/learner-batch/learner-number-commit-scope.INV-TENANCY-097.spec.ts src/enrollments/learner-batch/learner-number-commit-opacity.SEC-114.spec.ts --maxWorkers=2",
+      "last_line": "Ran all test suites within paths \"src/enrollments/learner-batch/learner-number-commit-scope.INV-TENANCY-097.spec.ts\", \"src/enrollments/learner-batch/learner-number-commit-opacity.SEC-114.spec.ts\".",
+      "result_lines": [
+        "Test Suites: 2 passed, 2 total",
+        "Tests:       19 passed, 19 total"
+      ],
+      "raw_log": "/Users/milton/.hermes/cache/scratch/findings-money-admin-1221/existing-learner-scope.log"
+    },
+    {
+      "name": "red-admin",
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/settings/admission-number-root.R3-admin-01.spec.ts --maxWorkers=2",
+      "last_line": "\u2009ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL\u2009 Command failed with exit code 1: jest --runTestsByPath src/settings/admission-number-root.R3-admin-01.spec.ts --maxWorkers=2",
+      "result_lines": [
+        "    expected 403 \"Forbidden\", got 200 \"OK\"",
+        "    expected 403 \"Forbidden\", got 200 \"OK\"",
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       3 failed, 1 passed, 4 total"
+      ],
+      "raw_log": "/Users/milton/.hermes/cache/scratch/findings-money-admin-1221/red-admin.log"
+    },
+    {
+      "name": "red-receipt",
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/finance/legacy-settlement-delegation.service.spec.ts --testNamePattern=SEC-121 --maxWorkers=2",
+      "last_line": "\u2009ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL\u2009 Command failed with exit code 1: jest --runTestsByPath src/finance/legacy-settlement-delegation.service.spec.ts --testNamePattern=SEC-121 --maxWorkers=2",
+      "result_lines": [
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       2 failed, 24 skipped, 26 total"
+      ],
+      "raw_log": "/Users/milton/.hermes/cache/scratch/findings-money-admin-1221/red-receipt.log"
+    },
+    {
+      "name": "mutation-admin",
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/settings/admission-number-root.R3-admin-01.spec.ts --testNamePattern='refuses a school-scoped' --maxWorkers=2",
+      "last_line": "\u2009ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL\u2009 Command failed with exit code 1: jest --runTestsByPath src/settings/admission-number-root.R3-admin-01.spec.ts --testNamePattern=refuses a school-scoped --maxWorkers=2",
+      "result_lines": [
+        "    expected 403 \"Forbidden\", got 200 \"OK\"",
+        "    expected 403 \"Forbidden\", got 200 \"OK\"",
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       3 failed, 1 skipped, 4 total"
+      ],
+      "raw_log": "/Users/milton/.hermes/cache/scratch/findings-money-admin-1221/mutation-admin.log"
+    },
+    {
+      "name": "mutation-receipt-canonical",
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/finance/legacy-settlement-delegation.service.spec.ts --testNamePattern='SEC-121 case-equivalent' --maxWorkers=2",
+      "last_line": "\u2009ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL\u2009 Command failed with exit code 1: jest --runTestsByPath src/finance/legacy-settlement-delegation.service.spec.ts --testNamePattern=SEC-121 case-equivalent --maxWorkers=2",
+      "result_lines": [
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       2 failed, 24 skipped, 26 total"
+      ],
+      "raw_log": "/Users/milton/.hermes/cache/scratch/findings-money-admin-1221/mutation-receipt-canonical.log"
+    },
+    {
+      "name": "mutation-receipt-index",
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/finance/legacy-receipt-reference.SEC-121.repo-contract.test.ts --testRegex='.*\\.repo-contract\\.test\\.ts$' --maxWorkers=2",
+      "last_line": "\u2009ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL\u2009 Command failed with exit code 1: jest --runTestsByPath src/finance/legacy-receipt-reference.SEC-121.repo-contract.test.ts --testRegex=.*\\.repo-contract\\.test\\.ts$ --maxWorkers=2",
+      "result_lines": [
+        "    AssertionError [ERR_ASSERTION]: Missing expected rejection.",
+        "    AssertionError [ERR_ASSERTION]: Missing expected rejection.",
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       2 failed, 2 total"
+      ],
+      "raw_log": "/Users/milton/.hermes/cache/scratch/findings-money-admin-1221/mutation-receipt-index.log"
+    },
+    {
+      "name": "head-finance",
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest src/finance/ --testRegex='.*\\.(spec\\.ts|repo-contract\\.test\\.ts)$' --testPathIgnorePatterns='\\.integration\\.spec\\.ts$' --maxWorkers=2 --coverage --coverageDirectory=\"$TMPDIR/findings-money-admin-head-finance\" --coverageReporters=json --coverageReporters=text-summary --collectCoverageFrom='finance/**/*.ts' --collectCoverageFrom='!**/*.spec.ts' --collectCoverageFrom='!**/*.test.ts' --collectCoverageFrom='!**/*.spec-helper.ts' --collectCoverageFrom='!**/*.d.ts' --coverageThreshold='{}'",
+      "last_line": "Ran all test suites matching src/finance/.",
+      "result_lines": [
+        "Statements   : 98.78% ( 14787/14969 )",
+        "Branches     : 89.48% ( 8884/9928 )",
+        "Functions    : 98.88% ( 2208/2233 )",
+        "Lines        : 99.07% ( 13662/13789 )",
+        "Test Suites: 369 passed, 369 total",
+        "Tests:       4909 passed, 4909 total"
+      ],
+      "raw_log": "/Users/milton/.hermes/cache/scratch/findings-money-admin-1221/head-finance.log"
+    },
+    {
+      "name": "head-settings",
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest src/settings/ --testRegex='.*\\.(spec\\.ts|repo-contract\\.test\\.ts)$' --testPathIgnorePatterns='\\.integration\\.spec\\.ts$' --maxWorkers=2 --coverage --coverageDirectory=\"$TMPDIR/findings-money-admin-head-settings\" --coverageReporters=json --coverageReporters=text-summary --collectCoverageFrom='settings/**/*.ts' --collectCoverageFrom='!**/*.spec.ts' --collectCoverageFrom='!**/*.test.ts' --collectCoverageFrom='!**/*.spec-helper.ts' --collectCoverageFrom='!**/*.d.ts' --coverageThreshold='{}'",
+      "last_line": "Ran all test suites matching src/settings/.",
+      "result_lines": [
+        "Statements   : 97.73% ( 1467/1501 )",
+        "Branches     : 85.49% ( 878/1027 )",
+        "Functions    : 98.14% ( 265/270 )",
+        "Lines        : 97.89% ( 1349/1378 )",
+        "Test Suites: 45 passed, 45 total",
+        "Tests:       692 passed, 692 total"
+      ],
+      "raw_log": "/Users/milton/.hermes/cache/scratch/findings-money-admin-1221/head-settings.log"
+    },
+    {
+      "name": "lint-changed",
+      "command": "export TMPDIR=/Users/milton/.hermes/cache/scratch; python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && NODE_OPTIONS=--max-old-space-size=16384 nice -n 10 pnpm --filter backend exec eslint src/finance/legacy-settlement-delegation.helper.ts src/finance/legacy-settlement-delegation.service.spec.ts src/finance/legacy-receipt-reference.SEC-121.repo-contract.test.ts src/settings/settings.controller.ts src/settings/admission-number-root.R3-admin-01.spec.ts src/settings/admission-number.SEC-050.repo-contract.test.ts --max-warnings=0 && printf 'PASS changed backend TypeScript ESLint: zero warnings\n'",
+      "last_line": "PASS changed backend TypeScript ESLint: zero warnings",
+      "result_lines": [
+        "PASS changed backend TypeScript ESLint: zero warnings"
+      ],
+      "raw_log": "/Users/milton/.hermes/cache/scratch/findings-money-admin-1221/lint-changed.log"
+    },
+    {
+      "name": "tenancy",
+      "command": "node scripts/check-tenancy-invariants.mjs --selftest && node scripts/check-tenancy-invariants.mjs",
+      "last_line": "tenancy invariants: 436 findings (TENANCY-001=430, TENANCY-002=6); 114 current / 114 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 310 triaged BASELINE; 9281 tenant-scoped calls scanned",
+      "result_lines": [
+        "tenancy invariants: 436 findings (TENANCY-001=430, TENANCY-002=6); 114 current / 114 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 310 triaged BASELINE; 9281 tenant-scoped calls scanned"
+      ],
+      "raw_log": "/Users/milton/.hermes/cache/scratch/findings-money-admin-1221/tenancy.log"
+    },
+    {
+      "name": "security-inventories",
+      "command": "node scripts/security-inventories.mjs --check",
+      "last_line": "docs/security/inventories/crypto-inventory.json is stale: run node scripts/security-inventories.mjs --write",
+      "result_lines": [
+        "docs/security/inventories/crypto-inventory.json is stale: run node scripts/security-inventories.mjs --write"
+      ],
+      "raw_log": "/Users/milton/.hermes/cache/scratch/findings-money-admin-1221/security-inventories.log"
+    },
+    {
+      "name": "mount-scope",
+      "command": "node scripts/check-backend-jest-mount-scope.mjs",
+      "last_line": "PASS: 7057 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+      "result_lines": [
+        "PASS: 7057 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+      ],
+      "raw_log": "/Users/milton/.hermes/cache/scratch/findings-money-admin-1221/mount-scope.log"
+    },
+    {
+      "name": "script-registration",
+      "command": "node --test scripts/script-tests-registered.test.mjs",
+      "last_line": "\u2139 duration_ms 106.052792",
+      "result_lines": [
+        "\u2139 tests 15",
+        "\u2139 pass 15",
+        "\u2139 fail 0"
+      ],
+      "raw_log": "/Users/milton/.hermes/cache/scratch/findings-money-admin-1221/script-registration.log"
+    },
+    {
+      "name": "operation-catalogue",
+      "command": "node scripts/generate-operation-catalogue.mjs --check",
+      "last_line": "STALE: backend/operation-catalogue.json does not match source",
+      "result_lines": [
+        "STALE: backend/operation-catalogue.json does not match source"
+      ],
+      "raw_log": "/Users/milton/.hermes/cache/scratch/findings-money-admin-1221/operation-catalogue.log"
+    },
+    {
+      "name": "release-catalogue",
+      "command": "node scripts/check-release-catalogue.mjs",
+      "last_line": "release-catalogue: entries=170 failures=1 catalogue_unmapped_binding_total=3071 unmapped_new=0 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline)",
+      "result_lines": [
+        "release-catalogue: UNRECOGNIZED_BINDING asset.stock.lot.quarantine_expired -> POST /api/v1/assets/stores/lots/quarantine-expired",
+        "release-catalogue: entries=170 failures=1 catalogue_unmapped_binding_total=3071 unmapped_new=0 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline)"
+      ],
+      "raw_log": "/Users/milton/.hermes/cache/scratch/findings-money-admin-1221/release-catalogue.log"
+    },
+    {
+      "name": "controller-census",
+      "command": "export TMPDIR=/Users/milton/.hermes/cache/scratch; python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && NODE_OPTIONS=--max-old-space-size=16384 nice -n 10 pnpm --filter backend exec jest src/release-catalogue src/common/guards/release-operation-disabled.census.G5.5.spec.ts src/common/validation/response-projection-route-wide.spec.ts src/common/separation-of-duty.census.spec.ts --maxWorkers=2",
+      "last_line": "\u2009ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL\u2009 Command failed with exit code 1: jest src/release-catalogue src/common/guards/release-operation-disabled.census.G5.5.spec.ts src/common/validation/response-projection-route-wide.spec.ts src/common/separation-of-duty.census.spec.ts --maxWorkers=2",
+      "result_lines": [
+        "    +   \"GET /api/v1/attendance/configured-sessions: NO_MODE\",",
+        "    +   \"GET /api/v1/attendance/configured-sessions/:id/commit: NO_MODE\",",
+        "    +   \"GET /api/v1/attendance/configured-sessions/:id/roster: NO_MODE\",",
+        "    +   \"GET /api/v1/attendance/policies: NO_MODE\",",
+        "Test Suites: 1 failed, 35 passed, 36 total",
+        "Tests:       1 failed, 437 passed, 438 total"
+      ],
+      "raw_log": "/Users/milton/.hermes/cache/scratch/findings-money-admin-1221/controller-census.log"
+    },
+    {
+      "name": "primitive-compatibility",
+      "command": "export TMPDIR=/Users/milton/.hermes/cache/scratch; python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && NODE_OPTIONS=--max-old-space-size=16384 nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/common/interceptors/response-primitives.SEC-050.http.spec.ts --maxWorkers=2",
+      "last_line": "\u2009ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL\u2009 Command failed with exit code 1: jest --runTestsByPath src/common/interceptors/response-primitives.SEC-050.http.spec.ts --maxWorkers=2",
+      "result_lines": [
+        "    Expected: 200",
+        "    Received: 403",
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       1 failed, 12 passed, 13 total"
+      ],
+      "raw_log": "/Users/milton/.hermes/cache/scratch/findings-money-admin-1221/primitive-compatibility.log"
+    },
+    {
+      "name": "syntax-format-final",
+      "command": "node --check backend/src/finance/legacy-receipt-reference.pglite-runner.mjs && node --check docs/evidence/findings-money-admin-persistence.mjs && nice -n 10 pnpm --filter backend exec prettier --check src/finance/legacy-settlement-delegation.helper.ts src/finance/legacy-settlement-delegation.service.spec.ts src/finance/legacy-receipt-reference.SEC-121.repo-contract.test.ts src/finance/legacy-receipt-reference.pglite-runner.mjs src/settings/settings.controller.ts src/settings/admission-number-root.R3-admin-01.spec.ts src/settings/admission-number.SEC-050.repo-contract.test.ts",
+      "last_line": "All matched files use Prettier code style!",
+      "result_lines": [
+        "All matched files use Prettier code style!"
+      ],
+      "raw_log": "/Users/milton/.hermes/cache/scratch/findings-money-admin-1221/syntax-format-final.log"
+    },
+    {
+      "name": "typecheck",
+      "command": "export TMPDIR=/Users/milton/.hermes/cache/scratch; python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && cd backend && NODE_OPTIONS=--max-old-space-size=16384 nice -n 10 npx tsc --noEmit --incremental false -p tsconfig.json && printf 'PASS backend TypeScript: noEmit, incremental=false\n'",
+      "last_line": "PASS backend TypeScript: noEmit, incremental=false",
+      "result_lines": [
+        "PASS backend TypeScript: noEmit, incremental=false"
+      ],
+      "raw_log": "/Users/milton/.hermes/cache/scratch/findings-money-admin-1221/typecheck.log"
+    },
+    {
+      "name": "g34",
+      "command": "export TMPDIR=/Users/milton/.hermes/cache/scratch; python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env -u G34_POSTGRES_URL -u G34_POSTGRES_CONTAINER node --test --test-concurrency=1 supabase/migrations/tests/preflight_g3_4_finance.test.mjs supabase/migrations/tests/preflight_g3_4_academic.test.mjs supabase/migrations/tests/preflight_g3_4_identity_platform.test.mjs",
+      "last_line": "  }",
+      "result_lines": [
+        "  AssertionError [ERR_ASSERTION]: POST /api/v1/assets/stores/lots/quarantine-expired",
+        "  AssertionError [ERR_ASSERTION]: POST /api/v1/assets/stores/lots/quarantine-expired",
+        "  AssertionError [ERR_ASSERTION]: POST /api/v1/assets/stores/lots/quarantine-expired"
+      ],
+      "raw_log": "/Users/milton/.hermes/cache/scratch/findings-money-admin-1221/g34.log"
+    },
+    {
+      "name": "base-security-inventories",
+      "command": "cd /Users/milton/.hermes/cache/scratch/findings-money-admin-base.SAFGtQ && node scripts/security-inventories.mjs --check",
+      "last_line": "docs/security/inventories/crypto-inventory.json is stale: run node scripts/security-inventories.mjs --write",
+      "result_lines": [
+        "docs/security/inventories/crypto-inventory.json is stale: run node scripts/security-inventories.mjs --write"
+      ],
+      "raw_log": "/Users/milton/.hermes/cache/scratch/findings-money-admin-1221/base-security-inventories.log"
+    },
+    {
+      "name": "base-operation-catalogue",
+      "command": "cd /Users/milton/.hermes/cache/scratch/findings-money-admin-base.SAFGtQ && node scripts/generate-operation-catalogue.mjs --check",
+      "last_line": "STALE: backend/operation-catalogue.json does not match source",
+      "result_lines": [
+        "STALE: backend/operation-catalogue.json does not match source"
+      ],
+      "raw_log": "/Users/milton/.hermes/cache/scratch/findings-money-admin-1221/base-operation-catalogue.log"
+    },
+    {
+      "name": "base-release-catalogue",
+      "command": "cd /Users/milton/.hermes/cache/scratch/findings-money-admin-base.SAFGtQ && node scripts/check-release-catalogue.mjs",
+      "last_line": "release-catalogue: entries=170 failures=1 catalogue_unmapped_binding_total=3071 unmapped_new=0 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline)",
+      "result_lines": [
+        "release-catalogue: UNRECOGNIZED_BINDING asset.stock.lot.quarantine_expired -> POST /api/v1/assets/stores/lots/quarantine-expired",
+        "release-catalogue: entries=170 failures=1 catalogue_unmapped_binding_total=3071 unmapped_new=0 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline)"
+      ],
+      "raw_log": "/Users/milton/.hermes/cache/scratch/findings-money-admin-1221/base-release-catalogue.log"
+    },
+    {
+      "name": "base-list-census",
+      "command": "cd /Users/milton/.hermes/cache/scratch/findings-money-admin-base.SAFGtQ && python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && NODE_OPTIONS=--max-old-space-size=16384 nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/release-catalogue/release-catalogue-list-paging.census.spec.ts --maxWorkers=2",
+      "last_line": "\u2009ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL\u2009 Command failed with exit code 1: jest --runTestsByPath src/release-catalogue/release-catalogue-list-paging.census.spec.ts --maxWorkers=2",
+      "result_lines": [
+        "    +   \"GET /api/v1/attendance/configured-sessions: NO_MODE\",",
+        "    +   \"GET /api/v1/attendance/configured-sessions/:id/commit: NO_MODE\",",
+        "    +   \"GET /api/v1/attendance/configured-sessions/:id/roster: NO_MODE\",",
+        "    +   \"GET /api/v1/attendance/policies: NO_MODE\",",
+        "Test Suites: 1 failed, 1 total",
+        "Tests:       1 failed, 16 passed, 17 total"
+      ],
+      "raw_log": "/Users/milton/.hermes/cache/scratch/findings-money-admin-1221/base-list-census.log"
+    },
+    {
+      "name": "base-primitive",
+      "command": "cd /Users/milton/.hermes/cache/scratch/findings-money-admin-base.SAFGtQ && python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && NODE_OPTIONS=--max-old-space-size=16384 nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/common/interceptors/response-primitives.SEC-050.http.spec.ts --maxWorkers=2",
+      "last_line": "Ran all test suites within paths \"src/common/interceptors/response-primitives.SEC-050.http.spec.ts\".",
+      "result_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       13 passed, 13 total"
+      ],
+      "raw_log": "/Users/milton/.hermes/cache/scratch/findings-money-admin-1221/base-primitive.log"
+    },
+    {
+      "name": "base-g34",
+      "command": "cd /Users/milton/.hermes/cache/scratch/findings-money-admin-base.SAFGtQ && export TMPDIR=/Users/milton/.hermes/cache/scratch; python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env -u G34_POSTGRES_URL -u G34_POSTGRES_CONTAINER node --test --test-concurrency=1 supabase/migrations/tests/preflight_g3_4_finance.test.mjs supabase/migrations/tests/preflight_g3_4_academic.test.mjs supabase/migrations/tests/preflight_g3_4_identity_platform.test.mjs",
+      "last_line": "  }",
+      "result_lines": [
+        "  AssertionError [ERR_ASSERTION]: POST /api/v1/assets/stores/lots/quarantine-expired",
+        "  AssertionError [ERR_ASSERTION]: POST /api/v1/assets/stores/lots/quarantine-expired",
+        "  AssertionError [ERR_ASSERTION]: POST /api/v1/assets/stores/lots/quarantine-expired"
+      ],
+      "raw_log": "/Users/milton/.hermes/cache/scratch/findings-money-admin-1221/base-g34.log"
+    }
+  ],
+  "break_and_restore_proofs": [
+    {
+      "part": "R3-admin-01",
+      "removed": "method-level tenant-root guard",
+      "expected_failure_run": "mutation-admin",
+      "restored_passing_run": "head-settings"
+    },
+    {
+      "part": "SEC-121 normalization",
+      "removed": "uppercase return",
+      "expected_failure_run": "mutation-receipt-canonical",
+      "restored_passing_run": "head-finance"
+    },
+    {
+      "part": "SEC-121 persistence",
+      "removed": "expression index (replaced with SELECT 1)",
+      "expected_failure_run": "mutation-receipt-index",
+      "restored_passing_run": "head-finance"
+    }
+  ],
+  "coverage": {
+    "selector": "Identical per-module selector includes *.spec.ts and *.repo-contract.test.ts; excludes database *.integration.spec.ts; thresholds/config unchanged.",
+    "finance_base_statements": "98.78% (14787/14969)",
+    "finance_head_statements": "98.78% (14787/14969)",
+    "settings_base_statements": "97.73% (1467/1501)",
+    "settings_head_statements": "97.73% (1467/1501)",
+    "changed_line_hits": {
+      "backend/src/finance/legacy-settlement-delegation.helper.ts:51": [
+        30
+      ],
+      "backend/src/settings/settings.controller.ts:132": [
+        6,
+        6
+      ]
+    },
+    "uncovered_changed_lines": []
+  },
+  "persistence": {
+    "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node docs/evidence/findings-money-admin-persistence.mjs",
+    "result_lines": [
+      "PASS whole-chain PGlite replay: 735 migrations, zero failures",
+      "PASS whole-chain ledger write: original receipt retained, case-equivalent duplicate refused, 150000 KES minor units unchanged",
+      "PASS whole-chain ledger RLS remains enabled"
+    ],
+    "limitations": "PGlite queued operations are not independent PostgreSQL connections. No live provider, lock-contention or deployment claim."
+  },
+  "catalogue_entries_needed": [],
+  "regen_needed": [
+    {
+      "path": "backend/operation-catalogue.json",
+      "reason": "Inherited stale output, reproduced on archived base; canonical generation belongs to owner."
+    },
+    {
+      "path": "docs/security/inventories/crypto-inventory.json",
+      "reason": "Inherited stale output, reproduced on archived base; inventory generation belongs to owner."
+    }
+  ],
+  "baseline_changes_needed": [],
+  "proposed_clauses_without_ids": [
+    "Every operation that reserves or advances a tenant-wide identifier sequence must require tenant-wide route-authorizing scope before sequence effects, regardless of HTTP verb or read-like route naming. A school-only role must cause no allocation; approved root allocation must remain available.",
+    "Manual settlement references in an approved case-insensitive namespace must have one canonical identity before idempotency/provenance derivation, enforced by database uniqueness within its declared tenant and kind namespace. Immutable spelling and exact value must remain unchanged. Existing folded collisions must refuse migration, not be silently deleted, merged or rewritten."
+  ],
+  "follow_ups": [
+    {
+      "path": "backend/src/finance-adjustments/**",
+      "reason": "SEC-119 canonical writer and its regression are outside the lane; remains open."
+    },
+    {
+      "path": "backend/prisma/schema.prisma:13109",
+      "reason": "Requested matching model review is outside the lane. Prisma cannot express this function-based unique index. No columns, native types or existing @@unique entries changed; owner must reconcile/document this database-only contract."
+    },
+    {
+      "path": "backend/src/common/interceptors/response-primitives.SEC-050.http.spec.ts:125-127,166-172",
+      "reason": "OWN-CHANGE RED, not inherited: school-only positive fixture now receives 403. Archived base passes all 13 tests. Owner must use tenant-root scope for this allocation fixture, preserving its response assertions; do not weaken the guard."
+    },
+    {
+      "path": "backend/src/release-catalogue/release-catalogue-list-paging.census.spec.ts:209",
+      "reason": "INHERITED: four attendance list routes report NO_MODE; same failure on archived base. This branch does not change the failing paths."
+    },
+    {
+      "path": "backend/operation-catalogue.json",
+      "reason": "INHERITED: missing POST /api/v1/assets/stores/lots/quarantine-expired causes release-catalogue and all three G3.4 proofs to fail on both base/head. Owner regenerates/reconciles without changing ratchets."
+    },
+    {
+      "path": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "reason": "Owner integrates proposed clauses; worker did not select clause IDs or edit normative lifecycle state."
+    },
+    {
+      "path": "supabase/migrations/20261222091000_receipt_reference_case_insensitive.sql",
+      "reason": "Owner reviews historical folded collisions before deployment and reconciles them through approved finance corrections. No migration was applied to any server."
+    }
+  ],
+  "unrun": [
+    {
+      "command": "bash scripts/run-r124-finance-postgres-regression.sh",
+      "reason": "Docker/real PostgreSQL is explicitly prohibited in this job."
+    },
+    {
+      "command": "node scripts/canonical-backend-verification.mjs run",
+      "reason": "Docker and the whole backend suite belong to the orchestrator and are prohibited here."
+    },
+    {
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js --maxWorkers=2",
+      "reason": "Touched modules\u2019 repository contracts were included in coverage. Whole-host repository-contract battery remains for owner; avoid repeating already passing acceptance runs."
+    }
+  ],
+  "LESSONS": [
+    {
+      "anomaly": "Default-heap finance coverage worker crashed",
+      "instance_fix": "One failed-run retry with explicit 16 GiB heap and two workers; base/head modules pass.",
+      "tool_cause": "Job coverage recipe omits NODE_OPTIONS; initial error was Jest worker ran out of memory and crashed.",
+      "class_check": "Memory guard and explicit heap/worker bounds.",
+      "proof": "Failed initial run versus base-finance/head-finance summaries; no floors changed."
+    },
+    {
+      "anomaly": "Bare organization seed violated current organization-school pairing",
+      "instance_fix": "Persistence probe creates organization and school profile in one CTE.",
+      "tool_cause": "Initial docs/evidence/findings-money-admin-persistence.mjs seed omitted the required school profile.",
+      "class_check": "Full migration-chain write probe.",
+      "proof": "Initial non-group organization must have exactly one school profile error; corrected probe emits three PASS lines."
+    },
+    {
+      "anomaly": "Persistent cwd and truncated long coverage JSON display",
+      "instance_fix": "Absolute file paths; calculate changed-line hits from generated coverage JSON.",
+      "tool_cause": "cd backend persists; read_file truncates long display lines.",
+      "class_check": "Exact-path evidence and statement-hit assertions.",
+      "proof": "PASS changed-line coverage for both production edits."
+    },
+    {
+      "anomaly": "Out-of-lane primitive response fixture has obsolete school-only scope",
+      "instance_fix": "Correct in-lane SQL fixture and hand off external fixture, not weaken authorization.",
+      "tool_cause": "backend/src/common/interceptors/response-primitives.SEC-050.http.spec.ts:125-127 pins tenantWide=false.",
+      "class_check": "Real-role/scope regression plus primitive compatibility test.",
+      "proof": "Guard-removal mutation fails; restored settings module passes; external fixture red is explicitly retained."
+    }
+  ]
+}

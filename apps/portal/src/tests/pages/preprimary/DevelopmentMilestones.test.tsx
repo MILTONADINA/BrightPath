@@ -105,11 +105,6 @@ describe('DevelopmentMilestones', () => {
     milestoneState.error = null;
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<DevelopmentMilestones />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders the page heading', () => {
     const { getByText } = wrap(<DevelopmentMilestones />);
     expect(getByText('Developmental Milestones')).toBeTruthy();

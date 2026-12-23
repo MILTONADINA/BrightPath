@@ -84,9 +84,20 @@ describe('UsageQuotasManager', () => {
     platformSettingsState.error = null;
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<UsageQuotasManager />);
-    expect(container).toBeTruthy();
+  it('shows only a progress spinner while quota data is loading', () => {
+    platformSettingsState.isLoading = true;
+    const { getByRole, queryByText } = wrap(<UsageQuotasManager />);
+    expect(getByRole('progressbar')).toBeInTheDocument();
+    expect(queryByText('Usage Quotas')).toBeNull();
+    expect(queryByText('No plan quotas configured')).toBeNull();
+  });
+
+  it('shows the ErrorState instead of quota tables when the quota feed fails', () => {
+    platformSettingsState.error = new Error('quota feed down');
+    const { getByTestId, queryByText } = wrap(<UsageQuotasManager />);
+    expect(getByTestId('errorstate')).toHaveAttribute('title', 'Failed to load');
+    expect(queryByText('Usage Quotas')).toBeNull();
+    expect(queryByText('No plan quotas configured')).toBeNull();
   });
 
   it('renders the dashboard layout', () => {

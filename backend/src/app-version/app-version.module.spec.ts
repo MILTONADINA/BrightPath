@@ -1,7 +1,12 @@
 import { AppVersionModule } from './app-version.module';
+import { AppVersionController } from './app-version.controller';
 
 describe('AppVersionModule', () => {
-  it('should be defined', () => {
-    expect(AppVersionModule).toBeDefined();
+  // G6.4: the module's wiring, not its existence.
+  it('mounts only the version-check controller and no providers', () => {
+    expect(Reflect.getMetadata('controllers', AppVersionModule)).toEqual([
+      AppVersionController,
+    ]);
+    expect(Reflect.getMetadata('providers', AppVersionModule)).toBeUndefined();
   });
 });

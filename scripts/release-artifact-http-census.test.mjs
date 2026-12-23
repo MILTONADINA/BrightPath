@@ -104,9 +104,28 @@ assert.ok(
 // typed bindings are added (POST /api/v1/academic/calendar-years academic.year.create,
 // POST /api/v1/release-authority/cohorts/changes release.authority.change_cohort). Nothing else moved:
 // non-catalogued 2771 -> 2768; typed 134 -> 139; probes and generic sync unchanged.
-const NON_CATALOGUED_BINDINGS = 2768;
+// Batch 81 wave 3 (ce1c10935a, the twelve catalogued operations), measured on the built
+// artifact: the twelve SchoolCapabilityGuard routes move from the unmapped baseline to the
+// typed catalogue — attendance.policy.list/.current, attendance.commit.read,
+// attendance.session.list/.read/.roster, enrolment.prerequisite.authorize with
+// enrolment.prerequisite-policy.draft/.publish, and publication.grade.draft.save/.decide/.publish.
+// Nothing else moved: non-catalogued 2768 -> 2756; typed 139 -> 151; probes and generic sync
+// unchanged. The attendance reads' catalogue dependencies (attendance.session.open/.commit)
+// were already typed, so the widest typed allowlist stays dependency-closed.
+// Batch 85, measured on the built artifact of beb703c6ec. Five existing compiled bindings transfer
+// from the unmapped baseline to the typed catalogue (f72f82cb42): GET /api/v1/auth/roles
+// identity.self.roles.read, GET /api/v1/users/me/password-status identity.self.password_status.read,
+// GET /api/v1/ops/signals/:journey operations.signal.journey.read,
+// POST /api/v1/platform/tenants/:tenantId/restrictions platform.tenant.restrict and
+// POST /api/v1/platform/tenants/:tenantId/restrictions/:restrictionId/lift
+// platform.tenant.restriction_lift. Two new compiled typed bindings are added:
+// GET /api/v1/academic-publication/policy/current publication.policy.current.read (route e51d45dcea,
+// entry ed8da46331) and POST /api/v1/assets/stores/lots/quarantine-expired
+// asset.stock.lot.quarantine_expired (86ec3c0dc9). Nothing else moved: non-catalogued 2756 -> 2751;
+// typed 151 -> 158; probes and generic sync unchanged.
+const NON_CATALOGUED_BINDINGS = 2751;
 const GENERIC_SYNC_BINDINGS = 5;
-const TYPED_CATALOGUE_BINDINGS = 139;
+const TYPED_CATALOGUE_BINDINGS = 158;
 const PROBE_BINDINGS = 2;
 
 /** Placeholder environment (scripts/check-openapi-freshness.mjs), production. */

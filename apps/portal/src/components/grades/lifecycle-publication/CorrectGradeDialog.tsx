@@ -5,6 +5,7 @@
  * path, and a stale or concurrent correction is refused (both versions kept).
  */
 import { useCallback, useEffect, useState } from 'react';
+import { useGuardedLeave, useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
@@ -49,6 +50,9 @@ export function CorrectGradeDialog({ open, version, onClose, onCorrected, onStal
     [],
   );
   const action = useIntentAction(run);
+  useUnsavedInputGuard(open && !action.result && (value !== '' || reason !== '' || action.pending || action.locked), JSON.stringify([value, reason]));
+  const guardedLeave = useGuardedLeave();
+  const close = () => { void guardedLeave(async () => onClose()); };
   const { reset } = action;
 
   useEffect(() => {
@@ -80,7 +84,7 @@ export function CorrectGradeDialog({ open, version, onClose, onCorrected, onStal
   };
 
   return (
-    <Dialog open={open} onClose={action.pending ? undefined : onClose} maxWidth="sm" fullWidth>
+    <Dialog open={open} onClose={action.pending ? undefined : close} maxWidth="sm" fullWidth>
       <DialogTitle>Correct published grade</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ mt: 1 }}>
@@ -132,7 +136,7 @@ export function CorrectGradeDialog({ open, version, onClose, onCorrected, onStal
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose} disabled={action.pending}>
+        <Button onClick={close} disabled={action.pending}>
           Close
         </Button>
         <Button

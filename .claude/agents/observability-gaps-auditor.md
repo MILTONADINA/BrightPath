@@ -22,7 +22,7 @@ which critical actions are audit-logged (attendance/grades/payments/auth);
 telemetry events instrumented vs SG-8 list; graceful degradation when payment/
 email/SMS providers fail (find the try/catch + retry + user-message paths);
 "Report Issue" feedback mechanism existence; health liveness vs readiness;
-walk EVERY SG-1..SG-24 + SD-1..SD-6 entry: status = CLOSED-with-evidence |
+walk EVERY SG- and SD- register entry: status = CLOSED-with-evidence |
 OPEN | DEFERRED-with-trigger. No silent deferrals.
 
 OUTPUT SCHEMA: per SG item { id, documented_status, measured_status,

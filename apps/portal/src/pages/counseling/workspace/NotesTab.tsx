@@ -13,7 +13,7 @@ import ListItem from '@mui/material/ListItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { classifyCounselingError, newIntentId } from '@/lib/api/counseling-cases';
+import { classifyCounselingError, newIntentId, counselingSaveText } from '@/lib/api/counseling-cases';
 import { useAppendCaseNote, useCaseNotes } from '@/hooks/useCounselingCases';
 import {
   CounselingDenied,
@@ -77,7 +77,7 @@ export default function NotesTab({ caseId }: { caseId: string }) {
             <Alert severity="error" role="alert">
               {failure.kind === 'conflict'
                 ? 'The note changed since you opened it. Nothing was saved; reload the history and try again.'
-                : 'The note could not be saved. Nothing was changed; please try again.'}
+                : counselingSaveText(append.error, 'The note could not be saved. Nothing was changed; please try again.')}
             </Alert>
           ) : null}
           <Button

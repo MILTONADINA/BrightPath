@@ -13,6 +13,7 @@ part 'finance_adjustments_correction_list_response_dto.g.dart';
 /// FinanceAdjustmentsCorrectionListResponseDto
 ///
 /// Properties:
+/// * [pagination] - Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
 /// * [items]
 /// * [nextCursor] - Pass as `after` for the next page; null on the last page
 /// * [completeness] - COMPLETE only when next_cursor is null; INCOMPLETE means more matching corrections remain in the caller school
@@ -21,6 +22,11 @@ abstract class FinanceAdjustmentsCorrectionListResponseDto
     implements
         Built<FinanceAdjustmentsCorrectionListResponseDto,
             FinanceAdjustmentsCorrectionListResponseDtoBuilder> {
+  /// Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
+  @BuiltValueField(wireName: r'pagination')
+  FinanceAdjustmentsCorrectionListResponseDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'items')
   BuiltList<FinanceAdjustmentsCorrectionSummaryDto> get items;
 
@@ -67,6 +73,12 @@ class _$FinanceAdjustmentsCorrectionListResponseDtoSerializer
     FinanceAdjustmentsCorrectionListResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(
+          FinanceAdjustmentsCorrectionListResponseDtoPaginationEnum),
+    );
     yield r'items';
     yield serializers.serialize(
       object.items,
@@ -111,6 +123,14 @@ class _$FinanceAdjustmentsCorrectionListResponseDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+                FinanceAdjustmentsCorrectionListResponseDtoPaginationEnum),
+          ) as FinanceAdjustmentsCorrectionListResponseDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'items':
           final valueDes = serializers.deserialize(
             value,
@@ -162,6 +182,29 @@ class _$FinanceAdjustmentsCorrectionListResponseDtoSerializer
     );
     return result.build();
   }
+}
+
+class FinanceAdjustmentsCorrectionListResponseDtoPaginationEnum
+    extends EnumClass {
+  /// Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const FinanceAdjustmentsCorrectionListResponseDtoPaginationEnum
+      LIVE_KEYSET =
+      _$financeAdjustmentsCorrectionListResponseDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<FinanceAdjustmentsCorrectionListResponseDtoPaginationEnum>
+      get serializer =>
+          _$financeAdjustmentsCorrectionListResponseDtoPaginationEnumSerializer;
+
+  const FinanceAdjustmentsCorrectionListResponseDtoPaginationEnum._(String name)
+      : super(name);
+
+  static BuiltSet<FinanceAdjustmentsCorrectionListResponseDtoPaginationEnum>
+      get values =>
+          _$financeAdjustmentsCorrectionListResponseDtoPaginationEnumValues;
+  static FinanceAdjustmentsCorrectionListResponseDtoPaginationEnum valueOf(
+          String name) =>
+      _$financeAdjustmentsCorrectionListResponseDtoPaginationEnumValueOf(name);
 }
 
 class FinanceAdjustmentsCorrectionListResponseDtoCompletenessEnum

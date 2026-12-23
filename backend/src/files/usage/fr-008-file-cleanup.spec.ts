@@ -120,7 +120,7 @@ function setup(o: Opts = {}) {
     read: false,
     cleanup: o.enabled ?? true,
   });
-  return { service, prisma, tx, bucket, closeCalls };
+  return { service, prisma, tx, bucket, closeCalls, attemptsUpdate };
 }
 
 describe('feature 15 BP-FILE-CLEANUP-001 FR-008 durable file cleanup', () => {
@@ -221,6 +221,20 @@ describe('feature 15 BP-FILE-CLEANUP-001 FR-008 durable file cleanup', () => {
     });
     expect(tx.audit_logs.create).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(res)).not.toContain(PATH);
+  });
+
+  it('closes the claim only inside the claimed object tenant and school (INV-TENANCY-001)', async () => {
+    const { service, attemptsUpdate } = setup();
+    await service.runOnce();
+    expect(attemptsUpdate).toHaveBeenCalled();
+    for (const [args] of attemptsUpdate.mock.calls) {
+      expect(args.where).toMatchObject({
+        id: 'attempt-1',
+        tenant_id: TENANT,
+        organization_id: ORG,
+        outcome: 'CLAIMED',
+      });
+    }
   });
 
   it('a claim recovered by another worker before finalize yields INDETERMINATE, not PURGED', async () => {

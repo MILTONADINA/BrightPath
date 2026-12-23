@@ -42,10 +42,6 @@ describe('RubricsController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('delegates to the service with the JWT tenant and activeOnly', async () => {
     mockRubricsService.listRubrics.mockResolvedValue([]);
     const req = {

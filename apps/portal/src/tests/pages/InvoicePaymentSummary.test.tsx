@@ -1,48 +1,50 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen } from '@testing-library/react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-
-vi.mock('@/components/fees/PaymentHistoryCard', () => ({ PaymentHistoryCard: ({ invoiceId }: any) => <div>PaymentHistoryCard-{invoiceId}</div> }));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div {...props}>{children}</div>,
+vi.mock('@/components/fees/PaymentHistoryCard', () => ({
+  PaymentHistoryCard: ({ invoiceId }: { invoiceId: string }) => <div data-testid="payment-history">history:{invoiceId}</div>,
 }));
-vi.mock('@/components/ui/separator', () => ({ Separator: (props: any) => <hr {...props} /> }));
-vi.mock('@mui/material/Box', () => ({ default: ({ children, component, ...props }: any) => { const Tag = component || 'div'; return <Tag {...props}>{children}</Tag>; } }));
 
 import { InvoicePaymentSummary } from '@/pages/InvoicePaymentSummary';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+function amountAfter(label: string): HTMLElement {
+  const next = screen.getByText(label).nextElementSibling;
+  if (!(next instanceof HTMLElement)) throw new Error(`no amount after ${label}`);
+  return next;
+}
 
 describe('InvoicePaymentSummary', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <InvoicePaymentSummary invoiceId="inv-1" totalAmount="10000.00" paidAmount="5000.00" balance="5000.00" />
-    );
-    expect(container).toBeTruthy();
+  it('shows total, paid and balance in the invoice currency and loads that invoice’s payment history', () => {
+    render(<InvoicePaymentSummary invoiceId="inv-1" totalAmount="10000.00" paidAmount="2500.50" balance="7499.50" currency="KES" />);
+    expect(screen.getByText('Payment Summary')).toBeInTheDocument();
+    expect(amountAfter('Total Amount')).toHaveTextContent('KSh 10,000');
+    expect(amountAfter('Amount Paid')).toHaveTextContent('KSh 2,500.5');
+    expect(amountAfter('Balance Due')).toHaveTextContent('KSh 7,499.5');
+    expect(screen.getByTestId('payment-history')).toHaveTextContent('history:inv-1');
   });
 
-  it('renders with zero balance', () => {
-    const { container } = wrap(
-      <InvoicePaymentSummary invoiceId="inv-2" totalAmount="5000.00" paidAmount="5000.00" balance="0.00" />
-    );
-    expect(container).toBeTruthy();
+  it('colours an outstanding balance as an error and a settled balance as success', () => {
+    const { unmount } = render(<InvoicePaymentSummary invoiceId="inv-1" totalAmount="5000.00" paidAmount="0.00" balance="0.01" currency="KES" />);
+    expect(amountAfter('Balance Due')).toHaveStyle({ color: 'rgb(211, 47, 47)' });
+    unmount();
+    render(<InvoicePaymentSummary invoiceId="inv-2" totalAmount="5000.00" paidAmount="5000.00" balance="0.00" currency="KES" />);
+    expect(amountAfter('Balance Due')).toHaveTextContent('KSh 0');
+    expect(amountAfter('Balance Due')).toHaveStyle({ color: 'rgb(46, 125, 50)' });
+  });
+
+  it('says the amount is unavailable instead of showing zero when a stored amount is unreadable', () => {
+    render(<InvoicePaymentSummary invoiceId="inv-3" totalAmount="not-a-number" paidAmount="0.00" balance="0.00" currency="KES" />);
+    expect(amountAfter('Total Amount')).toHaveTextContent('Amount unavailable');
+  });
+
+  it('formats a legacy null-currency invoice in the legacy fee currency', () => {
+    render(<InvoicePaymentSummary invoiceId="inv-5" totalAmount="100.00" paidAmount="0.00" balance="100.00" currency={null} />);
+    expect(amountAfter('Total Amount')).toHaveTextContent('KSh 100');
+  });
+
+  it('says the currency is unavailable rather than guessing one when no currency is supplied', () => {
+    render(<InvoicePaymentSummary invoiceId="inv-4" totalAmount="100.00" paidAmount="0.00" balance="100.00" />);
+    expect(amountAfter('Total Amount')).toHaveTextContent('Currency unavailable');
+    expect(amountAfter('Balance Due')).toHaveTextContent('Currency unavailable');
   });
 });

@@ -126,8 +126,6 @@ describe('GradesWorkflowController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => expect(controller).toBeDefined());
-
   it('publish should call service', async () => {
     mockGradesService.publish.mockReturnValue({ published: true });
     await controller.publish('g-1', mockReq);

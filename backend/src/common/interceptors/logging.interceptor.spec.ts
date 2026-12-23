@@ -59,10 +59,6 @@ describe('LoggingInterceptor', () => {
     jest.restoreAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(interceptor).toBeDefined();
-  });
-
   describe('successful request', () => {
     it('should log method, path, status, and duration', async () => {
       const ctx = mockExecutionContext({
@@ -277,13 +273,9 @@ describe('LoggingInterceptor', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('tap — branch edge cases', async () => {
-    try {
-      await interceptor.tap();
-    } catch (_) {}
-  });
+  // The former 'tap — branch edge cases' block called interceptor.tap(),
+  // which the interceptor does not have (tap is the rxjs operator inside
+  // intercept, exercised by every test above).
 });
 
 // Feature 40 D4 anchor, rows FR-014 (BP-UX-OUTCOME-OBSERVATION-001): server-supplied facet only; the UI

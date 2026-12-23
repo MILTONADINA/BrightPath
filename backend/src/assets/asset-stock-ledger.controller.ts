@@ -20,15 +20,18 @@ import {
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { ProjectResponseOnto } from '../common/validation/response-projection';
 import { AssetStockLedgerService } from './asset-stock-ledger.service';
 import {
   AssetStockBalanceDto,
+  AssetStockExpiredLotQuarantineDto,
   AssetStockItemClassDto,
   AssetStockMovementDto,
   AssetStockReservationDto,
 } from './dto/asset-stock-ledger.dto';
 import { AssetStockItemClassResultDto } from './dto/asset-stock-ledger-response.dto';
 import {
+  AssetStockExpiredLotQuarantineResultDto,
   AssetStockMovementResultDto,
   AssetStockReservationResultDto,
 } from './dto/asset-stock-write-response.dto';
@@ -59,16 +62,42 @@ export class AssetStockLedgerController {
   @ApiResponse({
     status: 422,
     description:
-      'STOCK.UNIT.MISMATCH, STOCK.BALANCE.NEGATIVE, STOCK.MOVEMENT.SIGN_INVALID, ASSET.CLASS.NOT_ENABLED',
+      'STOCK.UNIT.MISMATCH, STOCK.BALANCE.NEGATIVE, STOCK.MOVEMENT.SIGN_INVALID, STOCK.LOT.EXPIRED, ASSET.CLASS.NOT_ENABLED',
   })
   appendMovement(@Request() req: Req, @Body() dto: AssetStockMovementDto) {
     return this.service.appendMovement(req.user.sub, dto);
+  }
+
+  /** FR-012: the only path that moves an expired ON_HAND lot to QUARANTINED. */
+  @Post('lots/quarantine-expired')
+  @Roles(UserRole.ADMIN, UserRole.STORE_KEEPER)
+  @ApiOperation({ summary: 'Quarantine the on-hand stock of an expired lot' })
+  @ApiResponse({
+    status: 201,
+    type: AssetStockExpiredLotQuarantineResultDto,
+    description: 'Both legs recorded, or the recorded pair replayed',
+  })
+  @ProjectResponseOnto(AssetStockExpiredLotQuarantineResultDto)
+  @ApiResponse({
+    status: 422,
+    description:
+      'STOCK.LOT.NOT_EXPIRED, STOCK.LOT.NOTHING_ON_HAND, STOCK.UNIT.MISMATCH, STOCK.BALANCE.NEGATIVE',
+  })
+  quarantineExpiredLot(
+    @Request() req: Req,
+    @Body() dto: AssetStockExpiredLotQuarantineDto,
+  ) {
+    return this.service.quarantineExpiredLot(req.user.sub, dto);
   }
 
   @Post('reservations')
   @Roles(UserRole.ADMIN, UserRole.STORE_KEEPER)
   @ApiOperation({ summary: 'Hold, release or consume a reservation (FR-017)' })
   @ApiResponse({ status: 409, description: 'STOCK.RESERVATION.STALE' })
+  @ApiResponse({
+    status: 422,
+    description: 'STOCK.LOT.EXPIRED, STOCK.BALANCE.NEGATIVE',
+  })
   @ApiResponse({
     status: 201,
     type: AssetStockReservationResultDto,

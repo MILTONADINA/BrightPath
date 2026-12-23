@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -60,10 +60,26 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+// The fixture's date has no time, so it reads as UTC midnight: the expected
+// "Jan 1, 2026" assumes UTC (west of it the local day is Dec 31).
+const originalTimezone = process.env.TZ;
+beforeAll(() => { process.env.TZ = 'UTC'; });
+afterAll(() => {
+  if (originalTimezone === undefined) delete process.env.TZ;
+  else process.env.TZ = originalTimezone;
+});
+
 describe('AnnouncementsPage', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<AnnouncementsPage />);
-    expect(container).toBeTruthy();
+  it('requests page 1 of 25 and shows the announcement row with its derived defaults and totals', () => {
+    const { getByText, getAllByText } = wrap(<AnnouncementsPage />);
+
+    expect(useAnnouncementsMock).toHaveBeenCalledWith(undefined, { page: 1, limit: 25 });
+    expect(getByText('One')).toBeInTheDocument();
+    expect(getByText('Jan 1, 2026')).toBeInTheDocument();
+    expect(getByText('Draft')).toBeInTheDocument();
+    expect(getByText('All')).toBeInTheDocument();
+    expect(getByText('Showing 1 of 26 announcements (page 1)')).toBeInTheDocument();
+    expect(getAllByText('26').length).toBeGreaterThan(0);
   });
 
   it('requests the next server page', () => {

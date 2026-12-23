@@ -1955,6 +1955,66 @@ reversal without provider evidence (feature-19 FR-010, FR-011 and FR-023).
 `backend/src/finance/receipt-completion.attack.W2-07a.spec.ts`, with mutation
 proofs for both completion and non-money-status guards.
 
+### INV-MONEY-070 — A cached allocation replay MUST identify the replay without repeating the effect
+
+**Applies to:** allocation intent replays and the shared idempotency response
+cache serving money mutations with a top-level boolean `replayed` marker.
+
+**Normative:** A sequential replay MUST return the original allocation result
+and `replayed: true`, whether served by the domain intent lookup or the shared
+response cache. A completed cache hit MUST NOT invoke the handler, append
+another allocation or audit fact, or change invoice paid/balance/status columns.
+The cache MUST preserve every other result field and its stored original
+response. Responses without a top-level boolean replay marker MUST retain
+their original shape and value; the cache MUST NOT invent such a field.
+Existing principal, scope, request-content and replay-window refusals remain
+authoritative and MUST precede any replay response.
+
+**Falsified by:** a completed cached allocation returned with `replayed: false`;
+a replay adding an allocation/audit fact; rewriting the cached original; or a
+non-marker response gaining a replay field.
+
+**Why:** R3-money-01's service-level replay flag was already correct, but the
+shared interceptor could bypass that branch and return the first response's
+`replayed: false`. Invoice columns alone do not prove absence of a second
+ledger effect, because allocation deliberately leaves those columns unchanged.
+
+**Enforced by:**
+`backend/src/common/interceptors/idempotency.interceptor.spec.ts` and
+`backend/src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts`
+(R3-money-01), using the production controller, allocation service and shared
+interceptor against runner-owned PostgreSQL 17. The focused database command
+is `node scripts/run-pg-effect-fences.mjs --ledger-regression`; its complete
+result check rejects a missing database case or skipped tests. These are
+component proofs, not canonical backend receipts or release approval.
+
+### INV-MONEY-371 — A settlement MUST record as custody holder only a current staff member of its own tenant and school
+
+**Applies to:** manual cash and bank settlement recording (BP-FIN-MANUAL-SETTLEMENT-001, US-18.1): the
+canonical `FinanceSettlementsService.record` path and both legacy payment aliases that delegate to it.
+
+**Normative:** The custody holder stored on a settlement MUST be the primary key of exactly one staff row
+of the settlement's own tenant and school that is not soft-deleted and whose employment status is
+`active`, `probation` or `on_leave`. The canonical route reads the submitted value as a staff id; a legacy
+alias resolves the authenticated actor's own staff row. A missing, other-tenant, other-school, suspended,
+terminated, soft-deleted or ambiguous holder MUST be refused with the finance resource-not-found code and
+MUST persist nothing. The holder MUST be resolved in the transaction that writes the settlement, and the
+settlement, its collection projection and its audit record MUST commit together or not at all.
+
+**Falsified by:** a ledger settlement, collection projection or `finance.settlement.recorded` audit row
+persisted for a refused holder; a user id or an unchecked request value stored as the custody holder; or a
+replay that adds a second projection or audit row.
+
+**Why:** SEC-119: a manual settlement accepted any UUID as its custody holder, so the record of who held
+school cash could name a person of another school or no person at all.
+
+**Enforced by:** `backend/src/finance-adjustments/finance-settlement-custody-holder.postgres.integration.spec.ts`.
+Without `SEC119_POSTGRES_URL` it registers one unit admission test that proves the harness fails closed
+and refuses a database it does not own. With it, the 19 real-PostgreSQL cases run in gate `[17]` of
+`scripts/ci-local-gates.sh`: `scripts/run-migration-regression-gate.sh` runs the PostgreSQL runner
+(scripts/run-r124-finance-postgres-regression.sh), which gives the proof its own disposable
+bp_job_sec119_proof copy of the whole migration chain and requires at least 19 tests, all passing.
+
 ### INV-MONEY-063 — Cancellation and invoice projections MUST include net ledger allocations
 
 **Applies to:** backend invoice cancel/void, invoice detail/list/recent reads,
@@ -12129,7 +12189,7 @@ muted outside the register (for example `pnpm.auditConfig.ignoreGhsas` or
 `ignoreCves` in `package.json`) MUST fail unless a live register entry with the
 same finding id covers it. The workspace production dependency audit MUST gate
 at HIGH, and the full workspace audit, development dependencies included, MUST
-gate at CRITICAL locally exactly as CI's security-audit job does. Scanner evidence MUST fail on a missing scanner target, a scanner exit
+gate at HIGH locally, stricter than CI's security-audit job (CRITICAL). Scanner evidence MUST fail on a missing scanner target, a scanner exit
 other than a completed scan, a malformed report, a zero scanned population, an
 unrecognised severity, or a finding at or above the threshold that no live
 exception covers. No scanner step may end in a concealed success.
@@ -12150,14 +12210,15 @@ the audit passes; `pnpm audit` failing to reach the registry and the step
 reading the empty output as clean; a `"severity": "high"` advisory ranked below
 the threshold because its case was not normalised; a lockfile that
 resolves mysql2 below 3.25.0 (SEC-080) or domutils below 4.1.0 (SEC-081) while
-the gate passes; a CRITICAL advisory reachable only through a development
-dependency (vite 7.3.7, GHSA-p4f5-76q4-ffq7) while the local gates pass.
+the gate passes; a HIGH or CRITICAL advisory reachable only through a
+development dependency (vite 7.3.7, GHSA-p4f5-76q4-ffq7; extract-zip 2.0.1,
+GHSA-7pqw-9j4j-h8q3) while the local gates pass.
 
 **Why:** A permanent ignore list and a critical-only threshold let known HIGH
 advisories ship indefinitely with no owner and no end date, and a scanner that
 read nothing printed the same success as a clean one.
 
-**Enforced by:** gate `[77]` — `scripts/check-supply-chain-exceptions.mjs` over a fresh `pnpm audit --prod --json`, with its row tests and `scripts/feature-80-supply-chain.test.mjs` (gate `[80]`); the advisory floors `scripts/dependency-advisory-floors.test.mjs` (gate `[77]`); the full workspace audit (`pnpm audit --json`, development dependencies included) through the same checker at `--threshold CRITICAL`, proven through the gate's own shell text by `scripts/workspace-dev-audit-gate.test.mjs` (gate `[77]`); also the workspace production audit step of `.github/workflows/security.yml`. The `brightpath-no-direct-unzipper` rule in `.claude/semgrep/brightpath-invariants.yml` runs through gate `[8]`, with alias/subpath proofs in `scripts/unzipper-reachability.test.mjs` at gate `[77]`.
+**Enforced by:** gate `[77]` — `scripts/check-supply-chain-exceptions.mjs` over a fresh `pnpm audit --prod --json`, with its row tests and `scripts/feature-80-supply-chain.test.mjs` (gate `[80]`); the advisory floors `scripts/dependency-advisory-floors.test.mjs` (gate `[77]`); the full workspace audit (`pnpm audit --json`, development dependencies included) through the same checker at `--threshold HIGH`, proven through the gate's own shell text by `scripts/workspace-dev-audit-gate.test.mjs` (gate `[77]`); also the workspace production audit step of `.github/workflows/security.yml`. The `brightpath-no-direct-unzipper` rule in `.claude/semgrep/brightpath-invariants.yml` runs through gate `[8]`, with alias/subpath proofs in `scripts/unzipper-reachability.test.mjs` at gate `[77]`.
 
 ### INV-SEC-068 — Every deployable surface MUST produce a CycloneDX 1.5 SBOM bound to its committed lockfile
 
@@ -12986,7 +13047,9 @@ Retirement effects and pin provenance are recorded in
 **Enforced by:** gate `[8]` of `scripts/ci-local-gates.sh` through the existing
 `scripts/check-direct-db-calls.mjs` gate, its `scripts/agent-tool-config.mjs`
 tracked-configuration check and `scripts/agent-tool-config.test.mjs` hostile and
-preservation self-tests.
+preservation self-tests, and `scripts/run-agent-tool-config-mutations.mjs` (seven guard
+mutations replayed on copies; wired into gate `[8]` 2026-12-18 after it was found broken
+and run by no gate).
 ### INV-SEC-165 — Credential-changing ceremony completion MUST be exclusive per account and purpose
 
 **Applies to:** recovery and account-setup link claims before credential-changing provider calls (Feature 42 FR-016)
@@ -16401,6 +16464,7 @@ unique labels accepted) and
 ### INV-VERIFY-062 — Every repository script test MUST be executed by a registered gate
 
 **Applies to:** every `scripts/**/*.test.mjs` file (excluding `node_modules`) and the
+test-shaped files under `apps/flutter/tool/` and `apps/flutter/scripts/`, and the
 gates that execute them
 
 **Normative:** A script test that no gate executes proves nothing and rots unseen.
@@ -16424,8 +16488,17 @@ registration or disappears MUST be removed from it. A file a `run_proof` line in
 MUST load in that job, which installs only backend dependencies: no static bare package
 import (a package is loaded with `createRequire(<repo>/backend/package.json)`).
 
+Flutter tool and script Python `test_*.py`/`*_test.py`, shell `*.test.sh` and
+Dart `*_test.dart`/`test_*.dart` files MUST be registered by literal path in
+`scripts/ci-local-gates.sh`, without an unregistered-debt exemption. The tool
+tree MUST be non-empty. Python proofs use `python_test_floor` with the current
+real test count and their required import directory; every floor call MUST be
+immediately followed by its own `[ $? -ne 0 ] && fail=1`. Gate [40] runs
+`apps/flutter/tool/test_adr012_network_driver.py` independently of SDK availability.
+
 **Falsified by:** a `scripts/**/*.test.mjs` file named by no gate; a static bare package
-import reachable from a `workflow-guard-tests.yml` `run_proof` file; a registration
+import reachable from a `workflow-guard-tests.yml` `run_proof` file; a script or Flutter
+tool test named by no executing gate; an empty Flutter tool test tree; a registration
 naming a file that does not exist; a registered floor below 1 or a guard floor that differs from
 its real test count; two registered floors for one file that differ outside
 `FLOOR_MISMATCH_DEBT`, or a new entry in it; a new `UNREGISTERED_DEBT` entry; or a registered test that fails.
@@ -18197,7 +18270,11 @@ gate `[84]` in `scripts/ci-local-gates.sh` runs
 mount — INV-VERIFY-097);
 gate `[6]` in `scripts/ci-local-gates.sh` runs
 `scripts/sign-adr007-amendment-4.test.mjs` and
-`scripts/sign-owner-receipt.test.mjs` (neither signs anything).
+`scripts/sign-owner-receipt.test.mjs` (neither signs anything; the receipt test
+runs with a disposable git HOME so an operator's global signing config cannot
+decide it); `scripts/ci-local-gates-preflight.sh` names the TRUST-R2 commit
+`ad4df21bda` (the show path's ancestry check) and `/usr/bin/ssh-keygen` (the
+tests' disposable keys) as needs when a clone or host lacks them.
 
 ### INV-AUTHZ-131 — Mounted control routes MUST have exact typed purpose and authority bindings
 
@@ -18998,6 +19075,61 @@ rejects drift, and `PRODUCTION_CENSUS_MUTATE=1` is the expected-failing mutation
 proof, restored at teardown. The signed profiles and authentication/store
 doubles are synthetic local test evidence, not activation authority.
 
+### INV-AUTHZ-341 — Every first-release business operation omitted from the signed profile MUST be refused before its handler
+
+**Applies to:** every release-catalogue entry with operation class
+BUSINESS_HTTP whose requirement is in the first-release profile's List A,
+including the five `enrolment.existing_batch.*` operations, in a
+release-restricted (production-mode) runtime.
+
+**Normative:** For each such operation, a signed profile set that omits that
+one operation (and, to stay a valid profile, the operations whose catalogue
+dependency closure reaches it) MUST answer 503
+`RELEASE_AUTHORITY_UNAVAILABLE` with gate reason `NOT_ENABLED` and MUST NOT
+reach the operation's handler; the same profile set with the operation included
+MUST reach that handler; and under the omission profile another first-release
+business operation MUST still reach its handler, so the refusal is the
+operation's own and not a wholesale profile rejection. A response status alone
+is not the proof: the handler-reached observation is.
+
+**Falsified by:** a production gate that admits an omitted operation (for
+example, the selected profile's enabled set, the execution boundary's enabled
+set and the ingress `opensIngress` check all bypassed) without the test failing
+and naming every leaking operation.
+
+**Why:** the census proved omission refusal for one operation
+(`academic.year.create`) and the ADR-007 gate spec for one synthetic route;
+the rest of the class was unproved.
+
+**Enforced by:**
+`backend/src/release-authority/production-mode-admission-census.spec.ts`
+(test "INV-AUTHZ-341/342 every first-release business operation omitted from
+the signed profile is refused before its handler"), discovered by backend Jest.
+The signed profiles and authentication/store doubles are synthetic local test
+evidence, not activation authority.
+
+### INV-AUTHZ-342 — The omission loop's population MUST be derived from the catalogue and proved complete
+
+**Applies to:** the INV-AUTHZ-341 omission loop.
+
+**Normative:** The population MUST be computed from the release catalogue and
+the first-release profile at test time, never a hand-written list, so a new
+catalogued first-release business operation is covered without editing the
+test. The test MUST assert that the population names the five
+`enrolment.existing_batch.*` operations, that it equals the committed
+production-mode census's first-release BUSINESS_HTTP BFF_SESSION rows, and that
+the operations the loop actually verified equal the population.
+
+**Falsified by:** a loop that skips one operation, or a derivation narrowed to
+drop operations, while the test still passes.
+
+**Why:** a class proof that silently covers fewer operations than the class
+reads as complete while proving less.
+
+**Enforced by:**
+`backend/src/release-authority/production-mode-admission-census.spec.ts`
+(the same INV-AUTHZ-341/342 test), discovered by backend Jest.
+
 ### INV-AUTHZ-170 — First-school setup MUST accept only its own durable claim subject and remain signature-gated
 
 **Applies to:** OWNER-INVITE-002 platform administrator invitations, Amendment 5
@@ -19240,8 +19372,13 @@ brief commit `1033ef052` as a need when a shallow clone lacks it.
 
 **Applies to:** every `docs/**/*.md` file except the bound, canonical or
 historical folders `docs/audit/`, `docs/architecture/`, `docs/product/`,
-`docs/release/` and any `ADR/` folder, and files whose first 15 lines declare
-themselves superseded, historical, retired or archived
+`docs/release/` and any `ADR/` folder, and files whose first 15 lines hold a
+banner declaration: a blockquote line (`>`) whose first word is SUPERSEDED,
+HISTORICAL, RETIRED or ARCHIVED in any case and either opens a bold span
+(`> **HISTORICAL — ...`) or is followed by `:`, `(` or a dash. A passing
+mention of those words (a title such as "Data archiving runbook", a sentence, a
+blockquote such as "> Archived records live in cold storage.") does not exclude
+a file, and a `SUPERSEDED (preflight G1.5` marker line is never a banner
 (`docs/release/G1_5_SUPERSEDED_EXAMPLES.md`, preflight row G1.5).
 
 **Normative:** A line showing a direct client Supabase business call
@@ -19252,16 +19389,19 @@ lines below a `SUPERSEDED (preflight G1.5` marker. `docs/release/g1_5_stale_exam
 MUST report every unmarked occurrence by file and line and exit non-zero.
 
 **Falsified by:** an unmarked stale example in an editable document while gates
-pass; a marker accepted more than 15 lines above the example; or the checker
-exiting zero with an unmarked occurrence.
+pass; a marker accepted more than 15 lines above the example, including a
+marker in the first 15 lines taken as a whole-file banner; a file excluded by a
+passing mention rather than a banner declaration; or the checker exiting
+zero with an unmarked occurrence.
 
 **Why:** the 2026-11-26 G1.5 sweep marked every stale example, but its checker
 ran in no gate, so a new copy-paste example could reappear unnoticed and teach
 agents the pattern CLAUDE.md rule 3 forbids.
 
 **Enforced by:** gate [41] runs `scripts/g1-5-stale-examples.test.mjs` (the real
-docs tree reports 0; planted unmarked, out-of-window and excluded fixtures in a
-disposable docs tree prove refusal and the documented exclusions).
+docs tree reports 0; planted unmarked, out-of-window, passing-mention and
+excluded fixtures in a disposable docs tree prove refusal and the documented
+exclusions).
 
 ### INV-VERIFY-215 — The V1 preflight completion record MUST agree with the checklist, the evidence inventory and the dated row record, and its fact anchors MUST hold at the checked head
 
@@ -19303,14 +19443,18 @@ mutation fixtures) and `scripts/check-v1-preflight-completion.mjs`.
 
 ### INV-VERIFY-191 — A first-school portal save MUST show saved only on the server's 2xx, and MUST treat no answer or a 5xx as an unknown outcome retried under the same intent
 
-**Applies to:** the first-school portal screens that send an effectful write
-under an intent id or `Idempotency-Key` and carry a G5.2 receipt suite:
-configured attendance, grade draft, submit, review, correction and
-publication, learner onboarding, manual settlement, recorded and manual
-payments, finance corrections and allocation (preflight row G5.2); and the
-client classifier each of them uses to turn an HTTP failure into a screen
-state. Other effectful screens (for example role grants and fee policy) are
-not yet covered by a receipt suite and are listed as G5.2 residue.
+**Applies to:** the portal screens that send an effectful write under an
+intent id or `Idempotency-Key` and carry a G5.2 receipt suite: configured
+attendance, grade draft, submit, review, correction and publication, learner
+onboarding, manual settlement, recorded and manual payments, finance
+corrections and allocation, fee policy drafts and publication (preflight row
+G5.2), role grants, admissions, leave, alumni mentorship, success stories and
+jobs, ICT support, clinical encounters, medication and emergency actions,
+tenancy lifecycle, counseling, principal grant changes and staff exits,
+communication safety and message versions, tertiary exam-core decisions,
+payroll steps and learner withdrawal; and the client classifier each of them
+uses to turn an HTTP failure into a screen state. Every other effectful save
+is listed by INV-VERIFY-217 as an exception or as residue.
 
 **Normative:** The screen MUST NOT show a saved, created or recorded state
 before the server's 2xx for that write. When no response arrives, or the
@@ -19333,12 +19477,196 @@ been created, while the attendance, grade and finance clients already treated
 any 5xx as unknown. No clause stated the rule, so each screen chose its own
 classifier.
 
-**Enforced by:** the per-screen `apps/portal/src/tests/pages/**/g52-*.test.tsx`
-and `apps/portal/src/tests/components/fees/g52-*.test.tsx` suites and
+**Enforced by:** the per-screen `apps/portal/src/tests/pages/**/g52-*.test.tsx`,
+`apps/portal/src/tests/components/fees/g52-*.test.tsx` and
+`apps/portal/src/tests/components/communication-safety/g52-*.test.tsx` suites and
 `apps/portal/src/pages/finance/collection/AllocationForm.g52-commit-receipt.test.tsx`,
 run by `apps/portal` vitest; `apps/portal/src/tests/pages/students/g52-learner-onboard-receipt.test.tsx`
 proves pending, 408/500/502/503/504, definitive 4xx and remount cases for
-learner onboarding.
+learner onboarding; `apps/portal/src/tests/pages/admissions/g52-admissions-receipt.test.tsx`,
+`apps/portal/src/tests/pages/admin/role-grants/g52-role-grant-receipt.test.tsx`,
+`apps/portal/src/tests/pages/hr/g52-leave-decision-receipt.test.tsx`,
+`apps/portal/src/tests/pages/alumni/g52-mentorship-concern-receipt.test.tsx`,
+`apps/portal/src/tests/pages/alumni/g52-success-story-receipt.test.tsx`,
+`apps/portal/src/tests/pages/support/g52-ict-ticket-receipt.test.tsx`,
+`apps/portal/src/tests/pages/clinical/g52-encounter-receipt.test.tsx` and the
+later suites under the same globs (tenancy, counseling, principal, tertiary,
+payroll, alumni jobs, communication versions, clinical emergency, learner
+withdrawal, communication safety) prove no answer, abort, 408, 500, 502, 503,
+504 and a coded 409 for those families.
+
+### INV-VERIFY-211 — A count of register rows stated in a release profile or its owner receipt MUST equal the count derived from the register
+
+**Applies to:** the `FULL_SCOPE_PROPOSAL_UNAPPROVED` count sentence of
+`docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` section 3 ("The
+register holds N ... the other M stay disabled") and its restatement in section 3
+of `docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md`. This clause
+grants no acceptance, settles no register cell and signs nothing.
+
+**Normative:** N MUST equal the number of rows of
+`docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` whose `profile_id` is
+`FULL_SCOPE_PROPOSAL_UNAPPROVED`; the enabled count and the list A row numbers
+named MUST equal the list A rows whose register `profile_id` is that value; and
+M MUST equal N minus that enabled count. A register change that moves either
+number MUST update both sentences through the governed profile rebind in the
+same change. A missing sentence, a list A id with no register row or a malformed
+register row MUST fail, never count as zero.
+
+**Falsified by:** a commit at which either sentence differs from the derived
+counts while gates pass; or a missing sentence or unknown list A id read as a
+pass.
+
+**Why:** on 2026-12-13 the register gained `BP-IDENTITY-LOCKOUT-READ-001`
+(`FULL_SCOPE_PROPOSAL_UNAPPROVED`) and the bound profile kept saying 617 and 612
+(true: 618 and 613) until a later rebind noticed it by hand; no check derived
+the numbers.
+
+**Enforced by:** gate [41] runs `scripts/profile-register-counts.test.mjs` (the
+real profile, receipt and register agree; an appended register row, a
+hand-edited number in either document, a renumbered list A row, a missing
+sentence, an unknown list A id and a malformed register row are each refused).
+
+### INV-VERIFY-212 — The PROFILE-R2 per-ID traceability file MUST be generated from the register, the comparison and the loaded release catalogue, and MUST be fresh
+
+**Applies to:** `docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md`,
+generated by `scripts/profile-r2-per-id-traceability.mjs` from the profile's
+list A, `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv`,
+`docs/audit/RECLASS_COMPARISON_20261129.md` and
+`backend/src/release-catalogue/release-catalogue.entries.ts`. This clause grants
+no acceptance, settles no register cell, decides no owner question and signs
+nothing.
+
+**Normative:** At every commit the committed file MUST be byte-identical to what
+the generator derives from those inputs, so `--check` prints `CHECK OK`. A change
+to any input that changes a derived value MUST regenerate the file in the same
+change; a hand edit MUST fail. `--check` MUST NOT write. A list A count that
+differs from its heading, a comparison table that is not rows 1 to 19, a
+malformed register row or a list A id with no register row MUST be refused,
+never rendered as empty.
+
+**Falsified by:** a commit at which `--check` prints `CHECK DRIFT` while gates
+pass; a changed register cell or catalogue `requirement_id` accepted without
+regeneration; a hand-edited cell accepted; or an unreadable input rendered.
+
+**Why:** PROFILE-R2 section 8 item 1 asks for explicit per-ID/profile
+traceability. The 2026-11-30 draft was hand-written, cited line numbers and cell
+values that later edits could silently invalidate, and had no check.
+
+**Enforced by:** gate [41] runs `scripts/profile-r2-per-id-traceability.test.mjs`
+(the real tree reports `CHECK OK` and is unchanged by the check; in a disposable
+copy a changed register cell, a changed catalogue `requirement_id` and a
+hand-edited output are each `CHECK DRIFT`; malformed inputs are refused).
+### INV-VERIFY-217 — Every effectful portal save MUST be censused as covered by a receipt suite, unreachable, a reviewed exception or ratcheted residue
+
+**Applies to:** every portal source file under `apps/portal/src` (tests,
+fixtures and the generated Supabase client excluded) that mints a client
+intent id (`newIntentId(`, `intentFor(` or `randomUUID(`) and names the
+intent or `Idempotency-Key` it sends: the place where a screen decides
+whether a failed save keeps or replaces its intent (an "effectful save
+unit"); and the census `apps/portal/src/tests/receipts/receipt-census.json`.
+
+**Normative:** Every effectful save unit MUST appear in the census exactly
+once, and the census MUST list nothing that is not one. Each entry MUST be
+exactly one of: `suites`, naming INV-VERIFY-191 receipt suites that exist,
+name the G5.2 / INV-VERIFY-191 contract, drive in executable code (not a
+comment, a test label or an unused helper) a 5xx, a 408, a lost answer and a
+coded 4xx refusal, and statically import the unit (suites that predate the
+408 / coded-4xx requirement are an exact, shrink-only list in the census
+test); `unreachable`, only while no module reachable
+from `apps/portal/src/main.tsx` imports the unit; `exception`, with a stated
+reason why INV-VERIFY-191 does not apply (for example an authentication
+ceremony); or `residue`, with a stated reason. The residue count MUST equal
+the ceiling in the census test, so it can only fall: covering a unit lowers
+the ceiling in the same change, and a new effectful screen cannot enter as
+residue without visibly raising it. A portal file that sends a POST, PUT,
+PATCH or DELETE but mints no intent of its own is not a save unit; it MUST be
+named in `apps/portal/src/tests/receipts/intentless-writers.json`, which MUST
+equal the scan exactly. That list is named debt: neither its files nor their
+callers are verified against INV-VERIFY-191 by this clause.
+
+**Falsified by:** a new screen that mints and sends an intent with no census
+entry; a census entry for a file that no longer mints one; a `suites` entry
+whose suite is missing, drives no 5xx, no 408, no lost answer or no coded
+4xx refusal (or names one only in a comment, label or unused helper), or does
+not import the unit; an intent-less writer missing from the named-debt list; an `unreachable` entry for a unit a live route imports; or a
+residue count that differs from the ceiling.
+
+**Why:** INV-VERIFY-191 was proven only for the screens that happened to carry
+a receipt suite. A review on 2026-12-18 found 243 effectful save units, and
+the uncovered families (admissions, role grants, leave, mentorship, success
+stories, ICT support, clinical) each classified a 408 or an uncoded 5xx after
+a save as a refusal or a generic failure and replaced the intent. Without a
+census a screen could join the platform with its own classifier and no
+suite, and nothing would notice.
+
+**Enforced by:** `apps/portal/src/tests/receipts/g52-receipt-census.test.ts`,
+run by `apps/portal` vitest; its planted-source cases prove the scanner and
+the suite-gap check both ways.
+
+### INV-VERIFY-202 — Every catalogued GET list read MUST state its paging mode, bound its page at 100 and take no offset over live rows
+
+**Applies to:** every `GET` binding in the release catalogue
+(`backend/src/release-catalogue/release-catalogue.entries.ts`) whose 200 body
+in `backend/openapi.json` takes a paging parameter (`limit`, `cursor`,
+`after`, `before`, `page`, `offset`, `skip` or a `*_after`/`*_before`/
+`*_cursor` field) or is a bare array (pre-flight row G4.2,
+`API_DESIGN_SPEC.md` §1).
+
+**Normative:** Such a response MUST carry a required `pagination` field whose
+enum names only `LIVE_KEYSET`, `SNAPSHOT` or `STATIC_BOUNDED`, the contract
+the published-grade and grade-history reads ship. Its `limit` maximum and
+every array `maxItems` MUST be at most 100. It MUST NOT take a `page`,
+`offset` or `skip` parameter, and no source its controller reaches through
+relative imports anywhere under `backend/src` (shared helpers included) MUST
+compute an offset over rows in any form (`(page - 1) * n`, `page * n`, a
+Prisma `skip` other than the 0 or 1 of a cursor seek, SQL `OFFSET`), unless its only modes are
+`SNAPSHOT` or `STATIC_BOUNDED`, or a reviewed exception in the census names
+the file and why. A bare-array list read is admitted only from the census's
+reviewed list with the reason its set is bounded.
+
+**Falsified by:** a catalogued list read whose response has no `pagination`
+field or an unknown mode; a `limit` maximum or `maxItems` above 100; a
+`LIVE_KEYSET` list that takes `page`; or `(page - 1) * limit`,
+`skip: page * limit`, `skip: offset`, `OFFSET ${...}` or `OFFSET $n` in any
+source a list's controller reaches, inside or outside its module directory,
+with no reviewed reason.
+
+**Why:** a 2026-12-17 audit of the catalogued reads found that only the two
+grade reads stated their mode, and that `GET /security/lockouts` and
+`GET /assets/stores/alerts` paged by offset over live rows, so a row inserted
+or removed between pages made another row repeat or vanish. No check said so.
+
+**Enforced by:** `backend/src/release-catalogue/release-catalogue-list-paging.census.spec.ts`,
+run by backend jest.
+
+### INV-VERIFY-203 — A LIVE_KEYSET list MUST seek on a unique order tuple under a scope-bound cursor, never by offset
+
+**Applies to:** every list read that declares `LIVE_KEYSET` under
+INV-VERIFY-202 and was converted from offset paging:
+`GET /security/lockouts` and `GET /assets/stores/alerts`.
+
+**Normative:** The order MUST end in a unique tiebreaker, and the next page
+MUST seek strictly past the last key returned (or read), so a row inserted
+or deleted between pages never makes a remaining row repeat or vanish. The
+cursor MUST be the integrity-bound list cursor
+(`common/bound-list-cursor.helper.ts`), bound to the endpoint, the filters,
+the tenant and the school partition, and every page MUST re-apply the tenant
+and school predicates itself, because backend Prisma bypasses RLS. A retired
+page number other than 1 MUST be refused, never honoured.
+
+**Falsified by:** a traversal with tied sort values that repeats or skips a
+row; a cursor from one tenant or school accepted in another; a page whose
+query omits the tenant or school predicate; or `page=2` answered with rows.
+
+**Why:** both reads computed `(page - 1) * limit` over rows that change while
+a client pages (lockout facts are appended; stock alerts appear and clear).
+
+**Enforced by:** `backend/src/security/security-lockouts.keyset.spec.ts` and
+`backend/src/assets/journeys/asj-alerts.keyset.spec.ts`, run by backend jest;
+`backend/src/security/security-lockouts.SEC-092.http.spec.ts` and
+`backend/src/assets/journeys/asj-alerts.retired-page.http.spec.ts` prove the
+retired page is refused over HTTP for both reads (and the malformed cursor
+for lockouts).
 
 ### INV-AUTHZ-160 — The v2 control-plane execution adapter MUST declare only the six literal control routes, without inventing tenant scope or bypassing their guards
 
@@ -19727,6 +20055,44 @@ blockers must be named cells an owner can settle, not an opaque 404.
 
 **Enforced by:** `backend/src/release-authority/first-school-journey-cells.inv-authz-191.spec.ts`.
 
+### INV-AUTHZ-195 — An account state the approved documents say ends access MUST end it at every authority guard, from one list
+
+**Applies to:** `backend/src/auth/account-access-status.ts` and every
+access-ending path under `backend/src/auth`, `backend/src/auth-ceremonies` and
+`backend/src/identity` (strategy, RolesGuard liveness, support elevation, MFA
+elevation, passkey sign-in and registration, impersonation target refusal, and
+the `public_users` snapshot revocation in
+`backend/src/auth-ceremonies/authorization-snapshot.service.ts`).
+
+**Normative:** Every feature-21 account state whose access effect the approved
+documents decide MUST be in `DISABLED_PROFILE_STATUSES`, and every path that
+ends access on a profile or `public_users` status MUST read that one list (it
+may add `locked`, whose lockout policy the strategy owns, and `revoked`, a
+`public_users` state). The list's members are exactly the decided states plus
+the legacy `archived` and `disabled`. Decided today: `suspended` and
+`compromised` deny new NestJS-authorized work at the next protected boundary
+(BLUEPRINT.md section 3.9 and "Refresh, logout, and bounded revocation
+propagation" item 2). The effects of `pending`, `restricted` and `closed` are
+OPEN under DECISION::BP-ACCOUNT-STATUS-001 and are not implied by this clause.
+
+**Falsified by:** a profile in a decided blocking state passing the strategy or
+RolesGuard or binding a passkey ceremony; an access-ending path keeping its own
+literal array or Set copy of the list, in any order or container.
+
+**Why:** The strategy's comment promised that a compromised account holding a
+still-valid Bearer token reaches no endpoint, but `compromised` was in none of
+the four separate status lists (snapshot, passkey sign-in, passkey
+registration, impersonation), so an account in the six-state vocabulary's
+compromised state kept full access (found 2026-12-18).
+
+**Enforced by:** `backend/src/auth/account-access-status.INV-AUTHZ-195.spec.ts`
+and `backend/src/auth/fr-014-snapshot-across-guards.spec.ts`
+("INV-AUTHZ-195: a compromised account (feature-21 state) is refused by the
+strategy and by RolesGuard exactly like a suspended one") and
+`backend/src/auth/passkey-authentication.helper.spec.ts` ("never binds a
+compromised account (INV-AUTHZ-195) to a ceremony, even with live
+credentials").
+
 ### INV-AUTHZ-321 — The level-structure screen MUST show every degraded state and keep nothing
 
 **Applies to:** the portal level-structure screen
@@ -19839,3 +20205,210 @@ this reviewed script" while the tool was correct; the outcome depended on the
 machine, not the code.
 
 **Enforced by:** `scripts/sign-owner-receipt.test.mjs` (gate `[6]` floor).
+
+### INV-SEC-274 — A factor replacement MUST decide ownership and step-up before it reveals provider support, and never answer 5xx for a disabled path
+
+NEW-CLAUSE (B7 auth lows, 2026-12-18).
+
+**Applies to:** `POST /api/v1/auth/web-session/mfa/replace` and the verify of a
+pending replacement binding (`MfaCeremony.replace` / `MfaCeremony.verify` in
+`backend/src/auth/web-ceremonies/mfa-ceremony.helper.ts`).
+
+**Normative:** A replace request MUST first resolve the factor reference among
+the caller's own ACTIVE bindings (any other reference, including another
+account's, is 409 AUTH.MFA.FACTOR_NOT_PENDING) and then require a live
+FACTOR_CHANGE elevation of the exact session (403 AUTH.ELEVATION.REQUIRED).
+Only a caller who passes both may learn how replacement is provisioned. While
+the provider adapter that owns assurance cannot remove the old provider factor
+and revoke every session atomically, replacement MUST answer the registered
+disabled refusal (404 RELEASE.OPERATION.DISABLED) and start no provider
+enrolment and no pending binding; it MUST NOT answer 503 or any other 5xx for
+this designed state, and a pending replacement binding MUST be refused the
+same way at verify. The portal MUST read that refusal as "not available".
+
+**Falsified by:** a foreign factor reference or a caller without step-up
+receiving anything but 409/403; a replace answering 5xx with the
+assurance-owning provider; a provider enrolment or pending binding created on
+that path; or the portal reading the refusal as degraded or retryable.
+
+**Why:** The replace route answered 503 AUTH.CEREMONY.UNAVAILABLE to every
+caller before any ownership or step-up check, so a probe for another account's
+factor reference and a legitimate administrator saw the same "outage", and
+availability monitoring counted a designed refusal as a server fault.
+
+**Enforced by:** `backend/src/auth/web-ceremonies/mfa-ceremony.helper.cov.spec.ts`
+and `apps/portal/src/lib/web-session/us-42-1-mfa-ceremony-via-bff.test.ts`.
+
+### INV-SEC-275 — Native-app MFA routes MUST refuse the portal session channel with one 403 code
+
+NEW-CLAUSE (B7 auth lows, 2026-12-18).
+
+**Applies to:** every route of `MfaCeremonyController` (`/api/v1/auth/mfa/*`,
+`backend/src/auth-ceremonies/mfa-ceremony.controller.ts`).
+
+**Normative:** Every `auth/mfa/*` route MUST declare the BEARER channel only
+(`@CredentialChannels('BEARER')`), so a request presenting the portal session
+cookie is refused by the global credential-channel guard with 403
+AUTH.CREDENTIAL.CHANNEL_NOT_ADMITTED before the route's own release guard
+(CeremonyReleaseGuard), the Bearer guard, the reauth guard, any handler or any
+provider call. The global release admission guards run earlier, so in a
+contained release runtime a cookie request gets their refusal instead; both
+are refusals. A handler-level copy of the
+refusal MUST use the same code. A Bearer request MUST still reach the route's
+own guards. Portal clients MUST NOT send any request to `auth/mfa/*`: the
+portal's replace and remove are answered locally with the same code and no
+request, and read as "not available". The portal's Replace action (the
+provider MFA ceremony and the BFF settings panel) MUST run the web-session
+replacement ceremony (`/auth/web-session/mfa/replace` then `/verify`) instead.
+No web-session remove ceremony exists, so portal Remove stays "not available";
+this clause claims no portal factor removal.
+
+**Falsified by:** any `auth/mfa/*` route evaluating or acting on a portal
+session; a portal-cookie request answered with any status other than 403 or
+any code other than AUTH.CREDENTIAL.CHANNEL_NOT_ADMITTED; a Bearer request
+refused by the channel guard; any portal source naming an `/auth/mfa/` request
+path; or the portal Replace action calling anything other than the web-session
+replacement ceremony.
+
+**Why:** The older native MFA routes evaluated a portal session cookie instead
+of refusing the channel (only challenge refused it, with an uncoded 403), so
+portal callers fell into reauth and elevation answers on routes that can
+never serve them.
+
+**Enforced by:** `backend/src/auth-ceremonies/native-mfa-portal-channel.INV-SEC-275.http.spec.ts`,
+`backend/src/auth-ceremonies/mfa-ceremony.controller.spec.ts`,
+`apps/portal/src/components/auth-ceremonies/mfa/mfa-error-map.test.ts`,
+`apps/portal/src/components/auth-ceremonies/mfa/inv-sec-275-no-native-mfa-route.test.ts`
+and `apps/portal/src/components/auth-ceremonies/mfa/us-05-4-mfa-enrol-lose-remove.test.tsx`.
+
+### INV-SEC-276 — Step-up MUST be evaluated only for a caller that release admission and authorization allow
+
+NEW-CLAUSE (B7 auth lows, 2026-12-18).
+
+**Applies to:** the purpose-bound elevation stage for routes mapped in
+`ELEVATION_PURPOSE_ROUTES` (`PurposeElevationGuard`'s decision) and its
+registration in `backend/src/app.module.ts`.
+
+**Normative:** The global elevation decision MUST run after every guard
+(global release admission, channel, throttling, subscription, password, MFA,
+authority generation and lifecycle guards, and every controller and route
+guard, including route release gates, RolesGuard and capability guards) and
+before every other application interceptor, pipe and handler. It is the
+`PurposeElevationInterceptor` registered directly after the BFF response fence
+and MUST NOT be registered as a global guard. The decision itself MUST be
+unchanged: for every route, principal and state the set of admitted requests
+is identical to the guard-first order; only the refusal shown to a caller that
+release or authorization refuses changes, and that caller MUST NOT be told
+AUTH.ELEVATION.REQUIRED. No idempotency key may be reserved before the stage.
+
+**Falsified by:** a cell of the before/after HTTP matrix admitted after but
+not before (or the reverse); a release-refused or authorization-refused caller
+answered AUTH.ELEVATION.REQUIRED; or the stage registered as an APP_GUARD or
+behind any other application interceptor.
+
+**Why:** The global step-up guard ran before route release gates and
+capability checks, so a caller was told AUTH.ELEVATION.REQUIRED on routes it
+could never use, and a disabled route revealed which ceremony it needed.
+
+**Enforced by:** `backend/src/auth/web-credentials/step-up-after-authorization.INV-SEC-276.http.spec.ts`
+and `backend/src/app.module.spec.ts`.
+
+### INV-VERIFY-220 — A bound step-up check MUST hold per request, not per file
+
+**Applies to:** `deploy/selfhost/fixture-client-contracts.mjs` and every seed, practice and
+staging-proof client it scans for server-derived operation-bound step-ups (INV-SEC-268).
+
+**Normative:** For every request in a client that names a route whose step-up the server binds to
+the exact request, the checker MUST find that request's OWN step-up call: the nearest `elevate(`
+after the previous bound request and before this one, in the same innermost function (declaration,
+expression, method, block or concise arrow body) as the request. That call's own arguments MUST name the bound
+operation or carry both bound fields, and for an operation whose digest only the shared helper can
+derive they MUST carry the shared helper's result (inline, or a local assigned from it within the
+same call site). Comments MUST be removed before analysis. A mention of the operation, the bound
+fields or the helper anywhere else in the file (another function, another request, a comment, a log
+line) MUST NOT satisfy the requirement, and one step-up MUST NOT cover two bound requests.
+
+**Falsified by:** a planted client whose only binding is in a comment, or in another function, or
+whose single bound step-up precedes two bound requests, reporting no finding.
+
+**Why:** Until 2026-12-18 the check was per file: any mention of `idempotency_key` and
+`evidence_digest`, even in a comment, satisfied every bound request in the file, so a client could
+send a purpose-only step-up and still pass.
+
+**Enforced by:** `deploy/selfhost/tests/fixture-client-contracts.test.mjs` (planted comment-only
+client file, binding-elsewhere, step-up-only-in-another-function and reused-step-up cases; floor in
+gate [71]).
+
+### INV-VERIFY-221 — A tool whose outputs are retained or pinned MUST never write by default and MUST answer each check separately
+
+**Applies to:** `docs/product/release-profiles/k14-tools/reconcile.py` (its outputs are bound by
+PROFILE-R2 section 5) and `scripts/check-portal-release-calls.mjs` (retained inventory under
+`docs/security/inventories/`).
+
+**Normative:** `reconcile.py` MUST accept exactly one of `--check` or `--write`; any other argument
+list (none, `--help`, an unknown or repeated flag, both flags) MUST be refused with exit 2 before
+any input is read or output written. `check-portal-release-calls.mjs --check-fresh` MUST answer only
+whether the retained inventories equal a fresh census (exit 0 when current, 1 when stale, whatever
+the findings) and MUST NOT write; `--check` MUST keep refusing both stale inventories and findings;
+every mode's last line MUST name each cause of a non-zero exit. A change to a pinned tool MUST be
+rebound in the receipt that pins it, with the change and its cause recorded, in the same commit.
+
+**Falsified by:** `reconcile.py` writing an output on `--help`, a typo or no flag; `--check-fresh`
+failing on findings while the inventory is current, passing on a stale inventory, or writing; or a
+pinned tool changed while its receipt pin is left stale.
+
+**Why:** Until 2026-12-18 `reconcile.py` wrote both pinned outputs on any flag but the literal
+`--check`, and `check-portal-release-calls.mjs --check` printed `inventory CURRENT` and exited 1 for
+findings, so a reader could not tell freshness from findings.
+
+**Enforced by:** `scripts/reconcile-cli.test.mjs` (gate [41]) and
+`scripts/check-portal-release-calls.test.mjs` (`--check-fresh` cases; floor in gate [6]).
+
+### INV-VERIFY-222 — Every repository path the contributor instruction files cite MUST be tracked
+
+**Applies to:** `CLAUDE.md` and `AGENTS.md`.
+
+**Normative:** Every Markdown link target that is not a URL or anchor, every code span rooted at a
+tracked top-level entry (including each such argument of a command span), every code span naming a
+path inside a package, and every bare file name with an extension in those files MUST resolve to a
+tracked path. Spans with glob, call or placeholder characters, package names, absolute or route
+paths, branch namespaces and suffixes are prose. Each reviewed exception MUST carry a reason, and an
+exception that matches no citation MUST fail.
+
+**Falsified by:** an instruction file citing a removed document or script (as `CLAUDE.md` on main
+cited `docs/architecture/ENGINEERING_GRAPH.md` and `scripts/masterpiece/engineering_graph.py` after
+a6140d9e68 removed them) while the check passes; or a stale exception passing.
+
+**Why:** Agents follow these files literally; a cited path that no longer exists sends every session
+to a missing tool, and nothing checked it.
+
+**Enforced by:** `scripts/check-instruction-paths.test.mjs` (gate [41]; runs
+`scripts/check-instruction-paths.mjs` on the tree and planted missing paths).
+
+### INV-VERIFY-223 — Node test counts MUST come from the one canonical TAP parser
+
+**Applies to:** every tracked tool under `scripts/`, `deploy/`, `.claude/`, `supabase/`,
+`backend/scripts/`, `apps/portal/scripts/`, `apps/portal/e2e/` and `.github/` that reads a
+`node --test` TAP summary.
+
+**Normative:** Counts MUST be read through `scripts/lib/node-test-count.mjs`: the last summary line
+of each key counts, a missing tests/pass/fail summary MUST be reported as missing (never as zero
+passing), a floor MUST require exit 0, tests at or above the floor, pass equal to tests and zero
+failures, and the real exit code MUST be kept. A child `node --test` it starts MUST NOT inherit
+`NODE_TEST_CONTEXT`. No other tracked tool MUST parse `# tests`/`# pass`/`# fail`/`# skipped`/`# todo`/
+`# cancelled` summary lines by hand; each remaining copy MUST be a reviewed exception with a reason,
+and a stale exception MUST fail.
+
+**Falsified by:** a planted awk or regex summary parser in a tracked tool passing the census
+(including a regex built from a variable such as ``new RegExp(`^# ${name} ...`)``, a substring
+membership test such as `"# tests 105" in stdout`, an `.includes('# fail 0')` or a grep for a
+summary line); the helper reading a nested or first summary instead of the last; a skipped test counted as a pass; or a
+run started from inside a test reporting a missing summary.
+
+**Why:** At least twelve call sites (ci-local-gates.sh, the migration and PostgreSQL regression
+runners, the governance bootstrap proof, the P35 and revert-proof fixtures) carried their own copy;
+each could drift on first-vs-last line, missing-line handling or a lost exit code. A `node --test`
+started inside a running test silently runs no file when it inherits `NODE_TEST_CONTEXT`.
+
+**Enforced by:** `scripts/lib/node-test-count.test.mjs` (gate [41]; parser, single-summary, floor,
+real-run, CLI and census cases with planted hand parsers of every listed shape).

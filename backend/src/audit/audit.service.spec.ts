@@ -57,10 +57,6 @@ describe('AuditService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('log', () => {
     it('should not throw when logging an audit event', () => {
       expect(() =>

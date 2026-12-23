@@ -1,8 +1,10 @@
-import { test, expect } from './auth.fixture';
+import { test, expect, loginViaUI } from './auth.fixture';
 import { declareListAJourney, listAFixture } from './list-a-gate';
 import { expectAuthenticatedView } from './authenticated-view';
 import { completeStepUp, STEP_UP_JOURNEY_TIMEOUT_MS } from './list-a-step-up';
 import type { Page } from '@playwright/test';
+import { strandedOperatorGrants } from './operator-grant-fixture';
+import { BUDGET_PACING_TIMEOUT_MS, paceListABudget } from './list-a-budget-pacing';
 
 /**
  * FIRST_SCHOOL_PORTAL_V1 list A journey of the platform operator: the
@@ -19,8 +21,11 @@ import type { Page } from '@playwright/test';
  *
  *   E2E_OPS_SIGNAL_JOURNEY     a journey id with an APPROVED operations signal
  *                              inventory (the read answers 404 otherwise)
- *   E2E_PLATFORM_GRANTEE_ID    an existing, active synthetic profile (never the
- *                              operator) holding no platform operator grant
+ *   E2E_PLATFORM_GRANTEE_ID    the dedicated tenant-less synthetic profile
+ *                              from seed step 1b (never the school grantee or
+ *                              operator), holding no live grant or role label.
+ *                              INV-AUTHZ-174 refuses a tenant-bound recipient
+ *                              with ACCESS.GRANT.NOT_FOUND.
  */
 const JOURNEY = listAFixture('E2E_OPS_SIGNAL_JOURNEY');
 const GRANTEE = listAFixture('E2E_PLATFORM_GRANTEE_ID');
@@ -62,6 +67,35 @@ async function openPlatformGrants(page: Page) {
 declareListAJourney('platform operator grants', ['operator'], { E2E_PLATFORM_GRANTEE_ID: GRANTEE }, () =>
   test.describe.serial('list A platform operator grant journeys', () => {
     test.describe.configure({ timeout: STEP_UP_JOURNEY_TIMEOUT_MS });
+    test.beforeAll(async ({ browser, baseURL }) => {
+      test.setTimeout(BUDGET_PACING_TIMEOUT_MS);
+      await paceListABudget('operator-mfa');
+      // An earlier interrupted run may have issued but never revoked. Read
+      // only this dedicated local fixture, then remove through the SAME
+      // guarded UI/password/TOTP path, never by changing an authority row.
+      const stranded = strandedOperatorGrants(GRANTEE);
+      if (!stranded.length) return;
+      // Cleanup must have its OWN session: its purpose elevation must never
+      // carry into the issue journey's asserted fresh step-up/refusal proof.
+      const context = await browser.newContext({ baseURL });
+      try {
+        const page = await context.newPage();
+        await loginViaUI(page, 'operator');
+        for (const id of stranded) {
+          await openPlatformGrants(page);
+          const remove = page.getByRole('form', { name: 'Remove platform access' });
+          await remove.getByLabel('Platform grant ID').fill(id);
+          await remove.getByLabel('Removal reason (optional)').fill('E2E interrupted-run fixture cleanup');
+          await remove.getByRole('button', { name: 'Remove platform access' }).click();
+          await completeStepUp(page, 'operator', PLATFORM_PURPOSE);
+          await expect(page.getByRole('alert').filter({ hasText: `Platform access removed. Grant ${id} is REVOKED.` })).toBeVisible({ timeout: 15_000 });
+          expect(strandedOperatorGrants(GRANTEE), 'authorized cleanup reads back no live synthetic grant').toEqual([]);
+          console.log('[operator-fixture] stranded synthetic grant revoked through portal; live-grant read-back=0');
+        }
+      } finally {
+        await context.close();
+      }
+    });
     test('BP-GRANT-ISSUE-001 (operator scope): the operator grants platform access after a password + TOTP step-up; the server answers an ACTIVE grant', async ({
       operatorPage: page,
     }) => {
@@ -69,7 +103,11 @@ declareListAJourney('platform operator grants', ['operator'], { E2E_PLATFORM_GRA
       const form = page.getByRole('form', { name: 'Grant platform access' });
       await form.getByLabel('Recipient profile ID').fill(GRANTEE);
       await form.getByLabel('Grant reason (optional)').fill(`E2E platform grant ${RUN}`);
+      const submission = page.waitForRequest(
+        (request) => request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/access/role-grants/platform')
+      );
       await form.getByRole('button', { name: 'Grant platform access' }).click();
+      expect((await submission).postDataJSON()).toMatchObject({ principal_id: GRANTEE });
       await completeStepUp(page, 'operator', PLATFORM_PURPOSE, { refuseFirst: true });
 
       const notice = page.getByRole('alert').filter({ hasText: GRANT_NOTICE });

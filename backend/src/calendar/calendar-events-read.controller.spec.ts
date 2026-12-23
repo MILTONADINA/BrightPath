@@ -55,10 +55,6 @@ describe('CalendarEventsReadController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // ========== getTenantId (private, tested via endpoints) ==========
 
   describe('tenant resolution', () => {

@@ -51,10 +51,6 @@ describe('PrePrimaryMilestonesService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // R5-22 — cross-tenant write via an unvalidated body student_id.
   describe('recordMilestoneProgress (R5-22)', () => {
     it('throws NotFound and never upserts when the body student_id is foreign-tenant', async () => {
@@ -131,7 +127,9 @@ describe('PrePrimaryMilestonesService', () => {
         },
       });
       expect(mockPrisma.child_milestone_progress.update).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { id: 'progress-1' } }),
+        expect.objectContaining({
+          where: { id: 'progress-1', tenant_id: tenantId },
+        }),
       );
     });
 
@@ -247,7 +245,7 @@ describe('PrePrimaryMilestonesService', () => {
 
         expect(mockPrisma.child_milestone_progress.update).toHaveBeenCalledWith(
           expect.objectContaining({
-            where: { id: 'progress-1' },
+            where: { id: 'progress-1', tenant_id: tenantId },
             data: expect.objectContaining({ observed_date: '2026-07-25' }),
           }),
         );

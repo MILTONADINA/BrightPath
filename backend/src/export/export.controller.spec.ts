@@ -254,10 +254,6 @@ describe('ExportController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // ── getStudentsJson ─────────────────────────────────────────────────
 
   describe('getStudentsJson', () => {
@@ -677,13 +673,6 @@ describe('ExportController', () => {
     });
   });
 
-  describe('export endpoint', () => {
-    it('should have export method', () => {
-      expect(studentsController.exportStudents).toBeDefined();
-      expect(gradesController.exportGrades).toBeDefined();
-    });
-  });
-
   describe('asString helper via getStudentsJson (lines 16-20)', () => {
     it('should handle null/undefined values via asString (line 16)', async () => {
       // first_name=null, last_name=undefined triggers line 16: return fallback
@@ -1051,10 +1040,6 @@ describe('ExportController', () => {
       ),
     ).rejects.toThrow(ForbiddenException);
     expect(mockExportService.exportStudents).not.toHaveBeenCalled();
-  });
-
-  it('exportStudents — error handler non-Error', async () => {
-    // Error handler || branch covered when service throws string/object
   });
 
   // ===== BRANCH: getStudentsJson — null students array (|| []), null profiles, null enrollment =====

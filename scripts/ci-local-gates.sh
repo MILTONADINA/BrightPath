@@ -234,12 +234,17 @@ node_test_floor() {
     *) _ntf_out=$(node --test --test-reporter=tap "$_ntf_file" 2>&1) ;;
   esac
   _ntf_status=$?
-  _ntf_tests=$(printf '%s\n' "$_ntf_out" | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
-  _ntf_pass=$(printf '%s\n' "$_ntf_out" | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
-  _ntf_tests=${_ntf_tests:-0}; _ntf_pass=${_ntf_pass:-0}
-  if [ "$_ntf_status" -ne 0 ] \
+  # Counts come from the one canonical TAP parser (INV-VERIFY-223); it exits 1 when a summary line is
+  # missing, which fails the floor like a short count.
+  _ntf_counts=$(printf '%s\n' "$_ntf_out" | node scripts/lib/node-test-count.mjs --parse)
+  _ntf_parse=$?
+  read -r _ntf_tests _ntf_pass _ntf_fail _ntf_rest <<NTF_COUNTS
+$_ntf_counts
+NTF_COUNTS
+  _ntf_tests=${_ntf_tests:-0}; _ntf_pass=${_ntf_pass:-0}; _ntf_fail=${_ntf_fail:-0}
+  if [ "$_ntf_status" -ne 0 ] || [ "$_ntf_parse" -ne 0 ] \
       || [ "$_ntf_tests" -lt "$_ntf_floor" ] \
-      || [ "$_ntf_pass" -ne "$_ntf_tests" ]; then
+      || [ "$_ntf_pass" -ne "$_ntf_tests" ] || [ "$_ntf_fail" -ne 0 ]; then
     echo "FAIL: $_ntf_label (exit $_ntf_status, $_ntf_pass/$_ntf_tests, floor $_ntf_floor):"
     printf '%s\n' "$_ntf_out"
     return 1
@@ -393,7 +398,7 @@ echo "     INV-SEC-102: the emitted production AuthModule has no dev assign-role
 NODE_ENV=production AUTH_DEV_ROLE_ROUTE_ENABLED=true SWAGGER_EXPORT=false \
   node backend/scripts/auth-dev-production-route-proof.mjs
 [ $? -ne 0 ] && fail=1
-node_test_floor 'backend build artifact completeness' scripts/backend-build-artifact.test.mjs 6
+node_test_floor 'backend build artifact completeness' scripts/backend-build-artifact.test.mjs 8
 [ $? -ne 0 ] && fail=1
 echo "     G2.2 INV-AUTHZ-028: the build rejects a missing/duplicate/orphan operation against the"
 echo "     built artifact and writes the hashed catalogue receipt (dist/operation-catalogue.build.json)."
@@ -407,7 +412,7 @@ echo "     INV-AUTHZ-090 / INV-VERIFY-118: hosted bootstrap is one-time and publ
 node_test_floor 'hosted operator bootstrap hostile cases' scripts/hosted-operator-bootstrap.test.mjs 9
 [ $? -ne 0 ] && fail=1
 echo "     INV-AUTHZ-151: first-operator factor binding is atomic, step-up remains live-proof and single-use."
-node_test_floor 'hosted operator factor binding on migration-chain PGlite' scripts/hosted-operator-factor.test.mjs 14
+node_test_floor 'hosted operator factor binding on migration-chain PGlite' scripts/hosted-operator-factor.test.mjs 19
 [ $? -ne 0 ] && fail=1
 node_test_floor 'hosted operator bootstrap binding real step-up' scripts/hosted-operator-step-up.test.mjs 7
 [ $? -ne 0 ] && fail=1
@@ -418,7 +423,7 @@ node backend/scripts/hosted-operator-factor-mutations.mjs
 node_test_floor 'hosted release-root production boot and shipping' scripts/hosted-release-shipping.test.mjs 5
 [ $? -ne 0 ] && fail=1
 echo "     INV-AUTHZ-110: the owner-only Amendment 4 signing script's show path and SIGN refusals run without a signature."
-node_test_floor 'ADR-007 Amendment 4 signing script (no signature)' scripts/sign-adr007-amendment-4.test.mjs 5
+node_test_floor 'ADR-007 Amendment 4 signing script (no signature)' scripts/sign-adr007-amendment-4.test.mjs 13
 [ $? -ne 0 ] && fail=1
 echo "     INV-AUTHZ-110: the owner receipt tool's show path, signed-state and blocked refusals run without a signature."
 node_test_floor 'owner signature receipt tool (no signature)' scripts/sign-owner-receipt.test.mjs 35
@@ -429,7 +434,7 @@ node_test_floor 'owner-cells packet (no signature)' scripts/owner-cells-packet.t
 echo "     INV-AUTHZ-047 / ADR-007 AC-006 (gate [6]): the pre-principal response proof is produced"
 echo "     only from the built artifact, and a leaked userId, a missing subject key or another"
 echo "     artifact's digest yields no evidence."
-node_test_floor 'pre-principal response proof from the built artifact' scripts/pre-principal-response-proof.test.mjs 8
+node_test_floor 'pre-principal response proof from the built artifact' scripts/pre-principal-response-proof.test.mjs 15
 [ $? -ne 0 ] && fail=1
 echo "     PREFLIGHT G0.1/G0.4: the candidate input inventory hashes HEAD, the index, every instruction file"
 echo "     and the receipts, and keeps existing worktree changes apart from the change since base."
@@ -448,7 +453,7 @@ echo "     index exist as a new, ordered migration (assessment-soft-delete-migra
 node_test_floor 'assessment soft-delete migration index' scripts/assessment-soft-delete-migration.test.mjs 2
 [ $? -ne 0 ] && fail=1
 echo "     ADR-007: every backend route, Edge entrypoint and scheduled job is in backend/operation-catalogue.json."
-node_test_floor 'operation catalogue completeness' scripts/operation-catalogue.test.mjs 13
+node_test_floor 'operation catalogue completeness' scripts/operation-catalogue.test.mjs 24
 [ $? -ne 0 ] && fail=1
 echo "     INV-VERIFY-090 (feature 39 FR-008/FR-012): every typed release-catalogue entry binds"
 echo "     exactly one catalogued backend route, once, with one meaning; every boot route kind"
@@ -459,7 +464,7 @@ echo "     INV-VERIFY-090 (row 84c): every Edge Function and control-plane opera
 echo "     typed release-catalogue row or a shrink-only allowlist entry; an empty walk fails closed."
 node scripts/check-edge-control-plane-rows.mjs --selftest
 [ $? -ne 0 ] && fail=1
-node_test_floor 'edge and control-plane catalogue rows' scripts/edge-control-plane-rows.test.mjs 17
+node_test_floor 'edge and control-plane catalogue rows' scripts/edge-control-plane-rows.test.mjs 18
 [ $? -ne 0 ] && fail=1
 echo "     The selftest proves each row-84c detector fires on hostile temp-dir files before the real tree is read."
 node scripts/check-edge-control-plane-rows.mjs
@@ -476,10 +481,10 @@ node scripts/check-backend-build-hermetic.mjs
 [ $? -ne 0 ] && fail=1
 echo "     G2.1: an unmapped route outside backend/release-catalogue-unmapped.baseline fails, and a"
 echo "     baseline row that is no longer unmapped fails (the baseline only shrinks)."
-node_test_floor 'release catalogue unmapped-route ratchet' scripts/check-release-catalogue-unmapped.test.mjs 9
+node_test_floor 'release catalogue unmapped-route ratchet' scripts/check-release-catalogue-unmapped.test.mjs 10
 [ $? -ne 0 ] && fail=1
 echo "     INV-AUTHZ-169: portal release-call census detectors, retained inventory and mutation proof."
-node_test_floor 'portal release-call census' scripts/check-portal-release-calls.test.mjs 19
+node_test_floor 'portal release-call census' scripts/check-portal-release-calls.test.mjs 21
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[7] Security overrides agree between package.json (pnpm 9, what CI uses)"
@@ -546,6 +551,11 @@ node scripts/check-direct-db-calls.mjs --selftest \
   && node scripts/check-direct-db-calls.mjs
 [ $? -ne 0 ] && fail=1
 node_test_floor 'agent configuration rejection and preservation' scripts/agent-tool-config.test.mjs 27
+[ $? -ne 0 ] && fail=1
+# INV-SEC-127: the seven guard mutations, replayed on copies (ran in no gate and was broken until 2026-12-18).
+node scripts/run-agent-tool-config-mutations.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'direct-database gate behind a symbolic link' scripts/check-direct-db-calls.test.mjs 2
 [ $? -ne 0 ] && fail=1
 node --test scripts/check-portal-csv-encoding.test.mjs \
   && node scripts/check-portal-csv-encoding.mjs
@@ -1067,7 +1077,7 @@ fi
 # Docker-free admission/result guards for the disposable PostgreSQL proof runners.
 node_test_floor 'BFF PostgreSQL auth-effects runner result guards' scripts/p100-pg-auth-effects-runner.test.mjs 14
 [ $? -ne 0 ] && fail=1
-node_test_floor 'G3.4 PostgreSQL target admission and proof summary' scripts/preflight-g3-4-postgres.test.mjs 3
+node_test_floor 'G3.4 PostgreSQL target admission and proof summary' scripts/preflight-g3-4-postgres.test.mjs 5
 [ $? -ne 0 ] && fail=1
 
 python_test_floor() {
@@ -1096,27 +1106,11 @@ hr; echo "[18] PreToolUse safety-rail regression suites (dangerous-bash, god-fil
 # `totalPages: number` declarations while admitting `amount!: number`, the
 # dominant spelling of the money field it exists to catch. A registered hook
 # that nothing exercises is the same dead check as an unrun suite.
-DANGEROUS_BASH_OUT=$(node --test --test-reporter=tap \
-  .claude/hooks/guard-dangerous-bash.test.mjs 2>&1)
-DANGEROUS_BASH_STATUS=$?
-DANGEROUS_BASH_TESTS=$(printf '%s\n' "$DANGEROUS_BASH_OUT" \
-  | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
-DANGEROUS_BASH_PASSES=$(printf '%s\n' "$DANGEROUS_BASH_OUT" \
-  | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
-DANGEROUS_BASH_TESTS=${DANGEROUS_BASH_TESTS:-0}
-DANGEROUS_BASH_PASSES=${DANGEROUS_BASH_PASSES:-0}
-if [ "$DANGEROUS_BASH_STATUS" -ne 0 ] \
-    || [ "$DANGEROUS_BASH_TESTS" -lt 275 ] \
-    || [ "$DANGEROUS_BASH_PASSES" -ne "$DANGEROUS_BASH_TESTS" ]; then
-  echo "FAIL: dangerous-bash regression tests (exit $DANGEROUS_BASH_STATUS):"
-  printf '%s\n' "$DANGEROUS_BASH_OUT"
-  fail=1
-else
-  echo "PASS ($DANGEROUS_BASH_PASSES/$DANGEROUS_BASH_TESTS)"
-fi
+node_test_floor 'dangerous-bash regression tests' .claude/hooks/guard-dangerous-bash.test.mjs 275
+[ $? -ne 0 ] && fail=1
 node_test_floor 'INV-SEC-270 hosted project owner refusals and stubbed advisor' scripts/hosted-project-guard.test.mjs 27
 [ $? -ne 0 ] && fail=1
-node_test_floor 'god-file guard regression suite' .claude/hooks/god-files-guard.test.mjs 12
+node_test_floor 'god-file guard regression suite' .claude/hooks/god-files-guard.test.mjs 15
 [ $? -ne 0 ] && fail=1
 node_test_floor 'invariant guard regression suite' .claude/hooks/guard-invariants.test.mjs 9
 [ $? -ne 0 ] && fail=1
@@ -1128,24 +1122,8 @@ hr; echo "[19] Offline service-worker E2E policy regression suite."
 # production-worker coverage, but no package script or CI gate invoked it.
 # Require all three branches so deleting the fail-closed assertion cannot turn
 # the check green.
-OFFLINE_POLICY_OUT=$(node --test --test-reporter=tap \
-  apps/portal/e2e/offline-service-worker-policy.check.ts 2>&1)
-OFFLINE_POLICY_STATUS=$?
-OFFLINE_POLICY_TESTS=$(printf '%s\n' "$OFFLINE_POLICY_OUT" \
-  | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
-OFFLINE_POLICY_PASSES=$(printf '%s\n' "$OFFLINE_POLICY_OUT" \
-  | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
-OFFLINE_POLICY_TESTS=${OFFLINE_POLICY_TESTS:-0}
-OFFLINE_POLICY_PASSES=${OFFLINE_POLICY_PASSES:-0}
-if [ "$OFFLINE_POLICY_STATUS" -ne 0 ] \
-    || [ "$OFFLINE_POLICY_TESTS" -lt 3 ] \
-    || [ "$OFFLINE_POLICY_PASSES" -ne "$OFFLINE_POLICY_TESTS" ]; then
-  echo "FAIL: offline service-worker policy tests (exit $OFFLINE_POLICY_STATUS):"
-  printf '%s\n' "$OFFLINE_POLICY_OUT"
-  fail=1
-else
-  echo "PASS ($OFFLINE_POLICY_PASSES/$OFFLINE_POLICY_TESTS)"
-fi
+node_test_floor 'offline service-worker policy tests' apps/portal/e2e/offline-service-worker-policy.check.ts 3
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[19b] Supabase target guard: local tooling and E2E refuse a hosted or production project by default (INV-SEC-053)."
 node_test_floor 'supabase target guard (tooling)' scripts/supabase-target-guard.test.mjs 13
@@ -1157,24 +1135,8 @@ hr; echo "[20] Loop-graph orchestrator regression suite."
 # The loop runner's resume, scope, evidence, and exclusive-lock behavior had 23
 # tests but nothing required them. Gate the file and its minimum count so an
 # emptied or partially disconnected suite cannot silently pass.
-LOOP_GRAPH_OUT=$(node --test --test-reporter=tap \
-  scripts/loop-graph/graph.test.mjs 2>&1)
-LOOP_GRAPH_STATUS=$?
-LOOP_GRAPH_TESTS=$(printf '%s\n' "$LOOP_GRAPH_OUT" \
-  | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
-LOOP_GRAPH_PASSES=$(printf '%s\n' "$LOOP_GRAPH_OUT" \
-  | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
-LOOP_GRAPH_TESTS=${LOOP_GRAPH_TESTS:-0}
-LOOP_GRAPH_PASSES=${LOOP_GRAPH_PASSES:-0}
-if [ "$LOOP_GRAPH_STATUS" -ne 0 ] \
-    || [ "$LOOP_GRAPH_TESTS" -lt 25 ] \
-    || [ "$LOOP_GRAPH_PASSES" -ne "$LOOP_GRAPH_TESTS" ]; then
-  echo "FAIL: loop-graph regression tests (exit $LOOP_GRAPH_STATUS):"
-  printf '%s\n' "$LOOP_GRAPH_OUT"
-  fail=1
-else
-  echo "PASS ($LOOP_GRAPH_PASSES/$LOOP_GRAPH_TESTS)"
-fi
+node_test_floor 'loop-graph regression tests' scripts/loop-graph/graph.test.mjs 27
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[21] Web surfaces build from this tree and their real suites pass."
 # The old include was rooted at src/tests/, so colocated tests under hooks/ and
@@ -1288,7 +1250,7 @@ node scripts/check-outcome-claims.mjs --selftest \
 [ $? -ne 0 ] && fail=1
 # FR-011 outcome-copy gate end.
 node_test_floor 'FR-011 declared outcome-copy corpus and hostile mutations' \
-  scripts/check-outcome-claims.test.mjs 7
+  scripts/check-outcome-claims.test.mjs 60
 [ $? -ne 0 ] && fail=1
 node_test_floor 'FR-011 parser, split-claim and declared-corpus regressions' \
   scripts/check-outcome-claims-regressions.test.mjs 20
@@ -1380,7 +1342,7 @@ hr; echo "[23] Shared TypeScript package typechecks and is consumed by the porta
 # A green orphan-package typecheck does not prove either web surface consumes
 # the shared contract. Mutation tests keep this check fail-closed, then the live
 # check requires both the authenticated API factory and RBAC bridge.
-node_test_floor 'shared/portal consumption proof' scripts/check-shared-portal-consumption.test.mjs 4
+node_test_floor 'shared/portal consumption proof' scripts/check-shared-portal-consumption.test.mjs 6
 [ $? -ne 0 ] && fail=1
 
 SHARED_CONSUMPTION_OUT=$(node scripts/check-shared-portal-consumption.mjs 2>&1)
@@ -1407,7 +1369,7 @@ hr; echo "[24] Lighthouse performance workflow is fail-closed."
 # The upstream action currently discards `lhci assert`'s exit status. These
 # regression tests require valid budget shape, an assertion-only follow-up
 # step, a pinned CLI, and failure propagation for both assertion passes.
-node_test_floor 'lighthouse workflow proof' scripts/lighthouse-ci.test.mjs 13
+node_test_floor 'lighthouse workflow proof' scripts/lighthouse-ci.test.mjs 14
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[25] OpenAPI freshness guard behavior."
@@ -1428,6 +1390,11 @@ else
 fi
 
 hr; echo "[27] Generated Dart SDKs and the TypeScript operation projection match their declared canonical OpenAPI surfaces."
+echo "     INV-CONTRACT-002: distinct OpenAPI wire properties must not collapse to one Dart member."
+node_test_floor 'OpenAPI Dart member name collision proof' scripts/check-openapi-dart-name-collisions.test.mjs 15
+[ $? -ne 0 ] && fail=1
+node scripts/check-openapi-dart-name-collisions.mjs
+[ $? -ne 0 ] && fail=1
 # This is the real pinned generator + build_runner comparison, not merely a
 # workflow-text guard. Capture its exit code so missing Dart/Java/network fails
 # closed and the remaining gates can still report their own results.
@@ -1440,7 +1407,7 @@ if [ "$MOBILE_SDK_STATUS" -ne 0 ]; then
 else
   printf '%s\n' "$MOBILE_SDK_OUT"
 fi
-node_test_floor 'legacy Dart SDK full-surface proof' packages/dart-sdk/tool/contract_surface.test.mjs 10
+node_test_floor 'legacy Dart SDK full-surface proof' packages/dart-sdk/tool/contract_surface.test.mjs 13
 [ $? -ne 0 ] && fail=1
 node_test_floor 'legacy Dart SDK formatter proof' packages/dart-sdk/tool/regenerate_contract_apis.test.mjs 4
 [ $? -ne 0 ] && fail=1
@@ -1671,7 +1638,7 @@ node_test_floor 'portal security E2E assertion contract' \
   apps/portal/e2e/security-spec-assertions.check.ts 9
 [ $? -ne 0 ] && fail=1
 node_test_floor 'portal full E2E JSON report contract' \
-  scripts/verify-portal-security-report.test.mjs 19
+  scripts/verify-portal-security-report.test.mjs 21
 [ $? -ne 0 ] && fail=1
 
 PORTAL_SECURITY_BUILD_OUT=$(env \
@@ -1772,15 +1739,17 @@ hr; echo "[33] Portal tests may not vi.mock the module under test."
 SELF_MOCK_TEST_OUT=$(node --test --test-reporter=tap \
   scripts/check-portal-self-mocks.test.mjs 2>&1)
 SELF_MOCK_TEST_STATUS=$?
-SELF_MOCK_TESTS=$(printf '%s\n' "$SELF_MOCK_TEST_OUT" \
-  | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
-SELF_MOCK_PASSES=$(printf '%s\n' "$SELF_MOCK_TEST_OUT" \
-  | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
+SELF_MOCK_COUNTS=$(printf '%s\n' "$SELF_MOCK_TEST_OUT" | node scripts/lib/node-test-count.mjs --parse)
+SELF_MOCK_PARSE=$?
+read -r SELF_MOCK_TESTS SELF_MOCK_PASSES SELF_MOCK_FAILS _ <<SELF_MOCK_EOF
+$SELF_MOCK_COUNTS
+SELF_MOCK_EOF
 SELF_MOCK_TESTS=${SELF_MOCK_TESTS:-0}
 SELF_MOCK_PASSES=${SELF_MOCK_PASSES:-0}
-if [ "$SELF_MOCK_TEST_STATUS" -ne 0 ] \
+SELF_MOCK_FAILS=${SELF_MOCK_FAILS:-0}
+if [ "$SELF_MOCK_TEST_STATUS" -ne 0 ] || [ "$SELF_MOCK_PARSE" -ne 0 ] \
     || [ "$SELF_MOCK_TESTS" -lt 18 ] \
-    || [ "$SELF_MOCK_PASSES" -ne "$SELF_MOCK_TESTS" ]; then
+    || [ "$SELF_MOCK_PASSES" -ne "$SELF_MOCK_TESTS" ] || [ "$SELF_MOCK_FAILS" -ne 0 ]; then
   echo "FAIL: self-mock guard regression tests (exit $SELF_MOCK_TEST_STATUS):"
   printf '%s\n' "$SELF_MOCK_TEST_OUT"
   fail=1
@@ -1900,6 +1869,9 @@ node scripts/check-portal-money-currency.mjs --selftest && node scripts/check-po
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[40] The Flutter app analyzes clean and its whole suite passes."
+# INV-VERIFY-062: tool proofs run even when the Flutter SDK is unavailable.
+PYTHONPATH="$PWD/apps/flutter/tool" python_test_floor 'ADR-012 network driver and runner refusal proofs' 21 apps/flutter/tool/test_adr012_network_driver.py
+[ $? -ne 0 ] && fail=1
 echo "     This script calls itself a local mirror of the CI gates, but it"
 echo "     never ran flutter at all: gate [22] only checks the WORKFLOW's"
 echo "     trigger/failure wiring statically and gate [4] only counts lines."
@@ -1988,21 +1960,33 @@ node_test_floor 'Flutter release-call census proof' scripts/check-flutter-releas
 [ $? -ne 0 ] && fail=1
 node scripts/check-flutter-release-calls.mjs --check
 [ $? -ne 0 ] && fail=1
-node_test_floor 'BFF owner-decision env contract' scripts/check-bff-config-contract.test.mjs 1 && \
-  node_test_floor 'masterpiece lifecycle hostile fixtures' scripts/check-masterpiece-lifecycle.test.mjs 34 && \
-  node scripts/check-spec-traceability.mjs --selftest && node scripts/check-spec-traceability.mjs && \
+node_test_floor 'BFF owner-decision env contract' scripts/check-bff-config-contract.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'masterpiece lifecycle hostile fixtures' scripts/check-masterpiece-lifecycle.test.mjs 34
+[ $? -ne 0 ] && fail=1
+node scripts/check-spec-traceability.mjs --selftest && node scripts/check-spec-traceability.mjs && \
   node scripts/check-masterpiece-lifecycle.mjs --selftest && node scripts/check-masterpiece-lifecycle.mjs && \
   node scripts/check-release-authority-readiness.mjs --selftest && \
   node scripts/check-release-authority-readiness.mjs && \
-  python_test_floor 'blueprint reconciliation mutation proofs' 23 \
+  python_test_floor 'blueprint reconciliation mutation proofs' 24 \
     scripts/masterpiece/test_blueprint_reconciliation.py && \
   python_test_floor 'detector execution contract proofs' 136 \
     scripts/masterpiece/test_detector_contract.py && \
+  python3 scripts/masterpiece/build_blueprint_task_catalog.py --selftest && \
   python3 scripts/masterpiece/build_blueprint_task_catalog.py --root . --check && \
   python3 scripts/masterpiece/blueprint_reconciliation.py --root . --structure
 [ $? -ne 0 ] && fail=1
 
 node_test_floor 'G6.2 Blueprint fixtures' scripts/g62-blueprint.test.mjs 2
+[ $? -ne 0 ] && fail=1
+
+# INV-VERIFY-221 / 222 / 223 (tooling debts, 2026-12-18): a pinned-output tool never writes by default,
+# every path the instruction files cite is tracked, and node TAP counts have one parser.
+node_test_floor 'pinned reconciliation tool refuses an implicit write (INV-VERIFY-221)' scripts/reconcile-cli.test.mjs 9
+[ $? -ne 0 ] && fail=1
+node_test_floor 'CLAUDE.md and AGENTS.md cite only tracked paths (INV-VERIFY-222)' scripts/check-instruction-paths.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node_test_floor 'one canonical node TAP count parser and its census (INV-VERIFY-223)' scripts/lib/node-test-count.test.mjs 7
 [ $? -ne 0 ] && fail=1
 
 # INV-VERIFY-003: totals are derived from row identities, not a handwritten aggregate.
@@ -2014,8 +1998,16 @@ python_test_floor 'V1 preflight totals reporting proofs' 8 docs/release/prefligh
 node_test_floor 'K14 subset reconciliation outputs are fresh' scripts/k14-reconciliation-freshness.test.mjs 3
 [ $? -ne 0 ] && fail=1
 
+# INV-VERIFY-211: the FIRST_SCHOOL_PORTAL_V1 / PROFILE-R2 FULL_SCOPE count sentences equal the register-derived counts.
+node_test_floor 'profile register count sentences match the register' scripts/profile-register-counts.test.mjs 4
+[ $? -ne 0 ] && fail=1
+
+# INV-VERIFY-212: the generated PROFILE-R2 per-ID traceability file equals what its inputs derive.
+node_test_floor 'PROFILE-R2 per-ID traceability is generated and fresh' scripts/profile-r2-per-id-traceability.test.mjs 3
+[ $? -ne 0 ] && fail=1
+
 # INV-VERIFY-175 (preflight G1.5): no unmarked stale client-access / role-authority example in editable docs.
-node_test_floor 'G1.5 stale-example checker and its refusals' scripts/g1-5-stale-examples.test.mjs 4
+node_test_floor 'G1.5 stale-example checker and its refusals' scripts/g1-5-stale-examples.test.mjs 7
 [ $? -ne 0 ] && fail=1
 
 # INV-VERIFY-215: the V1 completion record agrees with the checklist, the evidence
@@ -2126,7 +2118,7 @@ python_test_floor 'masterpiece reachability proofs' 8 \
 python_test_floor 'masterpiece fix-waves proofs' 4 \
   scripts/masterpiece/test_fix_waves.py
 [ $? -ne 0 ] && fail=1
-node_test_floor 'masterpiece frozen-runner mutation proof' scripts/masterpiece/run-round.test.mjs 48
+node_test_floor 'masterpiece frozen-runner mutation proof' scripts/masterpiece/run-round.test.mjs 54
 [ $? -ne 0 ] && fail=1
 node_test_floor 'masterpiece archived-workflow recovery proof' scripts/masterpiece/recover-clause-workflow.test.mjs 5
 [ $? -ne 0 ] && fail=1
@@ -2219,7 +2211,7 @@ echo "     INV-VERIFY-038: missing/malformed baselines, growth, identity swaps,"
 echo "     cross-counter subsidies, stale concurrent writers, and equality writes"
 echo "     all fail closed; every maintenance-capable script is registered."
 node_test_floor 'shared shrink-only ratchet mutation proof' \
-  scripts/shrink-only-ratchet.test.mjs 16
+  scripts/shrink-only-ratchet.test.mjs 17
 [ $? -ne 0 ] && fail=1
 node_test_floor 'ratchet bootstrap proposal read-only proof' \
   scripts/ratchet-bootstrap-proposals.test.mjs 5
@@ -2239,7 +2231,7 @@ hr; echo "[62] Every public table created by a migration enables RLS and a polic
 echo "     INV-TENANCY-010: replaying supabase/migrations in order, each public"
 echo "     table needs ENABLE ROW LEVEL SECURITY, a CREATE POLICY, and a tenant_id"
 echo "     column or a reasoned entry in the closed control-plane catalogue."
-node_test_floor 'migration RLS lint mutation proof' scripts/check-migration-rls.test.mjs 70
+node_test_floor 'migration RLS lint mutation proof' scripts/check-migration-rls.test.mjs 71
 [ $? -ne 0 ] && fail=1
 node scripts/check-migration-rls.mjs --selftest && node scripts/check-migration-rls.mjs
 [ $? -ne 0 ] && fail=1
@@ -2287,7 +2279,7 @@ node_test_floor 'migration replay known lists' scripts/migration-replay-known-li
 [ $? -ne 0 ] && fail=1
 node_test_floor 'PGlite whole-chain replay corpus floor' scripts/pglite-whole-chain-replay.test.mjs 5
 [ $? -ne 0 ] && fail=1
-node_test_floor 'isolated PostgreSQL migration replay admission and result guards' scripts/migration-replay-postgres.test.mjs 8
+node_test_floor 'isolated PostgreSQL migration replay admission and result guards' scripts/migration-replay-postgres.test.mjs 9
 [ $? -ne 0 ] && fail=1
 # INV-DATA-001/012: run the real migration-class suite through its owning PG17
 # runner, not bare node --test; unavailable Docker or any skipped case fails.
@@ -2373,7 +2365,7 @@ echo "     PR #343 carried ten such lines inside its evidence JSON while stating
 echo "     none existed. Hashed reference names fail in tracked text and paths."
 echo "     Floor: MIN_FILES tracked Markdown files, or the scan fails."
 node_test_floor 'third-party source-text detector mutation proof' \
-  scripts/check-third-party-source-text.test.mjs 15
+  scripts/check-third-party-source-text.test.mjs 19
 [ $? -ne 0 ] && fail=1
 node scripts/check-third-party-source-text.mjs --selftest \
   && node scripts/check-third-party-source-text.mjs
@@ -2495,6 +2487,8 @@ for selfhost_f in $selfhost_files; do
     deploy/selfhost/tests/web-session-client.test.mjs) ;; # INV-SEC-217 rotation contract, floor below
     deploy/selfhost/tests/first-school-onboarding.test.mjs) ;; # INV-AUTHZ-170 setup ceremony, floor below
     deploy/selfhost/tests/seed-bound-invitation.test.mjs) ;; # INV-SEC-268 per-invitation wire binding, floor below
+    deploy/selfhost/tests/seed-platform-grantee.test.mjs) ;; # INV-AUTHZ-174 tenant-less platform fixture, floor below
+    deploy/selfhost/tests/list-a-capacity.test.mjs) ;; # INV-VERIFY-086 retained capacity and headroom, floor below
     deploy/selfhost/tests/fixture-client-contracts.test.mjs) ;; # INV-SEC-268 server-derived bound step-up for every fixture client, floor below
     deploy/selfhost/tests/setup-grant-contract.test.mjs) ;; # INV-AUTHZ-170 setup neutral; accept checks the grant-holder outcome, floor below
     deploy/selfhost/tests/release-authority-preflight.test.mjs) ;; # ADR-007 RELEASE-AUTH-AC-012, floor below
@@ -2504,6 +2498,7 @@ for selfhost_f in $selfhost_files; do
     deploy/selfhost/tests/image-pins.test.mjs) ;; # F02 immutable inputs and source-discovery regressions, floor below
     deploy/selfhost/tests/publication-driver.test.mjs) ;; # INV-SEC-265 served publication practice, floor below
     deploy/selfhost/tests/practice-school.test.mjs) ;; # INV-SEC-265 post-provision SCHOOL signing, floor below
+    deploy/selfhost/tests/practice-password.test.mjs) ;; # INV-VERIFY-086 backend-policy-compliant practice passwords, floor below
     deploy/selfhost/tests/practice-runbook-commands.test.mjs) ;; # INV-VERIFY-086 runbook/README practice commands match their code, floor below
     deploy/selfhost/tests/first-school-smoke.test.mjs) ;; # INV-VERIFY-086 first-school runbook smoke client, floor below
     deploy/selfhost/tests/first-school-handoff.test.mjs) ;; # INV-VERIFY-086 step-14 TLS handoff and ledger, floor below
@@ -2516,7 +2511,7 @@ for selfhost_f in $selfhost_files; do
     *) echo "FAIL: $selfhost_f is not run by gate [71]; add it with its literal path."; fail=1 ;;
   esac
 done
-node_test_floor 'self-host crontab example contract' deploy/selfhost/tests/crontab-example.test.mjs 3
+node_test_floor 'self-host crontab example contract' deploy/selfhost/tests/crontab-example.test.mjs 4
 [ $? -ne 0 ] && fail=1
 node_test_floor 'seed and journey clients adopt session rotation (INV-SEC-217)' deploy/selfhost/tests/web-session-client.test.mjs 5
 [ $? -ne 0 ] && fail=1
@@ -2524,7 +2519,11 @@ node_test_floor 'first-school invitation setup ceremony (INV-AUTHZ-170, INV-AUTH
 [ $? -ne 0 ] && fail=1
 node_test_floor 'seed invitation step-up matches server (INV-SEC-268)' deploy/selfhost/tests/seed-bound-invitation.test.mjs 6
 [ $? -ne 0 ] && fail=1
-node_test_floor 'fixture/seed/proof clients send every server-derived bound step-up (INV-SEC-268)' deploy/selfhost/tests/fixture-client-contracts.test.mjs 5
+node_test_floor 'platform grantee is separate and tenant-less (INV-AUTHZ-174)' deploy/selfhost/tests/seed-platform-grantee.test.mjs 4
+[ $? -ne 0 ] && fail=1
+node_test_floor 'list-A retained capacity and headroom (INV-VERIFY-086)' deploy/selfhost/tests/list-a-capacity.test.mjs 10
+[ $? -ne 0 ] && fail=1
+node_test_floor 'fixture/seed/proof clients send every server-derived bound step-up (INV-SEC-268)' deploy/selfhost/tests/fixture-client-contracts.test.mjs 8
 [ $? -ne 0 ] && fail=1
 node_test_floor 'setup/complete neutral; portal always accepts, only ALREADY_ACCEPTED proceeds (INV-AUTHZ-170)' deploy/selfhost/tests/setup-grant-contract.test.mjs 6
 [ $? -ne 0 ] && fail=1
@@ -2532,9 +2531,9 @@ node_test_floor 'self-host asymmetric signer and internal service-key verificati
 [ $? -ne 0 ] && fail=1
 node_test_floor 'self-host public JWKS, provider ES256 and built verifier (INV-SEC-026, INV-SEC-104, INV-SEC-146)' deploy/selfhost/tests/public-jwks.test.mjs 6
 [ $? -ne 0 ] && fail=1
-node_test_floor 'self-host backend env pass-through (INV-VERIFY-095)' deploy/selfhost/tests/backend-env-passthrough.test.mjs 7
+node_test_floor 'self-host backend env pass-through (INV-VERIFY-095)' deploy/selfhost/tests/backend-env-passthrough.test.mjs 10
 [ $? -ne 0 ] && fail=1
-node_test_floor 'staging release root generator (INV-AUTHZ-045)' deploy/selfhost/tests/staging-release-root.test.mjs 3
+node_test_floor 'staging release root generator (INV-AUTHZ-045)' deploy/selfhost/tests/staging-release-root.test.mjs 9
 [ $? -ne 0 ] && fail=1
 node_test_floor 'release-authority read-only preflight refuses without boot material (ADR-007 AC-012)' deploy/selfhost/tests/release-authority-preflight.test.mjs 1
 [ $? -ne 0 ] && fail=1
@@ -2545,6 +2544,8 @@ node_test_floor 'self-host immutable image pins and source discovery' deploy/sel
 node_test_floor 'served publication practice (INV-SEC-265)' deploy/selfhost/tests/publication-driver.test.mjs 17
 [ $? -ne 0 ] && fail=1
 node_test_floor 'post-provision SCHOOL profile signing through the practice school CLI (INV-SEC-265)' deploy/selfhost/tests/practice-school.test.mjs 3
+[ $? -ne 0 ] && fail=1
+node_test_floor 'practice generators satisfy backend password policy (INV-VERIFY-086)' deploy/selfhost/tests/practice-password.test.mjs 2
 [ $? -ne 0 ] && fail=1
 node_test_floor 'first-school runbook smoke client: exact refusals, readback, no secrets (INV-VERIFY-086)' deploy/selfhost/tests/first-school-smoke.test.mjs 16
 [ $? -ne 0 ] && fail=1
@@ -2580,11 +2581,14 @@ node_test_floor 'bounded provider auth outside-in probe parser (INV-SEC-146)' sc
 # mount forms and named-volume xattrs. Floor 3, every test passing, none skipped.
 selfhost_backup_out=$(bash scripts/run-selfhost-backup-restore-proof.sh deploy/selfhost/tests/backup-restore.test.mjs 2>&1)
 selfhost_backup_status=$?
-selfhost_backup_tests=$(printf '%s\n' "$selfhost_backup_out" | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
-selfhost_backup_pass=$(printf '%s\n' "$selfhost_backup_out" | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
-selfhost_backup_tests=${selfhost_backup_tests:-0}; selfhost_backup_pass=${selfhost_backup_pass:-0}
-if [ "$selfhost_backup_status" -ne 0 ] || [ "$selfhost_backup_tests" -lt 3 ] \
-    || [ "$selfhost_backup_pass" -ne "$selfhost_backup_tests" ]; then
+selfhost_backup_counts=$(printf '%s\n' "$selfhost_backup_out" | node scripts/lib/node-test-count.mjs --parse)
+selfhost_backup_parse=$?
+read -r selfhost_backup_tests selfhost_backup_pass selfhost_backup_fail _ <<SELFHOST_BACKUP_EOF
+$selfhost_backup_counts
+SELFHOST_BACKUP_EOF
+selfhost_backup_tests=${selfhost_backup_tests:-0}; selfhost_backup_pass=${selfhost_backup_pass:-0}; selfhost_backup_fail=${selfhost_backup_fail:-0}
+if [ "$selfhost_backup_status" -ne 0 ] || [ "$selfhost_backup_parse" -ne 0 ] || [ "$selfhost_backup_tests" -lt 3 ] \
+    || [ "$selfhost_backup_pass" -ne "$selfhost_backup_tests" ] || [ "$selfhost_backup_fail" -ne 0 ]; then
   echo "FAIL: self-host backup/restore proof (exit $selfhost_backup_status, $selfhost_backup_pass/$selfhost_backup_tests, floor 3):"
   printf '%s\n' "$selfhost_backup_out"
   fail=1
@@ -2684,7 +2688,7 @@ node_test_floor 'cross-repo identity--identity-FR-023-FR-016-FR-013-records' \
   scripts/cross-repo-contracts/identity--identity-FR-023-FR-016-FR-013-records.test.mjs 12
 [ $? -ne 0 ] && fail=1
 node_test_floor 'cross-repo institution-rules--institution-rules-sc-004' \
-  scripts/cross-repo-contracts/institution-rules--institution-rules-sc-004.test.mjs 57
+  scripts/cross-repo-contracts/institution-rules--institution-rules-sc-004.test.mjs 63
 [ $? -ne 0 ] && fail=1
 node_test_floor 'cross-repo library--library-offline-boundary' \
   scripts/cross-repo-contracts/library--library-offline-boundary.test.mjs 3
@@ -2952,7 +2956,7 @@ node scripts/check-public-secret-prefix.mjs --selftest && node scripts/check-pub
 hr; echo "[76] Client builds with server-secret canaries leak no canary (INV-SEC-066)."
 echo "     SEC-072 / INV-SEC-234: an unused public-prefixed input must not be serialized."
 node_test_floor 'portal environment projection canary and syntax policy' \
-  scripts/portal-env-projection-canary.test.mjs 7
+  scripts/portal-env-projection-canary.test.mjs 14
 [ $? -ne 0 ] && fail=1
 node_test_floor 'portal environment projection SEC-109 patrol' \
   scripts/portal-env-projection-patrol-b76.test.mjs 7
@@ -3002,8 +3006,8 @@ node_test_floor 'INV-SEC-067 unzipper extract-to-disk APIs remain unreachable' \
 node_test_floor 'INV-SEC-067 SEC-080/SEC-081 lockfile advisory floors hold (mysql2, domutils)' \
   scripts/dependency-advisory-floors.test.mjs 3
 [ $? -ne 0 ] && fail=1
-node_test_floor 'INV-SEC-067 dev-dependency audit step fails on a planted CRITICAL' \
-  scripts/workspace-dev-audit-gate.test.mjs 6
+node_test_floor 'INV-SEC-067 dev-dependency audit step fails on a planted HIGH or CRITICAL' \
+  scripts/workspace-dev-audit-gate.test.mjs 7
 [ $? -ne 0 ] && fail=1
 SC_AUDIT_DIR=$(sc_scratch pnpm-audit)
 if [ -z "$SC_AUDIT_DIR" ]; then
@@ -3023,11 +3027,13 @@ else
     rm -rf "$SC_AUDIT_DIR"
   fi
 fi
-# BEGIN workspace dev-dependency audit (INV-SEC-067). CI's security-audit job
-# runs `pnpm audit --audit-level=critical` over ALL dependencies; the production
-# audit above cannot see a dev-only CRITICAL (vite 7.3.7 GHSA-p4f5-76q4-ffq7
-# reached CI first). Same checker, same fail-closed scanner-error rules.
-echo "     The full workspace audit (development dependencies included) gates at CRITICAL."
+# BEGIN workspace dev-dependency audit (INV-SEC-067). The production audit
+# above cannot see a dev-only advisory (vite 7.3.7 GHSA-p4f5-76q4-ffq7 reached
+# CI first). This step audits ALL dependencies at HIGH, stricter than CI's
+# security-audit job (`pnpm audit --audit-level=critical` in
+# .github/workflows/ci-comprehensive.yml). Same checker, same fail-closed
+# scanner-error rules.
+echo "     The full workspace audit (development dependencies included) gates at HIGH."
 SC_DEV_AUDIT_DIR=$(sc_scratch pnpm-audit-dev)
 if [ -z "$SC_DEV_AUDIT_DIR" ]; then
   echo "FAIL: could not allocate the pnpm dev-dependency audit report directory."
@@ -3036,7 +3042,7 @@ else
   pnpm audit --json > "$SC_DEV_AUDIT_DIR/pnpm-audit.json" 2> "$SC_DEV_AUDIT_DIR/pnpm-audit.err"
   SC_DEV_AUDIT_STATUS=$?
   node scripts/check-supply-chain-exceptions.mjs \
-    --pnpm-audit "$SC_DEV_AUDIT_DIR/pnpm-audit.json" --audit-status "$SC_DEV_AUDIT_STATUS" --threshold CRITICAL
+    --pnpm-audit "$SC_DEV_AUDIT_DIR/pnpm-audit.json" --audit-status "$SC_DEV_AUDIT_STATUS" --threshold HIGH
   if [ $? -ne 0 ]; then
     echo "     pnpm audit (all dependencies) exit $SC_DEV_AUDIT_STATUS; last stderr lines:"
     tail -n 20 "$SC_DEV_AUDIT_DIR/pnpm-audit.err"
@@ -3053,7 +3059,7 @@ echo "     FR-021: package.json pnpm.overrides and backend/package.json override
 echo "     must pin the same specifier for every shared package. Each manifest must"
 echo "     contribute overrides; an emptied block is a removed target, not agreement."
 node_test_floor 'FR-021 cross-manifest override rules and manifest floors' \
-  scripts/feature-80-fr-021-override-consistency.test.mjs 6
+  scripts/feature-80-fr-021-override-consistency.test.mjs 11
 [ $? -ne 0 ] && fail=1
 node scripts/check-override-consistency.mjs --selftest && node scripts/check-override-consistency.mjs
 [ $? -ne 0 ] && fail=1
@@ -3187,7 +3193,7 @@ echo "     state is judged, including ALL TABLES IN SCHEMA and default privilege
 node scripts/check-grant-before-rls.mjs --selftest
 [ $? -ne 0 ] && fail=1
 node_test_floor 'grant-before-RLS replay mutation proof' \
-  scripts/check-grant-before-rls.test.mjs 17
+  scripts/check-grant-before-rls.test.mjs 19
 [ $? -ne 0 ] && fail=1
 node scripts/check-grant-before-rls.mjs
 [ $? -ne 0 ] && fail=1
@@ -3372,7 +3378,7 @@ node_test_floor 'real provider per-account limiter isolation (INV-SEC-196)' \
 hr; echo "[99] Every outbound call and crypto use is in the committed inventory (INV-SEC-230)."
 echo "     A new outbound call site, a new crypto use or an unreviewed weak shape fails until"
 echo "     scripts/security-inventories.mjs --write regenerates docs/security/inventories/."
-node_test_floor 'egress and crypto inventories' scripts/security-inventories.test.mjs 13
+node_test_floor 'egress and crypto inventories' scripts/security-inventories.test.mjs 21
 [ $? -ne 0 ] && fail=1
 node scripts/security-inventories.mjs --check
 [ $? -ne 0 ] && fail=1

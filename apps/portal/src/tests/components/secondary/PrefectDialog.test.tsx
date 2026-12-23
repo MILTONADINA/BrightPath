@@ -83,11 +83,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('PrefectDialog', () => {
-  it('renders without crashing when open', () => {
-    const { container } = wrap(<PrefectDialog {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('does not render when open is false', () => {
     wrap(<PrefectDialog {...defaultProps} open={false} />);
     expect(screen.queryByTestId('dialog')).toBeNull();

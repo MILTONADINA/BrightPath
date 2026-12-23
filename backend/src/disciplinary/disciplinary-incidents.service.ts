@@ -3,7 +3,11 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { findIncidentPage } from './disciplinary-page.helper';
+import {
+  findIncidentWithWitnessGate,
+  incidentPageWithWitnessGate,
+  withholdIncidentWitnesses,
+} from './disciplinary-witness-disclosure.helper';
 import {
   DISCIPLINE_MANAGE_ROLES,
   DISCIPLINE_READ_ROLES,
@@ -19,15 +23,6 @@ import {
   UpdateActionDto,
   UpdateIncidentDto,
 } from './dto/disciplinary.dto';
-
-const STUDENT_SELECT = {
-  select: {
-    id: true,
-    first_name: true,
-    last_name: true,
-    admission_number: true,
-  },
-} as const;
 
 /**
  * Legacy incident reads/edits and discipline actions. Intake is POST
@@ -62,23 +57,12 @@ export class DisciplinaryIncidentsService {
       if (filters?.fromDate) where.incident_date.gte = filters.fromDate;
       if (filters?.toDate) where.incident_date.lte = filters.toDate;
     }
-    return findIncidentPage(this.prisma, where, filters?.page, filters?.limit);
+    return incidentPageWithWitnessGate(this.prisma, actor, where, filters);
   }
 
   async findIncidentById(id: string, actor: DisciplineActor) {
     const scope = await this.scope(actor, DISCIPLINE_READ_ROLES);
-    const own = { where: { tenant_id: actor.tenantId }, take: 100 };
-    const incident = await this.prisma.behavior_incidents.findFirst({
-      where: { id, ...incidentLeafWhere(actor.tenantId, scope) },
-      include: {
-        students: STUDENT_SELECT,
-        discipline_actions: own,
-        disciplinary_hearings: own,
-        disciplinary_sanctions: own,
-      },
-    });
-    if (!incident) throw new NotFoundException('Incident not found');
-    return incident;
+    return findIncidentWithWitnessGate(this.prisma, id, actor, scope);
   }
 
   async updateIncident(
@@ -110,9 +94,10 @@ export class DisciplinaryIncidentsService {
         'behavior_incident',
         id,
       );
-      return tx.behavior_incidents.findFirst({
+      const row = await tx.behavior_incidents.findFirst({
         where: { id, tenant_id: actor.tenantId },
       });
+      return row && (await withholdIncidentWitnesses(tx, actor, [row]))[0];
     });
   }
 

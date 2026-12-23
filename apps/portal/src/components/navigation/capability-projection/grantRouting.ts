@@ -13,6 +13,7 @@
 import type { CapabilityProjection } from './capabilityProjection.types';
 import { NAV_OPERATION_BINDINGS } from './navOperationBindings';
 import { isProjectionStale } from './capabilityProjectionStore';
+import { portalRouteInBuild } from '@/routes/release-profile-routes';
 
 type Bindings = Readonly<Record<string, string>>;
 
@@ -43,7 +44,7 @@ export function grantHomeRoute(
   if (!admitted) return null;
   for (const [route, operationId] of Object.entries(bindings)) {
     // A page about one record (a `:param` binding) is never a landing page.
-    if (admitted.has(operationId) && !isPattern(route)) return route;
+    if (portalRouteInBuild(route) && admitted.has(operationId) && !isPattern(route)) return route;
   }
   return null;
 }
@@ -77,6 +78,7 @@ export function routeAdmittedByGrant(
 ): boolean {
   const admitted = admittedSet(projection, nowMs);
   if (!admitted) return false;
+  if (!portalRouteInBuild(path)) return false;
   return Object.entries(bindings).some(
     ([route, operationId]) => admitted.has(operationId) && routeOwns(route, path),
   );

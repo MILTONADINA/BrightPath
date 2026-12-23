@@ -114,27 +114,16 @@ export async function idempotentPatch<T>(
 }
 
 /**
- * The caller's communication capabilities for one school. The projection route
- * is requested from the integrator (wiring.md); until it answers, or on any
- * failure, the set is empty, so every capability-gated control stays absent
- * (deny by default, OWNER-GRANT-001).
+ * No backend communication capability projection is implemented. Keep controls
+ * absent without calling a nonexistent route. Operation admission is not a
+ * substitute for these domain grants (OWNER-GRANT-001).
  */
 export async function fetchCommCapabilities(
   organizationId: string | null,
 ): Promise<ReadonlySet<CommCapability>> {
-  if (!organizationId) return new Set();
-  try {
-    const { data } = await backendApi.get<{ capabilities?: unknown }>(
-      '/communication/capabilities',
-      { params: { organization_id: organizationId } },
-    );
-    const list = Array.isArray(data?.capabilities) ? data.capabilities : [];
-    return new Set(
-      list.filter((c): c is CommCapability => typeof c === 'string'),
-    );
-  } catch {
-    return new Set();
-  }
+  // Retain the school-scoped interface until a real projection exists.
+  void organizationId;
+  return new Set();
 }
 
 // ---------------------------------------------------------------------------

@@ -40,10 +40,6 @@ describe('SettingsIntegrationsExtController', () => {
   const req = (user?: Record<string, unknown>) =>
     ({ user: user ?? { sub: 'u1', tenant_id: 't-1' } }) as any;
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('findCountryById delegates with the raw code param', () => {
     controller.findCountryById('KE');
     expect(mockService.findCountryById).toHaveBeenCalledWith('KE');

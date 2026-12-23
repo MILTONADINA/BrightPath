@@ -70,10 +70,6 @@ describe('LabService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('createEquipment', () => {
     it('should create lab equipment', async () => {
       const data = {
@@ -1014,12 +1010,6 @@ describe('LabService', () => {
           lab_equipment: expect.objectContaining(organizationWhere),
         }),
       });
-    });
-  });
-
-  describe('instance', () => {
-    it('should be defined', () => {
-      expect(service).toBeDefined();
     });
   });
 });

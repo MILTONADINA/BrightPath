@@ -1,35 +1,26 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
+import { describe, it, expect } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
 import { SupportTicketStatsCards } from '@/pages/platform/SupportTicketStatsCards';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const cardFor = (title: string) => {
+  const card = screen.getByText(title).closest('.MuiPaper-root');
+  if (!(card instanceof HTMLElement)) throw new Error(`no card for ${title}`);
+  return card;
+};
 
 describe('SupportTicketStatsCards', () => {
-  it('renders SupportTicketStatsCards without crashing', () => {
-    const { container } = wrap(<SupportTicketStatsCards totalCount={undefined as any} openCount={undefined as any} inProgressCount={undefined as any} resolvedCount={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('shows each count under its own title', () => {
+    render(<SupportTicketStatsCards totalCount={42} openCount={7} inProgressCount={5} resolvedCount={30} />);
+    expect(within(cardFor('Total Tickets')).getByText('42')).toBeInTheDocument();
+    expect(within(cardFor('Open')).getByText('7')).toBeInTheDocument();
+    expect(within(cardFor('In Progress')).getByText('5')).toBeInTheDocument();
+    expect(within(cardFor('Resolved')).getByText('30')).toBeInTheDocument();
+  });
+
+  it('renders zero counts as 0, not blank', () => {
+    render(<SupportTicketStatsCards totalCount={0} openCount={0} inProgressCount={0} resolvedCount={0} />);
+    for (const title of ['Total Tickets', 'Open', 'In Progress', 'Resolved']) {
+      expect(within(cardFor(title)).getByText('0')).toBeInTheDocument();
+    }
   });
 });

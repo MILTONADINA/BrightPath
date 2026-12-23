@@ -26,25 +26,22 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('Separator', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<Separator />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders as horizontal by default', () => {
     const { container } = wrap(<Separator />);
     const el = container.querySelector('hr, [role="separator"]');
     expect(el).toBeTruthy();
   });
 
-  it('renders horizontal orientation', () => {
+  it('renders horizontal orientation without the vertical divider class', () => {
     const { container } = wrap(<Separator orientation="horizontal" />);
-    expect(container).toBeTruthy();
+    const el = container.querySelector('hr');
+    expect(el).toBeInTheDocument();
+    expect(el).not.toHaveClass('MuiDivider-vertical');
   });
 
-  it('renders vertical orientation', () => {
+  it('renders vertical orientation with the vertical divider class', () => {
     const { container } = wrap(<Separator orientation="vertical" />);
-    expect(container).toBeTruthy();
+    expect(container.querySelector('.MuiDivider-root')).toHaveClass('MuiDivider-vertical');
   });
 
   it('sets aria-hidden=true when decorative=true', () => {
@@ -60,9 +57,9 @@ describe('Separator', () => {
     expect(el).toBeNull();
   });
 
-  it('accepts className prop', () => {
+  it('applies the className to the divider element', () => {
     const { container } = wrap(<Separator className="my-sep" />);
-    expect(container).toBeTruthy();
+    expect(container.querySelector('hr')).toHaveClass('my-sep');
   });
 
   it('forwards ref', () => {

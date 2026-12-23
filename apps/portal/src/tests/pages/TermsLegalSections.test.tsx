@@ -1,68 +1,65 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/pages/TermsSections', () => ({
-  Section: (props: any) => <div data-testid="Section">{props.children || 'Section'}</div>,
-  BulletList: (props: any) => <div data-testid="BulletList">{props.children || 'BulletList'}</div>
-}));
 
 import { IntellectualPropertySection, LimitationOfLiabilitySection, IndemnificationSection, GoverningLawSection, TerminationSection, ChangesToTermsSection, ContactSection, TermsFooter } from '@/pages/TermsLegalSections';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
 
-describe('IntellectualPropertySection', () => {
-  it('renders IntellectualPropertySection without crashing', () => {
-    const { container } = wrap(<IntellectualPropertySection />);
-    expect(container).toBeTruthy();
+describe('Terms legal sections (7-13)', () => {
+  it('section 7 is a level-2 heading stating the licence is non-exclusive and revocable', () => {
+    wrap(<IntellectualPropertySection />);
+    expect(screen.getByRole('heading', { level: 2, name: '7. Intellectual Property' })).toBeInTheDocument();
+    expect(screen.getByText(/non-exclusive, non-transferable, revocable licence/)).toBeInTheDocument();
   });
 
-  it('renders LimitationOfLiabilitySection without crashing', () => {
-    const { container } = wrap(<LimitationOfLiabilitySection />);
-    expect(container).toBeTruthy();
+  it('section 8 lists the five liability limits including the 12-month aggregate cap', () => {
+    wrap(<LimitationOfLiabilitySection />);
+    expect(screen.getByRole('heading', { level: 2, name: '8. Limitation of Liability' })).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(5);
+    expect(screen.getByText(/twelve \(12\) months preceding the claim/)).toBeInTheDocument();
   });
 
-  it('renders IndemnificationSection without crashing', () => {
-    const { container } = wrap(<IndemnificationSection />);
-    expect(container).toBeTruthy();
+  it('section 9 is the indemnification clause covering legal fees', () => {
+    wrap(<IndemnificationSection />);
+    expect(screen.getByRole('heading', { level: 2, name: '9. Indemnification' })).toBeInTheDocument();
+    expect(screen.getByText(/reasonable legal fees/)).toBeInTheDocument();
   });
 
-  it('renders GoverningLawSection without crashing', () => {
-    const { container } = wrap(<GoverningLawSection />);
-    expect(container).toBeTruthy();
+  it('section 10 lists six dispute clauses naming Kenyan law and NCIA arbitration', () => {
+    wrap(<GoverningLawSection />);
+    expect(screen.getByRole('heading', { level: 2, name: '10. Governing Law and Dispute Resolution' })).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(6);
+    expect(screen.getByText(/laws of the Republic of Kenya/)).toBeInTheDocument();
+    expect(screen.getByText(/binding arbitration under NCIA rules/)).toBeInTheDocument();
   });
 
-  it('renders TerminationSection without crashing', () => {
-    const { container } = wrap(<TerminationSection />);
-    expect(container).toBeTruthy();
+  it('section 11 lists four termination terms including 14 days written notice', () => {
+    wrap(<TerminationSection />);
+    expect(screen.getByRole('heading', { level: 2, name: '11. Termination' })).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(4);
+    expect(screen.getByText(/14 days written notice/)).toBeInTheDocument();
   });
 
-  it('renders ChangesToTermsSection without crashing', () => {
-    const { container } = wrap(<ChangesToTermsSection />);
-    expect(container).toBeTruthy();
+  it('section 12 promises at least 30 days notice of material changes', () => {
+    wrap(<ChangesToTermsSection />);
+    expect(screen.getByRole('heading', { level: 2, name: '12. Changes to These Terms' })).toBeInTheDocument();
+    expect(screen.getByText(/at least 30 days before the\s+changes take effect/)).toBeInTheDocument();
   });
 
-  it('renders ContactSection without crashing', () => {
-    const { container } = wrap(<ContactSection />);
-    expect(container).toBeTruthy();
+  it('section 13 gives the legal department contact email and web address', () => {
+    wrap(<ContactSection />);
+    expect(screen.getByRole('heading', { level: 2, name: '13. Contact Information' })).toBeInTheDocument();
+    expect(screen.getByText('Legal Department')).toBeInTheDocument();
+    expect(screen.getByText('Email: miltonadina@gmail.com')).toBeInTheDocument();
+    expect(screen.getByText('Web: https://marketing-plum-sigma.vercel.app/contact')).toBeInTheDocument();
   });
 
-  it('renders TermsFooter without crashing', () => {
+  it('footer links to the privacy policy and security information routes', () => {
     const { container } = wrap(<TermsFooter />);
-    expect(container).toBeTruthy();
+    const footer = within(container);
+    expect(footer.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy');
+    expect(footer.getByRole('link', { name: 'Security Information' })).toHaveAttribute('href', '/security-info');
   });
 });

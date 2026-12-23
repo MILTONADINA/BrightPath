@@ -69,7 +69,7 @@ export function AnnouncementComposeForm({ onPublished }: Props) {
       onPublished(version);
     },
     onError: (err) => {
-      const parsed = versionsError(err);
+      const parsed = versionsError(err, true);
       setError(parsed);
       if (parsed.code === "ANNOUNCEMENT.INTENT.CONFLICT") setIntentId(newIntentId());
     },

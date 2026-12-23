@@ -10,7 +10,11 @@ import { AcademicPublicationPolicyService } from './academic-publication-policy.
 import type { AcademicPublicationPolicyDraftDto } from './dto/academic-publication-policy.dto';
 import { PrismaService } from '../prisma/prisma.service';
 
-const ACTOR = { tenantId: 'tenant-1', schoolId: 'school-1', userId: 'admin-1' };
+const ACTOR = {
+  tenantId: 'tenant-1',
+  organizationId: 'school-1',
+  actorId: 'admin-1',
+};
 const SCHOOL_POLICY = '6b1e2f3a-0000-4000-8000-00000000a001';
 
 function setup(
@@ -22,6 +26,7 @@ function setup(
       template: jest.fn().mockReturnValue(serviceAnswers.template ?? { v: 1 }),
       draft: jest.fn().mockResolvedValue(serviceAnswers.draft ?? { id: 'd1' }),
       sign: jest.fn().mockResolvedValue(serviceAnswers.sign ?? { id: 's1' }),
+      current: jest.fn().mockResolvedValue({ policy: null }),
     },
   );
   const prisma = Object.create(PrismaService.prototype);
@@ -46,6 +51,13 @@ describe('AcademicPublicationPolicyController', () => {
     await expect(t.ctl.template(t.req)).resolves.toEqual({ prefill: 'v1' });
     expect(admitAcademicPolicy).toHaveBeenCalledWith(t.prisma, t.req);
     expect(t.policies.template).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads current policy only for the admitted actor', async () => {
+    const t = setup();
+    await expect(t.ctl.current(t.req)).resolves.toEqual({ policy: null });
+    expect(admitAcademicPolicy).toHaveBeenCalledWith(t.prisma, t.req);
+    expect(t.policies.current).toHaveBeenCalledWith(ACTOR);
   });
 
   it('records a draft for the admitted school actor and the submitted body', async () => {
@@ -78,9 +90,11 @@ describe('AcademicPublicationPolicyController', () => {
     );
 
     await expect(t.ctl.template(t.req)).rejects.toBe(denied);
+    await expect(t.ctl.current(t.req)).rejects.toBe(denied);
     await expect(t.ctl.draft(t.req, dto)).rejects.toBe(denied);
     await expect(t.ctl.sign(t.req, SCHOOL_POLICY)).rejects.toBe(denied);
     expect(t.policies.template).not.toHaveBeenCalled();
+    expect(t.policies.current).not.toHaveBeenCalled();
     expect(t.policies.draft).not.toHaveBeenCalled();
     expect(t.policies.sign).not.toHaveBeenCalled();
   });

@@ -60,7 +60,7 @@ export class SettingsCommsService {
 
     if (existing) {
       await this.prisma.sms_settings.update({
-        where: { id: existing.id },
+        where: { id: existing.id, tenant_id: tenantId },
         data: {
           provider: data.provider,
           ...(apiKey && { api_key_encrypted: apiKey }),

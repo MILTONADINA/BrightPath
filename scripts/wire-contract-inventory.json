@@ -6,7 +6,7 @@
     "mappedFields": 34,
     "mappings": 37,
     "unmapped": 450,
-    "handlersWithResponseDto": 847
+    "handlersWithResponseDto": 849
   },
   "mapped": [
     {
@@ -695,21 +695,21 @@
       "table": "asset_categories",
       "field": "depreciation_rate",
       "kind": "Decimal",
-      "serializer": "backend/src/assets/asset-categories.service.ts:101"
+      "serializer": "backend/src/assets/asset-categories.service.ts:104"
     },
     {
       "model": "asset_categories",
       "table": "asset_categories",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/assets/asset-categories.service.ts:101"
+      "serializer": "backend/src/assets/asset-categories.service.ts:104"
     },
     {
       "model": "asset_categories",
       "table": "asset_categories",
       "field": "effective_to",
       "kind": "Date",
-      "serializer": "backend/src/assets/asset-categories.service.ts:101"
+      "serializer": "backend/src/assets/asset-categories.service.ts:104"
     },
     {
       "model": "asset_class_policy_versions",
@@ -940,7 +940,7 @@
       "table": "career_exploration_activities",
       "field": "date",
       "kind": "Date",
-      "serializer": "backend/src/institution/services/jss-assessments.service.ts:102"
+      "serializer": "backend/src/institution/services/jss-assessments.service.ts:104"
     },
     {
       "model": "child_milestone_progress",
@@ -1192,14 +1192,14 @@
       "table": "discipline_actions",
       "field": "action_date",
       "kind": "Date",
-      "serializer": "backend/src/disciplinary/disciplinary-incidents.service.ts:130"
+      "serializer": "backend/src/disciplinary/disciplinary-incidents.service.ts:115"
     },
     {
       "model": "discipline_actions",
       "table": "discipline_actions",
       "field": "completion_date",
       "kind": "Date",
-      "serializer": "backend/src/disciplinary/disciplinary-incidents.service.ts:130"
+      "serializer": "backend/src/disciplinary/disciplinary-incidents.service.ts:115"
     },
     {
       "model": "driver_vehicle_assignments",
@@ -1794,7 +1794,7 @@
       "table": "jss_practical_scores",
       "field": "score",
       "kind": "Decimal",
-      "serializer": "backend/src/institution/services/jss-assessments.service.ts:75"
+      "serializer": "backend/src/institution/services/jss-assessments.service.ts:61"
     },
     {
       "model": "kcpe_student_progress",
@@ -2977,14 +2977,14 @@
       "table": "student_course_enrollments",
       "field": "credits_earned",
       "kind": "Decimal",
-      "serializer": "backend/src/academic/enrollment-delete-guard.ts:120"
+      "serializer": "backend/src/academic/enrollment-delete-guard.ts:121"
     },
     {
       "model": "student_course_enrollments",
       "table": "student_course_enrollments",
       "field": "enrollment_date",
       "kind": "Date",
-      "serializer": "backend/src/academic/enrollment-delete-guard.ts:120"
+      "serializer": "backend/src/academic/enrollment-delete-guard.ts:121"
     },
     {
       "model": "student_enrollments",

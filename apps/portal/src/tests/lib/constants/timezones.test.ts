@@ -74,6 +74,7 @@ describe('TIMEZONES', () => {
   });
 
   it('every entry has value and label', () => {
+    expect(TIMEZONES.length).toBeGreaterThan(0);
     for (const tz of TIMEZONES) {
       expect(typeof tz.value).toBe('string');
       expect(typeof tz.label).toBe('string');

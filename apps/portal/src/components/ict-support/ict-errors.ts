@@ -6,9 +6,11 @@
  * state; it is never shown as an empty list or a generic failure.
  *
  * FR-006: a write that got no response at all is INDETERMINATE (the server may
- * have committed). The caller keeps the same intent id and offers an online
+ * have committed); so is a write answered by a 408 or a 5xx with no known
+ * code (INV-VERIFY-191, `classifyIctWriteError`). The caller keeps the same intent id and offers an online
  * retry under it; nothing is queued, cached or replayed automatically.
  */
+import { isSaveOutcomeUnknown } from '@/lib/domain-persistence/save-outcome';
 
 export type IctErrorKind =
   | 'disabled'
@@ -22,6 +24,7 @@ export type IctErrorKind =
   | 'throttled'
   | 'offline'
   | 'no_response'
+  | 'unconfirmed'
   | 'unknown';
 
 export interface IctErrorInfo {
@@ -152,6 +155,17 @@ export function classifyIctError(error: unknown, online: boolean = navigatorOnli
   };
 }
 
+/**
+ * Classify a failed WRITE. No answer (even while offline: the request may have
+ * left before the connection dropped) is `no_response`; a 408 or a 5xx that
+ * carries no known code is `unconfirmed`. Both keep the intent for the retry.
+ */
+export function classifyIctWriteError(error: unknown): IctErrorInfo {
+  const info = classifyIctError(error, true);
+  if (info.kind !== 'unknown' || !isSaveOutcomeUnknown(error)) return info;
+  return { ...info, kind: 'unconfirmed' };
+}
+
 /** Disabled operations and missing capability both render the denied view. */
 export function isIctDeniedKind(kind: IctErrorKind): boolean {
   return kind === 'disabled' || kind === 'denied';
@@ -159,7 +173,7 @@ export function isIctDeniedKind(kind: IctErrorKind): boolean {
 
 /** A write whose outcome is unknown must keep its intent id for the online retry. */
 export function isIctIndeterminate(kind: IctErrorKind): boolean {
-  return kind === 'no_response';
+  return kind === 'no_response' || kind === 'unconfirmed';
 }
 
 function navigatorOnline(): boolean {
@@ -179,5 +193,6 @@ export const ICT_ERROR_COPY: Readonly<Record<IctErrorKind, string>> = {
   throttled: 'Too many requests in a short time. Wait a moment, then try again.',
   offline: 'You are offline. Nothing was saved. Try again when you are back online.',
   no_response: 'We did not get a reply, so we cannot tell whether this was saved. Retry to send the same request again; it will not be saved twice.',
+  unconfirmed: 'The server did not confirm whether this was saved. Retry to send the same request again; it will not be saved twice.',
   unknown: 'Something went wrong. Try again.',
 };

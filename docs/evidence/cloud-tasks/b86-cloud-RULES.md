@@ -47,6 +47,9 @@ The briefs live on the branch `chore/b86-cloud-briefs-20261222`, not on the base
 - No `as any`, `as unknown as`, `eslint-disable`, `@ts-ignore`, `skip`, `only` or `todo`.
 - No file outside your lane. If the change needs one, do not edit it: name the file, line and exact change in the report.
 
+## Design choices
+When your brief leaves a design choice open, take the option the spec supports, record the choice and its reason in your report (`design_choices`) and go on. Stop only for a choice that changes stored rows (moves, rewrites, backfills or deletes existing data) or changes a money rule. An additive migration with no change to existing rows is not a reason to stop: write it in your own timestamp block and list it.
+
 ## When blocked
 Stop that criterion, write why in the report (with the command and its last line), and go on with the next. Never weaken a test or a check to get past a block. Report PARTIAL when any criterion is open.
 

@@ -1,0 +1,167 @@
+{
+  "verdict": "DONE",
+  "verdict_scope": "Every criterion of the brief and of round 1's brief is closed by tests in this lane. Two repository gates now fail until generated files are regenerated (owner_must_add 1 and 2), and nothing was run against a hosted database.",
+  "brief": "docs/evidence/cloud-tasks/lead-resource-change-invalidated-bookings-r2.md (branch chore/b86-cloud-briefs-20261222)",
+  "base": "fa8380af1f710b220269d7af25f816db177502ae (parent 584e3b74eefdd79a48bc0a1cd145d690c1239d0a)",
+  "branch": "feature/cloud-resource-change-invalidated-bookings-r2-20261222",
+  "spec_map": [
+    {
+      "criterion": "AC1 (clause first; names each invalidating change and how it is judged; one test per change)",
+      "clause": "FR-038, features/feature-31-record-boundaries.md:136",
+      "test": "FR-038.invalidated-bookings.spec.ts, describe 'which changes invalidate a booking'",
+      "red": "Expected: {\"as_of\": \"2027-02-01T09:00:00.000Z\", \"bookings\": [...], \"state\": \"DETERMINED\"} / Received: undefined",
+      "green": "Tests:       37 passed, 37 total",
+      "code": "backend/src/academic-versions/academic-resource-version-revalidation.helper.ts:85"
+    },
+    {
+      "criterion": "AC2 (future, unreleased bookings with timetable version, slot and interval; past and released never listed)",
+      "clause": "FR-038 Booking, Instant, acceptance criterion 2",
+      "test": "FR-038.invalidated-bookings.spec.ts 'never lists a booking released before the change', 'never lists a booking that had ended', 'lists a booking released after the change'",
+      "red": "Expected: [\"00000006-0000-4000-8000-000000000001\"] / Received: undefined",
+      "green": "Tests:       37 passed, 37 total",
+      "code": "backend/src/academic-versions/academic-resource-version-revalidation.helper.ts:104"
+    },
+    {
+      "criterion": "AC3 (a change that invalidates nothing returns an empty list)",
+      "clause": "FR-038 Truth, acceptance criterion 3",
+      "test": "FR-038.invalidated-bookings.spec.ts 'a change that invalidates nothing answers an empty list for a linked resource'",
+      "red": "Expected: {\"as_of\": \"2027-02-01T09:00:00.000Z\", \"bookings\": [], \"has_more\": false, \"limit\": 100, \"state\": \"DETERMINED\"} / Received: undefined",
+      "green": "Tests:       37 passed, 37 total",
+      "code": "backend/src/academic-versions/academic-resource-version-revalidation.helper.ts:167"
+    },
+    {
+      "criterion": "AC4 (nothing is rewritten)",
+      "clause": "FR-038 No rewrite, acceptance criterion 6",
+      "test": "FR-038.invalidated-bookings.spec.ts 'writes no reservation, timetable version or slot and reads in a read-only transaction'",
+      "red": "Expected length: 1 / Received length: 0",
+      "green": "Tests:       37 passed, 37 total",
+      "code": "backend/src/academic-versions/academic-resource-version-revalidation.helper.ts:104 (one SELECT; the service writes only the resource version)"
+    },
+    {
+      "criterion": "AC5 and r2-4 (tenant and school on every query; a list over 100 is bounded and says so)",
+      "clause": "FR-038 Booking and Bound, acceptance criterion 5",
+      "test": "FR-038.invalidated-bookings.spec.ts 'never lists another tenant's booking', 'never lists another school's booking', 'carries the tenant and school predicate on every table it reads', 'returns at most 100 bookings in start order and says there are more'; FR-038.resource-facility-link.spec.ts 'refuses a facility ...'",
+      "red": "Expected pattern: /av\\.id = \\$\\d+::uuid/ / Received string: \"\"; Received promise resolved instead of rejected",
+      "green": "Tests:       37 passed, 37 total; Tests:       46 passed, 46 total (both new specs, before the three added tests)",
+      "code": "backend/src/academic-versions/academic-resource-version-revalidation.helper.ts:104, :221; academic-resource-version-facility.helper.ts:33"
+    },
+    {
+      "criterion": "AC6 (proven FR-038 titles lose NOT_PROVEN)",
+      "clause": "FR-038",
+      "test": "FR-038.BP-ACADEMIC-RESOURCE-VERSION-001.spec.ts, FR-038.no-silent-booking-change.spec.ts",
+      "red": "not a behaviour change; titles and headers that said no booking store exists",
+      "green": "Tests:       292 passed, 292 total (src/academic-versions)",
+      "code": "no NOT_PROVEN title remains for FR-038"
+    },
+    {
+      "criterion": "r2-1 (link: one additive migration, tenant-scoped foreign key, index, writer validates the facility on create and change)",
+      "clause": "FR-038 Link, acceptance criterion 1",
+      "test": "FR-038.resource-facility-link.spec.ts",
+      "red": "Received promise resolved instead of rejected; migration test: Expected [{data_type: uuid, is_nullable: YES}] / Received []",
+      "green": "Tests:       46 passed, 46 total (both new specs)",
+      "code": "supabase/migrations/20261223070000_academic_resource_facility_link.sql; academic-resource-version-facility.helper.ts:33; academic-resource-version-scope.helper.ts:41; academic-resource-version.service.ts:47"
+    },
+    {
+      "criterion": "r2-2 (an unlinked resource never answers an empty list)",
+      "clause": "FR-038 Truth",
+      "test": "FR-038.invalidated-bookings.spec.ts 'an unlinked resource is not determinable and never answers an empty list'",
+      "red": "Expected: {\"code\": \"ACADEMIC_RESOURCE_FACILITY_NOT_LINKED\", \"state\": \"NOT_DETERMINABLE\"} / Received: undefined",
+      "green": "Tests:       37 passed, 37 total",
+      "code": "backend/src/academic-versions/academic-resource-version-revalidation.helper.ts:176"
+    },
+    {
+      "criterion": "r2-3 (store nothing; a replay returns the same list after a later booking)",
+      "clause": "FR-038 Instant, acceptance criterion 4",
+      "test": "FR-038.invalidated-bookings.spec.ts 'a replay returns the same version and list after a later booking and a release'",
+      "red": "Expected the two booking ids / Received: Array []",
+      "green": "Tests:       37 passed, 37 total",
+      "code": "backend/src/academic-versions/academic-resource-version.service.ts:88; academic-resource-version-revalidation.helper.ts:134"
+    }
+  ],
+  "red_note": "The 46 tests of the two new specs all failed before the code (46 failed, 46 total), on assertions. Afterwards: a decoy row got its own id, a no-updateMany assertion was added to the refusal tests, and three tests were added to kill surviving removals. Those three were written after the code; their failing run is the removal proof below.",
+  "mutation_proofs": {
+    "method": "Each predicate removed or neutralised once in the source, the guarding spec run, the file restored.",
+    "result": "26 of 26 caught. First pass caught 23; r.resource_id, r.released_at and previous.version_no survived and each got a test.",
+    "behavioural": [
+      "r.tenant_id (2 failed)",
+      "r.organization_id (2)",
+      "r.resource_kind (2)",
+      "r.resource_id (1)",
+      "r.created_at bound (2)",
+      "r.released_at removed (1)",
+      "released read as released_at IS NULL (2)",
+      "ended bookings (1)",
+      "effective_from (1)",
+      "withdrawal created_at bound (1)",
+      "withdrawal effective_at bound (1)",
+      "previous.tenant_id, organization_id, resource_key, version_no (1 each)",
+      "facility.id (6), facility.tenant_id (1), facility.organization_id (3)",
+      "unlinked answering an empty list (1)"
+    ],
+    "sql_text_only": "av.id, av.tenant_id, av.organization_id, tv.tenant_id, tv.organization_id, w.tenant_id, w.organization_id: keys and foreign keys make data that would differ impossible, so only the statement text assertion fails.",
+    "engine": "The shipped $queryRaw text and values run on PGlite in a READ ONLY transaction over the real timetable-tables migration, the academic_resource_versions block and guard of the real migrations, and the new migration. tenants, organizations, terms and facilities are stubs; Prisma model calls are doubles."
+  },
+  "checks": [
+    "jest src/academic-versions: 37 suites, 292 tests passed",
+    "jest src/common/validation: 16 suites, 356 tests passed",
+    "tsc --noEmit --incremental false: exit 0",
+    "eslint on every changed .ts file with --max-warnings=0: clean. academic-resource-version-pglite-runner.mjs is outside the TypeScript project, like src/queues/scale-pglite-runner.mjs, and lint:ci does not include .mjs",
+    "check-migration-review, check-migration-rls, check-migration-only-ddl, check-domain-persistence-contract: pass; vendored applied DDL unchanged",
+    "features/check_specs.py: fails on the untouched base; output identical after the clause",
+    "check-openapi-freshness: FAILS, expected (owner_must_add 1)",
+    "check-wire-contract-roundtrip: FAILS, one stale line (owner_must_add 2)"
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/academic-versions/academic-resource-version.service.spec.ts",
+      "old": "current-version read select: { id: true, version_no: true }",
+      "new": "select: { id: true, version_no: true, facility_id: true }"
+    },
+    {
+      "file": "backend/src/academic-versions/FR-038.no-silent-booking-change.spec.ts",
+      "old": "response keys without facility_id and revalidation; expect(JSON.stringify(view)).not.toMatch(/booking|revalidat/i)",
+      "new": "keys include facility_id and revalidation; facility_id null, revalidation NOT_DETERMINABLE with code ACADEMIC_RESOURCE_FACILITY_NOT_LINKED and no bookings. The assertions that timetables and timetable_entries are never called are unchanged."
+    },
+    {
+      "file": "backend/src/academic-versions/FR-038.no-silent-booking-change.spec.ts and FR-038.BP-ACADEMIC-RESOURCE-VERSION-001.spec.ts",
+      "old": "titles with NOT_PROVEN and headers saying no booking store exists",
+      "new": "NOT_PROVEN removed, headers point at the new specs; assertions of the second file unchanged"
+    }
+  ],
+  "design_choices": [
+    "An omitted facility_id on a superseding edit keeps the current link; null is refused, so a link can move but not be removed. An existing client that does not send the field cannot drop a link.",
+    "A new or moved link lists every booking in force of the new room and of the room left behind (FACILITY_LINK_CHANGED): those bookings were not made against this definition, so they are not passed.",
+    "Capacity and kind are compared with the superseded version; a booking records neither headcount nor required kind, so a lower capacity or a changed kind lists every booking.",
+    "A version that declares no availability window lists every booking (AVAILABILITY_NOT_DECLARED).",
+    "Any safety assertion on the new version lists every booking, because none is ever verified. This means a resource with an assertion lists its bookings on every edit, a rename included. The owner may narrow it to added, changed or expired assertions. A removed assertion lists nothing.",
+    "Only bookings ending on or after effective_from, in the timetable's school timezone, are listed: earlier ones stay under the previous version.",
+    "A withdrawal recorded and effective by the instant of the change is not in force, even while the lazy release has not run.",
+    "Only a superseding edit reports bookings, as the clause says an in-use change. Defining a new resource on a booked room returns facility_id and no list.",
+    "facility_id is returned by publish and supersede only. The list and history reads are unchanged, so they do not depend on the new column.",
+    "The tenant-scoped foreign key needs a unique key, so the migration adds uq_facilities_tenant_id. ON DELETE RESTRICT, because SET NULL would be refused by the version immutability guard. The school is checked by the writer: a school-inclusive key would block reassigning a facility's school.",
+    "A refused facility reuses ACADEMIC_RESOURCE_VALUE_INVALID (422); error-codes.ts is outside the lane.",
+    "Bookings are read in pages of 500 until 101 invalidated ones are found or none remain."
+  ],
+  "commits": [
+    "8b4bb231 spec(31): write the FR-038 clause for invalidated future bookings",
+    "39b9a545 test(academic): FR-038 booking revalidation and facility link specs, failing before the code",
+    "6d37daec feat(academic): link resource versions to facilities and report invalidated future bookings (FR-038)",
+    "72c16a76 test(academic): catch the three FR-038 predicates whose removal survived",
+    "201d0ca5 fix(academic): read stored window times without default stringification",
+    "plus the commit that adds this report"
+  ],
+  "owner_must_add": [
+    "1. Regenerate backend/openapi.json and the generated clients (cd backend && npm run swagger:export, then the generators): the publish and supersede bodies gain facility_id, and their responses gain facility_id and revalidation.",
+    "2. node scripts/check-wire-contract-roundtrip.mjs --write: in scripts/wire-contract-inventory.json the academic_resource_versions.effective_from serializer moves from academic-resource-version-scope.helper.ts:28 to academic-resource-version-revalidation.helper.ts:178 (one line).",
+    "3. Apply 20261223070000_academic_resource_facility_link.sql before deploying this backend. Until then publish and supersede answer 503 naming that migration; list and history keep working. apps/portal/src/integrations/supabase/types.ts is regenerated after it is applied.",
+    "4. To show the link on reads: facility_id on RecordBoundaryResourceViewDto (backend/src/academic-versions/dto/record-boundary-resource.dto.ts) and in RESOURCE_SELECT and toResourceView (academic-resource-version.helper.ts). The second file is in the lane; the first is not.",
+    "5. A dedicated error code for a refused facility in backend/src/common/errors/error-codes.ts, if wanted.",
+    "6. Consider an index on public.timetable_reservations (tenant_id, organization_id, resource_id): the exclusion index is partial on released_at IS NULL and cannot serve released rows. Not measured.",
+    "7. Side finding from round 1, not fixed: nothing sets facilities.organization_id (backend/src/maintenance/maintenance-facilities.service.ts:47 create, :66 update), while the timetable and now the resource writer require it to equal the school. A room created through the maintenance API cannot be linked, so its resource answers NOT_DETERMINABLE."
+  ],
+  "not_done": [
+    "Replay edge: a timetable publication that started before the change's instant but committed after the first read carries an earlier created_at and would appear on a later replay. Storing nothing cannot close this.",
+    "published_at may be stamped by the application and reservation created_at by the database; which one Prisma does was not verified. Clock skew would decide which side a booking made within it falls, the same way on every replay.",
+    "Not run (need Docker or a hosted database): the canonical backend verification and coverage, the full backend suite, check-migration-replay (both tiers), and the migration on a real Supabase stack."
+  ]
+}

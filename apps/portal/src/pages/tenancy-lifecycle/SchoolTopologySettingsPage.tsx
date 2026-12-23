@@ -28,6 +28,8 @@ import SchoolRenameDialog from './organization/SchoolRenameDialog';
 import SchoolArchiveDialog from './organization/SchoolArchiveDialog';
 import { useOnline } from './organization/organization-screen-shared';
 import OwnerStepUpGate from './organization/OwnerStepUpGate';
+import { useStepUp } from '@/components/web-session/useStepUp';
+import { isBffSessionMode } from '@/lib/web-session/session-mode';
 import {
   DENIED_COPY,
   OFFLINE_COPY,
@@ -48,6 +50,7 @@ export default function SchoolTopologySettingsPage() {
 
 function SchoolTopologySettings() {
   const online = useOnline();
+  const { requestStepUp } = useStepUp();
   const [moving, setMoving] = useState<TopologyNode | null>(null);
   const [creating, setCreating] = useState(false);
   const [renaming, setRenaming] = useState<TopologyNode | null>(null);
@@ -105,7 +108,23 @@ function SchoolTopologySettings() {
           <Skeleton variant="rounded" height={48} />
         </Stack>
       ) : topology.isError ? (
-        isDenied(topology.error) ? (
+        isDenied(topology.error) && isBffSessionMode() ? (
+          // FR-009c: a lapsed step-up is answered as not granted; ask again.
+          <Alert
+            severity="info"
+            action={
+              <Button
+                color="inherit"
+                size="small"
+                onClick={() => void requestStepUp('TENANT_LIFECYCLE').then((ok) => ok && topology.refetch())}
+              >
+                Confirm identity
+              </Button>
+            }
+          >
+            Confirm it is you to manage your organization.
+          </Alert>
+        ) : isDenied(topology.error) ? (
           <Alert severity="info">{DENIED_COPY}</Alert>
         ) : (
           <Alert

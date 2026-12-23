@@ -49,7 +49,7 @@
   "owner_questions": [],
   "design_choices": [],
   "observations": [
-    "The accommodation charge route asks finance.invoice.issue through the finance-collection guard (tertiary-accommodation-charge.controller.ts:55), not through this token. At b096d322bf role-grant-module-adapters.ts:126 maps it to BP-INVOICE-ISSUE-001. Not run here.",
+    "The accommodation charge route asks finance.invoice.issue through the finance-collection guard (tertiary-accommodation-charge.controller.ts:55), not through this token. At b096d322bf role-grant-module-adapters.ts:126 maps it to BP-INVOICE-ISSUE-001. A search of OWNER-GRANT-001-PROVISIONAL for that id found no row, so it cannot prove this adapter. Not run here.",
     "Bar c: the four tertiary.hostel.* ids are not BP-* ids. A search of apps/portal/src for tertiary.hostel, tertiary-accommodation and /tertiary/hostels on the base found no match."
   ],
   "join_steps": [
@@ -61,7 +61,7 @@
     "god-files": "PASS: 8240 source files scanned with four per-tree floors",
     "run_on": "base 3228a92707 with a clean tree, after the merge was aborted"
   },
-  "commits": ["This report is the only commit on the branch."],
+  "commits": ["The branch holds report commits only."],
   "not_done": [
     "THE BAR a, b, c, d for J088 and J104",
     "The binding of TertiaryAccommodationGrants",

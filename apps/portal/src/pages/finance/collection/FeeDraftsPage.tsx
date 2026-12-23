@@ -42,7 +42,8 @@ const rowSecondary = (row: FeePolicyVersion): string =>
     ? `Published version ${row.version_no ?? '—'}`
     : `Draft revision ${row.revision}`;
 
-export default function FeeDraftsPage() {
+/** `authoring={false}` is the approver's publication screen: list and publish only. */
+export default function FeeDraftsPage({ authoring = true }: { authoring?: boolean }) {
   const online = useOnlineStatus();
   const queryClient = useQueryClient();
   const guardedLeave = useGuardedLeave();
@@ -85,11 +86,12 @@ export default function FeeDraftsPage() {
   return (
     <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, py: 3 }}>
       <Typography variant="h4" component="h1" sx={{ mb: 1 }}>
-        Fee drafts and versions
+        {authoring ? 'Fee drafts and versions' : 'Publish fee versions'}
       </Typography>
       <Typography color="text.secondary" sx={{ mb: 2 }}>
-        Prepare a fee as a draft, then publish it as a frozen version. Only a published version can
-        be used to issue invoices.
+        {authoring
+          ? 'Prepare a fee as a draft, then publish it as a frozen version. Only a published version can be used to issue invoices.'
+          : 'Review a prepared fee draft and publish it as a frozen version. You cannot publish a draft you prepared.'}
       </Typography>
       <CollectionOfflineBanner online={online} />
       <Box role="status" aria-live="polite" sx={{ minHeight: 24, mb: 1 }}>
@@ -103,24 +105,26 @@ export default function FeeDraftsPage() {
       {(!failure || mode.kind !== 'view') && (
         <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '320px 1fr' } }}>
           <Paper variant="outlined" component="nav" aria-label="Fee drafts" sx={{ p: 1 }}>
-            <Button
-              variant="outlined"
-              fullWidth
-              disabled={!online}
-              onClick={() =>
-                void guardedLeave(async () => {
-                  setMode({ kind: 'create' });
-                  setNotice(null);
-                })
-              }
-              sx={{ ...TARGET_SX, mb: 1 }}
-            >
-              New fee draft
-            </Button>
+            {authoring && (
+              <Button
+                variant="outlined"
+                fullWidth
+                disabled={!online}
+                onClick={() =>
+                  void guardedLeave(async () => {
+                    setMode({ kind: 'create' });
+                    setNotice(null);
+                  })
+                }
+                sx={{ ...TARGET_SX, mb: 1 }}
+              >
+                New fee draft
+              </Button>
+            )}
             {drafts.isPending && <CollectionLoading label="Loading fee drafts" />}
             {drafts.isSuccess && rows.length === 0 && (
               <CollectionEmpty title="No fee drafts yet">
-                Start with a new fee draft.
+                {authoring ? 'Start with a new fee draft.' : 'A prepared fee draft appears here.'}
               </CollectionEmpty>
             )}
             {rows.length > 0 && (
@@ -189,14 +193,16 @@ export default function FeeDraftsPage() {
               <>
                 <FeeDraftScopeSummary draft={selected} />
                 <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                  <Button
-                    variant="outlined"
-                    disabled={!online || selected.status !== 'draft'}
-                    onClick={() => setMode({ kind: 'edit', draft: selected })}
-                    sx={TARGET_SX}
-                  >
-                    Edit draft
-                  </Button>
+                  {authoring && (
+                    <Button
+                      variant="outlined"
+                      disabled={!online || selected.status !== 'draft'}
+                      onClick={() => setMode({ kind: 'edit', draft: selected })}
+                      sx={TARGET_SX}
+                    >
+                      Edit draft
+                    </Button>
+                  )}
                   <Button
                     variant="contained"
                     disabled={!online || selected.status !== 'draft'}

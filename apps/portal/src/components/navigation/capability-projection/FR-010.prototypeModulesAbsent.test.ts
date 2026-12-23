@@ -145,6 +145,12 @@ describe('FR-010 prototype modules stay absent', () => {
       // role can receive it. (v) FR-009/FR-010 name no approver; the supervisor ruled
       // the entry on 2026-12-22. OWNER-INVITE-002 and its requirement id are unchanged.
       ['/platform-admin/administrator-invitations', 'identity.platform_administrator.invitation_issue'],
+      // FR-010.b (2026-12-23), both list A rows. The publication screen's reads admit the
+      // draft or publish capability and its POST is @BP-FEE-POLICY-PUBLISH-001
+      // (fee-policy-controller.helper.ts); the statements screen's two reads are
+      // @SchoolCapability('BP-STATEMENT-VIEW-001') (finance-students.controller.ts).
+      ['/finance/collection/fee-publication', 'BP-FEE-POLICY-PUBLISH-001'],
+      ['/finance/statements', 'BP-STATEMENT-VIEW-001'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

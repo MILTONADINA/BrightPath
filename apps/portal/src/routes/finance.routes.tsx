@@ -55,6 +55,9 @@ const ProviderOperationsPage = lazyWithRetry(() => import("@/pages/finance/colle
 const ReversalsPage = lazyWithRetry(() => import("@/pages/finance/collection/ReversalsPage"), "ReversalsPage");
 // FR-014 (BP-FEE-ITEM-001): fee items, created and superseded through GET/POST /finance/fee-items.
 const FeeItemsPage = lazyWithRetry(() => import("@/pages/finance/collection/FeeItemsPage"), "FeeItemsPage");
+// Feature 41 FR-010.b: the fee approver's publication screen and the statements screen.
+const FeePublicationPage = lazyWithRetry(() => import("@/pages/finance/collection/FeePublicationPage"), "FeePublicationPage");
+const StatementsPage = lazyWithRetry(() => import("@/pages/finance/StatementsPage"), "StatementsPage");
 // Feature 75: read-only provider payment operations (all operations disabled in release 1).
 const PaymentOperationsPage = lazyWithRetry(() => import("@/pages/finance/payment-operations/PaymentOperationsPage"), "PaymentOperationsPage");
 
@@ -108,4 +111,6 @@ export const financeRoutes: RouteObject[] = [
   rbacRoute("/finance/collection/provider-operations", ProviderOperationsPage),
   rbacRoute("/finance/collection/reversals", ReversalsPage),
   rbacRoute("/finance/collection/fee-items", FeeItemsPage),
+  rbacRoute("/finance/collection/fee-publication", FeePublicationPage),
+  rbacRoute("/finance/statements", StatementsPage),
 ];

@@ -9,6 +9,7 @@ import AddBusinessIcon from "@mui/icons-material/AddBusiness";
 import AssignmentIndIcon from "@mui/icons-material/AssignmentInd";
 import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
+import DescriptionIcon from "@mui/icons-material/Description";
 import EditNoteIcon from "@mui/icons-material/EditNote";
 import EventAvailableIcon from "@mui/icons-material/EventAvailable";
 import ForwardToInboxIcon from "@mui/icons-material/ForwardToInbox";
@@ -23,6 +24,7 @@ import MonitorHeartIcon from "@mui/icons-material/MonitorHeart";
 import PeopleIcon from "@mui/icons-material/People";
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import PointOfSaleIcon from "@mui/icons-material/PointOfSale";
+import PublishIcon from "@mui/icons-material/Publish";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import RuleIcon from "@mui/icons-material/Rule";
 import SummarizeIcon from "@mui/icons-material/Summarize";
@@ -47,6 +49,8 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Issue Fees", href: "/finance/collection/issue", icon: ReceiptLongIcon },
   { label: "Record Settlement", href: "/finance/adjustments/settlements/new", icon: PointOfSaleIcon },
   { label: "Reversals", href: "/finance/collection/reversals", icon: UndoIcon },
+  { label: "Publish Fees", href: "/finance/collection/fee-publication", icon: PublishIcon },
+  { label: "Statements", href: "/finance/statements", icon: DescriptionIcon },
   { label: "Finance Corrections", href: "/finance/adjustments/corrections", icon: RuleIcon },
   { label: "Ledger Reports", href: "/finance/adjustments/reports", icon: SummarizeIcon },
   { label: "Audit Search", href: "/admin/audit-search", icon: ManageSearchIcon },

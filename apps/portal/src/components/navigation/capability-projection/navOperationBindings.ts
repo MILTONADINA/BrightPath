@@ -135,4 +135,12 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // /platform/tenants/:tenantId/administrator-invitations, which the handler
   // authorizes by a live platform grant. Appended last: no grant home moves.
   '/platform-admin/administrator-invitations': 'identity.platform_administrator.invitation_issue',
+  // Feature 41 FR-010.b: the fee approver's publication screen reads GET
+  // /finance/fee-policy-drafts (draft or publish capability) and publishes
+  // POST /finance/fee-policy-drafts/:id/publish (BP-FEE-POLICY-PUBLISH-001).
+  '/finance/collection/fee-publication': 'BP-FEE-POLICY-PUBLISH-001',
+  // StatementsPage calls only GET /finance/students/list-for-statements and
+  // GET /finance/students/:id/statement, both @SchoolCapability('BP-STATEMENT-VIEW-001').
+  // Both entries are appended so no grant home moves.
+  '/finance/statements': 'BP-STATEMENT-VIEW-001',
 });

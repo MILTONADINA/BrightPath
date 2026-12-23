@@ -52,7 +52,8 @@ export interface PayrollPayeeLine {
   tenant_id: string;
   organization_id: string;
   line_version: string;
-  payee_reference: string;
+  /** The only identity in the file; no account is stored (D29-NOPAYEE-004). */
+  staff_id: string;
   /** Decimal as string, exactly as persisted (never a JS number). */
   net_amount: string;
   currency: string;
@@ -106,7 +107,7 @@ abstract class PayrollCohortSource implements CohortExportSource {
   abstract readonly purpose: CohortExportDomainPurpose;
   abstract readonly template_id: string;
   protected abstract readonly allowPayeeFilter: boolean;
-  readonly columns = ['payee_reference', 'currency', 'net_amount'] as const;
+  readonly columns = ['staff_id', 'currency', 'net_amount'] as const;
   readonly format = 'csv' as const;
   readonly template_version = '1';
 
@@ -190,7 +191,7 @@ abstract class PayrollCohortSource implements CohortExportSource {
         source_version: `${snap.version}:${l.line_version}`,
       })),
       rows: lines.map((l) => ({
-        payee_reference: l.payee_reference,
+        staff_id: l.staff_id,
         currency: l.currency,
         net_amount: l.net_amount,
       })),

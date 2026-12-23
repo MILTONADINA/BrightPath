@@ -104,7 +104,6 @@ export class PayrollExportService {
       run: { ...ref, currency: run.currency },
       approvals: run.approvals,
       netLines: run.calculation.lines,
-      payees: await this.store.repository.payeeProjections(run),
       members: run.members.map((m) => m.employeeId),
     });
     if (!outcome.ok) throw refuse(409, outcome.code);

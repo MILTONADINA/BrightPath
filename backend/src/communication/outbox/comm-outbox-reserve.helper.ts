@@ -54,3 +54,26 @@ export async function assertReservationFits(
   const refusal = evaluateSmsBudget(policy, body, recipientCount, used);
   if (refusal) throw new ForbiddenException(refusal);
 }
+
+/**
+ * FR-023 effect-time budget gate. The covering version must admit the message. A
+ * version other than the one the row was reserved under (versions are append-only,
+ * so only a newer version can change the allowance or the period) must also fit this
+ * row with everything else accepted and reserved in its period. Under the reserving
+ * version the locked reservation already proved the fit, and a recount would read a
+ * concurrent in-flight row twice: its acceptance commits before it leaves
+ * 'dispatching'.
+ */
+export async function budgetAdmitsRow(
+  prisma: SmsBudgetClient,
+  tenantId: string,
+  policy: SmsBudgetPolicy,
+  row: { id: string; budget_version?: number },
+  body: string,
+): Promise<boolean> {
+  if (policy.version === row.budget_version) {
+    return !evaluateSmsBudget(policy, body, 0, 0);
+  }
+  const used = await segmentsUsedInPeriod(prisma, tenantId, policy, row.id);
+  return !evaluateSmsBudget(policy, body, 1, used);
+}

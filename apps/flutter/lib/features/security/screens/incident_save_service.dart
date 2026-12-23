@@ -8,7 +8,9 @@ import '../../../core/offline/sync_owner_scope.dart';
 import '../../../core/offline/sync_queue.dart';
 import '../../../core/offline/sync_replay_actions.dart';
 import '../../../core/offline/sync_replay_scope.dart';
+import '../../../core/offline/sync_school_stamp.dart';
 import '../../../core/offline/sync_service.dart';
+import '../../../l10n/sync/sync_l10n.dart';
 import '../providers/security_providers.dart';
 import 'incident_payload_validator.dart';
 import 'security_outbox_failure.dart';
@@ -26,7 +28,16 @@ class IncidentSaveResult {
     required this.success,
     this.savedOffline = false,
     this.errorMessage,
-  });
+  }) : nothingSaved = false;
+
+  /// The send failed and the report could not be kept on the device.
+  IncidentSaveResult.unsent()
+      : success = false,
+        savedOffline = false,
+        nothingSaved = true,
+        errorMessage = notSentNothingSaved;
+
+  final bool nothingSaved;
 }
 
 /// Saves a field incident online or durably under its original owner.
@@ -37,6 +48,7 @@ class IncidentSaveService {
   final SyncOwnerScope Function() _owner;
   final IncidentComplete _complete;
   final IncidentComplete _commit;
+  final IncidentComplete _keep;
 
   IncidentSaveService(WidgetRef ref)
       : _create = ref.read(securityApiProvider).createIncident,
@@ -50,6 +62,7 @@ class IncidentSaveService {
             )),
         _complete = ((id) => ref.read(syncQueueProvider).markCompleted(id)),
         _commit = ((id) => ref.read(syncQueueProvider).markCommitted(id)),
+        _keep = ((_) => ref.read(syncQueueProvider).settleCustody()),
         _owner = (() {
           final auth = ref.read(authProvider);
           return SyncOwnerScope.require(
@@ -66,7 +79,9 @@ class IncidentSaveService {
     required SyncOwnerScope Function() owner,
     IncidentComplete? complete,
     IncidentComplete? commit,
-  })  : _create = create,
+    IncidentComplete? keep,
+  })  : _keep = keep ?? ((_) async {}),
+        _create = create,
         _isOnline = isOnline,
         _enqueue = enqueue,
         _owner = owner,
@@ -99,27 +114,35 @@ class IncidentSaveService {
         offlineActionKey: createSecurityIncidentOfflineAction,
       },
     );
-    try {
-      await _enqueue(operation);
-    } catch (error) {
-      return IncidentSaveResult(
-        success: false,
-        errorMessage: error is StateError ? error.message : error.toString(),
-      );
+    // Feature 27 FR-005: with no school to bind it to, the report is still sent.
+    final kept = !sendsWithoutJournal(operation);
+    if (kept) {
+      try {
+        await _enqueue(operation);
+      } catch (error) {
+        return IncidentSaveResult(
+          success: false,
+          errorMessage: error is StateError ? error.message : error.toString(),
+        );
+      }
     }
 
     if (!_isOnline()) {
-      return const IncidentSaveResult(success: true, savedOffline: true);
+      return kept
+          ? const IncidentSaveResult(success: true, savedOffline: true)
+          : IncidentSaveResult.unsent();
     }
     try {
       await runInSyncReplayScope(operation, () => _create(payload));
-      await _commit(operation.id);
+      if (kept) await _commit(operation.id);
       return const IncidentSaveResult(success: true);
     } catch (error) {
       if (retainSecurityOutboxAfter(error)) {
+        if (!kept) return IncidentSaveResult.unsent();
+        await _keep(operation.id);
         return const IncidentSaveResult(success: true, savedOffline: true);
       }
-      await _complete(operation.id);
+      if (kept) await _complete(operation.id);
       return IncidentSaveResult(
         success: false,
         errorMessage: error.toString(),
@@ -135,8 +158,10 @@ void showIncidentSaveSnackBar(
   if (!context.mounted) return;
   final text = switch (result) {
     IncidentSaveResult(success: true, savedOffline: true) =>
-      'Incident saved offline — will sync when connected',
+      context.syncL10n.syncIncidentNotSent,
     IncidentSaveResult(success: true) => 'Incident reported',
+    IncidentSaveResult(nothingSaved: true) =>
+      context.syncL10n.syncNotSentNothingSaved,
     _ => 'Failed to report incident: ${result.errorMessage}',
   };
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));

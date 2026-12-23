@@ -116,10 +116,14 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
     const admitted = grants
       .filter((g) => askable.includes(g.capability))
       .map((g) => g.capability);
-    const platform = await platformOperatorOperations(this.prisma, {
-      principalId: actorUserId,
-      published: this.projection,
-    });
+    // FR-009b: with operator terms the operator role answers the PLATFORM scope
+    // only; a school guard reads no platform grant.
+    const platform = this.operator
+      ? []
+      : await platformOperatorOperations(this.prisma, {
+          principalId: actorUserId,
+          published: this.projection,
+        });
     return new Set<string>([...admitted, ...named, ...platform]);
   }
 

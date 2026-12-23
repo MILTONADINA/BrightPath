@@ -1,0 +1,67 @@
+{
+  "verdict": "FIX",
+  "brief": "lead-held-verify-manage-roles-f1-dev.md",
+  "head": "670467c469dcc89f3730d1456b7dca40aabf6135",
+  "base_branch": "feature/cloud-manage-roles-f1-dev-20261222",
+  "dev_head": "8dfddb4aa0661bfba67bd130a9c47d52c5ecff94",
+  "merge_base": "b197fcd8c6384614a494c0d48f9e8d64579ac529",
+  "summary": "The unsaved-tick repair holds. The brief's claim does not: a role save still pending when the dialog is closed by Escape or the backdrop is re-aimed at the next person opened, with the first person's role set.",
+  "diff_against_dev": "Three files: apps/portal/src/components/staff/ManageRolesDialog.tsx (the repair), apps/portal/src/tests/components/staff/ManageRolesDialog.person-isolation.test.tsx (its test) and docs/evidence/cloud-manage-roles-f1-dev-report.json (the builder's report). No other product file. dev has moved since the merge base, but not in components/staff, components/ui, components/web-session, lib/queryClient.ts, lib/web-session, lib/backend-api, lib/constants or backend/src/users.",
+  "criteria": [
+    { "criterion": "Cancel does not carry ticks", "result": "HOLDS", "how": "Read from source: ManageRolesDialog.tsx:120-124 clears both states. Cancel is disabled while a save is pending (line 196)." },
+    { "criterion": "Escape does not carry unsaved ticks", "result": "HOLDS", "how": "Tested: ManageRolesDialog.person-isolation.test.tsx, passed. Code: ManageRolesDialog.tsx:128-135 via components/ui/dialog.tsx onClose." },
+    { "criterion": "Backdrop click does not carry unsaved ticks", "result": "HOLDS", "how": "Tested: same file, passed." },
+    { "criterion": "Unmount does not carry ticks", "result": "HOLDS", "how": "Read from source: the ticks are component state and go with the instance. An unmounted observer no longer receives new options." },
+    { "criterion": "Successful save does not carry ticks", "result": "HOLDS", "how": "Read from source: ManageRolesDialog.tsx:80-81 clears both states." },
+    { "criterion": "Another person, with no save pending", "result": "HOLDS", "how": "Read from source: StaffTable.tsx:66-70 changes the person only through the row button, which the open modal covers. On StaffDetails a change of staff id gives the employment probe a new key with gcTime 0 (EmploymentTabsContainer.tsx:95-102), so the dialog unmounts while it loads." },
+    { "criterion": "No close path carries one person's ticked roles to another, with a save pending", "result": "FAILS", "how": "Read from source, not reproduced. See findings[0]." }
+  ],
+  "spec_tests": [
+    { "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/ManageRolesDialog.person-isolation.test.tsx --no-coverage --maxWorkers=2", "last_lines": "Test Files  1 passed (1); Tests  2 passed (2)" },
+    { "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/ManageRolesDialog.test.tsx --no-coverage --maxWorkers=2", "last_lines": "Test Files  1 passed (1); Tests  9 passed (9)" }
+  ],
+  "findings": [
+    {
+      "severity": "HIGH",
+      "ledger": "BM-048",
+      "origin": "Already on dev; this diff neither adds nor closes it. The builder disclosed it in not_done[0].",
+      "title": "A pending role save is re-aimed at the next person after Escape or a backdrop close",
+      "scenario": "On the staff table an administrator ticks roles for person A and presses Save while the browser is offline, so the save pauses. Cancel is disabled, but Escape or the backdrop still closes the dialog. The administrator opens Manage roles for person B (no tick needed). When the connection returns, the client sends PUT /user-roles/B with A's full role set and A's organization_id. The endpoint replaces B's full role set (backend/src/users/user-roles.controller.ts:123-126). B gains A's roles and loses their own.",
+      "chain": [
+        "apps/portal/src/components/staff/ManageRolesDialog.tsx:71-77 mutationFn closes over userId and organizationId; only the role list is a mutation variable",
+        "apps/portal/src/components/staff/StaffTable.tsx:236-242 one unkeyed dialog instance is reused for the next person",
+        "@tanstack/react-query 5.108.4 useMutation.ts:206-207 passes each render's options to the observer",
+        "@tanstack/query-core 5.108.4 mutationObserver.ts:126-127 a pending mutation takes the new options",
+        "apps/portal/src/lib/queryClient.ts:33-34 no mutation networkMode, so the default 'online' applies; retryer.ts:302-310 an offline mutation pauses before mutationFn is called",
+        "apps/portal/src/AuthenticatedApplication.tsx:41 mounts the client; queryClient.ts:113-117, mutationCache.ts:372-379 and mutation.ts:263-265 resume it on reconnect",
+        "mutation.ts:316-321 mutationFn is read from the current options when it runs"
+      ],
+      "step_up": "Not a barrier to the wrong target: withStepUp('ROLE_GRANT', ...) is called with no binding (ManageRolesDialog.tsx:73), so any step-up prompt cannot name the person.",
+      "required_change": "Carry userId and organizationId in the mutation variables, and have mutationFn and onSuccess (ManageRolesDialog.tsx:71-89) use those instead of the current props. Add one test: go offline, Save for A, Escape, open B, go online, expect the PUT to name A and never B."
+    }
+  ],
+  "six_point_bar": {
+    "1_real_route_or_screen": "Partly: the real StaffTable, dialog and checkboxes, with useAllStaff and backendApi faked. Not mounted through a router route.",
+    "2_stored_holder": "Not assessed: the repair changes no backend binding.",
+    "3_capability_ids": "Not assessed: the repair asks for no capability id.",
+    "4_stored_record_chain": "Not assessed: the repair changes no record or grant.",
+    "5_way_in": "Not assessed: no new screen. See follow_ups on the mobile card view.",
+    "6_record_producible": "Not assessed: the repair changes no product route."
+  },
+  "checks": {
+    "unbounded_queries": "PASS: 8322 backend files, 1710 findMany calls, zero unbounded",
+    "god_files": "PASS: 8282 source files scanned with four per-tree floors"
+  },
+  "follow_ups": [
+    "A save for A that resolves after the dialog moved to B runs the onSuccess built for B: it closes B's dialog, discards B's unsaved ticks and invalidates B's roles key instead of A's (ManageRolesDialog.tsx:78-89). The required change above covers it.",
+    "Outside this piece: a paused (offline) roles read has isLoading and isError both false, so every box shows unticked (ManageRolesDialog.tsx:65-68, 148-166); a tick and Save would replace the person's role set with only that tick (INV-TRUTH-001).",
+    "Outside this piece: StaffTable's mobile branch returns before the dialog is mounted (StaffTable.tsx:122-131), so the card view's Manage roles action opens nothing.",
+    "The reset is tied to close events, not to the person. key={userId} on the dialog in StaffTable would discard ticks on any change of person."
+  ],
+  "owner_questions": [],
+  "not_done": [
+    "The HIGH finding was not reproduced by running code: the owner order allows the spec tests only.",
+    "The new test was not run against the pre-fix dialog; the builder's recorded failing line was not re-run.",
+    "No type check, lint, related tests or gate sections: this branch changes no product file."
+  ]
+}

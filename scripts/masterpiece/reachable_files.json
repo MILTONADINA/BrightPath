@@ -1905,6 +1905,7 @@
 "apps/portal/src/hooks/useRoleNavigation/index.ts",
 "apps/portal/src/hooks/useRoleNavigation/nav-academic.ts",
 "apps/portal/src/hooks/useRoleNavigation/nav-admin.ts",
+"apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts",
 "apps/portal/src/hooks/useRoleNavigation/nav-platform-owner.ts",
 "apps/portal/src/hooks/useRoleNavigation/nav-support.ts",
 "apps/portal/src/hooks/useRoleNavigation/types.ts",

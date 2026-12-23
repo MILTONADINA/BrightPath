@@ -1,4 +1,4 @@
--- Feature 30 FR-072 / FR-073: who owns a tenant. The authority source admits a
+-- Feature 30 FR-074 / FR-075: who owns a tenant. The authority source admits a
 -- TENANT_OWNER capability only for the person this record names (FR-042).
 --   * one live record per tenant;
 --   * backend only: RLS on, a deny-all policy, nothing for anon/authenticated,
@@ -42,7 +42,7 @@ REVOKE ALL ON public.tenant_owner_records
   FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT, INSERT ON public.tenant_owner_records TO service_role;
 
--- FR-073: sign-up writes the founder's record in the tenant's own transaction.
+-- FR-075: sign-up writes the founder's record in the tenant's own transaction.
 -- Both functions are restated from 20261208010000_profile_tenant_binding_guard
 -- with ONE insert added; a later redefinition MUST keep that insert.
 CREATE OR REPLACE FUNCTION public.initialize_tenant_for_signup(
@@ -111,7 +111,7 @@ BEGIN
     full_name = COALESCE(EXCLUDED.full_name, public.profiles.full_name),
     email = COALESCE(EXCLUDED.email, public.profiles.email);
 
-  -- Feature 30 FR-073: the founder is the owner of record.
+  -- Feature 30 FR-075: the founder is the owner of record.
   INSERT INTO public.tenant_owner_records (tenant_id, owner_person_id, source)
   VALUES (v_tenant_id, p_user_id, 'SELF_SIGNUP');
 
@@ -173,7 +173,7 @@ BEGIN
     full_name = COALESCE(EXCLUDED.full_name, public.profiles.full_name),
     email     = COALESCE(EXCLUDED.email,     public.profiles.email);
 
-  -- Feature 30 FR-073: the founder is the owner of record.
+  -- Feature 30 FR-075: the founder is the owner of record.
   INSERT INTO public.tenant_owner_records (tenant_id, owner_person_id, source)
   VALUES (v_tenant_id, p_user_id, 'SELF_SIGNUP');
 

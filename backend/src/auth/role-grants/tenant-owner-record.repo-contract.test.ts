@@ -1,5 +1,5 @@
 /**
- * Feature 30 FR-072 / FR-073 (AS-R7-AC1, AC2, AC5): who writes the tenant owner
+ * Feature 30 FR-074 / FR-075 (AS-R7-AC1, AC2, AC5): who writes the tenant owner
  * record, against a real PostgreSQL (PGlite) that replays the whole migration
  * chain. Sign-up, provisioning helpers, the platform invitation route and the
  * acceptance are the product's own; only invitation delivery is a sandbox.
@@ -180,7 +180,7 @@ const SIGN_UPS: [string, Parameters<typeof signUp>[1]][] = [
   ['a group', { setupType: SetupType.GROUP }],
 ];
 
-describe('FR-073 AS-R7-AC1 sign-up records the founder', () => {
+describe('FR-075 AS-R7-AC1sign-up records the founder', () => {
   it.each(SIGN_UPS)(
     '%s: one live record, in the tenant transaction',
     async (_n, options) => {
@@ -227,7 +227,7 @@ describe('FR-073 AS-R7-AC1 sign-up records the founder', () => {
   });
 });
 
-describe('FR-073 AS-R7-AC2 the bootstrap invitation records the owner', () => {
+describe('FR-075 AS-R7-AC2the bootstrap invitation records the owner', () => {
   it('accepting the bootstrap-owner invitation writes it', async () => {
     const email = ownerEmail();
     const tenant = await provision(email);
@@ -303,7 +303,7 @@ describe('FR-073 AS-R7-AC2 the bootstrap invitation records the owner', () => {
   });
 });
 
-describe('FR-072 AS-R7-AC5 what the table refuses', () => {
+describe('FR-074 AS-R7-AC5what the table refuses', () => {
   const holds = async (role: string, right: string) => {
     const [row] = await prisma.$queryRawUnsafe<{ held: boolean }[]>(
       `SELECT has_table_privilege('${role}', 'public.tenant_owner_records', '${right}') AS held`,

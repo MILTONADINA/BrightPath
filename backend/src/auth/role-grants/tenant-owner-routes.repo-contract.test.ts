@@ -1,5 +1,5 @@
 /**
- * Feature 30 FR-042 / FR-072 (AS-R7-AC3, AC4): the tenant-owner routes over the
+ * Feature 30 FR-042 / FR-074 (AS-R7-AC3, AC4): the tenant-owner routes over the
  * record a real sign-up writes, on the replayed migration chain. Each request
  * is HTTP through the real controller, RolesGuard, validation pipe, lifecycle
  * authority, role-grants providers, step-up verifier, factor and elevation
@@ -417,7 +417,7 @@ describe('FR-042 AS-R7-AC4 the founder recorded by sign-up', () => {
   });
 });
 
-describe('FR-072 AS-R7-AC3 who is refused', () => {
+describe('FR-074 AS-R7-AC3who is refused', () => {
   const refused = async (tenantId: string) => {
     const response = await claimSlug(tenantId);
     expect(response.status).toBe(403);

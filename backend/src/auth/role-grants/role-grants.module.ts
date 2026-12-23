@@ -35,7 +35,7 @@ import { PrismaTenantOwnerRecords } from './tenant-owner-records.store';
       provide: SCHOOL_NOMINATION_SOURCE,
       useClass: SchoolApproverNominationSource,
     },
-    // FR-072: the live owner record of the asked tenant.
+    // FR-074: the live owner record of the asked tenant.
     { provide: TENANT_OWNER_RECORD_SOURCE, useClass: PrismaTenantOwnerRecords },
     // FR-049: admits only an elevation of the acting session; no owner record,
     // no authority.

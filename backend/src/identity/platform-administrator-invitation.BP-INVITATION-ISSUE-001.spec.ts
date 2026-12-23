@@ -166,7 +166,7 @@ function world() {
     tenant_restrictions: table([], []),
     entitlement_suspensions: table([], []),
     tenant_cancellations: table([], []),
-    // FR-073: acceptance asks whether this tenant was provisioned for the invitee.
+    // FR-075: acceptance asks whether this tenant was provisioned for the invitee.
     tenant_provisioning_intents: table([], []),
     public_users: publicUsers,
     identity_invitations: Object.assign(invitations, {

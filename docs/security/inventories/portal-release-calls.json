@@ -11,7 +11,7 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 189,
+  "catalogue_entry_count": 183,
   "counts": {
     "OK": 92,
     "UNCATALOGUED": 4494,
@@ -5910,7 +5910,7 @@
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
-        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:46",
+        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:48",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
@@ -5934,7 +5934,7 @@
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
-        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:46",
+        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:48",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
@@ -5958,7 +5958,7 @@
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
-        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:46",
+        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:48",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
@@ -7479,7 +7479,7 @@
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
-        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:46",
+        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:48",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/lib/api/hod/department.ts:107"
       ],
@@ -7611,7 +7611,7 @@
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
-        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:46",
+        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:48",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:103"
@@ -7635,7 +7635,7 @@
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
-        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:46",
+        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:48",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:129"
@@ -7659,7 +7659,7 @@
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
-        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:46",
+        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:48",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:129"
@@ -7683,7 +7683,7 @@
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
-        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:46",
+        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:48",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:174"
@@ -7707,7 +7707,7 @@
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
-        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:46",
+        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:48",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:185"
@@ -8952,7 +8952,7 @@
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
-        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:46",
+        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:48",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:44"
@@ -8976,7 +8976,7 @@
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
-        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:46",
+        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:48",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:109",
@@ -9001,7 +9001,7 @@
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
-        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:46",
+        "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:48",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/planService.ts:68"

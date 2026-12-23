@@ -132,7 +132,7 @@ function world(opts: { inApp?: boolean } = {}) {
       return { count: 1 };
     }),
   });
-  // FR-073: acceptance writes the owner record, insert-or-nothing.
+  // FR-075: acceptance writes the owner record, insert-or-nothing.
   const ownerRecords = table([], [['tenant_id']]);
   Object.assign(ownerRecords, {
     createMany: jest.fn(async (a: { data: Row[] }) => {

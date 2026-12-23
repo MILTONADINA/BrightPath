@@ -41,7 +41,7 @@ describe('OrganizationService', () => {
       upsert: jest.fn(),
       update: jest.fn(),
     },
-    // FR-073: the founder's actor row, read before it is written.
+    // FR-075: the founder's actor row, read before it is written.
     public_users: { findFirst: jest.fn(), createMany: jest.fn() },
     organizations: {
       findFirst: jest.fn(),

@@ -578,7 +578,10 @@ describe('OnboardingService', () => {
       expect(result.meta).toMatchObject({ total: 0, hasMore: false });
       expect(mockPrismaService.onboarding_state.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { user_id: 'ghost-user', tenant_id: 'tenant-1' },
+          where: {
+            user_id: 'ghost-user',
+            OR: [{ tenant_id: 'tenant-1' }, { tenant_id: null }],
+          },
         }),
       );
     });

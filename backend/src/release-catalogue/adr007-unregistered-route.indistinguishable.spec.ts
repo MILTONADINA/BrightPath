@@ -160,6 +160,7 @@ describe('gap 3 verification: disabled, build-absent and never-existing are indi
     delete process.env.VERCEL;
     delete process.env.VERCEL_ENV;
     process.env.FRONTEND_URL = ORIGIN;
+    process.env.TRUST_PROXY_HOPS = '1';
     // Real build exclusion: readiness (GET /health/detailed) is build-absent.
     excludeNonAdmittedHandlers(
       discoverReleaseControllers([HealthController]),

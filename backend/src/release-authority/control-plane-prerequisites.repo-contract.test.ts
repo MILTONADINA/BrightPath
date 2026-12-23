@@ -196,6 +196,7 @@ describe('Amendment 4 authenticated prerequisite HTTP', () => {
   let practiceV3: GeneratedPractice;
 
   beforeAll(async () => {
+    process.env.TRUST_PROXY_HOPS = '1';
     process.env.MIGRATIONS_DIR = resolve(
       __dirname,
       '../../../supabase/migrations',

@@ -50,6 +50,7 @@ import {
 } from './testing/boot-sign-in.fixtures';
 
 jest.setTimeout(120_000);
+process.env.TRUST_PROXY_HOPS = '1';
 const saved = { ...process.env };
 let db: ReleaseAuthorityDb;
 let app: INestApplication | undefined;

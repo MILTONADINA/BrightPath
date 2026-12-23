@@ -1,0 +1,106 @@
+{
+  "verdict": "FIX",
+  "head": "0b08475c0a",
+  "judged_diff": "git diff 8d0cddd89b..0b08475c0a (portal commit only; 9 files under apps/portal)",
+  "method": "Read the diff and the code it calls; ran the roster and onboarding tests and the portal type check. No probe or mutation tests (owner order 05:45 CST 2026-12-23), so the finding and the follow-ups are from code reading and were not reproduced by a test.",
+  "criteria": [
+    {
+      "criterion": "1. The class column and section warning left the roster screen; one pinned assertion in US-96.1 changed",
+      "result": "PASS",
+      "detail": "The removal is safe on the roster screen: see removed_case_ruling.",
+      "evidence": [
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:172-173 warns only for academic_years_truncated",
+        "apps/portal/src/pages/students/roster-batch/roster-batch-model.ts:155,219 ignore the section list; :170 the class-not-saved finding does not depend on it"
+      ]
+    },
+    {
+      "criterion": "2. The stand-in emits only what staging publishes",
+      "result": "FAIL",
+      "detail": "Capability ids pass: the four ids go through emittable() and all four are in the generated list. The HTTP stand-in does not: it serves a draft cohort, which the list never returns (published only), it omits the list's meta (hasMore, nextCursor), which hides finding F1, and it serves a read that backend/openapi.json does not publish. What the staging deployment itself answers was not checked.",
+      "evidence": [
+        "apps/portal/src/pages/students/roster-batch/feature96-FR-018.place-learners.test.tsx:112-115",
+        "backend/src/academic-versions/academic-cohort-version.helper.ts:131-166",
+        "apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersSection.tsx:27-28"
+      ]
+    },
+    {
+      "criterion": "3. Only the batch's own learners, one published cohort; a failed or slow read is never empty or success; a double submit cannot place twice",
+      "result": "FAIL",
+      "detail": "Holds: learners come only from that batch's committed items, read until hasMore is false; one cohort is chosen, published only; a failed read shows an error and a loading read a spinner; the button is disabled while busy and an unanswered request is resent with the same intent. A later press after success makes a new intent, so it relies on the server's duplicate refusal (FR-017, judged elsewhere). Fails: the cohort list is cut at 50 and shown as complete (F1).",
+      "evidence": [
+        "apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:36-48",
+        "apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersForm.tsx:71-82 (loading and error), :84 (published filter), :88-99 (same intent), :160 (disabled)"
+      ]
+    },
+    {
+      "criterion": "4. What the browser stores for resume holds no personal data beyond what is needed",
+      "result": "PASS",
+      "detail": "This diff adds no storage write. The resume pointer is batch id, intent id and school id in sessionStorage, and sign-out purges it. The placement request (learner ids and numbers) is held in memory only.",
+      "evidence": [
+        "apps/portal/src/pages/students/roster-batch/roster-batch-session.ts:20-22",
+        "apps/portal/src/lib/auth/browser-store-keys.ts:16",
+        "apps/portal/src/lib/web-session/local-private-state.ts:65",
+        "apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersForm.tsx:68"
+      ]
+    }
+  ],
+  "removed_case_ruling": "The removed case protected a cut list of class sections from being shown as complete: fetchRosterOptions stops after 20 pages of 100 and sets class_sections_truncated, and the screen warned because its class picker offered only those rows. Removing the column removes that risk on the roster screen, not only the test. No section is now listed; the fetched sections reach only paste resolution of row.cohort_id, which changes no submitted field and no finding (the class-not-saved note also fires on the pasted text). The one remaining assertion still covers the academic-years warning. Two notes: the page still fetches the sections it no longer shows (RosterBatchPage.tsx:98-105), and the same commit moved the class choice to a new picker with its own cut list and no warning (F1).",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "title": "The Place learners cohort picker shows a list cut at 50 as complete",
+      "where": [
+        "apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersForm.tsx:54,84,135,143",
+        "apps/portal/src/lib/api/academic-versions.ts:111-115",
+        "backend/src/academic-versions/academic-cohort-version.helper.ts:131-166"
+      ],
+      "what": "fetchCohorts() asks for limit 50 and never follows nextCursor. The form reads data only and ignores meta.hasMore. The server returns every published cohort of the school, across all periods, ordered by id.",
+      "effect": "A school with more than 50 published cohorts sees 50 of them, chosen by id order, with no warning. The class the administrator needs can be missing, and nothing in the portal form reaches it.",
+      "fix": "Follow nextCursor until hasMore is false (or narrow the read to the right period and still page it), say so if it is cut, and add a test whose stand-in answers hasMore true."
+    }
+  ],
+  "follow_ups": [
+    "MEDIUM, false outcome: PlaceLearnersForm.tsx:106-112 shows 'The request was refused. Nothing changed.' for every 4xx except 429. A 409 ENROLMENT.BATCH.NOT_COMMITTABLE (an earlier commit still holds the lease after the 30 s client timeout), a 4xx on a later chunk after 100 learners were placed, or a 4xx on the items read after commit would all say nothing changed when something did or is still changing. It also drops the kept intent. Treat these as not finished and re-read the batch.",
+    "MEDIUM, rules breach: GET /enrolment-prerequisite-policies/published (PlaceLearnersForm.tsx:58) is not in backend/openapi.json; commit 07f3457a says OpenAPI and clients were not regenerated. The same call already exists in CohortEnrolSection.tsx on the base. Its catalogue row has no boot rule, so a runtime that enforces release admission would refuse it and this form could not load. Join step: regenerate.",
+    "place-learners-api.ts:41 ignores superseding_outcome, so a committed onboarding item later superseded (for example resubmission_required, wrong_learner) is still placed, with no notice.",
+    "The picker shows name and level with no period, so cohorts of ended periods look like current ones. The server refuses them (ENROLMENT_PERIOD_NOT_OPEN, enrolment-create-transaction.helper.ts:74), but PLACE_REASONS has no entry for that code or ENROLMENT_COHORT_NOT_CURRENT, so the advice shown is 'Check the learner record'.",
+    "PlaceLearnersForm.tsx:74-80: a failed load has no retry control, does not use 'Could not load. Try again.', and has no 'not available in your school's release' copy.",
+    "PlaceLearnersForm.tsx:71 uses isLoading; in react-query 5 a paused (offline) query is not loading, so it would render as no published cohort and no policy. Use isPending.",
+    "PlaceLearnersForm.tsx:87-104 does not clear 'placed', so an earlier 'N learners placed.' stays on screen while a later press is pending or has failed.",
+    "lib/queryClient.ts:19 sets refetchOnMount false, so a cohort published after the form showed none may not appear until the cache entry expires.",
+    "feature96-FR-018.place-learners.test.tsx:61 uses 'as unknown as', which the builder rules forbid.",
+    "Known and ordered as the next commit: a finished batch is reachable only through the sessionStorage pointer in the same tab, and Start new clears it."
+  ],
+  "six_point_bar": {
+    "item": "Place learners (portal)",
+    "1_routed_screen_test": "HOLDS for the screen component: FR-018 renders RosterBatchPage with HTTP, capability projection and auth mocked; the route wrapper is not exercised",
+    "2_backend_admits_stored_holder": "NOT JUDGED (backend is judged elsewhere)",
+    "3_capability_ids_are_emitted_BP_ids": "HOLDS",
+    "4_stored_record_chain": "NOT JUDGED (backend and grant chain)",
+    "5_way_in": "PARTIAL: Students page button (pages/Students.tsx:119) reaches the screen and the button shows on a finished batch, but only in the tab that holds the resume pointer",
+    "6_needed_records_producible": "NOT VERIFIED end to end: the policy panel is on the form and cohorts have their own screen"
+  },
+  "tests_run": [
+    { "file": "src/pages/students/roster-batch/feature96-FR-018.place-learners.test.tsx", "last_line": "Tests  5 passed (5)" },
+    { "file": "src/pages/students/roster-batch/feature96-US-96.1.roster-batch-screen.test.tsx", "last_line": "Tests  12 passed (12)" },
+    { "file": "src/pages/students/roster-batch/feature96-FR-001.roster-batch-outcomes.test.tsx", "last_line": "Tests  8 passed (8)" },
+    { "file": "src/pages/students/roster-batch/feature96-FR-002.roster-batch-verdict.test.tsx", "last_line": "Tests  7 passed (7)" },
+    { "file": "src/pages/students/roster-batch/feature96-FR-004.roster-batch-intent.test.ts", "last_line": "Tests  6 passed (6)" },
+    { "file": "src/pages/students/roster-batch/feature96-FR-005.roster-batch-supersede.test.tsx", "last_line": "Tests  3 passed (3)" },
+    { "file": "src/pages/students/roster-batch/feature96-FR-006.roster-batch-minimum-data.test.tsx", "last_line": "Tests  8 passed (8)" },
+    { "file": "src/tests/roster-batch.strings.test.tsx", "last_line": "Tests  4 passed (4)" },
+    { "file": "src/pages/students/learner-onboard/BP-LEARNER-ONBOARD-001.learner-onboard-screen.test.tsx", "last_line": "Tests  6 passed (6)" }
+  ],
+  "test_total": "Roster 53 of 53 (49 in the roster-batch folder plus 4 strings); onboarding screen 6 of 6",
+  "typecheck": "pnpm --filter @brightpath/portal typecheck: 'portal typecheck: 0 errors (baseline 0, syntax-class 0)', PASS, exit 0",
+  "checks": {
+    "unbounded-queries": "PASS: 8354 backend files, 1739 findMany calls, zero unbounded",
+    "god-files": "PASS: 8298 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "Backend behaviour (FR-017, grant admission, duplicate refusal) not judged: outside this brief.",
+    "No staging or deployed runtime was contacted, so release admission of the published-policy read there is unknown.",
+    "F1 and the follow-ups were not reproduced by a test: the owner order forbids a verifier test campaign."
+  ]
+}

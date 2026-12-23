@@ -134,6 +134,7 @@ export function teacherWorld() {
     conversation_messages: memoryTable([]),
     conversation_participants: memoryTable([]),
     grades: memoryTable([]),
+    students: memoryTable([]),
     realtime_events: memoryTable([]),
     realtime_event_retention: memoryTable([]),
   };
@@ -191,6 +192,7 @@ export function seedClass(world: TeacherWorld, seed: ClassSeed): void {
     organization_id: seed.school ?? SCHOOL_A,
     class_teacher_id: seed.homeroom ?? null,
     name: seed.id,
+    class_sections: [],
     capacity: 40,
     academic_years: {
       tenant_id: tenant,
@@ -217,7 +219,9 @@ function sectionOf(world: TeacherWorld, classId: string): Row {
       class_teacher_id: owner.class_teacher_id,
     },
     _count: { student_enrollments: 0 },
+    class_subjects: [],
   };
+  (owner.class_sections as Row[]).push(section);
   world.db.class_sections.rows.push(section);
   return section;
 }
@@ -239,7 +243,7 @@ export function seedAssignment(
   over: { teacher?: string; effectiveTo?: Date | null } = {},
 ): void {
   const section = sectionOf(world, classId);
-  world.db.class_subjects.rows.push({
+  const assignment: Row = {
     id: `assignment-${classId}-${subjectId}-${over.teacher ?? TEACHER}`,
     tenant_id: section.tenant_id,
     teacher_id: over.teacher ?? TEACHER,
@@ -253,7 +257,9 @@ export function seedAssignment(
       code: subjectId,
       category: null,
     },
-  });
+  };
+  (section.class_subjects as Row[]).push(assignment);
+  world.db.class_subjects.rows.push(assignment);
 }
 
 export function seedAssessment(

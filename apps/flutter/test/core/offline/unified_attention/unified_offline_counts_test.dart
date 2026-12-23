@@ -65,6 +65,20 @@ void main() {
       expect(_shape(await stores.counts()), {_attendance: '0/1'});
     });
 
+    test('a weaker row read later does not hide the stronger one', () async {
+      await stores.record('same', state: 'conflict');
+      await stores.outbox('same');
+
+      expect(_shape(await stores.counts()), {_attendance: '0/1'});
+    });
+
+    test('a catalogue operation is kept over an id that has none', () async {
+      await stores.intent('same', operation: 'students.delete');
+      await stores.outbox('same');
+
+      expect(_shape(await stores.counts()), {_attendance: '1/0'});
+    });
+
     test('wire ids map to catalogue ids and a delete is never dropped',
         () async {
       await stores.intent('round', operation: 'security_rounds.upsert');

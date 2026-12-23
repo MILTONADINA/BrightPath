@@ -375,6 +375,7 @@ describe('US-21.3 / FR-019 / FR-026 acceptance', () => {
       access_grants: store.access_grants,
       access_grant_revocations: store.access_grant_revocations,
       access_grant_events: store.access_grant_events,
+      access_duty_conflicts: store.access_duty_conflicts,
       organizations: store.organizations,
       $executeRaw: store.$executeRaw,
     });

@@ -42,6 +42,7 @@ import {
 import { RoleGrantsController } from '../../auth/role-grants/role-grants.controller';
 import { ApproverNominationsController } from '../../approver-grants/approver-nominations.controller';
 import { ApproverPathSchoolGuard } from '../../approver-grants/approver-path-school.guard';
+import { SchoolCapabilityGrantsController } from '../../school-capability-grants/school-capability-grants.controller';
 import { FinanceCollectionCapabilityGuard } from '../../finance-collection/finance-collection-capability.guard';
 import { FinanceAdjustmentsAdmissionGuard } from '../../finance-adjustments/finance-adjustments-admission.guard';
 import { LocalePolicyCapabilityGuard } from '../../locale-policy/locale-policy-capability.guard';
@@ -92,6 +93,9 @@ type Decider =
   // Path school guard, then the service's live school_administrator grant at
   // that school (assertNominationReader, nominationAuthority).
   | 'NominationIssuerAuthority'
+  // Path school guard, then the live school_administrator grant at that school
+  // re-read inside the grant transaction (capabilityIssuer).
+  | 'CapabilityIssuerAuthority'
   | 'CommDispatchCapabilityGuard'; // exact per-request source, denies all until admitted
 // Merged-tree measurement: the original 89 tenant routes plus one dispatch
 // and 13 timetable routes; this suite verifies the entire decider partition.
@@ -107,6 +111,8 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   LocalePolicyCapabilityGuard: 12,
   // The three approver naming routes (feature-30 FR-039).
   NominationIssuerAuthority: 3,
+  // School capability grant and withdrawal (feature-30 FR-086).
+  CapabilityIssuerAuthority: 2,
   RoleGrantsController: 2,
   SchoolCapabilityGuard: 42,
   CommDispatchCapabilityGuard: 1,
@@ -118,8 +124,10 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
 // attendance reads).
 // Composed measurement: the quarantine effect adds one school-scoped route.
 // Approver naming adds its three school-path routes: 119 -> 122 (measured).
-// Feature 24 LG-6 and LG-7 add five locale reads: 122 -> 127 (measured).
-const CATALOGUED_TENANT_ROUTES = 127;
+// School capability grants add their two: 122 -> 124 (measured).
+// Feature 24 LG-6 and LG-7 add five locale reads on top of them: 124 -> 129
+// (measured).
+const CATALOGUED_TENANT_ROUTES = 129;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');
@@ -145,6 +153,11 @@ function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     guards.includes(ApproverPathSchoolGuard)
   )
     return 'NominationIssuerAuthority';
+  if (
+    r.controller === SchoolCapabilityGrantsController &&
+    guards.includes(ApproverPathSchoolGuard)
+  )
+    return 'CapabilityIssuerAuthority';
   if (r.controller === AcademicPublicationReadsController)
     return 'AcademicHandlerAdmission';
   if (

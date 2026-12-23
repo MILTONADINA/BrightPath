@@ -1,0 +1,1352 @@
+{
+  "wave": "b86-wave-a1",
+  "runs": [
+    {
+      "run": "modules",
+      "command": "cd backend && npx jest src/departments src/hod src/institution src/students src/activities src/messages src/record-boundaries src/principal src/exams src/common/errors src/common/filters src/wiring src/release-catalogue/fragments --maxWorkers=2 --coverage",
+      "last_line": "Tests:       5121 passed, 5121 total",
+      "json_totals": "5121 passed, 0 failed, 5121 total"
+    },
+    {
+      "run": "repo-contract",
+      "command": "cd backend && npx jest -c jest.repo-contract.config.js --maxWorkers=2",
+      "last_line": "Tests:       572 passed, 572 total",
+      "json_totals": "572 passed, 0 failed, 572 total"
+    }
+  ],
+  "items": [
+    {
+      "item": "J096",
+      "criterion": "SR-AC2 draft, publish, supersede; self and unnamed publisher refused; no update or delete",
+      "tests": [
+        {
+          "file": "backend/src/departments/school-records/department-membership.spec.ts",
+          "title": "SR-AC2 SR-AC3 publishes a version every reader then uses, ignoring newer drafts and future versions",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/departments/school-records/department-membership.spec.ts",
+          "title": "SR-AC2 refuses a version older than a published one",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/departments/school-records/department-membership.spec.ts",
+          "title": "SR-AC2 refuses the drafter, the member and an unnamed person as publisher",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/departments/school-records/department-membership.spec.ts",
+          "title": "SR-AC2 refuses a draft without the capability, without a school staff record or about oneself",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/departments/school-records/department-membership.spec.ts",
+          "title": "SR-AC2 refuses a key that an existing unversioned row already holds",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/departments/school-records/department-membership.repo-contract.test.ts",
+          "title": "SR-AC2 SR-AC3 publishes a version every reader then uses, ignoring newer drafts and future versions",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        },
+        {
+          "file": "backend/src/departments/school-records/department-membership.repo-contract.test.ts",
+          "title": "SR-AC2 refuses a version older than a published one",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        },
+        {
+          "file": "backend/src/departments/school-records/department-membership.repo-contract.test.ts",
+          "title": "SR-AC2 refuses the drafter, the member and an unnamed person as publisher",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        },
+        {
+          "file": "backend/src/departments/school-records/department-membership.repo-contract.test.ts",
+          "title": "SR-AC2 refuses a draft without the capability, without a school staff record or about oneself",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        },
+        {
+          "file": "backend/src/departments/school-records/department-membership.repo-contract.test.ts",
+          "title": "SR-AC2 refuses a key that an existing unversioned row already holds",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        },
+        {
+          "file": "backend/src/departments/school-records/department-membership.repo-contract.test.ts",
+          "title": "SR-AC2 the database refuses UPDATE, DELETE and TRUNCATE of versions and publications",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        },
+        {
+          "file": "backend/src/departments/school-records/department-membership.repo-contract.test.ts",
+          "title": "SR-AC2 the database itself refuses a self-published or self-assigned version",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        }
+      ]
+    },
+    {
+      "item": "J096",
+      "criterion": "SR-AC3 readers use only the version in force",
+      "tests": [
+        {
+          "file": "backend/src/departments/school-records/department-membership.spec.ts",
+          "title": "SR-AC3 behaves as before while nothing is in force, drafts included",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/departments/school-records/department-membership.spec.ts",
+          "title": "SR-AC2 SR-AC3 publishes a version every reader then uses, ignoring newer drafts and future versions",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/departments/school-records/department-membership.spec.ts",
+          "title": "SR-AC3 an ending version removes the membership from every reader",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        }
+      ]
+    },
+    {
+      "item": "J096",
+      "criterion": "SR-AC4 another tenant or school reads and writes nothing",
+      "tests": [
+        {
+          "file": "backend/src/departments/school-records/department-membership.spec.ts",
+          "title": "SR-AC4 another school or tenant reads and writes nothing",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/departments/school-records/department-membership.spec.ts",
+          "title": "SR-AC4 every query carries its tenant and school predicates",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        }
+      ]
+    },
+    {
+      "item": "J096",
+      "criterion": "SR-AC5 malformed refused, 100 per page, replay once, release refuses",
+      "tests": [
+        {
+          "file": "backend/src/departments/school-records/department-membership.spec.ts",
+          "title": "SR-AC5 applies a replayed draft and publication once and refuses a reused intent",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/departments/school-records/department-membership.spec.ts",
+          "title": "SR-AC5 pages the version history at most 100 at a time",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/departments/school-records/department-membership.spec.ts",
+          "title": "SR-AC5 a concurrent draft or publication answers VERSION_CONFLICT, never two facts",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/departments/school-records/department-membership.routes.spec.ts",
+          "title": "SR-AC5 refuses malformed input and unknown fields through the DTOs",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/departments/school-records/department-membership.routes.spec.ts",
+          "title": "SR-AC5 answers only the declared fields of a version and a page",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/departments/school-records/department-membership.routes.spec.ts",
+          "title": "SR-AC5 is refused in a release runtime on every route",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        }
+      ]
+    },
+    {
+      "item": "J096",
+      "criterion": "SR-AC6 migration replays with row security and append-only guard",
+      "tests": [
+        {
+          "file": "backend/src/departments/school-records/department-membership.repo-contract.test.ts",
+          "title": "SR-AC6 the migration replays, with row security on and client roles granted nothing",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        },
+        {
+          "file": "backend/src/departments/school-records/department-membership.repo-contract.test.ts",
+          "title": "SR-AC6 the database refuses a version without the fields of its family or with an upper-case key",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        }
+      ]
+    },
+    {
+      "item": "J096",
+      "criterion": "SR-AC7 upper-case ids are the same record",
+      "tests": [
+        {
+          "file": "backend/src/departments/school-records/department-membership.spec.ts",
+          "title": "SR-AC7 upper-case ids name the same series, and still block the delete",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        }
+      ]
+    },
+    {
+      "item": "J096",
+      "criterion": "SR-003 a not-named refusal reaches the screen with a prompt to name an approver",
+      "tests": [
+        {
+          "file": "backend/src/departments/school-records/school-record-refusal-wire.spec.ts",
+          "title": "sends the not-named code with a message to invite and name an approver through the production error filter",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        }
+      ]
+    },
+    {
+      "item": "J096",
+      "criterion": "SR-003 a nomination withdrawn before the write stops the publication (migrated schema, real adapter)",
+      "tests": [
+        {
+          "file": "backend/src/departments/school-records/approver-recheck.repo-contract.test.ts",
+          "title": "publishes while the nomination stands and refuses once it is withdrawn before the write",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        }
+      ]
+    },
+    {
+      "item": "J107",
+      "criterion": "SR-AC2 draft, publish, supersede; self and unnamed publisher refused",
+      "tests": [
+        {
+          "file": "backend/src/hod/subject-assignments/subject-assignment.spec.ts",
+          "title": "SR-AC2 SR-AC3 publishes an assignment the readers use, not a newer draft or a future end",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/hod/subject-assignments/subject-assignment.spec.ts",
+          "title": "SR-AC2 refuses self-assignment, self-publication and an unnamed publisher",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/hod/subject-assignments/subject-assignment.spec.ts",
+          "title": "SR-AC2 keeps the existing unversioned assignment as it is",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        }
+      ]
+    },
+    {
+      "item": "J107",
+      "criterion": "SR-AC3 readers use only the version in force",
+      "tests": [
+        {
+          "file": "backend/src/hod/subject-assignments/subject-assignment.spec.ts",
+          "title": "SR-AC3 gives readers nothing new while only a draft exists",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/hod/subject-assignments/subject-assignment.spec.ts",
+          "title": "SR-AC2 SR-AC3 publishes an assignment the readers use, not a newer draft or a future end",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/hod/subject-assignments/subject-assignment.spec.ts",
+          "title": "SR-AC3 ends an assignment by a new version",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        }
+      ]
+    },
+    {
+      "item": "J107",
+      "criterion": "SR-AC3 message readers see a published assignment and still see old rows",
+      "tests": [
+        {
+          "file": "backend/src/messages/conversation-recipient-directory.repo-contract.test.ts",
+          "title": "offers a guardian the teacher of a published assignment or an old row, and no other",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        },
+        {
+          "file": "backend/src/messages/conversation-recipient-directory.repo-contract.test.ts",
+          "title": "offers a teacher the guardians of a published assignment or an old row, and no other",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        },
+        {
+          "file": "backend/src/messages/conversation-recipient-directory.repo-contract.test.ts",
+          "title": "offers the head of department the guardians of both, and of no other",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        },
+        {
+          "file": "backend/src/record-boundaries/messages/message-class-audience.repo-contract.test.ts",
+          "title": "admits the sender of a published assignment or an old row, and no other",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        }
+      ]
+    },
+    {
+      "item": "J107",
+      "criterion": "SR-AC3 no database function or view reads an old membership or assignment table",
+      "tests": [
+        {
+          "file": "backend/src/messages/conversation-recipient-directory.repo-contract.test.ts",
+          "title": "finds no database function or view in the migrated schema that reads an old membership or assignment table",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        }
+      ]
+    },
+    {
+      "item": "J107",
+      "criterion": "SR-AC4 another tenant or school reads and writes nothing",
+      "tests": [
+        {
+          "file": "backend/src/hod/subject-assignments/subject-assignment.spec.ts",
+          "title": "SR-AC4 another school or tenant reads and writes nothing",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/hod/subject-assignments/subject-assignment.spec.ts",
+          "title": "SR-AC4 every query carries its tenant and school predicates",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        }
+      ]
+    },
+    {
+      "item": "J107",
+      "criterion": "SR-AC5 malformed refused and release refuses",
+      "tests": [
+        {
+          "file": "backend/src/hod/subject-assignments/subject-assignment.routes.spec.ts",
+          "title": "SR-AC5 refuses malformed input and unknown fields through the DTO",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/hod/subject-assignments/subject-assignment.routes.spec.ts",
+          "title": "SR-AC5 is refused in a release runtime on every route",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        }
+      ]
+    },
+    {
+      "item": "J107",
+      "criterion": "SR-AC6 the migrated database holds the same scenarios",
+      "tests": [
+        {
+          "file": "backend/src/hod/subject-assignments/subject-assignment.repo-contract.test.ts",
+          "title": "SR-AC3 gives readers nothing new while only a draft exists",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        },
+        {
+          "file": "backend/src/hod/subject-assignments/subject-assignment.repo-contract.test.ts",
+          "title": "SR-AC2 SR-AC3 publishes an assignment the readers use, not a newer draft or a future end",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        },
+        {
+          "file": "backend/src/hod/subject-assignments/subject-assignment.repo-contract.test.ts",
+          "title": "SR-AC3 ends an assignment by a new version",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        },
+        {
+          "file": "backend/src/hod/subject-assignments/subject-assignment.repo-contract.test.ts",
+          "title": "SR-AC2 refuses self-assignment, self-publication and an unnamed publisher",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        },
+        {
+          "file": "backend/src/hod/subject-assignments/subject-assignment.repo-contract.test.ts",
+          "title": "SR-AC2 keeps the existing unversioned assignment as it is",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        },
+        {
+          "file": "backend/src/hod/subject-assignments/subject-assignment.repo-contract.test.ts",
+          "title": "SR-AC4 another school or tenant reads and writes nothing",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        }
+      ]
+    },
+    {
+      "item": "J087",
+      "criterion": "SR-AC2 draft, publish, supersede; drafter and unnamed publisher refused",
+      "tests": [
+        {
+          "file": "backend/src/institution/services/milestone-definitions/milestone-definition.spec.ts",
+          "title": "SR-AC2 SR-AC3 publishes a definition that progress can be recorded against",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/institution/services/milestone-definitions/milestone-definition.spec.ts",
+          "title": "SR-AC3 SR-AC2 supersedes: readers take the version in force, never a draft or a future one",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/institution/services/milestone-definitions/milestone-definition.spec.ts",
+          "title": "SR-AC2 refuses the drafter and an unnamed person as publisher",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/institution/services/milestone-definitions/milestone-definition.spec.ts",
+          "title": "SR-AC2 keeps an existing definition as it is and refuses an unknown one",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        }
+      ]
+    },
+    {
+      "item": "J087",
+      "criterion": "SR-AC3 readers use only the version in force",
+      "tests": [
+        {
+          "file": "backend/src/institution/services/milestone-definitions/milestone-definition.spec.ts",
+          "title": "SR-AC3 shows only what existed before while the definition is a draft",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/institution/services/milestone-definitions/milestone-definition.spec.ts",
+          "title": "SR-AC2 SR-AC3 publishes a definition that progress can be recorded against",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/institution/services/milestone-definitions/milestone-definition.spec.ts",
+          "title": "SR-AC3 SR-AC2 supersedes: readers take the version in force, never a draft or a future one",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/institution/services/milestone-definitions/milestone-definition.spec.ts",
+          "title": "SR-AC3 a retired definition leaves the list, takes no progress and keeps its history",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        }
+      ]
+    },
+    {
+      "item": "J087",
+      "criterion": "SR-AC4 another tenant or school reads and writes nothing",
+      "tests": [
+        {
+          "file": "backend/src/institution/services/milestone-definitions/milestone-definition.spec.ts",
+          "title": "SR-AC4 another school or tenant reads and writes nothing",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/institution/services/milestone-definitions/milestone-definition.spec.ts",
+          "title": "SR-AC4 every query carries its tenant and school predicates",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        }
+      ]
+    },
+    {
+      "item": "J087",
+      "criterion": "SR-AC5 malformed refused and release refuses",
+      "tests": [
+        {
+          "file": "backend/src/institution/services/milestone-definitions/milestone-definition.routes.spec.ts",
+          "title": "SR-AC5 refuses malformed input and unknown fields through the DTO",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/institution/services/milestone-definitions/milestone-definition.routes.spec.ts",
+          "title": "SR-AC5 is refused in a release runtime on every route",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        }
+      ]
+    },
+    {
+      "item": "J087",
+      "criterion": "SR-AC7 and SR-AC8 ids: letter case and no claiming of an existing row",
+      "tests": [
+        {
+          "file": "backend/src/institution/services/milestone-definitions/milestone-definition.spec.ts",
+          "title": "SR-AC7 the upper-case form of a governed id is refused like the lower-case form",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/institution/services/milestone-definitions/milestone-definition.spec.ts",
+          "title": "SR-AC8 an intent id equal to an existing row id cannot take that row",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/institution/services/milestone-definitions/milestone-definition.spec.ts",
+          "title": "SR-AC8 the server derives a new key and the first publication never adopts a row",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        }
+      ]
+    },
+    {
+      "item": "J087",
+      "criterion": "SR-AC6 the migrated database holds the same scenarios",
+      "tests": [
+        {
+          "file": "backend/src/institution/services/milestone-definitions/milestone-definition.repo-contract.test.ts",
+          "title": "SR-AC3 shows only what existed before while the definition is a draft",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        },
+        {
+          "file": "backend/src/institution/services/milestone-definitions/milestone-definition.repo-contract.test.ts",
+          "title": "SR-AC2 SR-AC3 publishes a definition that progress can be recorded against",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        },
+        {
+          "file": "backend/src/institution/services/milestone-definitions/milestone-definition.repo-contract.test.ts",
+          "title": "SR-AC3 SR-AC2 supersedes: readers take the version in force, never a draft or a future one",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        },
+        {
+          "file": "backend/src/institution/services/milestone-definitions/milestone-definition.repo-contract.test.ts",
+          "title": "SR-AC2 refuses the drafter and an unnamed person as publisher",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        },
+        {
+          "file": "backend/src/institution/services/milestone-definitions/milestone-definition.repo-contract.test.ts",
+          "title": "SR-AC2 keeps an existing definition as it is and refuses an unknown one",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        },
+        {
+          "file": "backend/src/institution/services/milestone-definitions/milestone-definition.repo-contract.test.ts",
+          "title": "SR-AC4 another school or tenant reads and writes nothing",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        },
+        {
+          "file": "backend/src/institution/services/milestone-definitions/milestone-definition.repo-contract.test.ts",
+          "title": "SR-AC8 an intent id equal to an existing row id cannot take that row",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        },
+        {
+          "file": "backend/src/institution/services/milestone-definitions/milestone-definition.repo-contract.test.ts",
+          "title": "SR-AC7 the upper-case form of a governed id is refused like the lower-case form",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        },
+        {
+          "file": "backend/src/institution/services/milestone-definitions/milestone-definition.repo-contract.test.ts",
+          "title": "SR-AC3 a retired definition leaves the list, takes no progress and keeps its history",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        },
+        {
+          "file": "backend/src/institution/services/milestone-definitions/milestone-definition.repo-contract.test.ts",
+          "title": "SR-AC8 the server derives a new key and the first publication never adopts a row",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        }
+      ]
+    },
+    {
+      "item": "J098",
+      "criterion": "LR-AC-1 draft, publish by a second person, supersede; unnamed refused",
+      "tests": [
+        {
+          "file": "backend/src/students/learner-records/learner-record-achievement.spec.ts",
+          "title": "LR-AC-1: draft, publish by a second person, supersede and revoke",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/students/learner-records/learner-record-achievement.spec.ts",
+          "title": "LR-AC-1: the drafter and an unnamed person cannot publish",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/students/learner-records/learner-record-achievement.spec.ts",
+          "title": "LR-AC-1: stale, repeated and empty corrections are refused",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        }
+      ]
+    },
+    {
+      "item": "J098",
+      "criterion": "LR-AC-2 readers return the version in force",
+      "tests": [
+        {
+          "file": "backend/src/students/learner-records/learner-record-achievement.spec.ts",
+          "title": "LR-AC-2: legacy rows and entries in force page together, newest first",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/students/learner-records/learner-record-achievement.spec.ts",
+          "title": "LR-AC-2: a withdrawn learner keeps the history and it can be corrected",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/students/learner-records/learner-record-achievement.spec.ts",
+          "title": "LR-AC-2: a revocation in force is not returned by the in-force read",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        }
+      ]
+    },
+    {
+      "item": "J098",
+      "criterion": "LR-AC-3 another tenant or school reads and writes nothing",
+      "tests": [
+        {
+          "file": "backend/src/students/learner-records/learner-record-achievement.spec.ts",
+          "title": "LR-AC-3: another school or tenant reads and writes nothing",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/students/learner-records/learner-record-achievement.spec.ts",
+          "title": "LR-AC-3: a year or term of another tenant is refused",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/students/learner-records/learner-record-achievement.spec.ts",
+          "title": "LR-AC-3: every read of the record tables names tenant and school",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/students/learner-records/learner-record-achievement.spec.ts",
+          "title": "LR-AC-3: the sibling school cannot replay or correct this school",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        }
+      ]
+    },
+    {
+      "item": "J098",
+      "criterion": "LR-AC-4 routes: malformed refused, replay once, at most 100, release refuses",
+      "tests": [
+        {
+          "file": "backend/src/students/learner-records/learner-record-achievement.spec.ts",
+          "title": "LR-AC-4: a replayed write applies once and a reused intent conflicts",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/students/learner-records/learner-record.routes.spec.ts",
+          "title": "refuses malformed drafts before anything is written",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/students/learner-records/learner-record.routes.spec.ts",
+          "title": "drafts certificates and memberships through their own DTOs",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/students/learner-records/learner-record.routes.spec.ts",
+          "title": "pages the list at 100 at most and refuses an unknown family",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/students/learner-records/learner-record.routes.spec.ts",
+          "title": "refuses by default and carries the approver prompt to the client",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/students/learner-records/learner-record.routes.spec.ts",
+          "title": "is refused in a release runtime before the service runs",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/students/learner-records/learner-record.routes.spec.ts",
+          "title": "hands the student routes to the reader with the caller tenant",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/students/learner-records/learner-record.routes.spec.ts",
+          "title": "builds the module with every authority refusing",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/students/learner-records/learner-record.edges.spec.ts",
+          "title": "LR-AC-4: a failure other than a duplicate is not reported as a conflict",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/students/learner-records/learner-record.edges.spec.ts",
+          "title": "LR-AC-4: two writes of one intent at once apply once",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/students/learner-records/learner-record-release.spec.ts",
+          "title": "refuses draftAchievement",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/students/learner-records/learner-record-release.spec.ts",
+          "title": "refuses draftCertificate",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/students/learner-records/learner-record-release.spec.ts",
+          "title": "refuses draftMembership",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/students/learner-records/learner-record-release.spec.ts",
+          "title": "refuses publish",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/students/learner-records/learner-record-release.spec.ts",
+          "title": "refuses list",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        }
+      ]
+    },
+    {
+      "item": "J098",
+      "criterion": "LR-AC-5 migration chain applies with row security, no client grant, append-only",
+      "tests": [
+        {
+          "file": "backend/src/students/learner-records/learner-records-db.repo-contract.test.ts",
+          "title": "refuses UPDATE, DELETE and TRUNCATE, and grants client roles nothing",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        },
+        {
+          "file": "backend/src/students/learner-records/learner-records-db.repo-contract.test.ts",
+          "title": "refuses a self publication, an older version and a foreign school at the database",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        }
+      ]
+    },
+    {
+      "item": "J098",
+      "criterion": "FR-013 the not-named refusal reaches the screen with a prompt to name an approver",
+      "tests": [
+        {
+          "file": "backend/src/students/learner-records/learner-record-refusal-wire.spec.ts",
+          "title": "sends the not-named code with a message to invite and name an approver through the production error filter",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        }
+      ]
+    },
+    {
+      "item": "J098",
+      "criterion": "FR-013 a nomination withdrawn before the write stops the publication (migrated schema, real adapter)",
+      "tests": [
+        {
+          "file": "backend/src/students/learner-records/approver-recheck.repo-contract.test.ts",
+          "title": "publishes while the nomination stands and refuses once it is withdrawn before the write",
+          "status": "passed",
+          "run": "repo-contract",
+          "last_passing_line": "Tests:       572 passed, 572 total"
+        }
+      ]
+    },
+    {
+      "item": "J099",
+      "criterion": "LR-AC-1 and LR-AC-2 a certificate is issued only by publication; revocation supersedes; legacy pages",
+      "tests": [
+        {
+          "file": "backend/src/students/learner-records/learner-record-certificate.spec.ts",
+          "title": "LR-AC-1 FR-015: a certificate is issued only by publication and carries its version",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/students/learner-records/learner-record-certificate.spec.ts",
+          "title": "LR-AC-2 FR-015: a revocation is a new version that supersedes",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/students/learner-records/learner-record-certificate.spec.ts",
+          "title": "LR-AC-2: legacy certificates page with issued ones",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        }
+      ]
+    },
+    {
+      "item": "J095",
+      "criterion": "LR-AC-1 to LR-AC-3 membership counts once published; scope; existing roster kept",
+      "tests": [
+        {
+          "file": "backend/src/students/learner-records/learner-record-membership.spec.ts",
+          "title": "LR-AC-1 LR-AC-2: a membership counts only once published, until revoked",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/students/learner-records/learner-record-membership.spec.ts",
+          "title": "FR-016 LR-AC-3: only a covering school scope sees the membership",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/students/learner-records/learner-record-membership.spec.ts",
+          "title": "LR-AC-2: an existing roster row stays the identity and is not doubled",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/students/learner-records/learner-record-membership.spec.ts",
+          "title": "FR-012 LR-AC-3: a team of another tenant is refused",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        }
+      ]
+    },
+    {
+      "item": "J097",
+      "criterion": "DLP-1 and DLP-2 the leave queue and count read governed leave only",
+      "tests": [
+        {
+          "file": "backend/src/principal/principal-leave-projection.isolation.spec.ts",
+          "title": "lists no record of another tenant",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-projection.isolation.spec.ts",
+          "title": "lists no record of a sibling school",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-projection.isolation.spec.ts",
+          "title": "counts no record of another tenant",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-projection.isolation.spec.ts",
+          "title": "counts no record of a sibling school",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-projection.isolation.spec.ts",
+          "title": "shows no name from another tenant staff record",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-projection.isolation.spec.ts",
+          "title": "shows no name from a staff record of another school than the leave",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-projection.isolation.spec.ts",
+          "title": "shows no name from a removed staff record",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-projection.isolation.spec.ts",
+          "title": "neither lists nor counts an imported legacy record",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-projection.isolation.spec.ts",
+          "title": "neither lists nor counts an unpinned policy record",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-projection.isolation.spec.ts",
+          "title": "neither lists nor counts an already decided record",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-projection.isolation.spec.ts",
+          "title": "keeps an appealed record pending",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-projection.isolation.spec.ts",
+          "title": "returns no reason or evidence text",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-projection.isolation.spec.ts",
+          "title": "returns at most 100 records and still counts all of them",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-projection.isolation.spec.ts",
+          "title": "counts leave in the leave grant schools, not the role schools",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        }
+      ]
+    },
+    {
+      "item": "J097",
+      "criterion": "DLP-3 no leave grant, no leave data",
+      "tests": [
+        {
+          "file": "backend/src/principal/principal-leave-projection.helper.spec.ts",
+          "title": "refuses missing or revoked grants (null) without reading leave",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-projection.helper.spec.ts",
+          "title": "refuses missing or revoked grants ({\"tenantWide\":false,\"organizationIds\":[]}) without reading leave",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-projection.helper.spec.ts",
+          "title": "refuses unresolved caller/tenant ()",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-projection.helper.spec.ts",
+          "title": "refuses unresolved caller/tenant (caller-1)",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-projection.helper.spec.ts",
+          "title": "does not turn a grant-provider outage into a clear queue",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-projection.helper.spec.ts",
+          "title": "ships deny-by-default bindings for both list and count",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-projection.helper.spec.ts",
+          "title": "reads native policy-bound pending and appealed records under the named reader scope",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-projection.helper.spec.ts",
+          "title": "returns an honest empty page without reading staff",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-projection.helper.spec.ts",
+          "title": "keeps count scope independent from an unrelated role scope",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-projection.helper.spec.ts",
+          "title": "transports only category/dates/identity and rechecks the grant on retry after revocation",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        }
+      ]
+    },
+    {
+      "item": "J097",
+      "criterion": "DLP-7 and DLP-8 the queue pages and declares its refusals",
+      "tests": [
+        {
+          "file": "backend/src/principal/principal-leave-paging.spec.ts",
+          "title": "pages through every pending record, ties included, without repeats",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-paging.spec.ts",
+          "title": "continues after a record that has been decided since its page was read",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-paging.spec.ts",
+          "title": "refuses a cursor from another tenant",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-paging.spec.ts",
+          "title": "refuses a cursor from a sibling school",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-paging.spec.ts",
+          "title": "refuses a cursor from nowhere",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-paging.spec.ts",
+          "title": "refuses the query ?limit=101",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-paging.spec.ts",
+          "title": "refuses the query ?limit=0",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-paging.spec.ts",
+          "title": "refuses the query ?cursor=abc",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-paging.spec.ts",
+          "title": "refuses the query ?state=APPROVED",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-paging.spec.ts",
+          "title": "declares 403 on the leave queue",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/principal/principal-leave-paging.spec.ts",
+          "title": "declares 503 on both practice-test routes",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        }
+      ]
+    },
+    {
+      "item": "J089",
+      "criterion": "PEC-1 the practice catalogue refuses without content",
+      "tests": [
+        {
+          "file": "backend/src/exams/practice-tests.service.spec.ts",
+          "title": "refuses even a populated tenant catalogue until owner scope is approved",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        }
+      ]
+    },
+    {
+      "item": "J089",
+      "criterion": "PEC-2 a result submission refuses and writes nothing",
+      "tests": [
+        {
+          "file": "backend/src/exams/practice-test-results.service.spec.ts",
+          "title": "refuses results for owner-gated content without persisting them",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        }
+      ]
+    },
+    {
+      "item": "J089",
+      "criterion": "PEC-3 another school or tenant learner is unknown",
+      "tests": [
+        {
+          "file": "backend/src/exams/exams-operations-cross-school.spec.ts",
+          "title": "the PDF report sees only own-school assessments and learners",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/exams/exams-operations-cross-school.spec.ts",
+          "title": "refuses a sibling-school or foreign-tenant learner with 404 and writes nothing",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/exams/exams-operations-cross-school.spec.ts",
+          "title": "answers 404 to a tenant-wide caller for a foreign-tenant learner",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/exams/exams-operations-cross-school.spec.ts",
+          "title": "refuses owner-gated content for an own-school learner without writing",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        }
+      ]
+    },
+    {
+      "item": "wiring",
+      "criterion": "every module of the wave boots, resolves and is bound to the school-named grant",
+      "tests": [
+        {
+          "file": "backend/src/wiring/wave-a1.wiring.module.spec.ts",
+          "title": "imports every module of the wave",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/wiring/wave-a1.wiring.module.spec.ts",
+          "title": "boots and resolves every provider and controller of every module it imports",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/wiring/wave-a1.wiring.module.spec.ts",
+          "title": "binds each approver port of the wave to the school-named grant",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/wiring/wave-a1.wiring.module.spec.ts",
+          "title": "is imported by the application exactly when its entries are in the catalogue",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        }
+      ]
+    },
+    {
+      "item": "wiring",
+      "criterion": "every route of the wave has one complete catalogue entry",
+      "tests": [
+        {
+          "file": "backend/src/release-catalogue/fragments/wave-a1.entries.spec.ts",
+          "title": "passes the catalogue checks, one complete entry for every route of the wave",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        },
+        {
+          "file": "backend/src/release-catalogue/fragments/wave-a1.entries.spec.ts",
+          "title": "classes a write as an intent-idempotent effect and a list as a read",
+          "status": "passed",
+          "run": "modules",
+          "last_passing_line": "Tests:       5121 passed, 5121 total"
+        }
+      ]
+    }
+  ],
+  "not_built": [
+    {
+      "item": "J086",
+      "why": "held by its branch: reconciling existing registration and section identities needs the supervisor"
+    }
+  ]
+}

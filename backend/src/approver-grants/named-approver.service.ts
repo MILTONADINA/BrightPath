@@ -24,28 +24,15 @@ import {
   nominations,
   schoolMember,
 } from './approver-grants-read.helper';
+import type {
+  ApproverDecision,
+  NamedApproverPort,
+  NamedApproverRequest,
+} from './named-approver.types';
 
-/** No method takes a time: the database clock decides (feature-30 FR-026).
- * A consumer that writes on the answer MUST pass its own transaction.
- */
-export interface NamedApproverPort {
-  isNamedApprover(
-    schoolOrInstitutionId: string,
-    family: string,
-    personId: string,
-    tx?: Prisma.TransactionClient,
-  ): Promise<boolean>;
-}
-export interface NamedApproverRequest {
-  user?: {
-    tenant_id?: string | null;
-    actorSub?: string;
-    impersonationSessionId?: string;
-  };
-}
+export type { ApproverDecision, NamedApproverPort, NamedApproverRequest };
+
 export const NAMED_APPROVER = Symbol('NAMED_APPROVER');
-export type ApproverDecision =
-  'NAMED_APPROVER' | 'APPROVER_NOT_NAMED_YET' | 'APPROVER_NOT_NAMED';
 
 /** Bind another module's port with useExisting: NamedApproverService.
  * Tenant is derived from the authenticated request, NEVER from the port arguments.

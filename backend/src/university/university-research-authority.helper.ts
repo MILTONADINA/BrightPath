@@ -128,7 +128,10 @@ export async function loadResearchAuthorityGrants(
   ];
 }
 
-/** Families activated for the school by an explicit profile row, not revoked. */
+/**
+ * Families activated for the school by an explicit profile row, not revoked:
+ * no appended revocation (FR-027), and no earlier `revoked_at` on the row.
+ */
 export async function loadActivatedFamilies(
   db: Pick<PrismaService, 'research_family_activations'>,
   project: ResearchProjectInScope,
@@ -140,6 +143,7 @@ export async function loadActivatedFamilies(
       organization_id: project.organizationId,
       activated_at: { lte: now },
       OR: [{ revoked_at: null }, { revoked_at: { gt: now } }],
+      research_family_activation_revocations: { is: null },
     },
     select: { family: true },
     take: PAGE,

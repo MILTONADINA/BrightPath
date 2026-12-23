@@ -1,4 +1,6 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { ACTIVE_RELEASE_PROFILE_PROVIDER } from '../../common/active-release-profile';
+import { FamilyRouteAdmissionMiddleware } from '../../common/family-route-admission.middleware';
 import { PrismaModule } from '../../prisma/prisma.module';
 import {
   ResearchCatalogueApproverPort,
@@ -16,6 +18,15 @@ import { ResearchCatalogueService } from './research-catalogue.service';
       provide: ResearchCatalogueApproverPort,
       useClass: UnboundResearchCatalogueApprover,
     },
+    ACTIVE_RELEASE_PROFILE_PROVIDER,
+    FamilyRouteAdmissionMiddleware,
   ],
 })
-export class ResearchCatalogueModule {}
+export class ResearchCatalogueModule implements NestModule {
+  /** Feature 61 FR-003: BP-TERTIARY family admission, fail-closed. */
+  configure(consumer: MiddlewareConsumer): void {
+    consumer
+      .apply(FamilyRouteAdmissionMiddleware)
+      .forRoutes(ResearchCatalogueController);
+  }
+}

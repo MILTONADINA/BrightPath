@@ -111,7 +111,7 @@
       "area": "tenant and school boundary",
       "what": "The subject catalogue draft list hands the caller's cursor id to Prisma with no scope lookup. A draft id of another tenant or school positions the page by that row, while an unknown id returns no rows, so the two answers differ. It needs a foreign draft UUID already known.",
       "where": "backend/src/billing/subject-catalogue.service.ts:137",
-      "covered_by": "fix/keyset-cursor-scope-20261223 at dc8d7138d0: decodeCreatedAtCursor marks the cursor and PrismaService resolves it under the query's own where before findMany, so this caller needs no change once both are on one tree.",
+      "covered_by": "fix/keyset-cursor-scope-20261223 at 1f956f0bbb (helper and PrismaService unchanged since dc8d7138d0): decodeCreatedAtCursor marks the cursor and PrismaService resolves it under the query's own where before findMany, so this caller needs no change once both are on one tree.",
       "limits": "Judged by reading, not reproduced. That branch is neither merged nor verified, and the two were not run together.",
       "action": "Land the BM-062 fix no later than the wave, or add assertScopedUuidPaginationAnchor here as the participation lists do."
     },

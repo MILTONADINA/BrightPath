@@ -8,9 +8,13 @@ import { AttendanceCommitReadController } from './attendance-commit-read.control
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { ConfiguredRosterQueryDto } from './dto/attendance-configured-session.dto';
-import { CommittedSessionViewDto } from './dto/attendance-commit-read.dto';
+import {
+  CommittedActorDto,
+  CommittedSessionViewDto,
+} from './dto/attendance-commit-read.dto';
 import {
   RESPONSE_DTO_KEY,
+  declaredResponseKeys,
   projectResponse,
   undeclaredResponseKeys,
 } from '../common/validation/response-projection';
@@ -35,6 +39,7 @@ const FORGED_COMMIT = '50000000-0000-4000-8000-0000000000ff';
 const L1 = '60000000-0000-4000-8000-000000000001';
 const L2 = '60000000-0000-4000-8000-000000000002';
 const L3 = '60000000-0000-4000-8000-000000000003';
+const COMMITTER = '70000000-0000-4000-8000-000000000001';
 
 type Row = Record<string, unknown>;
 
@@ -142,6 +147,20 @@ function fixture() {
         policy_version_id: 'p1',
         entry_count: 3,
         committed_at: committedAt,
+        committed_by: COMMITTER,
+      },
+    ]),
+    // The other tenant's and the tenant-less rows come first, so a lookup that
+    // loses its tenant predicate returns one of them.
+    profiles: table([
+      { id: COMMITTER, tenant_id: TENANT_B, full_name: 'Other Tenant Name' },
+      { id: COMMITTER, tenant_id: null, full_name: 'No Tenant Name' },
+      {
+        id: COMMITTER,
+        tenant_id: TENANT_A,
+        full_name: 'Amina Otieno',
+        email: 'amina@example.test',
+        phone: '+254700000000',
       },
     ]),
     attendance_commit_marks: table([
@@ -398,5 +417,106 @@ describe('BP-ATTENDANCE-CORRECT-001 committed register read (commit_id + version
       SESSION,
       { limit: 10 },
     );
+  });
+});
+
+describe('committed register read: who committed (J045)', () => {
+  const read = (
+    prisma: ReturnType<typeof fixture>,
+    tenantId = TENANT_A,
+    sessionId = SESSION,
+  ) =>
+    readCommittedSession(
+      prisma as never,
+      ACTOR,
+      tenantId,
+      { grants: [adminGrant(SCHOOL_A)] },
+      sessionId,
+      {},
+    );
+
+  it('returns the stored committer as person_id and display_name through the projection', async () => {
+    const prisma = fixture();
+    const view = await read(prisma);
+    expect(view.committed_by).toEqual({
+      person_id: COMMITTER,
+      display_name: 'Amina Otieno',
+    });
+    expect(undeclaredResponseKeys(CommittedSessionViewDto, view)).toEqual([]);
+    expect(projectResponse(CommittedSessionViewDto, view)).toEqual(view);
+    expect(prisma.attendance_commits.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({ committed_by: true }),
+      }),
+    );
+  });
+
+  it('looks the name up by id and tenant and selects the name only', async () => {
+    const prisma = fixture();
+    await read(prisma);
+    expect(prisma.profiles.findFirst.mock.calls).toEqual([
+      [
+        {
+          where: { id: COMMITTER, tenant_id: TENANT_A },
+          select: { full_name: true },
+        },
+      ],
+    ]);
+  });
+
+  it('keeps the reference and shows no name when this tenant holds no profile for the person', async () => {
+    const prisma = fixture();
+    prisma.profiles = table([
+      { id: COMMITTER, tenant_id: TENANT_B, full_name: 'Other Tenant Name' },
+      { id: COMMITTER, tenant_id: null, full_name: 'No Tenant Name' },
+    ]);
+    const view = await read(prisma);
+    expect(view.committed_by).toEqual({
+      person_id: COMMITTER,
+      display_name: null,
+    });
+  });
+
+  it('shows a blank stored name as no name', async () => {
+    const prisma = fixture();
+    prisma.profiles = table([
+      { id: COMMITTER, tenant_id: TENANT_A, full_name: '  ' },
+    ]);
+    expect((await read(prisma)).committed_by.display_name).toBeNull();
+  });
+
+  it.each([
+    ['another tenant', TENANT_B, SESSION],
+    ['a sibling school', TENANT_A, SIBLING_SESSION],
+  ])('returns nothing and reads no person for %s', async (_, tenant, id) => {
+    const prisma = fixture();
+    await expect(read(prisma, tenant, id)).rejects.toMatchObject({
+      code: ErrorCode.ATTENDANCE_SESSION_NOT_FOUND,
+    });
+    expect(prisma.profiles.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('declares exactly person_id and display_name for the committer and drops anything else', () => {
+    expect(declaredResponseKeys(CommittedActorDto)).toEqual([
+      'person_id',
+      'display_name',
+    ]);
+    const leaked = {
+      committed_by: {
+        person_id: COMMITTER,
+        display_name: 'Amina Otieno',
+        email: 'amina@example.test',
+        phone: '+254700000000',
+        national_id: '12345678',
+      },
+    };
+    expect(undeclaredResponseKeys(CommittedSessionViewDto, leaked)).toEqual([
+      'committed_by.email',
+      'committed_by.phone',
+      'committed_by.national_id',
+    ]);
+    expect(projectResponse(CommittedSessionViewDto, leaked)).toEqual({
+      committed_by: { person_id: COMMITTER, display_name: 'Amina Otieno' },
+    });
   });
 });

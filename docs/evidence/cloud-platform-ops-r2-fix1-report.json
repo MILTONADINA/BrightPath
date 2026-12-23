@@ -1,0 +1,254 @@
+{
+  "verdict": "PARTIAL",
+  "base": "40c3de2a12b9a2ef8025ffd1a18e5ab75a924810",
+  "branch": "feature/cloud-platform-ops-r2-fix1-20261222",
+  "summary": "11 of 15 findings closed. F01 (two fields of six), F02 and F03 (HIGH) wait on files with other owners; F10 is partly repaired and F12 needs an out-of-lane edit. Nothing is admitted, enabled or activated.",
+  "findings": [
+    {
+      "id": "F01",
+      "severity": "HIGH",
+      "status": "left",
+      "test": "backend/src/common/validation/dto-invariants.spec.ts \"introduces no new DTO that accepts an authority field as input\"; route cases in backend/src/files/usage/governed-evidence-holds.controller.spec.ts and backend/src/analytics/governed-kcse-results.spec.ts",
+      "failing_line": "dto-invariants on the old head: 1 failed, 6 passed, six fields listed. Route specs: expected 201 \"Created\", got 404 \"Not Found\"",
+      "passing_line": "Route specs 4/4 and 7/7. dto-invariants is STILL 1 failed, listing only DraftCallbackAccountDto.tenantId and .organizationId",
+      "commit": "553694f0 72535d29",
+      "why_left": "Four of six fields closed: the school now comes from the path. The two platform callback fields name a target tenant and school as data; the reviewed exception lives in a file outside the lane (owner_must_add 1)."
+    },
+    {
+      "id": "F02",
+      "severity": "HIGH",
+      "status": "left",
+      "test": "backend/src/common/validation/openapi-projected-response.spec.ts \"publishes the schema of every @ProjectedResponse DTO\"",
+      "failing_line": "still 1 failed on the final head",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "Needs the six modules registered and then the canonical OpenAPI export; registration and generated files have other owners (owner_must_add 2)."
+    },
+    {
+      "id": "F03",
+      "severity": "HIGH",
+      "status": "left",
+      "test": "the five gates named by the finding, rerun on the final head",
+      "failing_line": "RLS lint: 2 new violations; persistence contract: 558 findings / 554 debt; migration review: stale STATE entry webhook_retention_policies; restore notes: 2 problems; operation catalogue: STALE",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "Every repair moves a pin, a restore note of an existing migration or a generated catalogue (owner_must_add 3)."
+    },
+    {
+      "id": "F04",
+      "severity": "HIGH",
+      "status": "closed",
+      "test": "backend/src/files/usage/governed-evidence-hold-safety.spec.ts \"GR-13 after an indeterminate attempt accepts a hold on bytes still listed\" and \"cleanup does not delete once its claim is close to lapsing, and records that nothing was touched\"",
+      "failing_line": "Expected: \"STATE_CHANGED\" Received: \"INDETERMINATE\"; 7 failed, 6 passed for F04 and F05 together",
+      "passing_line": "safety spec 14/14",
+      "commit": "06ed89f4",
+      "why_left": "Closed by the finding's own two-part repair. Part 2 reverses GR-13 and round 2 AC5: see needs_decision 1."
+    },
+    {
+      "id": "F05",
+      "severity": "MEDIUM-HIGH",
+      "status": "closed",
+      "test": "backend/src/files/usage/governed-evidence-hold-safety.spec.ts \"GR-13 a delete that took effect but returned an error is indeterminate, and no hold is placed on the gone bytes\"",
+      "failing_line": "Expected: \"INDETERMINATE\" Received: \"PROVIDER_FAILED\"",
+      "passing_line": "safety spec 14/14",
+      "commit": "06ed89f4",
+      "why_left": ""
+    },
+    {
+      "id": "F06",
+      "severity": "HIGH",
+      "status": "closed",
+      "test": "backend/src/integrations/governed-callback-accounts.spec.ts \"GR-05 two tenants draft one route: only the first publication takes it\"",
+      "failing_line": "with the recheck removed: Expected: \"CALLBACK_ROUTE_BOUND_TO_ANOTHER_TENANT\" Received: \"NO_REFUSAL\"",
+      "passing_line": "Tests: 13 passed, 13 total",
+      "commit": "6a3dacfb",
+      "why_left": ""
+    },
+    {
+      "id": "F07",
+      "severity": "MEDIUM",
+      "status": "closed",
+      "test": "backend/src/files/usage/governed-evidence-hold-retraction.spec.ts \"GR-12 retraction after the sender changes school\" (message and conversation holds)",
+      "failing_line": "Expected: true Received: false (2 failed, 3 passed)",
+      "passing_line": "5 passed",
+      "commit": "c5acee9a",
+      "why_left": ""
+    },
+    {
+      "id": "F08",
+      "severity": "MEDIUM",
+      "status": "closed",
+      "test": "backend/src/files/usage/files-legacy-hold.helper.spec.ts \"locks the naming records and then the objects, in id order\"",
+      "failing_line": "with both FOR UPDATE clauses removed: Expected pattern: /FROM public\\.file_records[\\s\\S]+ORDER BY id FOR UPDATE$/ (1 failed, 12 passed)",
+      "passing_line": "Tests: 13 passed, 13 total",
+      "commit": "6972cf07",
+      "why_left": "Two-session proof on a scratch PostgreSQL 16, not committed (no server in the gates): with locks the purge check waited for an open hold publication and answered held (2 passed); without them it answered not held while the hold was being written (2 failed)."
+    },
+    {
+      "id": "F09",
+      "severity": "LOW",
+      "status": "closed",
+      "test": "backend/src/release-control/governed/governed-records.repo-contract.test.ts \"refuses TRUNCATE on %s\" (six tables), \"refuses a school publication by its own drafter\", \"GR-11 finds a promoted path and no other tenant holds its bytes\"; files-legacy-hold.helper.spec.ts \"names and locks the rows of the caller tenant only\"; governed-evidence-hold-targets.spec.ts \"refuses a publication whose target left the school after the draft\"; governed-kcse-results.spec.ts \"GR-AC4 a learner gone between draft and publication is refused\"; retraction spec lock and retry tests",
+      "failing_line": "mutants: triggers, CHECK and file_objects predicate removed: 9 failed, 7 passed; promoted_path removed: Expected: true Received: false; A10: resolved instead of rejected; K2: Received: \"NO_REFUSAL\"; R4/R5: 2 failed",
+      "passing_line": "contract suite 16/16; unit specs green after each restore",
+      "commit": "6972cf07 c5acee9a",
+      "why_left": "A6 and D17 are the equivalent mutants the verifier did not count."
+    },
+    {
+      "id": "F10",
+      "severity": "LOW",
+      "status": "left",
+      "test": "backend/src/files/usage/files-legacy-purge.spec.ts (two tests)",
+      "failing_line": "Expected substring: not \"STILL retrievable\"; 2 failed, 2 total",
+      "passing_line": "Tests: 2 passed, 2 total",
+      "commit": "976b1827",
+      "why_left": "Partly repaired: the sweep now goes on after a failed record and no log claims the bytes are still retrievable. Still true: a lost commit can leave a row alive with its bytes gone and a hold can be accepted on it (file records have no attempt ledger). No re-list was added. The two functions have no runtime caller; deleting them removes row-proof tests outside the lane."
+    },
+    {
+      "id": "F11",
+      "severity": "LOW",
+      "status": "closed",
+      "test": "none: a spec statement, no behaviour changed",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "8229de70",
+      "why_left": "Kept as defence in depth; GR-11 now says so and says its test is not evidence for GR-AC9."
+    },
+    {
+      "id": "F12",
+      "severity": "LOW",
+      "status": "left",
+      "test": "backend/src/files/usage/governed-evidence-hold-retraction.spec.ts \"retries once when it loses the version race\" (the retry half only)",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "c5acee9a",
+      "why_left": "The lock belongs in message-edit.helper.ts, outside the lane (owner_must_add 4). The deadlock is neither reproduced nor disproved."
+    },
+    {
+      "id": "F13",
+      "severity": "LOW",
+      "status": "closed",
+      "test": "\"GR-03 a replayed draft ...\" in governed-evidence-holds.spec.ts (two), governed-operation-catalogue.spec.ts, governed-callback-accounts.spec.ts, governed-kcse-results.spec.ts",
+      "failing_line": "holds 2 failed, 7 passed; catalogue, callback and KCSE 1 failed each",
+      "passing_line": "9/9, 7/7, 14/14, 9/9",
+      "commit": "aa9c5260",
+      "why_left": "Sibling sweep: the same pre-check order was in four draft services; all four fixed. The two retention families had none."
+    },
+    {
+      "id": "F14",
+      "severity": "LOW",
+      "status": "closed",
+      "test": "backend/src/integrations/governed-callback-accounts.spec.ts \"GR-05 a route past the 100-candidate bound is found by its account\", \"... routes cut by the bound are logged, never dropped silently\", \"... a legacy read that stops at the bound is logged\"",
+      "failing_line": "Expected - 1 Received + 100; log test: Expected: StringContaining \"payment.fixture\"",
+      "passing_line": "src/integrations 661 passed",
+      "commit": "9030e75e aa1c8a47",
+      "why_left": "Limit: the resend contract names no account header, so past 100 routes the rest are still not tried; that is now logged, not refused. The legacy read keeps its 100-row bound and triaged query shape."
+    },
+    {
+      "id": "F15",
+      "severity": "INFO",
+      "status": "closed",
+      "test": "none: report statement",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "Specs outside the listed lanes that the previous round edited: common/feature-73-provider-custody-rows.spec.ts, common/graph-provider-custody-acceptance.spec.ts, files/files-storage-gc.cov.spec.ts, files/files-storage-gc.helper.spec.ts, files/files-storage.service.spec.ts, files/files.service.spec.ts, messages/message-versions/fr-014-message-retract.spec.ts (all under backend/src). This round edited none of them."
+    }
+  ],
+  "spec_map": [
+    {
+      "clause": "feature-55 GR-03 (replayed draft)",
+      "tests": "the five \"GR-03 a replayed draft\" tests"
+    },
+    {
+      "clause": "feature-55 GR-05 (candidate bound)",
+      "tests": "the three \"GR-05\" bound tests and the two-tenant route test"
+    },
+    {
+      "clause": "feature-55 GR-07 (cleanup claim lease)",
+      "tests": "safety spec lapsed-claim test"
+    },
+    {
+      "clause": "feature-55 GR-10 (school routes)",
+      "tests": "evidence hold and KCSE route specs"
+    },
+    {
+      "clause": "feature-55 GR-11 (no delete under a hold)",
+      "tests": "legacy hold spec, legacy purge spec, contract suite GR-11 tests"
+    },
+    {
+      "clause": "feature-55 GR-12 (holds and retraction)",
+      "tests": "governed-evidence-hold-retraction.spec.ts"
+    },
+    {
+      "clause": "feature-55 GR-13 (unknown bytes)",
+      "tests": "safety spec GR-13 tests"
+    }
+  ],
+  "needs_decision": [
+    "1. GR-13 REVERSED, please confirm or overrule. Round 2 AC5 refused a hold after an indeterminate cleanup. F04 showed that lets the next run delete bytes that still exist. Now: listed and absent is refused; present is accepted; no answer is accepted and flagged bytesUnverified. Commit 06ed89f4 (it also holds the F05 fix).",
+    "2. bytesUnverified is returned by publication only and is not stored; the hold list does not carry it. Storing it needs a column on school_record_publications (changes stored rows).",
+    "3. F01: accept a PLATFORM_OPERATOR_TARGET exception for the callback draft fields, or ask for another shape.",
+    "4. Verifier owner question Q11: school B can withdraw school A's published exam result of a transferred learner. Not changed."
+  ],
+  "design_choices": [
+    "School routes are schools/{organizationId}/evidence-holds and schools/{organizationId}/kcse-results (path segment, not a DTO exception). The route list of the round 2 report changes with it.",
+    "A claim that lapses before its delete closes STATE_CHANGED, an existing database value; a new value would change the published enum.",
+    "The stored-bytes probe times out after 2 seconds; with no storage bound the answer is unknown.",
+    "bytesUnverified is on a hold-only response DTO; the shared GovernedViewDto keys are unchanged.",
+    "The retraction hold match drops the school filter and keeps the tenant and exact target.",
+    "Past the routing bound the callback is not refused for the whole operation: one extra registration would then stop every tenant."
+  ],
+  "changed_assertions": [
+    "safety spec: \"GR-13 refuses a hold when the latest cleanup attempt is indeterminate\" replaced by the refuse-when-absent, accept-when-listed, accept-and-flag (error, throw, timeout), replay and delete-took-effect tests.",
+    "safety spec lapsed claim: outcome INDETERMINATE -> STATE_CHANGED (plus a row outcome assertion).",
+    "contract suite: code EVIDENCE_HOLD_CLEANUP_INDETERMINATE -> response bytesUnverified: true.",
+    "route specs: get(\"/evidence-holds\").expect(400) -> get(root(\"not-a-uuid\")).expect(400); school sent in the path instead of the body; organizationId in body or query now answers 400; publish sends no body.",
+    "governed-evidence-holds.spec.ts: hasActiveEvidenceHold call loses its school argument; assertion unchanged.",
+    "draft literals in specs lose the removed organizationId field.",
+    "governed-callback-accounts.spec.ts routes() helper passes the new required headers argument; existing assertions unchanged.",
+    "governed.errors.ts: unused code EVIDENCE_HOLD_CLEANUP_INDETERMINATE removed."
+  ],
+  "owner_must_add": [
+    "1. F01, backend/src/common/validation/authority-field-denylist.ts, AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: 'integrations/dto/governed-callback-accounts.dto.ts::DraftCallbackAccountDto.tenantId' and '...DraftCallbackAccountDto.organizationId', declarationClass PLATFORM_OPERATOR_TARGET. Check: draft() requires a named platform operator (default port refuses) and assertCallbackRouteAdmissible (tenant and school exist, no other tenant holds the route), rechecked at publication.",
+    "2. F02: register the six governed modules listed in the round 2 report (module_registration_needed), then run the canonical OpenAPI export and client generators.",
+    "3. F03: RLS lint and persistence contract classification for platform_record_drafts and platform_record_publications, JSON extension registration for the two content columns, delete the stale migration-review STATE entry webhook_retention_policies and re-pin, restore notes of 20261110124412 and 20261110124433 to list 20261223002501, regenerate the operation catalogue.",
+    "4. F12, backend/src/messages/message-versions/message-edit.helper.ts appendMessageEdit: SELECT id FROM public.conversation_messages WHERE id = ? AND tenant_id = ? FOR UPDATE before inserting the version row."
+  ],
+  "observations": [
+    "Read, not run, not one of the 15: RolesGuard getSuppliedTenantClaim treats body.tenantId as the caller tenant claim, and the callback draft route declares no CrossTenantResourceTarget, so an operator drafting for another tenant would get 403. Fails closed; not changed.",
+    "message_versions lookups use the sender's current school while the unique key is (message_id, version_no): a message edited before a school transfer would collide on a later retraction (pre-existing; helper outside the lane).",
+    "A message hold is still placed through the sender's current school, so the former school cannot place a new one.",
+    "A tenant-wide file record (no school) cannot be held (verifier Q8).",
+    "Cleanup still records INDETERMINATE for an exception raised before the delete; after the GR-13 change this no longer refuses a hold on listed bytes.",
+    "A catalogue draft replayed after the release artifact was rebuilt answers key-reused, because the compiled record is part of the request digest."
+  ],
+  "commits": [
+    "6a3dacfb",
+    "c5acee9a",
+    "553694f0",
+    "72535d29",
+    "06ed89f4",
+    "6972cf07",
+    "aa9c5260",
+    "9030e75e",
+    "976b1827",
+    "8229de70",
+    "aa1c8a47"
+  ],
+  "checks": [
+    "tsc --noEmit: exit 0 on the final code.",
+    "jest src/files src/release-control src/release-catalogue src/analytics src/queues src/messages src/common/validation: 413 suites pass, 2 fail (F01 and F02 above); 3835 of 3837 tests.",
+    "jest src/integrations: 64 suites, 661 tests pass.",
+    "governed records contract suite (PGlite): 16/16.",
+    "check-tenancy-invariants: 436 findings, 114 current / 114 recorded; both tenancy files unchanged from 6224309197. It failed once on my first F14 change (triaged query shape); fixed in aa1c8a47.",
+    "release catalogue: failures=0, unmapped_new=0. security inventories: current.",
+    "eslint on the changed files: clean after formatting."
+  ],
+  "not_done": [
+    "F01 (two fields), F02, F03, F10 (rest), F12.",
+    "The full backend suite, the canonical Docker verification and coverage were not run.",
+    "semgrep is not installed here: the invariant ratchet was skipped.",
+    "No live interleaving of a retraction against a hold publication (AC2); the two-session proof covers the legacy purge lock only."
+  ]
+}

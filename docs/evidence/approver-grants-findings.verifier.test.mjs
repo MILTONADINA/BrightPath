@@ -1,5 +1,6 @@
-// Verifier findings on 97bfc55314. Every test except the control states the
-// behaviour the spec requires and FAILS on that commit. Real PostgreSQL, the
+// Verifier findings on 97bfc55314. Every V test states the behaviour the spec
+// requires and FAILS on that commit. The control passes; G1 also passes and is
+// the missing test for a guard that no collected spec kills. Real PostgreSQL, the
 // whole migration chain, the real PrismaService and services: the in-memory
 // fake and the PGlite transport do not treat an `undefined` filter as Prisma
 // does. Socket-only throwaway cluster, no Docker. Needs initdb and pg_ctl on
@@ -201,4 +202,40 @@ test('V7 withdrawn nominations do not stop later checks of the family (FR-027)',
   }
   await sleep(400);
   assert.equal(await f.check.decision(f.school, FAMILY, f.other), 'APPROVER_NOT_NAMED_YET');
+});
+
+test('V2b fenceGrants itself completes past a withdrawn nomination (FR-025)', async () => {
+  const { fenceGrants } = source('auth/principal-exit-fence.helper.ts');
+  const { createPrismaGrantStore } = source('auth/principal-grant.store.ts');
+  const f = await fixture();
+  const grant = await f.service.issue(f.actor, await f.body());
+  await windowOpens();
+  await f.withdraw(grant.id);
+  const fence = { id: randomUUID(), tenant_id: f.tenant, organization_id: f.school, principal_id: f.person, created_by: f.admin };
+  await prisma.$transaction(async (tx) => fenceGrants(createPrismaGrantStore(tx), fence, await clock(0)));
+});
+
+test('V8 a retried intent returns the first result after the nominee has left (FR-024)', async () => {
+  const f = await fixture();
+  const body = await f.body();
+  const first = await f.service.issue(f.actor, body);
+  await admin.query('DELETE FROM public.user_roles WHERE user_id = $1', [f.person]);
+  assert.equal((await f.service.issue(f.actor, body)).id, first.id);
+});
+
+test('V9 an intent id reused at another school is an intent conflict (FR-024)', async () => {
+  const f = await fixture(2);
+  const body = await f.body();
+  await f.service.issue(f.actor, body);
+  await assert.rejects(
+    () => f.service.issue(f.actor, { ...body, organizationId: f.orgs[1] }),
+    (error) => error.getResponse?.().code === 'APPROVER_INTENT_CONFLICT',
+  );
+});
+
+test('G1 nobody is named at an archived school (passes; fails without assertLeafSchool)', async () => {
+  const f = await fixture();
+  await admin.query('UPDATE public.organizations SET archived_at = now(), is_active = false WHERE id = $1', [f.school]);
+  await assert.rejects(async () => f.service.issue(f.actor, await f.body()),
+    (error) => error.getResponse?.().code === 'ACCESS.GRANT.NOT_FOUND');
 });

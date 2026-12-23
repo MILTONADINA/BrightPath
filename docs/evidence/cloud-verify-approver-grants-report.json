@@ -12,29 +12,32 @@
    "scenario": "Without a transaction, decision(undefined, family, person) answers NAMED_APPROVER for a person named at ANY school of the tenant: Prisma drops an undefined id or organization_id filter. isNamedApprover returns true and requireNamedApproverForWork admits. The port types the id as string, so it takes a consumer bug or an unset field to reach it. The jest fake and the builder probes do not show Prisma's behaviour.",
    "command": "node --test docs/evidence/approver-grants-findings.verifier.test.mjs",
    "last_line": "not ok 2 - V1 an undefined school never admits (FR-026): expected false, actual true",
-   "repair": "At the top of decision() (and of issue, revoke, endNominations) refuse unless the school and person ids are UUID strings; lower-case them once there. Add a collected test with a double that omits undefined filters, or a real-client test."
+   "repair": "At the top of decision() (and of issue, revoke, endNominations) refuse unless the school and person ids are UUID strings; lower-case them once there. Add a collected test with a double that omits undefined filters, or a real-client test.",
+   "blocks": "merge"
   },
   {
    "id": "F2",
    "file": "backend/src/auth/principal-exit-fence.helper.ts",
    "line": 75,
    "clause": "FR-025; BP-GRANT-REVOKE-001 (FR-017); r3 brief AC2",
-   "severity": "critical (activation blocker)",
+   "severity": "critical",
    "scenario": "runExitFence for a person with a started nomination, live OR ALREADY WITHDRAWN: the live read returns the nomination (status stays ACTIVE), applyRevocation updates it, the new trigger raises, the whole GRANTS transaction rolls back. GRANTS stays FAILED on every retry, SESSIONS stays PENDING, and the person's teacher grant is still live after the exit. The builder reports the in-place update as out of lane; it is not fixed at this commit, and FR-025 states it as done behaviour.",
    "command": "node --test docs/evidence/approver-grants-findings.verifier.test.mjs",
-   "last_line": "not ok 3 - V2: actual { GRANTS: FAILED, SESSIONS: PENDING, roleGrantStillLive: true }",
-   "repair": "In the GRANTS transaction call endNominations(tx, {organizationId: fence school, ...}) first, and remove every nomination row (isApproverNomination), withdrawn ones included, from the set fenceGrants transitions. Ship it with the migration, not after."
+   "last_line": "not ok 3 - V2: GRANTS FAILED, SESSIONS PENDING, roleGrantStillLive true; not ok 9 - V2b (fenceGrants direct): 23514 school approver nominations are append-only",
+   "repair": "In the GRANTS transaction call endNominations(tx, {organizationId: fence school, ...}) first, and remove every nomination row (isApproverNomination), withdrawn ones included, from the set fenceGrants transitions.",
+   "blocks": "activation: no runtime effect on merge alone, since nothing binds the issuer; repair recommended in the same merge. The repair is outside the builder lane"
   },
   {
    "id": "F3",
    "file": "backend/src/gdpr/gdpr-canonical-membership.helper.ts",
    "line": 55,
    "clause": "FR-025; r3 brief AC2",
-   "severity": "critical (activation blocker)",
+   "severity": "critical",
    "scenario": "endErasedTenantGrants for a person with an unwithdrawn nomination (live, scheduled or expired) throws \"school approver nominations are append-only\", so the erasure transaction rolls back and cannot complete.",
    "command": "node --test docs/evidence/approver-grants-findings.verifier.test.mjs",
    "last_line": "not ok 4 - V3: Database error. Code: `23514`. Message: `school approver nominations are append-only`",
-   "repair": "Call endNominations(tx, {reason: \"gdpr_erasure\", no organizationId}) before the loop in the same transaction."
+   "repair": "Call endNominations(tx, {reason: \"gdpr_erasure\", no organizationId}) before the loop in the same transaction.",
+   "blocks": "activation, as F2. The repair is outside the builder lane"
   },
   {
    "id": "F4",
@@ -45,7 +48,8 @@
    "scenario": "personId in upper case: the duplicate check compares strings, so a second nomination of the same person, family and school is written. Withdrawing the first leaves the person an approver. The same strict comparisons at lines 89 and 178 and store.helper.ts:174: own upper-case id is stopped only by the database, as a raw 23514 error instead of APPROVER_SELF_NAMING.",
    "command": "node --test docs/evidence/approver-grants-findings.verifier.test.mjs",
    "last_line": "not ok 5 - V4: expected false, actual true (withdrawn, yet still an approver through the second nomination)",
-   "repair": "Normalise every incoming id to lower case before any comparison, digest or write (same place as F1)."
+   "repair": "Normalise every incoming id to lower case before any comparison, digest or write (same place as F1).",
+   "blocks": "merge"
   },
   {
    "id": "F5",
@@ -56,7 +60,8 @@
    "scenario": "The nomination store replaces findLiveGrantSet with a read of SCHOOL-scope rows only, so a duty the nominee holds at TENANT scope is not compared. With a published duty conflict against it the nomination is still written; the same conflict at school scope is refused.",
    "command": "node --test docs/evidence/approver-grants-findings.verifier.test.mjs",
    "last_line": "not ok 6 - V5: 'Missing expected rejection.'",
-   "repair": "Read TENANT-scope live grants (organization_id null) as well, as createPrismaGrantStore.findLiveGrantSet does, then exclude revoked rows."
+   "repair": "Read TENANT-scope live grants (organization_id null) as well, as createPrismaGrantStore.findLiveGrantSet does, then exclude revoked rows.",
+   "blocks": "merge"
   },
   {
    "id": "F6",
@@ -67,7 +72,8 @@
    "scenario": "revoke() with grantId undefined withdraws whichever nomination of that family at that school the query returns first (Prisma drops id: undefined). Needs the school administrator and a caller that lost the id; no HTTP route exists yet.",
    "command": "node --test docs/evidence/approver-grants-findings.verifier.test.mjs",
    "last_line": "not ok 7 - V6: 'Missing expected rejection.'",
-   "repair": "Refuse a missing or non-UUID grantId (same guard as F1)."
+   "repair": "Refuse a missing or non-UUID grantId (same guard as F1).",
+   "blocks": "merge"
   },
   {
    "id": "F7",
@@ -78,7 +84,8 @@
    "scenario": "The 200-row cap is applied before revoked rows are removed, and a withdrawn nomination stays status ACTIVE until effective_to. After 201 withdrawals or corrections in one family of one school, every check of that family throws APPROVER_LOOKUP_INCOMPLETE until the windows expire; no one can correct it because history is append-only.",
    "command": "node --test docs/evidence/approver-grants-findings.verifier.test.mjs",
    "last_line": "not ok 8 - V7: 'Conflict Exception'",
-   "repair": "Exclude revoked rows in the query (anti-join), or page as unended() does, then apply the cap to what remains."
+   "repair": "Exclude revoked rows in the query (anti-join), or page as unended() does, then apply the cap to what remains.",
+   "blocks": "merge"
   },
   {
    "id": "F8",
@@ -86,10 +93,11 @@
    "line": 37,
    "clause": "brief AC2, AC7; FR-020, FR-022, FR-024, FR-027",
    "severity": "medium",
-   "scenario": "Real guards with no failing test. Removed one at a time, all 108 specs stay green: assertLeafSchool (store.helper.ts:37; verified on real PostgreSQL that without it a nomination at an archived school is written); activePerson archived_at (read.helper.ts:158); the tenant-wide duty rule arm (store.helper.ts:118); anyUsableNominee archived_at (read.helper.ts:129). Redundant-defence predicates that also survive: read.helper.ts:127, store.helper.ts:156, 173, ending.helper.ts:113, 114, 126, lifecycle.helper.ts:188 (grant id half).",
+   "scenario": "Real guards with no failing collected test. Removed one at a time, the module specs stay green: assertLeafSchool (store.helper.ts:37; with it removed a nomination at an archived school is written, shown by G1 in the verifier file); activePerson archived_at (read.helper.ts:158); the tenant-wide duty rule arm (store.helper.ts:118); anyUsableNominee archived_at (read.helper.ts:129); the lock-before-clock order in endNominations (ending.helper.ts:165-167). Redundant-defence predicates that also survive: read.helper.ts:127, store.helper.ts:156 and 173, ending.helper.ts:113, 114 and 126, lifecycle.helper.ts:188 (grant id half).",
    "command": "pnpm --filter backend exec jest src/approver-grants --maxWorkers=2 (one mutant at a time)",
    "last_line": "SURVIVED approver-grants-store.helper.ts:37 issuer: leaf school",
-   "repair": "Add one spec each: naming at an inactive, archived and group organization; an archived person; a tenant-wide duty rule; an archived sole nominee giving APPROVER_NOT_NAMED_YET; tenant predicates on the ending revocation read."
+   "repair": "Add one spec each: naming at an inactive, archived and group organization; an archived person; a tenant-wide duty rule; an archived sole nominee giving APPROVER_NOT_NAMED_YET; tenant predicates on the ending revocation read.",
+   "blocks": "merge (brief AC7)"
   },
   {
    "id": "F9",
@@ -100,7 +108,8 @@
    "scenario": "No collected test covers the migration: jest runs no SQL, and neither docs/evidence probe is named by a gate, workflow or package script. Even the hand-run probe lets 17 of 23 SQL guard mutants survive, among them self-withdrawal (actor distinct), revocation reason, scope mismatch, and event actor/time/intent. The guards themselves do refuse on real PostgreSQL.",
    "command": "node --test docs/evidence/approver-grants-persistence.test.mjs (one SQL mutant at a time)",
    "last_line": "SURVIVED history: actor distinct",
-   "repair": "Move the database proof into a collected, gated test with one refusal case per clause of the three trigger functions."
+   "repair": "Move the database proof into a collected, gated test with one refusal case per clause of the three trigger functions.",
+   "blocks": "merge (brief AC7)"
   },
   {
    "id": "F10",
@@ -109,9 +118,10 @@
    "clause": "FR-024",
    "severity": "low",
    "scenario": "A retried intent after the nominee left the school is refused (APPROVER_PERSON_NOT_IN_SCHOOL) instead of returning the first result: assertNominee runs before the intent lookup.",
-   "command": "node probe (real PostgreSQL, real PrismaService)",
-   "last_line": "same intent retried after the nominee left -> THROWS APPROVER_PERSON_NOT_IN_SCHOOL",
-   "repair": "Look up the intent before assertNominee."
+   "command": "node --test docs/evidence/approver-grants-findings.verifier.test.mjs",
+   "last_line": "not ok 10 - V8: Forbidden Exception (APPROVER_PERSON_NOT_IN_SCHOOL)",
+   "repair": "Look up the intent before assertNominee.",
+   "blocks": "not merge-blocking"
   },
   {
    "id": "F11",
@@ -120,16 +130,17 @@
    "clause": "FR-024",
    "severity": "low",
    "scenario": "The same intent id used at a second school of the tenant surfaces the raw unique violation on access_grants_tenant_intent_key instead of APPROVER_INTENT_CONFLICT: the lookup is per school, the index per tenant.",
-   "command": "node probe (real PostgreSQL, real PrismaService)",
-   "last_line": "Unique constraint failed on the constraint: `access_grants_tenant_intent_key`",
-   "repair": "Map the unique violation to APPROVER_INTENT_CONFLICT."
+   "command": "node --test docs/evidence/approver-grants-findings.verifier.test.mjs",
+   "last_line": "not ok 11 - V9: Unique constraint failed on the constraint: `access_grants_tenant_intent_key`",
+   "repair": "Map the unique violation to APPROVER_INTENT_CONFLICT.",
+   "blocks": "not merge-blocking"
   }
  ],
  "criteria": [
   {
    "criterion": "AC1",
-   "result": "PASS (with limits)",
-   "evidence": "Direct self-naming and self-withdrawal refused by service (mutants store.helper.ts:174, lifecycle.helper.ts:178 killed) and by the database (service_role probe: \"approver history requires distinct actor\"; access_grants_not_self_granted). Own upper-case id: refused by the database only (F4). Re-naming after withdrawal: the self check is unconditional. Delegate: generic issuer answers ACCESS.OPERATION.UNKNOWN for school.named_approver.*; nominations are not delegable. Second account: the model has no person identity across accounts, so one human holding two accounts is not prevented (see doubts)."
+   "result": "PASS",
+   "evidence": "Direct self-naming and self-withdrawal are refused by the service (mutants store.helper.ts:174 and lifecycle.helper.ts:178 killed) and by the database (access_grants_not_self_granted; self-withdrawal as service_role: \"approver history requires distinct actor\", scratch probe). Own upper-case id is refused, by the database only (F4). The self check is unconditional, so withdrawal does not open re-naming. Delegate: the generic issuer answers ACCESS.OPERATION.UNKNOWN for school.named_approver.*, and nominations are not delegable. Second account: identity_links maps several sign-ins to ONE principal, and nothing maps two principals to one person, so the model has no such notion to check (see doubts)."
   },
   {
    "criterion": "AC2",
@@ -139,7 +150,7 @@
   {
    "criterion": "AC3",
    "result": "FAIL",
-   "evidence": "UPDATE, DELETE, TRUNCATE of grants, revocations and events refused for service_role, anon, authenticated and the owner (real PostgreSQL). Expired, future and withdrawn grants do not admit (mutants read.helper.ts:72, 73, 91 killed). But exit and erasure do not append at this commit: F2, F3."
+   "evidence": "UPDATE, DELETE, TRUNCATE of grants, revocations and events refused for service_role, anon, authenticated and the owner (real PostgreSQL). Expired, future and withdrawn grants do not admit (mutants read.helper.ts:72, 73, 91 killed). But exit and erasure do not append at this commit: F2, F3. The refusals per role were run in a scratch probe; the collected-in-branch evidence for the append half is V2, V2b and V3."
   },
   {
    "criterion": "AC4",
@@ -149,7 +160,7 @@
   {
    "criterion": "AC5",
    "result": "PASS",
-   "evidence": "docs/evidence/approver-grants-lock-race.test.mjs: 5/5 on PostgreSQL 16; lock mutant named-approver.service.ts:70 and isolation mutant clock.helper.ts:36 killed; no method takes a time. Still races without a transaction: a revocation or window end after the read. Still races WITH one: membership removal and profile suspension do not take the school lock and commit while it is held (probe: first NAMED_APPROVER, removal committed, second APPROVER_NOT_NAMED)."
+   "evidence": "docs/evidence/approver-grants-lock-race.test.mjs: 5/5 on PostgreSQL 16. Moving the clock read before the lock is killed for the check and for naming/withdrawal; it SURVIVES in endNominations (F8). Lock mutant named-approver.service.ts:70 and isolation mutant clock.helper.ts:36 killed; no method takes a time. Still races without a transaction: a revocation or window end after the read. Still races WITH one: membership removal does not take the school lock and commits while it is held (scratch probe: first NAMED_APPROVER, removal committed, second check in the same transaction APPROVER_NOT_NAMED); profile suspension takes no school lock either (by reading)."
   },
   {
    "criterion": "AC6",
@@ -159,12 +170,38 @@
   {
    "criterion": "AC7",
    "result": "FAIL",
-   "evidence": "TypeScript: 92 mutants, 81 killed by a collected spec, 11 survived. SQL: 23 mutants, 6 killed by the hand-run probe, 17 survived; none has a collected test (F8, F9)."
+   "evidence": "TypeScript: 92 mutants, 81 killed by a collected spec, 11 survived. SQL: 23 mutants, 6 killed by the hand-run probe, 17 survived; none has a collected test (F8, F9). Three further order mutants: 2 killed, 1 survived."
   },
   {
    "criterion": "AC8",
    "result": "PASS",
-   "evidence": "git diff --stat 6260fbb9dd..97bfc55314: 24 files (16 under backend/src/approver-grants, the migration, 5 under docs/evidence, feature-30, crypto-inventory). feature-30 is required by r2/r3; the inventory is generator output (security-inventories --check: current). No cast, suppression or skip in added lines; no pin, baseline or floor moved. Assertions removed after 4bc12fc8 follow the API change (time argument removed; revoked_at filter dropped, FR-026). No file over its size cap."
+   "evidence": "24 files, listed in `files`. Outside the round-1 lane: features/feature-30-principal-capabilities.md (required by the r3 brief AC5, and by the r2 brief spec-first order) and docs/security/inventories/crypto-inventory.json (the briefs pre-answer: run the generator and commit; security-inventories --check: current). No cast, suppression or skip in added lines; no pin, baseline or floor moved; no file over its size cap. All removed lines of approver-grants.spec.ts and spec-helper after 4bc12fc8 were read: they follow the removed time argument, the new prompt message, and FR-026. One assertion is inverted: a revocation row dated later than the check used to admit and now refuses. The invalid-instant case went with the time argument and is replaced by the unusable-clock spec. The r2 and r3 reports carry no changed_assertions field.",
+   "files": [
+    "backend/src/approver-grants/approver-families.ts",
+    "backend/src/approver-grants/approver-grants-clock.helper.ts",
+    "backend/src/approver-grants/approver-grants-clock.spec.ts",
+    "backend/src/approver-grants/approver-grants-ending.helper.ts",
+    "backend/src/approver-grants/approver-grants-ending.spec.ts",
+    "backend/src/approver-grants/approver-grants-isolation.spec.ts",
+    "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+    "backend/src/approver-grants/approver-grants-read.helper.ts",
+    "backend/src/approver-grants/approver-grants-refusals.spec.ts",
+    "backend/src/approver-grants/approver-grants-store.helper.ts",
+    "backend/src/approver-grants/approver-grants-wire.spec.ts",
+    "backend/src/approver-grants/approver-grants.module.ts",
+    "backend/src/approver-grants/approver-grants.service.ts",
+    "backend/src/approver-grants/approver-grants.spec-helper.ts",
+    "backend/src/approver-grants/approver-grants.spec.ts",
+    "backend/src/approver-grants/named-approver.service.ts",
+    "docs/evidence/approver-grants-20261222.md",
+    "docs/evidence/approver-grants-lock-race.test.mjs",
+    "docs/evidence/approver-grants-persistence.test.mjs",
+    "docs/evidence/approver-grants-r2-report.json",
+    "docs/evidence/approver-grants-r3-report.json",
+    "docs/security/inventories/crypto-inventory.json",
+    "features/feature-30-principal-capabilities.md",
+    "supabase/migrations/20261222171000_school_named_approver_grants.sql"
+   ]
   },
   {
    "criterion": "AC9",
@@ -862,6 +899,24 @@
    "at": "supabase/migrations/20261222171000_school_named_approver_grants.sql",
    "result": "killed",
    "test": "database rejects missing history, invalid shape, self naming and an un (hand-run probe, not collected)"
+  },
+  {
+   "guard": "check: clock read moved before the lock",
+   "at": "backend/src/approver-grants/named-approver.service.ts:70",
+   "result": "killed",
+   "test": "locks, then reads the clock, then reads the grants, all on the supplied transaction"
+  },
+  {
+   "guard": "issuer: clock read moved before the lock",
+   "at": "backend/src/approver-grants/approver-grants-store.helper.ts:33",
+   "result": "killed",
+   "test": "refuses a nomination when the administrator grant ends while waiting for the lock"
+  },
+  {
+   "guard": "ending: clock read moved before the lock",
+   "at": "backend/src/approver-grants/approver-grants-ending.helper.ts:165",
+   "result": "SURVIVED",
+   "test": ""
   }
  ],
  "doubts": [
@@ -870,7 +925,8 @@
   "By reading only, not probed: generic grant revoke, narrow or reinstate against a nomination id would surface the trigger error as a 500; generic duty-conflict and grant listings treat a withdrawn nomination as ACTIVE.",
   "endNominations has no caller in the tree; ApproverGrantsModule is imported by nothing. Merge alone creates no nomination (no route, and the generic issuer refuses the operation), so F2 and F3 bite at activation, not at merge. Nothing in the code or a gate stops a later module from binding the issuer before they are fixed.",
   "NAMED_APPROVER is request-scoped, so every consumer becomes request-scoped; a scheduled or queued consumer has no request user and was not tested.",
-  "endNominations and the issuer also pass tenantId straight to Prisma filters; an undefined tenant failed closed only because a later write requires it (read, not probed)."
+  "endNominations and the issuer also pass tenantId straight to Prisma filters; an undefined tenant failed closed only because a later write requires it (read, not probed).",
+  "Claims marked \"scratch probe\" come from throwaway scripts that are not on the branch; every finding itself has a case or a named mutant on this branch."
  ],
  "commands": [
   {
@@ -890,8 +946,8 @@
    "last_line": "# pass 5, # fail 0"
   },
   {
-   "command": "node --test docs/evidence/approver-grants-findings.verifier.test.mjs",
-   "last_line": "# tests 8, # pass 1 (control), # fail 7"
+   "command": "node --test docs/evidence/approver-grants-findings.verifier.test.mjs (PostgreSQL 16, same PATH wrappers)",
+   "last_line": "# tests 12, # pass 2 (control, G1), # fail 10"
   },
   {
    "command": "pnpm --filter backend exec tsc --noEmit --incremental false",
@@ -919,17 +975,19 @@
   },
   {
    "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js",
-   "last_line": "Tests: 2 failed, 514 passed; INHERITED: the same two fail at 6260fbb9dd (surface-repo-conformance FR-011 openapi digest; owner show produces exact baseline)"
+   "last_line": "Tests: 2 failed, 514 passed. INHERITED, same at 6260fbb9dd: backend/src/common/surface-repo-conformance.repo-contract.test.ts (FR-011 openapi digest) and backend/src/release-authority/boot-baseline-v2.repo-contract.test.ts (owner show produces exact baseline). Neither file is in the diff."
   },
   {
    "command": "pnpm --filter backend exec jest src/common/separation-of-duty src/common/validation",
-   "last_line": "Tests: 1 failed, 357 passed; INHERITED: the same at 6260fbb9dd (G3.6 release catalogue route census NOT_PROVEN)"
+   "last_line": "Tests: 1 failed, 357 passed. INHERITED, same at 6260fbb9dd: backend/src/common/validation/G3.6.release-route-validation-census.spec.ts (NOT_PROVEN list A rows). Not in the diff."
   }
  ],
  "could_not_check": [
   "scripts/run-r124-finance-postgres-regression.sh and the canonical backend verification (Docker).",
   "Real Supabase role grants and RLS: probes use the repository's PGlite substrate stub, on PGlite and on a local PostgreSQL 16.",
   "Staging or any hosted proof; whole-backend coverage and the full gate script.",
-  "Two interleaved sessions for every writer pair; only the cases listed in AC9."
+  "Two interleaved sessions for every writer pair; only the cases listed in AC9.",
+  "AC4 consumer default binding: no consumer port exists in this tree.",
+  "AC4 timeout: no case run for a slow or hung database; the check sets no statement or lock timeout of its own (by reading)."
  ]
 }

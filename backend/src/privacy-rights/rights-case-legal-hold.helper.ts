@@ -28,25 +28,41 @@ export interface CaseHoldScope {
   readonly subjectRef: string | null;
 }
 
+/** A read that returns this many learner records may have been cut off. */
+const LEARNER_LOOKUP_BOUND = 100;
+
 /**
- * A learner is referenced by the learner record id or by the profile id, and a
- * case and a hold need not use the same one. Matching both can only add holds.
+ * A learner is referenced by a learner record id or by the profile id, and a
+ * case and a hold need not use the same one. One profile can have several
+ * learner records (only one of them live), so every record of each profile
+ * found is matched too; this can only add holds. Null: the records may be cut
+ * off at the bound, so there is no answer.
  */
 async function subjectRefs(
   tx: Tx,
   tenantId: string,
   subjectRef: string,
-): Promise<string[]> {
-  const learners = await tx.students.findMany({
+): Promise<string[] | null> {
+  const named = await tx.students.findMany({
     where: {
       tenant_id: tenantId,
       OR: [{ id: subjectRef }, { profile_id: subjectRef }],
     },
-    select: { id: true, profile_id: true },
-    take: 100,
+    select: { profile_id: true },
+    take: LEARNER_LOOKUP_BOUND,
   });
-  const refs = learners.flatMap((l) => [l.id, l.profile_id]);
-  return [...new Set([subjectRef, ...refs.filter((r) => r !== null)])];
+  const profileIds = [
+    ...new Set(named.flatMap((l) => (l.profile_id ? [l.profile_id] : []))),
+  ];
+  // Every record the first read found under a profile is read again here, so
+  // one bound check covers both reads.
+  const records = await tx.students.findMany({
+    where: { tenant_id: tenantId, profile_id: { in: profileIds } },
+    select: { id: true },
+    take: LEARNER_LOOKUP_BOUND,
+  });
+  if (records.length >= LEARNER_LOOKUP_BOUND) return null;
+  return [...new Set([subjectRef, ...profileIds, ...records.map((l) => l.id)])];
 }
 
 /**
@@ -67,6 +83,7 @@ export async function registerHoldBasis(
   try {
     return await tx.$transaction(async (sp) => {
       const refs = await subjectRefs(sp, tenantId, subjectRef);
+      if (refs === null) return HOLDS_UNKNOWN_REF;
       const hold = await sp.privacy_legal_holds.findFirst({
         where: {
           tenant_id: tenantId,

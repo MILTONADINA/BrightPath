@@ -20,6 +20,7 @@ const OTHER_SCHOOL = '55555555-5555-4555-8555-555555555555';
 const SUBJECT = '66666666-6666-4666-8666-666666666666';
 const OTHER_SUBJECT = '77777777-7777-4777-8777-777777777777';
 const PROFILE = '88888888-8888-4888-8888-888888888888';
+const EARLIER = '99999999-9999-4999-8999-999999999999';
 const HOLD = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const FOREIGN_HOLD = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const RELEASED_HOLD = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
@@ -108,6 +109,23 @@ interface Learner {
   profile_id: string | null;
 }
 
+interface LearnerWhere {
+  tenant_id?: string;
+  profile_id?: { in: string[] };
+  OR?: Array<{ id?: string; profile_id?: string }>;
+}
+
+function learnerMatches(row: Learner, where: LearnerWhere): boolean {
+  return (
+    (where.tenant_id === undefined || row.tenant_id === where.tenant_id) &&
+    (where.profile_id === undefined ||
+      (row.profile_id !== null &&
+        where.profile_id.in.includes(row.profile_id))) &&
+    (where.OR === undefined ||
+      where.OR.some((o) => row.id === o.id || row.profile_id === o.profile_id))
+  );
+}
+
 interface Setup {
   caseRow?: Record<string, unknown>;
   holds?: Hold[];
@@ -156,24 +174,13 @@ function database(setup: Setup = {}) {
       }),
     },
     students: {
-      findMany: jest.fn(
-        (args: {
-          where: {
-            tenant_id?: string;
-            OR: Array<{ id?: string; profile_id?: string }>;
-          };
-        }) =>
-          run(
-            'students.read',
-            (setup.learners ?? []).filter(
-              (l) =>
-                (args.where.tenant_id === undefined ||
-                  l.tenant_id === args.where.tenant_id) &&
-                args.where.OR.some(
-                  (o) => l.id === o.id || l.profile_id === o.profile_id,
-                ),
-            ),
-          ),
+      findMany: jest.fn((args: { where: LearnerWhere; take?: number }) =>
+        run(
+          'students.read',
+          (setup.learners ?? [])
+            .filter((l) => learnerMatches(l, args.where))
+            .slice(0, args.take),
+        ),
       ),
     },
     rights_cases: {
@@ -480,6 +487,65 @@ describe('AC6 no subject reference or an unreadable register is treated as held'
     expect(result).toMatchObject({ state: 'EXCEPTED' });
     expect(tx.rights_work_items.updateMany.mock.calls[0][0].data).toMatchObject(
       { lawful_exception_ref: 'HOLDS_UNKNOWN' },
+    );
+  });
+});
+
+describe('AC1 a hold filed under another learner record of the same person', () => {
+  const current = { id: SUBJECT, tenant_id: TENANT, profile_id: PROFILE };
+  const earlier = { id: EARLIER, tenant_id: TENANT, profile_id: PROFILE };
+  const onEarlier = hold({ subject_ref: EARLIER });
+
+  it('reaches a case keyed on the current record', async () => {
+    await expect(
+      plan({ learners: [current, earlier], holds: [onEarlier] }),
+    ).resolves.toEqual(allExcepted(HOLD));
+  });
+
+  it('stops the completion of a destructive item of that case', async () => {
+    const { result } = await attempt({
+      learners: [current, earlier],
+      holds: [onEarlier],
+    });
+    expect(result).toMatchObject({ state: 'EXCEPTED' });
+  });
+
+  it('does not follow an earlier record of another tenant', async () => {
+    await expect(
+      plan({
+        learners: [current, { ...earlier, tenant_id: OTHER_TENANT }],
+        holds: [onEarlier],
+      }),
+    ).resolves.toEqual(nothingExcepted);
+  });
+
+  /** `count` learner records of one profile, the current one first. */
+  const records = (count: number) => [
+    current,
+    ...Array.from({ length: count - 1 }, (_, i) => ({
+      ...earlier,
+      id: `learner-${i}`,
+    })),
+  ];
+
+  it.each([
+    ['the learner record', SUBJECT],
+    ['the profile id', PROFILE],
+  ])(
+    'treats a person whose records may be cut off as held, keyed on %s',
+    async (_label, subjectRef) => {
+      await expect(
+        plan({
+          caseRow: { subject_ref: subjectRef },
+          learners: records(100),
+        }),
+      ).resolves.toEqual(allExcepted('HOLDS_UNKNOWN'));
+    },
+  );
+
+  it('reads every record below the lookup bound', async () => {
+    await expect(plan({ learners: records(99) })).resolves.toEqual(
+      nothingExcepted,
     );
   });
 });

@@ -72,7 +72,8 @@ export async function requireAssignmentApprover(
   subjectId: string,
   tx: Prisma.TransactionClient,
 ): Promise<void> {
-  if (actorId === subjectId) {
+  // A uuid has one value and several spellings; the database ignores case.
+  if (actorId.toLowerCase() === subjectId.toLowerCase()) {
     throw new ForbiddenException({ code: 'ASSIGNMENT_SELF_APPROVAL_REFUSED' });
   }
   await requireNamedAssignmentApprover(port, schoolId, family, actorId, tx);

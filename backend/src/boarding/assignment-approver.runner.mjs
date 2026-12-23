@@ -79,7 +79,8 @@ const sibling = ref(3);
 const issuer = ref(4);
 const named = ref(5);
 const unnamed = ref(6);
-const subject = ref(7);
+// Hex letters, so that the subject's id has a second spelling.
+const subject = 'abcdef12-0000-4000-8000-000000000007';
 const siblingSubject = ref(8);
 const at = (id, organization) => ({
   school: organization,
@@ -205,6 +206,18 @@ try {
       }),
     );
   }
+  // The assigned person is a named approver too: only the self rule stops them.
+  for (const [index, family] of listed.entries()) {
+    await nominations.issue(actor, {
+      organizationId: school,
+      personId: subject,
+      family,
+      intentId: ref(70 + index),
+      reason: 'School names an assignment approver',
+      effectiveFrom: nominationAt,
+      effectiveTo: new Date('2099-02-01Z'),
+    });
+  }
   console.log('PASS nominations: three assignment families issued');
   await sleep(Math.max(0, nominationAt.getTime() - Date.now()) + 1000);
 
@@ -254,21 +267,21 @@ try {
       name: 'welfare',
       table: 'boarding_welfare_assignments',
       family: 'boarding.welfare.assignments',
-      decide: (by, organization, place, user) =>
-        welfare.append(
-          context(by, organization),
-          bed(place, user, 'WELFARE_READ'),
-        ),
+      decide: (by, organization, place, user, changes = {}) =>
+        welfare.append(context(by, organization), {
+          ...bed(place, user, 'WELFARE_READ'),
+          ...changes,
+        }),
     },
     {
       name: 'placement',
       table: 'boarding_placement_assignments',
       family: 'boarding.placement.assignments',
-      decide: (by, organization, place, user) =>
-        placement.append(
-          context(by, organization),
-          bed(place, user, 'BOARDING_PLACE'),
-        ),
+      decide: (by, organization, place, user, changes = {}) =>
+        placement.append(context(by, organization), {
+          ...bed(place, user, 'BOARDING_PLACE'),
+          ...changes,
+        }),
     },
     {
       name: 'hr',
@@ -283,10 +296,18 @@ try {
         }),
     },
   ];
+  const spellings = [
+    subject.toUpperCase(),
+    'AbCdEf12-0000-4000-8000-000000000007',
+  ];
   const count = async (table) =>
     (await db.query(`SELECT count(*)::int AS n FROM public.${table}`)).rows[0]
       .n;
-  const refusal = (code) => (error) => error.getResponse().code === code;
+  const refusal = (code) => (error) => {
+    // Anything that is not an application refusal is shown as it is.
+    if (typeof error.getResponse !== 'function') throw error;
+    return error.getResponse().code === code;
+  };
   const notNamed = refusal('ASSIGNMENT_NAMED_APPROVER_REQUIRED');
   for (const kind of kinds) {
     await assert.rejects(
@@ -315,6 +336,28 @@ try {
     assert.equal(await count(kind.table), 1);
     console.log(
       `PASS ${kind.name}: named decides and reads; subject, unnamed and another school refused`,
+    );
+    if (kind.name === 'hr') continue;
+    // The database matches any spelling of a uuid; the self rule must too.
+    // Revoke first: an ending row has no database check behind the rule.
+    for (const spelling of spellings) {
+      await assert.rejects(
+        kind.decide(subject, school, home, spelling, {
+          action: 'REVOKE',
+          prior_id: row.id,
+          effective_from: new Date('2026-06-01T00:00:00Z'),
+        }),
+        refusal('ASSIGNMENT_SELF_APPROVAL_REFUSED'),
+      );
+      await assert.rejects(
+        kind.decide(subject, school, home, spelling),
+        refusal('ASSIGNMENT_SELF_APPROVAL_REFUSED'),
+      );
+    }
+    assert.equal(await count(kind.table), 1);
+    assert.equal(await count(`${kind.table.slice(0, -1)}_endings`), 0);
+    console.log(
+      `PASS ${kind.name}: the assigned person cannot approve or revoke under another spelling`,
     );
   }
   for (const [index, kind] of kinds.entries()) {

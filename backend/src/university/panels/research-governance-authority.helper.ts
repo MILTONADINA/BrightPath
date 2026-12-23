@@ -16,7 +16,8 @@ export async function requireGovernanceApprover(
     });
   }
   assertScopeCoversOrganization(context.organizationScope, c.organizationId);
-  if (context.userId === c.subjectUserId) {
+  // The subject id comes from the request: a uuid has several spellings.
+  if (context.userId.toLowerCase() === c.subjectUserId.toLowerCase()) {
     throw new ForbiddenException({ code: 'RESEARCH_GOVERNANCE_SELF_DECISION' });
   }
   const grant = await requireSchoolNamedApproverForWrite(tx, {

@@ -165,14 +165,29 @@ const context = (actorId: string, schoolId = SCHOOL): AssignmentContext => ({
   scope: { tenantWide: false, organizationIds: [SCHOOL, SIBLING] },
 });
 
+/** What a test changes in a decision. */
+interface Changes {
+  action?: 'ISSUE' | 'REVOKE';
+  prior_id?: string;
+  intent_id?: string;
+  effective_from?: Date;
+  staff_user_id?: string;
+}
+
 function decide(
   app: Awaited<ReturnType<typeof application>>,
   kind: string,
   actorId: string,
   schoolId = SCHOOL,
+  changes: Changes = {},
 ) {
   const by = context(actorId, schoolId);
-  const bed = { ...decision, dormitory_id: 'dorm-1', staff_user_id: OTHER };
+  const bed = {
+    ...decision,
+    dormitory_id: 'dorm-1',
+    staff_user_id: OTHER,
+    ...changes,
+  };
   if (kind === 'welfare')
     return app.welfare.append(by, { ...bed, capability: 'WELFARE_READ' });
   if (kind === 'placement')
@@ -303,6 +318,89 @@ describe('boarding and HR assignments answer to the school-named approver', () =
       }
       expect(written(db)).toBe(0);
     });
+  });
+
+  describe.each(kinds.filter((each) => each.name !== 'hr'))(
+    '$name: the assigned person in another spelling of their own id',
+    ({ name: kind, listed }) => {
+      // Hex letters: an all-digit id has only one spelling.
+      const self = 'abcdef12-3456-4789-abcd-ef1234567890';
+      const spellings = [
+        self.toUpperCase(),
+        'AbCdEf12-3456-4789-aBcD-eF1234567890',
+      ];
+      const selfRefused = {
+        response: { code: 'ASSIGNMENT_SELF_APPROVAL_REFUSED' },
+      };
+      const prepare = () => {
+        const db = database();
+        db.w.db.profiles.rows.push({
+          id: self,
+          tenant_id: TENANT,
+          status: 'active',
+        });
+        db.w.db.user_roles.rows.push({
+          id: 'self-role',
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          user_id: self,
+        });
+        db.name(listed, self);
+        db.name(listed, PERSON);
+        // As the database answers: it matches any spelling, returns one.
+        db.assignments.tx.staff.findFirst.mockResolvedValue({
+          id: 'staff-1',
+          user_id: self,
+        });
+        return db;
+      };
+
+      it.each(spellings)('refuses to approve for %s', async (spelling) => {
+        const db = prepare();
+        const app = await application(db);
+        await expect(
+          decide(app, kind, self, SCHOOL, { staff_user_id: spelling }),
+        ).rejects.toMatchObject(selfRefused);
+        expect(written(db)).toBe(0);
+        await app.module.close();
+      });
+
+      it.each(spellings)('refuses to revoke for %s', async (spelling) => {
+        const db = prepare();
+        const app = await application(db);
+        const issued = await decide(app, kind, PERSON, SCHOOL, {
+          staff_user_id: self,
+        });
+        const before = written(db);
+        await expect(
+          decide(app, kind, self, SCHOOL, {
+            action: 'REVOKE',
+            prior_id: String(issued.id),
+            intent_id: 'intent-2',
+            effective_from: new Date('2026-06-01T00:00:00Z'),
+            staff_user_id: spelling,
+          }),
+        ).rejects.toMatchObject(selfRefused);
+        expect(written(db)).toBe(before);
+        expect(db.assignments.endings).toHaveLength(0);
+        await app.module.close();
+      });
+    },
+  );
+
+  it('compares one spelling of each id even when a caller passes a raw one', async () => {
+    const self = 'abcdef12-3456-4789-abcd-ef1234567890';
+    const db = database();
+    db.assignments.tx.staff.findFirst.mockResolvedValue({
+      id: 'staff-1',
+      user_id: self.toUpperCase(),
+    });
+    const app = await application(db);
+    await expect(decide(app, 'hr', self)).rejects.toMatchObject({
+      response: { code: 'ASSIGNMENT_SELF_APPROVAL_REFUSED' },
+    });
+    expect(written(db)).toBe(0);
+    await app.module.close();
   });
 
   it('a nomination for one kind admits no other kind', async () => {

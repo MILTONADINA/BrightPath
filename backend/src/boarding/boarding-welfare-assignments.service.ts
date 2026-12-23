@@ -55,7 +55,7 @@ export class BoardingWelfareAssignmentsService {
       `);
         const subject = await tx.staff.findFirst({
           where: { ...where, user_id: input.staff_user_id, deleted_at: null },
-          select: { id: true },
+          select: { id: true, user_id: true },
         });
         if (locked.length !== 1 || !subject) {
           throw new NotFoundException('Assignment target not found');
@@ -65,7 +65,8 @@ export class BoardingWelfareAssignmentsService {
           context.schoolId,
           'boarding.welfare.assignments',
           context.actorId,
-          input.staff_user_id,
+          // The database's value, never the request's spelling of it.
+          subject.user_id,
           tx,
         );
         const request = assignmentRequest(context, input, {

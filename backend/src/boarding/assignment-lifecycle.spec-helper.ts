@@ -62,8 +62,12 @@ export function assignmentFixture(family: 'welfare' | 'placement' = 'welfare') {
     $executeRaw: jest.fn(() => Promise.resolve(1)),
     $queryRaw: jest.fn(() => Promise.resolve([{ id: 'dorm-1' }])),
     staff: {
-      findFirst: jest.fn(() =>
-        Promise.resolve<{ id: string } | null>({ id: 'staff-1' }),
+      // As the database answers: the stored value, whatever spelling was asked.
+      findFirst: jest.fn((args?: { where: { user_id?: string } }) =>
+        Promise.resolve<{ id: string; user_id: string } | null>({
+          id: 'staff-1',
+          user_id: args?.where.user_id?.toLowerCase() ?? 'person-1',
+        }),
       ),
     },
     boarding_welfare_assignments: table(assignments),

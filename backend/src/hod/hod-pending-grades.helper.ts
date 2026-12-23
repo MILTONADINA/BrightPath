@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { gradeAtSchools } from './grade-row-school.helper';
 
 /**
  * F0870 — the pending-grade verification queue was read as
@@ -67,4 +68,26 @@ export function findPendingGradesPage(
     take: pendingGradesTake(page),
     ...(page?.cursor ? { cursor: { id: page.cursor }, skip: 1 } : {}),
   });
+}
+
+/**
+ * The unverified grades a department's statistics count: its own school's
+ * marks only (Feature 30 FR-073).
+ */
+export function unverifiedOfDepartment(
+  tenantId: string,
+  departmentId: string,
+  department: { organization_id?: string | null },
+): Prisma.gradesWhereInput {
+  return {
+    deleted_at: null,
+    tenant_id: tenantId,
+    verified_at: null,
+    subjects: { is: { department_id: departmentId } },
+    AND: [
+      gradeAtSchools(
+        department.organization_id ? [department.organization_id] : [],
+      ),
+    ],
+  };
 }

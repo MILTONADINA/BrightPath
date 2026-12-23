@@ -15,6 +15,7 @@ import {
 } from './hod-announcement-write.helper';
 import {
   findPendingGradesPage,
+  unverifiedOfDepartment,
   PendingGradesPage,
 } from './hod-pending-grades.helper';
 import { gradeAtSchools } from './grade-row-school.helper';
@@ -178,17 +179,7 @@ export class HodGradesService {
       }),
       requireHodAppliedSchema('HOD department stats', () =>
         this.prisma.grades.count({
-          where: {
-            deleted_at: null,
-            tenant_id: tenantId,
-            verified_at: null,
-            subjects: { is: { department_id: departmentId } },
-            AND: [
-              gradeAtSchools(
-                department.organization_id ? [department.organization_id] : [],
-              ),
-            ],
-          },
+          where: unverifiedOfDepartment(tenantId, departmentId, department),
         }),
       ),
     ]);

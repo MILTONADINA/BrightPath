@@ -7,6 +7,9 @@
  * ledger row BM-033). Generated from that table: each entry names the spec line
  * that states the act (feature:line). Unlisted is refused; there is no wildcard
  * and no role label. Listing a capability admits no operation to a release.
+ * The addendum's entries (feature 30 FR-088, ledger BM-155) are reviewed in
+ * merge-receipts/verifier-catalogue-addendum-da5f9caf5b.json:
+ * supervisor ruling 2026-12-23, owner confirms before main
  */
 
 export interface SchoolCapabilityEntry {
@@ -567,7 +570,10 @@ export function isSchoolCapability(value: string): boolean {
 
 /**
  * Ids once issuable and since removed (FR-089). A stored grant of one can
- * still be withdrawn; it is never issued again and is held nowhere.
+ * still be withdrawn; it is never issued again and is held nowhere. Reason:
+ * without this a stored grant could not be withdrawn through the product.
+ * Ledger BM-155. Review: merge-receipts/verifier-catalogue-addendum-da5f9caf5b.json
+ * supervisor ruling 2026-12-23, owner confirms before main
  */
 export const RETIRED_SCHOOL_CAPABILITIES: ReadonlyArray<string> = Object.freeze(
   [

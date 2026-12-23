@@ -69,6 +69,10 @@ describe('FR-081 no other writer makes a capability grant', () => {
   });
 
   it('grant rows are inserted only by these files', () => {
+    // The first two entries are new with the catalogue addendum (ledger BM-155):
+    // the census now also reads backend/scripts and the test runners.
+    // Review: merge-receipts/verifier-catalogue-addendum-da5f9caf5b.json
+    // supervisor ruling 2026-12-23, owner confirms before main
     expect(census.inserts).toEqual([
       // Operator bootstrap: platform role rows only, no school.
       'scripts/bootstrap-hosted-operator.mjs',

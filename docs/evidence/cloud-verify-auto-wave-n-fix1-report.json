@@ -1,0 +1,146 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX wave-n-fix1 at 9b16a50fde: F5 and F6 are not fixed; F1, F2, F3, F4, F7, F8 hold. [36] PASS, [43] PASS, [44] PASS, own tests PASS (149 files, 1767 tests, 0 failed), [17] RED (restore notes, caused by the piece), so this head is not joinable.",
+  "head": "9b16a50fdeb226dc942d32e48ef9cb8a84f0630f",
+  "gates_on_head": "red: [[17]: 1362/1364 migration tests, the 2 failures are restore-note dependency tests (caused by the piece, see follow_ups); the Docker-only PostgreSQL proofs did not run]; green: [[36], [43], [44]]",
+  "summary": "The repair closed the six findings it claimed closed, each shown to fail when its repair is removed. F5 and F6 are still red, as the repair report itself says. Both are gates [72] and [93], which the O83 merge bar does not list; they are still listed findings, so the brief's rule gives FIX. No new money, tenant or sign-in finding. Nothing was admitted, enabled or activated.",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "PASS",
+      "command": "node scripts/check-cross-surface-source-proofs.mjs (on head, then in a scratch worktree of 0d8a5ea14c)",
+      "last_line": "head: PASS, 2 backend debt files. Pre-repair: backend backend/src/wiring/wave-n.fragment.repo-contract.test.ts: 1 > 0 (and criteria-map). Mutants on head: a planted runtime import in the fragment and a renamed mapped test title each fail one test."
+    },
+    {
+      "finding": "F2",
+      "result": "PASS",
+      "command": "remove one tenant or school predicate at a time, then: pnpm --filter backend exec jest src/learner-membership/progression-policy (the two read-helper removals ran src/learner-membership)",
+      "last_line": "Every removal in the read helper, replay lookup, version-number lookup, approval draft lookup, publisher where and grants helper queries failed at least one test. Only survivors: the two updateMany writes at publication.helper:43 and :66, each keyed by an id from a scoped read (see follow_ups)."
+    },
+    {
+      "finding": "F3",
+      "result": "PASS",
+      "command": "remove LearnerMembershipOperationGuard from progression-policies.controller.ts:45, then jest on progression-policies.release-gate.spec.ts and learner-membership-controller-guards.spec.ts",
+      "last_line": "Tests: 4 failed, 13 passed, 17 total / Tests: 1 failed, 4 passed, 5 total"
+    },
+    {
+      "finding": "F4",
+      "result": "PASS",
+      "command": "node scripts/generate-operation-catalogue.mjs --check; pnpm --filter backend build (and --check in the pre-repair worktree)",
+      "last_line": "head: count=3330 unclassified=67 check; PASS: operation catalogue matches the built artifact (count=3330 built_routes=2920 withheld=326). Pre-repair: STALE: backend/operation-catalogue.json does not match source"
+    },
+    {
+      "finding": "F5",
+      "result": "FAIL",
+      "command": "node scripts/check-domain-persistence-contract.mjs",
+      "last_line": "NEW   FR-008 UNREGISTERED_JSON_EXTENSION progression_policy_intents.result - no versioned extension registration (validator, index plan, migration cases)"
+    },
+    {
+      "finding": "F6",
+      "result": "FAIL",
+      "command": "node scripts/check-wire-contract-roundtrip.mjs",
+      "last_line": "FAIL: committed scripts/wire-contract-inventory.json is stale: run node scripts/check-wire-contract-roundtrip.mjs --write"
+    },
+    {
+      "finding": "F7",
+      "result": "PASS",
+      "command": "remove the named path or force it true in progression-policy-author.helper.ts:26; temporary HTTP probe of lapsed namings (deleted afterwards)",
+      "last_line": "Named path removed: http Tests: 1 failed, 13 passed; PostgreSQL Tests: 1 failed, 1 passed. Forced true: Tests: 11 failed, 43 passed. Probe: revoked, expired, future, superseded, delegable, role-labelled, two-operation, archived, departed, foreign-tenant and impersonated callers all get 403 PROGRESSION.CAPABILITY.NOT_GRANTED on draft, list and read. PASS covers the dependency on the unissuable grant only: no route yet appoints an approver (follow_ups)."
+    },
+    {
+      "finding": "F8",
+      "result": "PASS",
+      "command": "git show --stat f17ca3348d; remove WaveNWiringModule from app.module.ts:324, then jest on wave-n.wiring.module.spec.ts and app.module.spec.ts",
+      "last_line": "f17ca334 touches only backend/src/app.module.ts (2 insertions), followed only by the generated-files and report commits. Mutant: Tests: 1 failed, 21 passed, 22 total"
+    },
+    {
+      "finding": "regression",
+      "result": "PASS",
+      "command": "one jest command per file, --maxWorkers=2: every learner-membership test file, wiring wave-n, app.module, the censuses the builder report names, and every backend spec that reads openapi.json or operation-catalogue.json; node docs/evidence/b86-wave-n-persistence.mjs; backend tsc --noEmit; eslint on the repair's changed files",
+      "last_line": "FILES=149 TESTS=1767 FAILED=0, no skipped or todo; persistence: 6 PASS lines over 738 migrations; tsc exit 0; eslint no errors. No suppression, cast, skip, baseline or floor change in the repair (the one it.skip( hit is text inside a parser fixture)."
+    },
+    {
+      "finding": "changed_assertions",
+      "result": "PASS",
+      "command": "git diff 0d8a5ea14c..9b16a50fde -- backend/src",
+      "last_line": "The three match the report's list. The HTTP spec's namedOnly change follows the F7 behaviour and the rewritten FR-012 (c), with a new refusal case for sibling-school and other-family names. The fragment proof now evaluates the source the way check-release-catalogue.mjs does. The criteria-map proof is stricter."
+    },
+    {
+      "finding": "wave rulings i to iv",
+      "result": "PASS",
+      "command": "read fragment, service, read and effect helpers; node scripts/check-applied-schema-deps.mjs",
+      "last_line": "(i) fragment holds no entry. (ii) draft, list, read: requirePolicyAuthor; approve: requireNamedApprover then requireNamedApproverForWork; each runs before the replay lookup and any policy read or write, tenant and leaf school from the session. (iii) not applicable. (iv) [43] PASS."
+    },
+    {
+      "finding": "stands alone against origin/dev (5e4c37e812)",
+      "result": "PASS",
+      "command": "git rev-list --count origin/dev..HEAD; git diff --shortstat origin/dev...HEAD; git merge-tree --write-tree origin/dev HEAD",
+      "last_line": "30 commits, 80 files, dev 53 commits ahead of the merge base 584e3b74ee, no text conflict; WaveNWiringModule is registered at app.module.ts:324. The merged tree was not built or tested."
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "backend/prisma/schema.prisma",
+      "line": 20585,
+      "severity": "medium",
+      "what": "F5: gate [72] is red on progression_policy_intents.result. The repair left it: the registry and baseline are outside the lane. Its report adds that the stored status key is a forbidden JSON key, so it needs a decision (stop storing the snapshot, or a reviewed baseline entry); that claim was not re-checked here. The earlier report measured the gate green on origin/dev, so joining would bring the red to dev."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/prisma/schema.prisma",
+      "line": 20570,
+      "severity": "medium",
+      "what": "F6: gate [93] is red (inventory stale, inventoryFloor 484 below 485, mappedFloor 34 below 36, effective_from still listed unmapped). The files to move are under scripts/, outside the lane: a join step, not a builder step."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "scripts/migration-review-declarations.json",
+      "line": 0,
+      "severity": "medium",
+      "what": "Gate [17] red, blocks a join. Three R1 problems: the restore note of 20261110124426_30_principal_capabilities_grants.sql must revert first 20261222171000; that of 20261110124505_learner_membership_transitions.sql must revert first 20261222105000 and 20261223060700. The repair changed no migration or note, so it was red on 0d8a5ea14c too; the three migrations are not on 584e3b74ee or origin/dev."
+    },
+    {
+      "file": "backend/src/approver-grants",
+      "line": 0,
+      "severity": "medium",
+      "what": "No controller uses ApproverGrantsService at this head or on origin/dev, so no production caller can be named for progression.policy. Once admitted, approval would still be unreachable, and drafting too unless the older grant is issued, which nothing does."
+    },
+    {
+      "file": "backend/src/learner-membership/progression-policy-author.helper.ts",
+      "line": 19,
+      "severity": "low",
+      "what": "Owner question. d91975722d widens draft, list and read to school-named approvers; the earlier report asked for an owner pick and the builder took it. It is bounded as probed, approval still needs a second named person, and the routes stay disabled. Default if the owner does not confirm: revert d91975722d."
+    },
+    {
+      "file": "backend/src/learner-membership/progression-policy-publication.helper.ts",
+      "line": 43,
+      "severity": "low",
+      "what": "Dropping tenant or school from the supersede write (line 43) or the approve write (line 66) fails no test. Each id comes from a read scoped just above, so no behaviour differs today; no action needed unless a predicate-presence proof is wanted."
+    },
+    {
+      "file": "backend/src/release-catalogue/release-catalogue.entries.ts",
+      "line": 0,
+      "severity": "medium",
+      "what": "Reported by the repair, not re-run (outside the merge bar): four unmapped policy routes, the HTTP census pin 2751 against 2755, and stale packages/** projections after openapi.json was regenerated."
+    }
+  ],
+  "owner_questions": [
+    {
+      "question": "Should a school-named progression.policy approver also draft, list and read versions (d91975722d)?",
+      "default_taken": "Left as built and reported: it admits nobody to money, the routes are disabled, and it is reverted by one commit."
+    }
+  ],
+  "notes": [
+    "The repository guard hook refused git restore, so the two pre-repair proofs (F1 gate [44], F4 --check) ran in a detached scratch worktree of 0d8a5ea14c, which was then removed. In-place mutants were applied one at a time and restored byte for byte; the probe spec was deleted."
+  ],
+  "not_done": [
+    "Docker: gate [17]'s PostgreSQL proofs and two-connection race proofs for draft, approval and revocation. Gate [60] was not run.",
+    "End-to-end request through the real SupabaseGuard and authorization snapshot.",
+    "No build or test of the tree merged with origin/dev.",
+    "Full backend suite, canonical backend verification, coverage.",
+    "Gate sections outside the O83 merge bar, apart from the commands named by F4, F5 and F6.",
+    "No staging or hosted service was contacted."
+  ]
+}

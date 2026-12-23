@@ -14,6 +14,7 @@ import {
   hashInvitationToken,
 } from './identity-invitation-token.helper';
 import { tenantAcceptsInvitations } from './identity-invitation-tenant-open.helper';
+import { assertNotPlatformAccount } from '../auth/role-grants/platform-account-refusal.helper';
 import { ensureAcceptedInviteeMirror } from './identity-invitation-accept-user-mirror.helper';
 import { bindGuardianInvitationParty } from './identity-invitation-guardian-binding.helper';
 import type { InvitationPolicyPorts } from './identity-invitation.ports';
@@ -242,6 +243,8 @@ export async function acceptIdentityInvitation(
 
   const outcome = await deps.prisma
     .$transaction(async (tx) => {
+      // INV-AUTHZ-356: before any write; the throw rolls the transaction back.
+      await assertNotPlatformAccount(tx, session.subjectId, session.now);
       if (!(await tenantAcceptsInvitations(tx, row.tenant_id, session.now))) {
         return { unavailable: true as const };
       }

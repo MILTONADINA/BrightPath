@@ -15,6 +15,8 @@ export function confirmedEmailQuery(email: string | null) {
  */
 export function unconfirmedAcceptTransaction() {
   const tx = {
+    // INV-AUTHZ-356: the accepting person holds no platform grant.
+    access_grants: { findMany: jest.fn(() => Promise.resolve([])) },
     tenants: {
       findUnique: jest.fn(() =>
         Promise.resolve({ id: 't', status: 'active', is_active: true }),

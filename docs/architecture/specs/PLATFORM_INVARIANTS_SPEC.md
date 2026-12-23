@@ -20255,6 +20255,33 @@ all three issuers in
 `backend/src/auth/role-grants/platform-grant-race.postgres.integration.spec.ts`,
 registered in gate [17] by `scripts/run-r124-finance-postgres-regression.sh`.
 
+### INV-AUTHZ-356 — A platform account MUST be given no school
+
+**Status:** PROVISIONAL (supervisor ruling 2026-12-23, owner confirms before main;
+ledger BM-146).
+
+**Applies to:** the two product routes that give a tenant to a tenant-less
+profile: `POST /organization/initialize` and `POST /identity/invitations/accept`
+(every invitation purpose, guardian included).
+
+**Normative:** A principal holding a live PLATFORM `platform_operator` grant MUST
+NOT initialize an organization or accept a school invitation. The refusal MUST
+say that the account is a platform account and that a separate account is needed
+for a school, and MUST carry no identifier. The invitation stays pending, nothing
+is bound and no tenant or role row is written. A grant read that cannot prove the
+principal holds none refuses.
+
+**Falsified by:** an operator being given a tenant, a school role or a guardian
+binding through either route; a refused invitation being consumed; a person with
+no live platform grant being refused by this rule.
+
+**Why:** the mirror of INV-AUTHZ-174. The issue writer refuses a platform grant to
+a profile with a school, but nothing stopped the order being reversed.
+
+**Enforced by:**
+`backend/src/auth/role-grants/platform-account-join.INV-AUTHZ-356.spec.ts`,
+discovered by backend Jest.
+
 ### INV-AUTHZ-175 — Operator activation execution MUST be exact and manifest-gated
 
 **Applies to:** the installed execution registry for BP-SAAS-ACTIVATE-001.

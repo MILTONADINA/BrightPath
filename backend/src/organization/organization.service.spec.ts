@@ -35,6 +35,7 @@ describe('OrganizationService', () => {
       create: jest.fn(),
       update: jest.fn(),
     },
+    access_grants: { findMany: jest.fn(() => Promise.resolve([])) },
     profiles: {
       findUnique: jest.fn(),
       upsert: jest.fn(),

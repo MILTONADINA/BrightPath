@@ -34,6 +34,7 @@ describe('OrganizationInitService — /organization/initialize authorization', (
     tenants: { update: jest.Mock };
     profiles: { upsert: jest.Mock; findUnique: jest.Mock };
     onboarding_state: { findFirst: jest.Mock; create: jest.Mock };
+    access_grants: { findMany: jest.Mock };
     $queryRaw: jest.Mock;
     $executeRaw: jest.Mock;
     $transaction: jest.Mock;
@@ -48,6 +49,7 @@ describe('OrganizationInitService — /organization/initialize authorization', (
 
   beforeEach(async () => {
     prisma = {
+      access_grants: { findMany: jest.fn(() => Promise.resolve([])) },
       country_presets: {
         findUnique: jest.fn().mockResolvedValue({
           id: 'KE',

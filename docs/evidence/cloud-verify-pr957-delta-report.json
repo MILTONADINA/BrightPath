@@ -1,0 +1,135 @@
+{
+  "verdict": "ACCEPT",
+  "head": "81991d4c798e0d92aa28c5993baab61abb979f82",
+  "scope": {
+    "last_safe": "0ac73d7ef9",
+    "own_commits": ["a38be41e71", "fed9cac6dd", "c5c1aab43f"],
+    "dev_in_head": "e42243e27c",
+    "dev_now": "69ac3027d6 (moved, product code differs, not judged)",
+    "product_delta": "Over the 77 non-test apps/portal/src files the piece changes against dev, the added and removed lines differ from those at 0ac73d7ef9 in one file only: teacherDeclarations.shared.ts ('/grades/manager' opens ['AssessmentsReadController_findAll'] to [])."
+  },
+  "criteria": [
+    {
+      "id": "exposure",
+      "result": "PASS",
+      "judgement": "Opening /grades/manager with an empty list gives no person any grade data the server would refuse.",
+      "portal": "With no opener, gateDecidesAccess is false (teacherEntries.ts:124-129), so ProtectedRoute and RBACRoute apply the role and grant check again: in a release build the legacy role table decides, even with nothing admitted. Holders are the roles with '/grades' (admin, school_admin, deputy_academics, director_of_studies, class_teacher) and a live BP-GRADE-PUBLISH-001 grant. TeacherEntryGate still waits for a ready, fresh projection. dev e42243e27c mounts this route on the same role and grant check with no gate, so the head admits no one that dev does not.",
+      "server_reads": [
+        "GET /assessments: AssessmentListReadGuard; labels TEACHER, CLASS_TEACHER, ADMIN, HOD, PRINCIPAL, DEPUTY_PRINCIPAL, EXAM_OFFICER, or a live publication-duty grant in its schools (assessments-read-route.decorator.ts, assessments-list-read.guard.ts). Returns assessment definitions, not scores.",
+        "GET /academic-publication/grades/published and /history/:learnerId: admitAcademicOperation, grant store only, school-scoped (academic-publication-actor.helper.ts:49).",
+        "GET /academic-publication/grades/review-queue: SchoolCapability BP-GRADE-APPROVE-001.",
+        "GET /grades/scale-versions/current, /grades/gpa-rules/current, /grades/transcript-readiness/:operation, /grades/gpa-projections/students/:id/current: RolesGuard ADMIN, PRINCIPAL, REGISTRAR. The GPA projection read is also school-scoped (gpa-projection.service.ts, gradeStaffSchoolWhere)."
+      ],
+      "client_admission": "Only the Published grades tab has its own client admission (BP-GRADE-PUBLISH-001). The other three tabs render for everyone who reaches the screen and rely on server refusal."
+    },
+    {
+      "id": "other-screens",
+      "result": "PASS",
+      "judgement": "No other screen changes admission: the only product change is the '/grades/manager' declaration, only its route names that entry, and no other declared address matches it. One related effect: grantMayLand('/grades/manager') is now true, so grantHomeRoute can land a grant-only BP-GRADE-PUBLISH-001 holder there when no earlier binding is admitted. That matches dev, which has no grantMayLand."
+    },
+    {
+      "id": "changed: opening-operations opens-without-a-read",
+      "result": "ACCEPT",
+      "judgement": "['/dashboard'] to ['/grades/manager','/dashboard'] states the ruling exactly; the list is still compared with toEqual. The test title still says 'but the landing redirect'."
+    },
+    {
+      "id": "changed: opening-operations admitted-only list",
+      "result": "ACCEPT",
+      "judgement": "Adding '/grades/manager' follows from an empty opens list (every() over nothing is true). The class-entry assertions beside it are unchanged."
+    },
+    {
+      "id": "changed: teacherEntries.release 'but two' to 'but three'",
+      "result": "ACCEPT",
+      "judgement": "Matches the declaration. Each remaining hidden entry is still asserted to have a null opener. '/grades/manager' leaves the by-URL not-available table; the new mount cases and FR-019 cover its new behaviour."
+    },
+    {
+      "id": "changed: sidebar and icon sidebar gain /grades/manager",
+      "result": "ACCEPT, narrow meaning",
+      "judgement": "The test mocks canAccessRoute to true, so this proves only that the declaration filter no longer drops the entry. In the real chain a teacher has no '/grades' route and both sidebars do not offer it."
+    },
+    {
+      "id": "changed: bottom nav ['Home'] to ['Home','Grades']",
+      "result": "ACCEPT, narrow meaning",
+      "judgement": "Same mock. BottomNav also applies canAccessRoute, so a real teacher does not see Grades there. BottomNavigation does not (follow_ups 3)."
+    },
+    {
+      "id": "changed: route-gate.release ROUTES requirement []",
+      "result": "ACCEPT",
+      "judgement": "The route now mounts for the admin row on a ready projection with nothing admitted, and leaves GATED, so the not-available and refusal-record cases no longer apply to it. That is the intended behaviour."
+    },
+    {
+      "id": "changed: route-gate.release grant-only row ['BP-GRADE-PUBLISH-001']",
+      "result": "ACCEPT",
+      "judgement": "Real ProtectedRoute, RBACRoute, useCapabilities and projection store admit a person with no role row through the publish binding; the page module is stubbed."
+    },
+    {
+      "id": "changed: teacher-routes.release leaves the shared list",
+      "result": "ACCEPT with a gap",
+      "judgement": "The brief says it leaves SHARED_TEACHING; it actually leaves SHARED_ENTRIES. Withheld-for-teacher and withheld-for-admin are correctly gone. 'Mounts nothing while the roles are still loading' was also dropped for this path and not replaced (follow_ups 2)."
+    },
+    {
+      "id": "new: mounts in a release build, teacher and administrator",
+      "result": "ACCEPT, narrow meaning",
+      "judgement": "RBACRoute is mocked, so this shows the entry gate only. The real app redirects a teacher, as FR-019 case 3 asserts."
+    },
+    {
+      "id": "new: mounts in a non-release build",
+      "result": "ACCEPT",
+      "judgement": "Replaces the dropped non-release case."
+    },
+    {
+      "id": "correction screen test",
+      "result": "PASS",
+      "judgement": "The stand-in matches CommittedSessionViewDto (backend/src/attendance/dto/attendance-commit-read.dto.ts) including marks.pagination. The reload case drops the client state and reads the committed register again on both routes. The setup change [] to ['BP-ATTENDANCE-PROJECTION-001'] is required: CommittedRegister.tsx:15 and :52 show the register only with CORRECT or PROJECTION, as attendance-commit-read.controller.ts:51 does, so it is not masking. Existing assertions are unchanged."
+    },
+    {
+      "id": "J006 way in (FR-019 release test)",
+      "result": "PASS",
+      "judgement": "Three release cases pass: the duty holder reaches the list, an admin without it has no Published tab, a teacher without it is redirected. The admitted case signs in with an admin label; the grant-only admission is shown separately by the route-gate row, with the page stubbed."
+    },
+    {
+      "id": "six-point bar, J006",
+      "result": "1 holds (routed screen). 2 by code reading only: the published and list reads admit a stored grant; no backend test run (no backend files in the piece). 3 holds: BP-GRADE-PUBLISH-001 is in capability-ids.generated.json. 4 not checked in this delta. 5 holds: AppSidebar 'Grades' and the command palette. 6 not checked in this delta; see follow_ups 1."
+    },
+    {
+      "id": "six-point bar, J045 correction",
+      "result": "This delta changes only its test: point 1 holds. Points 2 to 6 were not re-judged."
+    },
+    {
+      "id": "tests and type check",
+      "result": "PASS with the known red",
+      "judgement": "See tests. FR-010.everyBoundScreenEntry fails one case, and the only missing entry is /teacher/attendance/configured, as the brief expects until pull request 1008."
+    }
+  ],
+  "tests": [
+    { "file": "tests/pages/attendance/FR-010.BP-ATTENDANCE-CORRECT-001.correction-screen.test.tsx", "last": "Tests  6 passed (6)" },
+    { "file": "tests/routes/FR-019.grade-list-release.test.tsx", "last": "Tests  3 passed (3)" },
+    { "file": "tests/wave-e/opening-operations.test.ts", "last": "Tests  25 passed (25)" },
+    { "file": "tests/wave-e/route-gate.release.test.tsx", "last": "Tests  147 passed (147)" },
+    { "file": "tests/wave-e/teacher-routes.release.test.tsx", "last": "Tests  57 passed (57)" },
+    { "file": "tests/portal-navigation/teacherEntries.release.test.tsx", "last": "Tests  27 passed (27)" },
+    { "file": "tests/portal-navigation/teacherEntries.declarations.test.ts", "last": "Tests  21 passed (21)" },
+    { "file": "components/navigation/capability-projection/FR-010.everyBoundScreenEntry.test.tsx", "last": "Tests  1 failed | 54 passed (55)" },
+    { "file": "pnpm --filter @brightpath/portal typecheck", "last": "PASS (portal typecheck: 0 errors, baseline 0)" }
+  ],
+  "checks": {
+    "unbounded-queries": "PASS: 8353 backend files, 1719 findMany calls, zero unbounded",
+    "god-files": "PASS: 8312 source files scanned with four per-tree floors"
+  },
+  "findings": [],
+  "follow_ups": [
+    "1. Release-restricted backend: the compiled release catalogue at this head has no entry for GET /api/v1/assessments, which the Published grades picker and the Assessments tab read; only GET /api/v1/academic-publication/grades/published has one. release-operation.guard.ts refuses an unmapped binding in a restricted runtime, so the J006 list could not be chosen there. GET /api/v1/me/capabilities and the scale and GPA rule reads have no entry either. This comes from dev, not from this delta, and no restricted runtime was booted.",
+    "2. Add ['/grades/manager', 'GradesManager'] to the 'mounts nothing while the roles are still loading' table in teacher-routes.release.test.tsx. No test now asserts that this route waits for loading or for a ready projection, although the commit message of a38be41e71 says it does.",
+    "3. components/mobile/BottomNavigation.tsx lists 'teacher' for /grades/manager and has no canAccessRoute check, so it would now offer a teacher a tab that redirects. Nothing imports its only user, MobileLayout, so this is latent.",
+    "4. Make the teacher cases in teacherEntries.release and teacher-routes.release say that they test the declaration filter or entry gate alone, or use the real role check.",
+    "5. Add a grant-only case (no role row) to FR-019.grade-list-release so one test shows the list to a grant holder with the real page.",
+    "6. Merging dev 69ac3027d6 into this head is textually clean (git merge-tree), but dev changed tests/support/capability-stand-in.ts, which the correction test imports. Run the eight files again on the joined tree."
+  ],
+  "owner_questions": [],
+  "not_done": [
+    "Nothing was judged against dev 69ac3027d6.",
+    "Ratchet sections [36], [43] and [44] and the required-check scripts were not run: owner order for verifiers (diff and spec tests only).",
+    "No backend test, mutant, probe or red-before run. That FR-019 was red before the change follows from the old null-requirement opener by reading.",
+    "Portal tests that only dev's merged content touches were not run."
+  ]
+}

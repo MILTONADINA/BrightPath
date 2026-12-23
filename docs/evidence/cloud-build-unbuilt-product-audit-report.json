@@ -1,0 +1,389 @@
+{
+  "verdict": "DONE",
+  "items": {
+    "J007": "Census repaired on feature/cloud-build-unbuilt-product-audit-20261222. Missing: not joined to dev (no pull request, by rule)."
+  },
+  "base": "78382c48b9913dd802a61687c928bec2ff8ba912 (pinned dev head). Merge of origin/chore/b85-cloud-base-20261222: \"Already up to date.\" No conflicted files; no stale generated files.",
+  "census_script_last_line": "CENSUS handlers[call_removed=1 declared_unregistered=4 has_handler=4 no_handler=31] screens[calls_api=44 no_call=3 wrapper_only=1] jobs[check_by_hand=16 do_not_build=11 gone=1 still_open=11] new_missing=2 unreadable=0 unreached=26",
+  "spec_tests_last_line": "Ran 27 tests; OK",
+  "checks": {
+    "unbounded-queries": "PASS: 8290 backend files, 1704 findMany calls, zero unbounded (exit 0)",
+    "god-files": "PASS: 8273 source files scanned with four per-tree floors (exit 0)",
+    "operation-catalogue --check": "sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf count=3326 unclassified=67 check (exit 0)",
+    "backend tsc --noEmit --incremental false": "exit 0, no output",
+    "gate sections [36] [43] [44]": "not run: nothing under backend/src changed"
+  },
+  "dispatch": {
+    "do_not_build": [
+      "J044 AttendanceCorrectionController_correct @ apps/portal/src/pages/attendance/correction/attendanceCorrectionPayload.ts:20",
+      "J046 AcademicCohortVersionController_supersede @ apps/portal/src/lib/api/academic-versions.ts:151",
+      "J047 AcademicAssignmentVersionController_supersede @ apps/portal/src/lib/api/academic-versions.ts:163",
+      "J048 AcademicAssignmentVersionController_end @ apps/portal/src/lib/api/academic-versions.ts:175",
+      "J049 LocalePolicyLevelStructureController_supersede @ apps/portal/src/lib/api/locale-policy.ts:188",
+      "J050 LocalePolicySubjectController_supersede @ apps/portal/src/lib/api/locale-policy.ts:201",
+      "J051 AcademicPublicationReviewsController_decide @ apps/portal/src/lib/api/academic-publication/grade-reviews.ts:242",
+      "J052 AcademicPublicationPublicationController_publish @ apps/portal/src/lib/api/academic-publication/grade-publication.ts:141",
+      "J053 AcademicPublicationPublicationController_correct @ apps/portal/src/lib/api/academic-publication/grade-publication.ts:154",
+      "J054 AcademicPublicationPublicationController_withdraw @ apps/portal/src/lib/api/academic-publication/grade-publication.ts:167",
+      "J055 PlatformAdministratorInvitationsController_issue @ apps/portal/src/lib/api/identity/administrator-invitation-api.ts:34"
+    ],
+    "still_open": [
+      "J045 AttendanceCommitReadController_committed @ backend/src/attendance/attendance-commit-read.controller.ts:50",
+      "J056 GET /api/v1/platform/performance @ apps/portal/src/hooks/usePlatformPerformance.ts:62",
+      "J057 GET /api/v1/tvet/competency-rule-versions/:param @ apps/portal/src/hooks/useTvet/competencyAttempts.ts:59",
+      "J058 GET /api/v1/tvet/students/:param/units/:param/attempts @ apps/portal/src/hooks/useTvet/competencyAttempts.ts:79",
+      "J059 GET /api/v1/tvet/accommodations @ apps/portal/src/hooks/useTvet/competencyAttempts.ts:99",
+      "J060 GET /api/v1/tvet/students/:param/awards/decisions @ apps/portal/src/hooks/useTvet/competencyAwards.ts:60",
+      "J067 POST /api/v1/platform/custom-reports @ apps/portal/src/lib/api/platform/directory-and-reports.ts:181",
+      "J068 POST /api/v1/platform/custom-reports/:param/run @ apps/portal/src/lib/api/platform/directory-and-reports.ts:207",
+      "J075 GET /api/v1/platform/feature-flags @ apps/portal/src/lib/featureFlags.ts:136",
+      "J077 GET /api/v1/reports/report-card-data/:param/:param @ apps/portal/src/lib/pdf/pdf-generator/academic.ts:25",
+      "J082 GET /api/v1/staff/:param/employment-transitions/current @ apps/portal/src/pages/employment/employmentApi.ts:223"
+    ],
+    "check_by_hand": [
+      "J061 GET /api/v1/analytics/risk/scores @ apps/portal/src/lib/api/analytics/risk-and-advanced.ts:74",
+      "J062 GET /api/v1/analytics/risk/scores/:param @ apps/portal/src/lib/api/analytics/risk-and-advanced.ts:85",
+      "J064 POST /api/v1/communication/notifications/bulk @ apps/portal/src/lib/api/communication/integrations-and-workflows.ts:180",
+      "J065 PATCH /api/v1/grades/transcripts/requests/:param @ apps/portal/src/lib/api/grades/reports.ts:68",
+      "J066 GET /api/v1/hod/department/:param/analytics/mean-scores @ apps/portal/src/lib/api/hod/analytics.ts:111",
+      "J069 POST /api/v1/security/login-attempts @ apps/portal/src/lib/api/sessions/mfa-and-devices.ts:166",
+      "J070 GET /api/v1/storage/list @ apps/portal/src/lib/api/storage.ts:53",
+      "J071 POST /api/v1/university/course-registrations @ apps/portal/src/lib/api/tertiary.ts:200",
+      "J072 PATCH /api/v1/university/course-registrations/:param/grade @ apps/portal/src/lib/api/tertiary.ts:227",
+      "J073 GET /api/v1/university/transcripts/:param @ apps/portal/src/lib/api/tertiary.ts:241",
+      "J074 POST /api/v1/consents/bulk-check @ apps/portal/src/lib/consents/consentService.ts:127",
+      "J076 GET /api/v1/payments/status/:param @ apps/portal/src/lib/payments/PaymentProvider/airtel-money-provider.ts:49",
+      "J078 GET /api/v1/reports/transcript-data/:param @ apps/portal/src/lib/pdf/pdf-generator/academic.ts:134",
+      "J079 GET /api/v1/reports/timetable-data/:param @ apps/portal/src/lib/pdf/pdf-generator/academic.ts:196",
+      "J080 GET /api/v1/reports/invoice-data/:param @ apps/portal/src/lib/pdf/pdf-generator/invoice.ts:13",
+      "J081 POST /api/v1/students/:param/validate-option-group @ apps/portal/src/lib/subjects.ts:178"
+    ],
+    "gone": [
+      "J063 GET /api/v1/communication/capabilities @ no call left"
+    ]
+  },
+  "unreached_rows": [
+    {
+      "row": "GET /api/v1/analytics/risk/scores",
+      "status": "no_handler",
+      "call": "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:74",
+      "chain_ends_at": [
+        "apps/portal/src/hooks/useRiskAnalytics.ts#useRiskAnalytics (not imported)"
+      ]
+    },
+    {
+      "row": "POST /api/v1/security/login-attempts",
+      "status": "no_handler",
+      "call": "apps/portal/src/lib/api/sessions/mfa-and-devices.ts:166",
+      "chain_ends_at": [
+        "apps/portal/src/lib/api/sessions/mfa-and-devices.ts#logLoginAttempt"
+      ]
+    },
+    {
+      "row": "GET /api/v1/grades/list",
+      "status": "no_handler",
+      "call": "apps/portal/src/lib/api/grades/reports.ts:204",
+      "chain_ends_at": [
+        "apps/portal/src/pages/assessments/AssessmentsManagement.tsx#AssessmentsManagement (not imported)"
+      ]
+    },
+    {
+      "row": "POST /api/v1/grades/transcripts/requests",
+      "status": "no_handler",
+      "call": "apps/portal/src/lib/api/grades/reports.ts:57",
+      "chain_ends_at": [
+        "apps/portal/src/hooks/useCourseCredits.ts#useRequestTranscript"
+      ]
+    },
+    {
+      "row": "POST /api/v1/auth/web-session/support-elevation/start",
+      "status": "declared_unregistered",
+      "call": "apps/portal/src/components/platform/ImpersonateUserDialog.tsx:87",
+      "chain_ends_at": [
+        "apps/portal/src/components/platform/ImpersonateUserDialog.tsx#ImpersonateUserDialog (not imported)"
+      ]
+    },
+    {
+      "row": "POST /api/v1/auth/web-session/support-elevation/stop",
+      "status": "declared_unregistered",
+      "call": "apps/portal/src/components/platform/SupportElevationBanner.helpers.ts:61",
+      "chain_ends_at": [
+        "apps/portal/src/components/platform/SupportElevationBanner.helpers.ts#endSupportElevation (not imported)"
+      ]
+    },
+    {
+      "row": "POST /api/v1/communication/notifications/bulk",
+      "status": "no_handler",
+      "call": "apps/portal/src/lib/api/communication/integrations-and-workflows.ts:180",
+      "chain_ends_at": [
+        "apps/portal/src/components/communication/MessageComposer.tsx#MessageComposer (not imported)"
+      ]
+    },
+    {
+      "row": "GET /api/v1/integrations/provider/google_classroom",
+      "status": "has_handler",
+      "call": "apps/portal/src/lib/api/integrations.ts:224",
+      "chain_ends_at": [
+        "apps/portal/src/hooks/useIntegrations.ts#useGoogleClassroomIntegration"
+      ]
+    },
+    {
+      "row": "POST /api/v1/university/course-registrations",
+      "status": "no_handler",
+      "call": "apps/portal/src/lib/api/tertiary.ts:200",
+      "chain_ends_at": [
+        "apps/portal/src/hooks/queries/useTertiaryTVET.ts#useRegisterForCourse",
+        "apps/portal/src/hooks/useCourseCredits.ts#useEnrollInCourse"
+      ]
+    },
+    {
+      "row": "GET /api/v1/analytics/risk/scores/:param",
+      "status": "no_handler",
+      "call": "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:85",
+      "chain_ends_at": [
+        "apps/portal/src/lib/api/analytics/risk-and-advanced.ts#fetchStudentRiskScore"
+      ]
+    },
+    {
+      "row": "PATCH /api/v1/grades/transcripts/requests/:param",
+      "status": "no_handler",
+      "call": "apps/portal/src/lib/api/grades/reports.ts:68",
+      "chain_ends_at": [
+        "apps/portal/src/hooks/useCourseCredits.ts#useUpdateTranscriptStatus"
+      ]
+    },
+    {
+      "row": "GET /api/v1/hod/department/:param/analytics/mean-scores",
+      "status": "no_handler",
+      "call": "apps/portal/src/lib/api/hod/analytics.ts:111",
+      "chain_ends_at": [
+        "apps/portal/src/components/department-head/DepartmentAnalytics.tsx#DepartmentAnalytics (not imported)"
+      ]
+    },
+    {
+      "row": "GET /api/v1/storage/list",
+      "status": "no_handler",
+      "call": "apps/portal/src/lib/api/storage.ts:53",
+      "chain_ends_at": [
+        "apps/portal/src/lib/api/storage.ts#listFiles (not imported)"
+      ]
+    },
+    {
+      "row": "PATCH /api/v1/university/course-registrations/:param/grade",
+      "status": "no_handler",
+      "call": "apps/portal/src/lib/api/tertiary.ts:227",
+      "chain_ends_at": [
+        "apps/portal/src/hooks/queries/useTertiaryTVET.ts#useUpdateCourseGrade"
+      ]
+    },
+    {
+      "row": "GET /api/v1/university/transcripts/:param",
+      "status": "no_handler",
+      "call": "apps/portal/src/lib/api/tertiary.ts:241",
+      "chain_ends_at": [
+        "apps/portal/src/hooks/queries/useTertiaryTVET.ts#useTranscript"
+      ]
+    },
+    {
+      "row": "POST /api/v1/consents/bulk-check",
+      "status": "no_handler",
+      "call": "apps/portal/src/lib/consents/consentService.ts:127",
+      "chain_ends_at": [
+        "apps/portal/src/lib/consents/consentService.ts#bulkCheckConsent (not imported)"
+      ]
+    },
+    {
+      "row": "GET /api/v1/payments/status/:param",
+      "status": "no_handler",
+      "call": "apps/portal/src/lib/payments/PaymentProvider/airtel-money-provider.ts:49",
+      "chain_ends_at": [
+        "apps/portal/src/lib/payments/PaymentProvider/mpesa-provider.ts#getStatus (not imported)",
+        "apps/portal/src/lib/payments/PaymentProvider/mtn-momo-provider.ts#getStatus (not imported)",
+        "apps/portal/src/lib/payments/PaymentProvider/payment-manager.ts#getStatus (not imported)"
+      ]
+    },
+    {
+      "row": "GET /api/v1/reports/transcript-data/:param",
+      "status": "no_handler",
+      "call": "apps/portal/src/lib/pdf/pdf-generator/academic.ts:134",
+      "chain_ends_at": [
+        "apps/portal/src/hooks/usePDFGeneration.ts#generateTranscript"
+      ]
+    },
+    {
+      "row": "GET /api/v1/reports/timetable-data/:param",
+      "status": "no_handler",
+      "call": "apps/portal/src/lib/pdf/pdf-generator/academic.ts:196",
+      "chain_ends_at": [
+        "apps/portal/src/hooks/usePDFGeneration.ts#generateTimetable"
+      ]
+    },
+    {
+      "row": "GET /api/v1/reports/invoice-data/:param",
+      "status": "no_handler",
+      "call": "apps/portal/src/lib/pdf/pdf-generator/invoice.ts:13",
+      "chain_ends_at": [
+        "apps/portal/src/hooks/usePDFGeneration.ts#generateInvoice"
+      ]
+    },
+    {
+      "row": "POST /api/v1/students/:param/validate-option-group",
+      "status": "no_handler",
+      "call": "apps/portal/src/lib/subjects.ts:178",
+      "chain_ends_at": [
+        "apps/portal/src/lib/subjects.ts#validateOptionGroupSelections"
+      ]
+    },
+    {
+      "row": "EnrolmentPolicyController_draft",
+      "status": "calls_api",
+      "call": "apps/portal/src/pages/academic/EnrolmentPolicyPanel.tsx:76",
+      "chain_ends_at": [
+        "apps/portal/src/pages/academic/EnrolmentPolicyPanel.tsx#EnrolmentPolicyPanel (not imported)"
+      ]
+    },
+    {
+      "row": "EnrolmentPolicyController_publish",
+      "status": "calls_api",
+      "call": "apps/portal/src/pages/academic/EnrolmentPolicyPanel.tsx:101",
+      "chain_ends_at": [
+        "apps/portal/src/pages/academic/EnrolmentPolicyPanel.tsx#EnrolmentPolicyPanel (not imported)"
+      ]
+    },
+    {
+      "row": "AttendanceConfiguredSessionController_list",
+      "status": "wrapper_only",
+      "call": "apps/portal/src/lib/api/attendance-configured.ts:203",
+      "chain_ends_at": [
+        "apps/portal/src/lib/api/attendance-configured.ts#listConfiguredSessions"
+      ]
+    },
+    {
+      "row": "GET /api/v1/analytics/risk/dashboard-stats",
+      "status": "new_missing",
+      "call": "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:200",
+      "chain_ends_at": [
+        "apps/portal/src/hooks/useRiskAnalytics.ts#useRiskAnalytics (not imported)"
+      ]
+    },
+    {
+      "row": "GET /api/v1/teacher/lms/forum/recent",
+      "status": "new_missing",
+      "call": "apps/portal/src/lib/api/teacher/classes-and-materials.ts:160",
+      "chain_ends_at": [
+        "apps/portal/src/hooks/useTeacher/classes-pages.ts#useLMSForumActivity"
+      ]
+    }
+  ],
+  "rows_not_checked": {
+    "status_unchecked": [],
+    "unreadable_routes_or_paths": [],
+    "reached_true_by_script_only_page_not_opened_by_me": [
+      "AcademicAssignmentVersionController_publish @ apps/portal/src/lib/api/academic-versions.ts:144",
+      "AcademicCalendarVersionController_createDraft @ apps/portal/src/lib/api/academic-versions.ts:94",
+      "AcademicCalendarVersionController_publish @ apps/portal/src/lib/api/academic-versions.ts:107",
+      "AcademicCohortVersionController_publish @ apps/portal/src/lib/api/academic-versions.ts:125",
+      "AcademicPublicationGradesController_saveDraft @ apps/portal/src/lib/api/academic-publication/grade-drafts.ts:162",
+      "AcademicPublicationGradesController_submit @ apps/portal/src/lib/api/academic-publication/grade-drafts.ts:179",
+      "AcademicStructureController_change @ apps/portal/src/pages/academic/AssessmentDefinitionChangeDialog.tsx:85",
+      "AcademicStructureController_define @ apps/portal/src/pages/academic/AssessmentDefinitionForm.tsx:72",
+      "AcademicYearCreateController_create @ apps/portal/src/hooks/useAcademicData/academic-years.ts:49",
+      "AttendanceConfiguredCommitController_commit @ apps/portal/src/lib/api/attendance-configured.ts:244",
+      "AttendanceConfiguredSessionController_get @ apps/portal/src/lib/api/attendance-configured.ts:211",
+      "AttendanceConfiguredSessionController_open @ apps/portal/src/lib/api/attendance-configured.ts:190",
+      "AttendanceConfiguredSessionController_roster @ apps/portal/src/lib/api/attendance-configured.ts:229",
+      "AttendancePolicyController_createDraft @ apps/portal/src/lib/api/attendance-configured.ts:134",
+      "AttendancePolicyController_current @ apps/portal/src/lib/api/attendance-configured.ts:157",
+      "AttendancePolicyController_list @ apps/portal/src/lib/api/attendance-configured.ts:170",
+      "AttendancePolicyController_publish @ apps/portal/src/lib/api/attendance-configured.ts:146",
+      "EnrollmentsMutationsController_withdraw @ apps/portal/src/lib/api/enrolment-exit.ts:75",
+      "GET /api/v1/auth/impersonation/logs @ apps/portal/src/lib/api/sessions/extended.ts:68",
+      "GET /api/v1/auth/impersonation/stats @ apps/portal/src/lib/api/sessions/extended.ts:86",
+      "GET /api/v1/grades/transcript-readiness/official_transcript @ apps/portal/src/lib/api/transcript-issuance.ts:182",
+      "GET /api/v1/integrations/provider/airtel @ apps/portal/src/lib/api/communication/integrations-and-workflows.ts:49",
+      "GET /api/v1/integrations/provider/mtn @ apps/portal/src/lib/api/communication/integrations-and-workflows.ts:54",
+      "IdentityInvitationsController_issue @ apps/portal/src/lib/api/identity/identity-api.ts:88",
+      "IdentityInvitationsController_revoke @ apps/portal/src/lib/api/identity/identity-api.ts:108",
+      "LearnerOnboardController_onboard @ apps/portal/src/lib/api/learner-onboard.ts:84",
+      "LocalePolicyLevelStructureController_create @ apps/portal/src/lib/api/locale-policy.ts:134",
+      "LocalePolicyLevelStructureController_inForce @ apps/portal/src/lib/api/locale-policy.ts:121",
+      "LocalePolicySubjectController_archive @ apps/portal/src/lib/api/locale-policy.ts:177",
+      "LocalePolicySubjectController_create @ apps/portal/src/lib/api/locale-policy.ts:168",
+      "LocalePolicySubjectInForceController_inForce @ apps/portal/src/lib/api/locale-policy.ts:152",
+      "RecoveryCeremonyController_completeSetup @ apps/portal/src/lib/web-session/invitation-setup-client.ts:42",
+      "RoleGrantsController_issue @ apps/portal/src/pages/admin/role-grants/grants-api.ts:34",
+      "RoleGrantsController_revoke @ apps/portal/src/pages/admin/role-grants/grants-api.ts:35",
+      "TenantSubscriptionTermsController_activate @ apps/portal/src/pages/tenancy-lifecycle/platform/SubscriptionActivationDialog.tsx:105",
+      "TenantSubscriptionTermsController_activationChoices @ apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:247"
+    ],
+    "out_of_scope": "Table-writer rows (tables.json) and grant rows (grants.json, grants.md) are not route/call rows (spec.md, \"Covered rows\") and were not rechecked. Do not dispatch from them."
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1 (spec.md AC-1 to AC-7): every covered route/screen row is rechecked on the tree read, with computed file:line",
+      "clause": "INV-VERIFY-013",
+      "test": "docs/evidence/unbuilt-product-audit-20261221/test_census.py: Coverage, Citations, HandlerStatus, ScreenStatus, ReviewedTrace, Unreadable, Dispatch",
+      "red": "9cecb089 (stub census): Ran 20 tests; FAILED (failures=5, errors=14)",
+      "green": "at 3d1f1a38: Ran 23 tests; OK",
+      "code": "docs/evidence/unbuilt-product-audit-20261221/census.py:71, :90, :130"
+    },
+    {
+      "criterion": "AC1 (spec.md AC-8): a row whose call no screen reaches says so and is not dispatched as built or open",
+      "clause": "INV-VERIFY-013",
+      "test": "docs/evidence/unbuilt-product-audit-20261221/test_census.py: Reach.test_an_unreached_call_is_neither_built_nor_still_open, test_a_reached_call_keeps_its_verdict, test_references_from_the_entry_point_decide_reached, test_every_row_with_a_call_says_whether_it_is_reached",
+      "red": "at 7642e6e1: Ran 27 tests; FAILED (failures=4)",
+      "green": "Ran 27 tests; OK",
+      "code": "docs/evidence/unbuilt-product-audit-20261221/census.py:119, :147; reach.cjs:179"
+    },
+    {
+      "criterion": "AC1 (spec.md AC-8): a function a hook returns is reached only when a caller uses that member",
+      "clause": "INV-VERIFY-013",
+      "test": "docs/evidence/unbuilt-product-audit-20261221/test_census.py: Reach.test_references_from_the_entry_point_decide_reached",
+      "red": "at 4257bd5b: AssertionError: ... 'dropped': True, 'renamed': True ... != ... 'dropped': False",
+      "green": "Ran 27 tests; OK",
+      "code": "docs/evidence/unbuilt-product-audit-20261221/reach.cjs:95, :131"
+    },
+    {
+      "criterion": "AC1 (spec.md AC-8): every unreached row names where its chain ends",
+      "clause": "INV-VERIFY-013",
+      "test": "docs/evidence/unbuilt-product-audit-20261221/test_census.py: Reach.test_every_row_with_a_call_says_whether_it_is_reached",
+      "red": "at f1a3542a: AssertionError: [] is not true : GET /api/v1/reports/transcript-data/:param",
+      "green": "Ran 27 tests; OK",
+      "code": "docs/evidence/unbuilt-product-audit-20261221/reach.cjs:179"
+    }
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "5a36b4f9 carried from fb6812dc: join the 12-21 source census without its digest list",
+    "d23a1f0c carried from 9952e689: 12-21 source recheck",
+    "9cecb089 carried from 43a13ebe: acceptance rows and failing tests",
+    "5f91c1f9 carried from 31acba8c: census that reads the tree it runs on",
+    "748ab60d carried from d6e2bd04: \"gone\" is about the call",
+    "3d1f1a38 carried from 84eb6067: digest list not carried",
+    "7642e6e1 AC-8 row and failing tests",
+    "09abc8c2 AC-8 reachability check",
+    "4257bd5b failing test: hook members",
+    "f1a3542a failing test: dead ends named",
+    "0698f7ac fix: returned members and dead ends",
+    "4a468ad5 calls.md correction: publication-policy draft/sign screens exist",
+    "then the commit that adds this report and the criteria map"
+  ],
+  "design_choices": [
+    "e8c9b45cf5 does not resolve locally or on GitHub (HTTP 422). The unjoined repair on origin/feature/j007-route-call-census-clean-20261223 (84eb6067) was cherry-picked; every file is in the lane.",
+    "Reachability follows TypeScript symbol references (reach.cjs), because reachability.py is file-level and cannot see a hook nothing calls. AC-8 therefore needs Node and the installed workspace.",
+    "An unreached row becomes check_by_hand, inside the existing closed set of verdicts; row statuses are unchanged."
+  ],
+  "owner_must_add": [],
+  "picks_for_the_owner": [
+    "For each of the 16 check_by_hand jobs: mount or wire a screen, or delete the dead portal call. Default taken: build no backend handler and change no product code.",
+    "apps/portal/src/pages/academic/EnrolmentPolicyPanel.tsx:42 is imported only by its test, so the enrolment policy draft and publish screen cannot be opened. Default taken: left as is.",
+    "apps/portal/src/components/platform/ImpersonateUserDialog.tsx:48 is imported only by tests, so support elevation cannot be started from the portal. Default taken: left as is."
+  ],
+  "owner_questions": [],
+  "not_done": [
+    "Joining the branch to dev.",
+    "Grant and table-writer rows: outside J007.",
+    "verify.py and recheck.py (12-21) cannot run on a current tree; they were not run.",
+    "reached: true is an upper bound and proves no route or role. No browser or product test run was made."
+  ]
+}

@@ -1,0 +1,46 @@
+[
+  {
+    "item": "J007",
+    "clause": "INV-VERIFY-013",
+    "criterion": "AC1 (spec.md AC-1 to AC-7): every covered route/screen row is rechecked on the tree read, with computed file:line",
+    "test": {
+      "file": "docs/evidence/unbuilt-product-audit-20261221/test_census.py",
+      "name": "Coverage, Citations, HandlerStatus, ScreenStatus, ReviewedTrace, Unreadable, Dispatch"
+    },
+    "code": "docs/evidence/unbuilt-product-audit-20261221/census.py:71, :90, :130",
+    "missing": "Not joined to dev: no pull request, by the run rules."
+  },
+  {
+    "item": "J007",
+    "clause": "INV-VERIFY-013",
+    "criterion": "AC1 (spec.md AC-8): a row whose call no screen reaches says so and is not dispatched as built or open",
+    "test": {
+      "file": "docs/evidence/unbuilt-product-audit-20261221/test_census.py",
+      "name": "Reach.test_an_unreached_call_is_neither_built_nor_still_open, test_a_reached_call_keeps_its_verdict, test_references_from_the_entry_point_decide_reached, test_every_row_with_a_call_says_whether_it_is_reached"
+    },
+    "code": "docs/evidence/unbuilt-product-audit-20261221/census.py:119, :147; reach.cjs:179",
+    "missing": "Not joined to dev: no pull request, by the run rules."
+  },
+  {
+    "item": "J007",
+    "clause": "INV-VERIFY-013",
+    "criterion": "AC1 (spec.md AC-8): a function a hook returns is reached only when a caller uses that member",
+    "test": {
+      "file": "docs/evidence/unbuilt-product-audit-20261221/test_census.py",
+      "name": "Reach.test_references_from_the_entry_point_decide_reached"
+    },
+    "code": "docs/evidence/unbuilt-product-audit-20261221/reach.cjs:95, :131",
+    "missing": "Not joined to dev: no pull request, by the run rules."
+  },
+  {
+    "item": "J007",
+    "clause": "INV-VERIFY-013",
+    "criterion": "AC1 (spec.md AC-8): every unreached row names where its chain ends",
+    "test": {
+      "file": "docs/evidence/unbuilt-product-audit-20261221/test_census.py",
+      "name": "Reach.test_every_row_with_a_call_says_whether_it_is_reached"
+    },
+    "code": "docs/evidence/unbuilt-product-audit-20261221/reach.cjs:179",
+    "missing": "Not joined to dev: no pull request, by the run rules."
+  }
+]

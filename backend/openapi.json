@@ -57894,7 +57894,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RecordBoundaryResourcePublishDto"
+                "$ref": "#/components/schemas/AcademicResourcePublishDto"
               }
             }
           }
@@ -57918,7 +57918,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/RecordBoundaryResourceViewDto"
+                      "$ref": "#/components/schemas/AcademicResourceLinkedViewDto"
                     },
                     "message": {
                       "type": "string"
@@ -58054,7 +58054,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RecordBoundaryResourceSupersedeDto"
+                "$ref": "#/components/schemas/AcademicResourceSupersedeDto"
               }
             }
           }
@@ -58078,7 +58078,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/RecordBoundaryResourceViewDto"
+                      "$ref": "#/components/schemas/AcademicResourceChangeViewDto"
                     },
                     "message": {
                       "type": "string"
@@ -58113,7 +58113,97 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Append the next version of a resource; earlier versions stay referenceable",
+        "summary": "Append the next version of a resource; earlier versions stay referenceable. Reports the future bookings the change invalidates; rewrites none.",
+        "tags": [
+          "Academic versions"
+        ]
+      }
+    },
+    "/api/v1/academic/resources/{resourceKey}/versions/{versionNo}/invalidated-bookings": {
+      "get": {
+        "operationId": "AcademicResourceVersionController_invalidatedBookings",
+        "parameters": [
+          {
+            "name": "resourceKey",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "next_cursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AcademicResourceRevalidationDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "ACADEMIC_VERSION_NOT_FOUND"
+          },
+          "422": {
+            "description": "ACADEMIC_RESOURCE_VALUE_INVALID"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Bookings one superseding version invalidated, a page of at most 100; reads only",
         "tags": [
           "Academic versions"
         ]
@@ -248257,7 +248347,7 @@
           "kind"
         ]
       },
-      "RecordBoundaryResourcePublishDto": {
+      "AcademicResourcePublishDto": {
         "type": "object",
         "properties": {
           "intent_id": {
@@ -248306,6 +248396,11 @@
             "type": "string",
             "maxLength": 500,
             "description": "Where the declared values come from"
+          },
+          "facility_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Room record (facility) of this school that timetables book. Omitted on a superseding edit, the current link is kept; a link cannot be removed."
           }
         },
         "required": [
@@ -248350,6 +248445,349 @@
           "kind",
           "label",
           "satisfies_safety_gate"
+        ]
+      },
+      "AcademicResourceLinkedViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resource_key": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version_no": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "resource_kind": {
+            "type": "string"
+          },
+          "capacity": {
+            "type": "number"
+          },
+          "effective_from": {
+            "type": "string"
+          },
+          "availability": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordBoundaryResourceWindowDto"
+            }
+          },
+          "accessibility": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "safety_assertions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordBoundaryResourceSafetyViewDto"
+            }
+          },
+          "evidence_provenance": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "published",
+              "superseded"
+            ]
+          },
+          "published_at": {
+            "type": "string"
+          },
+          "reserves_capacity": {
+            "type": "boolean",
+            "description": "Defining a resource never reserves capacity or grants access"
+          },
+          "facility_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "resource_key",
+          "version_no",
+          "name",
+          "resource_kind",
+          "capacity",
+          "effective_from",
+          "availability",
+          "accessibility",
+          "safety_assertions",
+          "evidence_provenance",
+          "status",
+          "published_at",
+          "reserves_capacity",
+          "facility_id"
+        ]
+      },
+      "AcademicResourceSupersedeDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent; a retry returns the same version"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "resource_kind": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{1,40}$",
+            "example": "classroom"
+          },
+          "capacity": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "effective_from": {
+            "type": "string",
+            "example": "2027-01-06"
+          },
+          "availability": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordBoundaryResourceWindowDto"
+            }
+          },
+          "accessibility": {
+            "description": "Declared accessibility attribute codes",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "safety_assertions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordBoundaryResourceSafetyDto"
+            }
+          },
+          "evidence_provenance": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Where the declared values come from"
+          },
+          "base_version_no": {
+            "type": "number",
+            "maximum": 2147483647,
+            "minimum": 1,
+            "description": "Version number the editor reviewed"
+          },
+          "facility_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Room record (facility) of this school that timetables book. Omitted on a superseding edit, the current link is kept; a link cannot be removed."
+          }
+        },
+        "required": [
+          "intent_id",
+          "name",
+          "resource_kind",
+          "capacity",
+          "effective_from",
+          "availability",
+          "accessibility",
+          "safety_assertions",
+          "evidence_provenance",
+          "base_version_no"
+        ]
+      },
+      "AcademicResourceBookingDto": {
+        "type": "object",
+        "properties": {
+          "reservation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "timetable_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slot_no": {
+            "type": "integer"
+          },
+          "facility_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "FACILITY_LINK_CHANGED",
+                "CAPACITY_REDUCED",
+                "KIND_CHANGED",
+                "AVAILABILITY_NOT_DECLARED",
+                "OUTSIDE_AVAILABILITY",
+                "SAFETY_ASSERTION_EXPIRED",
+                "SAFETY_ASSERTION_UNVERIFIED"
+              ]
+            }
+          }
+        },
+        "required": [
+          "reservation_id",
+          "timetable_version_id",
+          "slot_no",
+          "facility_id",
+          "starts_at",
+          "ends_at",
+          "reasons"
+        ]
+      },
+      "AcademicResourceRevalidationDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "DETERMINED",
+              "NOT_DETERMINABLE"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "ACADEMIC_RESOURCE_FACILITY_NOT_LINKED"
+            ]
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Recorded instant of the change that bounds the list"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": "string",
+            "description": "Present when has_more: the next page"
+          },
+          "bookings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AcademicResourceBookingDto"
+            }
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "AcademicResourceChangeViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resource_key": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version_no": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "resource_kind": {
+            "type": "string"
+          },
+          "capacity": {
+            "type": "number"
+          },
+          "effective_from": {
+            "type": "string"
+          },
+          "availability": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordBoundaryResourceWindowDto"
+            }
+          },
+          "accessibility": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "safety_assertions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordBoundaryResourceSafetyViewDto"
+            }
+          },
+          "evidence_provenance": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "published",
+              "superseded"
+            ]
+          },
+          "published_at": {
+            "type": "string"
+          },
+          "reserves_capacity": {
+            "type": "boolean",
+            "description": "Defining a resource never reserves capacity or grants access"
+          },
+          "facility_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "revalidation": {
+            "$ref": "#/components/schemas/AcademicResourceRevalidationDto"
+          }
+        },
+        "required": [
+          "id",
+          "resource_key",
+          "version_no",
+          "name",
+          "resource_kind",
+          "capacity",
+          "effective_from",
+          "availability",
+          "accessibility",
+          "safety_assertions",
+          "evidence_provenance",
+          "status",
+          "published_at",
+          "reserves_capacity",
+          "facility_id",
+          "revalidation"
         ]
       },
       "RecordBoundaryResourceViewDto": {
@@ -248429,76 +248867,6 @@
           "status",
           "published_at",
           "reserves_capacity"
-        ]
-      },
-      "RecordBoundaryResourceSupersedeDto": {
-        "type": "object",
-        "properties": {
-          "intent_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Client intent; a retry returns the same version"
-          },
-          "name": {
-            "type": "string",
-            "maxLength": 120
-          },
-          "resource_kind": {
-            "type": "string",
-            "pattern": "^[a-z0-9_]{1,40}$",
-            "example": "classroom"
-          },
-          "capacity": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 10000
-          },
-          "effective_from": {
-            "type": "string",
-            "example": "2027-01-06"
-          },
-          "availability": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RecordBoundaryResourceWindowDto"
-            }
-          },
-          "accessibility": {
-            "description": "Declared accessibility attribute codes",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "safety_assertions": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RecordBoundaryResourceSafetyDto"
-            }
-          },
-          "evidence_provenance": {
-            "type": "string",
-            "maxLength": 500,
-            "description": "Where the declared values come from"
-          },
-          "base_version_no": {
-            "type": "number",
-            "maximum": 2147483647,
-            "minimum": 1,
-            "description": "Version number the editor reviewed"
-          }
-        },
-        "required": [
-          "intent_id",
-          "name",
-          "resource_kind",
-          "capacity",
-          "effective_from",
-          "availability",
-          "accessibility",
-          "safety_assertions",
-          "evidence_provenance",
-          "base_version_no"
         ]
       },
       "RecordBoundaryResourcePageDto": {

@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { findCurrentTerm } from '../common/current-term.helper';
 
 /** UTC offset in minutes of `timeZone` at the given instant. */
 function offsetMinutes(timeZone: string, at: Date): number {
@@ -152,16 +153,12 @@ export function custodyMinutesOf(snapshot: unknown): number | null {
   return typeof value === 'number' ? value : null;
 }
 
-/** The tenant's current academic period (terms.is_current), or null. */
+/** The tenant's current academic period (feature 31 FR-003), or null. */
 export async function currentTimetablePeriod(
   prisma: PrismaService,
   tenantId: string,
 ): Promise<string | null> {
-  const term = await prisma.terms.findFirst({
-    where: { tenant_id: tenantId, is_current: true },
-    orderBy: { start_date: 'desc' },
-    select: { id: true },
-  });
+  const term = await findCurrentTerm(prisma, tenantId);
   return term?.id ?? null;
 }
 

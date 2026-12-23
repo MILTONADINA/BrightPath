@@ -128,6 +128,7 @@ export default function LevelStructuresPage() {
   };
 
   const rows = structures.data?.data ?? [];
+  const current = rows.find((s) => s.status === 'current');
   return (
     <Box component="main" aria-labelledby="level-structure-title" sx={{ p: { xs: 2, md: 3 } }}>
       <Typography id="level-structure-title" variant="h4" component="h1" gutterBottom>
@@ -155,7 +156,7 @@ export default function LevelStructuresPage() {
       {structures.isLoading && <LoadingState label="Loading level structure versions" />}
       {structures.isError && <FailureState error={structures.error} />}
       {structures.isSuccess && rows.length === 0 && <EmptyState>No levels yet.</EmptyState>}
-      {rows.length > 0 && (
+      {online && rows.length > 0 && (
         <Stack component="ol" aria-label="Level structure versions" spacing={2} sx={{ pl: 0, listStyle: 'none' }}>
           {rows.map((s) => (
             <Box component="li" key={s.id} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 2 }}>
@@ -173,12 +174,13 @@ export default function LevelStructuresPage() {
                   </li>
                 ))}
               </Box>
-              {s.status === 'current' && organizationId && <LevelSupersedeAction row={s}
-                organizationId={organizationId} online={online} variants={available} />}
             </Box>
           ))}
         </Stack>
       )}
+      {/* Outside the list, which is hidden offline: an open draft must stay on screen. */}
+      {current && organizationId && <LevelSupersedeAction key={current.id} row={current}
+        organizationId={organizationId} online={online} variants={available} />}
       {structures.isSuccess && rows.length === 0 && (
         <Box component="form" noValidate onSubmit={submit} aria-labelledby="create-structure-title" sx={{ mt: 3 }}>
           <Typography id="create-structure-title" component="h2" variant="h6" gutterBottom>

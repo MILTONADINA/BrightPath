@@ -48,6 +48,28 @@ afterEach(() => {
   Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
 });
 
+describe('J049 offline (feature 24, Security, Privacy & Offline)', () => {
+  it('hides the loaded versions offline and keeps an open supersede draft on screen', async () => {
+    const level = scenarios.find((s) => s.id === 'J049') as Scenario;
+    admission.operations.add(level.operation);
+    mount(level);
+    const form = await openDraft(level);
+    const list = () => screen.queryByRole('list', { name: 'Level structure versions' });
+    expect(list()).toBeInTheDocument();
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+    fireEvent(window, new Event('offline'));
+    await waitFor(() => expect(list()).not.toBeInTheDocument());
+    expect(screen.queryByText(level.original, { exact: true })).not.toBeInTheDocument();
+    expect(screen.getByRole('form', { name: level.label })).toBe(form);
+    for (const [label, value] of level.changes) expect(within(form).getByLabelText(label)).toHaveValue(value);
+    expect(within(form).getByRole('button', { name: `Confirm ${level.label}` })).toBeDisabled();
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
+    fireEvent(window, new Event('online'));
+    await waitFor(() => expect(list()).toBeInTheDocument());
+    for (const [label, value] of level.changes) expect(within(form).getByLabelText(label)).toHaveValue(value);
+  });
+});
+
 for (const scenario of scenarios) describe(scenario.id, () => {
   it('visibility admits exactly this operation and fails closed without it', async () => {
     const { client } = mount(scenario);

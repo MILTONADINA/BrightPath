@@ -37,25 +37,37 @@ Future<void> _signIn({String? school}) async {
   addTearDown(() => clearSyncSessionFence(storage));
 }
 
-Set<String> _shown() => buildAttentionSnapshot(
+OfflineAttentionSnapshot _snapshot() => buildAttentionSnapshot(
       _rows,
       scopeKnown: true,
       userId: SyncSessionFence.userId,
       tenantId: SyncSessionFence.tenantId,
-    ).operations.keys.toSet();
+    );
+
+/// The rows listed as the school's work.
+Set<String> _shown() => _snapshot().operations.keys.toSet();
+
+/// The rows listed apart, as matching no school.
+Set<String> _apart() => {for (final op in _snapshot().unmatched) op.id};
 
 void main() {
-  test('only the signed-in school is listed; a row with no school is not',
-      () async {
+  test(
+      'only the signed-in school is listed as its work; a row with no school '
+      'is listed apart', () async {
     await _signIn(school: 'org-a');
     expect(_shown(), {'this-school'});
+    expect(_apart(), {'no-school'});
 
     await _signIn(school: 'org-b');
     expect(_shown(), {'other-school'});
+    expect(_apart(), {'no-school'});
   });
 
-  test('a session with no school is shown nothing', () async {
+  test(
+      'a session with no school is shown no school work, only its own '
+      'school-less row, apart', () async {
     await _signIn(school: null);
     expect(_shown(), isEmpty);
+    expect(_apart(), {'no-school'});
   });
 }

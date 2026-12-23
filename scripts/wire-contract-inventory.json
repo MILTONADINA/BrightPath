@@ -429,7 +429,7 @@
       "table": "academic_departments",
       "field": "established_date",
       "kind": "Date",
-      "serializer": "backend/src/university/university-dashboard.service.ts:40"
+      "serializer": "backend/src/university/university-dashboard.service.ts:47"
     },
     {
       "model": "academic_level_structures",

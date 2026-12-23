@@ -331,7 +331,9 @@ try {
       s.amountMinor = '532609';
     },
     wrongTermAmount: (s) => {
+      // consistent with its own formula: only the term amount is wrong
       s.proration.termAmountMinor = '900000';
+      s.amountMinor = '484615';
     },
     monthly: (s) => {
       s.price.cadence = 'month';

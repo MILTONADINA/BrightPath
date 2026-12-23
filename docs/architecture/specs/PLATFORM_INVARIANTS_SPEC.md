@@ -4821,8 +4821,9 @@ PROVISIONAL (ledger BM-072): in the tenant-less PLATFORM scope only, the staging
 projection MUST also publish to a live `platform_operator` grant the ids that
 role holds in the role catalogue for which a route guard admits the grant, and
 each operator route operation whose route gate the resolved admission set
-satisfies; never an id the guards would refuse that principal, nothing to an
-impersonated session, and nothing into a tenant scope (feature 41 FR-009b).
+satisfies; never an id the guards would refuse that principal, and nothing into
+a tenant scope (feature 41 FR-009b). An impersonated session, platform or
+tenant, MUST be answered no id: no guard behind a publishable id admits it.
 The signed manifest naming `<id>` also names that row's approve duty
 `<id>:APPROVE`, which the projection answers only to a live school grant whose
 catalogue role holds it (feature 41 FR-009c).

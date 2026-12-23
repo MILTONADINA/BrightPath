@@ -281,6 +281,6 @@ export function uxOperationGrantsFor(
 ): UxOperationGrantPort {
   if (reader.installed()) return new LiveUxOperationGrants(prisma, reader);
   return admission.projection.size > 0
-    ? new StagingUxOperationGrants(prisma, admission.projection, admission)
+    ? new StagingUxOperationGrants(prisma, admission.projection)
     : new DenyAllUxOperationGrants();
 }

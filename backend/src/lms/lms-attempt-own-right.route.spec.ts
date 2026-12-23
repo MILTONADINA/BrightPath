@@ -11,6 +11,8 @@ import {
   bootLmsRoutes,
   intent,
   lmsWorld,
+  SCHOOL,
+  TENANT,
 } from './lms-named-grant.spec-helper';
 
 describe('LMS attempts, the learner own right (FR-009)', () => {
@@ -50,11 +52,27 @@ describe('LMS attempts, the learner own right (FR-009)', () => {
       .send({
         intent_id: intent(2),
         text: 'final',
-        attempt_id: draft.body.attempt_id,
+        attempt_id: draft.body.attempt.id,
       });
     expect(submitted.status).toBeLessThan(300);
+    // Another learner of the same school cannot withdraw it.
+    world.tables.profiles.rows.push({ id: 'u-other', tenant_id: TENANT });
+    world.tables.students.rows.push({
+      id: 'stu-2',
+      profile_id: 'u-other',
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      deleted_at: null,
+    });
+    const other = await bootLmsRoutes(world.prisma, { sub: 'u-other' });
+    await request(other.getHttpServer())
+      .post(`${base}/attempts/${draft.body.attempt.id}/withdraw`)
+      .set('Idempotency-Key', 'other-1')
+      .send({ intent_id: intent(4), reason: 'not mine' })
+      .expect(404);
+    await other.close();
     await http()
-      .post(`${base}/attempts/${draft.body.attempt_id}/withdraw`)
+      .post(`${base}/attempts/${draft.body.attempt.id}/withdraw`)
       .set('Idempotency-Key', 'own-3')
       .send({ intent_id: intent(3), reason: 'wrong file' })
       .expect(200);

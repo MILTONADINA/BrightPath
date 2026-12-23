@@ -146,12 +146,6 @@ describe('BPB-LMS-ASSIGNMENT-MODEL D4 joined journey', () => {
         `/lms/assignments/${A}/lateness/${B}/consequence`,
         { intent_id: INTENT, decision: 'none', reason: 'r' },
       ],
-      ['POST', `/lms/assignments/${A}/attempts`, { intent_id: INTENT }],
-      [
-        'POST',
-        `/lms/assignments/${A}/attempts/${B}/withdraw`,
-        { intent_id: INTENT, reason: 'r' },
-      ],
     ])(
       '%s %s is refused with LMS_CAPABILITY_DENIED and reaches no service',
       async (method, url, body) => {
@@ -308,16 +302,6 @@ describe('BPB-LMS-ASSIGNMENT-MODEL D4 joined journey', () => {
         LmsAssignmentAuditController.prototype,
         'decide',
         LMS_ASSIGNMENT_MODEL_CAPABILITIES.LATENESS_DECIDE,
-      ],
-      [
-        LmsSubmissionsController.prototype,
-        'createAttempt',
-        LMS_ASSIGNMENT_MODEL_CAPABILITIES.ATTEMPT_CREATE,
-      ],
-      [
-        LmsSubmissionsController.prototype,
-        'withdraw',
-        LMS_ASSIGNMENT_MODEL_CAPABILITIES.ATTEMPT_WITHDRAW,
       ],
     ];
     for (const [proto, name, capability] of handlers) {

@@ -9,6 +9,7 @@ import {
   INestApplication,
   ValidationPipe,
 } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { RolesGuard } from '../auth/roles.guard';
@@ -132,6 +133,12 @@ export function lmsWorld(grants: Row[] = [], revocations: Row[] = []) {
     for (const row of (each as { rows: Row[] }).rows)
       for (const key of Object.keys(row))
         if (row[key] === 'asg-1') row[key] = ASSIGNMENT;
+  // The routes parse an attempt id as a uuid; the fake numbers its rows.
+  const attempts = tables.lms_assignment_attempts;
+  const create = attempts.create;
+  attempts.create = jest.fn((args, journal) =>
+    create({ data: { id: randomUUID(), ...args.data } }, journal),
+  );
   const reader = grantTables(grants, revocations);
   const client = Object.assign(prisma as object, {
     access_grants: reader.access_grants,

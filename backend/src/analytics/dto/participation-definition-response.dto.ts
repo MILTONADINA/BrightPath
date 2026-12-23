@@ -82,6 +82,8 @@ class ParticipationDefinitionVersionView extends ParticipationDefinitionContentV
 }
 
 export class ParticipationDefinitionDraftPageView {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+
   @ApiProperty({ type: [ParticipationDefinitionDraftView] })
   data!: ParticipationDefinitionDraftView[];
 
@@ -90,6 +92,8 @@ export class ParticipationDefinitionDraftPageView {
 }
 
 export class ParticipationDefinitionVersionPageView {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+
   @ApiProperty({ type: [ParticipationDefinitionVersionView] })
   data!: ParticipationDefinitionVersionView[];
 

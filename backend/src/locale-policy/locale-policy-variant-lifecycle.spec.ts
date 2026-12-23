@@ -87,6 +87,7 @@ describe('J126 schema variant routes', () => {
       .get(`${base}/drafts?limit=100`)
       .expect(200);
     expect(list.body.data).toHaveLength(1);
+    expect(list.body.pagination).toBe('LIVE_KEYSET');
     await request(server).get(base).expect(200);
   });
 

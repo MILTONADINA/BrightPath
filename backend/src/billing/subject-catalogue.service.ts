@@ -146,6 +146,7 @@ export class SubjectCatalogueService {
     });
     const published = new Map(versions.map((v) => [v.draft_id, v.version_no]));
     return {
+      pagination: 'LIVE_KEYSET' as const,
       data: data.map((row) => ({
         ...row,
         published_version: published.get(row.id) ?? null,

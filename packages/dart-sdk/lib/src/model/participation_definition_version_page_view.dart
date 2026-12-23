@@ -14,6 +14,7 @@ part 'participation_definition_version_page_view.g.dart';
 /// ParticipationDefinitionVersionPageView
 ///
 /// Properties:
+/// * [pagination]
 /// * [data]
 /// * [meta]
 @BuiltValue()
@@ -21,6 +22,10 @@ abstract class ParticipationDefinitionVersionPageView
     implements
         Built<ParticipationDefinitionVersionPageView,
             ParticipationDefinitionVersionPageViewBuilder> {
+  @BuiltValueField(wireName: r'pagination')
+  ParticipationDefinitionVersionPageViewPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'data')
   BuiltList<ParticipationDefinitionVersionView> get data;
 
@@ -57,6 +62,12 @@ class _$ParticipationDefinitionVersionPageViewSerializer
     ParticipationDefinitionVersionPageView object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType:
+          const FullType(ParticipationDefinitionVersionPageViewPaginationEnum),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
@@ -93,6 +104,14 @@ class _$ParticipationDefinitionVersionPageViewSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+                ParticipationDefinitionVersionPageViewPaginationEnum),
+          ) as ParticipationDefinitionVersionPageViewPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
@@ -135,4 +154,25 @@ class _$ParticipationDefinitionVersionPageViewSerializer
     );
     return result.build();
   }
+}
+
+class ParticipationDefinitionVersionPageViewPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const ParticipationDefinitionVersionPageViewPaginationEnum
+      LIVE_KEYSET =
+      _$participationDefinitionVersionPageViewPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<ParticipationDefinitionVersionPageViewPaginationEnum>
+      get serializer =>
+          _$participationDefinitionVersionPageViewPaginationEnumSerializer;
+
+  const ParticipationDefinitionVersionPageViewPaginationEnum._(String name)
+      : super(name);
+
+  static BuiltSet<ParticipationDefinitionVersionPageViewPaginationEnum>
+      get values =>
+          _$participationDefinitionVersionPageViewPaginationEnumValues;
+  static ParticipationDefinitionVersionPageViewPaginationEnum valueOf(
+          String name) =>
+      _$participationDefinitionVersionPageViewPaginationEnumValueOf(name);
 }

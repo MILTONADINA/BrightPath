@@ -121,6 +121,10 @@ describe('STRUCT-PROG-001/002 routes', () => {
       `${BASE}/drafts?organization_id=${SCHOOL_A}`,
     ).expect(200);
     expect(drafts.body.items[0].published_version_no).toBe(1);
+    expect([list.body.pagination, drafts.body.pagination]).toEqual([
+      'LIVE_KEYSET',
+      'LIVE_KEYSET',
+    ]);
   });
 
   it('refuses drafting and listing without the capability at that school', async () => {

@@ -119,6 +119,8 @@ export class LocalePolicySchemaVariantPublicationDto {
 }
 
 export class LocalePolicySchemaVariantDraftPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+
   @ApiProperty({ type: [LocalePolicySchemaVariantDraftDto] })
   data!: LocalePolicySchemaVariantDraftDto[];
 
@@ -127,6 +129,8 @@ export class LocalePolicySchemaVariantDraftPageDto {
 }
 
 export class LocalePolicySchemaVariantPublicationPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+
   @ApiProperty({ type: [LocalePolicySchemaVariantPublicationDto] })
   data!: LocalePolicySchemaVariantPublicationDto[];
 

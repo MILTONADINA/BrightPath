@@ -14,6 +14,7 @@ part 'locale_policy_legal_hold_page_dto.g.dart';
 /// LocalePolicyLegalHoldPageDto
 ///
 /// Properties:
+/// * [pagination]
 /// * [data]
 /// * [meta]
 @BuiltValue()
@@ -21,6 +22,10 @@ abstract class LocalePolicyLegalHoldPageDto
     implements
         Built<LocalePolicyLegalHoldPageDto,
             LocalePolicyLegalHoldPageDtoBuilder> {
+  @BuiltValueField(wireName: r'pagination')
+  LocalePolicyLegalHoldPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'data')
   BuiltList<LocalePolicyLegalHoldDto> get data;
 
@@ -57,6 +62,11 @@ class _$LocalePolicyLegalHoldPageDtoSerializer
     LocalePolicyLegalHoldPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(LocalePolicyLegalHoldPageDtoPaginationEnum),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
@@ -93,6 +103,14 @@ class _$LocalePolicyLegalHoldPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(LocalePolicyLegalHoldPageDtoPaginationEnum),
+          ) as LocalePolicyLegalHoldPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
@@ -135,4 +153,20 @@ class _$LocalePolicyLegalHoldPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class LocalePolicyLegalHoldPageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const LocalePolicyLegalHoldPageDtoPaginationEnum LIVE_KEYSET =
+      _$localePolicyLegalHoldPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<LocalePolicyLegalHoldPageDtoPaginationEnum>
+      get serializer => _$localePolicyLegalHoldPageDtoPaginationEnumSerializer;
+
+  const LocalePolicyLegalHoldPageDtoPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<LocalePolicyLegalHoldPageDtoPaginationEnum> get values =>
+      _$localePolicyLegalHoldPageDtoPaginationEnumValues;
+  static LocalePolicyLegalHoldPageDtoPaginationEnum valueOf(String name) =>
+      _$localePolicyLegalHoldPageDtoPaginationEnumValueOf(name);
 }

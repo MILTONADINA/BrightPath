@@ -14,11 +14,16 @@ part 'subject_catalogue_page_dto.g.dart';
 /// SubjectCataloguePageDto
 ///
 /// Properties:
+/// * [pagination]
 /// * [data]
 /// * [meta]
 @BuiltValue()
 abstract class SubjectCataloguePageDto
     implements Built<SubjectCataloguePageDto, SubjectCataloguePageDtoBuilder> {
+  @BuiltValueField(wireName: r'pagination')
+  SubjectCataloguePageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'data')
   BuiltList<SubjectCatalogueListItemDto> get data;
 
@@ -55,6 +60,11 @@ class _$SubjectCataloguePageDtoSerializer
     SubjectCataloguePageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(SubjectCataloguePageDtoPaginationEnum),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
@@ -91,6 +101,14 @@ class _$SubjectCataloguePageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(SubjectCataloguePageDtoPaginationEnum),
+          ) as SubjectCataloguePageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
@@ -133,4 +151,20 @@ class _$SubjectCataloguePageDtoSerializer
     );
     return result.build();
   }
+}
+
+class SubjectCataloguePageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const SubjectCataloguePageDtoPaginationEnum LIVE_KEYSET =
+      _$subjectCataloguePageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<SubjectCataloguePageDtoPaginationEnum> get serializer =>
+      _$subjectCataloguePageDtoPaginationEnumSerializer;
+
+  const SubjectCataloguePageDtoPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<SubjectCataloguePageDtoPaginationEnum> get values =>
+      _$subjectCataloguePageDtoPaginationEnumValues;
+  static SubjectCataloguePageDtoPaginationEnum valueOf(String name) =>
+      _$subjectCataloguePageDtoPaginationEnumValueOf(name);
 }

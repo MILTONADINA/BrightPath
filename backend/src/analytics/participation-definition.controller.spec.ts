@@ -219,6 +219,7 @@ describe('Feature 63 FR-017/FR-018 definition ceremony routes', () => {
     const { draftId } = created.body as { draftId: string };
     const before = await http().get(drafts).query(school).expect(200);
     expect(before.body).toMatchObject({
+      pagination: 'LIVE_KEYSET',
       data: [{ draftId, status: 'DRAFT', createdBy: AUTHOR }],
       meta: { limit: 25, hasMore: false, nextCursor: null },
     });
@@ -233,6 +234,7 @@ describe('Feature 63 FR-017/FR-018 definition ceremony routes', () => {
     expect(after.body).toMatchObject({ data: [{ status: 'PUBLISHED' }] });
     const list = await http().get(versions).query(school).expect(200);
     expect(list.body).toMatchObject({
+      pagination: 'LIVE_KEYSET',
       data: [{ definitionId: draftId, version: 1, approvedBy: REVIEWER }],
     });
     // Each route is projected onto a DTO that declares every key it sends.

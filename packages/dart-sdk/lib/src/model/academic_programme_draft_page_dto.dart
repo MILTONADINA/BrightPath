@@ -13,6 +13,7 @@ part 'academic_programme_draft_page_dto.g.dart';
 /// AcademicProgrammeDraftPageDto
 ///
 /// Properties:
+/// * [pagination]
 /// * [items]
 /// * [nextCursor]
 @BuiltValue()
@@ -20,6 +21,10 @@ abstract class AcademicProgrammeDraftPageDto
     implements
         Built<AcademicProgrammeDraftPageDto,
             AcademicProgrammeDraftPageDtoBuilder> {
+  @BuiltValueField(wireName: r'pagination')
+  AcademicProgrammeDraftPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'items')
   BuiltList<AcademicProgrammeDraftItemDto> get items;
 
@@ -56,6 +61,12 @@ class _$AcademicProgrammeDraftPageDtoSerializer
     AcademicProgrammeDraftPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType:
+          const FullType(AcademicProgrammeDraftPageDtoPaginationEnum),
+    );
     yield r'items';
     yield serializers.serialize(
       object.items,
@@ -94,6 +105,14 @@ class _$AcademicProgrammeDraftPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(AcademicProgrammeDraftPageDtoPaginationEnum),
+          ) as AcademicProgrammeDraftPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'items':
           final valueDes = serializers.deserialize(
             value,
@@ -137,4 +156,21 @@ class _$AcademicProgrammeDraftPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class AcademicProgrammeDraftPageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const AcademicProgrammeDraftPageDtoPaginationEnum LIVE_KEYSET =
+      _$academicProgrammeDraftPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<AcademicProgrammeDraftPageDtoPaginationEnum>
+      get serializer => _$academicProgrammeDraftPageDtoPaginationEnumSerializer;
+
+  const AcademicProgrammeDraftPageDtoPaginationEnum._(String name)
+      : super(name);
+
+  static BuiltSet<AcademicProgrammeDraftPageDtoPaginationEnum> get values =>
+      _$academicProgrammeDraftPageDtoPaginationEnumValues;
+  static AcademicProgrammeDraftPageDtoPaginationEnum valueOf(String name) =>
+      _$academicProgrammeDraftPageDtoPaginationEnumValueOf(name);
 }

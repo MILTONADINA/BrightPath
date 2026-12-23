@@ -24,6 +24,17 @@ export function isPlatformLabel(role: string): boolean {
   return normalizeRole(role) === APP_ROLES.PLATFORM_ADMIN;
 }
 
+/**
+ * INV-AUTHZ-353: `vendor` is a platform role too (aggregate reads only). No
+ * grant exists for it, so only a row with no tenant and no school counts.
+ */
+function isVendorLabel(role: string): boolean {
+  return normalizeRole(role) === APP_ROLES.VENDOR;
+}
+
+const filedInside = (row: PlatformLabelRow): boolean =>
+  (row.tenant_id ?? null) !== null || (row.organization_id ?? null) !== null;
+
 /** True only for a tenant-less principal that holds a live operator grant. */
 export async function holdsLivePlatformOperator(
   client: RoleGrantClient,
@@ -41,13 +52,15 @@ export async function holdsLivePlatformOperator(
 }
 
 /**
- * For reads made inside one tenant: a platform label filed under a tenant or
- * school never counts, whatever grants exist. No grant read.
+ * For reads made inside one tenant: a platform or vendor label filed under a
+ * tenant or school never counts, whatever grants exist. No grant read.
  */
 export function withoutPlatformLabels<T extends PlatformLabelRow>(
   rows: readonly T[],
 ): T[] {
-  return rows.filter((row) => !isPlatformLabel(row.role));
+  return rows.filter(
+    (row) => !isPlatformLabel(row.role) && !isVendorLabel(row.role),
+  );
 }
 
 /**
@@ -58,9 +71,12 @@ export function withoutPlatformLabels<T extends PlatformLabelRow>(
 export async function withoutUnprovenPlatformLabels<T extends PlatformLabelRow>(
   client: RoleGrantClient,
   principalId: string,
-  rows: readonly T[],
+  stored: readonly T[],
 ): Promise<T[]> {
-  if (!rows.some((row) => isPlatformLabel(row.role))) return [...rows];
+  const rows = stored.filter(
+    (row) => !(isVendorLabel(row.role) && filedInside(row)),
+  );
+  if (!rows.some((row) => isPlatformLabel(row.role))) return rows;
   const proven = await holdsLivePlatformOperator(client, principalId);
   return rows.filter(
     (row) =>

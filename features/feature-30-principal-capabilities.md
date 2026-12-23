@@ -95,6 +95,7 @@
 - **FR-019** (BP-BLUEPRINT-0128-001, INV-AUTHZ-350): A platform route MUST admit only a tenant-less principal holding a live platform-operator grant; a `platform_admin` or `super_admin` role row without that grant, or a row scoped to a tenant or school, MUST create no authority.
 - **FR-020** (BP-GRANT-REVOKE-001, INV-AUTHZ-350): Revoking or expiring the platform-operator grant MUST end platform access on the next request, including cross-school money and tenant writes, without changing or deleting the role row.
 - **FR-021** (BP-BLUEPRINT-0135-001, INV-AUTHZ-350): Every direct reader of role rows (role-mutation ceilings, control-plane capability reads, the current-authority projection) MUST apply the same rule as the request snapshot, and a dropped label MUST NOT remove the second-factor requirement it carried.
+- **FR-022** (BP-BLUEPRINT-0128-001, INV-AUTHZ-353): `vendor` is a platform role with platform-wide aggregate reads only. A `vendor` row MUST create authority only for a tenant-less principal on a row with no tenant and no school, and a vendor MUST be admitted to the platform metrics, the subscription summary and the plan catalogue reads and to no route that returns per-school or personal data, including the principal transfer list. These reads are the one exception to FR-019.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
@@ -461,6 +462,14 @@ BLUEPRINT.md sections 2.3 (identity, principal, membership and relation), 4.5 (r
 *   **Then** every route refuses every one of them
 *   **And** a tenant-less principal holding the row and a live platform-operator grant is answered as before
 *   **And** a revoked operator creates no invoice against a school, and a school user with a tenant-scoped row changes no other school's plan
+
+#### Scenario: BP-BLUEPRINT-0128-AC-001 (platform vendor): aggregates only, never a school or a person (FR-022)
+
+*   **Given** a `vendor` row filed in a school's tenant, and a tenant-less principal with a `vendor` row
+*   **When** each calls every route that names the vendor or the platform role
+*   **Then** the school account is refused everywhere
+*   **And** the tenant-less vendor reads only platform-wide metrics, the subscription summary and the plan catalogue
+*   **And** neither reads the principal transfer list, which carries other schools' names and e-mail addresses
 
 ---
 

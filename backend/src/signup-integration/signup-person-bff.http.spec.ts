@@ -292,21 +292,24 @@ describe('served pre-school BFF transport', () => {
     'role',
     'verified',
     'method',
-  ])('rejects caller input %s on registration before effects', async (field) => {
-    await request(app.getHttpServer())
-      .post('/practice/signup/register')
-      .set(headers)
-      .set('Cookie', `__Host-bp_session=${f.handle}`)
-      .set('X-BP-CSRF', f.policy.csrfToken(f.handle))
-      .send({
-        email: 'founder@example.test',
-        password: 'test-password-1!',
-        [field]: 'injected',
-      })
-      .expect(400);
-    expect(f.query).not.toHaveBeenCalled();
-    expect(f.person.register).not.toHaveBeenCalled();
-  });
+  ])(
+    'rejects caller input %s on registration before effects',
+    async (field) => {
+      await request(app.getHttpServer())
+        .post('/practice/signup/register')
+        .set(headers)
+        .set('Cookie', `__Host-bp_session=${f.handle}`)
+        .set('X-BP-CSRF', f.policy.csrfToken(f.handle))
+        .send({
+          email: 'founder@example.test',
+          password: 'test-password-1!',
+          [field]: 'injected',
+        })
+        .expect(400);
+      expect(f.query).not.toHaveBeenCalled();
+      expect(f.person.register).not.toHaveBeenCalled();
+    },
+  );
   it('refuses unsafe, cross-session, malformed and fixation requests before effects', async () => {
     const cookie = `__Host-bp_session=${f.handle}`;
     for (const extra of [

@@ -177,7 +177,7 @@ describe('assertQuestionAuthorable', () => {
 
 describe('deny-by-default ports', () => {
   it('model ports grant nothing', async () => {
-    expect(await new ModelDeny().grantedOrganizationId()).toBeNull();
+    expect(await new ModelDeny().holds()).toBe(false);
     const v = new UnresolvedLmsQuizAuthorityVersions();
     expect(await v.creatorAssignmentVersion()).toBeNull();
     expect(await v.learnerRelationshipVersion()).toBeNull();

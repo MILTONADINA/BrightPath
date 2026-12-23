@@ -10,10 +10,10 @@ import {
   payrollFamilyEnabled,
 } from '../common/graph-employment-relationships-policy-helper';
 import {
-  DenyAllPayrollGrantSource,
   PAYROLL_GRANT_SOURCE,
   PayrollCapabilityGuard,
 } from './payroll/payroll-capability.guard';
+import { StoredPayrollGrantSource } from './payroll/payroll-stored-grants';
 import {
   DENY_ALL_WORK_LEAVE_GRANTS,
   WORK_LEAVE_GRANTS,
@@ -312,21 +312,27 @@ describe('FR-012 BP-BLUEPRINT-0216-001 HR and payroll remain separate families',
   });
 });
 
-describe('GBFIX-F7 payroll ships disabled: deny-all grants and class-level capability guard', () => {
-  it('GBFIX-F7-deny-all-providers: the only production grant providers are DenyAllPayrollGrantSource and DENY_ALL_WORK_LEAVE_GRANTS', async () => {
+describe('GBFIX-F7 payroll grants: stored named grants only, deny-all work leave, class-level guard', () => {
+  it('GBFIX-F7-deny-all-providers D29-GRANTS: the only production grant providers are the stored payroll grant source and DENY_ALL_WORK_LEAVE_GRANTS', async () => {
     const providers = reachableProviders(AppModule as Ctor);
     expect(providers.length).toBeGreaterThan(20);
     const payroll = bindingsOf(providers, PAYROLL_GRANT_SOURCE);
     expect(payroll).toEqual([
-      { provide: PAYROLL_GRANT_SOURCE, useClass: DenyAllPayrollGrantSource },
+      { provide: PAYROLL_GRANT_SOURCE, useClass: StoredPayrollGrantSource },
     ]);
     const workLeave = bindingsOf(providers, WORK_LEAVE_GRANTS);
     expect(workLeave).toEqual([
       { provide: WORK_LEAVE_GRANTS, useValue: DENY_ALL_WORK_LEAVE_GRANTS },
     ]);
-    // And they grant nothing.
+    // And with nothing stored, nobody holds anything.
+    const empty = { access_grants: { findMany: () => Promise.resolve([]) } };
     await expect(
-      new DenyAllPayrollGrantSource().schoolsHolding(),
+      new StoredPayrollGrantSource(empty as never).schoolsHolding({
+        tenantId: 't',
+        principalId: 'u',
+        capability: 'payroll.approve',
+        secondFactorVerified: true,
+      }),
     ).resolves.toEqual([]);
     await expect(
       DENY_ALL_WORK_LEAVE_GRANTS.scopeFor('t', 'u', 'employment.terms.read'),

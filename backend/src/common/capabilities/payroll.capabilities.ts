@@ -19,7 +19,7 @@ export type PayrollCapability = (typeof PAYROLL_CAPABILITIES)[number];
 /**
  * Capability each feature-29 document/read route declares (any one suffices,
  * held at the employer school). Grants stay deny-by-default: the production
- * grant source is DenyAllPayrollGrantSource until OWNER-GRANT-001 decides one.
+ * source reads stored named school grants (feature 29 D29-GRANTS, PROVISIONAL).
  */
 export const PAYROLL_ROUTE_CAPABILITIES: Readonly<
   Record<string, readonly PayrollCapability[]>

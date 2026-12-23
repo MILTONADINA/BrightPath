@@ -1,0 +1,106 @@
+{
+  "verdict": "ACCEPT",
+  "head": "6dc0b1e8ba2ff5dbab61de50df1ea550ef4da9b9",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/course-enrolments/course-enrolments-db.verifier.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "Repair in place: 'Tests: 5 passed, 5 total'. The two service_role REVOKE lines of 20261223016001 removed: 'Tests: 1 failed, 4 passed, 5 total' (AC1 the backend role holds no UPDATE, DELETE or TRUNCATE); guards file 'Tests: 1 failed, 22 passed, 23 total' (AC5 the backend role holds SELECT and INSERT and nothing else)."
+    },
+    {
+      "finding": "F2",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/course-enrolments/course-enrolments-db.verifier.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "Repair in place: 'Tests: 5 passed, 5 total'. Trigger tertiary_course_enrolment_ends_stay removed: 'Tests: 1 failed, 4 passed, 5 total' (AC5 deleting a drop transition never brings the dropped enrolment back into force); guards file 1 failed, 22 passed. Tenant clause of the guard removed: guards file 1 failed (reordered tenant removal). Probes: a delete of the ending transition as owner, as service_role and combined with its seat delete is refused; learner, aggregate and seat removal still take the records."
+    },
+    {
+      "finding": "F3",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/course-enrolments/course-enrolments-db.verifier.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "Repair in place: 'Tests: 5 passed, 5 total'. Trigger tertiary_course_enrolments_no_truncate removed: 'Tests: 1 failed, 4 passed, 5 total' (AC7 the enrolment table refuses TRUNCATE by its own guard)."
+    },
+    {
+      "finding": "F4",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/course-enrolments/course-enrolments-db.verifier.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "Repair in place: 'Tests: 5 passed, 5 total'. WHEN (NEW.outcome = 'reserved') removed: 'Tests: 1 failed, 4 passed, 5 total' (AC7 a seat that is not reserved when inserted starts no enrolment)."
+    },
+    {
+      "finding": "F5",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/course-enrolments/course-enrolments-db.guards.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "Repair in place: 'Tests: 23 passed, 23 total'. Each of S11, S21, S22, S23, S26, S27, S30, S31, S32, S34, S35, S36, S37, S40, S41 and the three new function REVOKEs removed one at a time: every mutant failed its named case. S30 and S31 fail all 23 cases in beforeAll, on the assertion that the backend role recorded the two rows. T10 (offering-registrations.spec.ts): 'Tests: 1 failed, 12 passed, 13 total'."
+    },
+    {
+      "finding": "F6",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/timetable/FR-020.course-enrolment-projection.spec.ts --maxWorkers=2",
+      "last_line": "Repair in place: 'Tests: 3 passed, 3 total'. offering-registrations.ts put back to 7554073b5f: 'Tests: 2 failed, 1 passed, 3 total' (AC7, both tables, the refusal names its own migration)."
+    },
+    {
+      "finding": "F7",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/course-enrolments/course-enrolments-db.guards.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "Repair in place: 'Tests: 23 passed, 23 total'. Enrolment scope trigger, its offering clause, its learner clause, end scope trigger, its school clause and its learner clause removed one at a time: every mutant failed its AC4 case. The listed scenarios (seat path and direct insert naming a foreign offering or learner; end fact naming a peer or other-school transition) are refused. A residual on registration ids is under follow_ups."
+    },
+    {
+      "finding": "F8",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/course-enrolments/course-enrolments-db.guards.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "FR-020.2 now says which delete is refused and that TRUNCATE ... CASCADE of the seat or transition table is refused. The repair is wording, so no test can fail on the text alone; the test pins the stated behaviour. Both no_truncate triggers removed: 'Tests: 3 failed, 20 passed, 23 total' (both truncate cases among them)."
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    {
+      "file": "supabase/migrations/tests/preflight-g3-4.helper.mjs",
+      "line": 361,
+      "severity": "merge-condition",
+      "what": "The three G3.4 proofs are red as committed ('318 !== 316', '# tests 1 # pass 0 # fail 1' each). This comes from the two tables of 20261223016000, not from the repair, and both reports list it under owner_must_add. With only this pin at 318 (probe in a scratch worktree, then reversed): academic 59, finance 46, identity_platform 216 pass, 0 fail. The pin must move in the same batch as the merge."
+    },
+    {
+      "file": "supabase/migrations/20261223016001_tertiary_course_enrolment_guards.sql",
+      "line": 50,
+      "severity": "low",
+      "what": "Residual of F7's quoted clause ('offering, learner or registration of another tenant'). A direct INSERT as service_role of a tenant A enrolment naming a tenant B seat (reservation_id) and aggregate is accepted; deleting tenant B's seat then removes tenant A's enrolment. An organization_id of another tenant is accepted too. The seat path is bound by construction and by the seat's composite keys. Searches of backend/src, supabase/functions, deploy and scripts found no writer of the two tables except the database triggers, so it needs raw SQL as service_role; no principal reads another tenant's data. FR-020.5 as written names only offering and learner. Either bind reservation_id (and aggregate_id, transition_id, organization_id) to the tenant, or record that the database does not."
+    },
+    {
+      "file": "backend/src/course-enrolments/course-enrolments-db.verifier.repo-contract.test.ts",
+      "line": 142,
+      "severity": "low",
+      "what": "The case 'AC1 the backend role cannot delete append-only rows from inside a trigger of its own' still passes with the F1 REVOKE removed: it deletes end facts first, and the F2 guard now refuses that statement. F1 is still proven by the two privilege cases."
+    },
+    {
+      "file": "supabase/migrations/20261223016001_tertiary_course_enrolment_guards.sql",
+      "line": 27,
+      "severity": "low",
+      "what": "One statement that deletes a seat and the transition that ended its enrolment (WITH ... DELETE) is refused, although the enrolment would leave with the seat. It fails closed. No code deletes transitions."
+    },
+    {
+      "file": "supabase/migrations/20261223016000_tertiary_course_enrolments.sql",
+      "line": 12,
+      "severity": "info",
+      "what": "The header still says a record leaves with its transition and that no delete is refused. The header of 20261223016001 corrects it."
+    }
+  ],
+  "regression": {
+    "method": "One test file per jest or node process, --maxWorkers=2 for jest, started by a helper script outside the repository.",
+    "unit": "71 spec files (all of src/timetable and src/course-enrolments unit specs, and the specs the reports name elsewhere): 838 passed, 0 failed, none skipped. timetable-pagination.integration.spec.ts: 1 passed. The two folders: 62 suites, 665 tests, as the repair report says.",
+    "repo_contract": "29 files (3 course-enrolments: 40 passed; 26 others: 130 passed), 0 failed.",
+    "node": "10 files, 99 passed, 0 failed (includes whole_chain_prisma_parity 3 of 3). The three preflight_g3_4 files fail as committed; see follow_ups.",
+    "typecheck_lint": "backend tsc --noEmit --incremental false: exit 0. eslint on the five changed or added .ts files: exit 0.",
+    "gates": "check-spec-traceability, check-tenancy-invariants (114 current, 114 recorded), check-migration-rls, check-migration-review, check-migration-only-ddl: passed.",
+    "diff_review": "No cast, suppression, skip, only or todo added. No pin, baseline, floor or script changed. Existing test changes are additions, one new optional argument and the pglite runner applying the whole 202612230160 block. d868487e renames AC6 to AC7 in a case title only. The copied verifier test is byte-identical to the verifier branch.",
+    "mutants": "Run in a detached scratch worktree at the same head, one at a time; the product tree was never edited. The mutant helper restored each file with git checkout inside that worktree and asserted a clean status. A later typed command containing git checkout was refused by guard-dangerous-bash; the pin probe was then reversed by the inverse text edit and status was clean.",
+    "repair_brief": "The repair brief has no 'next round' section, so check 3 does not apply."
+  },
+  "not_done": [
+    "Canonical backend verification and whole-backend coverage (Docker).",
+    "scripts/run-r124-finance-postgres-regression.sh (Docker).",
+    "No real PostgreSQL server or concurrency probe: the database checks ran on PGlite.",
+    "No staging or hosted database.",
+    "Semgrep ratchet, the full scripts/ci-local-gates.sh, and these gates the reports name: migration order, applied-schema deps, credential scan, security inventories, operation catalogue, release catalogue, jest mount scope.",
+    "The builders' 'red before the code' lines were not replayed on the old commits; each repair was proven by removing it instead."
+  ]
+}

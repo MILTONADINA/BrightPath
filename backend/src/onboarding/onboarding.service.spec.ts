@@ -546,7 +546,10 @@ describe('OnboardingService', () => {
       };
       mockPrismaService.onboarding_state.findFirst.mockResolvedValue(mockState);
 
-      const result = await service.getIncompleteState('user-1');
+      const result = await service.getIncompleteState({
+        sub: 'user-1',
+        tenant_id: 'tenant-1',
+      });
 
       expect(result).toEqual(mockState);
     });
@@ -554,7 +557,10 @@ describe('OnboardingService', () => {
     it('should return null when no incomplete state found', async () => {
       mockPrismaService.onboarding_state.findFirst.mockResolvedValue(null);
 
-      const result = await service.getIncompleteState('user-1');
+      const result = await service.getIncompleteState({
+        sub: 'user-1',
+        tenant_id: 'tenant-1',
+      });
 
       expect(result).toBeNull();
     });
@@ -564,11 +570,16 @@ describe('OnboardingService', () => {
     it('returns an empty page, read only for that user, when the user has no onboarding state (formerly: should return null for nonexistent user)', async () => {
       mockPrismaService.onboarding_state.findMany.mockResolvedValue([]);
       mockPrismaService.onboarding_state.count.mockResolvedValue(0);
-      const result = await service.getOnboardingState('ghost-user');
+      const result = await service.getOnboardingState({
+        sub: 'ghost-user',
+        tenant_id: 'tenant-1',
+      });
       expect(result.data).toEqual([]);
       expect(result.meta).toMatchObject({ total: 0, hasMore: false });
       expect(mockPrismaService.onboarding_state.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { user_id: 'ghost-user' } }),
+        expect.objectContaining({
+          where: { user_id: 'ghost-user', tenant_id: 'tenant-1' },
+        }),
       );
     });
   });
@@ -703,7 +714,10 @@ describe('OnboardingService', () => {
         { id: 's1' },
       ]);
       mockPrismaService.onboarding_state.count.mockResolvedValue(1);
-      const result = await service.getOnboardingState('user-1');
+      const result = await service.getOnboardingState({
+        sub: 'user-1',
+        tenant_id: 'tenant-1',
+      });
       expect(result.data).toHaveLength(1);
       expect(result.meta.hasMore).toBe(false);
       expect(mockPrismaService.onboarding_state.findMany).toHaveBeenCalled();

@@ -95,6 +95,10 @@ export function table(rows: Row[] = []) {
       hit.forEach((row) => Object.assign(row, data));
       return Promise.resolve({ count: hit.length });
     },
+    createMany: ({ data }: { data: Row[] }) => {
+      rows.push(...data.map((row) => ({ id: randomUUID(), ...row })));
+      return Promise.resolve({ count: data.length });
+    },
   };
 }
 

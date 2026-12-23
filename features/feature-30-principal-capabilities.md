@@ -136,6 +136,8 @@ Added 2026-12-23: module bindings on dev connect a permission to a source that r
 
 - **FR-073 (bound source)**: A module grant source bound to the stored named grants MUST answer only through the reader of FR-072, at the school the request names; a request that names no school is refused, and an impersonated request is refused before the read. Bound: the communication source (`COMM_CAPABILITY_GRANTS`) in the communication, SMS, notification, messages and head-of-department modules. Today only `communication.message.send` is asked with a school by a caller whose operation a school may grant.
 - **AS-SC4**: On a send step of the communication module, a stored named grant admits; no grant, an administrator with no named grant, a sibling school, another tenant, an ended or revoked grant and an impersonated request are refused.
+- **School of a send**: a send granted at a school MUST reach only that school. Every person a send names (recipients, the notified person, the student of a parent message) and every stored recipient of a draft being sent or a message being edited MUST be a student, staff member or guardian of it; one outside, or one unknown, refuses the whole send and nothing is written or queued. The school is the one the grant was asked for, never a value of the request.
+- **AS-SC8**: On each send route, a person, student, draft recipient or message recipient of a sibling school is refused, and a mixed list is refused whole.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 

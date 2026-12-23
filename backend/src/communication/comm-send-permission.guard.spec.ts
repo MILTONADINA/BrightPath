@@ -150,6 +150,7 @@ describe('CommSendPermissionGuard (CanActivate)', () => {
   let prisma: {
     communication_role_permissions: { findMany: jest.Mock };
     communications: { findFirst: jest.Mock };
+    communication_recipients: { findMany: jest.Mock };
     user_roles: { findMany: jest.Mock };
     $queryRaw: jest.Mock;
   };
@@ -181,6 +182,8 @@ describe('CommSendPermissionGuard (CanActivate)', () => {
         findMany: jest.fn().mockResolvedValue([]),
       },
       communications: { findFirst: jest.fn() },
+      // FR-073: a stored draft with no recipients reaches nobody.
+      communication_recipients: { findMany: jest.fn().mockResolvedValue([]) },
       user_roles: { findMany: jest.fn().mockResolvedValue([]) },
       $queryRaw: jest.fn().mockResolvedValue([{ count: 1 }]),
     };

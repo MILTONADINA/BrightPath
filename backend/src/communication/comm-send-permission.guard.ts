@@ -19,6 +19,7 @@ import {
   resolveCommPermissionChannel,
 } from './comm-send-permission-channel.helper';
 import { claimCommDailySlot } from './comm-send-governance.helper';
+import { assertSendStaysAtSchool } from './communication-school-reach.helper';
 import type {
   ActorOrganizationScope,
   ActorRoleRow,
@@ -214,6 +215,24 @@ export class CommSendPermissionGuard implements CanActivate {
       actorId,
       capability: COMM_SEND_KIND_CAPABILITY[spec.kind],
     });
+    // Feature 30 FR-073: a send granted at a school reaches only that school.
+    // A request that names none is the grant source's to decide (the stored
+    // named grants refuse it).
+    const school = commGrantOrganizationId(request.organizationScope);
+    if (spec.kind === 'send' && school) {
+      await assertSendStaysAtSchool(
+        this.prisma,
+        tenantId,
+        school,
+        actorId,
+        {
+          body: request.body,
+          draftId: spec.communicationIdParam
+            ? request.params?.[spec.communicationIdParam]
+            : undefined,
+        },
+      );
+    }
 
     // INV-AUTHZ-027: per-role policy uses the assigned identities carried by
     // the route-authorizing rows. `authorizedRoles` may contain an implied role
@@ -338,6 +357,7 @@ export class CommCapabilityRouteGuard implements CanActivate {
     private readonly reflector: Reflector,
     @Inject(COMM_CAPABILITY_GRANTS)
     private readonly grants: CommCapabilityGrantSource,
+    private readonly prisma?: PrismaService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -360,6 +380,17 @@ export class CommCapabilityRouteGuard implements CanActivate {
       actorId,
       capability,
     });
+    // Feature 30 FR-073: editing a sent message is a send step to its
+    // recipients. Without the store the reach cannot be shown: refused.
+    const messageId = request.params?.id;
+    const school = commGrantOrganizationId(request.organizationScope);
+    if (capability === COMM_SEND_KIND_CAPABILITY.send && messageId && school) {
+      if (!this.prisma)
+        throw new ForbiddenException(COMM_CAPABILITY_NOT_GRANTED);
+      await assertSendStaysAtSchool(this.prisma, tenantId, school, actorId, {
+        messageId,
+      });
+    }
     return true;
   }
 }

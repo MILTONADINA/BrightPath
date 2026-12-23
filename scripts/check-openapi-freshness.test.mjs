@@ -9,7 +9,7 @@ import test from 'node:test';
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const checker = resolve(repoRoot, 'scripts/check-openapi-freshness.mjs');
 
-async function fixture(t, { tracked, generated, buildExit = 0, rejectBackendScratch = false }) {
+async function fixture(t, { tracked, generated, buildExit = 0, rejectBackendScratch = false, requireEnv = [] }) {
   const root = await mkdtemp(resolve(tmpdir(), 'brightpath-openapi-guard-test-'));
   t.after(() => rm(root, { recursive: true, force: true }));
 
@@ -45,6 +45,8 @@ fs.copyFileSync(process.env.TEST_COMPILED_ENTRY, path.join(output, 'main.js'));
   await writeFile(
     fakeEntry,
     "require('fixture-runtime-dependency');\n" +
+      `const missing = ${JSON.stringify(requireEnv)}.filter((n) => !process.env[n]);\n` +
+      "if (missing.length) { console.error('export lacks ' + missing.join(', ')); process.exit(9); }\n" +
       "require('node:fs').writeFileSync('openapi.json', process.env.TEST_GENERATED_SPEC);\n",
   );
 
@@ -88,6 +90,26 @@ test('fails closed when the exporter cannot build', async (t) => {
 
   assert.equal(result.status, 1);
   assert.match(result.stderr, /failed with exit 37/);
+});
+
+test('gives the export every setting the application refuses to boot without (INV-TRUTH-247)', async (t) => {
+  const required = [
+    'TRUST_PROXY_HOPS',
+    'API_PUBLIC_URL',
+    'SUPABASE_URL',
+    'SUPABASE_INTERNAL_URL',
+    'SUPABASE_SERVICE_ROLE_KEY',
+  ];
+  // The export must not depend on what the caller's shell happens to hold.
+  const ambient = required.map((name) => [name, process.env[name]]);
+  for (const name of required) delete process.env[name];
+  t.after(() => {
+    for (const [name, value] of ambient) if (value !== undefined) process.env[name] = value;
+  });
+  const spec = '{"paths":{}}\n';
+  const result = await fixture(t, { tracked: spec, generated: spec, requireEnv: required });
+
+  assert.equal(result.status, 0, result.stderr);
 });
 
 test('keeps build scratch outside the fingerprinted backend tree', async (t) => {

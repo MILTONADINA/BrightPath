@@ -383,6 +383,23 @@ Updated in the same change set (a feature is not done while any item is stale):
 - `backend/openapi.json`: unchanged (no operation); the new `ErrorCode` entry `VALIDATION.DEPARTMENT_ACCEPTANCE.MALFORMED_INPUT` is registered in the shared error-code catalogue.
 - Release notes entry that states the profile status truthfully (disabled/absent versus enabled) and never claims capability the profile does not enable.
 
+### V1 preflight row ledger (roadmap P1#16)
+
+No feature bucket owns the preflight checklist as a graph write path. This feature is the one that names it, so the
+rule for the FIRST_SCHOOL_PORTAL_V1 row ledger is recorded here. It adds no requirement, acceptance id, route,
+capability or release state.
+
+1. The checklist's V1 completion record holds one ledger entry for each checkbox row (`G0.1` to `G8.3`), in source
+   order, naming the commit it was read at.
+2. Each entry records exactly one of `PASS`, `FAIL`, `PENDING` or `N/A`. `PASS` cites content-addressed evidence
+   for the whole row from that commit. `N/A` cites a reason, an approver and evidence; an approval that a later
+   signed decision supersedes, and that no owner has ruled on again, leaves the row `PENDING`. Silence is `PENDING`.
+3. Every entry that is not `PASS` or `N/A` names what is missing, a file and line that show the gap at that commit,
+   and who can close it.
+4. The ledger moves no status in the dated row record, the classification or the evidence inventory.
+5. A test that only checks the ledger proves no checklist row. Its per-row titles say `NOT_PROVEN` and carry no
+   requirement id.
+
 ---
 
 ## Blueprint Reconciliation

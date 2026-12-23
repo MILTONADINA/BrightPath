@@ -1,8 +1,8 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import { enrolledInSection } from './enrollment-roster-count.helper';
 
 /**
  * Bulk-path mirror of assertSectionHasCapacity (enrollment-capacity-guard):
@@ -41,14 +41,7 @@ export async function assertSectionsHaveCapacity(
   }
   for (const section of sections) {
     if (section.capacity == null) continue; // null capacity = unlimited
-    const active = await tx.student_enrollments.count({
-      where: {
-        deleted_at: null,
-        class_section_id: section.id,
-        status: { in: ENROLLED_STATUSES },
-        tenant_id: tenantId,
-      },
-    });
+    const active = await enrolledInSection(tx, tenantId, section.id);
     if (active + (additions.get(section.id) ?? 0) > section.capacity) {
       throw new BadRequestException('Class section is at full capacity');
     }

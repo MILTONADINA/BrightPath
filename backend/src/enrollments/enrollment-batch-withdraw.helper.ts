@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import type { AuditService } from '../audit/audit.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { HELD_BY_MEMBERSHIP, heldRowIds } from './enrollment-held-year.helper';
 import { auditEnrollmentChange } from './enrollment-status-audit.helper';
 
 type BatchWithdrawClient = Prisma.TransactionClient;
@@ -32,18 +33,21 @@ export async function batchWithdrawActiveEnrollments(
       id: { in: enrollmentIds },
       tenant_id: tenantId,
     },
-    select: { id: true },
+    select: { id: true, student_id: true, academic_year_id: true },
     // Bounded by the id `in` set (DTO caps at @ArrayMaxSize 100); explicit
     // take satisfies the unbounded-query gate.
     take: enrollmentIds.length,
   });
   const ownedIds = new Set(owned.map((e) => e.id));
+  // FR-018: a row of a held learner-year is refused, never changed.
+  const held = await heldRowIds(tx, tenantId, owned);
+  const changeable = [...ownedIds].filter((id) => !held.has(id));
   const withdrawn =
-    owned.length === 0
+    changeable.length === 0
       ? []
       : await tx.student_enrollments.updateManyAndReturn({
           where: {
-            id: { in: [...ownedIds] },
+            id: { in: changeable },
             tenant_id: tenantId,
             deleted_at: null,
             status: { in: ENROLLED_STATUSES },
@@ -70,12 +74,11 @@ export async function batchWithdrawActiveEnrollments(
   }
   return enrollmentIds.map((id) => {
     if (withdrawnIds.has(id)) return { enrollmentId: id, success: true };
-    return {
-      enrollmentId: id,
-      success: false,
-      error: ownedIds.has(id)
+    const reason = held.has(id)
+      ? HELD_BY_MEMBERSHIP
+      : ownedIds.has(id)
         ? 'Enrollment is not active'
-        : 'Enrollment not found',
-    };
+        : 'Enrollment not found';
+    return { enrollmentId: id, success: false, error: reason };
   });
 }

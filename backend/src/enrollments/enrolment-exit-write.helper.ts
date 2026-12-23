@@ -288,10 +288,13 @@ async function closeMembership(
   const learner = { tenant_id: w.ctx.tenantId, student_id: w.ctx.studentId };
   if (kind === 'enrolment') {
     // Status-scoped compare-and-set: a terminal enrolment answers 409.
-    await applyActiveTransition(tx, w.ctx.tenantId, id, {
-      status: 'withdrawn',
-      updated_at: w.now,
-    });
+    await applyActiveTransition(
+      tx,
+      w.ctx.tenantId,
+      id,
+      { status: 'withdrawn', updated_at: w.now },
+      'allow',
+    );
   } else if (kind === 'bed') {
     await tx.bed_allocations.updateMany({
       where: { ...learner, id, status: 'occupied' },

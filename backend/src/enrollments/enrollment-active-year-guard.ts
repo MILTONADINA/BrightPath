@@ -1,6 +1,9 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { learnersHeldByMembership } from '../enrolment-read/current-enrolments.helper';
+import type { MembershipReader } from '../enrolment-read/membership-store';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { assertYearNotHeld } from './enrollment-held-year.helper';
 import type { PromotionResult } from './enrollment-promotion-partition';
 
 /**
@@ -30,7 +33,8 @@ import type { PromotionResult } from './enrollment-promotion-partition';
  * RLS, so the explicit `tenant_id` here is the only isolation.
  */
 
-type ActiveYearClient = Pick<Prisma.TransactionClient, 'student_enrollments'>;
+type ActiveYearClient = Pick<Prisma.TransactionClient, 'student_enrollments'> &
+  MembershipReader;
 
 /**
  * The student's live enrolment for this academic year, in ANY section, or null.
@@ -38,13 +42,15 @@ type ActiveYearClient = Pick<Prisma.TransactionClient, 'student_enrollments'>;
  * Pass a transaction client to make the read authoritative against concurrent
  * writers; the plain PrismaService overload is the sequential guard.
  */
-export function findActiveYearEnrollment(
+export async function findActiveYearEnrollment(
   client: ActiveYearClient | PrismaService,
   tenantId: string,
   studentId: string,
   academicYearId: string,
   status: string | string[] = ENROLLED_STATUSES,
 ) {
+  // FR-017: a held learner-year takes no stored row, enrolled or withdrawn.
+  await assertYearNotHeld(client, tenantId, studentId, academicYearId);
   return client.student_enrollments.findFirst({
     where: {
       deleted_at: null,
@@ -89,7 +95,13 @@ export async function listStudentsActiveInYear(
     select: { student_id: true },
     distinct: ['student_id'],
   });
-  return new Set(rows.map((row) => row.student_id));
+  const held = await learnersHeldByMembership(
+    tx,
+    tenantId,
+    academicYearId,
+    uniqueIds,
+  );
+  return new Set([...rows.map((row) => row.student_id), ...held]);
 }
 
 /** The per-item error a promotion reports for a student already active in the target year. */
@@ -142,9 +154,16 @@ export async function partitionAlreadyActiveInYear<
     // could drop the one live row that blocks the student.
     select: { id: true, student_id: true },
   });
-  const active = new Set(
-    rows.filter((r) => !candidateIds.has(r.id)).map((r) => r.student_id),
+  const held = await learnersHeldByMembership(
+    tx,
+    tenantId,
+    target.academicYearId,
+    candidates.map((c) => c.student_id),
   );
+  const active = new Set([
+    ...rows.filter((r) => !candidateIds.has(r.id)).map((r) => r.student_id),
+    ...held,
+  ]);
   return {
     free: candidates.filter((c) => !active.has(c.student_id)),
     blocked: candidates.filter((c) => active.has(c.student_id)),

@@ -3,6 +3,7 @@ import {
   assertBulkEnrollmentTargetsInTenant,
   lockAndAssertBulkEnrollmentTargetsInTenant,
 } from './enrollment-bulk-fk-guard';
+import { learnersHeldByMembership } from '../enrolment-read/current-enrolments.helper';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import {
   createEnrollmentsWithCapacity,
@@ -75,6 +76,20 @@ export async function bulkEnrollRows(
     const enrolledKeys = new Set(
       existing.map((e) => `${e.student_id}:${e.academic_year_id}`),
     );
+    // FR-017: held learner-years are skipped like already-enrolled ones.
+    for (const year of new Set(
+      uniqueEnrollments.map((e) => e.academic_year_id),
+    )) {
+      const held = await learnersHeldByMembership(
+        tx,
+        tenantId,
+        year,
+        uniqueEnrollments
+          .filter((e) => e.academic_year_id === year)
+          .map((e) => e.student_id),
+      );
+      for (const studentId of held) enrolledKeys.add(`${studentId}:${year}`);
+    }
     const toInsert = uniqueEnrollments.filter(
       (e) => !enrolledKeys.has(`${e.student_id}:${e.academic_year_id}`),
     );

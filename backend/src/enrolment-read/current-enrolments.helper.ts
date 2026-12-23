@@ -11,7 +11,11 @@ import {
   loadMembershipFacts,
   type UnplacedMembership,
 } from './membership-facts.helper';
-import type { MembershipReader, SchoolScope } from './membership-store';
+import {
+  hasMembershipStore,
+  type MembershipReader,
+  type SchoolScope,
+} from './membership-store';
 import { excludingSuperseded } from './superseded.helper';
 
 export interface CurrentEnrolment {
@@ -126,4 +130,119 @@ export async function listCurrentEnrolments(
       hasMore: pageNo * limit < Math.max(rows.length, unplaced.length),
     },
   };
+}
+
+export interface LearnerYearEnrolment {
+  /** The enrolment in force for the year, from one store; null when none. */
+  current: {
+    source: 'membership' | 'legacy';
+    enrolmentId: string;
+    /** Null for a membership whose cohort has no published section. */
+    classSectionId: string | null;
+  } | null;
+  /**
+   * The membership store has a membership of this year, in force or ended. A
+   * stored legacy row of the year must not be written: FR-015 would hide it.
+   */
+  heldByMembership: boolean;
+}
+
+/**
+ * Feature 96 FR-015/FR-017: one learner's enrolment of one academic year at one
+ * school. A withdrawn membership wins over a legacy row that still says enrolled.
+ */
+export async function currentEnrolmentOfLearner(
+  db: CurrentEnrolmentsDb,
+  q: SchoolScope,
+  learnerId: string,
+  academicYearId: string,
+): Promise<LearnerYearEnrolment> {
+  const facts = await loadMembershipFacts(db, {
+    tenantId: q.tenantId,
+    organizationId: q.organizationId,
+    learnerIds: [learnerId],
+  });
+  const ofYear = <T extends { academicYearId: string }>(rows: T[]) =>
+    rows.find((row) => row.academicYearId === academicYearId);
+  const placed = ofYear(facts.placed);
+  const unplaced = ofYear(facts.unplaced);
+  const inForce = placed ?? unplaced;
+  if (inForce) {
+    return {
+      current: {
+        source: 'membership',
+        enrolmentId: inForce.membershipId,
+        classSectionId: placed?.classSectionId ?? null,
+      },
+      heldByMembership: true,
+    };
+  }
+  if (ofYear(facts.superseded)) {
+    return { current: null, heldByMembership: true };
+  }
+  const row = await db.student_enrollments.findFirst({
+    where: {
+      tenant_id: q.tenantId,
+      student_id: learnerId,
+      academic_year_id: academicYearId,
+      deleted_at: null,
+      status: { in: ENROLLED_STATUSES },
+      students: {
+        tenant_id: q.tenantId,
+        organization_id: q.organizationId,
+      },
+    },
+    select: { id: true, class_section_id: true },
+  });
+  return {
+    current: row
+      ? {
+          source: 'legacy',
+          enrolmentId: row.id,
+          classSectionId: row.class_section_id,
+        }
+      : null,
+    heldByMembership: false,
+  };
+}
+
+/**
+ * The same question for many learners of one year (FR-017): which of them the
+ * membership store holds. Each learner is read at its own school.
+ */
+export async function learnersHeldByMembership(
+  db: MembershipReader,
+  tenantId: string,
+  academicYearId: string,
+  learnerIds: readonly string[],
+): Promise<Set<string>> {
+  const held = new Set<string>();
+  if (!hasMembershipStore(db) || learnerIds.length === 0) return held;
+  const ids = [...new Set(learnerIds)];
+  const learners = await db.students.findMany({
+    where: { tenant_id: tenantId, id: { in: ids } },
+    select: { id: true, organization_id: true },
+    take: ids.length,
+  });
+  const bySchool = new Map<string, string[]>();
+  for (const learner of learners) {
+    const atSchool = bySchool.get(learner.organization_id) ?? [];
+    atSchool.push(learner.id);
+    bySchool.set(learner.organization_id, atSchool);
+  }
+  for (const [organizationId, atSchool] of bySchool) {
+    const facts = await loadMembershipFacts(db, {
+      tenantId,
+      organizationId,
+      learnerIds: atSchool,
+    });
+    for (const fact of [
+      ...facts.placed,
+      ...facts.unplaced,
+      ...facts.superseded,
+    ]) {
+      if (fact.academicYearId === academicYearId) held.add(fact.learnerId);
+    }
+  }
+  return held;
 }

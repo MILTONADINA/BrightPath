@@ -5,10 +5,16 @@ import { TERMINAL_CREDIT_STATUSES } from '../../finance/invoice-status';
 import { ENROLLED_STATUSES } from '../../students/enrollment-status';
 import { writeFinanceCollectionAudit } from '../fee-policy/finance-collection-audit.helper';
 import {
+  legacyCohortWhere,
   linesTotal,
   type PublishedVersion,
 } from './finance-obligation-capture.helper';
 import type { FinanceObligationRefusalReason } from './finance-obligation-batch.dto';
+import {
+  feeRoster,
+  withdrawnStillEnrolled,
+} from '../../enrolment-read/fee-roster.helper';
+import { excludingSuperseded } from '../../enrolment-read/superseded.helper';
 
 type Tx = Prisma.TransactionClient;
 
@@ -35,6 +41,64 @@ type PendingItem = {
 };
 
 /**
+ * The captured enrolment id, legacy row or membership, is still the learner's
+ * current one for the batch year, grade and (for a membership) term. Otherwise
+ * the reason: a withdrawn membership beside a legacy row that still says
+ * enrolled is named as such.
+ */
+async function enrolmentRefusal(
+  tx: Tx,
+  ctx: IssueContext,
+  item: PendingItem,
+): Promise<FinanceObligationRefusalReason | null> {
+  const members = await feeRoster(
+    tx,
+    {
+      tenantId: ctx.tenantId,
+      organizationId: ctx.batch.organization_id,
+      academicYearId: ctx.batch.academic_year_id,
+      gradeLevelId: ctx.version.cohortAllGrades
+        ? null
+        : ctx.version.cohortGradeLevelId,
+      termId: ctx.batch.term_id,
+    },
+    [item.student_id],
+  );
+  if (members.withdrawn.some((m) => m.learnerId === item.student_id)) {
+    const enrolled = await withdrawnStillEnrolled(
+      tx,
+      legacyCohortWhere(ctx.tenantId, ctx.version, ctx.batch.term_id),
+      members.withdrawn,
+    );
+    return enrolled.has(item.student_id)
+      ? 'withdrawn_membership_old_row_enrolled'
+      : 'stale_enrollment';
+  }
+  if (!item.enrollment_id) return 'stale_enrollment';
+  if (members.placed.some((m) => m.membershipId === item.enrollment_id)) {
+    return null;
+  }
+  const legacy = await tx.student_enrollments.findFirst({
+    where: excludingSuperseded(
+      {
+        id: item.enrollment_id,
+        tenant_id: ctx.tenantId,
+        student_id: item.student_id,
+        academic_year_id: ctx.batch.academic_year_id,
+        status: { in: ENROLLED_STATUSES },
+        deleted_at: null,
+        ...(ctx.version.cohortAllGrades
+          ? {}
+          : { grade_level_id: ctx.version.cohortGradeLevelId ?? undefined }),
+      },
+      members.superseded,
+    ),
+    select: { id: true },
+  });
+  return legacy !== null ? null : 'stale_enrollment';
+}
+
+/**
  * Per-item refusal reasons, checked in a fixed order. Nothing is defaulted: a
  * missing currency is never a zero amount, a stale enrolment is never
  * replaced by another, and a learner already holding an obligation from this
@@ -56,23 +120,8 @@ async function refusalFor(
     select: { id: true },
   });
   if (!student) return 'student_out_of_scope';
-  const enrollment = item.enrollment_id
-    ? await tx.student_enrollments.findFirst({
-        where: {
-          id: item.enrollment_id,
-          tenant_id: ctx.tenantId,
-          student_id: item.student_id,
-          academic_year_id: ctx.batch.academic_year_id,
-          status: { in: ENROLLED_STATUSES },
-          deleted_at: null,
-          ...(ctx.version.cohortAllGrades
-            ? {}
-            : { grade_level_id: ctx.version.cohortGradeLevelId ?? undefined }),
-        },
-        select: { id: true },
-      })
-    : null;
-  if (!enrollment) return 'stale_enrollment';
+  const enrolment = await enrolmentRefusal(tx, ctx, item);
+  if (enrolment) return enrolment;
   const existing = await tx.invoices.findFirst({
     where: {
       tenant_id: ctx.tenantId,

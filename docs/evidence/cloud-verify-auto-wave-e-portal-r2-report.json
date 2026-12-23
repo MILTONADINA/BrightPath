@@ -1,0 +1,457 @@
+{
+  "verdict": "FIX",
+  "head": "5d7b7b1133d6acbaec70868de4ad4e046a266acd",
+  "summary": "No authority is widened, no tenant boundary is touched and the gate fails closed. FIX: committed marks do not say which learner they belong to; the gate refuses teachers at the marking screen; an open grade entry screen loses typed scores; the mounted correction path is untested.",
+  "findings": [
+    {
+      "file": "apps/portal/src/pages/attendance/configured/CommittedRegister.tsx",
+      "line": 91,
+      "severity": "high",
+      "clause": "feature-41 FR-008 (reasoned correction of a committed attendance record); feature-31 Screen Requirements, Committed record (J045); builder brief AC5",
+      "command": "write probe_sources.labels to apps/portal/src/tests/zz-verifier-probe/labels.probe.test.tsx; pnpm --filter @brightpath/portal exec vitest run src/tests/zz-verifier-probe/labels.probe.test.tsx --no-coverage --maxWorkers=2",
+      "last_line": "ROWS [\"Learner on this registerPresent, version 1Correct with reason\",\"Learner on this registerPresent, version 1Correct with reason\"] ; Tests  1 failed (1)",
+      "what": "No committed mark says which learner it belongs to. AttendanceCommittedMarks is given no learnerLabelOf, so every row reads \"Learner on this register\", the correction dialog says \"attendance mark for this learner\", and the \"Mark history\" lines carry no name either. With two or more learners a teacher cannot tell whose mark they are correcting, and a wrong choice appends a version to another learner's record. This is a regression: the replaced CommittedMarksCorrection labelled each row \"Learner N (id prefix)\" (CommittedMarksCorrection.tsx labelOf). The source-branch copy of CommittedRegister has the same gap, so it was carried over, not noticed. Repair: pass learnerLabelOf (learner_id is on every mark) and label the history line."
+    },
+    {
+      "file": "apps/portal/src/components/navigation/capability-projection/teacherDeclarations.teaching.ts",
+      "line": 65,
+      "severity": "high",
+      "clause": "feature-41 FR-010 Route gate (release builds); builder brief AC2 (\"a teacher who has only grants ... is treated by operations\")",
+      "command": "write probe_sources.teacher to apps/portal/src/tests/zz-verifier-probe/teacher.probe.test.tsx; pnpm --filter @brightpath/portal exec vitest run src/tests/zz-verifier-probe/teacher.probe.test.tsx --no-coverage --maxWorkers=2",
+      "last_line": "teacher {\"POLICY\":false,\"PROJECTION\":true,\"SESSION\":true,\"mounted\":false} ; school_administrator {\"POLICY\":true,\"PROJECTION\":true,\"SESSION\":false,\"mounted\":true} ; Tests  2 failed (2)",
+      "what": "The marking screen gate refuses every teacher and admits the school administrator. AttendancePolicyController_current is an opener mapped only to BP-ATTENDANCE-POLICY-001, but the handler accepts POLICY or PROJECTION (backend/src/attendance/attendance-policy.controller.ts:99), and the teacher role holds PROJECTION, not POLICY (first-school-role.catalogue.ts teacher block). The administrator holds POLICY but not SESSION, so is admitted and cannot open a session. Affects /teacher/attendance/configured and /attendance/configured/mark. Latent today because markable-classes is also uncatalogued; cataloguing it, which is all screens_still_withheld asks for, would still leave teachers locked out, reading \"not available in your school's release\". The AC2 fixture admits the teacher address with POLICY, a set no teacher grant produces. Same single-requirement pattern on the committed read: the server accepts CORRECT or PROJECTION (attendance-commit-read.controller.ts:51), the portal asks for CORRECT only. Repair: let an opener state the alternative capabilities its handler accepts (or drop the policy read from the openers), and test the gate with the real role capability lists."
+    },
+    {
+      "file": "apps/portal/src/components/navigation/capability-projection/TeacherEntryGate.tsx",
+      "line": 30,
+      "severity": "medium",
+      "clause": "builder brief AC3 (nothing mounts while admission is unknown or stale) against the unsaved-input contract (useUnsavedInputGuard) and CLAUDE.md rule 7 (unreliable connectivity). Needs a criterion decision.",
+      "command": "write probe_sources.gate to apps/portal/src/tests/zz-verifier-probe/gate.probe.test.tsx; pnpm --filter @brightpath/portal exec vitest run src/tests/zz-verifier-probe/gate.probe.test.tsx --no-coverage --maxWorkers=2",
+      "last_line": "AFTER FAILED REFRESH Could not load. Try again.Retry ; AFTER SLEEP ... Choose an assessment ... ; Tests  3 failed (3) (the first two are this finding)",
+      "what": "The gate unmounts an open screen and discards typed, unsaved input without any warning. On the real grade entry screen (/grades/class-entry, the only gated screen besides the dashboard that can open in release today, and one this change newly opens) a typed score is gone after one failed background refresh at minute 4. It is also gone after the computer sleeps past 5 minutes on a healthy network, because the stale read renders before the refetch lands. The builder disclosed the failed-refresh case only. The builder's own clause says nothing MUST mount; it does not require unmounting what is already mounted. Repair needs the CTO to say whether a mounted screen may stay (for example hidden or read-only) until admission is known again."
+    },
+    {
+      "file": "apps/portal/src/pages/attendance/configured/J045.committed-record.test.tsx",
+      "line": 1,
+      "severity": "medium",
+      "clause": "builder brief AC5 (\"The existing CommittedMarksCorrection tests pass or each replaced assertion is listed with what now proves it\"); RULES order of work (a test that passes without the change proves nothing)",
+      "command": "apply mutants m20, m21, m22, m23, m24 (see mutants) one at a time and run each of J045, g56, g58, G5.4, FR-017 and g52",
+      "last_line": "all five mutants survive all six files: J045 Tests  15 passed (15); g56 5; g58 7; G5.4 1; FR-017 7; g52 4",
+      "what": "Nothing proves the correction path that is now mounted. Sending the correction at version 1 whatever the server says, against the wrong learner id, or with the superseded status all pass; so does dropping the committed record right after a commit, and a dead \"Next committed marks\" button. CommittedMarksCorrection.test.tsx passes only because it tests a component no production file imports any more, and the report lists no replaced assertion. Repair: test a correction made from the server read on the mounted screen (learner_id, base_version_no, status on the wire), the post-commit phase and paging."
+    },
+    {
+      "file": "apps/portal/src/pages/attendance/configured/CommittedRegister.tsx",
+      "line": 33,
+      "severity": "low",
+      "clause": "INV-TRUTH-001 (a failed read is not shown as something else)",
+      "command": "write probe_sources.gate to apps/portal/src/tests/zz-verifier-probe/gate.probe.test.tsx; pnpm --filter @brightpath/portal exec vitest run src/tests/zz-verifier-probe/gate.probe.test.tsx --no-coverage --maxWorkers=2",
+      "last_line": "PROJECTION UNREADABLE Committed recordThe committed record is not available to you.",
+      "what": "While the projection is loading, unreadable or stale, useIsOperationAdmitted is false and the screen states a refusal, with no alert and no retry. In a release build the route gate unmounts first, so this is reachable only where the gate does not restrict (development and test builds)."
+    },
+    {
+      "file": "apps/portal/src/pages/attendance/configured/CommittedRegister.tsx",
+      "line": 93,
+      "severity": "low",
+      "clause": "feature-31 Screen Requirements, Committed record (J045): current version of each mark with its history",
+      "command": "read the code (not executed)",
+      "last_line": "Mark history: {mark.versions?.map(...)}",
+      "what": "After a correction the row moves to version n+1 from local state, but the history line beside it is built from the earlier page read and does not show the new version until the record is read again."
+    }
+  ],
+  "criteria": [
+    {
+      "id": "AC1",
+      "result": "PASS",
+      "proof": "clause commit 68671c6d precedes tests and code; opening-operations 23/23; m1 (any opener suffices) 8 failed",
+      "note": "openers were not re-derived screen by screen. /grades/manager also has scale and GPA tabs that do not need the declared opener."
+    },
+    {
+      "id": "AC2",
+      "result": "FAIL",
+      "proof": "m2, m6, m15, m16, m17 are all caught by route-gate.release (134), but a real teacher grant is refused at the marking screen (finding 2)"
+    },
+    {
+      "id": "AC3",
+      "result": "PASS",
+      "proof": "m3 61 failed, m4 6 failed, m18 2 failed; route-gate.requests 9/9",
+      "note": "see finding 3 for what unmounting costs"
+    },
+    {
+      "id": "AC4",
+      "result": "PASS",
+      "proof": "m5 and m19 caught by route-gate.walk, m7 too; walk 4/4; enabled-screens 7/7, capabilities 3/3, census 3/3, router 1/1; enabled-screens.ts unchanged"
+    },
+    {
+      "id": "AC5",
+      "result": "FAIL",
+      "proof": "J045 15/15 and m9 (record not mounted) caught, but findings 1 and 4"
+    },
+    {
+      "id": "AC6",
+      "result": "PASS",
+      "proof": "m8 (person id as name) 1 failed, m25 (name never shown) 1 failed, m26 (Unknown when absent) 3 failed"
+    },
+    {
+      "id": "AC7",
+      "result": "PASS",
+      "proof": "attendance-wrappers.openapi 13/13; m12 (extra request field) 1 failed; all 62 backend, script and migration paths of the input list appear in the attendance-backend JSON"
+    },
+    {
+      "id": "AC8",
+      "result": "PASS",
+      "proof": "base 5e08f5f1: Announcements 1 failed under TZ=America/Chicago and grantOnlyLanding 1 failed; head: 2/2 and 11/11. Emergency console 4 failed | 5 passed on head, base and batch head 584e3b74ee. FR-010 list A snapshot also fails on base (/platform-admin/administrator-invitations) and belongs to another job.",
+      "note": "the batch head c15cdd9c82 the builder cites is not on the remote; 584e3b74ee, which the builder brief names, was used"
+    },
+    {
+      "id": "AC9",
+      "result": "PASS",
+      "proof": "check-portal-release-calls --check-fresh CURRENT; node --test 21 pass 0 fail; portal typecheck PASS (0 errors, baseline 0); inventory OK 87 -> 89, failures 5046 -> 5046"
+    },
+    {
+      "id": "check-2 tenant and school predicates",
+      "result": "N/A",
+      "proof": "no backend file or query in the diff"
+    },
+    {
+      "id": "check-3 role name grants nothing",
+      "result": "PASS",
+      "proof": "the gate reads only the live projection; route-gate.release drives every gated address by admission; roles only shape menus"
+    },
+    {
+      "id": "check-4 unknown source refuses",
+      "result": "PASS",
+      "proof": "never admits (m3, m4); wording exception in finding 5"
+    },
+    {
+      "id": "check-5 nobody acts on themselves",
+      "result": "N/A",
+      "proof": "no server write or actor comparison in the diff"
+    },
+    {
+      "id": "check-6 refusals",
+      "result": "PASS",
+      "proof": "gate and record copy carry no identifier; committer id is never printed (m8)"
+    },
+    {
+      "id": "check-7 no cast, suppression or weakened test",
+      "result": "PASS",
+      "proof": "no added as any, as unknown as, eslint-disable, ts-ignore, skip, only or todo; eslint exit 0 on 12 changed files; changed expectations in pre-existing tests match changed_assertions and follow the new criteria; no baseline, floor or script changed"
+    },
+    {
+      "id": "check-8 nothing admitted or enabled",
+      "result": "PASS",
+      "proof": "no backend, packages, scripts or release-profile file in the diff"
+    },
+    {
+      "id": "check-9 migrations",
+      "result": "N/A",
+      "proof": "none in the diff"
+    },
+    {
+      "id": "check-10 lane",
+      "result": "PASS",
+      "proof": "all 40 changed files are under apps/portal/src, features, the two release-call inventory files or docs/evidence/b86-wave-e-*"
+    }
+  ],
+  "not_done": [
+    "No Docker, staging, device, browser, end-to-end or hosted-service run; nothing here was seen against a live backend.",
+    "No whole portal suite; only the covering files, one per command.",
+    "Backend handlers were read, not executed.",
+    "Semgrep ratchet not run.",
+    "features/check_specs.py reports 19 problems, none naming feature-31 or feature-41; its output was not compared with a base run.",
+    "The batch head c15cdd9c82 could not be fetched."
+  ],
+  "mutants": [
+    {
+      "id": "m1-any-opener",
+      "file": "apps/portal/src/components/navigation/capability-projection/teacherEntries.ts",
+      "old": "declaration.opens.every((name) => {",
+      "new": "declaration.opens.some((name) => {",
+      "tests": [
+        "src/tests/wave-e/route-gate.release.test.tsx"
+      ],
+      "result": "caught"
+    },
+    {
+      "id": "m2-gate-always-mounts",
+      "file": "apps/portal/src/components/navigation/capability-projection/TeacherEntryGate.tsx",
+      "old": "if (!release) return <>{children}</>;",
+      "new": "if (release || !release) return <>{children}</>;",
+      "tests": [
+        "src/tests/wave-e/route-gate.release.test.tsx"
+      ],
+      "result": "caught"
+    },
+    {
+      "id": "m3-mount-while-loading",
+      "file": "apps/portal/src/components/navigation/capability-projection/TeacherEntryGate.tsx",
+      "old": "if (isLoading || projection.status === 'loading') return <LoadingSpinner />;",
+      "new": "if (isLoading || projection.status === 'loading') return <>{children}</>;",
+      "tests": [
+        "src/tests/wave-e/route-gate.release.test.tsx"
+      ],
+      "result": "caught"
+    },
+    {
+      "id": "m4-mount-when-unavailable",
+      "file": "apps/portal/src/components/navigation/capability-projection/TeacherEntryGate.tsx",
+      "old": "if (projection.status === 'unavailable' || isProjectionStale(projection, Date.now())) {",
+      "new": "if (projection.status === 'unavailable' && projection.failure === 'never') return <>{children}</>;\n  if (projection.status === 'unavailable' || isProjectionStale(projection, Date.now())) { return <>{children}</>; }\n  if (projection.status === 'unavailable') {",
+      "tests": [
+        "src/tests/wave-e/route-gate.release.test.tsx"
+      ],
+      "result": "caught"
+    },
+    {
+      "id": "m5-ungate-configured-mark",
+      "file": "apps/portal/src/routes/shared.routes.tsx",
+      "old": "rbacRoute(\"/attendance/configured/mark\", ConfiguredSessionMark, \"/teacher/attendance/configured\"),",
+      "new": "rbacRoute(\"/attendance/configured/mark\", ConfiguredSessionMark),",
+      "tests": [
+        "src/tests/wave-e/route-gate.walk.test.ts"
+      ],
+      "result": "caught"
+    },
+    {
+      "id": "m6-role-check-retained",
+      "file": "apps/portal/src/components/navigation/capability-projection/teacherEntries.ts",
+      "old": "if (isNonReleaseBuildMode(currentBuildMode()) || !portalRouteInBuild(path)) return false;",
+      "new": "return false;\n  if (isNonReleaseBuildMode(currentBuildMode()) || !portalRouteInBuild(path)) return false;",
+      "tests": [
+        "src/tests/wave-e/route-gate.release.test.tsx"
+      ],
+      "result": "caught"
+    },
+    {
+      "id": "m7-exempt-non-release",
+      "file": "apps/portal/src/components/navigation/capability-projection/teacherEntries.ts",
+      "old": "if (isNonReleaseBuildMode(currentBuildMode()) || !portalRouteInBuild(path)) return false;",
+      "new": "if (!portalRouteInBuild(path)) return false;",
+      "tests": [
+        "src/tests/wave-e/route-gate.walk.test.ts"
+      ],
+      "result": "caught"
+    },
+    {
+      "id": "m8-person-id-as-name",
+      "file": "apps/portal/src/pages/attendance/configured/CommittedRecordSection.tsx",
+      "old": "{committer ? committer : 'not provided by this record'}",
+      "new": "{committer ? committer : record.committed_by?.person_id ?? 'not provided by this record'}",
+      "tests": [
+        "src/pages/attendance/configured/J045.committed-record.test.tsx"
+      ],
+      "result": "caught"
+    },
+    {
+      "id": "m9-record-not-mounted",
+      "file": "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx",
+      "old": "<CommittedRegister key={state.session.id} sessionId={state.session.id} />",
+      "new": "<span />",
+      "tests": [
+        "src/pages/attendance/configured/J045.committed-record.test.tsx"
+      ],
+      "result": "caught"
+    },
+    {
+      "id": "m10-read-without-admission",
+      "file": "apps/portal/src/pages/attendance/configured/CommittedRegister.tsx",
+      "old": "{admitted\n",
+      "new": "{admitted || !admitted\n",
+      "tests": [
+        "src/pages/attendance/configured/J045.committed-record.test.tsx"
+      ],
+      "result": "caught"
+    },
+    {
+      "id": "m11-failed-read-as-empty",
+      "file": "apps/portal/src/pages/attendance/configured/CommittedRegister.tsx",
+      "old": "if (error) {\n    return <>",
+      "new": "if (error) {\n    return <p>No committed record exists for this session.</p>;\n    return <>",
+      "tests": [
+        "src/pages/attendance/configured/J045.committed-record.test.tsx"
+      ],
+      "result": "caught"
+    },
+    {
+      "id": "m12-extra-request-field",
+      "file": "apps/portal/src/lib/api/attendance-configured-register.ts",
+      "old": "params: { ...params, limit:",
+      "new": "params: { ...params, school_id: sessionId, limit:",
+      "tests": [
+        "src/tests/wave-e/attendance-wrappers.openapi.test.ts"
+      ],
+      "result": "caught"
+    },
+    {
+      "id": "m13-grant-may-land-anything",
+      "file": "apps/portal/src/components/navigation/capability-projection/teacherEntries.ts",
+      "old": "export function grantMayLand(route: string, admitted: ReadonlySet<string>): boolean {",
+      "new": "export function grantMayLand(route: string, admitted: ReadonlySet<string>): boolean {\n  return true;",
+      "tests": [
+        "src/tests/portal-navigation/teacherEntries.release.test.tsx"
+      ],
+      "result": "caught"
+    },
+    {
+      "id": "m14-grant-may-open-anything",
+      "file": "apps/portal/src/components/navigation/capability-projection/teacherEntries.ts",
+      "old": "export function grantMayOpen(route: string, admitted: ReadonlySet<string>): boolean {",
+      "new": "export function grantMayOpen(route: string, admitted: ReadonlySet<string>): boolean {\n  return true;",
+      "tests": [
+        "src/tests/portal-navigation/teacherEntries.release.test.tsx"
+      ],
+      "result": "caught"
+    },
+    {
+      "id": "m15-rbac-guard-not-deferring",
+      "file": "apps/portal/src/components/RBACRoute.tsx",
+      "old": "if (!gateDecidesAccess(path) && !canAccessRoute(path)) {\n    // Show",
+      "new": "if (!canAccessRoute(path)) {\n    // Show",
+      "tests": [
+        "src/tests/wave-e/route-gate.release.test.tsx"
+      ],
+      "result": "caught"
+    },
+    {
+      "id": "m16-protected-guard-not-deferring",
+      "file": "apps/portal/src/components/ProtectedRoute.tsx",
+      "old": "if (!isUniversalPath && !gateDecidesAccess(currentPath)) {",
+      "new": "if (!isUniversalPath) {",
+      "tests": [
+        "src/tests/wave-e/route-gate.release.test.tsx"
+      ],
+      "result": "caught"
+    },
+    {
+      "id": "m17-detail-gated-as-list",
+      "file": "apps/portal/src/routes/teacher.routes.tsx",
+      "old": "GradeEntryDetail, \"/teacher/grade-entry/:assessmentId\")",
+      "new": "GradeEntryDetail, \"/teacher/grade-entry\")",
+      "tests": [
+        "src/tests/wave-e/route-gate.release.test.tsx"
+      ],
+      "result": "caught"
+    },
+    {
+      "id": "m18-unavailable-no-retry",
+      "file": "apps/portal/src/components/navigation/capability-projection/TeacherEntryGate.tsx",
+      "old": "purgeProjection();\n",
+      "new": "\n",
+      "tests": [
+        "src/tests/wave-e/route-gate.release.test.tsx"
+      ],
+      "result": "caught"
+    },
+    {
+      "id": "m19-platform-settings-ungated",
+      "file": "apps/portal/src/routes/platform.routes.tsx",
+      "old": "createRBACRoute(\"/platform-admin/settings\", Settings, \"/settings\")",
+      "new": "createRBACRoute(\"/platform-admin/settings\", Settings)",
+      "tests": [
+        "src/tests/wave-e/route-gate.walk.test.ts"
+      ],
+      "result": "caught"
+    },
+    {
+      "id": "m20-correct-wrong-version",
+      "file": "apps/portal/src/pages/attendance/configured/CommittedRegister.tsx",
+      "old": "version_no: mark.version_no, status: mark.current_status,",
+      "new": "version_no: 1, status: mark.current_status,",
+      "tests": [
+        "src/pages/attendance/configured/J045.committed-record.test.tsx",
+        "src/tests/a11y/g56-configured-session-mark.a11y.test.tsx",
+        "src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx",
+        "src/tests/pages/attendance/G5.4.roster-drift.test.tsx",
+        "src/tests/pages/attendance/FR-017.configured-session-mark.test.tsx",
+        "src/tests/pages/attendance/g52-commit-receipt.test.tsx"
+      ],
+      "result": "SURVIVED"
+    },
+    {
+      "id": "m21-correct-wrong-learner",
+      "file": "apps/portal/src/pages/attendance/configured/CommittedRegister.tsx",
+      "old": "commit_id: view.commit_id, learner_id: mark.learner_id,",
+      "new": "commit_id: view.commit_id, learner_id: view.session_id,",
+      "tests": [
+        "src/pages/attendance/configured/J045.committed-record.test.tsx",
+        "src/tests/a11y/g56-configured-session-mark.a11y.test.tsx",
+        "src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx",
+        "src/tests/pages/attendance/G5.4.roster-drift.test.tsx",
+        "src/tests/pages/attendance/FR-017.configured-session-mark.test.tsx",
+        "src/tests/pages/attendance/g52-commit-receipt.test.tsx"
+      ],
+      "result": "SURVIVED"
+    },
+    {
+      "id": "m22-correct-stale-status",
+      "file": "apps/portal/src/pages/attendance/configured/CommittedRegister.tsx",
+      "old": "status: mark.current_status,",
+      "new": "status: mark.committed_status,",
+      "tests": [
+        "src/pages/attendance/configured/J045.committed-record.test.tsx",
+        "src/tests/a11y/g56-configured-session-mark.a11y.test.tsx",
+        "src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx",
+        "src/tests/pages/attendance/G5.4.roster-drift.test.tsx",
+        "src/tests/pages/attendance/FR-017.configured-session-mark.test.tsx",
+        "src/tests/pages/attendance/g52-commit-receipt.test.tsx"
+      ],
+      "result": "SURVIVED"
+    },
+    {
+      "id": "m23-no-record-after-commit",
+      "file": "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx",
+      "old": "(state.phase === 'committed' || state.phase === 'closed')",
+      "new": "(state.phase === 'closed')",
+      "tests": [
+        "src/pages/attendance/configured/J045.committed-record.test.tsx",
+        "src/tests/pages/attendance/FR-017.configured-session-mark.test.tsx",
+        "src/tests/pages/attendance/g52-commit-receipt.test.tsx",
+        "src/tests/a11y/g56-configured-session-mark.a11y.test.tsx",
+        "src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx",
+        "src/tests/pages/attendance/G5.4.roster-drift.test.tsx"
+      ],
+      "result": "SURVIVED"
+    },
+    {
+      "id": "m24-pagination-next-dead",
+      "file": "apps/portal/src/pages/attendance/configured/CommittedRegister.tsx",
+      "old": "setAfter(view.marks.meta.nextCursor ?? undefined)",
+      "new": "setAfter(undefined)",
+      "tests": [
+        "src/pages/attendance/configured/J045.committed-record.test.tsx",
+        "src/tests/a11y/g56-configured-session-mark.a11y.test.tsx",
+        "src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx",
+        "src/tests/pages/attendance/G5.4.roster-drift.test.tsx",
+        "src/tests/pages/attendance/FR-017.configured-session-mark.test.tsx",
+        "src/tests/pages/attendance/g52-commit-receipt.test.tsx"
+      ],
+      "result": "SURVIVED"
+    },
+    {
+      "id": "m25-name-never-shown",
+      "file": "apps/portal/src/pages/attendance/configured/CommittedRecordSection.tsx",
+      "old": "{committer ? committer : 'not provided by this record'}",
+      "new": "{'not provided by this record'}",
+      "tests": [
+        "src/pages/attendance/configured/J045.committed-record.test.tsx"
+      ],
+      "result": "caught"
+    },
+    {
+      "id": "m26-unknown-when-absent",
+      "file": "apps/portal/src/pages/attendance/configured/CommittedRecordSection.tsx",
+      "old": "{committer ? committer : 'not provided by this record'}",
+      "new": "{committer ?? 'Unknown'}",
+      "tests": [
+        "src/pages/attendance/configured/J045.committed-record.test.tsx"
+      ],
+      "result": "caught"
+    }
+  ],
+  "mutant_method": "one at a time: the old text occurs exactly once, the test file is run, the original bytes are written back and compared; git status clean afterwards",
+  "probe_sources": {
+    "labels": "import { describe, expect, it, vi } from 'vitest';\nimport { render, screen } from '@testing-library/react';\nimport userEvent from '@testing-library/user-event';\n\nconst A = '22222222-2222-4222-8222-222222222222';\nconst B = '33333333-3333-4333-8333-333333333333';\nvi.mock('@/hooks/useTenantConfig', () => ({ useTenantConfig: () => ({ locale: { timezone: 'UTC' } }) }));\nvi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({\n  useIsOperationAdmitted: () => true,\n}));\nconst mark = (learner_id: string) => ({\n  learner_id, committed_status: 'PRESENT', current_status: 'PRESENT', version_no: 1,\n  versions: [{ version_no: 1, status: 'PRESENT', recorded_at: '2026-12-22T08:05:00Z' }],\n});\nvi.mock('@/lib/api/attendance-configured-register', () => ({\n  getCommittedRegister: async () => ({\n    commit_id: '44444444-4444-4444-8444-444444444444', session_id: 's1', entry_count: 2,\n    committed_at: '2026-12-22T08:05:00Z',\n    marks: { paging_mode: 'LIVE_KEYSET', data: [mark(A), mark(B)], meta: { limit: 50, hasMore: false, nextCursor: null } },\n  }),\n}));\n\nimport { CommittedRegister } from '@/pages/attendance/configured/CommittedRegister';\n\ndescribe('probe: learner identity on the committed record', () => {\n  it('tells two learners apart', async () => {\n    render(<CommittedRegister sessionId=\"s1\" />);\n    await screen.findByText('Marks committed: 2');\n    const rows = screen.getAllByRole('listitem').map((li) => li.textContent);\n    console.info('ROWS', JSON.stringify(rows));\n    await userEvent.setup().click(screen.getAllByRole('button', { name: 'Correct with reason' })[1]);\n    console.info('DIALOG', screen.getByRole('dialog').textContent);\n    expect(rows[0]).not.toEqual(rows[1]);\n  });\n});\n",
+    "teacher": "/** TEMPORARY verifier probe (never committed): does a real teacher grant ever open the marking screen? */\nimport { act, render, screen } from '@testing-library/react';\nimport { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';\nimport { ROLE_CAPABILITIES } from '../../../../../backend/src/auth/role-grants/first-school-role.catalogue';\n\nconst h = vi.hoisted(() => ({ granted: [] as string[] }));\n/* Only the one uncatalogued opener gets a stand-in requirement, \"as if the owner had catalogued it\". */\nvi.mock('@/components/navigation/capability-projection/teacherDeclarations.teaching', async (original) => {\n  const mod = await original<{ TEACHING_DECLARATIONS: Record<string, { operations: Record<string, string | null> }> }>();\n  const entry = mod.TEACHING_DECLARATIONS['/teacher/attendance/configured'];\n  return { TEACHING_DECLARATIONS: { ...mod.TEACHING_DECLARATIONS, '/teacher/attendance/configured': {\n    ...entry, operations: { ...entry.operations, AttendanceMarkableClassesController_findMarkableClasses: 'FX:markable' },\n  } } };\n});\nvi.mock('@/contexts/AuthContext', () => ({\n  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, isLoading: false, refreshUserData: vi.fn() }),\n}));\nvi.mock('@/lib/backend-api', () => ({\n  backendApi: { get: async () => ({ data: {\n    release_state: 'ADMITTED', reason_code: 'admitted', surface: 'portal',\n    items: h.granted.map((operation_id) => ({ operation_id, release_state: 'ADMITTED' })),\n    meta: { limit: 100, has_more: false, next_cursor: null, complete: true },\n  } }) },\n}));\n\nimport { TeacherEntryGate } from '@/components/navigation/capability-projection/TeacherEntryGate';\nimport { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';\n\nbeforeEach(() => { __resetProjectionStoreForTests(); vi.stubEnv('MODE', 'production'); });\nafterEach(() => vi.unstubAllEnvs());\n\ndescribe('probe: who the marking screen gate admits', () => {\n  it.each(['teacher', 'school_administrator'] as const)('%s with every capability of the role', async (role) => {\n    h.granted = [...ROLE_CAPABILITIES[role], 'FX:markable'];\n    render(<TeacherEntryGate href=\"/teacher/attendance/configured\"><p>marking screen</p></TeacherEntryGate>);\n    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });\n    const has = (c: string) => h.granted.includes(c);\n    console.info(role, JSON.stringify({\n      POLICY: has('BP-ATTENDANCE-POLICY-001'), PROJECTION: has('BP-ATTENDANCE-PROJECTION-001'),\n      SESSION: has('BP-ATTENDANCE-SESSION-001'), mounted: screen.queryByText('marking screen') !== null,\n    }));\n    expect(screen.queryByText('marking screen') !== null).toBe(has('BP-ATTENDANCE-SESSION-001'));\n  });\n});\n",
+    "gate": "import { QueryClient, QueryClientProvider } from '@tanstack/react-query';\nimport { act, fireEvent, render, screen } from '@testing-library/react';\nimport { MemoryRouter } from 'react-router-dom';\nimport { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';\n\nconst h = vi.hoisted(() => ({ offline: false }));\nvi.mock('@/contexts/AuthContext', () => ({\n  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, isLoading: false, refreshUserData: vi.fn() }),\n}));\nvi.mock('@/lib/backend-api', () => ({\n  backendApi: {\n    get: async () => {\n      if (h.offline) throw new Error('network down');\n      return { data: {\n        release_state: 'ADMITTED', reason_code: 'admitted', surface: 'portal',\n        items: [{ operation_id: 'BP-GRADE-DRAFT-001', release_state: 'ADMITTED' }],\n        meta: { limit: 100, has_more: false, next_cursor: null, complete: true },\n      } };\n    },\n  },\n}));\nvi.mock('@/lib/api/grades/assessments', () => ({ fetchAssessmentById: async () => ({ name: 'CAT 1' }) }));\nvi.mock('@/lib/api/academic-publication/grade-drafts', async (original) => ({\n  ...(await original<object>()),\n  fetchGradeDraftCohort: async () => ({\n    learners: [{ learner_id: '22222222-2222-4222-8222-222222222222', label: 'Amina' }],\n    latest_versions: [], max_value: '40', truncated: false,\n  }),\n}));\n\nimport GradeEntry from '@/pages/grades/GradeEntry';\nimport { TeacherEntryGate } from '@/components/navigation/capability-projection/TeacherEntryGate';\nimport { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';\nimport { CommittedRegister } from '@/pages/attendance/configured/CommittedRegister';\n\nconst tick = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });\nconst score = () => screen.queryByRole('textbox', { name: 'Score for Amina' }) as HTMLInputElement | null;\n\nasync function openAndType() {\n  render(\n    <QueryClientProvider client={new QueryClient()}>\n      <MemoryRouter><TeacherEntryGate href=\"/grades/class-entry\"><GradeEntry /></TeacherEntryGate></MemoryRouter>\n    </QueryClientProvider>,\n  );\n  await tick(50);\n  const id = screen.getByRole('textbox', { name: /assessment/i });\n  fireEvent.change(id, { target: { value: '11111111-1111-4111-8111-111111111111' } });\n  fireEvent.submit(id.closest('form') as HTMLFormElement);\n  await tick(50);\n  fireEvent.change(score() as HTMLInputElement, { target: { value: '37' } });\n  expect(score()?.value).toBe('37');\n}\n\nbeforeEach(() => {\n  h.offline = false;\n  __resetProjectionStoreForTests();\n  vi.stubEnv('MODE', 'production');\n  vi.useFakeTimers();\n});\nafterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); });\n\ndescribe('probe: an open grade entry screen', () => {\n  it('keeps a typed score when one background refresh fails', async () => {\n    await openAndType();\n    h.offline = true;\n    await tick(4 * 60_000 + 100);\n    console.info('AFTER FAILED REFRESH', document.body.textContent);\n    h.offline = false;\n    const retry = screen.queryByRole('button', { name: 'Retry' });\n    if (retry) { fireEvent.click(retry); await tick(100); }\n    console.info('AFTER RETRY', document.body.textContent);\n    expect(score()?.value).toBe('37');\n  });\n\n  it('keeps a typed score after the computer sleeps on a healthy network', async () => {\n    await openAndType();\n    vi.setSystemTime(Date.now() + 20 * 60_000);\n    await tick(4 * 60_000 + 100);\n    console.info('AFTER SLEEP', document.body.textContent);\n    expect(score()?.value).toBe('37');\n  });\n});\n\ndescribe('probe: committed record while admission is unknown', () => {\n  it('does not call an unreadable permission a refusal', async () => {\n    vi.useRealTimers();\n    h.offline = true;\n    render(<CommittedRegister sessionId=\"s1\" />);\n    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });\n    console.info('PROJECTION UNREADABLE', document.body.textContent);\n    expect(screen.queryByText('The committed record is not available to you.')).toBeNull();\n  });\n});\n"
+  }
+}

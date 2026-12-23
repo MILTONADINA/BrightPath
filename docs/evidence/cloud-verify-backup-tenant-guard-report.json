@@ -1,0 +1,149 @@
+{
+  "verdict": "FIX",
+  "head": "00ed65235854307dc6e26fc44a64b5a664eee7b1",
+  "findings": [
+    {
+      "file": "backend/src/backup/backup-restore-guard.helper.ts",
+      "line": 352,
+      "clause": "features/feature-81-security-operations-incidents.md 'Tenant restore scope'; INV-TENANCY-012; CTO decision in the verifier brief (point 1)",
+      "severity": "medium",
+      "command": "pnpm --filter backend exec jest src/backup/backup-restore.service.spec.ts -t \"envelope with no top-level tenantId\" --maxWorkers=2",
+      "last_line": "Tests:       28 skipped, 2 passed, 30 total",
+      "what": "A payload with no tenantId field is accepted by any caller of the service. `if (claimed === undefined) return;` lets it through BackupRestoreService.restoreData and BackupService.restoreData. A throwaway spec calling BackupService.restoreData with no tenantId got success:true with subjects.deleteMany and subjects.createMany, both scoped to the caller's tenant. No cross-tenant write was found. HTTP is not exposed: BrightPathValidationPipe refuses an absent and a null tenantId, and the only in-repo caller is BackupController. REPAIR (proven in place, then restored): delete line 352. Across 18 spec files exactly two tests turn red, both in backup-restore.service.spec.ts, describe 'envelope with no top-level tenantId' (line 370); the other 17 files stay green. When rewriting them, give the envelope the caller's tenantId and keep the assertions: the first is one of the tests that catch loss of the deleteMany predicate and of the forced row tenant_id, the second one of those that catch loss of the FK ownership predicate. Add a 'no tenantId field' refusal case to the AC3 table of the new spec and update the doc comment at lines 342-347."
+    },
+    {
+      "file": "backend/src/backup/dto/restore-backup.dto.ts",
+      "line": 83,
+      "clause": "Builder brief 'What to do': restore behaviour with a valid tenant does not change",
+      "severity": "medium",
+      "command": "Throwaway spec: new BrightPathValidationPipe().transform(body, {type:'body', metatype: RestoreBackupDto}) with tenantId '11111111-1111-1111-1111-111111111111'",
+      "last_line": "all-ones seed: REFUSED {\"code\":\"VALIDATION.FIELD_INVALID\",...\"constraint\":\"isUuid\",\"message\":\"tenantId must be a UUID\"}",
+      "what": "@IsUUID() with no version requires RFC version and variant digits, but tenants.id is @db.Uuid and accepts any 8-4-4-4-12 hex value. A tenant with such an id can export but can no longer restore its own export over HTTP. Before this change the DTO accepted it. The repository seeds one: supabase/seed.sql:13 and scripts/dev-seed/test-users.local.sql use 11111111-1111-1111-1111-111111111111. '00000000-0000-0000-0000-000000000001' and 'a0000000-0000-0000-0000-000000000001' are refused the same way. Ids from gen_random_uuid() are not affected. Whether any hosted row has a hand-assigned id was not checked. The builder report says seed ids were not checked against this validator. REPAIR: @IsUUID('loose'). Proven in place, then restored: the new spec stays 51 of 51 and the DTO spec 12 of 12, so '', blanks and 'tenant-1' are still refused. Add one acceptance test with a seed-shaped id."
+    },
+    {
+      "file": "backend/src/backup/backup.service.ts",
+      "line": 61,
+      "clause": "INV-TENANCY-001 (test coverage of the tenant predicate); code not changed by this branch",
+      "severity": "low",
+      "command": "Mutant: this.prisma.students.count() without its where clause; pnpm --filter backend exec jest src/backup/backup.service.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       24 passed, 24 total",
+      "what": "No test pins the tenant predicate of the getStatus counts. The predicate is present in all four counts; only students.count was mutated."
+    },
+    {
+      "file": "backend/src/backup/backup-restore-guard.helper.ts",
+      "line": 348,
+      "clause": "Builder brief AC2: every exported entry point that takes a tenant id refuses, one test each",
+      "severity": "low",
+      "command": "Read of assertBackupNamesCaller; mutant removing the guard in backup-restore.service.ts, then jest src/backup/backup-tenant-refusal",
+      "last_line": "Received constructor: TypeError",
+      "what": "assertBackupNamesCaller is a new export that takes tenantId. It has no requireTenantId and no missing-tenant test, and it is absent from the builder's method_table. With claimed undefined it returns for a missing tenant; with claimed defined and tenantId undefined it throws TypeError, not the 403. Its only caller refuses first, and it makes no query. After the line 352 repair a missing tenant here would be a TypeError, so add requireTenantId(tenantId) and one test with that repair."
+    },
+    {
+      "file": "backend/src/backup/dto/restore-backup.dto.ts",
+      "line": 82,
+      "clause": "Each added check should be provable",
+      "severity": "low",
+      "command": "Mutant: @IsNotEmpty() removed; jest on the new spec and on dto/restore-backup.dto.spec.ts",
+      "last_line": "Tests:       51 passed, 51 total",
+      "what": "@IsNotEmpty() is redundant beside @IsUUID and no test fails without it (the DTO spec also stays 12 of 12). Harmless."
+    },
+    {
+      "file": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "line": 3114,
+      "clause": "INV-TENANCY-012; CLAUDE.md SPECIFY step",
+      "severity": "low",
+      "command": "git grep -n \"backup-tenant-refusal\" -- docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "last_line": "(no output)",
+      "what": "The clause does not state the service-layer refusal this work adds, and its Enforced by field does not cite the new spec. The builder had the file read-only and reported this to the wiring owner."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "Point 1: payload with no tenantId field at service level",
+      "result": "FAIL",
+      "proof": "Reachable by any caller of the service: the two tests that require it pass on the head, and a direct facade call restored. See finding 1 (medium, with the proven repair)."
+    },
+    {
+      "criterion": "Point 2: @IsUUID fixture changes altered no assertion",
+      "result": "PASS",
+      "proof": "The diff of the two existing specs is exactly three lines, each `-      tenantId: 'tenant-1',` `+      tenantId: 'aaaaaaaa-1111-4111-8111-111111111111',` (dto/restore-backup.dto.spec.ts lines 12 and 98) and the same change at two spaces of indentation in backup-restore-hardening.FR-003.spec.ts line 13. No expect line changed. They were needed: with the base fixtures the DTO spec is 2 failed, 10 passed and the FR-003 spec 1 failed, 2 passed. No file under scripts/, .github/, docs/security or supabase/ names either spec."
+    },
+    {
+      "criterion": "Builder AC1: restoreData refuses undefined, null, empty before any database call",
+      "result": "PASS",
+      "proof": "Head: 51 of 51. With the line 61 guard removed: 3 failed, 48 passed (AC1 undefined, null, empty). The red is the exception type: the envelope comparison still stops these values before the database."
+    },
+    {
+      "criterion": "Builder AC2: every other exported entry point with a tenant id, one test each",
+      "result": "FAIL",
+      "proof": "The 11 listed entry points are proven: removing each requireTenantId alone (export.getLastBackup, export.exportData, facade getStatus, exportData, restoreData, lockRestoreParents, assertNoCascadeWipe, assertRestoreFksInTenant, buildRestoreRow, reconcileRestoredEffects, reconcileAfterRestore) gives 3 failed, 48 passed each. One new export, assertBackupNamesCaller, takes a tenant id with no refusal and no test (finding 4, low)."
+    },
+    {
+      "criterion": "Builder AC3: a backup of another tenant is still refused",
+      "result": "PASS",
+      "proof": "Comparison call removed: new spec 5 failed and backup.service.spec 1 failed. Old truthiness pass restored: 2 failed (empty string, null). Case-insensitive compare removed: 1 failed. @IsUUID removed: 2 failed. Blank FK refusal removed, or the old length filter restored: 4 failed each. The absent-field case is judged under point 1."
+    },
+    {
+      "criterion": "Builder AC4: existing backup specs pass unchanged",
+      "result": "PASS",
+      "proof": "All existing covering specs are green on the head. The only edits are the three fixture values of point 2; 'unchanged' is not literally met for those lines, and the builder says so."
+    },
+    {
+      "criterion": "1. Every acceptance criterion's test fails without the change",
+      "result": "PASS",
+      "proof": "12 guard mutants and the comparison, DTO and FK mutants above all turned a test red, except the redundant @IsNotEmpty (finding 5). Mutants were applied one at a time by a scratchpad driver that restored the original bytes and required an empty git status after each."
+    },
+    {
+      "criterion": "2. Every query carries a tenant predicate; removing one turns a test red",
+      "result": "PASS",
+      "proof": "Red for: restore deleteMany (service spec 3 failed, backup.service spec 5 failed), forced row tenant_id, FK ownership lookup (8 failed), export byTenant and grades (1 failed each), cascade count, raw cascade count, parent lock SQL, effect ledger. Survived: the getStatus count, pre-existing (finding 3). Backup is tenant-wide; the unchanged controller asserts tenant-wide organization scope."
+    },
+    {
+      "criterion": "3. A role name never grants anything",
+      "result": "PASS",
+      "proof": "The diff touches no controller, guard or role. The new refusals depend only on tenant identity."
+    },
+    {
+      "criterion": "4. An unbound or erroring source refuses; a failed read is never shown as empty",
+      "result": "PASS",
+      "proof": "Uncountable table treated as countable: guard spec 5 failed. Unreadable ledger returned as empty: US-81.1 spec 1 failed. The diff weakens neither. Seen outside the diff and not judged: getLastBackup is an in-memory map, so it reads as null after a process restart."
+    },
+    {
+      "criterion": "5. Nobody acts on themselves",
+      "result": "N/A",
+      "proof": "Backup, export and restore have no subject or approver; no actor id is compared."
+    },
+    {
+      "criterion": "6. Refusals carry stable codes and no protected identifier",
+      "result": "PASS",
+      "proof": "Plain ForbiddenException and BadRequestException get FORBIDDEN and BAD_REQUEST from fallbackCodeForStatus (common/filters/side-state-code.helper.ts:23-40, applied at http-exception.filter.ts:192). DTO refusals are VALIDATION.FIELD_INVALID. No message carries a tenant or record id."
+    },
+    {
+      "criterion": "7. No cast, suppression, skipped or weakened test, lowered baseline",
+      "result": "PASS",
+      "proof": "No added backend line holds a cast, eslint-disable, @ts directive, skip, only or todo (the one grep hit is the word 'as' in a comment). The new spec passes invalid values with Reflect.apply and says so. No baseline, floor or count file is in the diff. tsc --noEmit exit 0; eslint --max-warnings=0 on the 13 changed backend files exit 0; check-tenancy-invariants 114 current / 114 recorded identities; security inventories current; backend jest mount scope PASS; check-openapi-freshness PASS."
+    },
+    {
+      "criterion": "8. Nothing is admitted or enabled",
+      "result": "PASS",
+      "proof": "git diff --name-only shows no release profile, catalogue, capability, role or flag file; BackupProfileGuard and the controller are unchanged."
+    },
+    {
+      "criterion": "9. Migrations are additive with row security",
+      "result": "N/A",
+      "proof": "The diff holds no migration and no schema change."
+    },
+    {
+      "criterion": "10. Every changed file is inside the builder's Lane",
+      "result": "PASS",
+      "proof": "14 files: 13 under backend/src/backup/** and docs/evidence/backup-tenant-guard-report.json. The commit after e970576e47 changes only that report."
+    }
+  ],
+  "not_done": [
+    "Module coverage percentage, base against head: needs a folder-wide run and this job runs one spec file per command. Changed executable checks were judged by mutation instead.",
+    "Canonical Docker backend verification and whole-backend coverage: need Docker.",
+    "Restore against real PostgreSQL (rollback of the in-transaction FK refusal, uuid casts, lock SQL): needs a database stack.",
+    "Whether any hosted tenant has a non-RFC uuid (finding 2): needs hosted data.",
+    "scripts/semgrep-invariants-ratchet.sh and scripts/ci-local-gates.sh were not run."
+  ]
+}

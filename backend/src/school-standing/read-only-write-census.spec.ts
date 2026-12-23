@@ -330,6 +330,51 @@ describe('INV-AUTHZ-563 routes that keep working for a read-only school', () => 
   });
 });
 
+/** A payment callback or platform job by where the code mounts it. */
+const PAYMENT_OR_HOUSEKEEPING =
+  /^(GET|POST) \/(internal\/(cron|jobs|files|mobile-money|stripe|webhooks|communication)\/|payments\/providers\/|integrations\/callbacks\/)/;
+
+describe('INV-AUTHZ-563 payment callbacks and platform jobs of a read-only school', () => {
+  const running = discover().unsigned.filter(
+    (route) =>
+      PAYMENT_OR_HOUSEKEEPING.test(route) && !STOPPED.includes(route),
+  );
+
+  it('lists them from the mounted and declared controllers', () => {
+    expect(running).toEqual([
+      'GET /internal/cron/admissions-offer-expiry',
+      'GET /internal/cron/alumni-invitation-expiry',
+      'GET /internal/cron/audit-integrity',
+      'GET /internal/cron/cohort-export-generate',
+      'GET /internal/cron/comm-evidence-expiry',
+      'GET /internal/cron/comm-signals',
+      'GET /internal/cron/event-feed-retention',
+      'GET /internal/cron/file-purge',
+      'GET /internal/cron/payment-cleanup',
+      'GET /internal/cron/principal-exit-fence',
+      'GET /internal/cron/subscription-lifecycle',
+      'GET /internal/jobs/effect-reconcile',
+      'GET /internal/jobs/retention-purge',
+      'GET /internal/jobs/schedule-tick',
+      'GET /internal/webhooks/drain',
+      'POST /integrations/callbacks/:providerOperation',
+      'POST /internal/communication/provider-callback/:provider',
+      'POST /internal/files/:id/scan-result',
+      'POST /internal/files/cleanup',
+      'POST /internal/mobile-money/settle',
+      'POST /internal/stripe/apply-financial-effect',
+      'POST /internal/stripe/reconcile-subscription',
+      'POST /internal/stripe/reserve-subscription',
+      'POST /payments/providers/:operationId/callbacks',
+    ]);
+  });
+
+  // No signed-in user, as the provider or the scheduler calls it.
+  it.each(running)('%s still runs', async (route) => {
+    await expect(guarded(route)).resolves.toBe(true);
+  });
+});
+
 describe('INV-AUTHZ-559 census of writes without a signed-in user', () => {
   const found = discover();
 

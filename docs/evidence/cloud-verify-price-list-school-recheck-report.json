@@ -1,0 +1,59 @@
+{
+  "verdict": "ACCEPT",
+  "patch": "SAFE: it exempts six tenant-less platform pricing tables from the tenant_id requirement only, pins that list at exactly 129 entries, and lowers no check. Two follow-ups below: it needs one more line before the restore-note check can accept it, and it adds no dated reason for the new pin.",
+  "head": "46adfb7118f93e790c90d891c4a2d711f08738af (feature/cloud-price-list-r3-fix3-20261222; last code commit d56ccee3)",
+  "enabled_or_activated": "nothing. No product file, test or check changed. The patch was not applied anywhere.",
+  "criteria": [
+    {
+      "criterion": "1. The offer for a school counts only that school's current learners, sibling school archived or not",
+      "result": "MET",
+      "evidence": [
+        "supabase/migrations/20261223215100_platform_school_offer_school_scope.sql adds only two things to the 20261223211003 draft function (diffed): it reads schools.organization_id, and the count requires students.organization_id to equal it. The tenant predicate, enrolment statuses and both deleted_at filters are unchanged. No later migration redefines the function.",
+        "schools.organization_id is NOT NULL and unique (ADR-006 leaf), and students.organization_id is NOT NULL, so a sibling leaf cannot match.",
+        "Archived sibling: repair test 'FR-034 a school is billed for its own learners, not an archived sibling school' (100 billed, 50 sibling learners left out).",
+        "Live sibling: the draft is refused with school_scope_ambiguous, so no offer exists (lifecycle test, 'refusals: ... group tenant ...', line 462). Approval refuses it too (repair test 16)."
+      ]
+    },
+    {
+      "criterion": "2. docs/evidence/platform-price-list-f1-owner.patch is safe",
+      "result": "SAFE (by reading; not applied; git apply --check says it still fits this head)",
+      "allows": [
+        "Six control-plane allowlist entries: platform_price_list_versions, platform_region_map_versions, platform_trial_term_versions, platform_pricing_publications, platform_price_drafts, platform_price_approvals. Each has no tenant_id, has RLS on with a deny policy for anon and authenticated, has every privilege revoked from PUBLIC, anon, authenticated and service_role, and grants service_role SELECT only.",
+        "Membership skips only the 'unclassified-no-tenant-id' violation in scripts/check-migration-rls.mjs. RLS and a policy are still required. As for every allowlisted table, that gate does not judge whether a later policy on a tenant-less table is open."
+      ],
+      "pins": "ALLOWLIST_SIZE 123 -> 129 and a new ALLOWLIST_SHA256. Rebuilt in memory: base 123 entries give the current pin f3352fe0..., and base plus exactly those six give the proposed 7e6ee54a....",
+      "other_edits": [
+        "Class headers: PLATFORM_CATALOGUE in the two pricing migrations (the migration-review vocabulary) and PLATFORM_CONTROL_PLANE in the allowlist (the RLS gate's vocabulary, which has no PLATFORM_CATALOGUE). Both fit tables without tenant_id.",
+        "Comment-only additions of later dependents to the restore notes of 20261110124439 and 20261110124452 (both on dev and main) and to the declarations file.",
+        "platform_pricing_publish in 20261222135000 is rewritten from EXECUTE format() to three static branches. By reading it behaves the same (same refusals, lock, ordering rule, insert and result), and 20261223211002 replaces the function later in the chain. That migration is not on dev or main, so the in-place edit misses no database built from those branches."
+      ],
+      "weakens_a_check": "No. No check logic, floor or baseline changes. The only loosening is the six reasoned exemptions."
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "Under-bill path, already declared PROVISIONAL in FR-034 (owner question): a current learner held on a group root is now billed to no school; before this fix they were billed. By reading, not run: backend/src/students/students-mutations.service.ts:78-81 accepts any organisation of the tenant, the root included, and student-create-organization.helper.ts:44-56 returns the root for a caller whose role row or profile points at it. Whether such a role row can be granted today, or such learners exist, was not checked. Suggested: refuse type 'group' on learner creation and count existing root-held learners before the first real offer.",
+    "Approval does not recount (builder declared it): a draft priced before 20261223215100 can still be approved with a sibling's learners in it. None of the price list migrations is on origin/dev or origin/main, so only a database that applied them from a feature branch can hold one; redraft any such offer.",
+    "Patch is stale by one line: 20261223215100 names commercial_offers, so under rule R1 of scripts/check-restore-note-dependencies.mjs the 20261110124452 restore note should also list it (declarations file and migration comment). By reading; the check was not run. It fails closed.",
+    "Patch raises ALLOWLIST_SIZE without the dated reason and reviewer comment that each earlier change carries above that constant."
+  ],
+  "spec_tests": [
+    {
+      "command": "node --test --test-reporter=tap --test-concurrency=1 docs/evidence/platform-price-list-repair.test.mjs",
+      "last_lines": "# tests 31 / # pass 31 / # fail 0 / # skipped 0 (chain replayed: 743 migrations, failures=0)"
+    },
+    {
+      "command": "TSX_TSCONFIG_PATH=backend/tsconfig.json node --import tsx --test --test-reporter=tap --test-concurrency=1 docs/evidence/platform-price-list-lifecycle.test.mjs",
+      "last_lines": "# tests 12 / # pass 12 / # fail 0 / # skipped 0"
+    }
+  ],
+  "check_lines": [
+    "unbounded-queries: PASS: 8283 backend files, 1694 findMany calls, zero unbounded",
+    "god-files: PASS: 8235 source files scanned with four per-tree floors"
+  ],
+  "not_done": [
+    "No mutant, gate section, scan or browser run (owner order 05:45 CST 2026-12-23). The builder's red line for criterion 1 was not reproduced; by reading, without the new predicate the test would count 150, not 100.",
+    "The patch was not applied, so the migration gates were not run with it.",
+    "No type check: this branch changes only this report."
+  ]
+}

@@ -6,7 +6,7 @@
     "retired_id_list": {
       "ruling": "SAFE",
       "entry": "RETIRED_SCHOOL_CAPABILITIES, backend/src/auth/role-grants/school-capability.catalogue.ts:578 (23 ids)",
-      "reason_true": "Withdrawable: the only non-test consumer is the withdraw lookup, school-capability-grants.lifecycle.helper.ts:249. Without it the lookup answers CAPABILITY_GRANT_NOT_FOUND, and the generic revoke route refuses the row because no retired id is in PRINCIPAL_OPERATION_METADATA (auth/principal-grant-authorize.helper.ts:58-63). Never issued: none of the 23 passes isSchoolCapability, which the issue path requires (lifecycle.helper.ts:118). Held nowhere: the grant-store reader returns false for an uncatalogued id before any read, and capabilitiesHeldAt filters by isSchoolCapability. No file under src/alumni, src/alumni-outcomes or src/locale-policy, which use some of the same strings, reads access_grants.",
+      "reason_true": "Withdrawable: the only non-test consumer is the withdraw lookup, school-capability-grants.lifecycle.helper.ts:249. Without it the lookup answers CAPABILITY_GRANT_NOT_FOUND, and the generic revoke route refuses the row: it needs every operation in the actor's delegable set (auth/principal-grant-authorize.helper.ts:58-63), which deriveDelegableSet builds only from PRINCIPAL_OPERATION_METADATA (auth/principal-capabilities.helper.ts:136), and none of the 23 is there. Never issued: none passes isSchoolCapability, which the issue path requires (lifecycle.helper.ts:118). Held nowhere: the FR-072 reader returns false for an uncatalogued id before any read, capabilitiesHeldAt filters by isSchoolCapability, and the other value match on stored operations found (grantCoversOperation) is keyed by the same metadata. Alumni and privacy code uses some of the same strings, but no file under src/alumni, src/alumni-outcomes or src/locale-policy reads access_grants (the alumni event staff resolver is bound to deny-all, alumni-oec.providers.ts:22).",
       "closed": "Frozen array. school-capability.catalogue.spec.ts:238 pins the exact 23 ids and that none is issuable (file run: 126 of 126)."
     },
     "writer_bootstrap_hosted_operator": {
@@ -42,6 +42,11 @@
       "criterion": "Required checks before push",
       "result": "HOLDS",
       "evidence": "unbounded-queries exit 0 'PASS: 8350 backend files, 1719 findMany calls, zero unbounded'; god-files exit 0 'PASS: 8289 source files scanned with four per-tree floors'."
+    },
+    {
+      "criterion": "Six-point bar (rules file)",
+      "result": "NOT APPLICABLE",
+      "evidence": "No TypeScript token changed, so this commit adds no route, binding, capability, stored record or screen. The six points are not claimed for it."
     }
   ],
   "findings": [],

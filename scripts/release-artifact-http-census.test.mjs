@@ -130,7 +130,8 @@ assert.ok(
 // shell reads are now typed.
 const NON_CATALOGUED_BINDINGS = 2748;
 const GENERIC_SYNC_BINDINGS = 5;
-const TYPED_CATALOGUE_BINDINGS = 171;
+// The two school capability grant routes (dev e686d7eb19) are typed: 171 -> 173.
+const TYPED_CATALOGUE_BINDINGS = 173;
 const PROBE_BINDINGS = 2;
 
 /** Placeholder environment (scripts/check-openapi-freshness.mjs), production. */

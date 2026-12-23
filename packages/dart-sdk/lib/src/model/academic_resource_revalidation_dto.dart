@@ -18,7 +18,6 @@ part 'academic_resource_revalidation_dto.g.dart';
 /// * [asOf] - Recorded instant of the change that bounds the list
 /// * [limit]
 /// * [hasMore]
-/// * [nextCursor] - Present when has_more: the next page
 /// * [bookings]
 @BuiltValue()
 abstract class AcademicResourceRevalidationDto
@@ -42,10 +41,6 @@ abstract class AcademicResourceRevalidationDto
 
   @BuiltValueField(wireName: r'has_more')
   bool? get hasMore;
-
-  /// Present when has_more: the next page
-  @BuiltValueField(wireName: r'next_cursor')
-  String? get nextCursor;
 
   @BuiltValueField(wireName: r'bookings')
   BuiltList<AcademicResourceBookingDto>? get bookings;
@@ -111,13 +106,6 @@ class _$AcademicResourceRevalidationDtoSerializer
       yield serializers.serialize(
         object.hasMore,
         specifiedType: const FullType(bool),
-      );
-    }
-    if (object.nextCursor != null) {
-      yield r'next_cursor';
-      yield serializers.serialize(
-        object.nextCursor,
-        specifiedType: const FullType(String),
       );
     }
     if (object.bookings != null) {
@@ -189,13 +177,6 @@ class _$AcademicResourceRevalidationDtoSerializer
             specifiedType: const FullType(bool),
           ) as bool;
           result.hasMore = valueDes;
-          break;
-        case r'next_cursor':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.nextCursor = valueDes;
           break;
         case r'bookings':
           final valueDes = serializers.deserialize(

@@ -276,7 +276,6 @@ export 'package:brightpath_api/src/model/academic_resource_publish_dto.dart';
 export 'package:brightpath_api/src/model/academic_resource_revalidation_dto.dart';
 export 'package:brightpath_api/src/model/academic_resource_supersede_dto.dart';
 export 'package:brightpath_api/src/model/academic_resource_version_controller_history200_response.dart';
-export 'package:brightpath_api/src/model/academic_resource_version_controller_invalidated_bookings200_response.dart';
 export 'package:brightpath_api/src/model/academic_resource_version_controller_list200_response.dart';
 export 'package:brightpath_api/src/model/academic_resource_version_controller_publish201_response.dart';
 export 'package:brightpath_api/src/model/academic_resource_version_controller_supersede201_response.dart';

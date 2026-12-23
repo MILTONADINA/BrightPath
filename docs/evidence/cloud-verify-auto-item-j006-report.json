@@ -1,0 +1,143 @@
+{
+  "verdict": "FIX",
+  "head": "18cdd3049e546a06341ba9b26fce302fe3a7672b",
+  "summary": "The approach holds: the list reads the published projection, GET /grades/list is gone, and no authority, catalogue, profile or backend file changed. It is not an ACCEPT for three reasons. (1) The new component shows a read that was never made as an empty result. (2) The piece turns the portal release-call census in gate [6] red. (3) The student and guardian criterion is not proven. The component is mounted by no route, so (1) is latent today.",
+  "standing_against_dev": "origin/dev was 44978dfb4c4b83b59349aa9ee7ee3e0e8043f573 (the builder's base). The piece brings 5 commits and 6 files, is 0 behind, and has no merge commit. It adds no module: it is portal only.",
+  "method": "A repository hook (guard-dangerous-bash) refused git checkout in the primary tree. All reverts, mutants and probes ran in a disposable git worktree of 18cdd304 in the session scratchpad. The primary tree was not mutated; this report is its only change.",
+  "findings": [
+    {
+      "file": "apps/portal/src/components/assessments/GradesTable.tsx",
+      "line": 140,
+      "clause": "INV-TRUTH-001; FR-018; FR-019-AC-002",
+      "severity": "high",
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/zz-verifier-probe.test.tsx --no-coverage --maxWorkers=2 --disableConsoleIntercept (scratch probe, not committed: the app queryClient from @/lib/queryClient, onlineManager.setOnline(false), transport mocked)",
+      "last_line": "P1 reads sent: 0 | screen: No assessments yet. // P2 published reads sent: 0 | screen: AssessmentMidtermAssessmentNo grade on this assessment is currently published.",
+      "what": "Both loading guards test isLoading (lines 75 and 135). A paused (offline) React Query has isPending true and isLoading false, and the app client keeps the default networkMode. With zero requests sent, the screen says 'No assessments yet.' (line 140). If the connection drops after the list loads, choosing an assessment says 'No grade on this assessment is currently published.' (line 82). The piece introduces this: the base component under the same condition showed only column headers. Repair: treat pending or paused as not known (never as empty), and add an offline test for each of the two reads."
+    },
+    {
+      "file": "docs/security/inventories/portal-release-calls.json",
+      "line": 0,
+      "clause": "INV-AUTHZ-169; ci-local-gates.sh gate [6]",
+      "severity": "high",
+      "command": "node --test scripts/check-portal-release-calls.test.mjs",
+      "last_line": "head: # pass 20 / # fail 1 (not ok 21 - real-tree inventory is deterministic...). Same command with the four portal files at base: # pass 21 / # fail 0",
+      "what": "The piece causes a red gate: the release-call inventory is STALE. The builder reported it and could not regenerate it under its rules. Repair: node scripts/check-portal-release-calls.mjs --write in the piece, reviewed, with no allowlist entry."
+    },
+    {
+      "file": "apps/portal/src/tests/components/assessments/GradesTable.test.tsx",
+      "line": 295,
+      "clause": "FR-019-AC-003; builder brief: a student or guardian sees only their own published grades",
+      "severity": "medium",
+      "command": "Read of the test; backend/src/assessments/assessments-read-route.decorator.ts and assessment-read-roles.ts; grade-published-read.service.ts:31-37",
+      "last_line": "ASSESSMENT_READ_ROLES lists TEACHER, CLASS_TEACHER, ADMIN, HOD, PRINCIPAL, DEPUTY_PRINCIPAL, EXAM_OFFICER: no STUDENT, no PARENT",
+      "what": "The criterion is not proven. The test has no student or guardian session. It lets GET /assessments succeed, which the server refuses for those roles unless they hold a publication grant, so it is the same case as any refused published read. No code, client or server, scopes the published read to a learner; 'only their own' holds only because they are shown nothing. The builder marks AC3 OPEN and that is correct. FR-019 should not list AC-003 as met: it needs either a narrowed, recorded criterion (no learner or guardian audience in this profile, FR-014) or a learner-scoped read."
+    },
+    {
+      "file": "apps/portal/src/components/assessments/GradesTable.tsx",
+      "line": 30,
+      "clause": "error-contract.registry.ts LEGACY_CODE_ALIASES (a client decodes both forms); rules file product rules",
+      "severity": "low",
+      "command": "same probe file, case P3: published read answers 503 RELEASE.AUTHORITY.UNAVAILABLE",
+      "last_line": "P3 the dotted release code the global guard sends: FAILED; screen showed 'Could not load. Try again.'",
+      "what": "Only the underscore form RELEASE_AUTHORITY_UNAVAILABLE is matched. The global ReleaseOperationGuard sends the dotted ErrorCode (release-operation.guard.ts:81-84, emergency disable). Other portal readers match both."
+    },
+    {
+      "file": "apps/portal/src/tests/lib/api/grades.test.ts",
+      "line": 1263,
+      "clause": "FR-019 (MUST NOT call GET /grades/list)",
+      "severity": "low",
+      "command": "mutant M14: add export fetchGradeRows() that GETs '/grades/list' to lib/api/grades/reports.ts, then vitest run src/tests/lib/api/grades.test.ts",
+      "last_line": "Tests  86 passed (86)",
+      "what": "The AC2 test pins an export name, not the path. A new reader of the retired path passes it. The retirement itself is done: git grep finds 'grades/list' only in tests."
+    },
+    {
+      "file": "apps/portal/src/components/assessments/GradesTable.tsx",
+      "line": 53,
+      "clause": "FR-019-AC-001 ('shows only projection fields')",
+      "severity": "low",
+      "command": "Read of GradesTable.tsx:52-59 and the published row DTO",
+      "last_line": "<TableCell scope=\"col\">Grade</TableCell>",
+      "what": "The Grade column is a letter the client derives from the school's current effective scale, not a projection field. The code contradicts its own acceptance wording and no test would notice. Either amend the clause or drop the column."
+    },
+    {
+      "file": "apps/portal/src/pages/assessments/AssessmentsManagement.tsx",
+      "line": 19,
+      "clause": "builder brief task: move the portal grade list",
+      "severity": "low",
+      "command": "git grep -n AssessmentsManagement -- apps/portal/src (tests excluded)",
+      "last_line": "apps/portal/src/pages/assessments/AssessmentsManagement.tsx:19:export default function AssessmentsManagement() {",
+      "what": "Pre-existing and disclosed: no route mounts the only page that renders GradesTable, so no user reaches this list. Learners also show as raw ids."
+    },
+    {
+      "file": "backend/src/academic-publication/grade-published-read.service.ts",
+      "line": 33,
+      "clause": "INV-TENANCY-001 (test coverage only; the predicate is present)",
+      "severity": "low",
+      "command": "mutant: remove ...versionScope(actor) from the grade_current_projections query; jest on fr-009, fr-011, fr-014.row-proof, fr-001 and grade-readback.INV-AUTHZ-046, one file each",
+      "last_line": "Tests:       4 passed, 4 total (all five files passed; 8, 4, 8, 4 and 9 tests)",
+      "what": "Pre-existing, not caused by this piece and outside its lane, but the moved list now depends on this read. None of the five specs run fails without the tenant and school predicate on the first query. The second query (line 49) is still scoped."
+    },
+    {
+      "file": "features/feature-01-academic-publication.md",
+      "line": 214,
+      "clause": "FR-019 citation",
+      "severity": "low",
+      "command": "git grep -n -w O81 -- . ':!*.json' ':!*.lock'",
+      "last_line": "only features/feature-01-academic-publication.md:214",
+      "what": "FR-019 cites owner-decisions record O81. The text search found no such record in the repository, so the citation cannot be checked from here."
+    }
+  ],
+  "criteria": [
+    { "id": "AC1 paged published read", "result": "PASS", "proof": "Base product files: 14 of 14 component tests fail; head: 14 pass. Targeted mutants all caught: unbounded limit (2 fail), no next page (3), cursor not sent (2), empty state despite a cursor (1), never-entered shown as zero (1), search ignored (1), school bands ignored (1). Paths and params agree with backend/openapi.json." },
+    { "id": "AC2 retire /grades/list", "result": "PASS with a weak test", "proof": "Base product files: 'exposes no reader of GET /grades/list' fails (1 failed, 85 passed). M14 survives: see findings." },
+    { "id": "AC3 own published grades only", "result": "FAIL (unproven)", "proof": "See findings. Its only red on base is the AC2 defect ('/grades/list' was requested)." },
+    { "id": "AC4 failed read never empty", "result": "FAIL", "proof": "Failed reads pass: mutants on grade-read error (4 fail), assessment-read error (1), next-page error (1), retry (3), alert role (4) and release codes (2) are all caught. The paused read is shown as empty: see findings." },
+    { "id": "check 1 tests fail without the change", "result": "PASS for AC1, AC2, AC4; FAIL for AC3" },
+    { "id": "check 2 tenant and school predicates", "result": "N/A to the diff (no query added or changed)", "proof": "The read depended on carries tenant_id and organization_id (grade-published-read.service.ts:33 and :49, grade-target.helper.ts:70-76). See the low test-coverage finding." },
+    { "id": "check 3 a role name grants nothing", "result": "PASS", "proof": "The component has no role check. The published read admits by grant only (academic-publication-actor.helper.ts:49-86)." },
+    { "id": "check 4 unbound or erroring source refuses", "result": "FAIL", "proof": "Paused reads, finding 1." },
+    { "id": "check 5 nobody acts on themselves", "result": "N/A (read only)" },
+    { "id": "check 6 stable refusal codes, no protected identifier", "result": "PASS with a low finding", "proof": "Fixed copy only; one release code form is missed." },
+    { "id": "check 7 no cast, suppression, skipped or weakened test", "result": "PASS", "proof": "No such token on an added line. The diff removes one 'as unknown as'. 4 old component tests are replaced by 14; the one removed API test is replaced. No baseline, floor or count changed." },
+    { "id": "check 8 nothing admitted or enabled", "result": "PASS", "proof": "No backend, catalogue, profile, capability, role or flag file in the diff. generate-operation-catalogue.mjs --check: count=3326 unclassified=67 check" },
+    { "id": "check 9 migrations", "result": "N/A (none)" },
+    { "id": "check 10 inside the lane", "result": "PASS against a self-declared lane", "proof": "The builder's brief states no Lane section. The 6 changed files equal the lane in the builder's report." }
+  ],
+  "gates": [
+    { "section": "[3] portal file size", "last_line": "no portal source over 300 lines; GradesTable.tsx 167" },
+    { "section": "[6] release-call census", "last_line": "# pass 20 / # fail 1: RED, caused by the piece" },
+    { "section": "[8] semgrep ratchet", "last_line": "SKIP: semgrep not installed: NOT VERIFIED" },
+    { "section": "[8] direct DB calls", "last_line": "PASS: 5772 portal/marketing/Flutter source files contain no direct Supabase business transport calls" },
+    { "section": "[9] portal typecheck ratchet", "last_line": "PASS (0 errors, baseline 0)" },
+    { "section": "[10] mutation stubs (changed product files only)", "last_line": "0 matches" },
+    { "section": "[15b] portal lint, whole package", "last_line": "exit 0" },
+    { "section": "[21] Vitest discovery", "last_line": "PASS: Vitest discovers all 3388 portal tests" },
+    { "section": "[21] portal suite, 3 shards", "last_line": "29714 passed, 1 failed (floor 22591). The failure is src/tests/w002/bursar.w002.test.ts, which also fails with base portal files: pre-existing" },
+    { "section": "[21] outcome claims", "last_line": "exit with FR-011 NOT_PROVEN notes for the owner only" },
+    { "section": "[21] PWA-off suite", "last_line": "contract 2 pass, browser 2 passed (needed the preinstalled Chromium via a scratch config override)" },
+    { "section": "[32] session custody", "last_line": "3 passed (same override)" },
+    { "section": "[32] full Chromium E2E", "last_line": "FAIL: portal E2E report: expected-pass total is 70 (70 passed, 61 skipped, 7 failed). The same 7 sign-in-redirect and sign-up specs fail with base product files in this environment: not caused by the piece" },
+    { "section": "[33] self-mocks", "last_line": "PASS: no self-mocks in 3388 portal test files" },
+    { "section": "[34] vacuous tests", "last_line": "PASS (6, baseline 7)" },
+    { "section": "[35] gate floors", "last_line": "PASS: all 109 gates parsed" },
+    { "section": "[36] orphan tests", "last_line": "PASS: 0 orphans" },
+    { "section": "[37] role rank", "last_line": "PASS: 19819 source files" },
+    { "section": "[39] money currency", "last_line": "PASS (2, baseline 2)" },
+    { "section": "[41] traceability, lifecycle, blueprint, third-party text, stale examples", "last_line": "spec traceability: 557 clauses, 109 gates, 0 UNENFORCED: PASS; lifecycle 34 pass 0 fail; stale examples 7 pass 0 fail" },
+    { "section": "[43] applied schema", "last_line": "0 RPC / 0 table / 0 column unapplied: PASS" },
+    { "section": "[44] behavioural proofs", "last_line": "PASS (both checks)" },
+    { "section": "[45a] browser Supabase errors", "last_line": "INV-CONC-005 independent zero-population witness: PASS" },
+    { "section": "[49] MUI only", "last_line": "PASS: 2761 web TSX files" },
+    { "section": "[51] pager ceilings", "last_line": "OK: unbounded=0 trim=0" },
+    { "section": "[59] floating promises", "last_line": "0 sites: PASS" },
+    { "section": "[64] conflict markers", "last_line": "PASS: no conflict markers" },
+    { "section": "reachability", "last_line": "reachable manifest: exact current-tree match" }
+  ],
+  "not_done": [
+    "Gate [8] semgrep ratchet: semgrep is not installed here.",
+    "Gates [32] and [21] browser legs ran with the preinstalled Chromium, not the revision the repository pins (that one is absent), so they are not canonical evidence.",
+    "The full ci-local-gates.sh run was not executed as one command; the sections the diff feeds were run individually. Script self-tests whose inputs the diff does not touch were not rerun.",
+    "No Docker, staging, hosted backend or real signed-in browser session: the list was never exercised against a live server.",
+    "The student or guardian view of their own grades does not exist and could not be tested."
+  ]
+}

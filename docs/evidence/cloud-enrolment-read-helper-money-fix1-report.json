@@ -34,11 +34,11 @@
   "owner_questions": [
     {
       "question": "In a term run, is a learner whose open membership begins after the term, and who holds that term's legacy row, billed or refused?",
-      "default_taken": "Billed from the legacy row (the verifier's smallest repair; a dated read already ignores a membership that has not begun). The invoice is pending with nothing paid, and no money moves."
+      "default_taken": "Billed from the legacy row: a charge is raised (invoice pending, nothing paid). This is the verifier's named repair, a dated read already ignores a membership that has not begun, and the same learner is billed while the cohort is unlinked. A loud refusal instead would need a new reason value (DTO, and a migration)."
     },
     {
       "question": "Withdrawn in the term, placed again after it, legacy row still enrolled: billed or refused?",
-      "default_taken": "Refused withdrawn_membership_old_row_enrolled: the ended membership still supersedes the legacy row (decision 2026-12-23). Nobody is billed."
+      "default_taken": "Refused withdrawn_membership_old_row_enrolled: the ended membership still supersedes the legacy row (decision 2026-12-23). Nobody is billed. Untested: a membership that began after the term and has since ended also still owns the year, so that learner is refused as withdrawn; the test's ended membership began before the term end."
     }
   ],
   "join_steps": [

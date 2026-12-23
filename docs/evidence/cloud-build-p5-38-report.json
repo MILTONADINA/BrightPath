@@ -1,0 +1,51 @@
+{
+  "verdict": "PARTIAL",
+  "items": {
+    "P5#38": "Missing: feature 52 FR-004 (features/feature-52-api-cohort-export.md:53) is still unproven. export_jobs (backend/prisma/schema.prisma:24031) and export_artifacts (:24076) bind no data classes and no encryption or key-custody reference, as backend/src/export/feature-52-export-lifecycle-rows.spec.ts:188 states. The row check finds no other uncredited row in features 04, 52 or 90."
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1 (NOT MET)",
+      "clause": "feature 52 FR-004 (BP-EXPORT-001)",
+      "test": "docs/evidence/cloud-build-p5-38-row-check.mjs, feature 52",
+      "red": "feature 52: rows 18, uncredited 1 / FR-004 BP-EXPORT-001 NOT_PROVEN titles=1 other-feature titles=5",
+      "green": null,
+      "code": null
+    },
+    {
+      "criterion": "AC2 (one row listed; it is owner-blocked, so reported and not built)",
+      "clause": "FR rows of features 04, 52 and 90",
+      "test": "docs/evidence/cloud-build-p5-38-row-check.mjs",
+      "red": "feature 4: uncredited 0; feature 52: uncredited 1 (FR-004); feature 90: uncredited 0",
+      "green": null,
+      "code": null
+    }
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "42a2d613188541ee361573ec34557dcb612c1613 docs(p5-38): row check and criteria map; feature 52 FR-004 stays unproven",
+    "the commit that adds this report"
+  ],
+  "owner_must_add": [],
+  "picks_for_the_owner": [
+    "Feature 52 FR-004: decide export encryption and key custody, then schedule the data-class and key-reference migration and the export service change (backend/src/export is held). After that, retire the NOT_PROVEN title at feature-52-export-lifecycle-rows.spec.ts:188.",
+    "AC1 as written: line 45 of graph-provider-data-exchange-fr-004-legacy-export.spec.ts would become describe('feature 52 BP-BLUEPRINT-0458-001 FR-004 legacy exports under BP-EXPORT-001', ...). Recommended: do not apply. A simulation shows the row turns credited while the NOT_PROVEN title stays beside it, and the test proves only the legacy-route refusals."
+  ],
+  "design_choices": [
+    "Left the legacy spec unchanged: the brief says an owner-blocked row is reported, not built, and a NOT_PROVEN title is never left beside a proof.",
+    "No feature spec clause was written, because no behaviour was built."
+  ],
+  "not_done": [
+    "AC1: row 52 FR-004 does not count.",
+    "No new test and no code change. No file under backend/src changed, so gate sections [36], [43] and [44] were not run."
+  ],
+  "checks": [
+    "jest src/export/feature-52-export-lifecycle-rows.spec.ts: Tests: 2 passed, 2 total (includes the assertion that the FR-004 fields are absent)",
+    "jest src/common/graph-provider-data-exchange-fr-004-legacy-export.spec.ts: Tests: 5 passed, 5 total",
+    "backend tsc --noEmit --incremental false: exit 0"
+  ],
+  "notes": [
+    "The row check is a reconstruction: the roadmap counter is not in the repository. It reads titles statically. It parses 1,473 rows across all specs (roadmap: 1,568) and reports 111 uncredited, more than the roadmap does, so trust it only for the narrow comparison above. It covers every FR bullet of features 04, 52 and 90 (21, 18, 28).",
+    "Pre-existing: feature 52 FR-005 is credited by feature-52-fr-005-generation-outcomes.spec.ts and still carries a NOT_PROVEN title at feature-52-export-lifecycle-rows.spec.ts:97, in the held folder."
+  ]
+}

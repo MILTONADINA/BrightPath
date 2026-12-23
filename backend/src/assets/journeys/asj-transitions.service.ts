@@ -5,6 +5,7 @@ import { ErrorCode } from '../../common/errors/error-codes';
 import {
   assertIntentReplay,
   intentDigest,
+  requireLeafPerson,
   resolveJourneyScope,
   scopeWhere,
   writeJourneyAudit,
@@ -55,6 +56,9 @@ export class AssetJourneyTransitionsService {
     });
     if (!asset)
       throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Not found');
+    if (dto.toHolderId) {
+      await requireLeafPerson(this.prisma, scope, dto.toHolderId);
+    }
     const reservation = await this.prisma.asset_reservations.findFirst({
       where: {
         ...where,

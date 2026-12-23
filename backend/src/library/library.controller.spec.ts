@@ -664,6 +664,7 @@ const D3_COPY = 'a3000000-0000-4000-8000-000000000002';
 const D3_LICENCE = 'a3000000-0000-4000-8000-000000000003';
 const D3_STUDENT_A = 'a3000000-0000-4000-8000-000000000011';
 const D3_STUDENT_B = 'a3000000-0000-4000-8000-000000000012';
+const D3_THIRD_HOLDER = 'a3000000-0000-4000-8000-000000000099';
 const D3_STUDENT_S2 = 'a3000000-0000-4000-8000-000000000013';
 const d3Intent = (n: number) =>
   `a3000000-0000-4000-8000-0000000001${String(n).padStart(2, '0')}`;
@@ -721,6 +722,14 @@ function d3LicenceDb(touched: string[]) {
     {
       library_licences: d3Table([licence]),
       library_licence_seats: seats,
+      // The seat holders are user accounts of the school (INV-TENANCY-100).
+      profiles: d3Table(
+        [D3_STUDENT_A, D3_STUDENT_B, D3_THIRD_HOLDER].map((id) => ({
+          id,
+          tenant_id: D3_TENANT,
+          organization_id: D3_S1,
+        })),
+      ),
       library_intents: d3IntentTable(),
       audit_logs: audits,
       library_titles: d3Untouchable(touched, 'library_titles'),
@@ -1178,7 +1187,7 @@ describe('Library D3 server primitive', () => {
     await grant(D3_LICENCE, D3_STUDENT_A, 22);
     await grant(D3_LICENCE, D3_STUDENT_B, 23);
     expect(
-      await d3Refusal(grant(D3_LICENCE, D3_STUDENT_S2, 24)),
+      await d3Refusal(grant(D3_LICENCE, D3_THIRD_HOLDER, 24)),
     ).toBeInstanceOf(ForbiddenException);
     expect(seats.rows).toHaveLength(2);
 
@@ -1191,9 +1200,9 @@ describe('Library D3 server primitive', () => {
       d3Intent(25),
     );
     expect(released).toMatchObject({ released_at: expect.any(Date) });
-    expect(await d3Refusal(grant(D3_LICENCE, D3_STUDENT_S2, 26))).toMatchObject(
-      { message: 'Licence is not active' },
-    );
+    expect(
+      await d3Refusal(grant(D3_LICENCE, D3_THIRD_HOLDER, 26)),
+    ).toMatchObject({ message: 'Licence is not active' });
     expect(seats.rows.filter((r) => r.released_at === null)).toHaveLength(1);
     expect(touched).toEqual([]);
   });

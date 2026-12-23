@@ -1,0 +1,188 @@
+{
+  "verdict": "PARTIAL",
+  "report_state": "INTERIM. Gate results are not in this version: the full run on 97f9782d21 was still going when it was committed. Section [51] (exhaustive pagers need a throwing ceiling) was red because of this piece: the paged read of earlier versions added for F1 (UNBOUNDED), and the booking list already on the base head (TRIM). Both are repaired in f284f5318c; the scanner then reads TRIM=0 UNBOUNDED=0. A later commit on this branch replaces this file with the final report.",
+  "verdict_reason": "The one medium finding is closed. F7 (low) is left, and two gate reds caused by this piece remain that only an edit outside the lane can clear (owner_must_add 1 and 2). Nothing is admitted, enabled or activated.",
+  "base": "e470ac46addde9d6034ed11ba21433b345da292b",
+  "branch": "feature/cloud-resource-change-invalidated-bookings-r2-fix1-20261222",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/academic-versions/FR-038.invalidated-bookings.spec.ts 'BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: compared with what governed the booked day': capacity / kind / moved room behind a later-dated version; a day no earlier version covered; a booking running into a later-dated room; reads past one page of earlier versions",
+      "failing_line": "Tests: 5 failed, 38 skipped, 1 passed, 44 total (received an empty list). The overnight test was added after the repair; with its comparison removed: Tests: 1 failed, 43 passed, 44 total",
+      "passing_line": "Tests: 44 passed, 44 total",
+      "commit": "4932a6ffb6 (clause), 5cb4d502e3 (tests and repair)",
+      "why_left": ""
+    },
+    {
+      "id": "F2",
+      "severity": "low",
+      "status": "closed",
+      "test": "gate [26] scripts/check-openapi-freshness.mjs (no unit test: the finding is the gate)",
+      "failing_line": "with the base openapi.json put back for one run: \"FAIL: backend/openapi.json is stale\" ... \"First difference at line 57897: generated: \\\"$ref\\\": \\\"#/components/schemas/AcademicResourcePublishDto\\\"\"",
+      "passing_line": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+      "commit": "2094e66388, 33f997e1a6, ba9da2355e, then 771ee599e3, 95f27b47af, bb1b5b1430 (openapi.json, shared TypeScript operations, Dart SDK)",
+      "why_left": ""
+    },
+    {
+      "id": "F3",
+      "severity": "low",
+      "status": "closed",
+      "test": "scripts/check-wire-contract-roundtrip.mjs (no unit test: the finding is the gate)",
+      "failing_line": "FAIL: committed scripts/wire-contract-inventory.json is stale: run node scripts/check-wire-contract-roundtrip.mjs --write",
+      "passing_line": "PASS: wire-contract inventory 484 fields (199 Decimal, 285 Date), 34 mapped, 450 unmapped (baseline 450), 22 known mismatches",
+      "commit": "c3b4816422, 4470e6811c (--write, never --update; no baseline moved)",
+      "why_left": ""
+    },
+    {
+      "id": "F4",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/academic-versions/FR-038.invalidated-bookings.spec.ts 'a timetable write in flight at the change can alter a later replay'",
+      "failing_line": "none: the verifier asked for the clause to stop promising what 'store nothing' cannot keep, so this is a clause change plus a characterisation test that passes before and after. There is no honest red line.",
+      "passing_line": "Tests: 51 passed, 51 total",
+      "commit": "2bd1c4719c",
+      "why_left": "Closed by the clause. The clock-difference half can also be removed in code; the file is outside the lane, see owner_must_add."
+    },
+    {
+      "id": "F5",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/academic-versions/FR-038.invalidated-bookings.spec.ts 'takes effect at local midnight of the timetable, not at UTC midnight'",
+      "failing_line": "with AT TIME ZONE tv.school_timezone replaced by 'UTC': Tests: 1 failed, 44 passed, 45 total",
+      "passing_line": "Tests: 45 passed, 45 total",
+      "commit": "5d88811889",
+      "why_left": ""
+    },
+    {
+      "id": "F6",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/academic-versions/FR-038.invalidated-bookings.spec.ts 'BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: a stored value that cannot be read': a %s lists the booking, never an empty list (5 cases)",
+      "failing_line": "Tests: 5 failed, 45 skipped, 50 total",
+      "passing_line": "Tests: 50 passed, 50 total",
+      "commit": "62ad29f89f",
+      "why_left": ""
+    },
+    {
+      "id": "F7",
+      "severity": "low",
+      "status": "left",
+      "test": "none on this head",
+      "failing_line": "with the paged read present: release artifact HTTP census 3 of 5 passed (NON_CATALOGUED_BINDINGS 2751, built 2752); release catalogue unmapped-route ratchet 8 of 10 passed",
+      "passing_line": "without it: census 5 of 5, unmapped-route ratchet 10 of 10",
+      "commit": "built in 6036d6cb43, f1d472fbb0, 2f2ade68c8, a146dde15f; reverted in 7add81a5c0, 55b24593fc, 9353785e9e, 90f7759dcd",
+      "why_left": "The verifier calls it an owner decision. Bookings past the first 100 need a new read path, and any new route moves two pins this session may not move. The criterion itself (bounded, and says so) is met. A tested implementation is in the branch history and restores without conflicts; see owner_must_add."
+    }
+  ],
+  "spec_map": [
+    {
+      "clause": "FR-038 'What a booking is compared with' (new); capacity, kind, facility link; AC2",
+      "findings": [
+        "F1"
+      ]
+    },
+    {
+      "clause": "FR-038 Instant: two replay exceptions; AC4",
+      "findings": [
+        "F4"
+      ]
+    },
+    {
+      "clause": "FR-038 Instant: the timetable's own timezone",
+      "findings": [
+        "F5"
+      ]
+    },
+    {
+      "clause": "FR-038 Truth: an unreadable stored value never passes a booking",
+      "findings": [
+        "F6"
+      ]
+    },
+    {
+      "clause": "FR-038 Bound; AC5 (unchanged)",
+      "findings": [
+        "F7"
+      ]
+    }
+  ],
+  "design_choices": [
+    "Each booking is compared with the highest earlier version number in force on its day; a booking running past a later effective_from is compared with the versions of both its first day and its end. Reason: a later-dated version governs nothing before that day.",
+    "A booking on a day no earlier version covered is listed as a new link. The old lookup of version_no - 1, and its not-found answer, are gone.",
+    "A stored value that cannot be read lists the booking instead of refusing the request: the publish has already committed, and listing is the clause's own direction for what cannot be judged.",
+    "F4 is a clause change, not stored state: FR-038 says nothing is stored.",
+    "openapi.json, the TypeScript projection, the Dart SDK and the wire-contract inventory were regenerated although the general rules bar editing generated files: F2 and F3 ask for it and the repair brief says registration is part of done. Only the generators wrote them, each step in its own commit, so any of them can be dropped."
+  ],
+  "sweep": [
+    "F1: the same predecessor-only comparison applied to capacity, kind and room link; all three now use the governing version.",
+    "F6: the same defect in availability windows: an unreadable end time let every booking fit. Fixed, with impossible times and a non-number weekday. A window item that is not an object is dropped, which can only list more. A null assertion item makes the view mapper throw first, which refuses and never answers empty."
+  ],
+  "needs_decision": [
+    "F7: should bookings past the first 100 be readable through a new read path? Yes means moving the two pins in owner_must_add 4."
+  ],
+  "changed_assertions": [],
+  "harness_changes": [
+    "academic-resource-version-bookings.spec-helper.ts: added a findMany double for academic_resource_versions (where, version_no lt, order, take). No existing assertion changed."
+  ],
+  "owner_must_add": [
+    "1. scripts/migration-review-declarations.json line 2092 (declaration of 20261110124411_31_academic_version_intents.sql): replace 'No later migration mentions these objects.' with 'Revert first, newest first, the later migrations that depend on these objects (20261223070000_academic_resource_facility_link).', then run node scripts/add-migration-review-declarations.mjs, which changes only that comment in the older migration. Not done here: it edits an existing migration. Tried on a scratch clone: supabase/migrations/tests/restore_note_dependencies.test.mjs goes from 5 of 7 to 7 of 7.",
+    "2. backend/src/common/surface-repo-conformance.baseline.json line 46: \"dart\" from sha256:5e5f0a71ea07dc6309c34624c1621d586bf412fd4a628fde7aa6331ed835f713 to sha256:7e85b8ddf458dd58873ae46f9d30b94650c2e602b49ac036cdc571833335f269. It is a reviewed pin; the Dart tree changed because F2 asked for the regeneration. If the integrator regenerates again, take the digest the test reports then.",
+    "3. F4, the clock half: backend/prisma/schema.prisma line 21818, published_at DateTime @default(now()) to @default(dbgenerated(\"now()\")), so that the database stamps it like the reservation times (the column already defaults to now(); the verifier observed an application value on PostgreSQL). Not tested here.",
+    "4. F7, only if wanted: scripts/release-artifact-http-census.test.mjs line 126 NON_CATALOGUED_BINDINGS 2751 to 2752, and in backend/release-catalogue-unmapped.baseline the row GET /api/v1/academic/resources/:resourceKey/versions/:versionNo/invalidated-bookings. Then git revert 90f7759dcd 9353785e9e 55b24593fc 7add81a5c0 (applied without conflicts on a scratch worktree) and rerun the generators; prettier may be needed on the restored test files.",
+    "5. Still open from the r2 report, items 3 to 7 of its owner_must_add (apply the migration before deploying; facility_id on reads; a dedicated error code; a reservation index; facilities.organization_id is never set). Its items 1 and 2 are done on this branch."
+  ],
+  "piece_tests": [
+    "jest src/academic-versions: Test Suites: 37 passed, 37 total; Tests: 306 passed, 306 total",
+    "jest src/common/validation: Test Suites: 16 passed, 16 total; Tests: 356 passed, 356 total",
+    "node --test scripts/prisma-schema-drift.test.mjs scripts/prisma-schema-drift-attrs.test.mjs: pass 103, fail 0",
+    "features/check_specs.py . : exit 1 on the base head and on this branch, identical output"
+  ],
+  "operation_catalogue_check": "sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf count=3326 unclassified=67 check (byte-identical to the base: no route changed)",
+  "type_check_and_lint": [
+    "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "eslint --max-warnings=0 on the three changed .ts files: exit 0",
+    "pnpm --filter backend lint:ci: exit 0"
+  ],
+  "environment": [
+    "Installed for this run only: workspace dependencies (frozen lockfile), openssh-client, Dart 3.14.0 (checksum verified), semgrep 1.172.0.",
+    "Fetched the full git history (the clone was shallow and the graph tests need it)."
+  ],
+  "commits": [
+    "4932a6ffb6 spec(31): judge each booking against the version that governed its date (FR-038)",
+    "5cb4d502e3 fix(academic): judge each booking against the version that governed its date (FR-038)",
+    "5d88811889 test(academic): prove the effective date is judged in the timetable's timezone (FR-038)",
+    "62ad29f89f fix(academic): an unreadable stored value never passes a booking (FR-038)",
+    "2bd1c4719c spec(31): state the in-flight write and clock exceptions to the FR-038 replay",
+    "6036d6cb43 spec(31): invalidated bookings past the first page are read by cursor (FR-038)",
+    "f1d472fbb0 feat(academic): read invalidated bookings past the first page by cursor (FR-038)",
+    "2094e66388 chore(derived): regenerate OpenAPI and the operation catalogue for the resource change report",
+    "c3b4816422 chore(derived): regenerate the wire contract inventory",
+    "2f2ade68c8 refactor(academic): keep the resource service under its line cap",
+    "33f997e1a6 chore(derived): regenerate the shared TypeScript operation projection",
+    "a146dde15f spec(31): say exactly which cursors are refused (FR-038)",
+    "ba9da2355e chore(derived): regenerate the Dart contract SDK for the resource change operations",
+    "7add81a5c0 Revert \"spec(31): say exactly which cursors are refused (FR-038)\"",
+    "55b24593fc Revert \"refactor(academic): keep the resource service under its line cap\"",
+    "9353785e9e Revert \"feat(academic): read invalidated bookings past the first page by cursor (FR-038)\"",
+    "90f7759dcd Revert \"spec(31): invalidated bookings past the first page are read by cursor (FR-038)\"",
+    "771ee599e3 chore(derived): regenerate OpenAPI and the operation catalogue without the paged read",
+    "95f27b47af chore(derived): regenerate the shared TypeScript operation projection without the paged read",
+    "4470e6811c chore(derived): regenerate the wire contract inventory without the paged read",
+    "6e24a74e66 style(academic-versions): format the invalidated-bookings tests",
+    "bb1b5b1430 chore(derived): regenerate the Dart contract SDK without the paged read",
+    "765caeee24 spec(31): refuse past the materialisation ceiling rather than judge part of the history (FR-038)",
+    "f284f5318c fix(academic): cap the earlier-version read and re-bound the booking list as it grows (FR-038)",
+    "97f9782d21 chore(derived): regenerate the wire contract inventory after the line move"
+  ],
+  "not_done": [
+    "F7: left (see the finding).",
+    "Not run, need Docker or a hosted database: canonical backend verification and coverage (sections [28], [60]), the full backend suite, migration replay, the migration on a real Supabase chain, schema.prisma against a rebuilt database.",
+    "Not run: portal unit and end-to-end suites (sections [21], [32]); the only portal-facing change is the regenerated operation projection in packages/shared, checked by its own tests and by the portal typecheck.",
+    "Not run: Flutter suites; no file under apps/flutter changed.",
+    "Other sections of scripts/ci-local-gates.sh not listed in gate_sections were not run.",
+    "Replay: F4's two exceptions are stated in the clause and stay in the code.",
+    "No unit test for F2 and F3: each finding is a gate, and the gate is its test."
+  ]
+}

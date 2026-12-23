@@ -166,7 +166,6 @@ describe('directory edits cannot change the profile email (INV-TENANCY-026)', ()
         userId: 'target',
         actorUserId: 'actor',
         desired: ['teacher'],
-        expected: [],
         profile: { email: 'new@x.test' },
       }),
     ).rejects.toThrow(BadRequestException);
@@ -193,7 +192,6 @@ describe('directory edits cannot change the profile email (INV-TENANCY-026)', ()
       userId: 'target',
       actorUserId: 'actor',
       desired: ['teacher'],
-      expected: [],
       profile: { full_name: 'Renamed', email: 'OLD@x.test' },
     });
 

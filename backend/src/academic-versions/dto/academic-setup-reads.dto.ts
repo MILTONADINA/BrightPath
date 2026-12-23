@@ -46,6 +46,7 @@ export class AcademicSetupPageMetaDto {
 }
 
 export class AcademicYearPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [AcademicYearCreateViewDto] })
   data!: AcademicYearCreateViewDto[];
   @ApiProperty({ type: AcademicSetupPageMetaDto })
@@ -58,6 +59,7 @@ export class AcademicStaffChoiceDto {
 }
 
 export class AcademicStaffChoicePageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [AcademicStaffChoiceDto] })
   data!: AcademicStaffChoiceDto[];
   @ApiProperty({ type: AcademicSetupPageMetaDto })

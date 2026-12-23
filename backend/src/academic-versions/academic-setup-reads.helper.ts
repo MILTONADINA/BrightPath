@@ -32,6 +32,7 @@ function page<T>(rows: T[], limit: number, cursorOf: (row: T) => string) {
   const data = rows.slice(0, limit);
   const hasMore = rows.length > limit;
   return {
+    pagination: 'LIVE_KEYSET' as const,
     data,
     meta: {
       limit,

@@ -337,3 +337,17 @@ describe('FR-001.b staff choices', () => {
     },
   );
 });
+
+describe('INV-VERIFY-202 the catalogued set-up lists state their paging mode', () => {
+  it.each([
+    YEARS,
+    STAFF,
+    `/academic/calendars?academic_year_id=${id('7', 1)}`,
+    '/academic/cohorts',
+    '/academic/assignments',
+  ])('%s answers LIVE_KEYSET', async (path) => {
+    const res = await get(path, administrator());
+    expect(res.status).toBe(200);
+    expect(res.body.pagination).toBe('LIVE_KEYSET');
+  });
+});

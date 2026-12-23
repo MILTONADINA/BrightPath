@@ -1,9 +1,6 @@
 import { AuditService } from '../audit/audit.service';
-import {
-  discloseEnrolmentExit,
-  readEnrolmentExit,
-  resolveEnrolmentExitCtx,
-} from '../enrollments/enrolment-exit-scope.helper';
+import { resolveEnrolmentExitCtx } from '../enrollments/enrolment-exit-scope.helper';
+import { EnrolmentExitService } from '../enrollments/enrolment-exit.service';
 import {
   writeEnrolmentExit,
   type EnrolmentExitWrite,
@@ -24,6 +21,7 @@ function endRow(over: Partial<MembershipEnd> = {}): MembershipEnd {
     tenant_id: 't1',
     organization_id: 'o1',
     membership_id: 'm1',
+    ended_on: at,
     effective_at: at,
     reason_code: 'VOLUNTARY',
     reason_text: null,
@@ -243,18 +241,24 @@ describe('FR-014 withdrawal of a membership', () => {
     };
     const ctx = await resolveEnrolmentExitCtx(db, actor, 'm1');
     expect(ctx).toMatchObject({ store: 'membership', studentId: 'l1' });
-    await expect(
-      readEnrolmentExit(db, ctx, { enrolment_id: 'm1' }),
-    ).resolves.toBeNull();
-    fakes.enrolment_membership_ends.findFirst.mockResolvedValue(endRow());
-    const stored = await readEnrolmentExit(db, ctx, { intent_id: 'i1' });
-    expect(discloseEnrolmentExit(actor, ctx, stored)).toMatchObject({
-      enrolment_id: 'm1',
+    const exits = new EnrolmentExitService(db as never, {} as never);
+    await expect(exits.read(actor, 'm1')).rejects.toMatchObject({
+      response: { code: 'PERSISTENCE.RESOURCE.NOT_FOUND' },
     });
-    const { enrolment_memberships: _store, ...without } = client();
-    await expect(
-      readEnrolmentExit(prismaDouble(without), ctx, { enrolment_id: 'm1' }),
-    ).resolves.toBeNull();
+    fakes.enrolment_membership_ends.findFirst.mockResolvedValue(endRow());
+    await expect(exits.read(actor, 'm1')).resolves.toMatchObject({
+      enrolment_id: 'm1',
+      ended_on: '2026-03-02',
+    });
+    expect(fakes.enrolment_membership_ends.findFirst).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: {
+          membership_id: 'm1',
+          tenant_id: 't1',
+          organization_id: 'o1',
+        },
+      }),
+    );
     fakes.enrolment_memberships.findFirst.mockResolvedValue(null);
     await expect(
       resolveEnrolmentExitCtx(db, actor, 'm9'),

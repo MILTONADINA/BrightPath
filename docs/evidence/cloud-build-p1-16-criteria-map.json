@@ -1190,7 +1190,7 @@
       "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:348",
       "disposition": "PENDING",
       "missing": {
-        "text": "The recorded N/A rests on the owner line that signed Amendment A2 supersedes; no owner ruling on whether it still holds.",
+        "text": "The completion record above says NOT APPLICABLE and leaves the reopen question open. Signed Amendment A2 supersedes the line that N/A rests on and no owner has ruled on it again, so this ledger holds the row PENDING until the owner rules.",
         "at": "docs/architecture/ADR/ADR-012-AMENDMENT-A2-V1-NATIVE-AT-LAUNCH.md:10",
         "contains": "This supersedes the first-release timing",
         "read_as": "source",

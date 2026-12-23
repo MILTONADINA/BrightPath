@@ -345,7 +345,7 @@ device run; `OWNER` an owner decision or signature. The closer is the first bloc
 | G7.3 | PENDING | Only a local synthetic backup and restore receipt exists. | `docs/ops/recovery-rehearsals/2026-11-28-local-synthetic-backup-restore.json:17` | source | DOCKER |
 | G7.4 | PENDING | No approved SLO, RTO, RPO, on-call owners or telemetry. | `docs/product/owner-decisions/OWNER-OPS-001.md:7` | source | OWNER |
 | G7.5 | PENDING | No canary plan and no promoted deployment to observe. | `docs/product/owner-decisions/OWNER-OPS-001.md:7` | source | HOST |
-| G7.6 | PENDING | The recorded N/A rests on the owner line that signed Amendment A2 supersedes; no owner ruling on whether it still holds. | `docs/architecture/ADR/ADR-012-AMENDMENT-A2-V1-NATIVE-AT-LAUNCH.md:10` | source | OWNER |
+| G7.6 | PENDING | The completion record above says NOT APPLICABLE and leaves the reopen question open. Signed Amendment A2 supersedes the line that N/A rests on and no owner has ruled on it again, so this ledger holds the row PENDING until the owner rules. | `docs/architecture/ADR/ADR-012-AMENDMENT-A2-V1-NATIVE-AT-LAUNCH.md:10` | source | OWNER |
 | G7.7 | PENDING | No promoted deployment or live receipt; 2 known-open items remain. | `scripts/masterpiece/state.json:1192` | source | HOST |
 | G8.1 | PENDING | The ledger holds 10 BINDING and 11 HYPOTHESIS entries. | `scripts/masterpiece/state.json:6432` | source | ENG |
 | G8.2 | PENDING | No Tier A or CODE-CONVERGED receipt bound to a commit. | `docs/evidence/preflight-v1-classification-20261217.md:112` | record | DOCKER |

@@ -247,6 +247,47 @@ describe('INV-AUTHZ-321 BP-GLOBAL-AC-005 BP-ACADEMIC-LEVEL-001: degraded states,
     expect(screen.getByText('Version 1 — In force')).toBeInTheDocument();
   });
 
+  /** The list answers only when released; the in-force read answers at once. */
+  function heldList(value: () => unknown) {
+    const answers: Array<() => void> = [];
+    stored(
+      () => Promise.resolve(inForce(null)),
+      () => new Promise((resolve) => answers.push(() => resolve(value()))),
+    );
+    return () => act(async () => answers.forEach((answer) => answer()));
+  }
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] back online, a row cannot be acted on until the list is read again', async () => {
+    stored(() => Promise.resolve(inForce(CREATED)));
+    renderScreen();
+    const supersede = await screen.findByRole('button', { name: 'Supersede level structure' });
+    expect(supersede).toBeEnabled();
+    goOffline();
+    expect(supersede).toBeDisabled();
+    const release = heldList(list);
+    goOnline();
+    expect(supersede).toBeDisabled();
+    await release();
+    await waitFor(() => expect(supersede).toBeEnabled());
+  });
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] back online, a first version cannot be saved until the list is read again', async () => {
+    const user = userEvent.setup();
+    renderScreen();
+    await fillForm(user);
+    goOffline();
+    const none = () => envelope({ data: [], meta: { nextCursor: null, complete: true } });
+    const release = heldList(none);
+    goOnline();
+    expect(screen.getByRole('button', { name: SAVE })).toBeDisabled();
+    fireEvent.submit(screen.getByRole('button', { name: SAVE }).closest('form') as HTMLFormElement);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(mockPost).not.toHaveBeenCalled();
+    await release();
+    await waitFor(() => expect(screen.getByRole('button', { name: SAVE })).toBeEnabled());
+    expect(screen.getByLabelText('Effective from (YYYY-MM-DD)')).toHaveValue('2027-01-01');
+  });
+
   it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] back online and the re-read fails: no cached claim, the cause and a retry', async () => {
     stored(() => Promise.resolve(inForce(CREATED)));
     renderAsTheApp();

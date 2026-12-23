@@ -3,7 +3,7 @@
   "verdict_line": "Items 1, 3, 4 and 5 are closed. Item 2: every product and migration cause is fixed, but gates [62] and [72] stay red until the join steps below are decided and applied.",
   "base": "7549ba43527b6bcda084f441e8030b2a3bb4dc69",
   "branch": "feature/cloud-billing-periods-r2-provisional-fix1-20261222",
-  "code_head": "6a947994",
+  "code_head": "9cf57839",
   "closed": [
     {
       "item": "1 (PBR-3, HIGH money): a second school of a tenant is billed on its own period",
@@ -144,12 +144,15 @@
     "1d2926b9 Let canonical renewal judge a term on one school's own chain",
     "1f3d3a0c Bill each school of a tenant on its own period",
     "e747bf55 Add Prisma models for billing quotes and quote charges",
-    "6a947994 Write the billing period migration's RLS, grants and triggers statically"
+    "6a947994 Write the billing period migration's RLS, grants and triggers statically",
+    "9cf57839 Narrow the second-school clause and cover a cancellation with no paid-until date"
   ],
   "other_tests_run": [
     "billing-period.service.spec.ts: Tests: 6 passed; billing-adapters.spec.ts: Tests: 2 passed; billing-period-repair.spec.ts: Tests: 12 passed",
     "repo-contract: persistence 1 passed (739 migrations replayed; 0 failures), provisional 6 passed, repair 13 passed, isolation 6 passed",
-    "saas-cancellation.service.cov 6 passed, saas-cancellation.us-93-6 5 passed, saas-renewal.us-93-4 7 passed, saas-collection.paid-until 1 passed"
+    "saas-cancellation.service.cov 6 passed, saas-cancellation.us-93-6 5 passed, saas-renewal.us-93-4 7 passed, saas-collection.paid-until 1 passed",
+    "billing-trial-payment.spec.ts 6 passed; graph-workflow-account-release-recovery-acceptance.spec.ts 6 passed",
+    "saas-cancellation.paid-until.spec.ts now 2 passed: the added no-paid-until case pins unchanged behaviour, so it had no red"
   ],
   "checks": {
     "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
@@ -159,6 +162,7 @@
   "owner_must_add": [],
   "not_done": [
     "The join steps are neither applied nor run.",
+    "Read from the code, not run: the one-charge-two-schools check happens before canonical collection. Two schools applying the same charge at the same instant can both settle their intents; the unique paid-reference index only stops the second paid record.",
     "Docker: gate [60] real replay and drift diff, PostgreSQL suites, canonical backend verification.",
     "No concurrency proof on real PostgreSQL for two schools renewing at once. A lost race is refused SUBSCRIPTION.TERM_EXISTS or a stale version and links on the next tick (read from the code, not run).",
     "The chain query runs on PGlite in the isolation test; the handoff tests answer it from an in-memory stand-in.",

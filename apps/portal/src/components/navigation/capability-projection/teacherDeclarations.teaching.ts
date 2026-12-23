@@ -1,13 +1,20 @@
 /** P1-56: Screens only the teaching entries open.
  * Each name is an operation the screen can call, with the requirement the release
- * catalogue gives it (null: uncatalogued). Checked against source and catalogue by
- * src/tests/portal-navigation/teacherEntries.declarations.test.ts.
+ * catalogue gives it (null: uncatalogued); opens lists the ones the screen cannot
+ * show anything without. Checked against source and catalogue by
+ * src/tests/portal-navigation/teacherEntries.declarations.test.ts and
+ * src/tests/wave-e/opening-operations.test.ts.
  */
 import type { EntryDeclarations } from './teacherEntries.types';
 
 export const TEACHING_DECLARATIONS: EntryDeclarations = {
   '/teacher/home': {
     screen: 'pages/teacher/TeacherHome.tsx',
+    opens: [
+      'StaffByUserController_findByUserId',
+      'TeacherClassesController_getTeacherClasses',
+      'TimetableEntriesController_getTeacherSchedule',
+    ],
     operations: {
       AssessmentsReadController_findAll: null,
       AttendanceStatsController_getTeacherStats: null,
@@ -23,6 +30,10 @@ export const TEACHING_DECLARATIONS: EntryDeclarations = {
   },
   '/teacher/my-classes': {
     screen: 'pages/teacher/MyClasses.tsx',
+    opens: [
+      'StaffByUserController_findByUserId',
+      'TeacherClassesController_getTeacherClasses',
+    ],
     operations: {
       StaffByUserController_findByUserId: null,
       TeacherClassCountsController_getStudentCountForClasses: null,
@@ -32,6 +43,9 @@ export const TEACHING_DECLARATIONS: EntryDeclarations = {
   },
   '/teacher/attendance': {
     screen: 'pages/teacher/TeacherAttendance.tsx',
+    opens: [
+      'TimetableEntriesController_getTeacherSchedule',
+    ],
     operations: {
       AttendanceController_findAllRecords: null,
       AttendanceController_removeRecord: null,
@@ -46,6 +60,10 @@ export const TEACHING_DECLARATIONS: EntryDeclarations = {
   },
   '/teacher/attendance/configured': {
     screen: 'pages/attendance/ConfiguredSessionMark.tsx',
+    opens: [
+      'AttendanceMarkableClassesController_findMarkableClasses',
+      'AttendancePolicyController_current',
+    ],
     operations: {
       AttendanceConfiguredCommitController_commit: 'BP-ATTENDANCE-COMMIT-001',
       AttendanceConfiguredSessionController_get: 'BP-ATTENDANCE-PROJECTION-001',
@@ -61,6 +79,9 @@ export const TEACHING_DECLARATIONS: EntryDeclarations = {
   },
   '/teacher/assessments': {
     screen: 'pages/teacher/TeacherAssessments.tsx',
+    opens: [
+      'AssessmentsReadController_findAll',
+    ],
     operations: {
       AssessmentsController_create: null,
       AssessmentsController_remove: null,
@@ -75,6 +96,10 @@ export const TEACHING_DECLARATIONS: EntryDeclarations = {
   },
   '/teacher/grade-entry': {
     screen: 'pages/teacher/GradeEntry.tsx',
+    opens: [
+      'AssessmentsReadController_findAll',
+      'TimetableEntriesController_getTeacherSchedule',
+    ],
     operations: {
       AssessmentsReadController_findAll: null,
       GradesAssessmentReadsController_gradeCountsByAssessment: null,
@@ -85,6 +110,9 @@ export const TEACHING_DECLARATIONS: EntryDeclarations = {
   },
   '/grades/class-entry': {
     screen: 'pages/grades/GradeEntry.tsx',
+    opens: [
+      'AcademicPublicationGradesController_draftCohort',
+    ],
     operations: {
       AcademicPublicationBulkController_confirm: null,
       AcademicPublicationBulkController_preview: null,
@@ -96,6 +124,10 @@ export const TEACHING_DECLARATIONS: EntryDeclarations = {
   },
   '/teacher/materials': {
     screen: 'pages/teacher/Materials.tsx',
+    opens: [
+      'TeacherAnalyticsController_getTeacherMaterials',
+      'TeacherController_getStaffRecord',
+    ],
     operations: {
       AuthController_checkPermission: null,
       CourseMaterialsWriteController_create: null,
@@ -108,6 +140,9 @@ export const TEACHING_DECLARATIONS: EntryDeclarations = {
   },
   '/teacher/timetable': {
     screen: 'pages/teacher/TeacherTimetable.tsx',
+    opens: [
+      'TimetableEntriesController_getTeacherSchedule',
+    ],
     operations: {
       OrganizationDetailController_getDetailedConfig: null,
       TimetableEntriesController_getTeacherSchedule: null,
@@ -115,6 +150,9 @@ export const TEACHING_DECLARATIONS: EntryDeclarations = {
   },
   '/teacher/messages': {
     screen: 'pages/teacher/TeacherMessages.tsx',
+    opens: [
+      'CommunicationMessagesReadController_getMessages',
+    ],
     operations: {
       AiController_getSettings: null,
       AiController_suggestMessage: null,
@@ -141,6 +179,9 @@ export const TEACHING_DECLARATIONS: EntryDeclarations = {
   },
   '/teacher/analytics': {
     screen: 'pages/teacher/TeacherAnalytics.tsx',
+    opens: [
+      'TeacherAnalyticsController_getAnalyticsClasses',
+    ],
     operations: {
       AssessmentsReadController_findAll: null,
       GradesAssessmentReadsController_gradesByAssessments: null,

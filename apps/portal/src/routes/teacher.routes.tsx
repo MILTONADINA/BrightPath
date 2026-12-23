@@ -61,7 +61,7 @@ export const teacherRoutes: RouteObject[] = [
       },
       {
         path: ":assessmentId",
-        element: createRBACRoute("/teacher/grade-entry/:assessmentId", GradeEntryDetail, "/teacher/grade-entry"),
+        element: createRBACRoute("/teacher/grade-entry/:assessmentId", GradeEntryDetail, "/teacher/grade-entry/:assessmentId"),
       },
     ],
   },

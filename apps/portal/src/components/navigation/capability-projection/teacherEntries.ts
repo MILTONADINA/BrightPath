@@ -1,20 +1,20 @@
 /**
- * P1-56 / Feature 41 FR-010: in a release build a teacher navigation entry is
- * offered only when every operation its screen calls is catalogued and enabled
- * for the release profile. Presentation only: it can remove an entry, never add
- * one, and it authorizes nothing. The backend authorizes every call.
- *
- * The enabled requirements are those of the release screen list, so there is no
- * second hand-kept profile here. Non-release builds are not restricted, as for
- * portalRouteInBuild.
+ * P1-56 / Feature 41 FR-010: what a release build needs before it offers or
+ * opens a teaching screen. A screen declares the operations that OPEN it; a
+ * route mounts it when the live projection admits their requirements
+ * (TeacherEntryGate), and a teaching menu entry is offered when the release
+ * screen list enables them. Both are presentation only: they can remove, never
+ * grant, and authorize nothing. The backend authorizes every call. Non-release
+ * builds are not restricted, as for portalRouteInBuild.
  */
 import { PORTAL_ENABLED_SCREENS } from '@/release/enabled-screens';
 import { currentBuildMode, isNonReleaseBuildMode } from '@/routes/release-profile-routes';
+import { DETAIL_DECLARATIONS } from './teacherDeclarations.detail';
 import { SHARED_DECLARATIONS } from './teacherDeclarations.shared';
 import { RECORDS_DECLARATIONS } from './teacherDeclarations.records';
 import { SETTINGS_DECLARATIONS } from './teacherDeclarations.settings';
 import { TEACHING_DECLARATIONS } from './teacherDeclarations.teaching';
-import type { EntryDeclarations } from './teacherEntries.types';
+import type { EntryDeclaration, EntryDeclarations } from './teacherEntries.types';
 
 export const TEACHER_NAV_DECLARATIONS: EntryDeclarations = Object.freeze({
   ...TEACHING_DECLARATIONS,
@@ -22,6 +22,29 @@ export const TEACHER_NAV_DECLARATIONS: EntryDeclarations = Object.freeze({
   ...RECORDS_DECLARATIONS,
   ...SETTINGS_DECLARATIONS,
 });
+
+export { DETAIL_DECLARATIONS };
+
+/** The menu entries plus the screens a teaching screen opens. */
+export const ROUTE_DECLARATIONS: EntryDeclarations = Object.freeze({
+  ...TEACHER_NAV_DECLARATIONS,
+  ...DETAIL_DECLARATIONS,
+});
+
+const declared = (declarations: EntryDeclarations, href: string) =>
+  Object.prototype.hasOwnProperty.call(declarations, href);
+
+/** Every opening operation has a requirement and that requirement is granted. */
+const opensOn = (declaration: EntryDeclaration, granted: ReadonlySet<string>) =>
+  declaration.opens.every((name) => {
+    const requirement = declaration.operations[name];
+    return typeof requirement === 'string' && granted.has(requirement);
+  });
+
+/** Does the admitted set open this screen? An undeclared screen stays closed. */
+export function entryAdmitted(href: string, admitted: ReadonlySet<string>): boolean {
+  return declared(ROUTE_DECLARATIONS, href) && opensOn(ROUTE_DECLARATIONS[href], admitted);
+}
 
 const profileRequirements = (): ReadonlySet<string> =>
   new Set(PORTAL_ENABLED_SCREENS.flatMap((screen) => [...screen.requirements]));
@@ -51,8 +74,22 @@ export function declaredEntryInRelease(href: string, options: DeclaredEntryOptio
   if (!teaching && !options.teacherOnly) return true;
   const declarations = options.declarations ?? TEACHER_NAV_DECLARATIONS;
   // A shared screen nobody declared is not a teacher entry.
-  if (!Object.prototype.hasOwnProperty.call(declarations, href)) return !teaching;
-  const enabled = options.enabled ?? profileRequirements();
-  return Object.values(declarations[href].operations)
-    .every((requirement) => requirement !== null && enabled.has(requirement));
+  if (!declared(declarations, href)) return !teaching;
+  return opensOn(declarations[href], options.enabled ?? profileRequirements());
+}
+
+/**
+ * May a live grant open this bound route by its address? Teaching routes need
+ * their openers admitted; a shared screen is judged by its own gate.
+ */
+export function grantMayOpen(route: string, admitted: ReadonlySet<string>): boolean {
+  if (isNonReleaseBuildMode(currentBuildMode()) || !teachingEntry(route)) return true;
+  return entryAdmitted(route, admitted);
+}
+
+/** May a grant-only principal land here? Never on a screen its gate would refuse. */
+export function grantMayLand(route: string, admitted: ReadonlySet<string>): boolean {
+  if (isNonReleaseBuildMode(currentBuildMode())) return true;
+  if (!declared(ROUTE_DECLARATIONS, route) && !teachingEntry(route)) return true;
+  return entryAdmitted(route, admitted);
 }

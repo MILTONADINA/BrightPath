@@ -38,9 +38,9 @@ const offered = () => {
 const withheld = (href: string) => href in TEACHER_NAV_DECLARATIONS;
 
 describe('mounted sidebar for a teacher-only account', () => {
-  it('offers no teacher entry in a release build', () => {
+  it('offers only the teacher entry whose openers the release enables', () => {
     expect(Object.keys(NAV_OPERATION_BINDINGS).length).toBeGreaterThan(0);
-    expect(offered().filter(withheld)).toEqual([]);
+    expect(offered().filter(withheld)).toEqual(['/grades/class-entry']);
   });
 
   it('offers teacher entries in a non-release build', () => {

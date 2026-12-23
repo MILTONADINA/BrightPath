@@ -1,13 +1,18 @@
 /** P1-56: The shared communication and learner screens.
  * Each name is an operation the screen can call, with the requirement the release
- * catalogue gives it (null: uncatalogued). Checked against source and catalogue by
- * src/tests/portal-navigation/teacherEntries.declarations.test.ts.
+ * catalogue gives it (null: uncatalogued); opens lists the ones the screen cannot
+ * show anything without. Checked against source and catalogue by
+ * src/tests/portal-navigation/teacherEntries.declarations.test.ts and
+ * src/tests/wave-e/opening-operations.test.ts.
  */
 import type { EntryDeclarations } from './teacherEntries.types';
 
 export const RECORDS_DECLARATIONS: EntryDeclarations = {
   '/communication': {
     screen: 'pages/Communication.tsx',
+    opens: [
+      'CommunicationsPagesController_findPage',
+    ],
     operations: {
       AuthController_checkPermission: null,
       BillingPlansController_getPlanTier: null,
@@ -45,6 +50,10 @@ export const RECORDS_DECLARATIONS: EntryDeclarations = {
   },
   '/students': {
     screen: 'pages/Students.tsx',
+    opens: [
+      'StudentsController_findAll',
+      'StudentsController_getStats',
+    ],
     operations: {
       AcademicController_findAllYears: null,
       AuthController_checkPermission: null,

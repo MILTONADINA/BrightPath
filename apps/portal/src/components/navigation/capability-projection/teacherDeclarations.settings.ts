@@ -1,13 +1,18 @@
 /** P1-56: The shared settings screen.
  * Each name is an operation the screen can call, with the requirement the release
- * catalogue gives it (null: uncatalogued). Checked against source and catalogue by
- * src/tests/portal-navigation/teacherEntries.declarations.test.ts.
+ * catalogue gives it (null: uncatalogued); opens lists the ones the screen cannot
+ * show anything without. Checked against source and catalogue by
+ * src/tests/portal-navigation/teacherEntries.declarations.test.ts and
+ * src/tests/wave-e/opening-operations.test.ts.
  */
 import type { EntryDeclarations } from './teacherEntries.types';
 
 export const SETTINGS_DECLARATIONS: EntryDeclarations = {
   '/settings': {
     screen: 'pages/Settings.tsx',
+    opens: [
+      'BillingPlansController_getActivePlan',
+    ],
     operations: {
       AnalyticsActivityController_getActivityFeed: null,
       AnalyticsMetricsController_calculateRealTimeUsage: null,

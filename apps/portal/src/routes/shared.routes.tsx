@@ -232,7 +232,7 @@ export const sharedRoutes: RouteObject[] = [
   rbacRoute("/attendance/session/:id", AttendanceSessionDetail),
   // Feature 31: policy (admin capability routes) and configured-session marking (admin + teacher)
   rbacRoute("/attendance/policy", AttendancePolicyAdmin),
-  rbacRoute("/attendance/configured/mark", ConfiguredSessionMark),
+  rbacRoute("/attendance/configured/mark", ConfiguredSessionMark, "/teacher/attendance/configured"),
   rbacRoute("/teacher/attendance/configured", ConfiguredSessionMark, "/teacher/attendance/configured"),
 
   // Academic

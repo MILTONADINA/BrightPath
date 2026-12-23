@@ -1,8 +1,9 @@
 /**
  * Feature 41 FR-010 (P1-56) on the real route tables: in a release build a
- * withheld teacher entry opened by URL mounts no screen. Presentation only; the
- * server authorizes every call. RBAC and layout are replaced so that only the
- * entry gate can keep a screen out.
+ * gated screen opened by URL without the admission mounts nothing, whatever the
+ * role. Presentation only; the server authorizes every call. RBAC and layout are
+ * replaced so that only the entry gate can keep a screen out. The admitted side
+ * of the gate is route-gate.release.test.tsx.
  */
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter, Outlet, useRoutes } from 'react-router-dom';
@@ -21,8 +22,14 @@ vi.mock('@/routes/release-profile-routes', async (importOriginal) => ({
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     roles: h.state.loading ? [] : [{ role: h.state.role }], isLoading: h.state.loading,
+    profile: { id: 'u1', tenant_id: 't1' },
   }),
 }));
+// A ready projection that admits nothing.
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => {
+  const projection = { status: 'ready', admitted: new Set<string>(), fetchedAtMs: Date.now() };
+  return { useCapabilityProjection: () => projection };
+});
 vi.mock('@/components/RBACRoute', () => ({ RBACRoute: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 vi.mock('@/components/layout/RoleBasedLayout', () => ({ RoleBasedLayout: () => <Outlet /> }));
 
@@ -79,7 +86,6 @@ const SHARED_ENTRIES: [string, string][] = [
   ['/grades/manager', 'GradesManager'],
   ['/calendar', 'Calendar'],
   ['/communication', 'Communication'],
-  ['/dashboard', 'Dashboard'],
   ['/students', 'Students'],
   ['/settings', 'Settings'],
 ];
@@ -124,12 +130,18 @@ describe('who the gate applies to', () => {
     await expectWithheld(path);
   });
 
-  it.each(SHARED_ENTRIES)('%s stays open to an administrator', async (path, name) => {
+  it.each(SHARED_ENTRIES)('%s is judged by admission for an administrator too', async (path) => {
     h.state.role = 'admin';
-    await expectMounted(path, name);
+    await expectWithheld(path);
   });
 
-  it.each(SHARED_ENTRIES)('%s mounts nothing while the roles are still loading', (path) => {
+  // No read opens the dashboard (a landing redirect): it needs only a ready projection.
+  it.each(['teacher', 'admin'])('/dashboard mounts for a %s on a ready projection', async (role) => {
+    h.state.role = role;
+    await expectMounted('/dashboard', 'Dashboard');
+  });
+
+  it.each([...SHARED_ENTRIES, ['/dashboard', 'Dashboard']])('%s mounts nothing while the roles are still loading', (path) => {
     h.state.loading = true;
     open(path);
     expect(screen.queryByText(/^screen /)).toBeNull();

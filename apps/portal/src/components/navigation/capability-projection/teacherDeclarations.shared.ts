@@ -1,13 +1,18 @@
 /** P1-56: Screens a teacher entry shares with other audiences.
  * Each name is an operation the screen can call, with the requirement the release
- * catalogue gives it (null: uncatalogued). Checked against source and catalogue by
- * src/tests/portal-navigation/teacherEntries.declarations.test.ts.
+ * catalogue gives it (null: uncatalogued); opens lists the ones the screen cannot
+ * show anything without. Checked against source and catalogue by
+ * src/tests/portal-navigation/teacherEntries.declarations.test.ts and
+ * src/tests/wave-e/opening-operations.test.ts.
  */
 import type { EntryDeclarations } from './teacherEntries.types';
 
 export const SHARED_DECLARATIONS: EntryDeclarations = {
   '/academic/assessment-definitions': {
     screen: 'pages/academic/AssessmentDefinitionsPage.tsx',
+    opens: [
+      'AcademicAssessmentAssignmentsController_school',
+    ],
     operations: {
       AcademicAssessmentAssignmentsController_holders: null,
       AcademicAssessmentAssignmentsController_mine: null,
@@ -22,6 +27,9 @@ export const SHARED_DECLARATIONS: EntryDeclarations = {
   },
   '/attendance/tracker': {
     screen: 'pages/attendance/AttendanceTracker.tsx',
+    opens: [
+      'AttendanceController_findAllRecords',
+    ],
     operations: {
       AttendanceController_findAllRecords: null,
       AttendanceController_removeRecord: null,
@@ -34,6 +42,9 @@ export const SHARED_DECLARATIONS: EntryDeclarations = {
   },
   '/grades/manager': {
     screen: 'pages/grades/GradesManager.tsx',
+    opens: [
+      'AssessmentsReadController_findAll',
+    ],
     operations: {
       AcademicPublicationAppealsController_file: null,
       AcademicPublicationAppealsController_resolve: null,
@@ -54,6 +65,10 @@ export const SHARED_DECLARATIONS: EntryDeclarations = {
   },
   '/calendar': {
     screen: 'pages/Calendar.tsx',
+    opens: [
+      'CalendarEventsReadController_getEvents',
+      'CalendarSettingsController_getSettings',
+    ],
     operations: {
       AuthController_checkPermission: null,
       CalendarController_createEvent: null,
@@ -70,6 +85,7 @@ export const SHARED_DECLARATIONS: EntryDeclarations = {
   },
   '/dashboard': {
     screen: 'pages/Dashboard.tsx',
+    opens: [],
     operations: {
       AnalyticsController_getDashboardStats: null,
       BillingPlansController_getPlanTier: null,

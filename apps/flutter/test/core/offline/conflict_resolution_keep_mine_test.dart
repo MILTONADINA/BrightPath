@@ -6,6 +6,8 @@
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_queue_conflict_ops.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
+import 'package:brightpath/features/sync_conflicts/screens/local_conflicts_screen.dart'
+    show serverConflictIdOf;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'conflict_resolution_fake_server.dart';
@@ -71,8 +73,8 @@ void main() {
     });
 
     test(
-        'keep mine with no known server version sends the row in its '
-        'non-overwriting form', () async {
+        'a row with no known server version stays in review: keep mine sends '
+        'nothing', () async {
       final server = FakeSyncServer()
         ..write('grade-1', gradeFields('grade-1', 55));
       final queue = await makeQueue([
@@ -83,13 +85,12 @@ void main() {
         ),
       ]);
 
-      expect(await _keepMine(queue), isTrue);
+      expect(await _keepMine(queue), isFalse);
       await _service(server, queue).processQueue(force: true);
 
-      expect(server.sent.single['_client_intent'], 'create');
-      expect(server.effects, 0, reason: 'the newer grade must survive');
-      expect(server.rows['grade-1']!.fields['marks_obtained'], 55);
+      expect(server.sent, isEmpty);
       expect(queue.all.single.status, SyncStatus.conflicted);
+      expect(queue.all.single.data, gradeFields('grade-1', 71));
     });
 
     test('a refusal that names no version leaves no stale version behind',
@@ -102,13 +103,13 @@ void main() {
       ]);
       await _service(server, queue).processQueue();
 
-      expect(await _keepMine(queue), isTrue);
+      expect(await _keepMine(queue), isFalse);
       await _service(server, queue).processQueue(force: true);
 
-      expect(server.sent.last['_base_updated_at'], t0);
-      expect(server.sent.last.containsKey('_client_intent'), isFalse);
+      expect(server.sent, hasLength(1));
       expect(server.effects, 0);
       expect(queue.all.single.status, SyncStatus.conflicted);
+      expect(storedConflict(queue.all.single.toJson()), isEmpty);
     });
 
     for (final type in [SyncOperationType.update, SyncOperationType.delete]) {
@@ -204,6 +205,11 @@ void main() {
         ).copyWith(organizationId: 'school-1', captureGeneration: 'gen-1'),
       ]);
       final sequence = queue.all.single.enqueueSequence;
+      await queue.markConflicted(
+        'op-1',
+        'changed on the server',
+        server: const ServerVersion(updatedAt: '2026-07-31T08:00:00.000Z'),
+      );
 
       expect(await _keepMine(queue), isTrue);
 
@@ -216,12 +222,58 @@ void main() {
     test('a requeue that names no person records no choice', () async {
       final run = await _conflictedGrade();
 
-      await run.queue.requeueConflicted();
+      expect(await run.queue.requeueConflicted(), 0);
 
       final row = run.queue.all.single;
+      expect(row.status, SyncStatus.conflicted);
       expect(storedConflict(row.toJson())['resolution'], isNull);
-      expect(row.data.containsKey('_client_intent'), isFalse);
       expect(row.data['_base_updated_at'], run.t0);
+    });
+
+    test(
+        "the server's conflict id and version are recorded on the row, and the "
+        'id is never sent back', () async {
+      final server = FakeSyncServer()..conflictId = 'conflict-7';
+      final t0 = server.write('grade-1', gradeFields('grade-1', 40));
+      final t1 = server.write('grade-1', gradeFields('grade-1', 55));
+      final queue = await makeQueue([
+        _op('grades', {...gradeFields('grade-1', 71), '_base_updated_at': t0}),
+      ]);
+      await _service(server, queue).processQueue();
+
+      final held = queue.all.single;
+      // The review screen reads exactly this.
+      expect(serverConflictIdOf(held), 'conflict-7');
+      final version = storedConflict(held.toJson())['server'] as Map;
+      expect(version['updated_at'], t1);
+      expect((version['record'] as Map)['marks_obtained'], 55);
+
+      expect(await _keepMine(queue), isTrue);
+      final choice =
+          storedConflict(queue.all.single.toJson())['resolution'] as Map;
+      expect((choice['authored'] as Map)['_conflict_id'], 'conflict-7');
+      server.conflictId = null;
+      await _service(server, queue).processQueue(force: true);
+
+      expect(server.sent.last.containsKey('_conflict_id'), isFalse);
+      expect(server.effects, 1);
+      expect(queue.all, isEmpty);
+    });
+
+    test('a conflict id without a server version still stays in review',
+        () async {
+      final server = FakeSyncServer()
+        ..conflictId = 'conflict-8'
+        ..refuseWithoutVersion = true;
+      server.write('grade-1', gradeFields('grade-1', 55));
+      final queue = await makeQueue([
+        _op('grades', gradeFields('grade-1', 71)),
+      ]);
+      await _service(server, queue).processQueue();
+
+      expect(serverConflictIdOf(queue.all.single), 'conflict-8');
+      expect(await _keepMine(queue), isFalse);
+      expect(queue.all.single.status, SyncStatus.conflicted);
     });
 
     test('another person cannot record the choice', () async {

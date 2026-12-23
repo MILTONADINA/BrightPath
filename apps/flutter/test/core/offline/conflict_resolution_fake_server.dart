@@ -38,6 +38,10 @@ class FakeSyncServer extends RecordingApiClient {
   /// Omits `server_updated_at` from refusals.
   bool refuseWithoutVersion = false;
 
+  /// Set to refuse in the versioned shape that names a stored server conflict
+  /// (sync-operation-conflict-result.ts): `conflict_id`, `server_version`.
+  String? conflictId;
+
   int _tick = 0;
 
   String nextVersion() =>
@@ -163,7 +167,9 @@ class FakeSyncServer extends RecordingApiClient {
             'details': {
               'server_id': id,
               if (!refuseWithoutVersion) 'server_updated_at': row.updatedAt,
-              'server_record': record,
+              if (conflictId == null) 'server_record': record,
+              if (conflictId != null) 'conflict_id': conflictId,
+              if (conflictId != null) 'server_version': record,
             },
           },
         },

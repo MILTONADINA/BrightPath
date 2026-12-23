@@ -115,42 +115,32 @@ void main() {
     });
   }
 
-  test('AC4: an old keep mine never overwrites again without a new choice',
-      () async {
-    final server = FakeSyncServer();
-    final t1 = server.write('grade-1', gradeFields('grade-1', 55));
-    final queue = await load(
-      [_row('op-1', stored: 'clientWins', fields: _oldKeptGrade())],
-    );
+  for (final old in ['lastWriteWins', 'serverWins', 'clientWins', 'manual']) {
+    test(
+        'AC4: a $old row held before this change has no known server version '
+        'and stays in review', () async {
+      final server = FakeSyncServer()
+        ..write('grade-1', gradeFields('grade-1', 55));
+      final queue = await load([
+        _row('op-1', stored: old, state: 'conflict', fields: _oldKeptGrade()),
+      ]);
 
-    await service(server, queue).processQueue(force: true);
-    expect(server.sent, isEmpty);
+      expect(
+        await queue.requeueConflictById(
+          'op-1',
+          userId: 'teacher-1',
+          tenantId: 'tenant-1',
+        ),
+        isFalse,
+      );
+      await service(server, queue).processQueue(force: true);
 
-    // Choosing again first learns the server version, then applies over it.
-    expect(
-      await queue.requeueConflictById(
-        'op-1',
-        userId: 'teacher-1',
-        tenantId: 'tenant-1',
-      ),
-      isTrue,
-    );
-    await service(server, queue).processQueue(force: true);
-    expect(server.effects, 0);
-    expect(queue.all.single.status, SyncStatus.conflicted);
-    expect(
-      await queue.requeueConflictById(
-        'op-1',
-        userId: 'teacher-1',
-        tenantId: 'tenant-1',
-      ),
-      isTrue,
-    );
-    await service(server, queue).processQueue(force: true);
-    expect(server.sent.last['_base_updated_at'], t1);
-    expect(server.effects, 1);
-    expect(queue.all, isEmpty);
-  });
+      expect(server.sent, isEmpty);
+      expect(queue.all.single.status, SyncStatus.conflicted);
+      expect(queue.all.single.data, _oldKeptGrade());
+      expect(await storedValues(), [old]);
+    });
+  }
 
   test('AC4: an indeterminate old keep mine is held before it is sent',
       () async {
@@ -184,6 +174,22 @@ void main() {
 
     expect(server.sent, isEmpty);
     expect(queue.all.single.status, SyncStatus.conflicted);
+  });
+
+  test('a 409 naming a server conflict is stored on the device row', () async {
+    final server = FakeSyncServer()..conflictId = 'conflict-9';
+    server.write('grade-1', gradeFields('grade-1', 55));
+    final queue = await load([_row('op-1')]);
+
+    await service(server, queue).processQueue(force: true);
+
+    // Read back from the store itself: the allowlist accepted the field.
+    final stored = (await db.offlineOperationRecordsDao.allRecords()).single;
+    expect(stored.state, 'conflict');
+    expect(
+      (jsonDecode(stored.payloadFields) as Map)['_conflict_id'],
+      'conflict-9',
+    );
   });
 
   test('AC4: an unreadable stored value loads held, not dropped', () async {

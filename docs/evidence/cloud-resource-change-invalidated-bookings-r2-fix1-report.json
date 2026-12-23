@@ -1,7 +1,6 @@
 {
   "verdict": "PARTIAL",
-  "report_state": "INTERIM. Gate results are not in this version: the full run on 97f9782d21 was still going when it was committed. Section [51] (exhaustive pagers need a throwing ceiling) was red because of this piece: the paged read of earlier versions added for F1 (UNBOUNDED), and the booking list already on the base head (TRIM). Both are repaired in f284f5318c; the scanner then reads TRIM=0 UNBOUNDED=0. A later commit on this branch replaces this file with the final report.",
-  "verdict_reason": "The one medium finding is closed. F7 (low) is left, and two gate reds caused by this piece remain that only an edit outside the lane can clear (owner_must_add 1 and 2). Nothing is admitted, enabled or activated.",
+  "verdict_reason": "The one medium finding is closed. F7 (low) is left, and three gate reds caused by this piece remain that only an edit outside the lane can clear (owner_must_add 1 to 3). Nothing is admitted, enabled or activated.",
   "base": "e470ac46addde9d6034ed11ba21433b345da292b",
   "branch": "feature/cloud-resource-change-invalidated-bookings-r2-fix1-20261222",
   "findings": [
@@ -22,7 +21,7 @@
       "test": "gate [26] scripts/check-openapi-freshness.mjs (no unit test: the finding is the gate)",
       "failing_line": "with the base openapi.json put back for one run: \"FAIL: backend/openapi.json is stale\" ... \"First difference at line 57897: generated: \\\"$ref\\\": \\\"#/components/schemas/AcademicResourcePublishDto\\\"\"",
       "passing_line": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
-      "commit": "2094e66388, 33f997e1a6, ba9da2355e, then 771ee599e3, 95f27b47af, bb1b5b1430 (openapi.json, shared TypeScript operations, Dart SDK)",
+      "commit": "2094e66388, 33f997e1a6, ba9da2355e, then 771ee599e3, 95f27b47af, bb1b5b1430 (openapi.json and Dart SDK; the shared TypeScript operations end identical to the base)",
       "why_left": ""
     },
     {
@@ -106,6 +105,12 @@
       "findings": [
         "F7"
       ]
+    },
+    {
+      "clause": "FR-038 Bound: every earlier version is read or nothing is judged (new)",
+      "findings": [
+        "F1"
+      ]
     }
   ],
   "design_choices": [
@@ -113,14 +118,16 @@
     "A booking on a day no earlier version covered is listed as a new link. The old lookup of version_no - 1, and its not-found answer, are gone.",
     "A stored value that cannot be read lists the booking instead of refusing the request: the publish has already committed, and listing is the clause's own direction for what cannot be judged.",
     "F4 is a clause change, not stored state: FR-038 says nothing is stored.",
-    "openapi.json, the TypeScript projection, the Dart SDK and the wire-contract inventory were regenerated although the general rules bar editing generated files: F2 and F3 ask for it and the repair brief says registration is part of done. Only the generators wrote them, each step in its own commit, so any of them can be dropped."
+    "The paged read of earlier versions that F1 needs stops at the repository materialisation ceiling (200,000 rows) with an error, never a partial judgement. Because it follows the commit, the new version stands while that response, and a replay of it, report the error. The booking list is re-cut to the first 101 as it grows.",
+    "openapi.json, the Dart SDK and the wire-contract inventory were regenerated although the general rules bar editing generated files: F2 and F3 ask for it and the repair brief says registration is part of done. Only the generators wrote them, each step in its own commit, so any of them can be dropped."
   ],
   "sweep": [
     "F1: the same predecessor-only comparison applied to capacity, kind and room link; all three now use the governing version.",
-    "F6: the same defect in availability windows: an unreadable end time let every booking fit. Fixed, with impossible times and a non-number weekday. A window item that is not an object is dropped, which can only list more. A null assertion item makes the view mapper throw first, which refuses and never answers empty."
+    "F6: the same defect in availability windows: an unreadable end time let every booking fit. Fixed, with impossible times and a non-number weekday. A window item that is not an object is dropped, which can only list more. A null assertion item makes the view mapper throw first, which refuses and never answers empty.",
+    "Unbounded reads: gate [51] flagged the paged loop added for F1 (no ceiling) and a silent-trim shape in the booking list that the base head also has; both are fixed, see gate_reds_fixed."
   ],
   "needs_decision": [
-    "F7: should bookings past the first 100 be readable through a new read path? Yes means moving the two pins in owner_must_add 4."
+    "F7: should bookings past the first 100 be readable through a new read path? Yes means moving the two pins in owner_must_add 5."
   ],
   "changed_assertions": [],
   "harness_changes": [
@@ -128,10 +135,11 @@
   ],
   "owner_must_add": [
     "1. scripts/migration-review-declarations.json line 2092 (declaration of 20261110124411_31_academic_version_intents.sql): replace 'No later migration mentions these objects.' with 'Revert first, newest first, the later migrations that depend on these objects (20261223070000_academic_resource_facility_link).', then run node scripts/add-migration-review-declarations.mjs, which changes only that comment in the older migration. Not done here: it edits an existing migration. Tried on a scratch clone: supabase/migrations/tests/restore_note_dependencies.test.mjs goes from 5 of 7 to 7 of 7.",
-    "2. backend/src/common/surface-repo-conformance.baseline.json line 46: \"dart\" from sha256:5e5f0a71ea07dc6309c34624c1621d586bf412fd4a628fde7aa6331ed835f713 to sha256:7e85b8ddf458dd58873ae46f9d30b94650c2e602b49ac036cdc571833335f269. It is a reviewed pin; the Dart tree changed because F2 asked for the regeneration. If the integrator regenerates again, take the digest the test reports then.",
-    "3. F4, the clock half: backend/prisma/schema.prisma line 21818, published_at DateTime @default(now()) to @default(dbgenerated(\"now()\")), so that the database stamps it like the reservation times (the column already defaults to now(); the verifier observed an application value on PostgreSQL). Not tested here.",
-    "4. F7, only if wanted: scripts/release-artifact-http-census.test.mjs line 126 NON_CATALOGUED_BINDINGS 2751 to 2752, and in backend/release-catalogue-unmapped.baseline the row GET /api/v1/academic/resources/:resourceKey/versions/:versionNo/invalidated-bookings. Then git revert 90f7759dcd 9353785e9e 55b24593fc 7add81a5c0 (applied without conflicts on a scratch worktree) and rerun the generators; prettier may be needed on the restored test files.",
-    "5. Still open from the r2 report, items 3 to 7 of its owner_must_add (apply the migration before deploying; facility_id on reads; a dedicated error code; a reservation index; facilities.organization_id is never set). Its items 1 and 2 are done on this branch."
+    "2. scripts/masterpiece/reachable_files.json: run python3 scripts/masterpiece/reachability.py --write, which adds the four source files round 2 created (academic-resource-version-facility.dto.ts, -facility.helper.ts, -revalidation.helper.ts, -write.helper.ts). Not done here: the rules bar editing inventories. Tried on a scratch clone: the manifest check then matches.",
+    "3. backend/src/common/surface-repo-conformance.baseline.json line 46: \"dart\" from sha256:5e5f0a71ea07dc6309c34624c1621d586bf412fd4a628fde7aa6331ed835f713 to sha256:7e85b8ddf458dd58873ae46f9d30b94650c2e602b49ac036cdc571833335f269. It is a reviewed pin; the Dart tree changed because F2 asked for the regeneration. If the integrator regenerates again, take the digest the test reports then.",
+    "4. F4, the clock half: backend/prisma/schema.prisma line 21818, published_at DateTime @default(now()) to @default(dbgenerated(\"now()\")), so that the database stamps it like the reservation times (the column already defaults to now(); the verifier observed an application value on PostgreSQL). Not tested here.",
+    "5. F7, only if wanted: scripts/release-artifact-http-census.test.mjs line 126 NON_CATALOGUED_BINDINGS 2751 to 2752, and in backend/release-catalogue-unmapped.baseline the row GET /api/v1/academic/resources/:resourceKey/versions/:versionNo/invalidated-bookings. Then git revert 90f7759dcd 9353785e9e 55b24593fc 7add81a5c0 (applied without conflicts on a scratch worktree) and rerun the generators; prettier may be needed on the restored test files.",
+    "6. Still open from the r2 report, items 3 to 7 of its owner_must_add (apply the migration before deploying; facility_id on reads; a dedicated error code; a reservation index; facilities.organization_id is never set). Its items 1 and 2 are done on this branch."
   ],
   "piece_tests": [
     "jest src/academic-versions: Test Suites: 37 passed, 37 total; Tests: 306 passed, 306 total",
@@ -143,8 +151,645 @@
   "type_check_and_lint": [
     "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
     "eslint --max-warnings=0 on the three changed .ts files: exit 0",
-    "pnpm --filter backend lint:ci: exit 0"
+    "pnpm --filter backend lint:ci: run by section [15a], which passed"
   ],
+  "gate_sections_how": "Sections of scripts/ci-local-gates.sh were copied verbatim, with its helper functions, into a runner outside the repository; the script's preflight was skipped. 'head' is the commit each one ran on; the commits after 97f9782d21 add only this report. A status is the section's own fail flag.",
+  "gate_sections": {
+    "1": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS (1329 files)"
+    },
+    "2": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS: 8231 source files scanned with four per-tree floors"
+    },
+    "3": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS (5004 files)"
+    },
+    "4": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS: 802 source files scanned with the Flutter floor"
+    },
+    "5": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS (1/1, floor 1)"
+    },
+    "5a": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "capped-result completeness ratchet: PASS (0 frozen finding(s), 0 resolved fingerprint(s))"
+    },
+    "6": {
+      "status": "fail",
+      "head": "97f9782d21",
+      "last_line": "PASS (21/21, floor 21)",
+      "failing_lines": [
+        "FAIL: hosted operator bootstrap PostgreSQL platform-lock contention (initdb and pg_ctl required) (exit 1, 0/1, floor 1):",
+        "not ok 1 - P7 PostgreSQL concurrent double run waits on the platform lock and commits exactly one set",
+        "# fail 1"
+      ],
+      "note": "See gate_reds_explained."
+    },
+    "7": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS"
+    },
+    "7b": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS: GHSA-qwww-vcr4-c8h2 applicability guard found no React Router RSC APIs or runtime dependencies (8452 source files scanned)"
+    },
+    "7c": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS: exact override maps/locks, all active direct imports, and 9 representative consumer smokes"
+    },
+    "8": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "REMAINING: apps/portal/src/tests/webhooks/stripe-webhook.test.ts: 1 references; lines 124",
+      "note": "The 'not ok' lines in its output are the guard mutation replay's expected failures."
+    },
+    "9": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS"
+    },
+    "10": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS (15439 backend, 8408 portal, 797 flutter, 605 edge files scanned)"
+    },
+    "11": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS"
+    },
+    "12": {
+      "status": "fail",
+      "head": "97f9782d21",
+      "last_line": "FAIL: deno is not installed — the edge suite cannot run.",
+      "failing_lines": [
+        "FAIL: G6.2 offline allowlist fixtures (exit 1, 0/2, floor 2):",
+        "not ok 1 - mpesa-accept-invocation clean/reject/restore",
+        "FAIL: deno is required.",
+        "not ok 2 - mpesa-reject-invocation clean/reject/restore",
+        "FAIL: deno is required.",
+        "# fail 2",
+        "FAIL: deno is not installed — the edge suite cannot run."
+      ],
+      "note": "See gate_reds_explained."
+    },
+    "13": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS"
+    },
+    "14": {
+      "status": "pass",
+      "head": "a374b9842b",
+      "last_line": "PASS",
+      "note": "Run on a fresh local clone of the same commit: in the working tree the local-only half [14b] fails on scripts/__pycache__/, which earlier gate runs had created."
+    },
+    "15a": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS: scripts/deploy zero-warning lint"
+    },
+    "16": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS"
+    },
+    "17": {
+      "status": "fail",
+      "head": "97f9782d21",
+      "last_line": "PASS (5/5, floor 5)",
+      "failing_lines": [
+        "FAIL: FR-014 required leaf scope on whole-chain PostgreSQL (exit 1, 0/1, floor 4):",
+        "not ok 1 - FR-014 migration resolves only own leaves, archives unknowns and refuses NULL inserts",
+        "# fail 1",
+        "FAIL: portable migration test process exited 1",
+        "not ok 884 - every restore note in the repository passes the dependency check",
+        "not ok 885 - removing one revert-first entry from a real note is caught (R1)",
+        "# fail 2",
+        "FAIL: only 1311/1313 portable migration tests passed"
+      ],
+      "note": "See gate_reds_explained."
+    },
+    "18": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS (5/5, floor 5)"
+    },
+    "19": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS (3/3, floor 3)"
+    },
+    "19b": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS (9/9, floor 9)"
+    },
+    "20": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS (27/27, floor 27)"
+    },
+    "21": {
+      "status": "fail",
+      "head": "a374b9842b",
+      "last_line": "Exit status 1",
+      "failing_lines": [
+        "FAIL  src/tests/pages/grantOnlyLanding.test.tsx > SetupRequired diagnosis > grants with no bound screen are explained, not called \"role pending\"",
+        "FAIL  src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts > FR-010 prototype modules stay absent > ships exactly the reviewed list A bindings, so no unbound portal entry is admitted",
+        "FAIL  src/tests/pages/communication/us-09.2-moderation-workspace.test.tsx > US-09.2 moderation workspace > lists cases with the minimum projection and shows no content, only a digest",
+        "FAIL  src/tests/pages/communication/us-09.2-moderation-workspace.test.tsx > US-09.2 moderation workspace > renders no tab or button for a capability the caller lacks (absent, not disabled)",
+        "FAIL  src/tests/pages/communication/us-09.2-moderation-workspace.test.tsx > US-09.2 moderation workspace > shows a tab per held capability",
+        "FAIL  src/tests/pages/communication/us-09.2-moderation-workspace.test.tsx > US-09.2 moderation workspace > requires reasons and sends intent_id with a matching Idempotency-Key",
+        "FAIL  src/tests/pages/communication/us-09.2-moderation-workspace.test.tsx > US-09.2 moderation workspace > shows the conflict banner and removes the forms on a conflict code",
+        "FAIL  src/tests/pages/communication/us-09.2-moderation-workspace.test.tsx > US-09.2 moderation workspace > restricts under the latest decision step"
+      ],
+      "note": "See gate_reds_explained."
+    },
+    "22": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS (1/1, floor 1)"
+    },
+    "23": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS"
+    },
+    "24": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS (14/14, floor 14)"
+    },
+    "25": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS (4/4, floor 4)"
+    },
+    "26": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS: backend/openapi.json exactly matches a fresh deterministic export"
+    },
+    "27": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS: generated Dart SDK contract routing — 7 tests"
+    },
+    "28b": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS (8/8, floor 8)"
+    },
+    "29": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS (9/9, floor 9)"
+    },
+    "30": {
+      "status": "fail",
+      "head": "97f9782d21",
+      "last_line": "PASS (1/1, floor 1)",
+      "failing_lines": [
+        "FAIL: workflow-guard-tests.yml: shipped proof step fails: PASS: scripts/check-production-licenses.test.mjs (6/6, floor 6)",
+        "FAIL: scripts/gitleaks-database-uri-rule.test.mjs (exit 1, 0/3, floor 3)",
+        "not ok 1 - fires on every remote database URI that carries a password",
+        "not ok 2 - does not fire on loopback, docker-internal, reserved or placeholder URIs",
+        "not ok 3 - redacted report never echoes the password",
+        "# fail 3",
+        "FAIL: scripts/workflow-guards-dependency-scope.test.mjs (exit 1, 1/3, floor 3)",
+        "not ok 2 - fixture: builtins, relative imports and backend createRequire loads are accepted"
+      ],
+      "note": "See gate_reds_explained."
+    },
+    "31": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS: vendored baseline carries the canonical public contract (395 tables, 4927 columns, 1036 foreign keys, 0 enums)."
+    },
+    "33": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS (18/18 guard tests; 3387 test files clean)"
+    },
+    "34": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "(87 detector selftest cases green)"
+    },
+    "34b": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS (improved — tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)"
+    },
+    "36": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS: 627 Flutter test files — 0 orphans"
+    },
+    "37": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS: 25059 source files — every role-rank call site is declared (16 allowed, all others use capabilities)"
+    },
+    "38": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "Ran all test suites within paths \"src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts\", \"src/finance/invoice-ledger-projection.SEC-045-046.pglite.spec.ts\"."
+    },
+    "39": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS"
+    },
+    "58": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS: Flutter uses platform TLS only (797 Dart files plus Android/iOS policy inputs)"
+    },
+    "41": {
+      "status": "fail",
+      "head": "97f9782d21",
+      "last_line": "PASS: checklist, classification, inventory, dated record and the V1 completion record agree; 58 row bindings, 84 cited paths and 8 fact anchors verified",
+      "failing_lines": [
+        "FAIL: detector execution contract proofs (exit 1, 141 tests, floor 136):",
+        "FAIL: test_detector_artifact_refuses_an_unreviewed_protocol (scripts.masterpiece.test_detector_contract.DetectorArtifactMaterializationTests.test_detector_artifact_refuses_an_unreviewed_protocol)",
+        "FAIL: test_detector_protocol_dispatch_rejects_an_unreviewed_protocol (scripts.masterpiece.test_detector_contract.DetectorClaudeProtocolTests.test_detector_protocol_dispatch_rejects_an_unreviewed_protocol)",
+        "FAIL: test_detector_protocol_refuses_an_unreviewed_or_disagreeing_version (scripts.masterpiece.test_detector_contract.DetectorProtocolPolicyTests.test_detector_protocol_refuses_an_unreviewed_or_disagreeing_version)",
+        "FAIL: test_detector_strict_mode_cross_checks_the_caller_version_against_the_contract (scripts.masterpiece.test_detector_contract.DetectorStrictModeTests.test_detector_strict_mode_cross_checks_the_caller_version_against_the_contract)",
+        "FAILED (failures=4)"
+      ],
+      "note": "See gate_reds_explained."
+    },
+    "42": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS: 94 DTO->column bounds across 1194 DTO files, 4080 bounded decorators, and 1303 Prisma models"
+    },
+    "43": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS"
+    },
+    "44": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS"
+    },
+    "45": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "OK: 0 unchecked (baseline 0)"
+    },
+    "45a": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "INV-CONC-005 independent zero-population witness: PASS"
+    },
+    "46": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS: 2224 whole request-object bindings across 1096 controllers use validated DTO classes"
+    },
+    "47": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS: 3090 Prisma date/money native types match 474 applied tables"
+    },
+    "48": {
+      "status": "fail",
+      "head": "97f9782d21",
+      "last_line": "PASS: control-plane proofs (115 tests, floor 114)",
+      "failing_lines": [
+        "RuntimeError: reachable manifest is stale (expected 12682 paths but recorded 12678; missing 4; extra 0; first missing: backend/src/academic-versions/academic-resource-version-facility.dto.ts). Regenerate it with `python3 scripts/masterpiece/reachability.py --write`."
+      ],
+      "note": "See gate_reds_explained."
+    },
+    "49": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS: 2761 web TSX files; 61 grandfathered Tailwind initializers did not grow"
+    },
+    "50": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "cross-surface async-test wait ratchet: PASS (0 frozen finding(s), 0 resolved identity/identities)"
+    },
+    "51": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "OK: unbounded=0 trim=0 (baseline matched)"
+    },
+    "52": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS: 0 supabase_tables / 0 supabase_columns / 0 prisma_include_columns (at baseline)"
+    },
+    "53": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "OK: 0 advertised-but-rejected query keys (baseline 0)"
+    },
+    "54": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "OK: 0 unvalidated binding(s) (baseline 0)"
+    },
+    "55": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS: 14578 executable sources contain no direct schema/privilege execution bypass"
+    },
+    "56": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS: 3205 operations / 3157 success responses; 1360 schema omissions (exact baseline sealed)"
+    },
+    "57": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS: 31 maintenance/proposal paths are registered and shrink-only"
+    },
+    "59": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS"
+    },
+    "62": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS: migration RLS lint — 1465 public tables in 736 migrations, 123 control-plane exemptions, 0 baselined violations"
+    },
+    "63": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS (18/18, floor 18)"
+    },
+    "64": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS (11/11, floor 11)"
+    },
+    "35": {
+      "status": "pass",
+      "head": "97f9782d21",
+      "last_line": "PASS: all 109 gates parsed and 541 active gate sources scanned (427 JS, 46 Python, 33 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root floor"
+    },
+    "65": {
+      "status": "pass",
+      "head": "a374b9842b",
+      "last_line": "PASS: governance bootstrap source, unfiltered job, and required context"
+    },
+    "66": {
+      "status": "fail",
+      "head": "a374b9842b",
+      "last_line": "PASS (27/27, floor 27)",
+      "failing_lines": [
+        "FAIL: ledger-integrity derivation, convergence decision and anchor invalidation proofs (exit 1, 71 tests, floor 71):",
+        "FAIL: test_real_state_ledger_passes_integrity (scripts.masterpiece.test_ledger_integrity.LedgerIntegrityTests.test_real_state_ledger_passes_integrity)",
+        "FAILED (failures=1)",
+        "FAIL: ledger[6] regression_test backend/src/academic/courses.service.spec.ts changed since CLOSE",
+        "FAIL: ledger[11] regression_test backend/src/academic/terms.service.spec.ts changed since CLOSE"
+      ],
+      "note": "See gate_reds_explained."
+    },
+    "69": {
+      "status": "pass",
+      "head": "a374b9842b",
+      "last_line": "check-migration-order: PASS (736 migrations at HEAD, 1 added vs merge base, base newest 20261222091000)"
+    },
+    "67": {
+      "status": "pass",
+      "head": "a374b9842b",
+      "last_line": "PASS (17 tests, floor 17)"
+    },
+    "68": {
+      "status": "pass",
+      "head": "a374b9842b",
+      "last_line": "PASS: no third-party source text in 1518 tracked Markdown files (floor 200); no reference names in tracked text or paths"
+    },
+    "70": {
+      "status": "fail",
+      "head": "a374b9842b",
+      "last_line": "# duration_ms 1100.73093",
+      "failing_lines": [
+        "FAIL: roles E2E static verification (exit 0, 0/0, floor 225):",
+        "FAIL: list A backend-refusal evidence and actual portal browser transport (exit 1, 2/3, floor 3):",
+        "not ok 3 - actual portal client runs in Chromium with HttpOnly cookie and CSRF (local fixture server, NOT staging)",
+        "# fail 1"
+      ],
+      "note": "See gate_reds_explained."
+    },
+    "71": {
+      "status": "fail",
+      "head": "a374b9842b",
+      "last_line": "regression: 37 passed, 20 failed",
+      "failing_lines": [
+        "FAIL: self-host browser policy trials (Playwright exit 1, verifier exit 1)",
+        "FAIL: self-host public JWKS, provider ES256 and built verifier (INV-SEC-026, INV-SEC-104, INV-SEC-146) (exit 1, 0/7, floor 6):",
+        "not ok 1 - P5b exact public JWKS GET needs no credential or forged client-address header",
+        "not ok 2 - P5b every other Auth read/write still requires an edge client address",
+        "not ok 3 - P5b foreign and null Origins are refused before the public-key exception",
+        "not ok 4 - P5b unused ceremonies refuse and native recovery is opaque",
+        "not ok 5 - P5b exact path/method excludes suffixes and case variants; query is the same public read",
+        "not ok 6 - P5b real ES256 session passes built backend verifier through public issuer; HS256 still refuses"
+      ],
+      "note": "See gate_reds_explained."
+    },
+    "72": {
+      "status": "pass",
+      "head": "a374b9842b",
+      "last_line": "domain persistence contract: 554 findings (FR-001=21, FR-006=5, FR-008=302, FR-014=226); 554 recorded debt"
+    },
+    "73": {
+      "status": "pass",
+      "head": "a374b9842b",
+      "last_line": "PASS (21/21, floor 21)"
+    },
+    "74": {
+      "status": "pass",
+      "head": "a374b9842b",
+      "last_line": "PASS (12/12, floor 12)"
+    },
+    "82": {
+      "status": "pass",
+      "head": "a374b9842b",
+      "last_line": "PASS evidence-records.cli"
+    },
+    "83": {
+      "status": "pass",
+      "head": "a374b9842b",
+      "last_line": "PASS (2/2, floor 2)"
+    },
+    "84": {
+      "status": "fail",
+      "head": "a374b9842b",
+      "last_line": "PASS: 7074 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+      "failing_lines": [
+        "FAIL: backend repo-contract jest (exit 1, 525/526, floor 439):",
+        "FAIL common/surface-repo-conformance.repo-contract.test.ts"
+      ],
+      "note": "See gate_reds_explained."
+    },
+    "75": {
+      "status": "pass",
+      "head": "a374b9842b",
+      "last_line": "public-secret-prefix: PASS files=8472 names=55"
+    },
+    "76": {
+      "status": "pass",
+      "head": "a374b9842b",
+      "last_line": "secret-canary-scan: PASS marketing files=327 canaries=17"
+    },
+    "77": {
+      "status": "pass",
+      "head": "a374b9842b",
+      "last_line": "supply-chain-exceptions: PASS exceptions=0 evidence=1"
+    },
+    "78": {
+      "status": "pass",
+      "head": "a374b9842b",
+      "last_line": "override-consistency: PASS overrides=126"
+    },
+    "79": {
+      "status": "pass",
+      "head": "a374b9842b",
+      "last_line": "sbom: PASS marketing components=117 lockfile_closure=115..120 sha256=b7e6b372029402e51726627da26b09e578fc9df8c9ccdad740f57c964da715ba"
+    },
+    "80": {
+      "status": "pass",
+      "head": "a374b9842b",
+      "last_line": "PASS (7/7, floor 7)"
+    },
+    "81": {
+      "status": "fail",
+      "head": "a374b9842b",
+      "last_line": "FAIL: trivy is not installed; the container/IaC scan did not run (install Trivy 0.77.0).",
+      "failing_lines": [
+        "FAIL: trivy is not installed; the container/IaC scan did not run (install Trivy 0.77.0)."
+      ],
+      "note": "See gate_reds_explained."
+    },
+    "85": {
+      "status": "pass",
+      "head": "a374b9842b",
+      "last_line": "PASS: INV-VERIFY-010 — 491 gate sources, 152 directory walkers; no absent-root fallback turns missing evidence into a pass"
+    },
+    "87": {
+      "status": "pass",
+      "head": "a374b9842b",
+      "last_line": "PASS (8/8, floor 8)"
+    },
+    "88": {
+      "status": "pass",
+      "head": "a374b9842b",
+      "last_line": "PASS: 736 migrations replayed; 1472 public tables, 1931 policies, 0 tables end with an authenticated write privilege, 0 gated by tenant identity alone (0 baselined, ceiling pinned)"
+    },
+    "86": {
+      "status": "pass",
+      "head": "a374b9842b",
+      "last_line": "PASS: INV-VERIFY-001 — 107 gates, 191 checker invocations, 82 mutation proofs run before the checkers they certify, no masked status"
+    },
+    "89": {
+      "status": "pass",
+      "head": "a374b9842b",
+      "last_line": "PASS: 32 known guard(s) without admission evidence (baseline, shrink-only); no new guard lacks an admission proof."
+    },
+    "90": {
+      "status": "pass",
+      "head": "a374b9842b",
+      "last_line": "PASS: no suite mocks its own subject and no invoke double branches on the request payload."
+    },
+    "91": {
+      "status": "pass",
+      "head": "a374b9842b",
+      "last_line": "Ran all test suites within paths \"src/finance/finance-user-organization.SEC-115.http.spec.ts\", \"src/feature-flags/feature-flags-overrides.SEC-116.http.spec.ts\"."
+    },
+    "92": {
+      "status": "pass",
+      "head": "a374b9842b",
+      "last_line": "PASS (1/1, floor 1)"
+    },
+    "93": {
+      "status": "pass",
+      "head": "a374b9842b",
+      "last_line": "PASS: wire-contract round-trip jest (6/6, floor 5)"
+    },
+    "94": {
+      "status": "pass",
+      "head": "a374b9842b",
+      "last_line": "mutation score: allowlist 5 files, sha256 ab7d807bcc403f2c6cc2c6af836096d086fcd6c7d95093b639b20111d5a2387a, baseline intact"
+    },
+    "95": {
+      "status": "pass",
+      "head": "a374b9842b",
+      "last_line": "PASS (8/8, floor 8)"
+    },
+    "96": {
+      "status": "pass",
+      "head": "a374b9842b",
+      "last_line": "PASS (15/15, floor 15)"
+    },
+    "97": {
+      "status": "pass",
+      "head": "a374b9842b",
+      "last_line": "PASS: repository root layout (70 tracked entries, all reviewed KEEP)"
+    },
+    "98": {
+      "status": "fail",
+      "head": "a374b9842b",
+      "last_line": "# duration_ms 588.333501",
+      "failing_lines": [
+        "FAIL: real provider per-account limiter isolation (INV-SEC-196) (exit 1, 0/1, floor 1):",
+        "not ok 1 - SEC-087 real provider isolates backend accounts under identifier-rotating attack",
+        "# fail 1"
+      ],
+      "note": "See gate_reds_explained."
+    },
+    "99": {
+      "status": "pass",
+      "head": "a374b9842b",
+      "last_line": "security inventories: current"
+    }
+  },
+  "gate_sections_not_run": {
+    "28": "Canonical backend verification receipt: needs Docker.",
+    "32": "Portal Chromium end-to-end: not fed by the piece (no file under apps/ or packages/shared differs from 584e3b74), and its pinned headless shell is not installed.",
+    "40": "Flutter analyze and test: Flutter is not installed; no file under apps/flutter or packages/dart-sdk/mobile changed.",
+    "60": "Migration rebuild from empty: needs Docker."
+  },
+  "gate_reds_explained": {
+    "6": "Only failing command: hosted operator bootstrap, 0/1, 'spawnSync initdb ENOENT'. No changed file feeds it.",
+    "12": "deno is not installed, so the edge suite cannot run. The piece changes nothing under supabase/functions.",
+    "17": "Two causes. (a) The FR-014 whole-chain proof and the PostgreSQL 17 proof need a database server or Docker. (b) restore_note_dependencies, 2 tests (884 and 885 of the portable list), CAUSED BY THIS PIECE: the round 2 migration depends on objects of 20261110124411. Both fail on the base head too (file-only tests). Fix: owner_must_add 1.",
+    "30": "gitleaks is not installed (3 tests). workflow-guards-dependency-scope fails 2 of 3, the same counts as on 584e3b74, the commit the piece started from. No changed file is a workflow or a guard.",
+    "41": "4 of 141 detector contract tests ('profile auth home must be an absolute canonical directory'). The same 4 fail on the base head.",
+    "48": "Two causes. (a) CAUSED BY THIS PIECE: the reachability manifest is stale by the four files round 2 added; it matches exactly on 584e3b74. Fix: owner_must_add 2. (b) 'ledger integrity failed' for courses.service.spec.ts and terms.service.spec.ts, the same message on 584e3b74. With the manifest regenerated on a scratch clone, only (b) still fails the section.",
+    "66": "The ledger integrity failure of 48(b), also present on 584e3b74.",
+    "70": "The roles check suite itself passes (310 of 310), but the section counts 'tests' lines in a format that Node 22.24 does not print here, so it reads 0 of 0. One browser test cannot start: the Playwright headless shell revision 1248 is not installed (1243 is). No portal file changed.",
+    "71": "The browser policy trials need the same missing headless shell; the provider edge, proxy, JWKS and backup proofs need Docker. The portal production build inside the section succeeded.",
+    "81": "trivy is not installed. The piece adds no container or infrastructure file.",
+    "84": "1 of 526: surface-repo-conformance, the reviewed Dart tree digest. CAUSED BY THIS PIECE's regeneration. Fix: owner_must_add 3.",
+    "98": "provider limiter isolation, 0/1: needs Docker.",
+    "21": "Portal Vitest: 22 of 29700 tests fail in 8 files; run alone, the same files give 22 failures both here and on 584e3b74, the commit the piece started from. The production-PWA and marketing browser cases cannot start: the Playwright headless shell revision 1248 is not installed. No file under apps/ or packages/shared differs from that commit."
+  },
+  "gate_reds_fixed": {
+    "51": "Failed on the repair as it stood before f284f5318c: the F1 paged loop had no ceiling (UNBOUNDED=1), and the booking list had a silent-trim shape (TRIM=1, which this scanner also reports on the base head, where UNBOUNDED=0). Fixed in the lane with a failing test first ('Received promise resolved instead of rejected', 1 failed, 51 skipped, 52 total); the section passes."
+  },
   "environment": [
     "Installed for this run only: workspace dependencies (frozen lockfile), openssh-client, Dart 3.14.0 (checksum verified), semgrep 1.172.0.",
     "Fetched the full git history (the clone was shallow and the graph tests need it)."
@@ -174,14 +819,12 @@
     "bb1b5b1430 chore(derived): regenerate the Dart contract SDK without the paged read",
     "765caeee24 spec(31): refuse past the materialisation ceiling rather than judge part of the history (FR-038)",
     "f284f5318c fix(academic): cap the earlier-version read and re-bound the booking list as it grows (FR-038)",
-    "97f9782d21 chore(derived): regenerate the wire contract inventory after the line move"
+    "97f9782d21 chore(derived): regenerate the wire contract inventory after the line move",
+    "a374b9842b docs(evidence): interim repair report for resource change invalidated bookings"
   ],
   "not_done": [
     "F7: left (see the finding).",
-    "Not run, need Docker or a hosted database: canonical backend verification and coverage (sections [28], [60]), the full backend suite, migration replay, the migration on a real Supabase chain, schema.prisma against a rebuilt database.",
-    "Not run: portal unit and end-to-end suites (sections [21], [32]); the only portal-facing change is the regenerated operation projection in packages/shared, checked by its own tests and by the portal typecheck.",
-    "Not run: Flutter suites; no file under apps/flutter changed.",
-    "Other sections of scripts/ci-local-gates.sh not listed in gate_sections were not run.",
+    "Not run, need Docker or a hosted database: canonical backend verification and coverage, the full backend suite, migration replay, the migration on a real Supabase chain, schema.prisma against a rebuilt database.",
     "Replay: F4's two exceptions are stated in the clause and stay in the code.",
     "No unit test for F2 and F3: each finding is a gate, and the gate is its test."
   ]

@@ -221,6 +221,8 @@ const PINNED: Record<string, string> = {
   'academic.assignment.staff_choices': 'GET /api/v1/academic/staff-choices',
   'academic.assignment.list': 'GET /api/v1/academic/assignments',
   'academic.calendar.list': 'GET /api/v1/academic/calendars',
+  'academic.calendar.validation':
+    'GET /api/v1/academic/calendars/:id/validation',
   'academic.cohort.list': 'GET /api/v1/academic/cohorts',
   'academic.assignment.supersede':
     'POST /api/v1/academic/assignments/:assignmentKey/supersede',

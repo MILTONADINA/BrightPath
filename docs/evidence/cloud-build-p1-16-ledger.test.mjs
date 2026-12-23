@@ -15,16 +15,22 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
 
 import {
   CHECKLIST_PATH,
   parseChecklist,
   splitRecordSection,
 } from '../../scripts/check-v1-preflight-completion.mjs';
-
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+import {
+  anchorProblems,
+  CLASSIFICATION,
+  classified,
+  dated,
+  json,
+  read,
+  receiptCounts,
+  ROOT,
+} from './cloud-build-p1-16-ledger-anchors.mjs';
 
 const DISPOSITIONS = ['PASS', 'FAIL', 'PENDING', 'N/A'];
 const CLOSERS = ['ENG', 'DOCKER', 'BROWSER', 'REVIEW', 'HOST', 'DEVICE', 'OWNER'];
@@ -87,7 +93,7 @@ function rowProblems(ledger, item, checklistLines) {
   if (checklistLines[codeLine - 1] !== row.line) {
     problems.push(`${id}: ${item.code} is not this ledger entry`);
   }
-  return problems;
+  return [...problems, ...anchorProblems(row, item)];
 }
 
 const ledger = parseLedger(record);
@@ -158,20 +164,6 @@ test('NOT_PROVEN repair F2: row G3.1 does not call an unimported client a persis
   assert.match(row.missing, /cookie, CSRF and mixed-credential/);
 });
 
-const json = (file) => JSON.parse(read(file));
-
-/** Portal save units with no receipt suite, split by whether anyone has reviewed them. */
-function receiptCounts() {
-  const units = Object.values(json('apps/portal/src/tests/receipts/receipt-census.json').units);
-  const residue = units.filter((unit) => unit.residue);
-  return {
-    units: units.length,
-    residue: residue.length,
-    unreviewed: residue.filter((unit) => unit.residue.includes('not yet reviewed')).length,
-    reviewed: residue.filter((unit) => unit.residue.startsWith('Reviewed ')).length,
-  };
-}
-
 test('NOT_PROVEN repair F3: the G5.2 counts separate unreviewed from reviewed units', () => {
   const count = receiptCounts();
   assert.equal(count.unreviewed + count.reviewed, count.residue);
@@ -194,19 +186,6 @@ test('NOT_PROVEN repair F4: G2.1 closes with engineering while bindings are unma
   assert.equal(row.closer, 'ENG');
 });
 
-const CLASSIFICATION = 'docs/evidence/preflight-v1-classification-20261217.md';
-
-/** The per-row class and gap cells of the classification, written by an earlier job. */
-const classified = new Map(
-  read(CLASSIFICATION)
-    .split('\n')
-    .filter((line) => /^\| G\d\.\d \|/.test(line))
-    .map((line) => {
-      const cells = line.split('|').map((cell) => cell.trim());
-      return [cells[1], { class: cells[5], missing: cells[7], also: cells[8] }];
-    })
-);
-
 test('NOT_PROVEN repair F5: a row naming engineering work first does not close with review', () => {
   for (const [id, work] of [
     ['G3.4', /census/],
@@ -226,12 +205,15 @@ test('NOT_PROVEN repair F6: every owner-only row closes with the owner', () => {
   assert.deepEqual(wrong, []);
 });
 
-const dated = json('docs/evidence/preflight-v1-rows-20261208.json').rows;
-
 test('NOT_PROVEN repair F9: a row that reopens a recorded N/A says so where it does', () => {
   const silent = dated
-    .filter((entry) => entry.status === 'NOT APPLICABLE' && ledgerRow(entry.id).disposition !== 'N/A')
-    .filter((entry) => !ledgerRow(entry.id).missing.startsWith('The completion record above says NOT APPLICABLE'))
+    .filter(
+      (entry) => entry.status === 'NOT APPLICABLE' && ledgerRow(entry.id).disposition !== 'N/A'
+    )
+    .filter(
+      (entry) =>
+        !ledgerRow(entry.id).missing.startsWith('The completion record above says NOT APPLICABLE')
+    )
     .map((entry) => entry.id);
   assert.deepEqual(silent, []);
 });
@@ -260,6 +242,10 @@ test('NOT_PROVEN repair F7: false gap text edited into ledger and map together i
   ]) {
     assert.notDeepEqual(forged(id, { text }), [], `${id} accepted: ${text}`);
   }
+  const accepted = ledger.filter(
+    (row) => forged(row.id, { text: 'Nothing is missing.' }).length === 0
+  );
+  assert.deepEqual(accepted, []);
 });
 
 test('NOT_PROVEN repair F7: a citation that shows nothing is refused', () => {
@@ -270,6 +256,9 @@ test('NOT_PROVEN repair F7: a citation that shows nothing is refused', () => {
   ]) {
     assert.notDeepEqual(forged('G3.4', change), [], JSON.stringify(change));
   }
+  const readme = { at: 'README.md:1', contains: read('README.md').split('\n')[0] };
+  const accepted = ledger.filter((row) => forged(row.id, readme).length === 0);
+  assert.deepEqual(accepted, []);
 });
 
 test('a dropped, duplicated, promoted or mis-cited entry is refused', () => {

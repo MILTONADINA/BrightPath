@@ -146,7 +146,7 @@
       "missing": {
         "text": "No per-criterion activation check that rejects a family label used as a release switch.",
         "at": "docs/evidence/preflight-v1-classification-20261217.md:62",
-        "contains": "| G1.2 |",
+        "contains": "No per-AC activation/evidence validator over the register",
         "read_as": "record",
         "closer": "ENG"
       },
@@ -212,7 +212,7 @@
       "missing": {
         "text": "Stale-example fixtures are not extended, and agent, UX, native and operations examples are not independently reviewed. The unmarked-example checker reports 0 at this commit.",
         "at": "docs/evidence/preflight-v1-classification-20261217.md:65",
-        "contains": "| G1.5 |",
+        "contains": "stale-example fixtures not extended",
         "read_as": "record",
         "closer": "ENG"
       },
@@ -436,7 +436,7 @@
       "missing": {
         "text": "No enrolled-factor rehearsal against the auth provider of the local stack.",
         "at": "docs/evidence/preflight-v1-classification-20261217.md:75",
-        "contains": "| G3.2 |",
+        "contains": "Enrolled-factor rehearsal receipt",
         "read_as": "record",
         "closer": "DOCKER"
       },
@@ -480,7 +480,7 @@
       "missing": {
         "text": "No complete service-role query-class census or real-PostgreSQL denial run; non-tenant classes are unreviewed.",
         "at": "docs/evidence/preflight-v1-classification-20261217.md:77",
-        "contains": "| G3.4 |",
+        "contains": "Service-role query-class census",
         "read_as": "record",
         "closer": "ENG"
       },
@@ -524,7 +524,7 @@
       "missing": {
         "text": "The two hand-written sanitizers have no independent review or parser-differential test.",
         "at": "docs/evidence/preflight-v1-classification-20261217.md:79",
-        "contains": "| G3.6 |",
+        "contains": "parser-differential tests",
         "read_as": "record",
         "closer": "ENG"
       },
@@ -568,7 +568,7 @@
       "missing": {
         "text": "No invalid-certificate or hostname rejection run against a selected deployment.",
         "at": "docs/evidence/preflight-v1-classification-20261217.md:81",
-        "contains": "| G3.8 |",
+        "contains": "Invalid-certificate/hostname rejection",
         "read_as": "record",
         "closer": "HOST"
       },
@@ -610,9 +610,9 @@
       "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:322",
       "disposition": "PENDING",
       "missing": {
-        "text": "279 DTO and Swagger DEBT entries are still admitted.",
+        "text": "279 DTO and Swagger DEBT ledger entries are still admitted.",
         "at": "backend/src/common/controller-dto-swagger-coverage.exceptions.json:4",
-        "contains": ": \"DEBT",
+        "contains": "\"DEBT(QUERY_KEYED_NO_PIPE)",
         "read_as": "source",
         "closer": "ENG"
       },
@@ -752,7 +752,7 @@
       "missing": {
         "text": "No real-PostgreSQL replay, compatibility and backfill evidence per migration class. The migration order check passes at this commit.",
         "at": "docs/evidence/preflight-v1-classification-20261217.md:89",
-        "contains": "| G4.7 |",
+        "contains": "replay/compatibility/backfill evidence per migration class",
         "read_as": "record",
         "closer": "DOCKER"
       },
@@ -774,7 +774,7 @@
       "missing": {
         "text": "No owner-approved enabled-screen list, so the state matrix has no denominator.",
         "at": "docs/evidence/preflight-v1-classification-20261217.md:90",
-        "contains": "| G5.1 |",
+        "contains": "Derived enabled-screen census",
         "read_as": "record",
         "closer": "OWNER"
       },
@@ -818,7 +818,7 @@
       "missing": {
         "text": "No production-build browser purge and no-business-cache run.",
         "at": "docs/evidence/preflight-v1-classification-20261217.md:92",
-        "contains": "| G5.3 |",
+        "contains": "no-business-cache run",
         "read_as": "record",
         "closer": "BROWSER"
       },
@@ -862,7 +862,7 @@
       "missing": {
         "text": "No runtime revocation run against a built artifact; it waits on a catalogue decision and the boot policy.",
         "at": "docs/evidence/preflight-v1-classification-20261217.md:94",
-        "contains": "| G5.5 |",
+        "contains": "Runtime profile/grant revocation against a built artifact",
         "read_as": "record",
         "closer": "OWNER"
       },
@@ -884,7 +884,7 @@
       "missing": {
         "text": "No owner-approved enabled-screen list (G5.1), and so no attended screen-reader, scaling, RTL, reduced-motion or keyboard pass on the enabled screens.",
         "at": "docs/evidence/preflight-v1-classification-20261217.md:95",
-        "contains": "| G5.6 |",
+        "contains": "Attended screen-reader, 200% scaling",
         "read_as": "record",
         "closer": "OWNER"
       },
@@ -906,7 +906,7 @@
       "missing": {
         "text": "No owner-approved budgets and no measured run on a low-end Android phone.",
         "at": "docs/evidence/preflight-v1-classification-20261217.md:96",
-        "contains": "| G5.7 |",
+        "contains": "Owner-approved budgets",
         "read_as": "record",
         "closer": "OWNER"
       },
@@ -992,9 +992,9 @@
       "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:339",
       "disposition": "PENDING",
       "missing": {
-        "text": "Concurrency, migration and recovery cases need real PostgreSQL.",
+        "text": "Concurrency, migration and recovery cases are still not proven on real PostgreSQL.",
         "at": "docs/evidence/preflight-v1-classification-20261217.md:100",
-        "contains": "| G6.3 |",
+        "contains": "concurrency, migration and recovery axes need real PostgreSQL",
         "read_as": "record",
         "closer": "DOCKER"
       },
@@ -1038,7 +1038,7 @@
       "missing": {
         "text": "No pnpm-aware pinned SBOM generator decision and no selected candidate.",
         "at": "docs/evidence/preflight-v1-classification-20261217.md:102",
-        "contains": "| G6.5 |",
+        "contains": "pnpm-aware pinned SBOM generator",
         "read_as": "record",
         "closer": "OWNER"
       },
@@ -1060,7 +1060,7 @@
       "missing": {
         "text": "No candidate is selected (OWNER-ARTIFACT-001), so no independent review of the complete diff.",
         "at": "docs/evidence/preflight-v1-classification-20261217.md:103",
-        "contains": "| G6.6 |",
+        "contains": "Needs a selected candidate",
         "read_as": "record",
         "closer": "OWNER"
       },
@@ -1234,7 +1234,7 @@
       "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:350",
       "disposition": "PENDING",
       "missing": {
-        "text": "The ledger holds 10 BINDING and 11 HYPOTHESIS entries.",
+        "text": "The loop ledger still holds 10 BINDING and 11 HYPOTHESIS entries.",
         "at": "scripts/masterpiece/state.json:6432",
         "contains": "\"status\": \"BINDING\"",
         "read_as": "source",
@@ -1258,7 +1258,7 @@
       "missing": {
         "text": "No Tier A or CODE-CONVERGED receipt bound to a commit.",
         "at": "docs/evidence/preflight-v1-classification-20261217.md:112",
-        "contains": "| G8.2 |",
+        "contains": "Fresh Tier A / CODE-CONVERGED receipt",
         "read_as": "record",
         "closer": "DOCKER"
       },
@@ -1280,7 +1280,7 @@
       "missing": {
         "text": "Invalidation is proven on fixtures only; an earliest-phase restart needs a selected candidate.",
         "at": "docs/evidence/preflight-v1-classification-20261217.md:113",
-        "contains": "| G8.3 |",
+        "contains": "earliest-phase restart",
         "read_as": "record",
         "closer": "OWNER"
       },

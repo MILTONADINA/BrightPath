@@ -319,7 +319,7 @@ device run; `OWNER` an owner decision or signature. The closer is the first bloc
 | G3.7 | PENDING | No real-ingress header capture and no owned domain for the HSTS scope. | `docs/product/owner-decisions/LB-28-HOSTING.md:7` | source | HOST |
 | G3.8 | PENDING | No invalid-certificate or hostname rejection run against a selected deployment. | `docs/evidence/preflight-v1-classification-20261217.md:81` | record | HOST |
 | G3.9 | PENDING | No counsel-approved legal and data-class matrix, notices, retention or agreements. | `docs/ops/LAUNCH_PACKET.md:55` | record | OWNER |
-| G4.1 | PENDING | 279 DTO and Swagger DEBT entries are still admitted. | `backend/src/common/controller-dto-swagger-coverage.exceptions.json:4` | source | ENG |
+| G4.1 | PENDING | 279 DTO and Swagger DEBT ledger entries are still admitted. | `backend/src/common/controller-dto-swagger-coverage.exceptions.json:4` | source | ENG |
 | G4.2 | PENDING | Mode, page bound and offset are now censused (17 of 17 pass); tied, mutable, concurrent and tamper cases are not censused per list. | `backend/src/release-catalogue/release-catalogue-list-paging.census.spec.ts:206` | check | ENG |
 | G4.3 | PENDING | No multi-session PostgreSQL run of every intent table; rejected outcomes are not replayed verbatim. | `docs/release/G4.3_IDEMPOTENCY_EVIDENCE.md:84` | record | DOCKER |
 | G4.4 | PENDING | Reversal-race and cross-currency proofs are written but not run here; ambiguous provider reconciliation is unproven. | `backend/src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts:737` | check | DOCKER |
@@ -336,7 +336,7 @@ device run; `OWNER` an owner decision or signature. The closer is the first bloc
 | G5.8 | PENDING | No approved custody policy; no real-browser loss-disclosure run. | `apps/portal/src/lib/web-session/custody-quarantine.ts:48` | source | OWNER |
 | G6.1 | PENDING | No canonical exact-tree battery receipt. | `docs/evidence/b85-backend-suite/README.md:14` | record | DOCKER |
 | G6.2 | PENDING | 7 of 191 checker invocations have no in-gate mutation proof. | `scripts/check-gate-mutation-proofs.mjs:32` | check | ENG |
-| G6.3 | PENDING | Concurrency, migration and recovery cases need real PostgreSQL. | `docs/evidence/preflight-v1-classification-20261217.md:100` | record | DOCKER |
+| G6.3 | PENDING | Concurrency, migration and recovery cases are still not proven on real PostgreSQL. | `docs/evidence/preflight-v1-classification-20261217.md:100` | record | DOCKER |
 | G6.4 | PENDING | 175 assertion-free spec blocks and admitted vacuous tests remain; skip controls are not independently checked. | `backend/.assertion-free-spec-baseline:1` | source | ENG |
 | G6.5 | PENDING | No pnpm-aware pinned SBOM generator decision and no selected candidate. | `docs/evidence/preflight-v1-classification-20261217.md:102` | record | OWNER |
 | G6.6 | PENDING | No candidate is selected (OWNER-ARTIFACT-001), so no independent review of the complete diff. | `docs/evidence/preflight-v1-classification-20261217.md:103` | record | OWNER |
@@ -347,6 +347,6 @@ device run; `OWNER` an owner decision or signature. The closer is the first bloc
 | G7.5 | PENDING | No canary plan and no promoted deployment to observe. | `docs/product/owner-decisions/OWNER-OPS-001.md:7` | source | HOST |
 | G7.6 | PENDING | The completion record above says NOT APPLICABLE and leaves the reopen question open. Signed Amendment A2 supersedes the line that N/A rests on and no owner has ruled on it again, so this ledger holds the row PENDING until the owner rules. | `docs/architecture/ADR/ADR-012-AMENDMENT-A2-V1-NATIVE-AT-LAUNCH.md:10` | source | OWNER |
 | G7.7 | PENDING | No promoted deployment or live receipt; 2 known-open items remain. | `scripts/masterpiece/state.json:1192` | source | HOST |
-| G8.1 | PENDING | The ledger holds 10 BINDING and 11 HYPOTHESIS entries. | `scripts/masterpiece/state.json:6432` | source | ENG |
+| G8.1 | PENDING | The loop ledger still holds 10 BINDING and 11 HYPOTHESIS entries. | `scripts/masterpiece/state.json:6432` | source | ENG |
 | G8.2 | PENDING | No Tier A or CODE-CONVERGED receipt bound to a commit. | `docs/evidence/preflight-v1-classification-20261217.md:112` | record | DOCKER |
 | G8.3 | PENDING | Invalidation is proven on fixtures only; an earliest-phase restart needs a selected candidate. | `docs/evidence/preflight-v1-classification-20261217.md:113` | record | OWNER |

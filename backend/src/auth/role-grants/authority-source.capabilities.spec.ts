@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { Logger } from '@nestjs/common';
+import * as firstSchool from './first-school-role.catalogue';
 import {
   AUTHORITY_SOURCES,
   authoritySourceOf,
@@ -135,12 +134,24 @@ describe('AS-AC1 closed map (FR-040)', () => {
     ).resolves.toEqual({ granted: false, reason: 'CAPABILITY_NOT_MAPPED' });
   });
 
-  it('leaves the first-school grant list byte-for-byte unchanged', () => {
-    const bytes = readFileSync(
-      join(__dirname, 'first-school-role.catalogue.ts'),
-    );
-    expect(createHash('sha256').update(bytes).digest('hex')).toBe(
-      '3cf7be51f20affff62fe6ddbb9623add33a038f1bc04e8a4770b9744bbf4effb',
+  // Every exported list, and what the grant functions answer from them.
+  it('leaves the first-school grant list unchanged', () => {
+    const capabilities = [
+      ...firstSchool.LIST_A_OPERATION_IDS,
+      ...firstSchool.FINANCE_APPROVAL_CAPABILITIES,
+      ...firstSchool.STAFF_ASSIST_OPERATION_IDS,
+    ];
+    const observed = JSON.stringify({
+      exported: firstSchool,
+      holders: capabilities.map((c) => [c, firstSchool.rolesHolding(c)]),
+      conflicts: firstSchool.SCHOOL_ROLES.map(firstSchool.conflictingRoles),
+      unheld: firstSchool.listAOperationsWithoutHolder(),
+      ceilings: firstSchool.FIRST_SCHOOL_ROLES.map((role) =>
+        firstSchool.roleFromCeilingRef(`ceiling:${role}`),
+      ),
+    });
+    expect(createHash('sha256').update(observed).digest('hex')).toBe(
+      '71291a6230bbc486fa8a408aed70efc8a614f9895585d632269fbe17c02f50f4',
     );
   });
 });

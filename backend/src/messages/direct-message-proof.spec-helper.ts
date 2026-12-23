@@ -74,6 +74,8 @@ export const PEOPLE = {
     name: 'Bo Branchhead',
   },
   student: { id: uid(10), tenant: T1, school: SCHOOL_A, name: 'Stu Studenta' },
+  /** An account with a profile and no role row until a test records one. */
+  roleless: { id: uid(11), tenant: T1, school: SCHOOL_A, name: 'Rae Roleless' },
 } as const;
 
 export type PersonKey = keyof typeof PEOPLE;

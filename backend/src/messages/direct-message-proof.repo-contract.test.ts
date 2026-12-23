@@ -1323,3 +1323,81 @@ describe(`${TITLE} a recipient with no live role in the tenant`, () => {
     );
   });
 });
+
+/** The three ways a sender comes to hold no live, recognised role. */
+const WITHOUT_A_ROLE = [
+  {
+    state: 'has no role row',
+    sender: 'roleless',
+    inState: (work: () => Promise<void>) => work(),
+  },
+  {
+    state: 'holds only unknown role labels',
+    sender: 'roleless',
+    inState: (work: () => Promise<void>) =>
+      withExtraRole('roleless', 'former', T1, SCHOOL_A, () =>
+        withExtraRole('roleless', 'alumnus', T1, SCHOOL_A, work),
+      ),
+  },
+  {
+    state: 'had one role and it has ended',
+    sender: 'teacher',
+    inState: (work: () => Promise<void>) => withRolesRevoked('teacher', work),
+  },
+] as const;
+
+describe(`${TITLE} a sender with no live, recognised role in the tenant is refused`, () => {
+  it.each(
+    WITHOUT_A_ROLE.flatMap((w) => [
+      [w.state, "another school's guardian", 'siblingParent', w] as const,
+      [w.state, 'a staff member', 'hod', w] as const,
+    ]),
+  )(
+    `${TITLE} revoked participant: a sender who %s cannot message %s or start a conversation with them`,
+    async (_state, _label, recipient, { sender, inState }) => {
+      const conversation = await pair(sender, recipient);
+      await inState(async () => {
+        await expectUnaddressable(sender, conversation);
+        const error = await refusal(
+          path.policy.assertCanStartConversation(
+            [PEOPLE[recipient].id],
+            PEOPLE[sender].id,
+            T1,
+          ),
+        );
+        expect(error).toMatchObject({
+          message: USER_BLOCK_RECIPIENT_UNAVAILABLE,
+        });
+      });
+    },
+  );
+
+  it(`${TITLE} revoked participant: the sender's role is judged before anything about the recipient is read`, async () => {
+    const conversation = await pair('teacher', 'hod');
+    const recipientReads = [
+      jest.spyOn(db.prisma.conversation_participants, 'findMany'),
+      jest.spyOn(db.prisma.comm_user_blocks, 'findMany'),
+      jest.spyOn(db.prisma.profiles, 'findMany'),
+    ];
+    const roleReads = jest.spyOn(db.prisma.user_roles, 'findMany');
+    const subjects = () =>
+      roleReads.mock.calls.map((call) => call[0]?.where?.user_id);
+    try {
+      // Control: an admitted send is seen by every spy.
+      await send('teacher', conversation);
+      await path.settle();
+      for (const read of recipientReads) expect(read).toHaveBeenCalled();
+      expect(subjects()).toContainEqual({ in: [PEOPLE.hod.id] });
+      jest.clearAllMocks();
+
+      await withRolesRevoked('teacher', async () => {
+        roleReads.mockClear();
+        await refusal(send('teacher', conversation));
+        for (const read of recipientReads) expect(read).not.toHaveBeenCalled();
+        expect(subjects()).toEqual([PEOPLE.teacher.id]);
+      });
+    } finally {
+      for (const read of [...recipientReads, roleReads]) read.mockRestore();
+    }
+  });
+});

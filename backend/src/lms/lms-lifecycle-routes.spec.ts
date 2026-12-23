@@ -14,6 +14,7 @@ import {
   SIBLING,
   ADMIN,
   PERSON,
+  OTHER,
   TENANT,
 } from './lms-lifecycle-routes.spec-helper';
 
@@ -222,7 +223,6 @@ const decision = {
   schoolId: SCHOOL,
   intentId: uuid,
   baseVersion: 0,
-  requestedBy: ADMIN,
   reason: 'School review',
   evidenceRef: 'evidence-1',
   provenanceRef: 'provenance-1',
@@ -278,7 +278,12 @@ const WRITES: [string, string, object, string][] = [
   [
     'guardian decision',
     '/lms/access/guardian-decisions',
-    { ...decision, state: 'approved', target },
+    // The drafter (ADMIN) may not be the guardian of their own decision.
+    {
+      ...decision,
+      state: 'approved',
+      target: { ...target, guardianUserId: OTHER },
+    },
     'LMS.ACCESS.BASE_VERSION_STALE',
   ],
   [
@@ -330,8 +335,19 @@ const WRITES: [string, string, object, string][] = [
 const post = (path: string, body: object) =>
   request(t.app.getHttpServer()).post(path).send(body);
 
+/** FR-009.c: a teacher drafts an access write, then the approver publishes it. */
+async function write(path: string, body: object) {
+  if (!path.startsWith('/lms/access/')) return post(path, body);
+  t.session.user = { sub: ADMIN, tenant_id: TENANT };
+  const draft = await post(path, body).expect(201);
+  t.session.user = { sub: PERSON, tenant_id: TENANT };
+  return post(path, { ...body, draftId: draft.body.id });
+}
+
 describe.each(WRITES)('%s route', (_name, path, body, reached) => {
   beforeEach(() => {
+    for (const row of t.w.db.user_roles.rows)
+      if (row.user_id === ADMIN) row.role = 'teacher';
     Object.assign(t.w.db, {
       course_materials: { findFirst: () => Promise.resolve(null) },
     });
@@ -343,7 +359,7 @@ describe.each(WRITES)('%s route', (_name, path, body, reached) => {
   });
 
   it('write sentinel: reaches its lifecycle with a valid body', async () => {
-    const answer = await post(path, body);
+    const answer = await write(path, body);
     expect(answer.body.code ?? answer.body).toBe(reached);
   });
 
@@ -373,14 +389,14 @@ it('offers no route that lets a school publish the release-owned capability prof
   }).expect(400);
 });
 
-it('drafter sentinel: refuses a requestedBy who is not a live person of the tenant', async () => {
+it('drafter sentinel: a request body cannot name the requester', async () => {
   const answer = await post('/lms/access/policies', {
     ...decision,
-    requestedBy: uuid,
+    requestedBy: ADMIN,
     family: 'lms_accommodation',
     values: { purposes: [], projections: [], accommodationRules: ['rule-1'] },
   });
-  expect(answer.status).toBe(404);
+  expect(answer.status).toBe(400);
 });
 
 it('answers a guardian only about their own grant', async () => {

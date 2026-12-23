@@ -80,6 +80,7 @@ export async function lifecycleApp() {
   const tables = {
     lms_governance_versions: memoryTable(),
     lms_access_policy_versions: memoryTable(),
+    lms_access_drafts: memoryTable(),
     lms_guardian_grant_decisions: memoryTable(),
     lms_accommodation_decisions: memoryTable(),
     lms_discussion_policy_versions: memoryTable(),

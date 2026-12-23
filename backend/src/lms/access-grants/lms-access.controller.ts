@@ -21,20 +21,29 @@ import { SkipRoles } from '../../auth/skip-roles.decorator';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { ProjectedResponse } from '../../common/validation/response-projection';
 import { LmsLifecycleScope } from '../lms-lifecycle-scope.service';
-import { LmsVersionReceiptDto } from '../lms-lifecycle.dto';
 import { LmsAccessPolicyService } from './access-policy.service';
 import { LmsAccommodationGrantService } from './accommodation-grant.service';
 import { LmsGuardianGrantService } from './guardian-grant.service';
+import { LmsAccessDrafts } from './lms-access-drafts.service';
+import {
+  accommodationProposal,
+  guardianProposal,
+  policyProposal,
+} from './lms-access-proposals.helper';
 import {
   LmsAccessPolicyPublishDto,
+  LmsAccessReceiptDto,
   LmsAccommodationDecisionDto,
-  LmsAccommodationViewDto,
+  LmsAccommodationReceiptDto,
   LmsGuardianAccessDto,
   LmsGuardianDecisionDto,
   LmsGuardianReadQueryDto,
 } from './lms-access.dto';
 
-/** Publish, approve and revoke; authority is the school-named grant, not a role. */
+/**
+ * Publish, approve and revoke in two signed-in steps (FR-009.c); authority to
+ * publish is the school-named grant, not a role.
+ */
 @ApiTags('LMS Access')
 @ApiBearerAuth('supabase-jwt')
 @ApiForbiddenResponse({ description: 'Named approver required' })
@@ -48,45 +57,62 @@ export class LmsAccessController {
     private readonly policies: LmsAccessPolicyService,
     private readonly guardians: LmsGuardianGrantService,
     private readonly accommodations: LmsAccommodationGrantService,
+    private readonly drafts: LmsAccessDrafts,
   ) {}
 
   @Post('policies')
   @SkipRoles()
-  @ApiOperation({ summary: 'Publish an access policy version' })
-  @ProjectedResponse(LmsVersionReceiptDto, { created: true })
+  @ApiOperation({ summary: 'Draft, or publish a drafted, access policy' })
+  @ProjectedResponse(LmsAccessReceiptDto, { created: true })
   async publishPolicy(
     @Req() req: AuthenticatedRequest,
     @Body() dto: LmsAccessPolicyPublishDto,
-  ): Promise<LmsVersionReceiptDto> {
-    const { schoolId, ...input } = dto;
-    const actor = await this.drafted(req, schoolId, dto.requestedBy);
-    return this.policies.publish(actor, input);
+  ): Promise<LmsAccessReceiptDto> {
+    const { schoolId, draftId, ...input } = dto;
+    const actor = await this.actor(req, schoolId);
+    return this.drafts.twoPerson(
+      actor,
+      policyProposal(input),
+      draftId,
+      (requestedBy) => this.policies.publish(actor, { ...input, requestedBy }),
+    );
   }
 
   @Post('guardian-decisions')
   @SkipRoles()
-  @ApiOperation({ summary: 'Approve or revoke a guardian material grant' })
-  @ProjectedResponse(LmsVersionReceiptDto, { created: true })
+  @ApiOperation({ summary: 'Draft, or decide a drafted, guardian grant' })
+  @ProjectedResponse(LmsAccessReceiptDto, { created: true })
   async decideGuardian(
     @Req() req: AuthenticatedRequest,
     @Body() dto: LmsGuardianDecisionDto,
-  ): Promise<LmsVersionReceiptDto> {
-    const { schoolId, ...input } = dto;
-    const actor = await this.drafted(req, schoolId, dto.requestedBy);
-    return this.guardians.decide(actor, input);
+  ): Promise<LmsAccessReceiptDto> {
+    const { schoolId, draftId, ...input } = dto;
+    const actor = await this.actor(req, schoolId);
+    return this.drafts.twoPerson(
+      actor,
+      guardianProposal(input),
+      draftId,
+      (requestedBy) => this.guardians.decide(actor, { ...input, requestedBy }),
+    );
   }
 
   @Post('accommodation-decisions')
   @SkipRoles()
-  @ApiOperation({ summary: 'Approve or revoke a learner accommodation' })
-  @ProjectedResponse(LmsAccommodationViewDto, { created: true })
+  @ApiOperation({ summary: 'Draft, or decide a drafted, accommodation' })
+  @ProjectedResponse(LmsAccommodationReceiptDto, { created: true })
   async decideAccommodation(
     @Req() req: AuthenticatedRequest,
     @Body() dto: LmsAccommodationDecisionDto,
-  ): Promise<LmsAccommodationViewDto> {
-    const { schoolId, ...input } = dto;
-    const actor = await this.drafted(req, schoolId, dto.requestedBy);
-    return this.accommodations.decide(actor, input);
+  ): Promise<LmsAccommodationReceiptDto> {
+    const { schoolId, draftId, ...input } = dto;
+    const actor = await this.actor(req, schoolId);
+    return this.drafts.twoPerson(
+      actor,
+      accommodationProposal(input),
+      draftId,
+      (requestedBy) =>
+        this.accommodations.decide(actor, { ...input, requestedBy }),
+    );
   }
 
   @Get('guardian-access')
@@ -109,13 +135,8 @@ export class LmsAccessController {
     );
   }
 
-  private async drafted(
-    req: AuthenticatedRequest,
-    schoolId: string,
-    requestedBy: string,
-  ) {
+  private async actor(req: AuthenticatedRequest, schoolId: string) {
     const actor = await this.scope.resolve(req, schoolId);
-    await this.scope.requirePerson(actor.tenantId, requestedBy);
     return {
       tenantId: actor.tenantId,
       organizationId: schoolId,

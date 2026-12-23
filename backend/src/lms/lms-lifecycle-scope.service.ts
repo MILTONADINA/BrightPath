@@ -53,20 +53,6 @@ export class LmsLifecycleScope {
     return { tenantId, schoolId, personId, scope };
   }
 
-  /** A named drafter must be a live person of the same tenant. */
-  async requirePerson(tenantId: string, personId: string): Promise<void> {
-    const person = await this.prisma.profiles.findFirst({
-      where: {
-        tenant_id: tenantId,
-        id: personId,
-        status: 'active',
-        archived_at: null,
-      },
-      select: { id: true },
-    });
-    if (!person) this.refuse();
-  }
-
   private refuse(): never {
     this.logger.warn('lms_lifecycle_scope_denied');
     throw new NotFoundException();

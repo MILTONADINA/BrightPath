@@ -194,6 +194,8 @@ Future<GoRouter> pumpBannerApp(
   required AdvisoryServer server,
   SyncRepairPolicy policy = permittingPolicy,
   AuthNotifier Function()? auth,
+  Iterable<LocalizationsDelegate<dynamic>> delegates =
+      AppLocalizations.localizationsDelegates,
 }) async {
   tester.view.physicalSize = const Size(800, 1600);
   tester.view.devicePixelRatio = 1;
@@ -224,7 +226,7 @@ Future<GoRouter> pumpBannerApp(
       ],
       child: MaterialApp.router(
         routerConfig: router,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: delegates,
         supportedLocales: AppLocalizations.supportedLocales,
         builder: (context, child) => SyncStatusBanner(child: child!),
       ),

@@ -42,9 +42,11 @@ Future<void> copyFailedSyncOperations(
   BuildContext context,
   WidgetRef ref, {
   Iterable<SyncOperation>? operations,
-  String copied = 'Failed change details copied',
-  String unavailable = 'Failed change details unavailable',
+  String? copied,
+  String? unavailable,
 }) async {
+  final done = copied ?? context.l10n.syncBannerCopied;
+  final missing = unavailable ?? context.l10n.syncBannerCopyUnavailable;
   final auth = ref.read(authProvider);
   final userId = auth.user?.id;
   final tenantId = auth.tenantId;
@@ -60,7 +62,7 @@ Future<void> copyFailedSyncOperations(
   }
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(copyText == null ? unavailable : copied)),
+      SnackBar(content: Text(copyText == null ? missing : done)),
     );
   }
 }

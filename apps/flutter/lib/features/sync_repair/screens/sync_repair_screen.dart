@@ -77,16 +77,21 @@ class _SyncRepairScreenState extends ConsumerState<SyncRepairScreen> {
             userId: now.user?.id,
           );
         },
-        discardOwnFailed: (userId, tenantId) => container
-            .read(syncQueueProvider)
-            .discardFailed(userId: userId, tenantId: tenantId),
+        discardOwnFailed: (userId, tenantId) =>
+            container.read(syncQueueProvider).discardFailed(
+                  userId: userId,
+                  tenantId: tenantId,
+                  ids: scope.failedIds,
+                ),
         tenantId: warned.tenantId,
         userId: warned.user?.id,
       );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
-    if (result.outcome != SyncRepairResetOutcome.notAcknowledged) {
+    // A retry of either replays the same advisory.
+    if (result.outcome != SyncRepairResetOutcome.notAcknowledged &&
+        result.outcome != SyncRepairResetOutcome.deleteFailed) {
       pending.settle();
     }
     if (!mounted) return;
@@ -95,6 +100,7 @@ class _SyncRepairScreenState extends ConsumerState<SyncRepairScreen> {
       SyncRepairResetOutcome.notAcknowledged => l10n.syncRepairAdvisoryFailed,
       SyncRepairResetOutcome.nothingToDelete => l10n.syncRepairNoAttention,
       SyncRepairResetOutcome.notPermitted => l10n.syncActionNotEnabled,
+      SyncRepairResetOutcome.deleteFailed => l10n.syncRepairDeleteFailed,
       SyncRepairResetOutcome.changed ||
       SyncRepairResetOutcome.principalChanged =>
         null,

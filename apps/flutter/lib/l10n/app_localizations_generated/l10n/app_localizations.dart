@@ -2118,6 +2118,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Amount unavailable'**
   String get payerAmountUnavailable;
+
+  /// No description provided for @syncRepairDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting failed. Nothing was deleted.'**
+  String get syncRepairDeleteFailed;
+
+  /// No description provided for @syncBannerFailedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change couldn\'t sync.} other{{count} changes couldn\'t sync.}}'**
+  String syncBannerFailedCount(int count);
+
+  /// No description provided for @syncBannerDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get syncBannerDismiss;
+
+  /// No description provided for @syncBannerReviewSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Review changes that need attention'**
+  String get syncBannerReviewSemantics;
+
+  /// No description provided for @syncBannerCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get syncBannerCopy;
+
+  /// No description provided for @syncBannerDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get syncBannerDiscard;
+
+  /// No description provided for @syncBannerCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed change details copied'**
+  String get syncBannerCopied;
+
+  /// No description provided for @syncBannerCopyUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed change details unavailable'**
+  String get syncBannerCopyUnavailable;
+
+  /// No description provided for @syncResetWarningNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No unsynced changes will be deleted.'**
+  String get syncResetWarningNothing;
+
+  /// No description provided for @syncResetWarningLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Warning: deleting permanently removes 1 unsynced change from this device. This cannot be undone.} other{Warning: deleting permanently removes {count} unsynced changes from this device. This cannot be undone.}}'**
+  String syncResetWarningLoss(int count);
+
+  /// No description provided for @syncResetWarningKept.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 other unsynced change stays queued on this device.} other{{count} other unsynced changes stay queued on this device.}}'**
+  String syncResetWarningKept(int count);
+
+  /// No description provided for @syncResetWarningCopyFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the details first if you may need them.'**
+  String get syncResetWarningCopyFirst;
+
+  /// No description provided for @syncRepairRpoStatement.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes that have not synced are stored only on this device. If the device is lost, or its local store is corrupted, before they sync, those changes cannot be recovered.'**
+  String get syncRepairRpoStatement;
+
+  /// No description provided for @syncConflictStaysInReview.
+  ///
+  /// In en, this message translates to:
+  /// **'This change stays in review. Nothing was changed.'**
+  String get syncConflictStaysInReview;
 }
 
 class _AppLocalizationsDelegate

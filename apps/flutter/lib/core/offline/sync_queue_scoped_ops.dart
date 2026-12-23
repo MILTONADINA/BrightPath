@@ -128,11 +128,17 @@ extension SyncQueueScopedOps on SyncQueueManager {
         ),
       );
 
-  Future<int> discardFailed({String? userId, String? tenantId}) => _mutate(
+  Future<int> discardFailed({
+    String? userId,
+    String? tenantId,
+    Set<String>? ids,
+  }) =>
+      _mutate(
         (q) => SyncFailedQueueMutations.discard(
           q,
           userId: userId,
           tenantId: tenantId,
+          ids: ids,
         ),
       );
 

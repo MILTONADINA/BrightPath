@@ -58,8 +58,7 @@ class SyncFailureBannerView extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '$failedCount ${failedCount == 1 ? 'change' : 'changes'}'
-                          ' couldn\'t sync.',
+                          context.l10n.syncBannerFailedCount(failedCount),
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: onErrorColor,
                             fontWeight: FontWeight.w500,
@@ -80,7 +79,7 @@ class SyncFailureBannerView extends StatelessWidget {
                     padding: EdgeInsets.zero,
                     constraints:
                         const BoxConstraints(minWidth: 48, minHeight: 48),
-                    tooltip: 'Dismiss',
+                    tooltip: context.l10n.syncBannerDismiss,
                   ),
                 ],
               ),
@@ -90,13 +89,22 @@ class SyncFailureBannerView extends StatelessWidget {
                   if (onReview != null)
                     _BannerAction(
                       key: const ValueKey('sync-banner-review'),
-                      label: 'Review',
-                      semanticsLabel: 'Review changes that need attention',
+                      label: context.l10n.syncStatusReview,
+                      semanticsLabel: context.l10n.syncBannerReviewSemantics,
                       onPressed: onReview!,
                     ),
-                  _BannerAction(label: 'Copy', onPressed: onCopy),
-                  _BannerAction(label: 'Retry', onPressed: onRetry),
-                  _BannerAction(label: 'Discard', onPressed: onDiscard),
+                  _BannerAction(
+                    label: context.l10n.syncBannerCopy,
+                    onPressed: onCopy,
+                  ),
+                  _BannerAction(
+                    label: context.l10n.retry,
+                    onPressed: onRetry,
+                  ),
+                  _BannerAction(
+                    label: context.l10n.syncBannerDiscard,
+                    onPressed: onDiscard,
+                  ),
                 ],
               ),
             ],

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/offline/sync_operation.dart';
@@ -15,6 +16,9 @@ enum SyncRepairResetOutcome {
 
   /// The signed-in principal is no longer the one who was warned.
   principalChanged,
+
+  /// The delete threw after the acknowledgement. Nothing was removed.
+  deleteFailed,
   done
 }
 
@@ -103,9 +107,23 @@ Future<SyncRepairResetResult> resetOwnFailedIntents({
   }
   final after = stopReason();
   if (after != null) return SyncRepairResetResult(after);
-  final deleted = await discardOwnFailed(userId, tenantId);
-  return SyncRepairResetResult(
-    SyncRepairResetOutcome.done,
-    deletedCount: deleted,
-  );
+  try {
+    final deleted = await discardOwnFailed(userId, tenantId);
+    return SyncRepairResetResult(
+      SyncRepairResetOutcome.done,
+      deletedCount: deleted,
+    );
+  } catch (error, stack) {
+    // The production delete is one database transaction, so a throw leaves
+    // every row in place. Report it; the user is told nothing was deleted.
+    FlutterError.reportError(
+      FlutterErrorDetails(
+        exception: error,
+        stack: stack,
+        library: 'sync repair',
+        context: ErrorDescription('while deleting failed changes'),
+      ),
+    );
+    return const SyncRepairResetResult(SyncRepairResetOutcome.deleteFailed);
+  }
 }

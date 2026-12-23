@@ -1,0 +1,548 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: head is red on gates this piece causes, so it is not joinable; DL-2 has a duplicate-declaration defect; several isolation and failed-read behaviours are unproven.",
+  "head": "ba672f15c1c8f2b5f4c08be8a75bf2f0f26b425f",
+  "gates_on_head": "red: [6 (piece; other lines red on base), 12 (base), 17 (piece; Docker), 21 (base; no browser), 27 (piece; base), 28 (piece; Docker), 30 (base), 32 (no browser), 40 (base), 41 (piece; base), 48 (piece), 60 (Docker), 70 (base), 71 (Docker or browser), 73 (base), 81 (no trivy), 84 (piece), 93 (piece), 98 (base)]; all other sections green",
+  "gate_detail": {
+    "how": "scripts/ci-local-gates.sh in a detached worktree of the head, preflight in report mode, semgrep 1.172.0. The first run hit the 2 h background limit inside [48]; [49]-[99] and [48] were then run from slices of the same script.",
+    "red_caused_by_the_piece": {
+      "6": "portal release-call census (20/21)",
+      "17": "three G3.4 whole-chain proofs 179 !== 176, and the two migration-suite floors they drop",
+      "27": "shared TS projection stale",
+      "28": "R122 verification wiring 61/62",
+      "41": "PROFILE-R2 per-ID traceability 1/3",
+      "48": "reachability manifest stale",
+      "84": "route survival, separation-of-duty, G3.3 first half",
+      "93": "wire-contract inventory stale"
+    },
+    "red_on_base_too": {
+      "6": "four tool tests run on base with the same counts: initdb missing (0/1), ssh-keygen missing (3/13, 2/35, 2/12)",
+      "12": "G6.2 offline fixtures; deno missing",
+      "21": "bursar.w002 portal test (1 of 29708; fixed on origin/dev by 22964fb2)",
+      "27": "dart missing",
+      "28": "R122 is the piece; the receipt failure is Docker (see below)",
+      "30": "gitleaks, licence and dependency-scope guard proofs",
+      "40": "flutter missing; ADR-012 runner proofs",
+      "41": "detector contract (4), reconciliation tool, K14 subset",
+      "70": "roles E2E 0/0; list A browser proof",
+      "73": "38/39: history commit absent in this shallow clone",
+      "98": "provider limiter isolation 0/1"
+    },
+    "red_environment_not_compared_on_base": {
+      "17": "two real-PostgreSQL proofs need the Docker daemon",
+      "21": "production-PWA and marketing browser suites: pinned chromium headless shell not installed",
+      "28": "no canonical backend receipt (needs Docker)",
+      "32": "full E2E: pinned chromium headless shell not installed",
+      "60": "PG17 replay needs Docker",
+      "71": "self-host tests need Docker or the pinned browser; the piece changes nothing under deploy/",
+      "81": "trivy not installed"
+    },
+    "required_ratchets": {
+      "36": "PASS: 7173 backend suites - 0 orphans (all six lines of the section PASS)",
+      "43": "PASS",
+      "44": "PASS (behavioural proofs and cross-surface source proofs)"
+    },
+    "section_results": {
+      "1": "PASS (1329 files)",
+      "2": "PASS: 8232 source files scanned with four per-tree floors",
+      "3": "PASS (5004 files)",
+      "4": "PASS: 802 source files scanned with the Flutter floor",
+      "5": "PASS (1/1, floor 1)",
+      "5a": "capped-result completeness ratchet: PASS (0 frozen finding(s), 0 resolved fingerprint(s))",
+      "6": [
+        "FAIL: hosted operator bootstrap PostgreSQL platform-lock contention (initdb and pg_ctl required) (exit 1, 0/1, floor 1):",
+        "FAIL: ADR-007 Amendment 4 signing script (no signature) (exit 1, 3/13, floor 13):",
+        "FAIL: owner signature receipt tool (no signature) (exit 1, 2/35, floor 35):",
+        "FAIL: owner-cells packet (no signature) (exit 1, 2/12, floor 11):",
+        "FAIL: portal release-call census (exit 1, 20/21, floor 21):"
+      ],
+      "7": "PASS",
+      "7b": "PASS: GHSA-qwww-vcr4-c8h2 applicability guard found no React Router RSC APIs or runtime dependencies (8453 source files scanned)",
+      "7c": "PASS: exact override maps/locks, all active direct imports, and 9 representative consumer smokes",
+      "8": "PASS: portal export boundary guard (SCOPED: 22 migrated directories + 12 root entry points; 8410 source files; 1064 references outside scope; CSV joins checked globally)",
+      "9": "PASS",
+      "10": "PASS (15452 backend, 8409 portal, 797 flutter, 605 edge files scanned)",
+      "11": "PASS",
+      "12": [
+        "FAIL: G6.2 offline allowlist fixtures (exit 1, 0/2, floor 2):",
+        "FAIL: deno is not installed \u2014 the edge suite cannot run."
+      ],
+      "13": "PASS",
+      "14": "PASS",
+      "15a": "PASS: scripts/deploy zero-warning lint",
+      "16": "PASS",
+      "17": [
+        "FAIL: FR-014 required leaf scope on whole-chain PostgreSQL (exit 1, 0/1, floor 4):",
+        "FAIL: portable migration test process exited 1",
+        "FAIL: discovered 1004 portable migration tests; minimum is 1304",
+        "FAIL: only 1001/1004 portable migration tests passed",
+        "FAIL: discovered 1055 migration tests; minimum is 1355",
+        "FAIL: only 1052/1055 migration tests passed",
+        "(+2 more FAIL lines)"
+      ],
+      "18": "PASS (5/5, floor 5)",
+      "19": "PASS (3/3, floor 3)",
+      "19b": "PASS (9/9, floor 9)",
+      "20": "PASS (27/27, floor 27)",
+      "21": [
+        "FAIL: portal Vitest (exit 1, 29707 passed across 3 shards, floor 22591):",
+        "FAIL: portal production-PWA suite (exit 1, contract 2/2 floor 2, browser 0 floor 1):",
+        "FAIL: marketing suites (exit 1, contracts 62/26, E2E 2/20, public-claims case passed 0):"
+      ],
+      "22": "PASS (1/1, floor 1)",
+      "23": "PASS",
+      "24": "PASS (14/14, floor 14)",
+      "25": "PASS (4/4, floor 4)",
+      "26": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+      "27": [
+        "FAIL: mobile Dart SDK freshness (exit 1):",
+        "FAIL: dart is required to run build_runner",
+        "FAIL: legacy Dart SDK formatter proof (exit 1, 2/4, floor 4):",
+        "FAIL: shared TypeScript operation projection freshness (exit 1):",
+        "FAIL: packages/shared/src/api/generated/operations.ts is stale against backend/openapi.json; regenerate with --write.",
+        "FAIL: legacy Dart SDK contract freshness (exit 1):",
+        "(+2 more FAIL lines)"
+      ],
+      "28": [
+        "FAIL: R122 verification wiring (exit 1, 61/62, floor 58):",
+        "FAIL: no valid canonical backend receipt for the current source (exit 1):",
+        "FAIL: cannot read canonical backend receipt /home/user/BrightPath/.git/worktrees/bp-gates/brightpath-verification/backend.json: ENOENT: no such file or directory, open '/"
+      ],
+      "28b": "PASS (8/8, floor 8)",
+      "29": "PASS (9/9, floor 9)",
+      "30": [
+        "FAIL: workflow-guard-tests.yml: shipped proof step fails: PASS: scripts/check-production-licenses.test.mjs (6/6, floor 6)",
+        "FAIL: scripts/gitleaks-database-uri-rule.test.mjs (exit 1, 0/3, floor 3)",
+        "FAIL: scripts/workflow-guards-dependency-scope.test.mjs (exit 1, 1/3, floor 3)"
+      ],
+      "31": "PASS: vendored baseline carries the canonical public contract (395 tables, 4927 columns, 1036 foreign keys, 0 enums).",
+      "32": [
+        "FAIL: portal full E2E (Playwright exit 1, report verifier exit 1):",
+        "FAIL: portal E2E report: expected-pass total is 0"
+      ],
+      "33": "PASS (18/18 guard tests; 3388 test files clean)",
+      "34": "PASS (improved \u2014 tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)",
+      "34b": "PASS (improved \u2014 tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)",
+      "36": "PASS: 627 Flutter test files \u2014 0 orphans",
+      "37": "PASS: 19826 source files \u2014 every role-rank call site is declared (16 allowed, all others use capabilities)",
+      "38": "PASS: flutter money-scale selftest (10 cases)",
+      "39": "PASS",
+      "40": [
+        "FAIL: ADR-012 network driver and runner refusal proofs (exit 1, 21 tests, floor 21):",
+        "FAILED (errors=1)",
+        "FAIL: flutter is not on PATH, so this gate cannot run."
+      ],
+      "58": "PASS: Flutter uses platform TLS only (797 Dart files plus Android/iOS policy inputs)",
+      "41": [
+        "FAIL: detector execution contract proofs (exit 1, 141 tests, floor 136):",
+        "FAIL: test_detector_artifact_refuses_an_unreviewed_protocol (scripts.masterpiece.test_detector_contract.DetectorArtifactMaterializationTests.test_detector_artifact_refuse",
+        "FAIL: test_detector_protocol_dispatch_rejects_an_unreviewed_protocol (scripts.masterpiece.test_detector_contract.DetectorClaudeProtocolTests.test_detector_protocol_dispat",
+        "FAIL: test_detector_protocol_refuses_an_unreviewed_or_disagreeing_version (scripts.masterpiece.test_detector_contract.DetectorProtocolPolicyTests.test_detector_protocol_r",
+        "FAIL: test_detector_strict_mode_cross_checks_the_caller_version_against_the_contract (scripts.masterpiece.test_detector_contract.DetectorStrictModeTests.test_detector_str",
+        "FAILED (failures=4)",
+        "(+3 more FAIL lines)"
+      ],
+      "42": "PASS: 94 DTO->column bounds across 1194 DTO files, 4084 bounded decorators, and 1304 Prisma models",
+      "43": "PASS",
+      "44": "PASS",
+      "45": "OK: 0 unchecked (baseline 0)",
+      "45a": "INV-CONC-005 independent zero-population witness: PASS",
+      "46": "PASS: 2227 whole request-object bindings across 1097 controllers use validated DTO classes",
+      "47": "PASS: 3092 Prisma date/money native types match 474 applied tables",
+      "49": "PASS: 2761 web TSX files; 61 grandfathered Tailwind initializers did not grow",
+      "50": "cross-surface async-test wait ratchet: PASS (0 frozen finding(s), 0 resolved identity/identities)",
+      "51": "OK: unbounded=0 trim=0 (baseline matched)",
+      "52": "PASS: 0 supabase_tables / 0 supabase_columns / 0 prisma_include_columns (at baseline)",
+      "53": "OK: 0 advertised-but-rejected query keys (baseline 0)",
+      "54": "OK: 0 unvalidated binding(s) (baseline 0)",
+      "55": "PASS: 14615 executable sources contain no direct schema/privilege execution bypass",
+      "56": "PASS: 3208 operations / 3160 success responses; 1360 schema omissions (exact baseline sealed)",
+      "57": "PASS: 31 maintenance/proposal paths are registered and shrink-only",
+      "59": "PASS",
+      "62": "PASS: migration RLS lint \u2014 1466 public tables in 736 migrations, 123 control-plane exemptions, 0 baselined violations",
+      "63": "PASS (18/18, floor 18)",
+      "64": "PASS (11/11, floor 11)",
+      "35": "PASS: all 109 gates parsed and 541 active gate sources scanned (427 JS, 46 Python, 33 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root floor",
+      "60": [
+        "FAIL: real PostgreSQL migration classes and populated recovery (exit 1, 0/0, floor 9):"
+      ],
+      "65": "PASS: governance bootstrap source, unfiltered job, and required context",
+      "66": "PASS (27/27, floor 27)",
+      "69": "check-migration-order: PASS (736 migrations at HEAD, 1 added vs merge base, base newest 20261222091000)",
+      "67": "PASS (17 tests, floor 17)",
+      "68": "PASS: no third-party source text in 1520 tracked Markdown files (floor 200); no reference names in tracked text or paths",
+      "70": [
+        "FAIL: roles E2E static verification (exit 0, 0/0, floor 225):",
+        "FAIL: list A backend-refusal evidence and actual portal browser transport (exit 1, 2/3, floor 3):"
+      ],
+      "71": [
+        "FAIL: self-host browser policy trials (Playwright exit 1, verifier exit 1)",
+        "FAIL: self-host public JWKS, provider ES256 and built verifier (INV-SEC-026, INV-SEC-104, INV-SEC-146) (exit 1, 0/7, floor 6):",
+        "FAIL: self-host immutable image pins and source discovery (exit 1, 9/10, floor 10):",
+        "FAIL proof: Docker command failed: info exit=1; raw output withheld to protect credentials",
+        "FAIL: provider edge public routing, origin and provider settings (INV-SEC-146) (exit 1, 0/7, floor 7):",
+        "FAIL: provider-only logout and password policy (INV-SEC-146) (exit 1, 0/3, floor 2):",
+        "(+33 more FAIL lines)"
+      ],
+      "72": "PASS (3/3, floor 3)",
+      "73": [
+        "FAIL: migration review mutation proof (exit 1, 38/39, floor 39):"
+      ],
+      "74": "PASS (12/12, floor 12)",
+      "82": "PASS evidence-records.cli",
+      "83": "PASS (2/2, floor 2)",
+      "84": [
+        "FAIL: backend repo-contract jest (exit 1, 518/519, floor 439):",
+        "FAIL release-artifact/FR-003.release-catalogue-route-survival.repo-contract.test.ts (10.254 s)",
+        "FAIL src/common/separation-of-duty.census.spec.ts",
+        "FAIL src/common/tenancy/G3.3.first-half-operations.spec.ts (40.592 s)"
+      ],
+      "75": "public-secret-prefix: PASS files=8473 names=55",
+      "76": "secret-canary-scan: PASS marketing files=343 canaries=17",
+      "77": "supply-chain-exceptions: PASS exceptions=0 evidence=1",
+      "78": "override-consistency: PASS overrides=126",
+      "79": "sbom: PASS marketing components=117 lockfile_closure=115..120 sha256=e9c06df3616d43f3a541b6f12ab8cb163385488f99ef3bc680b64bc336a9bb44",
+      "80": "PASS (7/7, floor 7)",
+      "81": [
+        "FAIL: trivy is not installed; the container/IaC scan did not run (install Trivy 0.77.0)."
+      ],
+      "85": "PASS: INV-VERIFY-010 \u2014 491 gate sources, 152 directory walkers; no absent-root fallback turns missing evidence into a pass",
+      "87": "PASS (8/8, floor 8)",
+      "88": "PASS: 736 migrations replayed; 1473 public tables, 1932 policies, 0 tables end with an authenticated write privilege, 0 gated by tenant identity alone (0 baselined, ceili",
+      "86": "PASS: INV-VERIFY-001 \u2014 107 gates, 191 checker invocations, 82 mutation proofs run before the checkers they certify, no masked status",
+      "89": "PASS: 32 known guard(s) without admission evidence (baseline, shrink-only); no new guard lacks an admission proof.",
+      "90": "PASS: no suite mocks its own subject and no invoke double branches on the request payload.",
+      "91": "Ran all test suites within paths \"src/finance/finance-user-organization.SEC-115.http.spec.ts\", \"src/feature-flags/feature-flags-overrides.SEC-116.http.spec.ts\".",
+      "92": "PASS (1/1, floor 1)",
+      "93": [
+        "FAIL: committed scripts/wire-contract-inventory.json is stale: run node scripts/check-wire-contract-roundtrip.mjs --write"
+      ],
+      "94": "PASS: mutation-score selftest (29 cases)",
+      "95": "PASS (8/8, floor 8)",
+      "96": "PASS (15/15, floor 15)",
+      "97": "PASS: repository root layout (70 tracked entries, all reviewed KEEP)",
+      "98": [
+        "FAIL: real provider per-account limiter isolation (INV-SEC-196) (exit 1, 0/1, floor 1):"
+      ],
+      "99": "PASS (21/21, floor 21)",
+      "48": [
+        "RuntimeError: reachable manifest is stale (expected 12686 paths but recorded 12680; missing 6; extra 0; first missing: backend/src/boarding/boarding-diet-limit-authority."
+      ]
+    }
+  },
+  "findings": [
+    {
+      "file": "backend/src/release-artifact/FR-003.release-catalogue-route-survival.repo-contract.test.ts",
+      "line": 136,
+      "clause": "Feature 13 FR-003; gate [84]",
+      "severity": "high",
+      "command": "bash scripts/ci-local-gates.sh [84]",
+      "last_line": "Test Suites: 1 failed, 89 passed, 90 total / Tests: 1 failed, 518 passed, 519 total",
+      "what": "The piece lists boarding.diet_limit.declare/.list/.withdraw in RELEASE_CATALOGUE_ENTRIES while boarding-diet-limits.module.ts strips those three routes from a release-restricted build, so catalogued bindings are not routed. Not in the builder report. Removing the entries is not enough on its own: scripts/check-release-catalogue.mjs then exits 1 with unmapped_new=3. It needs a decision (baseline the three routes, or let FR-003 treat a family-withheld catalogued binding), not a builder workaround."
+    },
+    {
+      "file": "scripts/wire-contract-inventory.json",
+      "line": 0,
+      "clause": "INV-VERIFY-078; gate [93]",
+      "severity": "medium",
+      "command": "node scripts/check-wire-contract-roundtrip.mjs",
+      "last_line": "FAIL: committed scripts/wire-contract-inventory.json is stale: run node scripts/check-wire-contract-roundtrip.mjs --write",
+      "what": "Stale after the new DTOs. Passes on base. Not in the builder report."
+    },
+    {
+      "file": "supabase/migrations/tests/preflight-g3-4.helper.mjs",
+      "line": 0,
+      "clause": "gate [17]",
+      "severity": "medium",
+      "command": "node --test supabase/migrations/tests/preflight_g3_4_academic.test.mjs (also _finance, _identity_platform)",
+      "last_line": "179 !== 176",
+      "what": "All three G3.4 whole-chain proofs pin 176 catalogue entries; head has 179. They abort early, which also drops gate [17] below its floors (1004 of 1304 portable, 1055 of 1355 total). Base: 59, 46 and 214 pass, 0 fail. Not in the builder report."
+    },
+    {
+      "file": "docs/security/inventories/portal-release-calls.json",
+      "line": 0,
+      "clause": "gate [6] portal release-call census",
+      "severity": "medium",
+      "command": "node --test scripts/check-portal-release-calls.test.mjs",
+      "last_line": "not ok 21 - real-tree inventory is deterministic, complete by verdict ... (# pass 20 # fail 1)",
+      "what": "Committed catalogue_entry_count 176, tree 179. Base 21/21. Not in the builder report."
+    },
+    {
+      "file": "scripts/r122-verification-wiring.test.mjs",
+      "line": 0,
+      "clause": "gate [28] R122 verification wiring",
+      "severity": "medium",
+      "command": "node --test scripts/r122-verification-wiring.test.mjs",
+      "last_line": "not ok 25 - every current migration semantic suite is pinned at the current file and test floors (200 !== 199)",
+      "what": "The new migration suite is not pinned. Base 62/62. Not in the builder report."
+    },
+    {
+      "file": "scripts/profile-r2-per-id-traceability.test.mjs",
+      "line": 0,
+      "clause": "INV-VERIFY-212; gate [41]",
+      "severity": "medium",
+      "command": "node --test scripts/profile-r2-per-id-traceability.test.mjs",
+      "last_line": "# pass 1 # fail 2",
+      "what": "The generated PROFILE-R2 per-ID traceability file is stale after the three catalogue entries. Base 3/3. Not in the builder report."
+    },
+    {
+      "file": "scripts/masterpiece/reachability.py",
+      "line": 206,
+      "clause": "gate [48]",
+      "severity": "medium",
+      "command": "python3 scripts/masterpiece/reachability.py --check",
+      "last_line": "RuntimeError: reachable manifest is stale (expected 12686 paths but recorded 12680; missing 6; extra 0)",
+      "what": "Six new paths missing from the manifest. Base: exact match. Reported by the builder."
+    },
+    {
+      "file": "packages/shared/src/api/generated/operations.ts",
+      "line": 0,
+      "clause": "gate [27]",
+      "severity": "medium",
+      "command": "node scripts/shared-ts-projection.mjs --check",
+      "last_line": "drifted operations (3): BoardingDietLimitsController_declare, BoardingDietLimitsController_list, BoardingDietLimitsController_withdraw",
+      "what": "Stale projection. Base passes. Reported by the builder. The two Dart SDK checks could not run (no dart)."
+    },
+    {
+      "file": "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts",
+      "line": 0,
+      "clause": "PREFLIGHT G5.5",
+      "severity": "medium",
+      "command": "pnpm --filter backend exec jest src/common/guards/release-operation-disabled.census.G5.5.spec.ts",
+      "last_line": "Expected length: 3241 / Received length: 3244",
+      "what": "Three tests red (compiled 3241 to 3244, typed 164 to 167, disable count). Base 6/6. Reported."
+    },
+    {
+      "file": "backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts",
+      "line": 0,
+      "clause": "PREFLIGHT G3.3",
+      "severity": "medium",
+      "command": "pnpm --filter backend exec jest src/common/tenancy/G3.3.catalogue-scope-census.spec.ts",
+      "last_line": "Tests: 2 failed, 8 passed, 10 total",
+      "what": "Three catalogued tenant routes have no pinned authority decider. Base 10/10. Reported. The census already has handler-decided classes (AcademicHandlerAdmission, AssetCapabilityHandler), so the GuardianRelationshipHandler class the builder proposes has precedent; it still has to be pinned."
+    },
+    {
+      "file": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts",
+      "line": 0,
+      "clause": "PREFLIGHT G3.3; gate [84]",
+      "severity": "medium",
+      "command": "pnpm --filter backend exec jest src/common/tenancy/G3.3.first-half-operations.spec.ts",
+      "last_line": "Tests: 1 failed, 90 passed, 91 total",
+      "what": "Expected 73, received 74. Base 90/90. Reported."
+    },
+    {
+      "file": "backend/src/common/separation-of-duty.census.spec.ts",
+      "line": 0,
+      "clause": "PREFLIGHT G1.6; gate [84]",
+      "severity": "medium",
+      "command": "pnpm --filter backend exec jest src/common/separation-of-duty.census.spec.ts",
+      "last_line": "Tests: 1 failed, 5 passed, 6 total",
+      "what": "Three entries unclassified. Base 6/6. Reported."
+    },
+    {
+      "file": "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts",
+      "line": 0,
+      "clause": "Feature 13 FR-007",
+      "severity": "medium",
+      "command": "pnpm --filter backend exec jest src/release-catalogue/release-catalogue-fr-007.spec.ts",
+      "last_line": "Tests: 1 failed, 5 passed, 6 total",
+      "what": "Three operation ids not pinned. Base 6/6. Reported."
+    },
+    {
+      "file": "backend/src/release-authority/production-mode-admission-census.spec.ts",
+      "line": 0,
+      "clause": "INV-AUTHZ-167",
+      "severity": "medium",
+      "command": "pnpm --filter backend exec jest src/release-authority/production-mode-admission-census.spec.ts",
+      "last_line": "Tests: 1 failed, 2 passed, 3 total",
+      "what": "Matrix lacks the three operations. Base 3/3. Reported."
+    },
+    {
+      "file": "backend/src/boarding/boarding-diet-limit.helper.ts",
+      "line": 140,
+      "clause": "feature-06 FR-014 DL-2; INV-CONC-008",
+      "severity": "medium",
+      "command": "scratch spec: declare(intent1,\"No pork\"); declare(intent2,\"No pork\"); withdraw; declare(intent2,\"No pork\"); separately declare(intent2,\"Halal\")",
+      "last_line": "rows=2 retryWithdrawnAt=null; \"Received promise resolved instead of rejected\"",
+      "what": "When the same-limit dedup returns an existing row, the new intent_id is not recorded. A late retry of that intent after withdrawal creates a second declaration and re-imposes the withdrawn limit, and the same intent reused with other text is accepted instead of INTENT_CONFLICT. DL-2: \"The same intent_id with the same learner and text MUST return the same declaration\"."
+    },
+    {
+      "file": "backend/src/boarding/boarding-diet-limit.helper.ts",
+      "line": 184,
+      "clause": "brief check 2; feature-06 FR-014 DL-4",
+      "severity": "medium",
+      "command": "remove \"student_id: query.learner_id\" from the guardian list where; run boarding-diet-limits.spec.ts and .http.spec.ts",
+      "last_line": "Tests: 23 passed, 23 total; Tests: 11 passed, 11 total",
+      "what": "The code is correct today, but no test fails when the guardian read returns every family's declarations in the school. Likewise surviving: student_id and organization_id on the current-limits read (lines 127-128), declared_by on the replay read (line 109), withdrawn_by on the withdrawal-intent read (line 241), and withdrawn_at: null on the current-limits read (withdrawn rows could then count toward dedup and the cap). Single tenant_id mutants also survive, but removing the redundant sets together is caught (authority and summary), so those are defence in depth."
+    },
+    {
+      "file": "apps/portal/src/lib/api/catering.ts",
+      "line": 158,
+      "clause": "feature-06 FR-014 DL-5; INV-TRUTH-001",
+      "severity": "medium",
+      "command": "grep -rn fetchDietaryRequirements apps/portal/src; mutate useCatering.ts:99 to .catch(() => []); run useCatering.test.ts and Dashboard.test.tsx",
+      "last_line": "Tests 11 passed (11); Tests 12 passed (12)",
+      "what": "fetchDietaryRequirements has no production caller: the page uses useDietaryRequirements (hooks/useCatering.ts:93), which calls the endpoint itself and already threw on failure. The builder's \"a failed diet read rejects\" changed dead code, and its one test guards that dead code. No test fails if the live hook swallows the error or the page drops dietaryError from readError (Dashboard.tsx:52)."
+    },
+    {
+      "file": "backend/src/boarding/boarding-diet-limit-summary.helper.ts",
+      "line": 41,
+      "clause": "feature-06 FR-014 DL-5; gate [5a] intent",
+      "severity": "medium",
+      "command": "scratch spec on PGlite: 101 learners with 101 distinct limits, run the emitted statement",
+      "last_line": "declared=101 returned=100 peanutShown=false",
+      "what": "LIMIT 100 on distinct free-text limits drops the last rows with no truncation signal. Ties at count 1 are cut by alphabet, so a single learner's \"no peanuts\" can vanish from the kitchen view. Free text with up to 10 per guardian makes over 100 distinct strings plausible. The builder listed it under not_done."
+    },
+    {
+      "file": "backend/src/boarding/boarding-diet-limit-summary.helper.ts",
+      "line": 26,
+      "clause": "brief check 4; feature-06 FR-014 DL-5",
+      "severity": "low",
+      "command": "append .catch(() => []) to the $queryRaw; run the pglite, catering service, controller and authorization specs",
+      "last_line": "2 passed; 13 passed; 37 passed; 1 passed",
+      "what": "Product behaviour is correct (errors propagate), but no backend test proves a failed diet read is not served as empty."
+    },
+    {
+      "file": "supabase/migrations/20261223090000_boarding_guardian_diet_limits.sql",
+      "line": 34,
+      "clause": "feature-06 FR-014 DL-3/DL-4/DL-5; builder design_choices",
+      "severity": "low",
+      "command": "replayChain() whole migration chain in PGlite: insert school A, school B, learner in A, one declaration; UPDATE students SET organization_id = B",
+      "last_line": "update or delete on table \"students\" violates foreign key constraint \"boarding_diet_limits_student_fkey\" on table \"boarding_diet_limits\"",
+      "what": "Without a declaration the school change succeeds; with one it is refused, and withdrawal keeps the row, so it stays refused. So the builder's \"after a transfer they must be declared again\" cannot happen, and the former-school branches (summary join, withdraw school check) are tested only with rows the database forbids. No current backend path changes a learner's school. Enrolment tables use the same composite key."
+    },
+    {
+      "file": "supabase/migrations/20261223090000_boarding_guardian_diet_limits.sql",
+      "line": 21,
+      "clause": "privacy: erasure and subject export",
+      "severity": "low",
+      "command": "grep -rn boarding_diet_limits backend/src/gdpr",
+      "last_line": "(no match)",
+      "what": "A child's diet text (may reveal health or religion) is neither exported nor erased; erasure anonymises the learner row, so the cascade does not fire. Other boarding tables look the same, so this may be a register item more than a piece defect."
+    },
+    {
+      "file": "backend/src/boarding/boarding-diet-limit.helper.ts",
+      "line": 235,
+      "clause": "feature-06 FR-014 DL-3; INV-CONC",
+      "severity": "low",
+      "command": "remove lockLiveBoardingStudent (declare or withdraw), or the second authority read in declare; run boarding-diet-limits.spec.ts",
+      "last_line": "Tests: 23 passed, 23 total",
+      "what": "Withdraw checks authority before the learner lock and does not re-read it under the lock, unlike declare. Neither the locks nor the re-read is tested."
+    },
+    {
+      "file": "backend/src/boarding/boarding-diet-limits.spec-helper.ts",
+      "line": 167,
+      "clause": "brief check 7; b86 rules \"Must not\"",
+      "severity": "low",
+      "command": "git diff -U0 44978dfb...ba672f15",
+      "last_line": "+    prisma: db as unknown as PrismaService,",
+      "what": "One forbidden \"as unknown as\" cast in a new test helper."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "check 1, DL-1 declare",
+      "result": "PASS",
+      "proof": "mutants killed: deleted_at, student_id, user_id, custody none, relationship narrowing, audit not written, limit text in audit, control-character rule"
+    },
+    {
+      "criterion": "check 1, DL-2 replay and bounds",
+      "result": "FAIL",
+      "proof": "replay and cap mutants killed, but two scratch specs fail on unmodified head (finding at helper line 140)"
+    },
+    {
+      "criterion": "check 1, DL-3 withdraw",
+      "result": "PASS",
+      "proof": "declarer-only 403 and school check mutants killed; the repeat-return and updateMany withdrawn_at mutants each survive alone, and removing both fails the second-audit test"
+    },
+    {
+      "criterion": "check 1, DL-4 guardian read",
+      "result": "PASS",
+      "proof": "paging mode, principal id exposure, MaxLength and organization_id mutants killed; see check 2 for student_id"
+    },
+    {
+      "criterion": "check 1, DL-5 boarding view",
+      "result": "FAIL",
+      "proof": "clinical-source, withdrawn, deleted, school, distinct and case mutants killed and portal copy test fails without the change; failed-read half unproven in backend and live portal; capped result unmarked"
+    },
+    {
+      "criterion": "check 1, DL-6 stored data",
+      "result": "PASS",
+      "proof": "whole-chain PGlite replay: 736 migrations, 0 failures, composite FK and RLS present, anon and authenticated have no SELECT; RLS and current-key mutants killed. The REVOKE mutant survives (PGlite has no Supabase default grants)"
+    },
+    {
+      "criterion": "check 1, DL-7 release",
+      "result": "PASS",
+      "proof": "family-gate mutant killed; but see the FR-003 route-survival red"
+    },
+    {
+      "criterion": "check 2, predicates",
+      "result": "FAIL",
+      "proof": "non-redundant learner and principal predicates removable with all tests green"
+    },
+    {
+      "criterion": "check 3, role grants nothing",
+      "result": "PASS",
+      "proof": "new declaration routes only: no @Roles, and the HTTP spec sends role admin without a guardian link and gets 404. The re-sourced catering view keeps its unchanged CATERING_READ_ROLES gate"
+    },
+    {
+      "criterion": "check 4, refuse on unbound or erroring source",
+      "result": "FAIL",
+      "proof": "behaviour correct by reading; no test catches a swallowed diet read"
+    },
+    {
+      "criterion": "check 5, no action on self by caller strings",
+      "result": "PASS",
+      "proof": "actor from JWT sub, declarer from the stored row; DTOs accept no principal or school id (extra organization_id refused 400)"
+    },
+    {
+      "criterion": "check 6, stable codes",
+      "result": "PASS",
+      "proof": "real envelopes: UNPROCESSABLE_ENTITY, INTENT_CONFLICT, FORBIDDEN, NOT_FOUND; no protected identifier in messages"
+    },
+    {
+      "criterion": "check 7, no cast, suppression, skip or lowered baseline",
+      "result": "FAIL",
+      "proof": "one \"as unknown as\"; no suppression, skip or baseline change found"
+    },
+    {
+      "criterion": "check 8, nothing admitted or enabled",
+      "result": "PASS",
+      "proof": "no family catalogue input, capability, role or flag change; routes absent from a release-restricted build"
+    },
+    {
+      "criterion": "check 9, additive migration",
+      "result": "PASS",
+      "proof": "new table only, RLS on, no existing row read or written"
+    },
+    {
+      "criterion": "check 10, lane",
+      "result": "PASS",
+      "proof": "the builder brief names no lane; the 27 files of the self-declared lane plus its report are exactly the diff"
+    },
+    {
+      "criterion": "stands alone against origin/dev",
+      "result": "PASS",
+      "proof": "merge base 44978dfb; brings 12 commits, 28 files; git merge-tree with origin/dev 5e4c37e8 is clean; dev is 6 commits ahead with test-only changes"
+    },
+    {
+      "criterion": "module registered",
+      "result": "PASS",
+      "proof": "BoardingDietLimitsModule in backend/src/app.module.ts; generate-operation-catalogue --check: count=3329 unclassified=67 check"
+    }
+  ],
+  "builder_report_accuracy": [
+    "The six census suites (9 tests), stale reachability manifest and stale shared projection are as reported.",
+    "Eight further reds are missing from its checks and waits_on: route survival, wire-contract inventory, three G3.4 proofs, portal release-call census, R122 wiring, PROFILE-R2 traceability.",
+    "The DL-5 portal claim is about a function no page calls.",
+    "Its 38 backend, 24 portal and 7 migration tests pass as stated."
+  ],
+  "not_done": [
+    "Docker: canonical backend verification, PG17 migration replay and upgrade classes, self-host container proofs.",
+    "Tools absent here: dart (both SDK freshness checks), flutter, deno, trivy, gitleaks, initdb on PATH, ssh-keygen.",
+    "Browser E2E, PWA and marketing suites: the pinned Playwright headless shell is not installed.",
+    "The full backend jest suite was not run; reds outside gate [84], the six census suites and the gates may exist.",
+    "No staging or hosted service: migration not applied anywhere; the pending-migration 503 was read, not exercised.",
+    "A guardian-list cursor that names a row outside the query was not probed; the where clause still filters by learner."
+  ]
+}

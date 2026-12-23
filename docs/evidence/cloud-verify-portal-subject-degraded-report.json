@@ -1,0 +1,89 @@
+{
+  "verdict": "FIX",
+  "head": "33b48c9293",
+  "base_note": "Base branch fix/portal-subject-degraded-20261223 is at the pinned head 33b48c9293. dev has moved from d01e226abb to c2d77b06ce; the subject screen folder, lib/queryClient.ts, lib/api/locale-policy.ts and pages/academic/versions do not differ.",
+  "method": "Read of the diff, the page, the React Query 5.108.4 source in node_modules and the server compare-and-set, plus the existing tests. No probe or new test (verifier owner order), so F1 and F2 are established by reading, not by execution. No browser run. No MCP tool or connector call.",
+  "criteria": [
+    {
+      "n": 1,
+      "question": "Do the 12 cases cover what BP-GLOBAL-AC-005 asks of this screen?",
+      "result": "NOT MET",
+      "file_line": "docs/product/PRODUCT_SPEC.md:800; apps/portal/src/pages/settings/locale-policy/BP-ACADEMIC-SUBJECT-001.AC-005.degraded.test.tsx:118-259",
+      "detail": "Covered: offline (3 cases), lost create and lost archive response (indeterminate), slow write (pending), 403, release refusal and 409 on create and on archive, and recovery after reconnect (under the test client only, see 2). Missing: no 5xx case at all; no read-side 403, release refusal, 5xx or slow read among the 12; no failed re-read after data has loaded. First-load read denial, disabled and 500 are covered elsewhere (LocalePolicy.FR-007.test.tsx:95,107; LocalePolicy.FR-007.every-screen.test.tsx:107,113). A failed re-read and a pending or failed in-force read are not covered by any file I read."
+    },
+    {
+      "n": 2,
+      "question": "Does any case pass by asserting less than the cell says?",
+      "result": "NOT MET: yes",
+      "file_line": "BP-ACADEMIC-SUBJECT-001.AC-005.degraded.test.tsx:83, 194-210, 244-259; apps/portal/src/lib/queryClient.ts:16",
+      "detail": "The stale-list case (line 194) passes its 'then refreshed' claim only because the test QueryClient has the default staleTime 0; the application client has staleTime 300000 and would not re-read, so the assertion at line 208 does not describe production. It also asserts the in-force sentence (line 206) before the read count, and the count includes all three queries, not the in-force one. The three archive refusal cases do not assert that the refusal is announced as an error: the page shows it as severity info, role status (SubjectVersionsPage.tsx:192)."
+    },
+    {
+      "n": 3,
+      "question": "Does the page ever again state that something is in force from stale data?",
+      "result": "NOT MET: yes",
+      "file_line": "apps/portal/src/pages/settings/locale-policy/SubjectVersionsPage.tsx:88, 180, 185, 224",
+      "detail": "See F1 and F2. While offline the claim is hidden and the column reads 'Unknown offline', which is correct."
+    },
+    {
+      "n": 4,
+      "question": "Is a stale row ever actionable?",
+      "result": "MET by the server refusal",
+      "file_line": "backend/src/locale-policy/locale-policy-subject.helper.ts:98-119; apps/portal/src/lib/api/locale-policy.ts:179; apps/portal/src/pages/settings/locale-policy/LocaleTransitionActions.tsx:61; SubjectVersionsPage.tsx:232; apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx:56,107",
+      "detail": "Offline, Archive and the supersede submit are disabled and the submit handler returns early. Online with a cached row (after reconnect or a failed re-read) both can be sent, without a client re-read, but each carries base_version_no and the server closes only a row that is still active at that version, else LOCALE.STALE_BASE_VERSION. A supersede from stale data is therefore refused."
+    },
+    {
+      "n": 5,
+      "question": "Is any private data cached beyond what the screen already held?",
+      "result": "MET",
+      "file_line": "SubjectVersionsPage.tsx:75-87; BP-ACADEMIC-SUBJECT-001.AC-005.degraded.test.tsx:112-115; apps/portal/src/tests/pages/settings/locale-policy/LocalePolicy.FR-006.test.tsx:66",
+      "detail": "The diff adds message constants and render conditions only. No new query, key, cache time or browser storage. The spec (features/feature-24-locale-policy.md:259) classes subject definitions as not personal data."
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "kind": "stale claim shown as current",
+      "file_line": "apps/portal/src/pages/settings/locale-policy/SubjectVersionsPage.tsx:180, 185, 224; apps/portal/src/lib/queryClient.ts:16",
+      "what": "The claim and the stale label are gated on the browser online flag only, not on whether the data was re-read. (a) With the application client (staleTime 5 min), reconnecting within 5 minutes of the last read triggers no re-read: query-core queryObserver.ts shouldFetchOptionally (line 945) and shouldFetchOn (line 918) both require stale data. The stale label disappears and 'Subjects in force on <date>' and 'In force today: Yes' return from the pre-offline answer. (b) Past 5 minutes the same claim is shown before the re-read lands. (c) If any re-read fails (5xx, 403, release refusal, dropped connection), query-core keeps the old data (query.ts 'error' action) and the page still states it, unlabelled.",
+      "fix": "Give the in-force and list queries a setting that forces a re-read on reconnect (staleTime: 0 on these queries), and state in-force only when that query is successful and not fetching; otherwise label the rows stale and show 'Unknown'. The page is at the 300-line cap, so this needs a small helper file. Add a case that builds the client with the application defaults, and one where the re-read fails."
+    },
+    {
+      "id": "F2",
+      "severity": "HIGH",
+      "kind": "failed or pending read shown as an answer (INV-TRUTH-001)",
+      "file_line": "apps/portal/src/pages/settings/locale-policy/SubjectVersionsPage.tsx:88, 224",
+      "what": "A missing in-force answer becomes an empty set, so while the in-force read is slow, or after it is refused or fails, every row reads 'In force today: No'. The in-force query's error is never rendered, so there is no message or retry. This was already so on the base; the diff changed the cell for offline only.",
+      "fix": "Render Yes or No only from a successful in-force read; show 'Unknown' otherwise, with 'Could not load. Try again.' and a retry on error."
+    }
+  ],
+  "follow_ups": [
+    "MEDIUM, and why criterion 1 fails on 5xx: SubjectVersionsPage.tsx:55, 62, 139-143 - a 500, 502 or 504 has a response, so it is not treated as lost. Create says 'The subject was not created. Check the values and try again.' although the outcome is unknown; BP-GLOBAL-AC-005 requires indeterminate to be distinct from rejected. The same intent is kept, so an unchanged retry does not create twice.",
+    "MEDIUM, by reading: SubjectVersionsPage.tsx:75-77, 176, 199, 226 - 'Show history' stays enabled offline. Toggling it changes the query key; with no cached data for that key the table unmounts and an open supersede draft is lost, against the comment at line 179.",
+    "LOW: SubjectVersionsPage.tsx:192 - an archive refusal is shown as severity info, role status, not as an alert.",
+    "LOW: after a re-read returns 403, the denied message and the previously loaded rows are on screen together; features/feature-24-locale-policy.md:306 says the denied state keeps no protected data.",
+    "LOW, not introduced here: apps/portal/src/lib/queryClient.ts:17-19 - refetchOnMount false with a 10 minute gcTime shows the cached in-force answer on return to the screen without a re-read."
+  ],
+  "six_point_bar": {
+    "item": "BP-ACADEMIC-SUBJECT-001 AC-005, subject screen",
+    "1_real_route_or_routed_screen": "Does not hold for the 12 cases: they render the page component directly with backendApi mocked.",
+    "2_backend_admits_stored_holder": "Not examined: no backend change in this diff.",
+    "3_capability_id_emitted": "The screen asks BP-ACADEMIC-SUBJECT-001 (navOperationBindings.ts:119, LocaleTransitionActions.tsx:52). Emission by GET /me/capabilities not verified here.",
+    "4_stored_record_by_product_routes": "Not examined.",
+    "5_way_in": "Holds by reading: hooks/useRoleNavigation/nav-bound-screens.ts:36 and LocalePolicyPage.tsx:28.",
+    "6_record_producible": "The create form is on this screen; backend admission not examined."
+  },
+  "checks": {
+    "subject_degraded_test": "Test Files  1 passed (1) / Tests  12 passed (12)",
+    "locale_screen_tests": "vitest run src/pages/settings/locale-policy/ src/tests/pages/settings/locale-policy/: Test Files  8 passed (8) / Tests  70 passed (70). With src/routes/LocalePolicyRoutes added: 10 files, 84 passed. The builder reported 59 of 59 without naming its files, so that count is not reconciled.",
+    "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0) ... PASS",
+    "unbounded_queries": "PASS: 8333 backend files, 1718 findMany calls, zero unbounded",
+    "god_files": "PASS: 8285 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "No browser or device run.",
+    "F1 and F2 not reproduced by a test (no verifier probes under the owner order).",
+    "Backend admission and capability emission (bar points 2, 4 and part of 3) not examined."
+  ]
+}

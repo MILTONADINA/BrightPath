@@ -9,6 +9,8 @@ import { listRelationshipConversationRecipients } from './conversation-recipient
 import {
   HOD_USER,
   cases,
+  foreign,
+  seedForeignRows,
   seedMessageReaders,
   type CaseName,
 } from './conversation-recipient-directory.governed.spec-helper';
@@ -21,6 +23,7 @@ describe('relationship recipient directory and governed subject assignments', ()
   beforeAll(async () => {
     db = await startSchoolRecordDb();
     await seedMessageReaders(db.prisma);
+    await seedForeignRows(db.prisma);
   });
   afterAll(() => db?.stop());
 
@@ -79,6 +82,34 @@ describe('relationship recipient directory and governed subject assignments', ()
       cases.legacy.guardian,
     ]);
     await expect(recipients(HOD_USER, W.otherTenant)).resolves.toEqual([]);
+  });
+
+  it('does not offer a guardian the teacher of a governed record of another school', async () => {
+    const { sharedRoll, schoolBGuardian } = foreign;
+    await expect(recipients(sharedRoll.guardian)).resolves.toEqual([
+      sharedRoll.teacher,
+    ]);
+    await expect(recipients(schoolBGuardian)).resolves.toEqual([]);
+  });
+
+  it('does not offer a teacher or head of department the guardians of another tenant or closed section', async () => {
+    for (const userId of [cases.governed.teacher, HOD_USER]) {
+      const found = await recipients(userId);
+      expect(found).toContain(cases.governed.guardian);
+      expect(found).not.toContain(foreign.otherTenantSectionGuardian);
+      expect(found).not.toContain(foreign.inactiveSectionGuardian);
+    }
+  });
+
+  it('does not offer a head of department the guardians reached through a subject that is not theirs', async () => {
+    const { sharedRoll, foreignSubject } = foreign;
+    // The control: the record is live for the class's own guardian.
+    await expect(recipients(foreignSubject.guardian)).resolves.toEqual([
+      foreignSubject.teacher,
+    ]);
+    const found = await recipients(HOD_USER);
+    expect(found).not.toContain(foreignSubject.guardian);
+    expect(found).not.toContain(sharedRoll.guardian);
   });
 
   // The readers above are application queries. A database object that read an

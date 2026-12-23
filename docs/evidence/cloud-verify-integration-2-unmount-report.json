@@ -19,10 +19,10 @@
   "criteria": [
     {
       "id": "1",
-      "status": "HOLDS for the ruled row, with one literal exception on the id",
+      "status": "route absent: HOLDS. nothing else unmounted or removed: HOLDS. no signal inventory row cites the id: HOLDS. no row anywhere cites the id: DOES NOT HOLD as worded (three approver naming rows, not in this delta; owner_questions 1)",
       "route_absent": "backend/src/cohort-profiles/operator-drafts.controller.ts:71-77 has no @Post. operator-drafts.controller.mounting.spec.ts 2 of 2 pass (404 while a sibling answers 201; not in compiledRoutesOf(AppModule, fullSurface)). With @Post put back temporarily: 2 of 2 fail ('expected 404, got 201'; compiled routes contain it). Reverted.",
       "nothing_else_removed": "Set difference fce748b611 to 62b1f6cee4: operation catalogue loses only 'backend:POST /api/v1/ops/signal-inventory-drafts'; openapi.json loses only that path, no schema added or removed, no other path changed; release catalogue ids lose only operations.signal_inventory.draft, no requirement id changed; DENY_ONLY_BINDINGS loses one line (release-operation-disabled.census.G5.5.spec.ts:97).",
-      "borrowed_id": "No signal inventory row cites BP-BLUEPRINT-0420-001 any more. Read literally ('no row anywhere') it is still cited by the three approver naming rows: release-catalogue.entries.ts:3446, 3477, 3513 and fragments/approver-nominations.entries.ts:33. They are not in this delta, are already on dev c898248525, and the id is on no release list (entries.ts:3438). Not judged as borrowed here; see follow_ups."
+      "borrowed_id": "BP-BLUEPRINT-0420-001 is still cited at release-catalogue.entries.ts:3446, 3477, 3513 and fragments/approver-nominations.entries.ts:33."
     },
     {
       "id": "2",
@@ -31,7 +31,7 @@
     {
       "id": "3a",
       "status": "check still bites and helpers are test support only; the move itself caused F1",
-      "evidence": "role-grant.resolver.BP-REVOCATION-001.spec.ts:193 is unchanged and 20 of 20 pass. A planted product file reading .user_roles in auth/role-grants/ turned it red; the same file planted in role-grants/testing/ stayed green, because the check reads only the top level of its own folder. Both planted files removed. No non-test file imports role-grants/testing/, and backend/tsconfig.build.json:10 excludes src/**/testing/**. The moved user_roles seeding (seedRoleLabels, testing/tenant-owner.spec-helper.ts:86) is called only for the person in the 'who is refused' case (tenant-owner-routes.repo-contract.test.ts:440), so no admitted holder is seeded with a label."
+      "evidence": "role-grant.resolver.BP-REVOCATION-001.spec.ts:193 is unchanged and 20 of 20 pass. A planted product file reading .user_roles in auth/role-grants/ turned it red; the same file planted in role-grants/testing/ stayed green, because the check reads only the top level of its own folder. Both planted files removed. No non-test file imports role-grants/testing/, and backend/tsconfig.build.json:10 excludes src/**/testing/**. The moved user_roles seeding (seedRoleLabels, testing/tenant-owner.spec-helper.ts:86) is called only from labelled() (tenant-owner-routes.repo-contract.test.ts:440), whose two callers (lines 465 and 495) are each followed by refused(), a 403 assertion (lines 466 and 496). The moved school-nomination helper changed only in its import paths; it relabels and edits label rows of its in-memory store (lines 250-252, 293, 303-308)."
     },
     {
       "id": "3b",
@@ -39,21 +39,73 @@
       "evidence": "node scripts/profile-r2-per-id-traceability.mjs --check -> CHECK OK. sha256sum release-catalogue.entries.ts = 03e8b25cce635eaed4012c01f4b3e19cadc814a88f237e8705612a4eba458432, the value in the receipt. git diff --name-only fce748b611..62b1f6cee4 -- docs/product lists that one file."
     }
   ],
-  "rule1_reading": "The rules file does not define RULE 1. Taken as: a pin is SAFE when the new value equals what was measured here and the change weakens no check.",
+  "rule1_reading": "No definition found: a search of AGENTS.md, CLAUDE.md, docs/ and .claude/ found only unrelated uses of 'rule 1' (for example docs/history/LOOP_ENGINE.md:41), and the rules file does not define it. Taken as: a pin is SAFE when the new value equals what was measured here and the change weakens no check.",
   "pin_rulings": [
-    { "pin": "US-39.3 deny-only ids = 7", "ruling": "SAFE", "measured": "7 rows with deny_only: true in release-catalogue.entries.ts; release-catalogue-us-39.3.spec.ts:70 names them" },
-    { "pin": "SoD census row dropped", "ruling": "SAFE", "measured": "separation-of-duty.census.spec.ts 6 of 6" },
-    { "pin": "FR-007 pinned row dropped", "ruling": "SAFE", "measured": "in the release-catalogue folder run" },
-    { "pin": "G3.3 row dropped", "ruling": "SAFE", "measured": "G3.3.first-half-operations.spec.ts 187 of 187; OPERATOR_DRAFT at line 368 holds the two mounted ids" },
-    { "pin": "authority-sources fragment = 2 routes", "ruling": "SAFE", "measured": "authority-sources.entries.spec.ts:27 now skips handlers with no route metadata; lines 33 and 49 still pin 2 and the bindings must equal the fragment, so a sibling losing its decorator fails" },
-    { "pin": "G5.5 compiled bindings 3246", "ruling": "SAFE", "measured": "release-operation-disabled.census.G5.5.spec.ts:61, 6 of 6" },
-    { "pin": "G5.5 typed bindings 175", "ruling": "SAFE", "measured": "same spec, line 88" },
-    { "pin": "DENY_ONLY_BINDINGS line dropped", "ruling": "SAFE", "measured": "same spec, line 97; the exact set is compared" },
-    { "pin": "G3.4 operations 183 to 182 (two files, lowered by hand)", "ruling": "SAFE", "measured": "node scripts/lib/preflight-g3-4-census.mjs --check -> PASS operations=182 tables=320. censusSources() counts one operation per catalogue entry. The removed entry had the same source closure as the two remaining operator-draft operations, and tables stay 320, so the lower number hides no table. --write refuses a shrink (census.mjs, 'may not shrink'). PostgreSQL proofs not run (no Docker)." },
-    { "pin": "check-release-catalogue entries 182", "ruling": "SAFE", "measured": "selftest PASS; entries=182 failures=0 unmapped_new=0; no baseline file in the delta" },
-    { "pin": "production-mode census 183 to 182, requests 356 to 354 (both copies)", "ruling": "SAFE", "measured": "production-mode-admission-census.spec.ts 3 of 3, which compares json and md with the committed files; the two json copies are identical" },
-    { "pin": "portal-release-calls catalogue_entry_count 182", "ruling": "SAFE", "measured": "check-portal-release-calls.mjs --check-fresh exit 0, inventory CURRENT" },
-    { "pin": "operation catalogue count 3331", "ruling": "SAFE", "measured": "generate-operation-catalogue.mjs --check passes, count=3331 unclassified=67" }
+    {
+      "pin": "US-39.3 deny-only ids = 7",
+      "ruling": "SAFE",
+      "measured": "7 rows with deny_only: true in release-catalogue.entries.ts; release-catalogue-us-39.3.spec.ts:70 names them"
+    },
+    {
+      "pin": "SoD census row dropped",
+      "ruling": "SAFE",
+      "measured": "separation-of-duty.census.spec.ts 6 of 6"
+    },
+    {
+      "pin": "FR-007 pinned row dropped",
+      "ruling": "SAFE",
+      "measured": "in the release-catalogue folder run"
+    },
+    {
+      "pin": "G3.3 row dropped",
+      "ruling": "SAFE",
+      "measured": "G3.3.first-half-operations.spec.ts 187 of 187; OPERATOR_DRAFT at line 368 holds the two mounted ids"
+    },
+    {
+      "pin": "authority-sources fragment = 2 routes",
+      "ruling": "SAFE",
+      "measured": "authority-sources.entries.spec.ts:27 now skips handlers with no route metadata; lines 33 and 49 still pin 2 and the bindings must equal the fragment, so a sibling losing its decorator fails"
+    },
+    {
+      "pin": "G5.5 compiled bindings 3246",
+      "ruling": "SAFE",
+      "measured": "release-operation-disabled.census.G5.5.spec.ts:61, 6 of 6"
+    },
+    {
+      "pin": "G5.5 typed bindings 175",
+      "ruling": "SAFE",
+      "measured": "same spec, line 88"
+    },
+    {
+      "pin": "DENY_ONLY_BINDINGS line dropped",
+      "ruling": "SAFE",
+      "measured": "same spec, line 97; the exact set is compared"
+    },
+    {
+      "pin": "G3.4 operations 183 to 182 (two files, lowered by hand)",
+      "ruling": "SAFE",
+      "measured": "node scripts/lib/preflight-g3-4-census.mjs --check -> PASS operations=182 tables=320. censusSources() counts one operation per catalogue entry. The removed entry had the same source closure as the two remaining operator-draft operations, and tables stay 320, so the lower number hides no table. --write refuses a shrink (census.mjs, 'may not shrink'). PostgreSQL proofs not run (no Docker)."
+    },
+    {
+      "pin": "check-release-catalogue entries 182",
+      "ruling": "SAFE",
+      "measured": "selftest PASS; entries=182 failures=0 unmapped_new=0; no baseline file in the delta"
+    },
+    {
+      "pin": "production-mode census 183 to 182, requests 356 to 354 (both copies)",
+      "ruling": "SAFE",
+      "measured": "production-mode-admission-census.spec.ts 3 of 3, which compares json and md with the committed files; the two json copies are identical"
+    },
+    {
+      "pin": "portal-release-calls catalogue_entry_count 182",
+      "ruling": "SAFE",
+      "measured": "check-portal-release-calls.mjs --check-fresh exit 0, inventory CURRENT"
+    },
+    {
+      "pin": "operation catalogue count 3331",
+      "ruling": "SAFE",
+      "measured": "generate-operation-catalogue.mjs --check passes, count=3331 unclassified=67"
+    }
   ],
   "spec_runs": {
     "release_catalogue_folder": "39 suites, 495 of 495",
@@ -65,9 +117,9 @@
     "importers_of_changed_files": "response-shape 3 of 3; operator-writes 38 of 38; school-nomination 54 of 54; BP-REVOCATION-001 20 of 20; research-capability-routes FAILS TO LOAD (F1)"
   },
   "gates": {
-    "[36]": "PASS",
-    "[43]": "PASS (applied-schema deps 0/0/0, baseline 0/0/0)",
-    "[44]": "PASS (both behavioural-proof checks)",
+    "[36]": "exit 0 both commands: 'PASS: classifier selftest — 45 shapes classified correctly'; 'PASS: 671 Flutter test files — 0 orphans' (backend 7262 suites and marketing 10 also 0 orphans)",
+    "[43]": "exit 0: last line 'PASS' (applied-schema deps: 0 RPC / 0 table / 0 column unapplied, baseline 0/0/0); selftest 'PASS: 29 selftest cases'",
+    "[44]": "exit 0 both checks: last line 'PASS' for check-behavioural-proofs and for check-cross-surface-source-proofs",
     "unbounded-queries": "PASS: 8363 backend files, 1717 findMany calls, zero unbounded (exit 0)",
     "god-files": "PASS: 8285 source files scanned with four per-tree floors (exit 0)",
     "backend_tsc": "exit 0",
@@ -80,13 +132,18 @@
     "note": "The mounting spec replaces CohortProfilesAccessService with one that allows everyone (mounting spec lines 35-37). Its sibling 201 only shows the app serves; it is not an admitting case."
   },
   "follow_ups": [
-    "Signal inventory approval (POST /api/v1/ops/signal-inventories) is still mounted and now always refuses: no mounted route stores a SIGNAL_INVENTORY draft and cohort-profiles-access.service.ts:79 refuses without one. FR-062 says so and it fails closed. It has no release-catalogue row. On dev c898248525 the route needed only the platform capability, so after the merge an unrestricted runtime loses it too.",
+    "Signal inventory approval (POST /api/v1/ops/signal-inventories) is still mounted and now always refuses: no mounted route stores a SIGNAL_INVENTORY draft and cohort-profiles-access.service.ts:79 refuses without one. FR-062 says so and it fails closed. It has no release-catalogue row: its binding is absent from release-catalogue.entries.ts and fragments/, and catalogue-owner-boundaries.spec.ts:35 lists it among the bindings kept disabled. On dev c898248525 the route needed only the platform capability, so after the merge an unrestricted runtime loses it too.",
     "draftSignalInventory stays as unreachable code, and tests still call it directly (authority-source.operator-writes.spec.ts:153; operator-drafts.controller.response-shape.spec.ts:21; authority-source.operator-drafts.repo-contract.test.ts:293). Those prove nothing about product reachability.",
-    "Three approver naming rows cite BP-BLUEPRINT-0420-001. Owner or CTO to say whether that id is theirs or borrowed too.",
     "The BP-REVOCATION-001 grant-source check does not look into subfolders of auth/role-grants (testing/, dto/). Unchanged by this delta.",
+    "Older than this delta: the in-memory world used by authority-source.school-nomination.spec gives its people user_roles rows, so its admitting cases do not show a grant-only holder.",
     "The head conflicts with origin/dev c898248525 (git merge-tree): operation-catalogue.json, G3.3.first-half-operations.spec.ts, the production-mode census json and md (both copies), PROFILE-R2-PER-ID-TRACEABILITY.md, portal-release-calls.json and scripts/wire-contract-inventory.json. Join step: merge, regenerate, re-measure pins."
   ],
-  "owner_questions": [],
+  "owner_questions": [
+    {
+      "question": "Are the three approver naming rows' BP-BLUEPRINT-0420-001 borrowed too? release-catalogue.entries.ts:3438 gives the reason the id was picked: it is on no release list, the same reason the removed signal row gave for its pick.",
+      "default_taken": "Rows left unjudged: untouched by this delta and already on dev c898248525. The id is on no release list, so it admits nobody in a release-restricted runtime."
+    }
+  ],
   "not_done": [
     "G3.4 live PostgreSQL proofs: need Docker, which the rules forbid.",
     "The repo-contract tests that need PostgreSQL (operator-drafts, tenant-owner-routes, tenant-owner-record): not run.",

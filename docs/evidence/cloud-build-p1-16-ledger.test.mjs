@@ -219,6 +219,13 @@ test('NOT_PROVEN repair F5: a row naming engineering work first does not close w
   assert.match(ledgerRow('G1.5').missing, /fixtures are not extended/);
 });
 
+test('NOT_PROVEN repair F6: every owner-only row closes with the owner', () => {
+  const wrong = ledger
+    .filter((row) => classified.get(row.id).class === 'OWNER-ONLY' && row.closer !== 'OWNER')
+    .map((row) => row.id);
+  assert.deepEqual(wrong, []);
+});
+
 test('a dropped, duplicated, promoted or mis-cited entry is refused', () => {
   const [item] = map.items;
   const [first, ...rest] = ledger;

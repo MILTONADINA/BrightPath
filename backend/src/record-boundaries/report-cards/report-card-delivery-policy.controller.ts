@@ -34,7 +34,7 @@ import {
 } from './dto/report-card-delivery.dto';
 import {
   DELIVERY_WRITE_TIER,
-  deliveryActorOf,
+  deliveryCallerOf,
 } from './report-card-delivery-actor.helper';
 import { ReportCardDeliveryLifecycleService } from './report-card-delivery-lifecycle.service';
 import { ReportCardDeliveryReadService } from './report-card-delivery-read.service';
@@ -73,7 +73,7 @@ export class ReportCardDeliveryPolicyController {
     @Body() dto: PublishDeliveryPolicyDto,
   ): Promise<DeliveryPolicyVersionDto> {
     const row = await this.lifecycle.publishDraft(
-      deliveryActorOf(req, dto.school_id),
+      deliveryCallerOf(req),
       {
         draftId: dto.draft_id,
         intentId: dto.intent_id,
@@ -96,7 +96,7 @@ export class ReportCardDeliveryPolicyController {
     @Query() query: DeliveryPageQueryDto,
   ): Promise<DeliveryPolicyVersionPageDto> {
     const { rows, total } = await this.reads.policyVersions(
-      deliveryActorOf(req, query.school_id),
+      deliveryCallerOf(req),
       query.page,
       query.page_size,
     );

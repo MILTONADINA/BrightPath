@@ -27,7 +27,9 @@ import {
   T2,
   deliveryStore,
   issueRow,
+  linkRow,
   policyRow,
+  schoolRow,
 } from './report-card-delivery-store.spec-helper';
 
 const BASE = '/report-cards/deliveries';
@@ -39,7 +41,6 @@ const words = {
   provenance: 'Delivery desk',
 };
 const draftBody = {
-  school_id: O,
   intent_id: I,
   channels: ['email'],
   recipient_relationships: ['guardian'],
@@ -47,14 +48,12 @@ const draftBody = {
   ...words,
 };
 const publishBody = {
-  school_id: O,
   intent_id: DRAFT,
   draft_id: DRAFT,
   base_version: 0,
   ...words,
 };
 const observationBody = {
-  school_id: O,
   intent_id: D,
   issue_id: I,
   recipient_guardian_id: G,
@@ -67,6 +66,7 @@ describe('FR-045 and FR-046 delivery routes', () => {
   let app: INestApplication;
   let store: ReturnType<typeof deliveryStore>;
   let session = { sub: A, tenant_id: T };
+  let roleScope = { tenantWide: false, organizationIds: [O] };
   const named = { isNamedApprover: jest.fn(() => Promise.resolve(true)) };
 
   async function start(seed: Parameters<typeof deliveryStore>[0] = {}) {
@@ -77,7 +77,7 @@ describe('FR-045 and FR-046 delivery routes', () => {
       canActivate(context: ExecutionContext) {
         const req = context.switchToHttp().getRequest();
         req.user = session;
-        req.organizationScope = { tenantWide: false, organizationIds: [O] };
+        req.organizationScope = roleScope;
         return true;
       },
     };
@@ -115,6 +115,7 @@ describe('FR-045 and FR-046 delivery routes', () => {
     jest.restoreAllMocks();
     named.isNamedApprover.mockClear();
     session = { sub: A, tenant_id: T };
+    roleScope = { tenantWide: false, organizationIds: [O] };
   });
   afterEach(() => app.close());
 
@@ -127,13 +128,13 @@ describe('FR-045 and FR-046 delivery routes', () => {
   it.each([
     ['post', `${BASE}/policy-drafts`, draftBody],
     ['post', `${BASE}/policy-versions`, publishBody],
-    ['get', `${BASE}/policy-drafts?school_id=${O}`, undefined],
-    ['get', `${BASE}/policy-versions?school_id=${O}`, undefined],
+    ['get', `${BASE}/policy-drafts`, undefined],
+    ['get', `${BASE}/policy-versions`, undefined],
     ['post', `${BASE}/observations`, observationBody],
-    ['get', `${BASE}/observations?school_id=${O}&issue_id=${I}`, undefined],
+    ['get', `${BASE}/observations?issue_id=${I}`, undefined],
   ] as const)('%s %s refuses while uncatalogued', async (verb, path, body) => {
     // Nothing is stored, so a route that read before refusing answers otherwise.
-    const http = await start({ issues: [] });
+    const http = await start({ issues: [], schools: [] });
     const response = await (
       verb === 'post' ? http.post(path).send(body) : http.get(path)
     ).expect(404);
@@ -239,13 +240,167 @@ describe('FR-045 and FR-046 delivery routes', () => {
     expect(store.policies).toHaveLength(0);
   });
 
-  it('refuses a school outside the caller scope on every read', async () => {
+  it.each([
+    ['post', `${BASE}/policy-drafts`, { ...draftBody, school_id: O }],
+    ['post', `${BASE}/policy-versions`, { ...publishBody, school_id: O }],
+    ['post', `${BASE}/observations`, { ...observationBody, school_id: O }],
+    ['get', `${BASE}/policy-drafts?school_id=${O}`, undefined],
+    ['get', `${BASE}/policy-versions?school_id=${O2}`, undefined],
+    ['get', `${BASE}/observations?school_id=${O2}&issue_id=${I}`, undefined],
+  ] as const)(
+    '%s %s refuses a caller-named school in the validation pipe',
+    async (verb, path, body) => {
+      admitted();
+      const http = await start();
+      const response = await (
+        verb === 'post' ? http.post(path).send(body) : http.get(path)
+      ).expect(400);
+      expect(JSON.stringify(response.body)).toContain('school_id');
+      expect(store.transaction).not.toHaveBeenCalled();
+    },
+  );
+
+  const OTHER_SCHOOL = '20000000-0000-4000-8000-000000000002';
+  const bothSchools = [schoolRow, { ...schoolRow, id: OTHER_SCHOOL }];
+  const theirScope = { organization_id: OTHER_SCHOOL };
+  const theirDraft = {
+    tenant_id: T,
+    organization_id: OTHER_SCHOOL,
+    id: DRAFT,
+    channels: ['email'],
+    recipient_relationships: ['guardian'],
+    effective_from: new Date(FUTURE),
+    effective_to: null,
+    prepared_by: S,
+  };
+  const theirDelivery = {
+    tenant_id: T,
+    organization_id: OTHER_SCHOOL,
+    id: 'theirs',
+    issue_id: I,
+    channel: 'email',
+    state: 'PENDING',
+    failure_code: null,
+    recorded_at: new Date(FUTURE),
+  };
+  const theirSchool = () => ({
+    schools: bothSchools,
+    issues: [{ ...issueRow, ...theirScope }],
+    drafts: [theirDraft],
+    policies: [{ ...policyRow, ...theirScope, id: 'theirs' }],
+    deliveries: [theirDelivery],
+  });
+
+  it('a caller of one school reads and writes nothing of another', async () => {
     admitted();
-    const http = await start();
-    await http.get(`${BASE}/policy-versions?school_id=${O2}`).expect(404);
+    const http = await start(theirSchool());
+    await http.post(`${BASE}/policy-versions`).send(publishBody).expect(404);
+    await http.post(`${BASE}/observations`).send(observationBody).expect(404);
+    await http.get(`${BASE}/observations?issue_id=${I}`).expect(404);
+    for (const list of ['policy-drafts', 'policy-versions']) {
+      const page = await http.get(`${BASE}/${list}`).expect(200);
+      expect(page.body).toMatchObject({ total: 0, items: [] });
+    }
+    expect(store.policies).toHaveLength(1);
+    expect(store.deliveries).toHaveLength(1);
+    expect(store.audits).toHaveLength(0);
+  });
+
+  it('files a publication and an observation under the school of the stored record', async () => {
+    admitted();
+    roleScope = { tenantWide: false, organizationIds: [O, O2] };
+    const http = await start({ ...theirSchool(), policies: [] });
+    const published = await http
+      .post(`${BASE}/policy-versions`)
+      .send(publishBody)
+      .expect(201);
+    expect(published.body).toMatchObject({ school_id: O2, version_no: 1 });
+    store.policies[0].effective_from = new Date(0);
     await http
-      .get(`${BASE}/observations?school_id=${O2}&issue_id=${I}`)
-      .expect(404);
+      .post(`${BASE}/observations`)
+      .send({ ...observationBody, intent_id: DRAFT })
+      .expect(201);
+    expect(store.deliveries[1]).toMatchObject({ organization_id: O2 });
+    expect(store.audits.map((row) => row.school_id)).toEqual([O2, O2]);
+    const seen = await http
+      .get(`${BASE}/observations?issue_id=${I}`)
+      .expect(200);
+    expect(seen.body).toMatchObject({ total: 2 });
+  });
+
+  it.each([
+    [
+      'two school rows',
+      { tenantWide: false, organizationIds: [O, O2] },
+      bothSchools,
+      403,
+    ],
+    [
+      'tenant-wide over two schools',
+      { tenantWide: true, organizationIds: [] },
+      bothSchools,
+      403,
+    ],
+    [
+      'no school row',
+      { tenantWide: false, organizationIds: [] },
+      [schoolRow],
+      404,
+    ],
+    [
+      'a group row only (ADR-006)',
+      { tenantWide: false, organizationIds: [O] },
+      [{ ...schoolRow, type: 'group' }],
+      404,
+    ],
+    [
+      'a school row of another tenant',
+      { tenantWide: false, organizationIds: [O] },
+      [{ ...schoolRow, tenant_id: T2 }],
+      404,
+    ],
+  ])(
+    'with %s no school is derived for a draft or a list',
+    async (_label, held, schools, status) => {
+      admitted();
+      roleScope = held;
+      const http = await start({ schools });
+      await http.post(`${BASE}/policy-drafts`).send(draftBody).expect(status);
+      await http.get(`${BASE}/policy-drafts`).expect(status);
+      await http.get(`${BASE}/policy-versions`).expect(status);
+      expect(store.drafts).toHaveLength(0);
+      expect(store.transaction).not.toHaveBeenCalled();
+    },
+  );
+
+  it('a tenant-wide caller of a one-school tenant works in that school', async () => {
+    admitted();
+    roleScope = { tenantWide: true, organizationIds: [] };
+    session = { sub: S, tenant_id: T };
+    const http = await start({
+      schools: [
+        schoolRow,
+        { ...schoolRow, id: 'root', type: 'group' },
+        { ...schoolRow, id: 'abroad', tenant_id: T2 },
+      ],
+    });
+    const saved = await http
+      .post(`${BASE}/policy-drafts`)
+      .send(draftBody)
+      .expect(201);
+    expect(saved.body).toMatchObject({ school_id: O });
+  });
+
+  it('an issue of another tenant is not found, for a write and for the list', async () => {
+    admitted();
+    roleScope = { tenantWide: true, organizationIds: [] };
+    const http = await start({
+      issues: [{ ...issueRow, tenant_id: T2 }],
+      links: [linkRow],
+    });
+    await http.post(`${BASE}/observations`).send(observationBody).expect(404);
+    await http.get(`${BASE}/observations?issue_id=${I}`).expect(404);
+    expect(store.deliveries).toHaveLength(0);
   });
 
   it("lists this school's drafts with their content for the approver", async () => {
@@ -255,16 +410,18 @@ describe('FR-045 and FR-046 delivery routes', () => {
     await http.post(`${BASE}/policy-drafts`).send(draftBody).expect(201);
     store.drafts.push({ ...store.drafts[0], id: 'theirs', tenant_id: T2 });
     session = { sub: A, tenant_id: T };
-    const page = await http
-      .get(`${BASE}/policy-drafts?school_id=${O}`)
-      .expect(200);
+    const page = await http.get(`${BASE}/policy-drafts`).expect(200);
     expect(page.body).toMatchObject({
       total: 1,
       page: 1,
       page_size: 20,
       items: [{ channels: ['email'], prepared_by: S }],
     });
-    await http.get(`${BASE}/policy-drafts?school_id=${O2}`).expect(404);
+    // A caller of the other school sees none of it.
+    roleScope = { tenantWide: false, organizationIds: [O2] };
+    store.schools.push({ ...schoolRow, id: O2 });
+    const theirs = await http.get(`${BASE}/policy-drafts`).expect(200);
+    expect(theirs.body).toMatchObject({ total: 0, items: [] });
   });
 
   it("another preparer cannot take over a draft's intent", async () => {
@@ -287,9 +444,7 @@ describe('FR-045 and FR-046 delivery routes', () => {
     admitted();
     const http = await start({ issues: [] });
     await http.post(`${BASE}/observations`).send(observationBody).expect(404);
-    await http
-      .get(`${BASE}/observations?school_id=${O}&issue_id=${I}`)
-      .expect(404);
+    await http.get(`${BASE}/observations?issue_id=${I}`).expect(404);
     expect(store.deliveries).toHaveLength(0);
   });
 
@@ -320,17 +475,15 @@ describe('FR-045 and FR-046 delivery routes', () => {
       ],
     });
     const page = await http
-      .get(`${BASE}/policy-versions?school_id=${O}&page=2&page_size=2`)
+      .get(`${BASE}/policy-versions?page=2&page_size=2`)
       .expect(200);
     expect(page.body).toMatchObject({ total: 3, page: 2, page_size: 2 });
     expect(page.body.items.map((i: { id: string }) => i.id)).toEqual(['v1']);
     expect(page.body.items[0]).not.toHaveProperty('intent_digest');
     const seen = await http
-      .get(`${BASE}/observations?school_id=${O}&issue_id=${I}`)
+      .get(`${BASE}/observations?issue_id=${I}`)
       .expect(200);
     expect(seen.body).toMatchObject({ total: 1, page: 1, page_size: 20 });
-    await http
-      .get(`${BASE}/policy-versions?school_id=${O}&page_size=101`)
-      .expect(400);
+    await http.get(`${BASE}/policy-versions?page_size=101`).expect(400);
   });
 });

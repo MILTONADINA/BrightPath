@@ -1,15 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { assertOfflineOperationAdmitted } from '../../offline/offline-boundaries.helper';
+import { withRecordSchema } from '../record-boundary-common.helper';
 import {
-  recordNotFound,
-  withRecordSchema,
-} from '../record-boundary-common.helper';
+  deliveryOwnSchoolActor,
+  deliveryRecordActor,
+  type DeliveryCaller,
+} from './report-card-delivery-actor.helper';
 import {
-  assertDeliveryScope,
   deliveryScope,
   isReportCardDeliveryLifecycleAdmitted,
-  type DeliveryActor,
 } from './report-card-delivery-governance.helper';
 
 const MIGRATION = '20261222125000_report_card_delivery_policy_versions.sql';
@@ -22,9 +22,11 @@ const DRAFTS_MIGRATION =
 export class ReportCardDeliveryReadService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async policyDrafts(actor: DeliveryActor, page: number, size: number) {
-    this.admit(actor, 'report-card.delivery.policy.draft.list');
-    const where = deliveryScope(actor);
+  async policyDrafts(caller: DeliveryCaller, page: number, size: number) {
+    this.admit('report-card.delivery.policy.draft.list');
+    const where = deliveryScope(
+      await deliveryOwnSchoolActor(this.prisma, caller),
+    );
     return withRecordSchema(DRAFTS_MIGRATION, async () => {
       const [rows, total] = await Promise.all([
         this.prisma.report_card_delivery_policy_drafts.findMany({
@@ -39,9 +41,11 @@ export class ReportCardDeliveryReadService {
     });
   }
 
-  async policyVersions(actor: DeliveryActor, page: number, size: number) {
-    this.admit(actor, 'report-card.delivery.policy.list');
-    const where = deliveryScope(actor);
+  async policyVersions(caller: DeliveryCaller, page: number, size: number) {
+    this.admit('report-card.delivery.policy.list');
+    const where = deliveryScope(
+      await deliveryOwnSchoolActor(this.prisma, caller),
+    );
     return withRecordSchema(MIGRATION, async () => {
       const [rows, total] = await Promise.all([
         this.prisma.report_card_delivery_policy_versions.findMany({
@@ -57,19 +61,18 @@ export class ReportCardDeliveryReadService {
   }
 
   async observations(
-    actor: DeliveryActor,
+    caller: DeliveryCaller,
     issueId: string,
     page: number,
     size: number,
   ) {
-    this.admit(actor, 'report-card.delivery.observation.list');
-    const scope = deliveryScope(actor);
+    this.admit('report-card.delivery.observation.list');
     const issue = await this.prisma.report_card_issues.findFirst({
-      where: { ...scope, id: issueId },
-      select: { id: true },
+      where: { tenant_id: caller.tenantId, id: issueId },
+      select: { id: true, organization_id: true },
     });
-    if (!issue) throw recordNotFound();
-    const where = { ...scope, issue_id: issue.id };
+    const { actor, record } = deliveryRecordActor(caller, issue);
+    const where = { ...deliveryScope(actor), issue_id: record.id };
     const [rows, total] = await Promise.all([
       this.prisma.report_card_issue_deliveries.findMany({
         where,
@@ -82,11 +85,10 @@ export class ReportCardDeliveryReadService {
     return { rows, total };
   }
 
-  private admit(actor: DeliveryActor, operation: string): void {
+  private admit(operation: string): void {
     assertOfflineOperationAdmitted(
       isReportCardDeliveryLifecycleAdmitted(),
       operation,
     );
-    assertDeliveryScope(actor);
   }
 }

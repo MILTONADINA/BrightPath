@@ -20,12 +20,8 @@ import {
 const CHANNEL = /^[a-z][a-z0-9_]{0,39}$/;
 const NOT_BLANK = /\S/;
 
-/** Common to every delivery write: the school, the intent and why. */
+/** Common to every delivery write: the intent and why. FR-046: no school. */
 class DeliveryDecisionBodyDto {
-  @ApiProperty({ format: 'uuid', description: 'School within caller scope' })
-  @IsUUID()
-  school_id!: string;
-
   @ApiProperty({
     format: 'uuid',
     description: 'Client intent; an exact replay returns the same record',
@@ -122,10 +118,6 @@ export class RecordDeliveryObservationDto extends DeliveryDecisionBodyDto {
 }
 
 export class DeliveryPageQueryDto {
-  @ApiProperty({ format: 'uuid' })
-  @IsUUID()
-  school_id!: string;
-
   @ApiPropertyOptional({ minimum: 1, default: 1 })
   @IsOptional()
   @Type(() => Number)

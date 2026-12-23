@@ -58,6 +58,7 @@ export const observation: DeliveryObservationInput = {
 };
 
 const scope = { tenant_id: T, organization_id: O };
+export const schoolRow: Row = { tenant_id: T, id: O, type: 'school' };
 export const issueRow: Row = {
   ...scope,
   id: I,
@@ -116,6 +117,7 @@ function matches(row: Row, where: Row): boolean {
       return isRow(actual) && actual[String(wanted.path[0])] === wanted.equals;
     if (wanted.lte instanceof Date)
       return actual instanceof Date && actual <= wanted.lte;
+    if (Array.isArray(wanted.in)) return wanted.in.includes(actual);
     if ('not' in wanted) return actual !== wanted.not;
     if (isRow(wanted.is)) return isRow(actual) && matches(actual, wanted.is);
     throw new Error(`The test store does not evaluate the filter on ${key}`);
@@ -174,5 +176,6 @@ export function deliveryStore(seed: Partial<Record<string, Row[]>> = {}) {
     drafts: table(db.report_card_delivery_policy_drafts, [
       ...(seed.drafts ?? []),
     ]),
+    schools: table(db.organizations, [...(seed.schools ?? [schoolRow])]),
   };
 }

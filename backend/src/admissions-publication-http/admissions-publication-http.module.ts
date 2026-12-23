@@ -3,6 +3,7 @@ import { AdmissionsPolicyPublicationModule } from '../admissions/admissions-poli
 import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { EvidenceCriteriaPublicationController } from './evidence-criteria-publication.controller';
+import { ExpiryPolicyPublicationController } from './expiry-policy-publication.controller';
 import { OfferTermsPublicationController } from './offer-terms-publication.controller';
 import { AdmissionsPublicationRecordsService } from './publication-records.service';
 
@@ -20,6 +21,7 @@ import { AdmissionsPublicationRecordsService } from './publication-records.servi
   controllers: [
     EvidenceCriteriaPublicationController,
     OfferTermsPublicationController,
+    ExpiryPolicyPublicationController,
   ],
   providers: [AdmissionsPublicationRecordsService],
 })

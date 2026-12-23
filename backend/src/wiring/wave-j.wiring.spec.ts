@@ -122,7 +122,7 @@ describe('release-restricted runtime (FR-017, FR-024)', () => {
   it('mounts only the policy set-up routes, each refused by the catalogue', () => {
     const routes = compiledRoutesOf(aggregate()).map((route) => route.binding);
     expect(routes.sort()).toEqual(
-      ['evidence-criteria', 'offer-terms']
+      ['evidence-criteria', 'offer-terms', 'expiry-policy']
         .flatMap((family) => {
           const base = `/api/v1/admissions/schools/:organizationId/${family}`;
           return [

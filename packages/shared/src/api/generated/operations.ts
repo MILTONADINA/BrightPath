@@ -9240,26 +9240,6 @@ export const API_OPERATIONS = {
     path: '/api/v1/integrations/video/webhooks/{accountRef}',
     tags: ['Integrations - Video'],
   },
-  LocalePolicyJurisdictionLifecycleController_draft: {
-    method: 'POST',
-    path: '/api/v1/platform/jurisdiction-profiles/drafts',
-    tags: ['Locale Policy'],
-  },
-  LocalePolicyJurisdictionLifecycleController_drafts: {
-    method: 'GET',
-    path: '/api/v1/platform/jurisdiction-profiles/drafts',
-    tags: ['Locale Policy'],
-  },
-  LocalePolicyJurisdictionLifecycleController_publish: {
-    method: 'POST',
-    path: '/api/v1/platform/jurisdiction-profiles/drafts/{id}/publish',
-    tags: ['Locale Policy'],
-  },
-  LocalePolicyJurisdictionLifecycleController_published: {
-    method: 'GET',
-    path: '/api/v1/platform/jurisdiction-profiles',
-    tags: ['Locale Policy'],
-  },
   LocalePolicyLegalHoldController_draft: {
     method: 'POST',
     path: '/api/v1/privacy/legal-holds/drafts',
@@ -9363,26 +9343,6 @@ export const API_OPERATIONS = {
   LocalePolicySubjectInForceController_inForce: {
     method: 'GET',
     path: '/api/v1/academic/subject-versions/in-force',
-    tags: ['Locale Policy'],
-  },
-  LocalePolicyVariantLifecycleController_draft: {
-    method: 'POST',
-    path: '/api/v1/platform/institution-schema-variants/drafts',
-    tags: ['Locale Policy'],
-  },
-  LocalePolicyVariantLifecycleController_drafts: {
-    method: 'GET',
-    path: '/api/v1/platform/institution-schema-variants/drafts',
-    tags: ['Locale Policy'],
-  },
-  LocalePolicyVariantLifecycleController_publish: {
-    method: 'POST',
-    path: '/api/v1/platform/institution-schema-variants/drafts/{id}/publish',
-    tags: ['Locale Policy'],
-  },
-  LocalePolicyVariantLifecycleController_published: {
-    method: 'GET',
-    path: '/api/v1/platform/institution-schema-variants',
     tags: ['Locale Policy'],
   },
   LogsController_logDebug: {

@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:f83143cf1eb3adff3cd4eea0709fb98176d555f5737d5d36c90c62ab0c0905cf",
-  "count": 3353,
+  "digest": "sha256:4370d46dff6ec391685231cf89876a39be1cdbc1f4b6065f45e07e2b55cb74ad",
+  "count": 3345,
   "unclassified_count": 67,
   "operations": [
     {
@@ -15443,28 +15443,6 @@
       "source": "backend/src/security-ops/security-operations-incidents.controller.ts"
     },
     {
-      "id": "backend:GET /api/v1/platform/institution-schema-variants",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/platform/institution-schema-variants",
-      "owning_module": "locale-policy",
-      "auth_class": "none-declared",
-      "guards": [],
-      "public_marker": false,
-      "source": "backend/src/locale-policy/locale-policy-variant-lifecycle.controller.ts"
-    },
-    {
-      "id": "backend:GET /api/v1/platform/institution-schema-variants/drafts",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/platform/institution-schema-variants/drafts",
-      "owning_module": "locale-policy",
-      "auth_class": "none-declared",
-      "guards": [],
-      "public_marker": false,
-      "source": "backend/src/locale-policy/locale-policy-variant-lifecycle.controller.ts"
-    },
-    {
       "id": "backend:GET /api/v1/platform/integrations/health",
       "surface": "backend-http",
       "method": "GET",
@@ -15491,28 +15469,6 @@
       ],
       "public_marker": false,
       "source": "backend/src/queues/workflow-files-offline-jobs.controller.ts"
-    },
-    {
-      "id": "backend:GET /api/v1/platform/jurisdiction-profiles",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/platform/jurisdiction-profiles",
-      "owning_module": "locale-policy",
-      "auth_class": "none-declared",
-      "guards": [],
-      "public_marker": false,
-      "source": "backend/src/locale-policy/locale-policy-jurisdiction-lifecycle.controller.ts"
-    },
-    {
-      "id": "backend:GET /api/v1/platform/jurisdiction-profiles/drafts",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/platform/jurisdiction-profiles/drafts",
-      "owning_module": "locale-policy",
-      "auth_class": "none-declared",
-      "guards": [],
-      "public_marker": false,
-      "source": "backend/src/locale-policy/locale-policy-jurisdiction-lifecycle.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/platform/metrics",
@@ -38294,28 +38250,6 @@
       "source": "backend/src/security-ops/security-operations-incidents.controller.ts"
     },
     {
-      "id": "backend:POST /api/v1/platform/institution-schema-variants/drafts",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/platform/institution-schema-variants/drafts",
-      "owning_module": "locale-policy",
-      "auth_class": "none-declared",
-      "guards": [],
-      "public_marker": false,
-      "source": "backend/src/locale-policy/locale-policy-variant-lifecycle.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/platform/institution-schema-variants/drafts/:id/publish",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/platform/institution-schema-variants/drafts/:id/publish",
-      "owning_module": "locale-policy",
-      "auth_class": "none-declared",
-      "guards": [],
-      "public_marker": false,
-      "source": "backend/src/locale-policy/locale-policy-variant-lifecycle.controller.ts"
-    },
-    {
       "id": "backend:POST /api/v1/platform/job-schedules/:id/disable",
       "surface": "backend-http",
       "method": "POST",
@@ -38342,28 +38276,6 @@
       ],
       "public_marker": false,
       "source": "backend/src/queues/workflow-files-offline-jobs.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/platform/jurisdiction-profiles/drafts",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/platform/jurisdiction-profiles/drafts",
-      "owning_module": "locale-policy",
-      "auth_class": "none-declared",
-      "guards": [],
-      "public_marker": false,
-      "source": "backend/src/locale-policy/locale-policy-jurisdiction-lifecycle.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/platform/jurisdiction-profiles/drafts/:id/publish",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/platform/jurisdiction-profiles/drafts/:id/publish",
-      "owning_module": "locale-policy",
-      "auth_class": "none-declared",
-      "guards": [],
-      "public_marker": false,
-      "source": "backend/src/locale-policy/locale-policy-jurisdiction-lifecycle.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/platform/policies",

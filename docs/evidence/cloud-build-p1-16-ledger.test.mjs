@@ -291,6 +291,33 @@ test('NOT_PROVEN repair sweep: the builder report lists each row under its ledge
   assert.deepEqual(listed, expected);
 });
 
+test('NOT_PROVEN repair2 F1: the map lists counting titles that exist, and G2.5 and G5.2 have one', () => {
+  const listed = map.items.flatMap((item) =>
+    item.existing_titles.with_row_label_and_requirement_id.map((entry) => {
+      const split = entry.indexOf(': ');
+      return {
+        row: item.item.split('/')[1],
+        file: entry.slice(0, split),
+        title: entry.slice(split + 2),
+      };
+    })
+  );
+  const stale = listed.filter(
+    ({ row, file, title }) =>
+      !title.includes(row) ||
+      !/\b(BP|API)-[A-Z]/.test(title) ||
+      title.includes('NOT_PROVEN') ||
+      !read(file).includes(title)
+  );
+  assert.deepEqual(stale, []);
+  const rows = new Set(listed.map((entry) => entry.row));
+  assert.deepEqual(
+    ['G2.5', 'G5.2'].filter((id) => !rows.has(id)),
+    []
+  );
+  assert.doesNotMatch(ledgerRow('G2.5').missing, /mutation proof/);
+});
+
 test('a dropped, duplicated, promoted or mis-cited entry is refused', () => {
   const [item] = map.items;
   const [first, ...rest] = ledger;

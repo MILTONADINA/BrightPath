@@ -3,13 +3,22 @@
   "head": "5657c8c02b5a7cc3b3ff40bb8ba95824bcea725c",
   "findings": [
     {
+      "file": "backend/src/messages/direct-message-proof.spec-helper.ts",
+      "line": 153,
+      "clause": "INV-CONTRACT-013 (schema changes only as migrations), gate [55]; join check",
+      "severity": "high",
+      "command": "node scripts/check-migration-only-ddl.mjs",
+      "last_line": "backend/src/messages/direct-message-proof.spec-helper.ts:153: direct DDL through $executeRaw tagged template",
+      "what": "The piece turns a repository gate red (exit 1, the only site it names). The fixture runs ALTER TABLE auth.users through $executeRaw on its throwaway database. CI runs scripts/ci-local-gates.sh (.github/workflows/code-quality-gates.yml:111), so the branch cannot join as it stands. Fix in the builder's lane without touching the gate: supply the stand-in columns in a way the gate accepts (not tried here)."
+    },
+    {
       "file": "backend/src/messages/conversation-participants.service.ts",
       "line": 26,
       "clause": "FR-027 (server-derived two-party audience)",
       "severity": "high",
       "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/messages/direct-message-proof.zz-verify-probe (temporary probe over the builder's PGlite harness, grant stubbed to true, deleted, not committed)",
       "last_line": "P6b addParticipants(direct, third=siblingParent): ACCEPTED added=1 | P6c notified=[teacher,siblingParent] | P6e conversation type is still direct | second probe: added admin reads: [\"before the third party joined\"] | third probe, third party with no link to any child: P6f added=1 notified=[siblingParent,teacher]",
-      "what": "NEW, not reported by the builder. addParticipants never reads the conversation type, so a 'direct' conversation takes a third member. The third member (here a parent of the sibling school, unrelated to every child in the third probe) is notified with the message preview. An added admin reads the history written before they joined. No test of the piece covers the two-party size. Latent: production binds DenyAllCommCapabilityGrants (messages.module.ts:59). Fix: refuse in addParticipants when conversations.type is 'direct', and refuse a direct send that has more than one other active participant. The file is held by the other cloud agent, so this goes to owner_must_add."
+      "what": "NEW, not reported by the builder. addParticipants never reads the conversation type, so a 'direct' conversation takes a third member. The third member (here a parent of the sibling school, unrelated to every child in the third probe) is notified with the message preview. An added admin reads the history written before they joined. No test of the piece covers the two-party size. Latent: production binds DenyAllCommCapabilityGrants (messages.module.ts:59). Fix: refuse in addParticipants when conversations.type is 'direct', and refuse a direct send that has more than one other active participant. The file is held by the other cloud agent, so this goes to owner_must_add. Reproduce with the builder's helpers: const conv = await crud.createConversation({type: DIRECT, participant_ids:[PEOPLE.teacher.id]}, PEOPLE.parent.id, T1); await members.addParticipants(conv.id, [PEOPLE.siblingParent.id], PEOPLE.parent.id, T1); then path.service.sendMessage(...) as parent and read notifications.recipient_id (crud = ConversationsCrudService, members = ConversationParticipantsService over the same PrismaService and path)."
     },
     {
       "file": "backend/src/messages/conversation-send-policy.helper.ts",
@@ -18,7 +27,7 @@
       "severity": "high",
       "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/messages/direct-message-proof.zz-verify-probe (temporary, deleted)",
       "last_line": "P1 parent(A) -> parent(school B): ACCEPTED | P2 student(A) -> teacher(school B): ACCEPTED | P3 parent -> unrelated student: ACCEPTED | P4 unrelated teacher -> student: ACCEPTED | P5 student -> unrelated parent(B): ACCEPTED | third probe: P1b links=0 parent -> unrelated parent(B): ACCEPTED notified=[siblingParent]",
-      "what": "NEW, not reported by the builder. A relationship check runs only for parent->educator and educator->parent (lines 101-105). Parent->parent, anything->student and student->anything have no relationship or school check, including across schools. The builder's F4 names only senders whose roles are not all relationship-bound; these senders are relationship-bound. In P1 both parents are guardians of the fixture child (it shows the missing school check); P1b repeats it with that link removed. So 'unrelated relationship' is proven for one pair family only, and 'recipient of another school is refused' is false for these pairs. Latent behind the deny-all grant. Which pairs may message is a product decision to record."
+      "what": "NEW, not reported by the builder. A relationship check runs only for parent->educator and educator->parent (lines 101-105). Parent->parent, anything->student and student->anything have no relationship or school check, including across schools. The builder's F4 names only senders whose roles are not all relationship-bound; these senders are relationship-bound. In P1 both parents are guardians of the fixture child (it shows the missing school check); P1b repeats it with that link removed. So 'unrelated relationship' is proven for one pair family only, and 'recipient of another school is refused' is false for these pairs. Latent behind the deny-all grant. Which pairs may message is a product decision to record. Reproduce with the builder's helpers: DELETE student_guardians row CHAIN.siblingLink; openConversation(db.prisma, [{key:'parent'},{key:'siblingParent'}]); send as parent: accepted. For the student cases set one seeded user_roles.role to 'student' first."
     },
     {
       "file": "backend/src/messages/conversation-send-policy.service.ts",
@@ -108,7 +117,7 @@
       "severity": "low",
       "command": "resolveBlockSuppression(tx, ...) -> resolveBlockSuppression(this.prisma, ...) inside the transaction callback; pnpm --filter backend exec jest src/record-boundaries/messages/FR-027.v1-disabled-guards.spec.ts",
       "last_line": "v1-block-outside-tx => v1: Tests: 6 passed, 6 total (killed by the older record-boundaries-message-send.services.spec.ts)",
-      "what": "The title says the read runs inside the writing transaction, but message-v1-disabled.spec-helper.ts:42 spreads tx into prisma, so the test sees only call order, not which client reads. Give the root client its own comm_user_blocks mock and assert it is not called."
+      "what": "The title says the read runs inside the writing transaction, but message-v1-disabled.spec-helper.ts:42 spreads tx into prisma, so the test sees only call order, not which client reads. Give the root client its own comm_user_blocks mock and assert it is not called. Moving the read in front of $transaction does fail this spec (1 failed), so the builder's red line stands; only a root-client read inside the callback survives."
     },
     {
       "file": "docs/evidence/cloud-direct-message-proof-report.json",
@@ -139,28 +148,93 @@
     }
   ],
   "criteria": [
-    { "id": "AC1", "result": "FAIL", "proof": "Every existing guard was removed once and a test failed: unrelated (mock 1, pg 71), blocked (mock 1, pg 2, v1 2), revoked sender (mock 1, pg 1), revoked recipient (pg 1), duplicate pre-check (mock 1), lost response (mock 1, pg 1), unsafe content (mock 1, pg 1, v1 1), attachment URL (mock 1), unaccepted attachment (mock 1, v1 1), attachment link (pg 1). The builder's red lines reproduce. FAIL because named hazards still have no guard: revoked role (F2), unrelated pairs, third party in a direct thread." },
-    { "id": "AC2", "result": "PASS", "proof": "98/98 at head on PGlite replaying the chain; DROP INDEX idx_conv_messages_client_msg_id in the fixture gives 97 passed, 1 failed; removing the P2002 catch gives 1 failed; refusal tests assert no message and no notification row." },
-    { "id": "AC3", "result": "FAIL", "proof": "58 single-predicate removals in conversation-recipient-directory.helper.ts: 57 fail a test; line 127 survives and is equivalent (re-join by primary key of a row filtered at line 109). Elsewhere on the send path several predicates are not noticed by the piece's tests (see findings), and another school's recipient is accepted for the unguarded pairs." },
-    { "id": "AC4", "result": "FAIL", "proof": "Titles overstate the unrelated-relationship and audience proof (see findings). No script reads the changed titles (git grep of scripts for NOT_PROVEN and the spec names)." },
-    { "id": "check-1 tests fail without the change", "result": "PASS", "proof": "Tests-only change over existing guards; the mutants above fail the new tests, and the files load and pass when restored (9/9, 6/6, 98/98)." },
-    { "id": "check-2 tenant and school predicates", "result": "FAIL", "proof": "messages-send.service.ts:118 has no tenant predicate; messages-attachment.helper.ts:55 predicate has no failing test." },
-    { "id": "check-3 a role name never grants", "result": "FAIL", "proof": "Pre-existing, not added by the piece: role labels decide whether any relationship check runs (F4). The capability check still comes first." },
-    { "id": "check-4 unbound or erroring source refuses", "result": "FAIL", "proof": "Erroring participant, recipient, restriction, block, role, matrix, settings and relationship reads each refuse and store nothing (temporary probe). A recipient with no role row is admitted (F1, F2)." },
-    { "id": "check-5 nobody acts on themselves", "result": "PASS", "proof": "A direct conversation with one's own upper-cased id is refused; the send excludes the sender from database participant ids. The record-boundary self refusal is not noticed by the piece; the older record-boundaries-message-send.services.spec.ts fails when it is removed." },
-    { "id": "check-6 stable codes, no protected identifier", "result": "PASS", "proof": "Block refusal MESSAGE_RECIPIENT_UNAVAILABLE; relationship refusal falls back to code FORBIDDEN; the suite asserts no person id or name. The suite asserts message text for the relationship refusal, not the code." },
-    { "id": "check-7 no cast, suppression or weakened test", "result": "PASS", "proof": "grep of added lines is empty; eslint exit 0 on the three other changed .ts files and the mock spec; the two new .ts files have no tsc diagnostic. Changed assertions are titles and a stricter mock." },
-    { "id": "check-8 nothing admitted or enabled", "result": "PASS", "proof": "Diff is tests, test support and a report." },
-    { "id": "check-9 migrations", "result": "PASS", "proof": "No migration in the diff." },
-    { "id": "check-10 lane", "result": "PASS", "proof": "All 6 changed files are in the builder's lane." },
-    { "id": "join [43] [44]", "result": "PASS", "proof": "check-applied-schema-deps, check-behavioural-proofs, check-cross-surface-source-proofs (selftests and runs) and check-backend-jest-mount-scope exit 0." },
-    { "id": "join stands alone against origin/dev", "result": "PASS", "proof": "origin/dev 44978dfb4c contains the base; the piece brings 5 commits and 6 files; git merge-tree is clean; dev changed none of the product paths these proofs exercise. No module added, so no registration to check." }
+    {
+      "id": "AC1",
+      "result": "FAIL",
+      "proof": "Every existing guard was removed once and a test failed: unrelated (mock 1, pg 71), blocked (mock 1, pg 2, v1 2), revoked sender (mock 1, pg 1), revoked recipient (pg 1), duplicate pre-check (mock 1), lost response (mock 1, pg 1), unsafe content (mock 1, pg 1, v1 1), attachment URL (mock 1), unaccepted attachment (mock 1, v1 1), attachment link (pg 1). The builder's red lines reproduce. FAIL because named hazards still have no guard: revoked role (F2), unrelated pairs, third party in a direct thread."
+    },
+    {
+      "id": "AC2",
+      "result": "PASS",
+      "proof": "98/98 at head on PGlite replaying the chain; DROP INDEX idx_conv_messages_client_msg_id in the fixture gives 97 passed, 1 failed; removing the P2002 catch gives 1 failed; refusal tests assert no message and no notification row."
+    },
+    {
+      "id": "AC3",
+      "result": "FAIL",
+      "proof": "58 single-predicate removals in conversation-recipient-directory.helper.ts: 57 fail a test; line 127 survives and is equivalent (re-join by primary key of a row filtered at line 109). Elsewhere on the send path several predicates are not noticed by the piece's tests (see findings), and another school's recipient is accepted for the unguarded pairs."
+    },
+    {
+      "id": "AC4",
+      "result": "FAIL",
+      "proof": "Titles overstate the unrelated-relationship and audience proof (see findings). No script reads the changed titles (git grep of scripts for NOT_PROVEN and the spec names)."
+    },
+    {
+      "id": "check-1 tests fail without the change",
+      "result": "PASS",
+      "proof": "Tests-only change over existing guards; the mutants above fail the new tests, and the files load and pass when restored (9/9, 6/6, 98/98)."
+    },
+    {
+      "id": "check-2 tenant and school predicates",
+      "result": "FAIL",
+      "proof": "messages-send.service.ts:118 has no tenant predicate; messages-attachment.helper.ts:55 predicate has no failing test."
+    },
+    {
+      "id": "check-3 a role name never grants",
+      "result": "FAIL",
+      "proof": "Pre-existing, not added by the piece: role labels decide whether any relationship check runs (F4). The capability check still comes first."
+    },
+    {
+      "id": "check-4 unbound or erroring source refuses",
+      "result": "FAIL",
+      "proof": "Erroring participant, recipient, restriction, block, role, matrix, settings and relationship reads each refuse and store nothing (temporary probe). A recipient with no role row is admitted (F1, F2)."
+    },
+    {
+      "id": "check-5 nobody acts on themselves",
+      "result": "PASS",
+      "proof": "A direct conversation with one's own upper-cased id is refused; the send excludes the sender from database participant ids. The record-boundary self refusal is not noticed by the piece; the older record-boundaries-message-send.services.spec.ts fails when it is removed."
+    },
+    {
+      "id": "check-6 stable codes, no protected identifier",
+      "result": "PASS",
+      "proof": "Block refusal MESSAGE_RECIPIENT_UNAVAILABLE; relationship refusal falls back to code FORBIDDEN; the suite asserts no person id or name. The suite asserts message text for the relationship refusal, not the code."
+    },
+    {
+      "id": "check-7 no cast, suppression or weakened test",
+      "result": "PASS",
+      "proof": "grep of added lines is empty; eslint exit 0 on the three other changed .ts files and the mock spec; the two new .ts files have no tsc diagnostic. Changed assertions are titles and a stricter mock."
+    },
+    {
+      "id": "check-8 nothing admitted or enabled",
+      "result": "PASS",
+      "proof": "Diff is tests, test support and a report."
+    },
+    {
+      "id": "check-9 migrations",
+      "result": "PASS",
+      "proof": "No migration in the diff."
+    },
+    {
+      "id": "check-10 lane",
+      "result": "PASS",
+      "proof": "All 6 changed files are in the builder's lane."
+    },
+    {
+      "id": "join gate scripts",
+      "result": "FAIL",
+      "proof": "[43], [44] and check-backend-jest-mount-scope pass. Of the 50 argument-free check scripts ci-local-gates.sh calls, two fail: [55] check-migration-only-ddl.mjs, caused by the piece (see findings), and run-file-bucket-bootstrap-proof.mjs, which needs Docker."
+    },
+    {
+      "id": "join stands alone against origin/dev",
+      "result": "PASS",
+      "proof": "origin/dev 44978dfb4c contains the base; the piece brings 5 commits and 6 files; git merge-tree is clean. Since the base, dev changed backend/src only under academic/ and privacy-rights/ (legal holds, rights cases), and nothing under backend/prisma, backend/test or supabase. No module added, so no registration to check."
+    }
   ],
   "not_done": [
-    "Full backend suite, canonical Docker verification, the full local gate script and gate [84] as a whole (no Docker; only the sections and files named above were run).",
+    "Full backend suite, canonical Docker verification and ci-local-gates.sh as a whole. Its node test-floor suites and gate [84] were not run; the Docker-dependent file-bucket proof could not run.",
     "The package-wide tsc --noEmit was not run. A temporary tsconfig over the four changed test files gave no diagnostic in the two new files; it reported FR-027 mock spec line 249 (that line dates from d4c7d411d, before this piece) and comm-admin.access.ts errors caused by the narrow file list.",
     "Concurrency was proven on PGlite with a pool of one connection, not on a multi-connection PostgreSQL server.",
     "HTTP-level behaviour (guards, pipes, exception envelope) was not exercised; services were called directly with the capability grant stubbed to true.",
-    "The identity.relationships fragment of the relationship query (flag off) was not mutated."
+    "The identity.relationships fragment of the relationship query (flag off) was not mutated.",
+    "Semgrep invariants ratchet (gate 8): semgrep is not installed here."
   ]
 }

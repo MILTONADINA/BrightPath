@@ -30,6 +30,36 @@ finished on the Mac. You draft the catalogue ADDENDUM rows for the bindings belo
 - (bind-counseling-reader) `{"n": 5, "where": "backend/src/auth/role-grants/school-capability-holding.helper.ts; callers backend/src/counseling/counseling-capability.guard.ts:45 and backend/src/counseling/counseling-disclosure-received.helper.ts:37", "missing": "A reader form answering 'in which schools does P hold C'. The reader answers for one school only; these callers use organizationsWith."}`
 - (bind-counseling-reader) `{"n": 6, "where": "backend/src/counseling/counseling-capability.service.ts:38-53", "missing": "Second-factor and impersonation inputs. The reader needs the caller to refuse impersonation and to pass secondFactorVerified from the session; has() and organizationsWith() take neither."}`
 
+## Already requested (CTO; check it so nobody drafts the same thing twice)
+
+A binding whose request below already NAMES the capability ids (items 2 to 6) is not drafted again: give one line for it, class `-`, note
+`already requested, item N`. Items 1 and 7 to 9 name a gap with no ids: draft those. Item 8 (the institution acts) is classed by
+another agent: leave it out.
+
+> Rule (supervisor 08:19 CST): the spec names a holder: bind that; spec silent and the act is inside one school: a PROVISIONAL named
+> capability (spec row first); tenant-wide, cross-school or platform: stays refused.
+> 
+> 1. The 18 "kind 2" rows of notes/class-c-ruling-1223.tsv, and its listed disagreements with the grant table.
+> 2. TIMETABLE: timetable.view, draft, publish, withdraw, exception.record, utilization.read, policy.configure (J086; the student
+>    projection may be an own right of the learner or guardian: check the spec).
+> 3. Two drafting acts (platform operations piece): draft an evidence hold on a file or message; draft a national exam result record
+>    (each paired against its approver family: evidence_hold, national_exam_result).
+> 4. TVET requests (J161, J085), ruled: tvet.assessor_qualification.request (FR-022), tvet.placement_record.request (FR-018); MFA NONE; no pair.
+> 5. finance.governance.* (J175, J196): no id in PRINCIPAL_OPERATION_METADATA (principal-capabilities.capabilities.ts:114).
+> 6. PRIVACY (feature 24), found by the locale binder; all refused today, no role holder:
+>    - open a rights case (no capability id): the subject, an authorized guardian or the school privacy contact (24:38, :172): mostly an own right.
+>    - privacy.case.read: school privacy contact or platform operator (24:143, :174).
+>    - privacy.erasure.approve: school privacy contact AND platform operator, distinct from the executor (24:48, :173).
+>    - privacy.erasure.execute: same (24:49, :173).
+>    The spec names a holder (the school privacy contact): how is a privacy contact named? If by a named appointment, it is an approver
+>    family, not a capability.
+> 7. LMS: the quiz DRAFT capability (the LMS binder is checking whether the table names one); forum moderation (LMS_FORUM_GRANTS is a
+>    role map with empty lists: who moderates a forum?).
+> 8. Institution acts (roadmap item 44): 77 routes with no stored grant naming their acts; a classification is being written to
+>    notes/item44-institution-acts-1223.tsv.
+> 9. Accommodation and security lifecycle (cloud binders stopped: their capability ids are not in the table).
+> The cloud is drafting rows per module group on branches docs/catalogue-rows-<group>-20261223 (TSV under docs/evidence/): merge from those.
+
 ## The file
 
 Tab separated, a header line, then one row per binding (split a row that asks several capabilities). Columns:

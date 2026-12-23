@@ -1,6 +1,6 @@
 {
   "verdict": "FIX",
-  "verdict_reason": "One finding (F1): a spec test of this piece is red at the pinned head. The five review questions found no way in, no admit path and no cross-tenant ownership path.",
+  "verdict_reason": "F1 only: a spec test of this piece is red at the pinned head. It is a stale assertion, not a security hole. The five review questions found no way in, no admit path and no cross-tenant ownership path.",
   "head": "2a33f40930065e1d4544b1bc92b9c633a36dbba3",
   "base": "feature/signup-integration-20261222",
   "refusal_review": {
@@ -104,12 +104,13 @@
   "findings": [
     {
       "id": "F1",
-      "severity": "HIGH (the head cannot pass its backend tests; NOT a security bypass, the routes are refused)",
+      "severity": "BLOCKING red spec test. Not a bypass, a boundary or a money defect: the routes are refused.",
       "file": "backend/src/signup-integration/signup-person-bff.http.spec.ts:478-497",
-      "summary": "'every route is refused in a release runtime before its own authority' is red at the head: it expects 503 RELEASE_AUTHORITY_UNAVAILABLE and gets 404 RELEASE.OPERATION.DISABLED.",
+      "summary": "'every route is refused in a release runtime before its own authority' is red at the head: it expects status 503 and gets 404.",
       "cause": "Commit ca952c1d changed the five answers to 404 and did not update this assertion; the file was last changed in 066913fd, before it.",
-      "evidence": "pnpm --filter backend exec jest src/signup-integration/signup-person-bff.http.spec.ts: Tests: 1 failed, 23 passed, 24 total; expected 503 \"Service Unavailable\", got 404 \"Not Found\". Tree identical to the head when run. Not one of the brief's known open reds.",
-      "fix": "In lines 491-494 expect 404 and RELEASE.OPERATION.DISABLED; keep the two 'not called' assertions. Not applied and not run (read-only)."
+      "evidence": "pnpm --filter backend exec jest src/signup-integration/signup-person-bff.http.spec.ts: Tests: 1 failed, 23 passed, 24 total; expected 503 \"Service Unavailable\", got 404 \"Not Found\". Tree identical to the head when run. The response code was not printed; RELEASE.OPERATION.DISABLED is what signup-release-refusal.spec.ts asserts for the same five routes.",
+      "fix": "In lines 491-494 expect 404 and RELEASE.OPERATION.DISABLED; keep the two 'not called' assertions. Not applied and not run (read-only).",
+      "why_not_a_known_red": "The spec is run by gate [28] (scripts/ci-local-gates.sh:1527). The known [28] and [60] reds are lines naming removed files: platform-pricing and platform-payments specs in [28], platform-price-list-persistence.test.mjs in [60] (signup-integration-r7-report.json records the same cause). This is an assertion failure in a file that exists, so removing those lines does not clear it. If the CTO counts it under the [28] red, the verdict reads ACCEPT with F1 as a follow-up."
     }
   ],
   "follow_ups": [
@@ -126,11 +127,46 @@
   ],
   "six_points": {
     "note": "Points 3 and 5 concern screens and were not judged: the portal is outside part A. This verdict does not say sign-up is finished.",
-    "signup.intent.bootstrap": { "1": "holds", "2": "holds in a configured practice runtime", "3": "not judged", "4": "holds", "5": "not judged", "6": "holds" },
-    "signup.intent.resume": { "1": "holds", "2": "holds in a configured practice runtime", "3": "not judged", "4": "holds", "5": "not judged", "6": "holds" },
-    "signup.person.register": { "1": "holds", "2": "holds in a configured practice runtime", "3": "not judged", "4": "holds", "5": "not judged", "6": "holds" },
-    "signup.person.confirm": { "1": "holds", "2": "holds only where the code can be read", "3": "not judged", "4": "holds", "5": "not judged", "6": "DOES NOT HOLD: the code goes to an in-memory practice mailbox that no product route reads, so only an in-process harness can obtain it" },
-    "signup.school.open": { "1": "holds", "2": "DOES NOT HOLD: the module binds refusingSignupTrialTerms, so every open answers SCHOOL_TRIAL_OFFER_UNAVAILABLE; tests inject published terms", "3": "not judged", "4": "holds by design (policy-issued grant)", "5": "not judged", "6": "DOES NOT HOLD: backend/src has no terms source other than the refusing one" }
+    "signup.intent.bootstrap": {
+      "1": "holds",
+      "2": "holds in a configured practice runtime",
+      "3": "not judged",
+      "4": "holds",
+      "5": "not judged",
+      "6": "holds"
+    },
+    "signup.intent.resume": {
+      "1": "holds",
+      "2": "holds in a configured practice runtime",
+      "3": "not judged",
+      "4": "holds",
+      "5": "not judged",
+      "6": "holds"
+    },
+    "signup.person.register": {
+      "1": "holds",
+      "2": "holds in a configured practice runtime",
+      "3": "not judged",
+      "4": "holds",
+      "5": "not judged",
+      "6": "holds"
+    },
+    "signup.person.confirm": {
+      "1": "holds",
+      "2": "holds only where the code can be read",
+      "3": "not judged",
+      "4": "holds",
+      "5": "not judged",
+      "6": "DOES NOT HOLD: the code goes to an in-memory practice mailbox that no product route reads, so only an in-process harness can obtain it"
+    },
+    "signup.school.open": {
+      "1": "holds",
+      "2": "DOES NOT HOLD: the module binds refusingSignupTrialTerms, so every open answers SCHOOL_TRIAL_OFFER_UNAVAILABLE; tests inject published terms",
+      "3": "not judged",
+      "4": "holds by design (policy-issued grant)",
+      "5": "not judged",
+      "6": "DOES NOT HOLD: backend/src has no terms source other than the refusing one"
+    }
   },
   "spec_runs": [
     "signup-release-refusal.spec.ts: 14 passed",
@@ -155,7 +191,8 @@
     "school-signup.persistence.repo-contract.test.ts: 1 passed",
     "signup-school-handoff.spec.ts: 4 passed",
     "signup-tables.repo-contract.test.ts: 1 passed",
-    "deploy/selfhost/practice/signup-integration/served-journey.test.mjs: 17 passed, 0 failed"
+    "deploy/selfhost/practice/signup-integration/served-journey.test.mjs: 17 passed, 0 failed",
+    "adr007-bearer-alone-ceremony-routes.spec.ts: 35 passed"
   ],
   "checks": {
     "unbounded-queries": "PASS: 8403 backend files, 1712 findMany calls, zero unbounded",
@@ -169,6 +206,6 @@
   "not_done": [
     "No type check: no code was changed.",
     "Trial lifecycle, read-only standing, commercial policy, safeguard service and portal specs were not run (outside part A).",
-    "The brief's known open reds were not examined."
+    "The gate script was not run. The other known reds (commercial-policy catalogue rows, wire contract) were not examined; for [28] and [60] only the file names in those sections were checked against the tree."
   ]
 }

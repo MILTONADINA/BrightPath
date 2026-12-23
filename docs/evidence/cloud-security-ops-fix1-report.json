@@ -1,0 +1,279 @@
+{
+  "verdict": "DONE",
+  "job": "cloud-security-ops-fix1-20261222",
+  "base": {
+    "branch": "chore/cloud-base-verify-security-ops-20261222",
+    "head": "b3f745e3ddbabe596fb2a72e2e2b82b27f78f595"
+  },
+  "branch": "feature/cloud-security-ops-fix1-20261222",
+  "repair_round": "1 of at most 2",
+  "summary": "All 13 verifier findings (5 medium, 8 low) are closed, each with a test. Nothing is admitted, enabled or activated. No pull request, no merge.",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/common/security-content/redirect-allowlist-lifecycle.service.spec.ts: 'a published entry admits its path and below, never another path (F1)', 'a stored entry with no path admits nothing (F1)', 'keeps each path with its own origin, once each (F1)', 'refuses the path %j (F1)'",
+      "failing_line": "Expected: false  Received: true  (Tests: 2 failed, 18 skipped, 1 passed, 21 total)",
+      "passing_line": "Tests: 504 passed, 504 total (src/common/security-content); persistence proof 26 passed, 26 total",
+      "commit": "05bcde29",
+      "why_left": ""
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/security-ops/security-incident-evidence.service.spec.ts: 'A4: a later, shorter period leaves a recorded incident on its version (F2)', 'A4: a later, longer period does not reopen a recorded incident (F2)', 'A4: an incident with no stored version keeps the period published when it was recorded (F2)'",
+      "failing_line": "Received promise rejected instead of resolved  (Tests: 3 failed, 4 passed, 7 total)",
+      "passing_line": "Tests: 50 passed, 50 total (incident specs)",
+      "commit": "76f1c574",
+      "why_left": ""
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/security-ops/security-retention-policies.service.spec.ts: 'AC2 refuses %s to a stranger with no capability and no approver naming' (listDrafts, listVersions, inForce)",
+      "failing_line": "expected a refusal  (guards removed; Tests: 3 failed, 11 skipped, 14 total)",
+      "passing_line": "Tests: 14 passed, 14 total (guards restored)",
+      "commit": "783db176",
+      "why_left": ""
+    },
+    {
+      "id": "F4",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/common/session-custody/security-profile-lifecycle.service.spec.ts: 'refuses %s until the approver names it (F4)', 'refuses a version that forces the weakest approved values (F4)'",
+      "failing_line": "expected a refusal  (one run with the F6 cases; Tests: 7 failed, 20 passed, 27 total)",
+      "passing_line": "Tests: 27 passed, 27 total",
+      "commit": "404feffb",
+      "why_left": ""
+    },
+    {
+      "id": "F5",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/common/session-custody/security-profile-lifecycle.service.spec.ts: 'refuses a lowered lower bound until the approver names it'",
+      "failing_line": "expected a refusal  (lower-bound comparison removed; Tests: 1 failed, 20 skipped, 21 total)",
+      "passing_line": "Tests: 21 passed, 21 total (comparison restored)",
+      "commit": "783db176",
+      "why_left": ""
+    },
+    {
+      "id": "F6",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/common/session-custody/security-profile-lifecycle.service.spec.ts: 'counts everything as weakened when the binding names %s (F6)' (3 cases)",
+      "failing_line": "expected a refusal  (one run with the F4 cases; Tests: 7 failed, 20 passed, 27 total)",
+      "passing_line": "Tests: 27 passed, 27 total",
+      "commit": "404feffb",
+      "why_left": ""
+    },
+    {
+      "id": "F7",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/common/security-content/governed-record.helper.spec.ts: 'feature 33 FR-016 only a plain true admits (F7)'; 'AC2 refuses a read when the ... port answers a string (F7)' in the retention, profile and redirect specs",
+      "failing_line": "Tests: 9 failed, 79 passed, 88 total",
+      "passing_line": "Tests: 88 passed, 88 total",
+      "commit": "f28caf04",
+      "why_left": ""
+    },
+    {
+      "id": "F8",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/security-ops/security-governance-persistence.repo-contract.test.ts: 'refuses in the database too a %s publisher who drafted it, or a forged drafter' (4 families)",
+      "failing_line": "Received string: \"accepted\"  (the three CHECKs off, then the three draft foreign keys reduced; one failure per family, and 'still lets a school leave with its records' failed as a knock-on)",
+      "passing_line": "Tests: 44 passed, 44 total (migrations restored)",
+      "commit": "9d45e286",
+      "why_left": ""
+    },
+    {
+      "id": "F9",
+      "severity": "low",
+      "status": "closed",
+      "test": "security-retention-policies.service.spec.ts: 'AC4 a page cursor from another school is unknown (F9)', 'AC4 an intent id used in another tenant refuses nothing here (F9)'; security-entry-procedures.service.spec.ts: 'AC4 a page cursor from another school is unknown (F9)'",
+      "failing_line": "Tests: 1 failed, 16 passed, 17 total  (retention predicates removed one at a time); Tests: 1 failed, 11 passed, 12 total  (entry procedure predicates)",
+      "passing_line": "Tests: 29 passed, 29 total",
+      "commit": "0ea89b29",
+      "why_left": ""
+    },
+    {
+      "id": "F10",
+      "severity": "low",
+      "status": "closed",
+      "test": "security-governance-persistence.repo-contract.test.ts: 'refuses a delete of %s issued from inside an unrelated trigger', 'judges a nested delete by the parents: %s', 'still lets a tenant leave with its records'",
+      "failing_line": "Received string: \"accepted\"  (Tests: 11 failed, 29 passed, 40 total)",
+      "passing_line": "Tests: 44 passed, 44 total",
+      "commit": "9d45e286",
+      "why_left": ""
+    },
+    {
+      "id": "F11",
+      "severity": "low",
+      "status": "closed",
+      "test": "redirect-allowlist-lifecycle.service.spec.ts: 'binds lists, cursors and version numbers to one surface (F11)'; security-profile-lifecycle.service.spec.ts: 'binds lists, cursors and version numbers to one profile id (F11)'",
+      "failing_line": "Tests: 1 failed, 34 passed, 35 total  (redirect predicates removed one at a time); Tests: 1 failed, 28 passed, 29 total  (profile predicates)",
+      "passing_line": "Tests: 64 passed, 64 total",
+      "commit": "798b2c00",
+      "why_left": ""
+    },
+    {
+      "id": "F12",
+      "severity": "low",
+      "status": "closed",
+      "test": "redirect-allowlist-lifecycle.service.spec.ts: 'the reader drops a stored origin that is not exact (F12)'; security-governance-persistence.repo-contract.test.ts: 'refuses in the database an origin or path that is not exact'",
+      "failing_line": "+ Received  + 16  (reader re-check removed; inexact origins returned; Tests: 1 failed, 20 skipped, 21 total)",
+      "passing_line": "Tests: 504 passed, 504 total; persistence proof 26 passed, 26 total",
+      "commit": "05bcde29",
+      "why_left": ""
+    },
+    {
+      "id": "F13",
+      "severity": "low",
+      "status": "closed",
+      "test": "'AC5 refuses a publication intent another school of the tenant used (F13)' in security-retention-policies.service.spec.ts and security-entry-procedures.service.spec.ts",
+      "failing_line": "\"code\": \"SECURITY.VERSION.STALE\" received, IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST expected  (Tests: 2 failed, 29 passed, 31 total)",
+      "passing_line": "Tests: 31 passed, 31 total",
+      "commit": "c30958ee",
+      "why_left": ""
+    }
+  ],
+  "spec_map": [
+    {
+      "requirement": "feature 33 FR-018 (an incident keeps the retention version it was recorded under)",
+      "findings": ["F2"],
+      "code": ["security-incident-evidence.helper.ts retentionPolicyOfIncident", "security-incident-evidence.service.ts record", "20261223002004"]
+    },
+    {
+      "requirement": "feature 33 FR-019 (every weakening is named; an unloadable binding counts as weakened)",
+      "findings": ["F4", "F5", "F6"],
+      "code": ["security-profile-strength.helper.ts", "security-profile-publish.helper.ts"]
+    },
+    {
+      "requirement": "feature 33 FR-020 with feature 79 FR-008 (exact origin and path entries)",
+      "findings": ["F1", "F12"],
+      "code": ["redirect-allowlist-entries.helper.ts", "redirect-allowlist-published.service.ts", "redirect-allowlist.service.ts", "20261223002005"]
+    },
+    {
+      "requirement": "feature 33 FR-016 (named approver or operator only; drafter is not the publisher; append only)",
+      "findings": ["F3", "F7", "F8", "F10"],
+      "code": ["governed-record.helper.ts", "security-governance-access.service.ts", "both lifecycle services", "20261223002006"]
+    },
+    {
+      "requirement": "feature 33 acceptance criteria on scope and idempotency (school, tenant, surface, profile)",
+      "findings": ["F9", "F11", "F13"],
+      "code": ["security-entry-procedure-publish.helper.ts", "security-retention-publish.helper.ts"]
+    }
+  ],
+  "design_choices": [
+    "F1: a version entry is an (origin, path_prefix) pair, as feature 79 FR-008 requires, instead of amending feature 79. This replaces the builder report's pick that an entry is a whole origin. '/' admits every path only when written.",
+    "F2: the version is pinned on the incident (new nullable column). A row without one is read against the newest version of its class published no later than the incident was recorded. Recording refuses when no policy is published, so new evidence always carries a pin.",
+    "F4: the catalogue declares no strength direction, so any change to a setting's admitted values must be acknowledged, including a narrowing. Owner impact: more publications need acknowledgement. The alternative is a per-key direction declared by the owner.",
+    "F6: a configured or half-configured binding that cannot be loaded is compared against nothing, so every entry and the evidence age are named. No new error code.",
+    "F10: a nested delete is allowed only when the row has a tenant_id and its tenant or organization row is gone. Platform tables never allow it.",
+    "F12: the two new database CHECKs are NOT VALID, so no existing row is rewritten or refused.",
+    "F13: after a unique-key collision the publisher looks up the intent id by (tenant_id, intent_id), which is the unique key. A school-scoped lookup would still answer STALE; guessing from the constraint would misreport the retention version race."
+  ],
+  "needs_decision": [],
+  "changed_assertions": [
+    {
+      "file": "security-profile-lifecycle.service.spec.ts",
+      "test": "publishes %s with no acknowledgement: 'a narrowed range', 'a set inside the range it replaces', 'a single-value range inside the set'",
+      "old": "published with weakened_settings: []",
+      "new": "refused SECURITY.VERSION.WEAKENING_UNACKNOWLEDGED naming the key. The publish cases are now 'the same content' and 'same admitted values written in another order', plus the unchanged added-feature and fresher-evidence case."
+    },
+    {
+      "file": "redirect-allowlist-lifecycle.service.spec.ts",
+      "test": "draft inputs and both inForce assertions",
+      "old": "drafts give origins; inForce answers {available, origins}",
+      "new": "drafts give entries with an explicit '/'; inForce answers {available, entries}"
+    },
+    {
+      "file": "redirect-allowlist-lifecycle.http.spec.ts",
+      "test": "request body, response and malformed cases",
+      "old": "origins",
+      "new": "entries of {origin, path_prefix}; the old origins key is now one of the refused bodies"
+    },
+    {
+      "file": "security-governance-persistence.repo-contract.test.ts",
+      "test": "redirect published entries, and the redirect two-person test",
+      "old": "maps published entries to two origins; two-person refusal for redirect only",
+      "new": "maps to [origin, path_prefix] pairs ('http://localhost:8080','/'), ('https://a.example.org','/reset'); the two-person test covers all four families with the same /two_people/ and /draft_fk/ expectations"
+    }
+  ],
+  "sibling_sweep": [
+    "F2: only the incident reader evaluates retention expiry; visitor and round records have none. security-incidents.service.ts creates incidents with no retention_class, so no period applies to them.",
+    "F7: the five port answers tested by truthiness were all fixed (two lifecycle services, two governed-record helper checks, governance access).",
+    "F13: entry procedure and retention publication were fixed. Redirect and profile publication intents are globally unique and looked up unscoped, so they already answer reuse correctly."
+  ],
+  "owner_must_add": [
+    "Register SecurityGovernanceModule, SecurityProfileLifecycleModule and RedirectAllowlistLifecycleModule, and bind their ports (builder report: ports, grant_source_trap).",
+    "scripts/migration-rls-control-plane-allowlist.json: the four control-plane tables as PLATFORM_CONTROL_PLANE, with ALLOWLIST_SIZE and ALLOWLIST_SHA256 in scripts/check-migration-rls.mjs.",
+    "supabase/migrations/tests/preflight-g3-4.helper.mjs and scripts/run-preflight-g3-4-postgres.mjs: census.tables 316 -> 318 (same 318 tables on base and on this branch).",
+    "Domain persistence contract: reviewed contracts for the four tables and a JSON registration for security_profile_version_drafts.parameters.",
+    "Operation and release catalogue, error codes and detail keys, then regenerate openapi.json and the client projections once the modules are registered.",
+    "Apply 20261223002004 and 20261223002005 before this code runs: incident recording writes retention_policy_version and the redirect reader selects path_prefixes.",
+    "The redirect draft and in-force request and response shapes changed from origins to entries. The routes are not mounted, so no client uses them.",
+    "Outside this lane, found while testing F10: trigger finance_materialization_generation (migration 20260826090000) makes a tenant delete fail on finance_materialization_generations_tenant_id_fkey. The F10 test disables it in its throwaway database only."
+  ],
+  "commits": [
+    "783db176 test(security-ops): cover the retention read checks and the profile lower bound (F3, F5)",
+    "404feffb fix(session-custody): name every changed setting and fail closed on an unreadable binding (F4, F6)",
+    "76f1c574 fix(security-ops): hold an incident to the retention version it was recorded under (F2)",
+    "05bcde29 fix(security-content): approve exact origin and path entries for redirect versions (F1, F12)",
+    "f28caf04 fix(security-ops): admit only a plain true from an approver or operator port (F7)",
+    "0ea89b29 test(security-ops): cover the school and tenant predicates of cursors and intent lookups (F9)",
+    "798b2c00 test(security-ops): cover the surface and profile binding of lists, cursors and versions (F11)",
+    "c30958ee fix(security-ops): refuse a publication intent another school used as reused, not stale (F13)",
+    "9d45e286 fix(db): allow a nested delete of a governed record only when its tenant or school is gone (F10); prove the database guards of all four families (F8)",
+    "plus the commit that adds this report"
+  ],
+  "piece_tests_last_lines": [
+    "jest src/security-ops src/common/session-custody src/common/security-content src/security: Test Suites: 170 passed, 170 total / Tests: 1757 passed, 1757 total (builder: 1707)",
+    "security-governance-persistence.repo-contract.test.ts: Tests: 44 passed, 44 total (builder: 25)",
+    "jest src/onboarding src/auth/signup-intents src/communication/email/system-email src/queues: Test Suites: 156 passed, 156 total / Tests: 1338 passed, 1338 total",
+    "jest release-catalogue, operation-disabled census, common/validation, separation-of-duty census, app.module, common/errors: Test Suites: 62 passed, 62 total / Tests: 919 passed, 919 total",
+    "all repo-contract: Test Suites: 1 failed, 89 passed, 90 total / Tests: 1 failed, 559 passed, 560 total (boot-baseline-v2.repo-contract.test.ts:677, the failure the verifier recorded on base 6224309197; not in this diff)",
+    "tsc --noEmit --incremental false: exit 0; eslint on the 24 changed .ts files: no lint findings"
+  ],
+  "checks": {
+    "pass": [
+      "check-tenancy-invariants (114 current / 114 recorded)",
+      "check-spec-traceability",
+      "check-backend-jest-mount-scope",
+      "security-inventories --check",
+      "check-release-catalogue (unmapped_new=0)",
+      "check-openapi-freshness",
+      "check-openapi-response-schemas",
+      "check-dto-column-bounds",
+      "check-controller-dto-bindings",
+      "check-endpoint-dto-binding",
+      "check-applied-schema-deps",
+      "scan-unapplied-schema-deps",
+      "check-prisma-applied-native-types",
+      "check-vendored-baseline-freshness",
+      "check-migration-only-ddl",
+      "check-migration-review",
+      "check-migration-order --base origin/chore/cloud-base-verify-security-ops-20261222 (3 added)",
+      "scan-query-contract-drift",
+      "check-behavioural-proofs",
+      "whole_chain_prisma_parity (3 of 3)"
+    ],
+    "red_on_the_untouched_base_too": [
+      "check-migration-rls: the same 4 unclassified-no-tenant-id tables",
+      "check-domain-persistence-contract: the same 559 findings against 554 recorded (FR-008 parameters, 4 FR-014)",
+      "generate-operation-catalogue --check: STALE: backend/operation-catalogue.json does not match source",
+      "preflight_g3_4_*: 3 of 3 fail, first on 'unclassified redirect_allowlist_version_drafts', then on census.tables 318 !== 316. In a throwaway worktree with the four tables classified and the pin at 318, this branch passed 321 of 321 (742 migrations, replay_failures=0). Nothing of that edit is committed."
+    ],
+    "check_migration_order_without_base": "cannot resolve base origin/dev or dev; refusing to pass (this clone has neither)"
+  },
+  "not_done": [
+    "Coverage was not re-measured.",
+    "semgrep is not installed here, so the semgrep ratchet was not run.",
+    "scripts/ci-local-gates.sh was not run as a whole; the checks listed above were run one by one.",
+    "No Docker: the finance Postgres regression and the canonical backend verification were not run.",
+    "Module registration, catalogues, pins, the error registry and generated files were not touched (outside the lane)."
+  ]
+}

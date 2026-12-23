@@ -20,10 +20,10 @@
       "answer": "No path found. By backend reading; the spec test stands in for the server, so it does not prove this.",
       "evidence": [
         "Reversal queue: tenant_id plus granted schools. backend/src/finance-collection/finance-collection-capability.guard.ts:121; ledger/ledger-adjustment.helper.ts:148; ledger/ledger-headroom.helper.ts:25.",
-        "Fee drafts and versions: tenant_id plus granted schools, plus same-tenant definitions with no school (by design): backend/src/finance/fee-policy-scope.helper.ts:11,18; finance/fee-policy-list.helper.ts.",
+        "Fee drafts and versions: tenant_id plus granted schools, plus same-tenant definitions with no school (by design): backend/src/finance/fee-policy-list.helper.ts:22,27; finance/fee-policy-scope.helper.ts:11,18.",
         "Corrections: tenant_id plus exactly one granted school. finance-adjustments-admission.guard.ts:195; finance-adjustments-scope.helper.ts:18; finance-corrections-read.service.ts:68,92,97; finance-corrections-decide.helper.ts:36.",
         "Statements with no school sent: the server scopes to the schools of the grant and refuses an empty or tenant-wide scope. backend/src/finance/finance-student-statement-access.helper.ts:17,40,60.",
-        "Client cache: the new list key can be [..., null] for every grant-only person, but the portal clears the query cache on any principal, tenant or school change and on sign-out: apps/portal/src/layouts/PortalPrincipalBoundary.tsx, contexts/AuthContext.tsx:188."
+        "Client cache: the new list key can be [..., null] for every grant-only person, but the portal clears the query cache on any principal, tenant or school change and on sign-out: apps/portal/src/layouts/PortalPrincipalBoundary.tsx:48, contexts/AuthContext.tsx:188."
       ]
     },
     {
@@ -31,7 +31,8 @@
       "answer": "Yes for every role persona; no stand-in merges two duties. Reading taken: two isolation cases use a single id, which is a subset of a set and not a role set.",
       "evidence": [
         "APPROVER, PREPARER, TEACHER are one stagingFor() set each: apps/portal/src/tests/pages/finance/finance-approver-screens.test.tsx:60-62; emittable() equality is asserted at :122 onward.",
-        "Single-id sign-ins: :269 (BP-STATEMENT-VIEW-001) and :299 (BP-FIN-VIEW-001). Both finance role sets hold both ids, so neither person is produced by a role grant. See follow_ups."
+        "Single-id sign-ins: :269 (BP-STATEMENT-VIEW-001) and :299 (BP-FIN-VIEW-001). Both finance role sets hold both ids, so neither person is produced by a role grant. See follow_ups.",
+        "The range also edits the id census (scripts/portal-capability-id-census.mjs:29,158): it now counts the values of both tables, and two pass-through exceptions became one."
       ]
     },
     {
@@ -77,7 +78,7 @@
     {
       "item": "FR-033.a statement viewer",
       "1_routed_screen": "holds (test :268, refusals :284,:291,:298), with a single-id stand-in",
-      "2_stored_holder_real_wiring": "by reading only, as above",
+      "2_stored_holder_real_wiring": "by reading: backend/src/finance/finance-students.statement-grants.http.spec.ts:25-70 seeds a finance_preparer grant and overrides only SupabaseGuard for the statement route; that existing spec was read, not run",
       "3_ids_emitted": "holds",
       "4_record_written_by_product_chain": "by reading: held through finance_preparer or finance_approver, not as a grant of its own",
       "5_way_in": "holds (menu entry, navOperationBindings.ts:146)",
@@ -85,10 +86,22 @@
     }
   ],
   "spec_tests": [
-    { "file": "apps/portal/src/tests/pages/finance/finance-approver-screens.test.tsx", "last_line": "Tests  13 passed (13)" },
-    { "file": "apps/portal/src/components/navigation/capability-projection/FR-010.everyBoundScreenEntry.test.tsx", "last_line": "Tests  59 passed (59)" },
-    { "file": "apps/portal/src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts", "last_line": "Tests  7 passed (7)" },
-    { "file": "apps/portal/src/tests/capability-ids/portal-capability-id-census.test.ts", "last_line": "Tests  5 passed (5)" }
+    {
+      "file": "apps/portal/src/tests/pages/finance/finance-approver-screens.test.tsx",
+      "last_line": "Tests  13 passed (13)"
+    },
+    {
+      "file": "apps/portal/src/components/navigation/capability-projection/FR-010.everyBoundScreenEntry.test.tsx",
+      "last_line": "Tests  59 passed (59)"
+    },
+    {
+      "file": "apps/portal/src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts",
+      "last_line": "Tests  7 passed (7)"
+    },
+    {
+      "file": "apps/portal/src/tests/capability-ids/portal-capability-id-census.test.ts",
+      "last_line": "Tests  5 passed (5)"
+    }
   ],
   "type_check": "pnpm --filter @brightpath/portal typecheck: portal typecheck: 0 errors (baseline 0) ... PASS",
   "check_lines": [
@@ -108,5 +121,6 @@
     "No backend test was run: the range changes no backend file.",
     "Portal tests that import changed source but are not in the range were not run (owner order: spec tests only). useFinanceExport.test.ts, financial.test.ts, FinanceReports.test.tsx and StatementDialog.test.tsx were searched, not run; none seen asserting the old school-on-profile gate."
   ],
-  "owner_questions": []
+  "owner_questions": [],
+  "admitting_case": "The range's test supplies the session through useAuth with roles: [] and replaces the HTTP transport and the onboarding, password-status, entitlement and audit-log reads; ProtectedRoute, RBACRoute, the sidebar, the pages, the API clients and the projection store are real. No test in this range runs the backend guard chain."
 }

@@ -51,8 +51,3 @@ export interface AcceptedQuote {
   accepted_at: string;
   quote: PricingQuote;
 }
-export interface PublishedVersion {
-  id: string;
-  version: number;
-  effective_at: string;
-}

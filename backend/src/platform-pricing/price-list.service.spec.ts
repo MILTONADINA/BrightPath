@@ -178,6 +178,9 @@ describe('price list services (FR-031..FR-034)', () => {
     ['not_found', ErrorCode.RESOURCE_NOT_FOUND],
     ['invalid_terms', ErrorCode.VALIDATION_FIELD_INVALID],
     ['currency_mismatch', ErrorCode.OFFER_UNAVAILABLE],
+    ['offer_altered', ErrorCode.OFFER_APPROVAL_CONFLICT],
+    ['country_changed', ErrorCode.OFFER_APPROVAL_CONFLICT],
+    ['school_unavailable', ErrorCode.OFFER_UNAVAILABLE],
   ])('maps the refusal %s to %s', async (reason, code) => {
     const { list } = setup({ ok: false, reason });
     expect(await failure(list.approve('a', 'd', 'i'))).toEqual({

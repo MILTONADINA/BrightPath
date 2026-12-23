@@ -1,11 +1,12 @@
 import { Pool } from 'pg';
+import { ErrorCode } from '../common/errors/error-codes';
 import { PlatformPricingService } from './platform-pricing.service';
 import { PostgresPricingAdapter } from './postgres-pricing.adapter';
 import type {
   PricingAuthorityPort,
   PricingSqlPort,
 } from './platform-pricing.port';
-import type { PricingQuote } from './platform-pricing.types';
+import type { PricingQuote, PublicPrices } from './platform-pricing.types';
 
 const now = new Date('2027-01-01T00:00:00Z');
 const scope = {
@@ -37,11 +38,23 @@ const quote: PricingQuote = {
   region_map_version_id: 'map-1',
   trial_terms_version_id: 'trial-1',
 };
+const part = { id: 'v', version: 1, effective_at: '2027-01-01', tax: null };
+const prices: PublicPrices = {
+  price_list: {
+    ...part,
+    prices: { KENYA: quote, AFRICA: quote, WORLD: quote },
+  },
+  region_map: { ...part, countries: { KE: 'KENYA' } },
+  trial_terms: { ...part, terms: { length_days: 14, sms_allowance: 0 } },
+};
+const unavailable = (reason: string) => ({
+  code: ErrorCode.OFFER_UNAVAILABLE,
+  details: { reason },
+});
 function setup() {
   const sql: jest.Mocked<PricingSqlPort> = { document: jest.fn() };
   const authority: jest.Mocked<PricingAuthorityPort> = {
     school: jest.fn().mockResolvedValue(scope),
-    assertPublisher: jest.fn().mockResolvedValue(undefined),
   };
   const service = new PlatformPricingService(sql, authority, () => now);
   return { sql, authority, service };
@@ -50,17 +63,19 @@ function setup() {
 describe('PlatformPricingService candidate boundary', () => {
   it('uses the server clock for both public surfaces and quote previews, without caching', async () => {
     const { sql, service } = setup();
-    sql.document.mockResolvedValue(quote);
-    expect(await service.publicPrices()).toEqual(quote);
+    sql.document.mockResolvedValue(prices);
+    expect(await service.publicPrices()).toEqual(prices);
     expect(sql.document).toHaveBeenLastCalledWith(
       'SELECT public.platform_pricing_public_prices($1) AS document',
       [now],
     );
+    sql.document.mockResolvedValue(quote);
     expect(await service.quote('UG', '101')).toEqual(quote);
     expect(sql.document).toHaveBeenLastCalledWith(
       'SELECT public.platform_pricing_quote($1,$2::numeric,$3) AS document',
       ['UG', '101', now],
     );
+    sql.document.mockResolvedValue(prices);
     await service.publicPrices();
     expect(sql.document).toHaveBeenCalledTimes(3);
     const defaultClock = new PlatformPricingService(sql, setup().authority);
@@ -108,34 +123,22 @@ describe('PlatformPricingService candidate boundary', () => {
     );
   });
 
-  it('asserts independent publisher authority before any publication write', async () => {
-    const { sql, authority, service } = setup();
-    const payload = { length_days: 30, sms_allowance: 0 };
-    const result = {
-      id: 'trial-2',
-      version: 2,
-      effective_at: now.toISOString(),
-    };
-    sql.document.mockResolvedValue(result);
+  it('has no publication path of its own: a version exists only by two-person approval', () => {
     expect(
-      await service.publish('operator-1', 'trial_terms', now, payload),
-    ).toEqual(result);
-    expect(authority.assertPublisher).toHaveBeenCalledWith(
-      'operator-1',
-      'trial_terms',
-    );
-    expect(sql.document).toHaveBeenCalledWith(
-      'SELECT public.platform_pricing_publish($1,$2,$3::jsonb,$4) AS document',
-      ['trial_terms', now, JSON.stringify(payload), 'operator-1'],
-    );
+      Object.getOwnPropertyNames(PlatformPricingService.prototype).sort(),
+    ).toEqual([
+      'accept',
+      'accepted',
+      'constructor',
+      'publicPrices',
+      'quote',
+      'schoolQuote',
+    ]);
   });
 
-  it('denies all scoped reads, acceptance and publication before database access', async () => {
+  it('denies all scoped reads and acceptance before database access', async () => {
     const { sql, authority, service } = setup();
     authority.school.mockRejectedValue(new Error('school authority denied'));
-    authority.assertPublisher.mockRejectedValue(
-      new Error('publisher authority denied'),
-    );
     await expect(
       service.schoolQuote('actor-1', 'foreign-school'),
     ).rejects.toThrow('school authority denied');
@@ -145,10 +148,36 @@ describe('PlatformPricingService candidate boundary', () => {
     await expect(service.accepted('actor-1', 'foreign-school')).rejects.toThrow(
       'school authority denied',
     );
-    await expect(
-      service.publish('actor-1', 'price_list', now, {}),
-    ).rejects.toThrow('publisher authority denied');
     expect(sql.document).not.toHaveBeenCalled();
+  });
+
+  it.each(['price_list', 'region_map', 'trial_terms'] as const)(
+    'says unavailable with a stable code, never a partial or default price, without an approved %s',
+    async (missing) => {
+      const { sql, service } = setup();
+      sql.document.mockResolvedValue({ ...prices, [missing]: null });
+      await expect(service.publicPrices()).rejects.toMatchObject(
+        unavailable('no_approved_price_version'),
+      );
+    },
+  );
+
+  it('gives quote, school quote and acceptance one stable code when the database has no price', async () => {
+    const { sql, service } = setup();
+    sql.document.mockRejectedValue(new Error('Pricing unavailable'));
+    for (const attempt of [
+      () => service.quote('KE', '1'),
+      () => service.schoolQuote('actor-1', 'school-1'),
+      () => service.accept('actor-1', 'school-1', quote),
+    ])
+      await expect(attempt()).rejects.toMatchObject(
+        unavailable('pricing_unavailable'),
+      );
+    const other = new Error('Pricing reconfirmation required');
+    sql.document.mockRejectedValue(other);
+    await expect(service.accept('actor-1', 'school-1', quote)).rejects.toBe(
+      other,
+    );
   });
 
   it('does not fabricate data when the canonical database is unavailable', async () => {

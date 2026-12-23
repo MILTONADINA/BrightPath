@@ -1,5 +1,3 @@
-import type { PricingKind } from './platform-pricing.types';
-
 /** Implement with the backend's existing pool; never a browser/provider SDK. */
 export interface PricingSqlPort {
   document<T>(statement: string, parameters: readonly unknown[]): Promise<T>;
@@ -27,5 +25,4 @@ export interface PricingAuthorityPort {
     actorId: string,
     requestedSchoolId: string,
   ): Promise<PricingSchoolScope>;
-  assertPublisher(actorId: string, kind: PricingKind): Promise<void>;
 }

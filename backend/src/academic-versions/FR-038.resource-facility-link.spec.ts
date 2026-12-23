@@ -96,6 +96,7 @@ describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: facility link of a resource v
     ).rejects.toMatchObject(refused);
     expect(created.create).not.toHaveBeenCalled();
     expect(changed.create).not.toHaveBeenCalled();
+    expect(changed.updateMany).not.toHaveBeenCalled();
   });
 
   it('a superseding edit that omits the facility keeps the current link', async () => {
@@ -129,9 +130,9 @@ describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: facility link of a resource v
     ) as Type<unknown>[];
     const body = (value: unknown) =>
       pipe.transform(value, { type: 'body', metatype: types[2] });
-    await expect(
-      body({ ...CHANGE, facility_id: ROOM }),
-    ).resolves.toMatchObject({ facility_id: ROOM, capacity: 30 });
+    await expect(body({ ...CHANGE, facility_id: ROOM })).resolves.toMatchObject(
+      { facility_id: ROOM, capacity: 30 },
+    );
     await expect(body(CHANGE)).resolves.toMatchObject({ capacity: 30 });
     for (const bad of [null, '', 'room-1']) {
       await expect(body({ ...CHANGE, facility_id: bad })).rejects.toBeDefined();
@@ -139,10 +140,10 @@ describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: facility link of a resource v
   });
 
   it('the write responses match their published DTOs', async () => {
-    const determined = await supersede(
-      world({ bookings: [booking(1)] }),
-      { capacity: 20, facility_id: NEW_ROOM },
-    );
+    const determined = await supersede(world({ bookings: [booking(1)] }), {
+      capacity: 20,
+      facility_id: NEW_ROOM,
+    });
     const unlinked = await supersede(
       world({ versions: [storedVersion({ facility_id: null })] }),
     );
@@ -216,10 +217,20 @@ describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: facility link migration', () 
       { sql: `DELETE FROM public.facilities WHERE id = '${ROOM}'` },
     ];
     const out = runSql(steps);
-    const [old, unchanged, column, index, rls, foreign, own, moved, retired, deleted] =
-      [-11, -9, -8, -7, -6, -5, -4, -3, -2, -1].map(
-        (i) => out[out.length + i],
-      );
+    const [
+      old,
+      unchanged,
+      column,
+      index,
+      rls,
+      foreign,
+      own,
+      moved,
+      retired,
+      deleted,
+    ] = [-11, -9, -8, -7, -6, -5, -4, -3, -2, -1].map(
+      (i) => out[out.length + i],
+    );
     expect(column.rows).toEqual([{ data_type: 'uuid', is_nullable: 'YES' }]);
     expect(unchanged.rows).toEqual(old.rows);
     expect(index.rows?.[0]?.indexdef).toContain(

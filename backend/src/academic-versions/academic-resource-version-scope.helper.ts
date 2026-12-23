@@ -4,10 +4,11 @@ import type { ActorOrganizationScope } from '../common/organization-scope.helper
 import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { PrismaService } from '../prisma/prisma.service';
+import type { AcademicResourceSupersedeDto } from './academic-resource-version-facility.dto';
 import {
-  RESOURCE_SELECT,
-  toResourceView,
-} from './academic-resource-version.helper';
+  assertSchoolFacility,
+  LINKED_RESOURCE_SELECT,
+} from './academic-resource-version-facility.helper';
 import {
   ACADEMIC_VERSION_INTENTS_MIGRATION,
   ACADEMIC_VERSIONS_FEATURE,
@@ -15,7 +16,6 @@ import {
   academicVersionStale,
   assertSameIntentDigest,
 } from './academic-version-common.helper';
-import { RecordBoundaryResourceSupersedeDto } from './dto/record-boundary-resource.dto';
 
 /** Replay, clock, school-scope and supersede steps of AcademicResourceVersionService. */
 export async function supersedeCurrent(
@@ -23,7 +23,7 @@ export async function supersedeCurrent(
   tenantId: string,
   org: string,
   resourceKey: string,
-  dto: RecordBoundaryResourceSupersedeDto,
+  dto: AcademicResourceSupersedeDto,
 ) {
   const current = await tx.academic_resource_versions.findFirst({
     where: {
@@ -32,11 +32,18 @@ export async function supersedeCurrent(
       resource_key: resourceKey,
       status: 'published',
     },
-    select: { id: true, version_no: true },
+    select: { id: true, version_no: true, facility_id: true },
   });
   if (!current) throw academicVersionNotFound('Resource');
   if (current.version_no !== dto.base_version_no)
     throw academicVersionStale('The resource');
+  // An omitted facility keeps the current link; it is checked before any write.
+  const facilityId = await assertSchoolFacility(
+    tx,
+    tenantId,
+    org,
+    dto.facility_id ?? current.facility_id,
+  );
   await tx.academic_resource_versions.updateMany({
     where: {
       id: current.id,
@@ -46,7 +53,11 @@ export async function supersedeCurrent(
     },
     data: { status: 'superseded' },
   });
-  return { key: resourceKey, versionNo: current.version_no + 1 };
+  return {
+    key: resourceKey,
+    versionNo: current.version_no + 1,
+    facilityId,
+  };
 }
 
 export async function byIntent(
@@ -55,15 +66,14 @@ export async function byIntent(
   org: string,
   intentId: string,
   digest: string,
-  today: string,
 ) {
   const row = await prisma.academic_resource_versions.findFirst({
     where: { tenant_id: tenantId, organization_id: org, intent_id: intentId },
-    select: RESOURCE_SELECT,
+    select: LINKED_RESOURCE_SELECT,
   });
   if (!row) return null;
   assertSameIntentDigest(row.intent_digest, digest);
-  return toResourceView(row, today);
+  return row;
 }
 
 export function tenantToday(
@@ -73,12 +83,11 @@ export function tenantToday(
   return resolveTenantLocalDate(prisma, tenantId);
 }
 
-export function guarded<T>(work: () => Promise<T>): Promise<T> {
-  return requireAppliedSchema(
-    ACADEMIC_VERSIONS_FEATURE,
-    ACADEMIC_VERSION_INTENTS_MIGRATION,
-    work,
-  );
+export function guarded<T>(
+  work: () => Promise<T>,
+  migration = ACADEMIC_VERSION_INTENTS_MIGRATION,
+): Promise<T> {
+  return requireAppliedSchema(ACADEMIC_VERSIONS_FEATURE, migration, work);
 }
 
 export function school(

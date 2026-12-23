@@ -66,10 +66,7 @@ const shrink = { capacity: 20 };
 describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: which changes invalidate a booking', () => {
   it('availability: lists a booking outside the new windows with its version, slot and interval, and no other', async () => {
     const w = world({
-      bookings: [
-        booking(1),
-        booking(2, '2027-03-08', '11:00', '12:00'),
-      ],
+      bookings: [booking(1), booking(2, '2027-03-08', '11:00', '12:00')],
     });
     const answer = await change(w, {
       availability: [window('10:00', '17:00')],
@@ -180,9 +177,7 @@ describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: which changes invalidate a bo
       }),
       { facility_id: ROOM },
     );
-    expect(listed(answer)).toEqual([
-      [bookingId(1), ['FACILITY_LINK_CHANGED']],
-    ]);
+    expect(listed(answer)).toEqual([[bookingId(1), ['FACILITY_LINK_CHANGED']]]);
   });
 
   it('compares with the superseded version of this tenant and school only', async () => {
@@ -191,7 +186,12 @@ describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: which changes invalidate a bo
         versions: [
           storedVersion({ tenant_id: OTHER_TENANT, capacity: 1 }),
           storedVersion({ organization_id: SIBLING_SCHOOL, capacity: 1 }),
-          storedVersion({ resource_key: ROOM, capacity: 1 }),
+          storedVersion({
+            id: NEW_ROOM,
+            intent_id: NEW_ROOM,
+            resource_key: ROOM,
+            capacity: 1,
+          }),
           storedVersion(),
         ],
         bookings: [booking(1)],
@@ -233,8 +233,9 @@ describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: which changes invalidate a bo
 describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: what counts as a future booking in force', () => {
   const kept = booking(1);
   const only = async (other: Booking, over: Row = {}) =>
-    (await change(world({ bookings: [kept, other] }), { ...shrink, ...over }))
-      .revalidation?.bookings?.map((b) => b.reservation_id);
+    (
+      await change(world({ bookings: [kept, other] }), { ...shrink, ...over })
+    ).revalidation?.bookings?.map((b) => b.reservation_id);
 
   it.each<[string, Booking]>([
     ['a booking that had ended', booking(2, '2027-01-25')],

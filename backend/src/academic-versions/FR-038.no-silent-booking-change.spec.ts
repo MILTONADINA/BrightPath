@@ -13,16 +13,9 @@ jest.mock('../common/tenant-timezone.util', () => ({
 }));
 
 /**
- * FR-038 deny-by-default while the booking reference is undecided. The spec
- * requires an in-use change to "report invalidated future bookings for
- * explicit revalidation", but no store references a resource version:
- * timetable_entries.room is free text (backend/prisma/schema.prisma, model
- * timetable_entries) and room booking is deferred to feature 89. Open product
- * question: which record (a timetable entry bound to resource_key, or a
- * feature 89 booking) is the "future booking" of a resource version? Until it
- * is answered the change must not silently touch any timetable or booking
- * record and must not fabricate a revalidation report it cannot compute.
- * Titles keep NOT_PROVEN: this is the deny-by-default half only.
+ * FR-038: an in-use change touches no timetable or booking record. A resource
+ * with no facility link answers that nothing can be determined, never a list.
+ * The linked cases are in FR-038.invalidated-bookings.spec.ts.
  */
 const KEY = '44444444-4444-4444-8444-444444444444';
 const dto = {
@@ -69,8 +62,8 @@ function untouchable() {
   };
 }
 
-describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038 NOT_PROVEN (deny-by-default: no store references a resource version, so invalidated future bookings cannot be reported yet) in-use change', () => {
-  it('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038 NOT_PROVEN (deny-by-default): an in-use change reads, rewrites or deletes no timetable or booking record and returns no fabricated revalidation report', async () => {
+describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038 in-use change of an unlinked resource', () => {
+  it('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: an in-use change reads, rewrites or deletes no timetable or booking record and returns no fabricated revalidation list', async () => {
     const timetableEntries = untouchable();
     const timetables = untouchable();
     const rows: Array<Record<string, unknown>> = [published];
@@ -123,18 +116,27 @@ describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038 NOT_PROVEN (deny-by-default: n
         'capacity',
         'effective_from',
         'evidence_provenance',
+        'facility_id',
         'id',
         'name',
         'published_at',
         'reserves_capacity',
         'resource_key',
         'resource_kind',
+        'revalidation',
         'safety_assertions',
         'status',
         'version_no',
       ].sort(),
     );
-    expect(JSON.stringify(view)).not.toMatch(/booking|revalidat/i);
+    expect(view).toMatchObject({
+      facility_id: null,
+      revalidation: {
+        state: 'NOT_DETERMINABLE',
+        code: 'ACADEMIC_RESOURCE_FACILITY_NOT_LINKED',
+      },
+    });
+    expect(view.revalidation).not.toHaveProperty('bookings');
     // The only write is the appended version, in this tenant and school leaf.
     expect(create).toHaveBeenCalledTimes(1);
     expect(create.mock.calls[0][0].data).toMatchObject({

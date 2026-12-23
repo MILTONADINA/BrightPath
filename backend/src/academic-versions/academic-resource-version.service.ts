@@ -11,26 +11,28 @@ import {
   supersedeCurrent,
   tenantToday,
 } from './academic-resource-version-scope.helper';
+import type {
+  AcademicResourcePublishDto,
+  AcademicResourceSupersedeDto,
+} from './academic-resource-version-facility.dto';
 import {
-  RESOURCE_SELECT,
-  ResourceRow,
-  ResourceView,
+  assertSchoolFacility,
+  FACILITY_LINK_MIGRATION,
+  LinkedResourceRow,
+  toLinkedView,
+} from './academic-resource-version-facility.helper';
+import { revalidationFor } from './academic-resource-version-revalidation.helper';
+import {
   assertResourceValues,
   listResources,
   resourceHistory,
-  storedSafety,
-  toResourceView,
 } from './academic-resource-version.helper';
+import { appendVersion } from './academic-resource-version-write.helper';
 import {
   academicIntentDigest,
   rethrowAcademicWriteError,
-  toDbDate,
 } from './academic-version-common.helper';
-import {
-  RecordBoundaryResourceListQueryDto,
-  RecordBoundaryResourcePublishDto,
-  RecordBoundaryResourceSupersedeDto,
-} from './dto/record-boundary-resource.dto';
+import { RecordBoundaryResourceListQueryDto } from './dto/record-boundary-resource.dto';
 
 /**
  * Bookable room/resource definitions (BP-ACADEMIC-RESOURCE-VERSION-001, FR-037,
@@ -46,10 +48,24 @@ export class AcademicResourceVersionService {
     actorId: string,
     tenantId: string,
     scope: ActorOrganizationScope,
-    dto: RecordBoundaryResourcePublishDto,
+    dto: AcademicResourcePublishDto,
   ) {
-    return this.write(actorId, tenantId, scope, dto, () =>
-      Promise.resolve({ key: randomUUID(), versionNo: 1 }),
+    return this.write(
+      actorId,
+      tenantId,
+      scope,
+      dto,
+      async (tx, org) => ({
+        key: randomUUID(),
+        versionNo: 1,
+        facilityId: await assertSchoolFacility(
+          tx,
+          tenantId,
+          org,
+          dto.facility_id ?? null,
+        ),
+      }),
+      (row, _org, today) => Promise.resolve(toLinkedView(row, today)),
     );
   }
 
@@ -58,10 +74,19 @@ export class AcademicResourceVersionService {
     tenantId: string,
     scope: ActorOrganizationScope,
     resourceKey: string,
-    dto: RecordBoundaryResourceSupersedeDto,
+    dto: AcademicResourceSupersedeDto,
   ) {
-    return this.write(actorId, tenantId, scope, dto, async (tx, org) =>
-      supersedeCurrent(tx, tenantId, org, resourceKey, dto),
+    return this.write(
+      actorId,
+      tenantId,
+      scope,
+      dto,
+      (tx, org) => supersedeCurrent(tx, tenantId, org, resourceKey, dto),
+      // A fresh write and a replay answer from the same stored version (FR-038).
+      async (row, org, today) => ({
+        ...toLinkedView(row, today),
+        revalidation: await revalidationFor(this.prisma, tenantId, org, row),
+      }),
     );
   }
 
@@ -101,16 +126,21 @@ export class AcademicResourceVersionService {
     });
   }
 
-  private write(
+  private write<T>(
     actorId: string,
     tenantId: string,
     scope: ActorOrganizationScope,
-    dto: RecordBoundaryResourcePublishDto,
+    dto: AcademicResourcePublishDto,
     plan: (
       tx: Prisma.TransactionClient,
       org: string,
-    ) => Promise<{ key: string; versionNo: number }>,
-  ): Promise<ResourceView> {
+    ) => Promise<{
+      key: string;
+      versionNo: number;
+      facilityId: string | null;
+    }>,
+    respond: (row: LinkedResourceRow, org: string, today: string) => Promise<T>,
+  ): Promise<T> {
     return guarded(async () => {
       const org = await school(this.prisma, actorId, tenantId, scope);
       const today = await tenantToday(this.prisma, tenantId);
@@ -121,43 +151,24 @@ export class AcademicResourceVersionService {
         org,
         dto.intent_id,
         digest,
-        today,
       );
-      if (replay) return replay;
+      if (replay) return respond(replay, org, today);
       assertResourceValues(dto);
+      let row: LinkedResourceRow;
       try {
-        const row: ResourceRow = await this.prisma.$transaction(
+        row = await this.prisma.$transaction(
           async (tx) => {
             const next = await plan(tx, org);
-            return tx.academic_resource_versions.create({
-              data: {
-                tenant_id: tenantId,
-                organization_id: org,
-                resource_key: next.key,
-                version_no: next.versionNo,
-                name: dto.name,
-                resource_kind: dto.resource_kind,
-                capacity: dto.capacity,
-                effective_from: toDbDate(dto.effective_from),
-                availability: dto.availability.map((w) => ({
-                  ...w,
-                })),
-                accessibility: dto.accessibility,
-                safety_assertions: storedSafety(
-                  dto,
-                ) as unknown as Prisma.InputJsonValue,
-                evidence_provenance: dto.evidence_provenance,
-                status: 'published',
-                published_by: actorId,
-                intent_id: dto.intent_id,
-                intent_digest: digest,
-              },
-              select: RESOURCE_SELECT,
+            return appendVersion(tx, dto, {
+              tenantId,
+              organizationId: org,
+              actorId,
+              digest,
+              ...next,
             });
           },
           { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
         );
-        return toResourceView(row, today);
       } catch (error) {
         if (error instanceof DomainException) throw error;
         // Retry after response loss: the committed version of this intent.
@@ -167,11 +178,11 @@ export class AcademicResourceVersionService {
           org,
           dto.intent_id,
           digest,
-          today,
         );
-        if (winner) return winner;
-        return rethrowAcademicWriteError(error, 'The resource');
+        if (!winner) return rethrowAcademicWriteError(error, 'The resource');
+        row = winner;
       }
-    });
+      return respond(row, org, today);
+    }, FACILITY_LINK_MIGRATION);
   }
 }

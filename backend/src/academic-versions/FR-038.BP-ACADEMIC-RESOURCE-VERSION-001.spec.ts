@@ -14,11 +14,9 @@ jest.mock('../common/tenant-timezone.util', () => ({
 }));
 
 /**
- * Titles carry NOT_PROVEN: FR-038 also requires reporting invalidated FUTURE
- * BOOKINGS for explicit revalidation, but no booking or timetable-reference store
- * exists (timetable_entries.room is free text, room booking is deferred to
- * feature 89), so that clause cannot be asserted. The decided clauses below are
- * regression coverage only and earn no row credit.
+ * FR-038 history, safety labels, stale, invalid and reused edits. The invalidated
+ * future bookings are in FR-038.invalidated-bookings.spec.ts and the facility
+ * link, with its wrong-school refusal, in FR-038.resource-facility-link.spec.ts.
  */
 const KEY = '44444444-4444-4444-8444-444444444444';
 const dto = {
@@ -36,8 +34,8 @@ const dto = {
   base_version_no: 1,
 };
 
-describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038 NOT_PROVEN in-use change keeps history, labels safety and refuses wrong-school, invalid and stale edits', () => {
-  it('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038 NOT_PROVEN: an in-use change appends a version, supersedes only the school-scoped published row and labels an expired assertion', async () => {
+describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038 in-use change keeps history, labels safety and refuses wrong-school, invalid and stale edits', () => {
+  it('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: an in-use change appends a version, supersedes only the school-scoped published row and labels an expired assertion', async () => {
     const updateMany = jest.fn().mockResolvedValue({ count: 1 });
     const create = jest.fn(({ data }) =>
       Promise.resolve({ ...data, id: 'r2', published_at: new Date() }),
@@ -82,7 +80,7 @@ describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038 NOT_PROVEN in-use change keeps
     });
   });
 
-  it('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038 NOT_PROVEN: an invalid value or a stale edit refuses with no write and a reused intent with another payload is refused', async () => {
+  it('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: an invalid value or a stale edit refuses with no write and a reused intent with another payload is refused', async () => {
     const create = jest.fn();
     const updateMany = jest.fn();
     const stale = prismaDouble({

@@ -186,8 +186,7 @@ function seedScopes(): string {
     [TENANT, SIBLING_SCHOOL],
     [OTHER_TENANT, OTHER_SCHOOL_OF_OTHER_TENANT],
   ].map(
-    ([t, o]) =>
-      `INSERT INTO public.organizations VALUES ('${o}', '${t}');`,
+    ([t, o]) => `INSERT INTO public.organizations VALUES ('${o}', '${t}');`,
   );
   const facilities = FACILITIES.map(
     (f) =>
@@ -245,7 +244,9 @@ function seedBookings(bookings: Booking[]): string {
 
 function seedVersions(rows: Row[]): string {
   const linked = existsSync(LINK_MIGRATION);
+  // Decoy rows of other scopes exist only for the double's predicate tests.
   return rows
+    .filter((row) => row.tenant_id === TENANT && row.organization_id === SCHOOL)
     .map((row) => {
       const date = (row.effective_from as Date).toISOString().slice(0, 10);
       const columns: Record<string, string> = {
@@ -330,13 +331,11 @@ export function world(
     versions.push(row);
     return Promise.resolve(row);
   });
-  const updateMany = jest.fn(
-    ({ where, data }: { where: Row; data: Row }) => {
-      const hit = versions.filter((row) => matches(row, where));
-      hit.forEach((row) => Object.assign(row, data));
-      return Promise.resolve({ count: hit.length });
-    },
-  );
+  const updateMany = jest.fn(({ where, data }: { where: Row; data: Row }) => {
+    const hit = versions.filter((row) => matches(row, where));
+    hit.forEach((row) => Object.assign(row, data));
+    return Promise.resolve({ count: hit.length });
+  });
   const facilities = {
     ...writes(),
     findFirst: jest.fn(({ where }: { where: Row }) =>

@@ -191,7 +191,7 @@ describe('AcademicResourceVersionService.supersede', () => {
         resource_key: KEY,
         status: 'published',
       },
-      select: { id: true, version_no: true },
+      select: { id: true, version_no: true, facility_id: true },
     });
   });
 

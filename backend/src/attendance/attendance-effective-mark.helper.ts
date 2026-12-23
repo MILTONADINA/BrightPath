@@ -226,13 +226,24 @@ export function effectiveGroups(
 
 /** The effective mark of `attendance_entries AS <alias>` in raw SQL. */
 export function effectiveMarkSql(alias: 'e' | 'ae'): Prisma.Sql {
-  const entry = Prisma.raw(alias);
+  // Two literal fragments: an identifier cannot be a bound parameter, and raw
+  // splicing stays on the closed allowlist this file is not on.
+  if (alias === 'e') {
+    return Prisma.sql`COALESCE((
+      SELECT c.status FROM public.attendance_entry_corrections c
+      WHERE c.tenant_id = e.tenant_id
+        AND c.organization_id = e.organization_id
+        AND c.attendance_entry_id = e.id
+      ORDER BY c.version_no DESC
+      LIMIT 1
+    ), e.status)`;
+  }
   return Prisma.sql`COALESCE((
     SELECT c.status FROM public.attendance_entry_corrections c
-    WHERE c.tenant_id = ${entry}.tenant_id
-      AND c.organization_id = ${entry}.organization_id
-      AND c.attendance_entry_id = ${entry}.id
+    WHERE c.tenant_id = ae.tenant_id
+      AND c.organization_id = ae.organization_id
+      AND c.attendance_entry_id = ae.id
     ORDER BY c.version_no DESC
     LIMIT 1
-  ), ${entry}.status)`;
+  ), ae.status)`;
 }

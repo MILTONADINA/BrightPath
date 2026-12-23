@@ -67,9 +67,9 @@ async function person(
   organizationId: string,
 ) {
   const email = `${id}@example.test`;
-  await prisma.$executeRawUnsafe(
-    `INSERT INTO auth.users (id, email) VALUES ('${id}', '${email}') ON CONFLICT (id) DO NOTHING`,
-  );
+  await prisma.$executeRaw`
+    INSERT INTO auth.users (id, email) VALUES (${id}::uuid, ${email})
+    ON CONFLICT (id) DO NOTHING`;
   await prisma.public_users.upsert({
     where: { id },
     create: { id, email, first_name: name, last_name: 'Test' },

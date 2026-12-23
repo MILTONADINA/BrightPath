@@ -88,12 +88,23 @@ const CALLER_SCOPED_DETAIL_KEYS: ReadonlySet<string> = new Set([
   // STALE_BASE, GRADE.SUBMISSION.INCOMPLETE): the portal labels it from the
   // cohort it already loaded (use-grade-submission.ts).
   'learner_id',
-  // The caller's own acting school, server-resolved, which the "invite and
-  // name an approver" prompt is raised for (features 47, 48, 49). Only the
-  // wave c1 rows allowlist these keys.
-  'organizationId',
-  'school_id',
 ]);
+
+/**
+ * The only refusals that keep a school id (feature 30 FR-027): the caller's own
+ * acting school, server-resolved, which the "invite and name an approver" prompt
+ * is raised for, under the one key that screen reads (features 47, 48, 49). The
+ * id passes only when it is exactly a uuid; no other code, and no other key, ever
+ * carries one.
+ */
+const INVITE_PROMPT_SCHOOL_KEY: ReadonlyMap<string, string> = new Map([
+  ['ALUMNI.POLICY.NAMED_APPROVER_REQUIRED', 'organizationId'],
+  ['ALUMNI.POLICY.SELF_APPROVAL', 'organizationId'],
+  ['ALUMNI.EVIDENCE.NAMED_APPROVER_REQUIRED', 'school_id'],
+  ['ALUMNI.EVIDENCE.SELF_APPROVAL_REFUSED', 'school_id'],
+]);
+const SCHOOL_ID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Keep only the allowlisted detail keys of [entry]. Unregistered codes keep
@@ -123,7 +134,12 @@ export function redactDetails(
       if (safe !== undefined) out[key] = safe;
       continue;
     }
-    if (CALLER_SCOPED_DETAIL_KEYS.has(key)) {
+    if (
+      CALLER_SCOPED_DETAIL_KEYS.has(key) ||
+      (INVITE_PROMPT_SCHOOL_KEY.get(entry.code) === key &&
+        typeof raw === 'string' &&
+        SCHOOL_ID.test(raw))
+    ) {
       out[key] = raw;
       continue;
     }

@@ -29594,8 +29594,10 @@ model platform_billing_period_events {
   @@schema("public")
 }
 
-/// A verified charge that settled nothing; scoped FK and append-only guard in SQL.
+/// A verified charge that settled nothing; scoped FK, once-per-charge unique index
+/// and append-only guard are in SQL.
 model platform_billing_excess_charges {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   provider_ref String
   tenant_id String @db.Uuid
   school_id String @db.Uuid
@@ -29605,8 +29607,6 @@ model platform_billing_excess_charges {
   currency String
   actor_kind String @default("job")
   recorded_at DateTime @default(now()) @db.Timestamptz(6)
-  @@id([period_id, provider_ref])
-  @@index([tenant_id, school_id, period_id], map: "platform_billing_excess_charges_scope")
   @@schema("public")
 }
 

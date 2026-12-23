@@ -10,6 +10,7 @@ CREATE EXTENSION IF NOT EXISTS btree_gist;
 -- A verified provider charge that could not settle its period. Kept for refund
 -- or manual reconciliation; it never marks anything paid.
 CREATE TABLE public.platform_billing_excess_charges (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   provider_ref text NOT NULL CHECK (length(provider_ref) > 0),
   tenant_id uuid NOT NULL,
   school_id uuid NOT NULL,
@@ -19,11 +20,14 @@ CREATE TABLE public.platform_billing_excess_charges (
   currency text NOT NULL CHECK (currency IN ('KES','USD')),
   actor_kind text NOT NULL DEFAULT 'job' CHECK (actor_kind='job'),
   recorded_at timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (period_id, provider_ref),
   FOREIGN KEY (tenant_id,school_id,period_id)
     REFERENCES public.platform_billing_periods(tenant_id,school_id,id) ON DELETE RESTRICT
 );
-CREATE INDEX platform_billing_excess_charges_scope ON public.platform_billing_excess_charges(tenant_id,school_id,period_id);
+-- One record per charge and period, so redelivery adds nothing; also the scoped
+-- access path. The practice runtime has no merchant account to key by: admitting
+-- a real provider adds merchant_account_id here and to the paid-reference index.
+CREATE UNIQUE INDEX platform_billing_excess_charges_once
+  ON public.platform_billing_excess_charges(tenant_id,school_id,period_id,provider_ref);
 CREATE TRIGGER billing_period_no_mutation BEFORE UPDATE OR DELETE ON public.platform_billing_excess_charges
   FOR EACH ROW EXECUTE FUNCTION public.bp_billing_period_append_only();
 CREATE TRIGGER billing_period_no_truncate BEFORE TRUNCATE ON public.platform_billing_excess_charges

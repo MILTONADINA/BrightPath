@@ -93,7 +93,7 @@ export class BillingPeriodStore {
     await this.sql.query(
       `INSERT INTO public.platform_billing_excess_charges
        (tenant_id, school_id, period_id, provider_ref, evidence_ref, amount_minor, currency)
-       VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (period_id, provider_ref) DO NOTHING`,
+       VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (tenant_id, school_id, period_id, provider_ref) DO NOTHING`,
       [
         this.scope.tenantId,
         this.scope.schoolId,

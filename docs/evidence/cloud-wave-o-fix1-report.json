@@ -78,7 +78,7 @@
       "test": "wave-o.release-authority.spec.ts",
       "red": "Tests: 10 failed, 5 passed, 15 total",
       "green": "Tests: 15 passed, 15 total",
-      "code": "backend/src/release-authority/release-authority-gate.service.ts:56"
+      "code": "backend/src/release-authority/release-authority-gate.service.ts:66"
     }
   ],
   "sweep": [

@@ -144,7 +144,7 @@ FR-010 above is the correction rule: one authorized, reasoned version is appende
 5. The stored entry is version 1 and is never rewritten. Corrections are versions 2 and up, appended. The request names the version the caller saw; a stale version is a typed conflict that states the current one. The effective mark is the highest version.
 6. A repeated request with the same `intent_id` returns the version it already appended and adds none; the same `intent_id` with a different request is refused.
 7. The school's published attendance policy supplies `correction_window_days`, counted from the register's `marked_at`. No published window means no correction: BrightPath supplies no default (LB-07-VALUES).
-8. Reopening is a separate, reasoned, idempotent operation by a person who may approve that register (INV-AUTHZ-037). It returns an approved register to `submitted` and changes no mark.
+8. Reopening is a separate, reasoned, idempotent operation by the register's approver: a person who holds a current BP-ATTENDANCE-POLICY-001 grant in the register's school (the school administrator; no attendance-approval capability exists) and also passes the approval gate (INV-AUTHZ-037). A role name alone grants nothing, and no teaching assignment is needed. It returns an approved register to `submitted` and changes no mark.
 9. Both operations stay disabled until every reader of a register's marks reports the effective mark.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)

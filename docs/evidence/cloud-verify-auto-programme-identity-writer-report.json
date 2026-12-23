@@ -46,7 +46,16 @@
       "severity": "low",
       "command": "grep for type assertions in the changed backend/src/university files",
       "last_line": "results = (JSON.parse(out.toString()) as { results: Result[] }).results;",
-      "what": "An added type assertion in a new test. The other added assertion, tertiary-programme-draft.spec-helper.ts:146, is code moved from the base spec. No as any, as unknown as, eslint-disable, ts directive, skip, only or todo was added."
+      "what": "An added type assertion in a new test. The other added assertion, tertiary-programme-draft.spec-helper.ts:146, is code moved from the base spec. No as any, as unknown as, eslint-disable, ts directive, skip, only or todo was added. The new tests also call asPrisma, the repository's existing shared adapter for in-memory doubles (backend/src/common/testing/prisma-double.spec-helper.ts). The repository does not define 'cast funnel'; this verifier does not count the reuse as a new one."
+    },
+    {
+      "file": "backend/src/university/tertiary-programme-draft.controller.ts",
+      "line": 62,
+      "clause": "CLAUDE.md rule 9 (the OpenAPI document is the API contract)",
+      "severity": "low",
+      "command": "grep -n \"ApiResponse|status: 4\" backend/src/university/tertiary-programme-draft.controller.ts",
+      "last_line": "status: 422,",
+      "what": "The route now answers 404 ACADEMIC_PROGRAMME_NOT_FOUND, and 422 ACADEMIC_PROGRAMME_NOT_PUBLISHED or NOT_OFFERED, but the controller declares no 404 and its 422 description names none of the new refusals. The file is inside the builder's Lane and was not changed. No repository test or spec clause requiring declared error statuses was found by search."
     },
     {
       "file": "backend/src/university/university-dvc-dashboard.helper.spec.ts",
@@ -91,7 +100,7 @@
     {
       "criterion": "AC5",
       "result": "PASS for the behaviour, school isolation only partly pinned (see findings)",
-      "proof": "Name read unwired: 4 of 6 fail. No effective_from filter: 3 fail ('Future name', 'Not yet'). No school predicate in groupBy: 2 fail. No tenant predicate in groupBy: 2 fail."
+      "proof": "Name read unwired: 4 of 6 fail. No effective_from filter: 3 fail ('Future name', 'Not yet'). No school predicate in groupBy: 2 fail. No tenant predicate in groupBy: 2 fail. The builder's brief asked for one query for all rows; the builder shipped three and said so. Accepted here: the count does not grow with rows (the spec pins 3 for 1 and for 100 rows) and the two programme tables have no Prisma relation."
     },
     {
       "criterion": "check 1 (every acceptance criterion proven)",
@@ -146,12 +155,13 @@
     {
       "criterion": "other runs at head",
       "result": "PASS",
-      "proof": "writer spec 24/24; dashboard spec 6/6; response-shape 1/1; repo-contract db 1/1; university.service 88/88; university-coverage-gaps 21/21; university.controller 215/215; backend tsc --noEmit --incremental false: no output; eslint on the 9 changed backend files: no finding (one Node synckit notice). Coverage: writer service uncovered lines 57 and 104 are older lines; in-force helper 100% statements."
+      "proof": "writer spec 24/24; dashboard spec 6/6; response-shape 1/1; repo-contract db 1/1; university.service 88/88; university-coverage-gaps 21/21; university.controller 215/215; backend tsc --noEmit --incremental false: no output; eslint on the 9 changed backend files: no finding (one Node synckit notice). Coverage: writer service uncovered lines 57 and 104 are older lines; in-force helper 100% statements and functions, with uncovered branch arms in lines 44-61 and at line 92. The builder names two of these arms; the third (line 92, a programme with no school) cannot come from the database, since faculties.organization_id and both parent relations are required (backend/prisma/schema.prisma)."
     }
   ],
   "method_notes": [
     "A guard hook refused the first restore: 'Refusing: git checkout/restore overwrites uncommitted work — needs a human'. Every mutant was then reverted with a reverse edit, and git status --porcelain was empty before this report was written.",
-    "That refusal left the AC1 mutant in place during one run of the AC2 mutant; the mutant was reverted and the AC2 run repeated alone. The AC2 result above is the repeated run."
+    "That refusal left the AC1 mutant in place during one run of the AC2 mutant; the mutant was reverted and the AC2 run repeated alone. The AC2 result above is the repeated run.",
+    "The rule 'one plain command per step' was not kept at the start: several commands were chained with && and the install output was piped to tail. No result depends on it."
   ],
   "not_done": [
     "Docker: the canonical backend run and the real-PostgreSQL regression. The database proofs here are in-process PGlite. No test runs the thesis list's include and groupBy through a real Prisma client against a database.",

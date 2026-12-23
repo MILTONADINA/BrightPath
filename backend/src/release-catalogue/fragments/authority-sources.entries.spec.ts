@@ -36,8 +36,13 @@ describe('authority-sources catalogue entries', () => {
     expect(
       AUTHORITY_SOURCES_CATALOGUE_ENTRIES.flatMap(validateCatalogueEntry),
     ).toEqual([]);
+    // The same whether or not the fragment is connected yet: an identical
+    // entry is this one, any other with its id or route is a collision.
+    const own = new Set(
+      AUTHORITY_SOURCES_CATALOGUE_ENTRIES.map((e) => JSON.stringify(e)),
+    );
     const all = [
-      ...RELEASE_CATALOGUE_ENTRIES,
+      ...RELEASE_CATALOGUE_ENTRIES.filter((e) => !own.has(JSON.stringify(e))),
       ...AUTHORITY_SOURCES_CATALOGUE_ENTRIES,
     ];
     const ids = new Set(

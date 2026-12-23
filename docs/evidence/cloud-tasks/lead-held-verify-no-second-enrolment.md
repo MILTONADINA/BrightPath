@@ -2,8 +2,9 @@
 
 > CLOUD FORM (CTO, 2026-12-23). Rules: `docs/evidence/cloud-tasks/b86-cloud-RULES.md`; read it with
 > `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/b86-cloud-RULES.md`. This brief decides base, branch and delivery.
-> Base branch: `feature/no-second-enrolment-20261223`, NOT the base the rules file names. `git rev-parse HEAD` must print `825d135105` (short form);
-> otherwise stop and report. Stacked on the read helper (built on `f4cb102c06`; the builder says it merges clean with the repaired tip
+> Base branch: `feature/no-second-enrolment-20261223`, NOT the base the rules file names. `git rev-parse HEAD` must print `7874bfcab6` (short form);
+> otherwise stop and report. It is one commit over the `825d135105` the CTO named: it renumbers the new rows to FR-020 and FR-021; confirm it
+> changes only numbers, comments and titles. Stacked on the read helper (built on `f4cb102c06`; the builder says it merges clean with the repaired tip
 > `1b09e4a4b9`, accepted, with no file overlap). Deliver ONE new branch `feature/cloud-verify-no-second-enrolment-20261222` cut from that head,
 > holding ONLY `docs/evidence/cloud-verify-no-second-enrolment-report.json`; push only that branch; open no pull request; merge nothing. Call no MCP tool.
 

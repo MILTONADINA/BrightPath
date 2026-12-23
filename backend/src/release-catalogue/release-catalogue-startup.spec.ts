@@ -216,10 +216,16 @@ describe('FR-003 startup check and excluded-family entries', () => {
   );
   familyControllersInBuild('BP-DEPT-BOARDING-001', standIns('boarding', 2000));
 
+  // Once a wave merges, the shipped catalogue holds these entries itself: the
+  // base is the catalogue without them, so each is planted exactly once.
+  const planted = new Set(WAVE_FAMILY_ENTRIES.map((e) => e.binding));
+  const base = RELEASE_CATALOGUE_ENTRIES.filter((e) => !planted.has(e.binding));
+  const routed = base.map((e) => e.binding);
+
   const [first, ...rest] = WAVE_FAMILY_ENTRIES;
-  const catalogued = [...RELEASE_CATALOGUE_ENTRIES, ...WAVE_FAMILY_ENTRIES];
+  const catalogued = [...base, ...WAVE_FAMILY_ENTRIES];
   const withFirst = (change: Partial<CatalogueEntry>) => [
-    ...RELEASE_CATALOGUE_ENTRIES,
+    ...base,
     { ...first, ...change },
     ...rest,
   ];
@@ -227,7 +233,7 @@ describe('FR-003 startup check and excluded-family entries', () => {
   /** The bindings the refused startup reports as unrouted. */
   function refusedUnrouted(
     entries: readonly CatalogueEntry[],
-    compiled: readonly string[] = ALL,
+    compiled: readonly string[] = routed,
     env: Record<string, string> = PRODUCTION,
   ): string[] {
     const service = startup(compiled, entries);
@@ -240,9 +246,9 @@ describe('FR-003 startup check and excluded-family entries', () => {
 
   it('FR-003 startup (i): the restricted runtime starts with the 18 security and 4 boarding entries unrouted', () => {
     expect(WAVE_FAMILY_ENTRIES).toHaveLength(22);
-    const report = startup(ALL, catalogued).check(PRODUCTION);
+    const report = startup(routed, catalogued).check(PRODUCTION);
     expect(report.findings).toEqual([]);
-    expect(report.compiled_count).toBe(ALL.length);
+    expect(report.compiled_count).toBe(routed.length);
     expect(report.entry_count).toBe(catalogued.length);
   });
 
@@ -262,11 +268,9 @@ describe('FR-003 startup check and excluded-family entries', () => {
       catalogue_operation_id: 'planted.legacy.door',
       binding: 'POST /api/v1/planted/legacy-door',
     };
-    const report = startup(
-      ALL,
-      [...RELEASE_CATALOGUE_ENTRIES, door],
-      [wrapper],
-    ).check(PRODUCTION);
+    const report = startup(routed, [...base, door], [wrapper]).check(
+      PRODUCTION,
+    );
     expect(report.findings).toEqual([]);
   });
 
@@ -309,9 +313,7 @@ describe('FR-003 startup check and excluded-family entries', () => {
 
   it('FR-003 startup (ii): refuses one that an admissible operation depends on', () => {
     const listA = new Set<string>(LIST_A_OPERATION_IDS);
-    const admitted = RELEASE_CATALOGUE_ENTRIES.find((e) =>
-      listA.has(e.requirement_id),
-    )!;
+    const admitted = base.find((e) => listA.has(e.requirement_id))!;
     const entries = catalogued.map((e) =>
       e.catalogue_operation_id === admitted.catalogue_operation_id
         ? {
@@ -325,9 +327,7 @@ describe('FR-003 startup check and excluded-family entries', () => {
 
   it('FR-003 startup (ii): refuses one that the build allow-list names', () => {
     const health = 'GET /api/v1/health';
-    const liveness = RELEASE_CATALOGUE_ENTRIES.find(
-      (e) => e.binding === health,
-    )!;
+    const liveness = base.find((e) => e.binding === health)!;
     const unrouted = refusedUnrouted(catalogued, [health], {
       ...PRODUCTION,
       RELEASE_BUILD_ALLOWLIST_JSON: JSON.stringify([
@@ -349,13 +349,13 @@ describe('FR-003 startup check and excluded-family entries', () => {
     expect(
       refusedUnrouted(
         catalogued,
-        ALL.filter((b) => b !== contact),
+        routed.filter((b) => b !== contact),
       ),
     ).toEqual([contact]);
   });
 
   it('FR-003 startup: in development the families are in the build, so nothing is excused', () => {
-    const report = startup(ALL, catalogued).check(TEST);
+    const report = startup(routed, catalogued).check(TEST);
     expect(
       report.findings.filter((f) => f.defect === 'UNRECOGNIZED_BINDING'),
     ).toHaveLength(22);

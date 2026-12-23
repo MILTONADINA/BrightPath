@@ -1,0 +1,123 @@
+{
+  "verdict": "FIX",
+  "head": "362be6e7cfac2eac72d91bd9531c666c7163ae37",
+  "judged": "The guardian part only: ca030a55c and 362be6e7c. The zero-role commits and the staff admission under them were not judged.",
+  "method": "Code reading against FR-018.a, plus the two spec files that clause names and the backend type check. No probes or mutants (owner order 05:45), so each answer marked 'by reading' was not executed.",
+  "spec_tests": {
+    "backend/src/auth/role-grants/guardian-route.FR-018.spec.ts": "Tests: 41 passed, 41 total",
+    "backend/src/auth/role-grants/guardian-routes.census.spec.ts": "Tests: 2 passed, 2 total",
+    "tsc --noEmit (backend)": "exit 0, no output",
+    "note": "The brief claims 57 of 57; the two files named by FR-018.a hold 43."
+  },
+  "required_checks": {
+    "unbounded-queries": "PASS: 8377 backend files, 1720 findMany calls, zero unbounded",
+    "god-files": "PASS: 8288 source files scanned with four per-tree floors"
+  },
+  "criteria": [
+    {
+      "item": "Guardian of learner A naming learner B in a query or body beside A in the path",
+      "result": "HOLDS (by reading; a second id in the query is also run by the spec)",
+      "detail": "studentIdsOf collects path, query and body ids and the hook refuses more than one (guardian-route.ts:50-54). Array or repeated query forms are not strings and are not counted, but both handlers pass only the path id to the service, so B is not read."
+    },
+    {
+      "item": "Relationship that ended one second ago, and which clock",
+      "result": "HOLDS (by reading; the spec uses an end date in 2020, not one second ago)",
+      "detail": "The clock is the application process's new Date(), not the database's (learner-relationship-path-narrowing.helper.ts:349 and :192). The interval is half open: effective_to must be greater than now, in the query and again in memory. Revoked and disputed states are refused whatever the date. ParentChildGuard reads again with its own new Date()."
+    },
+    {
+      "item": "Two guardians of one learner",
+      "result": "HOLDS (by reading; no spec case)",
+      "detail": "Parties are the guardians rows bound to the signed-in user id plus the principal itself, and each relationship row names one party. Ending one row does not touch the other, and each user sees only learners their own parties hold."
+    },
+    {
+      "item": "Learner who moved school: what the guardian reads, and whether an old-school row is shown",
+      "result": "DOES NOT HOLD for attendance, HOLDS for the timetable (by reading; no spec case)",
+      "detail": "A relationship recorded at the old school is refused once the learner row names the new school. With a relationship at the new school the timetable is held to that school (enrolment and active timetable). The attendance records read is not: see finding 1."
+    },
+    {
+      "item": "Every way the hook can return true for a guardian",
+      "result": "ONE return true (by reading)",
+      "detail": "All of: the handler declares it; tenant from the live profile; runtime not release-restricted; identity.relationships 'on'; exactly one UUID learner id across path, query and body; learner in the tenant, not removed, current_status 'active'; no different school named in params, query, body or headers; a live guardian-purpose relationship at the learner's school. That includes state 'narrowed', and party_type 'principal' with no guardians record. Reached only from admitOnRoleRefusal, which refuses impersonated sessions first; the liveness refusals of RolesGuard also run first. It is reached both by a caller with no role and by a labelled caller whose label does not admit the route, who is then held to the parent restriction."
+    },
+    {
+      "item": "No existence oracle between an unknown learner and another school's",
+      "result": "HOLDS on status and body (by reading)",
+      "detail": "Unknown, other-tenant, removed, inactive and unrelated learners all return false and end at the same RolesGuard 403. Only the number of queries differs, inside one tenant."
+    },
+    {
+      "item": "No other route changed",
+      "result": "HOLDS",
+      "detail": "admitGuardian returns false unless the handler carries the metadata. The census spec (run, green) pins exactly the two routes and that each runs RolesGuard and ParentChildGuard. The timetable service gained an optional argument that only its guardian-declared controller passes."
+    },
+    {
+      "item": "Impersonated and support sessions read no learner table",
+      "result": "HOLDS (spec run, green; it watches students and learner_relationships)"
+    },
+    {
+      "item": "Release-restricted runtime and relationship model off",
+      "result": "HOLDS (spec run, green)"
+    },
+    {
+      "item": "Admitting case: real guard chain, no user_roles row, no access_grants row",
+      "result": "HOLDS",
+      "detail": "Only SupabaseGuard is overridden; RolesGuard and ParentChildGuard are real; user_roles is empty and access_grants is cleared. AttendanceService is a factory over the same helper that the real chain calls (attendance.service -> attendance-records.service:80-97)."
+    },
+    {
+      "item": "Six point bar 1: test through the real route",
+      "result": "HOLDS (real controllers and guards over HTTP, in a test module without the global guards)"
+    },
+    {
+      "item": "Six point bar 2: backend binding admits a stored holder",
+      "result": "HOLDS in the spec's wiring; NOT SHOWN against AppModule",
+      "detail": "The database is an in-memory fake and no APP_GUARD is mounted. I found no role-label requirement in the global guards I looked at, but that was a partial read and search, not a run."
+    },
+    {
+      "item": "Six point bar 3: screen asks a BP-* capability id",
+      "result": "NOT APPLICABLE (the piece has no screen)"
+    },
+    {
+      "item": "Six point bar 4: the admitting record is written by a designed chain through product routes",
+      "result": "DOES NOT HOLD on the operator chain",
+      "detail": "learner_relationships is created only by POST /relationships, which is @Roles(ADMIN, PRINCIPAL) with no grant admission and takes its capability from role labels (learner-relationships.controller.ts:62-79). The production identity grants are empty. The release rows and staging grants come only from a signed staging manifest in a non-restricted runtime."
+    },
+    {
+      "item": "Six point bar 5: a way in shown by the product",
+      "result": "DOES NOT HOLD",
+      "detail": "A guardian with no role cannot learn the learner id through the product: GET /relationships/me/learners is @Roles(PARENT) and declares no admission (learner-relationships-self.controller.ts:51-52)."
+    },
+    {
+      "item": "Six point bar 6: the record the act needs can be produced on the same chain",
+      "result": "DOES NOT HOLD on the operator chain (same block as point 4)"
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-1",
+      "severity": "MEDIUM",
+      "class": "school boundary",
+      "title": "A guardian admitted at one school reads the learner's attendance from registers of any school in the tenant",
+      "where": [
+        "backend/src/attendance/attendance-record-read.helper.ts:88-111",
+        "backend/src/attendance/attendance.controller.ts:76-94",
+        "backend/src/auth/role-grants/guardian-route.ts:73-84"
+      ],
+      "what": "The hook sets organizationScope to the one school and guardianSchool, and the timetable handler honours it. The attendance handler passes neither. With roles ['parent'] the helper takes the end-user branch and filters registers by tenant_id only.",
+      "scenario": "A learner's row names school B and has marks in school A registers. A relationship recorded at B admits the guardian, and GET /attendance/student/:studentId/records returns the school A dates and statuses.",
+      "against": "features/feature-01-academic-publication.md:211 FR-016 (every attendance query carries the school leaf organization_id), and this brief's 'closed to another school'.",
+      "limits": "Only date and status of the same learner. Labelled parents and students already get the same answer through this helper, and staff at school B do not. I found no route at this head that changes students.organization_id in place (search of Prisma update calls and migration SQL; not a full trace of transfer), so reach is latent. The CTO may rule that a guardian is meant to see the whole history; then FR-018.a should say so.",
+      "repair": "Pass guardianSchool into the attendance read, as the timetable does, and add organization_id to the attendance_records predicate when it is set. Add a spec case with a sibling-school register for the same learner: the current fake marks carry no school, so the spec cannot see this."
+    }
+  ],
+  "owner_questions": [
+    "Should a guardian see attendance from the learner's previous school? Safest default taken in this verdict: no (hold the read to the admitting school), PROVISIONAL."
+  ],
+  "follow_ups": [
+    "Spec cases missing for: two guardians; an end one second past; a principal-party relationship with no guardians record; state narrowed; a learner who moved school.",
+    "Bar points 4, 5 and 6: an admitted way to record the relationship for a grant-only administrator, and a way for a label-less guardian to list their learners. Both lie outside this piece.",
+    "Outside this diff, not judged: guardian import binds an unbound guardians record to a user by email match (guardian-import.helper.ts:133-147). That column is now part of a label-free admitting record."
+  ],
+  "not_done": [
+    "The brief's 19 importer suites (552 tests) and the 8 condition-removal runs were not reproduced: the owner order forbids related-test sweeps and mutants.",
+    "Gate sections [36], [43], [44] and a merge of origin/dev were not run: a builder and joiner step, and this brief says merge nothing. origin/dev was at e42243e27c."
+  ]
+}

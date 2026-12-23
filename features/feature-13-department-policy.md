@@ -36,6 +36,7 @@
 
 - **FR-002** (`BP-BLUEPRINT-0160-001`): The departments module (`/departments`) MUST authorize by explicit capability plus tenant and school (leaf) predicates, not by a class-level role list; `HOD` is an assignment fact, not an authority (`docs/architecture/RBAC.md`).
 - **FR-003** (`BP-BLUEPRINT-0160-001`): A department-family operation id that is absent from the active release profile MUST be absent from the router, OpenAPI and navigation (LB-06-F15) and MUST still be denied by the guard if it is compiled in.
+  - **PROVISIONAL** (CTO ruling of 2026-12-23, awaiting the owner): FR-003 accepts a withheld family. A catalogued route that the release-restricted build lacks because it withholds the whole family of that route (the family is not admitted and the build registers none of its controllers or legacy handlers) is not a missing route. A missing route of a family the build includes, of a family only partly withheld, or of no family MUST still fail. No such route is listed or baselined, and this admits, enables and activates nothing.
 - **FR-004** (`BP-BLUEPRINT-0160-001`): Department-family tables, jobs, exports and SDK operations MUST NOT be reachable through department ids, `department_delegations` or `staff_departments` memberships.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)

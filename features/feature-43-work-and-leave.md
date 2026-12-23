@@ -823,3 +823,7 @@ Owned follow-ups and FIXED-NOT-LIVE rules:
 - Owner actions: supply employer leave and working-time policy; decide whether any capture channel is wanted; commission impact assessments with counsel (LB-08) before any location or biometric enablement; name approvers and separation-of-duties exceptions.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+## PROVISIONAL 2026-12-23: no writer for capture settings (J172)
+
+Safest default, pending the owner: O-43-1 stands and no operation writes `capture_capabilities`; a missing row stays off. No capability id covers such a write and the work-and-leave grant source refuses everyone. Details: `docs/evidence/cloud-screens-people-report.json`.

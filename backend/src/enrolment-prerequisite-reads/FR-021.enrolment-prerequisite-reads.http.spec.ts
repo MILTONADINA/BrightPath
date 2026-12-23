@@ -617,7 +617,7 @@ describe('AC5: bounded, stably paged, wired and not admitted', () => {
     expect(response.body.organization_id).toBe(SCHOOL);
   });
 
-  it('refuses any query key on the kinds read (INV-CONTRACT-011)', async () => {
+  it('refuses any query key on the kinds read (feature 53 FR-002)', async () => {
     const response = await get(PUBLISHED, { anything: '1' }).expect(400);
     expect(response.body.code).toBe('VALIDATION.FIELD.UNKNOWN');
   });

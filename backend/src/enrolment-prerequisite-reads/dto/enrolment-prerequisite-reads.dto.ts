@@ -49,15 +49,6 @@ export class ListEnrolmentPrerequisiteRecordsQueryDto {
   limit?: number;
 }
 
-/**
- * Query of GET /enrolment-prerequisite-policies/published-kinds (FR-021): no
- * field. The class is kept so the validation pipe refuses whatever is sent,
- * the school included (feature 53 FR-002, FR-004).
- *
- * INV-CONTRACT-011: accepts no keys.
- */
-export class PublishedPrerequisiteKindsQueryDto {}
-
 export class EnrolmentPrerequisiteRecordPageView {
   @ApiProperty({ type: [EnrolmentPrerequisiteRecordView] })
   data!: EnrolmentPrerequisiteRecordView[];

@@ -1,3 +1,5 @@
+import type { Type } from '@nestjs/common';
+
 /** Static reads of Nest metadata: which controllers a module graph declares,
  * and whether a class can reach one of the given providers through injection.
  */
@@ -20,7 +22,7 @@ const unwrap = (value: unknown): unknown => {
 export function controllersOf(
   root: unknown,
   seen = new Set<unknown>(),
-): Function[] {
+): Type<unknown>[] {
   const reference = unwrap(root);
   if (seen.has(reference)) return [];
   seen.add(reference);
@@ -32,7 +34,9 @@ export function controllersOf(
     ...[field(reference, key)].flat().filter(Boolean),
   ];
   return [
-    ...declared('controllers').filter((c) => typeof c === 'function'),
+    ...declared('controllers').filter(
+      (c): c is Type<unknown> => typeof c === 'function',
+    ),
     ...declared('imports').flatMap((m) => controllersOf(m, seen)),
   ];
 }

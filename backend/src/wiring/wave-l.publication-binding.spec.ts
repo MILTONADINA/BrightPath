@@ -35,7 +35,10 @@ import { WaveLWiringModule } from './wave-l.wiring.module';
 /** AC3: the built module, the real approver adapter and grant reads; only the
  * database is in memory. SQL, constraints and locks are not proved here. */
 type Sql = { text: string; values: unknown[] };
-type Stored = { author: unknown; body: unknown };
+type StoredBody = {
+  projection: { scope?: { tenantId: string; organizationId: string } };
+};
+type Stored = { author: unknown; body: StoredBody };
 const keyOf = (values: unknown[]) => JSON.stringify(values);
 /** The value a query binds to `column = $n`; undefined without that predicate. */
 function bound(sql: Sql, column: string): unknown {
@@ -44,11 +47,7 @@ function bound(sql: Sql, column: string): unknown {
 }
 /** Applies only the predicates the query really carries to a stored source. */
 function visible(sql: Sql, stored: Stored): boolean {
-  const scope = (
-    stored.body as {
-      projection: { scope?: { tenantId: string; organizationId: string } };
-    }
-  ).projection.scope;
+  const { scope } = stored.body.projection;
   const scopeKey = scope
     ? `${scope.tenantId}:${scope.organizationId}`
     : 'platform';
@@ -170,7 +169,7 @@ function catalogueDatabase() {
       return Promise.resolve(1);
     }
     if (sql.text.includes('INSERT INTO public.governed_catalogue_sources')) {
-      const body: unknown = JSON.parse(String(sql.values[7]));
+      const body: StoredBody = JSON.parse(String(sql.values[7]));
       const key = keyOf(sql.values.slice(0, 3));
       // The primary key is global: it spans every tenant.
       if (sources.has(key)) {
@@ -200,7 +199,7 @@ function catalogueDatabase() {
       draft.sourceRef,
       draft.sourceVersion,
     ]);
-    const body: unknown = JSON.parse(JSON.stringify(draft));
+    const body: StoredBody = JSON.parse(JSON.stringify(draft));
     sources.set(key, { author: draft.authorId, body });
     decisions.set(key, [
       {

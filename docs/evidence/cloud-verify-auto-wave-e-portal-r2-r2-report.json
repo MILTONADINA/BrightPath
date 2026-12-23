@@ -33,6 +33,15 @@
       "file": "apps/portal/src/pages/attendance/configured/CommittedRegister.tsx",
       "line": 33,
       "severity": "low",
+      "clause": "features/feature-41-ux-journeys.md FR-010 (same cause as the first finding: a single catalogue requirement stands in for an any-of route)",
+      "command": "code reading: CommittedRegister.tsx:33 against backend/src/attendance/attendance-commit-read.controller.ts:51",
+      "last_line": "@SchoolCapability('BP-ATTENDANCE-CORRECT-001', 'BP-ATTENDANCE-PROJECTION-001')",
+      "what": "The portal makes the committed-record read on BP-ATTENDANCE-CORRECT-001 alone, so a school administrator, who holds PROJECTION and not CORRECT, is told \"not available to you\" for a read the server would serve. Rated low, not high: it affects a reader and not the marker, and the builder states the rule in the feature-31 clause and discloses it. A repair of the first finding should cover it."
+    },
+    {
+      "file": "apps/portal/src/pages/attendance/configured/CommittedRegister.tsx",
+      "line": 33,
+      "severity": "low",
       "clause": "INV-TRUTH-001 (a failed read is not shown as a refusal or an absence)",
       "command": "code reading: useCapabilityProjection.ts:99 returns false unless status is ready",
       "last_line": "\"The committed record is not available to you.\" (CommittedRegister.tsx:38)",
@@ -76,7 +85,7 @@
     {
       "id": "AC4",
       "result": "PASS",
-      "proof": "Removing the gate from /attendance/configured/mark: walk 2 failed | 2 passed, release 5 failed. enabled-screens tests 7, 3, 3, 1 passed; enabled-screens.ts unchanged."
+      "proof": "Removing the gate from /attendance/configured/mark: walk 2 failed | 2 passed, release 5 failed. enabled-screens tests 7, 3, 3, 1 passed; enabled-screens.ts unchanged. The walk's TABLES list matches every table routes/index.tsx composes, and it adds no inline screen."
     },
     {
       "id": "AC5",
@@ -96,12 +105,12 @@
     {
       "id": "AC8",
       "result": "PASS",
-      "proof": "Emergency console 4 failed | 5 passed at head, at base 5e08f5f155 and at batch head 584e3b74ee (c15cdd9c82 and feature/b85-integration-20261222 are not on the remote). Announcements under TZ=America/Chicago without the pin: 1 failed; with it 2 passed. grantOnly with the old grant: 1 failed; 11/11 as written. FR-010.prototypeModulesAbsent 1 failed | 6 passed at head and base (/platform-admin/administrator-invitations)."
+      "proof": "Emergency console 4 failed | 5 passed at head, at base 5e08f5f155 and at batch head 584e3b74ee (c15cdd9c82 and feature/b85-integration-20261222 are not on the remote). Announcements under TZ=America/Chicago without the pin: 1 failed; with it 2 passed. grantOnly with the old grant: 1 failed; 11/11 as written. FR-010.prototypeModulesAbsent 1 failed | 6 passed at head and base (/platform-admin/administrator-invitations). The four failing case names at 584e3b74ee are the same four as at head."
     },
     {
       "id": "AC9",
       "result": "PASS",
-      "proof": "check-portal-release-calls --check-fresh exit 0; its test pass 21 fail 0; typecheck ratchet PASS (0 errors, baseline 0); OK 87 to 89, unsuppressed failures 5046 to 5046."
+      "proof": "check-portal-release-calls --check-fresh exit 0; node --test scripts/check-portal-release-calls.test.mjs exit 0, tests 21, pass 21, fail 0; typecheck ratchet PASS (0 errors, baseline 0); OK 87 to 89, unsuppressed failures 5046 to 5046."
     },
     {
       "id": "CHECK-1",
@@ -136,7 +145,7 @@
     {
       "id": "CHECK-7",
       "result": "PASS",
-      "proof": "No cast, suppression, skip, only or todo in added lines; changed assertions follow the gate change and are listed; eslint on the 33 changed files exit 0; no baseline or floor file changed; god-file gate PASS."
+      "proof": "No cast, suppression, skip, only or todo in added lines; changed assertions follow the gate change and are listed; eslint on the 33 changed files exit 0; no baseline or floor file changed. Edited existing tests are not hash-pinned: scripts name FR-017, g52 and g58 only in path lists. Largest changed non-test portal file is 278 lines (ProtectedRoute.tsx), under 300; god-files subgate PASS."
     },
     {
       "id": "CHECK-8",

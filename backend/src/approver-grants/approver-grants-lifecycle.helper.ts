@@ -40,7 +40,10 @@ export interface NominationInput {
 export class ApproverGrantsLifecycle {
   constructor(private readonly prisma: PrismaService) {}
 
-  async issue(actor: PrincipalActor, input: NominationInput, at = new Date()) {
+  async issue(actor: PrincipalActor, typed: NominationInput, at = new Date()) {
+    // A uuid matches in any case: every self and duplicate check, the digest and
+    // the stored grant use the lower-case form.
+    const input = { ...typed, personId: typed.personId.toLowerCase() };
     const operation = approverOperation(input.family);
     requireReason(input.reason);
     if (

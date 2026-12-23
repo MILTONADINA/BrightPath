@@ -1,0 +1,76 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT 30953181a0: the three onboarding_state reads of OnboardingController state the session tenant; no HIGH or CRITICAL finding in the piece.",
+  "piece": "lead-held-verify-onboarding-state-tenant",
+  "head": "30953181a0d74b10aee05d26fe8405503b45cb8e",
+  "base_branch": "fix/onboarding-state-tenant-20261223",
+  "code_commit": "b583571378c15133b71020f70b37bd4727d7bb6e",
+  "diffed_against": "c2d77b06cecd141c73ccb6687c96f869c91f3ddf",
+  "dev_head_now": "e686d7eb190cc8599f5221ef47436c226555529b (git merge-tree with the head is clean; dev's later changes touch no onboarding file)",
+  "criteria": [
+    {
+      "criterion": "Every read and write of onboarding_state reached by the onboarding controller states the session tenant",
+      "result": "PASS",
+      "evidence": "OnboardingController only; all in backend/src/onboarding/onboarding-state-page.helper.ts: findFirst for incomplete-state (:25), cursor findFirst (:48), count (:53), findMany (:57), count (:63). Each carries user_id and tenant_id. No write. A session with no tenant sends no query (:24, :42). otp/send, otp/verify and profile-status do not touch the table (source grep of backend/src)."
+    },
+    {
+      "criterion": "A user with rows in two tenants sees only the session's",
+      "result": "PASS",
+      "evidence": "onboarding-state-tenant.http.spec.ts, through the real routes, controller, services and RolesGuard; only SupabaseGuard is replaced, and no user_roles row is seeded. In production the session tenant_id is server-derived: the live profile row, or the impersonation context (backend/src/auth/supabase.strategy.ts). No request value reaches the predicate."
+    },
+    {
+      "criterion": "No oracle",
+      "result": "PASS",
+      "evidence": "A cursor naming a foreign-tenant, no-tenant or another user's row answers the same body as an absent id, after the same two queries. incomplete-state answers the same empty body with only foreign rows as with none."
+    },
+    {
+      "criterion": "A first-time user before any tenant still works if the spec says so",
+      "result": "PASS (the spec does not say)",
+      "evidence": "No hit for onboarding_state, incomplete-state or onboarding/state in features/, docs/product or docs/architecture that states a tenantless read. Such a user gets 200 with an empty page, or 200 with an empty body, not an error. SetupRequired.tsx then shows its no_tenant screen; the redirect it no longer takes went to /school-admin/signup, which routes to /auth (apps/portal/src/routes/public.routes.tsx:138)."
+    },
+    {
+      "criterion": "One mutation (drop the tenant term), restore",
+      "result": "PASS",
+      "evidence": "Removed tenant_id from both where objects in the helper: Tests: 10 failed, 5 passed, 15 total (/state, /status and /incomplete-state each went red). The 5 that stayed green are the other-user cursor cases and the no-tenant early return. Restored byte-identical (sha256 7b0952dc...45bd1d), tree clean, Tests: 15 passed, 15 total."
+    },
+    {
+      "criterion": "The piece's tests",
+      "result": "PASS",
+      "evidence": "onboarding-state-tenant.http.spec.ts 15/15; onboarding-otp.service.spec.ts 29/29; onboarding.service.spec.ts 39/39; onboarding.controller.spec.ts 18/18. The changed assertions in the last three add the tenant term or pass the session object; none is weakened."
+    }
+  ],
+  "checks": {
+    "backend tsc --noEmit": "exit 0",
+    "unbounded-queries": "PASS: 8334 backend files, 1719 findMany calls, zero unbounded",
+    "god-files": "PASS: 8287 source files scanned with four per-tree floors",
+    "gate [36]": "PASS: 671 Flutter test files — 0 orphans (last line; the section's selftest also passed)",
+    "gate [43]": "PASS",
+    "gate [44]": "PASS"
+  },
+  "six_points": {
+    "1_real_route": "holds, with an in-memory store",
+    "2_stored_holder": "not applicable: @SkipRoles reads of the caller's own rows",
+    "3_capability_ids": "not applicable: no screen",
+    "4_designed_chain": "not shown: the test seeds onboarding_state rows directly",
+    "5_way_in": "not applicable: no new screen",
+    "6_record_producible": "not checked"
+  },
+  "findings": [],
+  "follow_ups": [
+    "JOIN STEP: remove 'TENANCY-001|backend/src/onboarding/onboarding-otp.service.ts|onboarding_state.findFirst|where:user_id,completed_at' (scripts/tenancy-invariants-baseline.json:70). That query is gone; the builder says gate [91] fails on the stale identity. The gate was not run here.",
+    "TENANT BOUNDARY, pre-existing and unchanged, outside this brief's controller: GET /onboarding/validation (OnboardingValidationController) reads onboarding_state by user_id alone (onboarding-validation.service.ts:58) and unions completed steps across tenants into isValid and canProceed. The user's own rows only. Already baselined at scripts/tenancy-invariants-baseline.json:71. Needs its own piece.",
+    "TENANT BOUNDARY, pre-existing and unchanged: organization-onboarding.service.ts and organization-onboarding-read.service.ts add tenant_id only when the session has one, so a tenantless session reads and writes its own onboarding_state rows of any tenant.",
+    "Pre-existing, from code, not reproduced: with a NULL-tenant row, a tenant-scoped findFirst misses it and the following create meets the unique (user_id, persona) index.",
+    "Behaviour change for the owner: a user who now has a tenant no longer sees their own NULL-tenant rows, so OwnerOnboarding.tsx:172 would not find a completed school_admin state saved that way and would not redirect to the dashboard. No tenant data is exposed. The builder lists it as PROVISIONAL.",
+    "The rules ask for a PROVISIONAL default to be marked in the piece's spec file; the piece has none, and the mark is in the helper's header comment.",
+    "Cursor positioning against a real PostgreSQL is not proven; the scoped cursor check holds whichever way the database positions the row.",
+    "A pull request needs a feature/ branch: CLAUDE.md says the fix/ prefix is rejected."
+  ],
+  "not_done": [
+    "No Docker or real database run.",
+    "Gates [36], [43], [44] and the type check ran on the piece head, not on a merge with current dev."
+  ],
+  "notes": [
+    "A local hook refused 'git checkout -B' when this branch was being cut. The tree was clean, so the branch was made with 'git switch -c', which does not overwrite uncommitted work."
+  ]
+}

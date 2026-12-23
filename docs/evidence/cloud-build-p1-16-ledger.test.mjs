@@ -226,6 +226,16 @@ test('NOT_PROVEN repair F6: every owner-only row closes with the owner', () => {
   assert.deepEqual(wrong, []);
 });
 
+const dated = json('docs/evidence/preflight-v1-rows-20261208.json').rows;
+
+test('NOT_PROVEN repair F9: a row that reopens a recorded N/A says so where it does', () => {
+  const silent = dated
+    .filter((entry) => entry.status === 'NOT APPLICABLE' && ledgerRow(entry.id).disposition !== 'N/A')
+    .filter((entry) => !ledgerRow(entry.id).missing.startsWith('The completion record above says NOT APPLICABLE'))
+    .map((entry) => entry.id);
+  assert.deepEqual(silent, []);
+});
+
 test('a dropped, duplicated, promoted or mis-cited entry is refused', () => {
   const [item] = map.items;
   const [first, ...rest] = ledger;

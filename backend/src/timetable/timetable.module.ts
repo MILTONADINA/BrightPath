@@ -38,6 +38,7 @@ import { TimetableLifecycleController } from './timetable-lifecycle.controller';
 import { TimetableEntryDeletionController } from './timetable-entry-deletion.controller';
 import { TimetableEntryReplacementController } from './timetable-entry-replacement.controller';
 import { TimetableEntryReplacementService } from './timetable-entry-replacement.service';
+import { AssignTeacherOptionsController } from './assign-teacher-options.controller';
 
 @Module({
   imports: [PrismaModule],
@@ -61,6 +62,7 @@ import { TimetableEntryReplacementService } from './timetable-entry-replacement.
     TimetableEntriesCrudController,
     TimetableEntriesController,
     TimetableTeacherAssignmentController,
+    AssignTeacherOptionsController,
     TimetableStudentController,
     TimetableLifecycleController,
     TimetableController,

@@ -278,6 +278,15 @@ const PINNED: Record<string, string> = {
   'timetable.version.exception_record':
     'POST /api/v1/timetables/versions/:id/exceptions',
   'timetable.utilization.read': 'GET /api/v1/timetables/utilization',
+  // Feature 31 FR-047: the four reads behind assigning a class subject teacher.
+  'timetable.assign_teacher.class_sections_read':
+    'GET /api/v1/timetables/assign-teacher/options/class-sections',
+  'timetable.assign_teacher.subjects_read':
+    'GET /api/v1/timetables/assign-teacher/options/subjects',
+  'timetable.assign_teacher.teachers_read':
+    'GET /api/v1/timetables/assign-teacher/options/teachers',
+  'timetable.assign_teacher.assignments_read':
+    'GET /api/v1/timetables/assign-teacher/options/assignments',
   // asset.alert.list adds one immutable read binding; it is not release admission.
   'asset.alert.list': 'GET /api/v1/assets/stores/alerts',
   // FR-012 adds one immutable effect binding; it is not release admission.

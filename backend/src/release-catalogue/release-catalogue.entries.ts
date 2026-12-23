@@ -488,6 +488,49 @@ function timetableVersionEntry(spec: TimetableVersionSpec): CatalogueEntry {
   };
 }
 
+/** Feature 31 FR-047: the four reads behind assigning a class subject teacher. */
+function teacherChoiceEntry(
+  name: 'class_sections' | 'subjects' | 'teachers' | 'assignments',
+  path: string,
+  purpose: string,
+  projection: string,
+): CatalogueEntry {
+  const id = `timetable.assign_teacher.${name}_read`;
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: `GET /api/v1/timetables/assign-teacher/options/${path}`,
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-ASSIGNMENT-001',
+    acceptance_ids: ['BP-ACADEMIC-ASSIGNMENT-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'read-only',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose,
+    resource_scope:
+      'the granted leaf schools inside the caller tenant, current academic year, one cursor page',
+    duty_separation:
+      'read-only; assigning the teacher is the separate assign operation',
+    projection,
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  };
+}
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {
@@ -5592,6 +5635,30 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     projection: 'report; complete only when no source is omitted or stale',
     recovery_path: 'stateless read; re-request',
   }),
+  teacherChoiceEntry(
+    'class_sections',
+    'class-sections',
+    'list the class sections a teacher may be assigned in, at most 100 per page',
+    'section id, section name and class name only',
+  ),
+  teacherChoiceEntry(
+    'subjects',
+    'subjects',
+    'list the subjects the teacher assignment accepts, at most 100 per page',
+    'subject id, name and code only',
+  ),
+  teacherChoiceEntry(
+    'teachers',
+    'teachers',
+    "list the live staff of one class section's school, at most 50 per page",
+    'account id and display name only',
+  ),
+  teacherChoiceEntry(
+    'assignments',
+    'assignments',
+    'list the current teacher of each class subject, at most 100 per page',
+    'class subject, section, subject and teacher ids and names only',
+  ),
   {
     // Feature 58 FR-016 / O-58-8: item 39's row proof names
     // BP-BLUEPRINT-0761-001. Listing this advisory read never admits it.

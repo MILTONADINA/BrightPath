@@ -328,6 +328,11 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'timetable.policy.create',
   'timetable.policy.current_read',
   'timetable.utilization.read',
+  // Feature 31 FR-047: reads; the assignment itself is the effect.
+  'timetable.assign_teacher.class_sections_read',
+  'timetable.assign_teacher.subjects_read',
+  'timetable.assign_teacher.teachers_read',
+  'timetable.assign_teacher.assignments_read',
   ...TIMETABLE_SINGLE_ACTOR_BY_DOCUMENTS,
   // asset.alert.list is an advisory-only read, with no second-actor duty.
   'asset.alert.list',

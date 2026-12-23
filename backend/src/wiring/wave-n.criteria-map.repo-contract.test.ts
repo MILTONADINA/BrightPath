@@ -20,6 +20,37 @@ interface Entry {
   missing: string[];
 }
 
+const isText = (value: unknown): value is string =>
+  typeof value === 'string' && value.length > 0;
+
+const isTexts = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every(isText);
+
+const isNamedTest = (value: unknown): value is NamedTest =>
+  typeof value === 'object' &&
+  value !== null &&
+  'file' in value &&
+  isText(value.file) &&
+  'name' in value &&
+  isText(value.name);
+
+const isEntry = (value: unknown): value is Entry =>
+  typeof value === 'object' &&
+  value !== null &&
+  'item' in value &&
+  isText(value.item) &&
+  'clause' in value &&
+  typeof value.clause === 'string' &&
+  'criterion' in value &&
+  typeof value.criterion === 'string' &&
+  'test' in value &&
+  Array.isArray(value.test) &&
+  value.test.every(isNamedTest) &&
+  'code' in value &&
+  isTexts(value.code) &&
+  'missing' in value &&
+  isTexts(value.missing);
+
 function findings(entries: readonly Entry[]): string[] {
   return [
     ...ITEMS.filter(
@@ -47,9 +78,11 @@ function findings(entries: readonly Entry[]): string[] {
 describe('wave n criteria map', () => {
   it('names every item of the wave with existing tests and code', () => {
     expect(existsSync(mapPath)).toBe(true);
-    const entries: Entry[] = JSON.parse(
-      readFileSync(mapPath, 'utf8'),
-    ) as Entry[];
+    const parsed: unknown = JSON.parse(readFileSync(mapPath, 'utf8'));
+    const all: unknown[] = Array.isArray(parsed) ? parsed : [];
+    const entries = all.filter(isEntry);
+    expect(all.length).toBeGreaterThan(0);
+    expect(entries).toHaveLength(all.length);
     expect(findings(entries)).toEqual([]);
   });
 

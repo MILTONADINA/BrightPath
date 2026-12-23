@@ -6,6 +6,12 @@ import {
   listHandlers,
   vocabularyFindings,
 } from '../common/testing/feature-list-proof.spec-helper';
+import { RESPONSE_DTO_KEY } from '../common/validation/response-projection';
+import {
+  ProgressionPolicyPageDto,
+  ProgressionPolicyViewDto,
+} from './dto/progression-policy.dto';
+import { ProgressionPoliciesController } from './progression-policies.controller';
 import { ProgressionPolicyModule } from './progression-policy.module';
 
 /**
@@ -27,5 +33,17 @@ describe('progression policy route inputs', () => {
 
   it('has exactly one list', () => {
     expect(listHandlers(controllers)).toHaveLength(1);
+  });
+
+  it('projects every response onto its published view', () => {
+    const view = (name: 'draft' | 'approve' | 'list' | 'read') =>
+      Reflect.getMetadata(
+        RESPONSE_DTO_KEY,
+        ProgressionPoliciesController.prototype[name],
+      );
+    expect(view('draft')).toBe(ProgressionPolicyViewDto);
+    expect(view('approve')).toBe(ProgressionPolicyViewDto);
+    expect(view('list')).toBe(ProgressionPolicyPageDto);
+    expect(view('read')).toBe(ProgressionPolicyViewDto);
   });
 });

@@ -17,10 +17,13 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectResponseOnto } from '../common/validation/response-projection';
 import {
   ProgressionPolicyApprovalDto,
   ProgressionPolicyDraftDto,
   ProgressionPolicyListQueryDto,
+  ProgressionPolicyPageDto,
+  ProgressionPolicyViewDto,
 } from './dto/progression-policy.dto';
 import { LearnerMembershipOperationGuard } from './learner-membership-operation.guard';
 import {
@@ -47,6 +50,7 @@ export class ProgressionPoliciesController {
   @LearnerMembershipRoute('PROGRESSION_POLICY_DRAFT')
   @ApiOperation(S.DRAFT_OPERATION)
   @ApiCreatedResponse(S.DRAFT_CREATED)
+  @ProjectResponseOnto(ProgressionPolicyViewDto)
   draft(@Body() dto: ProgressionPolicyDraftDto, @Req() req: Request) {
     return this.versions.draft(policyActor(req), {
       ...dto,
@@ -59,6 +63,7 @@ export class ProgressionPoliciesController {
   @ApiOperation(S.APPROVE_OPERATION)
   @ApiParam(S.APPROVE_PARAM)
   @ApiCreatedResponse(S.APPROVE_CREATED)
+  @ProjectResponseOnto(ProgressionPolicyViewDto)
   approve(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ProgressionPolicyApprovalDto,
@@ -71,6 +76,7 @@ export class ProgressionPoliciesController {
   @LearnerMembershipRoute('PROGRESSION_POLICY_LIST')
   @ApiOperation(S.LIST_OPERATION)
   @ApiOkResponse(S.LIST_OK)
+  @ProjectResponseOnto(ProgressionPolicyPageDto)
   list(@Query() query: ProgressionPolicyListQueryDto, @Req() req: Request) {
     return this.versions.list(policyActor(req), query.limit, query.cursor);
   }
@@ -80,6 +86,7 @@ export class ProgressionPoliciesController {
   @ApiOperation(S.READ_OPERATION)
   @ApiParam(S.READ_PARAM)
   @ApiOkResponse(S.READ_OK)
+  @ProjectResponseOnto(ProgressionPolicyViewDto)
   read(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     return this.versions.read(policyActor(req), id);
   }

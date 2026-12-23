@@ -2,7 +2,6 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { canonicalPersonId } from '../../auth/canonical-ids.helper';
-import { SCHOOL_ROLES } from '../../auth/role-grants/first-school-role.catalogue';
 import { lockSchoolGrants } from '../../auth/role-grants/role-grant-rules.helper';
 import { isStaffMemberOfSchool } from '../../auth/role-grants/school-capability-holding.helper';
 import { DomainException } from '../../common/errors/domain.exception';
@@ -20,10 +19,7 @@ import {
   requireHiringAdministrator,
   type HiringScope,
 } from './hire-existing-member.authority';
-
-const BATCH = 100;
-/** A school with more grant holders than this is not answered silently short. */
-const MAX_BATCHES = 50;
+import { unrecordedMemberIds } from './hire-existing-member.candidates.helper';
 
 const alreadyRecorded = () =>
   new DomainException(
@@ -43,7 +39,12 @@ export class HireExistingMemberService {
   constructor(private readonly prisma: PrismaService) {}
 
   async candidates(scope: HiringScope, after?: string, limit = 50) {
-    const found = await this.memberIds(scope, after, limit + 1);
+    const found = await unrecordedMemberIds(
+      this.prisma,
+      scope,
+      after,
+      limit + 1,
+    );
     const page = found.slice(0, limit);
     const profiles = await this.prisma.profiles.findMany({
       where: { tenant_id: scope.tenantId, id: { in: page } },
@@ -59,64 +60,6 @@ export class HireExistingMemberService {
       nextCursor: found.length > limit ? page[page.length - 1] : null,
       pagination: 'LIVE_KEYSET' as const,
     };
-  }
-
-  /** Live staff members of the school without a staff row there, by id. */
-  private async memberIds(
-    { tenantId, organizationId }: HiringScope,
-    after: string | undefined,
-    wanted: number,
-  ): Promise<string[]> {
-    const found: string[] = [];
-    const now = new Date();
-    let cursor = after && canonicalPersonId(after);
-    for (let batch = 0; batch < MAX_BATCHES; batch++) {
-      const rows = await this.prisma.access_grants.findMany({
-        where: {
-          tenant_id: tenantId,
-          organization_id: organizationId,
-          scope_kind: 'SCHOOL',
-          status: 'ACTIVE',
-          role: { in: [...SCHOOL_ROLES] },
-          effective_from: { lte: now },
-          OR: [{ effective_to: null }, { effective_to: { gt: now } }],
-          ...(cursor ? { principal_id: { gt: cursor } } : {}),
-        },
-        select: { principal_id: true },
-        distinct: ['principal_id'],
-        orderBy: { principal_id: 'asc' },
-        take: BATCH,
-      });
-      const ids = rows.map((row) => row.principal_id);
-      const staffed = await this.prisma.staff.findMany({
-        where: {
-          tenant_id: tenantId,
-          organization_id: organizationId,
-          user_id: { in: ids },
-        },
-        select: { user_id: true },
-        take: BATCH,
-      });
-      const recorded = new Set(staffed.map((row) => row.user_id));
-      for (const id of ids) {
-        if (recorded.has(id)) continue;
-        const member = await isStaffMemberOfSchool(
-          tenantId,
-          organizationId,
-          id,
-          now,
-          this.prisma,
-        );
-        if (member) found.push(id);
-        if (found.length === wanted) return found;
-      }
-      if (rows.length < BATCH) return found;
-      cursor = ids[ids.length - 1];
-    }
-    throw new DomainException(
-      ErrorCode.OPERATION_NOT_PERMITTED,
-      'The member list exceeds its bound',
-    );
   }
 
   async hire(scope: HiringScope, requested: string) {

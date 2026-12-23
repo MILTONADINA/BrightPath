@@ -90,7 +90,7 @@
 
 ### Hire an existing member (PROVISIONAL, ledger BM-070; the owner confirms before main)
 
-The register names no act for this: BP-EMPLOYMENT-ACCOUNT-BOUNDARY-001 reads "Hiring and staff exit do not implicitly grant or erase application authority." It bounds a hire and does not cover creating the account-to-employment link, so no release-catalogue entry is written for these routes until a registered requirement is ruled.
+The register names no act for this: BP-EMPLOYMENT-ACCOUNT-BOUNDARY-001 reads "Hiring and staff exit do not implicitly grant or erase application authority." It bounds a hire and does not cover creating the account-to-employment link. The two routes are catalogued DISABLED under the proposed id `BP-EMPLOYMENT-HIRE-001`, PENDING REGISTRATION (ledger BM-070): the register is the owner's, and the id must be registered before main.
 
 - **D17-HIRE-001 (who)**: Only a school administrator of the school in the path, by a stored live role grant there, with this session's provider-verified second factor, MUST be able to list members or hire. A missing factor answers `AUTH.MFA.REQUIRED`; impersonation, another school's administrator, another tenant and a school that is not an active school of the tenant are refused. A delegable hiring capability (`staff.create`, `hr.employment.create`) is not in the catalogue and is not part of this.
 - **D17-HIRE-002 (member list)**: `GET /schools/{organizationId}/staff-candidates` lists people who hold a live staff role grant at that school and have no `staff` row there: sign-in id and display name only, `LIVE_KEYSET`, at most 100. The cursor is a threshold on the id: one naming a person outside the school behaves like one naming nobody.

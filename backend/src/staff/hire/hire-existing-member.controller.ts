@@ -10,16 +10,15 @@ import {
 import {
   ApiBearerAuth,
   ApiConflictResponse,
-  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiHeader,
   ApiNotFoundResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
 import { RequireIdempotencyKeyGuard } from '../../auth/security-principal-threat.helper';
 import { SupabaseGuard } from '../../auth/supabase.guard';
+import { ProjectedResponse } from '../../common/validation/response-projection';
 import {
   HiringAdministratorGuard,
   type HiringRequest,
@@ -50,7 +49,7 @@ export class HireExistingMemberController {
   @ApiOperation({
     summary: 'Staff members of this school who have no staff record',
   })
-  @ApiOkResponse({ type: StaffCandidatePageDto })
+  @ProjectedResponse(StaffCandidatePageDto)
   candidates(
     @Req() request: HiringRequest,
     @Query() query: StaffCandidateQueryDto,
@@ -64,7 +63,7 @@ export class HireExistingMemberController {
     summary: 'Create the staff record of an existing member; grants nothing',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiCreatedResponse({ type: HiredStaffRecordDto })
+  @ProjectedResponse(HiredStaffRecordDto, { created: true })
   @ApiNotFoundResponse({
     description: 'Not a live staff member of this school',
   })

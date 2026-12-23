@@ -84,7 +84,8 @@
   "sweep": [
     "Draft latest-version read (academic-publication-policy.service.ts:74) with the scope removed passed policy-signer.spec and the signing spec ('Tests: 37 passed, 37 total'). policy-scope.spec now fails on it ('Expected: 1, Received: 10').",
     "Sign current-version read (service.ts:117) with the scope removed fails policy-scope.spec ('Tests: 2 failed, 3 passed, 5 total').",
-    "The other policy predicates (current, pending draft, sign row read, intent lookup, grade-journey load) were reported caught by the verifier and were not re-mutated."
+    "The other policy predicates (current, pending draft, sign row read, intent lookup, grade-journey load) were reported caught by the verifier and were not re-mutated.",
+    "F1 defect in the new files: no gate under scripts/ or .github/ names the sibling wave o or policy-signer specs by path, so the two new jest specs need no gate line. Scans run clean, one file per command: catalogue-owner-boundaries, production-mode-admission-census, graph-transport-acceptance, role-grant-rebinding, FR-003.release-artifact-absence, practice-release-root, us-09-5-disclosure, clinical-release.FR-009."
   ],
   "design_choices": [
     "F4: the foreign rows share the draft's id. PostgreSQL keeps ids unique; the shared id is only there so the in-memory double can observe a predicate that sits behind an earlier scoped read.",
@@ -101,13 +102,16 @@
   "commits": [
     "c79e7681 test: prove the policy writes stay inside one tenant and school",
     "ffe3b1d9 test: run the wave o routes behind the real release authority gate",
-    "then this report, in its own commit"
+    "ef054551 docs: wave o repair round 1 report",
+    "edc8be53 docs: correct a cited line in the wave o repair report",
+    "then this update of the report, in its own commit"
   ],
   "not_done": [
     "F1 and F3 (need scripts/**)",
     "J004 and P1#58 are still not connected end to end: the portal change the verifier described is outside the lane",
     "The second admission stage (completeAdmission, after authentication) is not exercised by the F5 spec",
     "Full backend and repository-contract suites, the whole local gate script, real PostgreSQL, Docker, staging, browser and device checks",
-    "Independent read-only verifier: owed before any merge"
+    "Independent read-only verifier: owed before any merge",
+    "Semgrep ratchet (gate 8): scripts/semgrep-invariants-ratchet.sh answered SKIP, semgrep not installed"
   ]
 }

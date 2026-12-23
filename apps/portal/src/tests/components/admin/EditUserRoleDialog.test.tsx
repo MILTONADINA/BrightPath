@@ -25,6 +25,7 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
+    get: vi.fn().mockResolvedValue({ data: [{ role: 'teacher', organization_id: null }] }),
     put: vi.fn().mockResolvedValue({ data: {} }),
   },
 }));
@@ -98,7 +99,10 @@ const sampleUser = {
 };
 
 describe('EditUserRoleDialog', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    qc.clear();
+  });
 
   it('renders nothing when user is null', () => {
     const { container } = wrap(
@@ -265,6 +269,10 @@ describe('EditUserRoleDialog', () => {
       <EditUserRoleDialog open={true} onOpenChange={vi.fn()} user={sampleUser} />
     );
 
+    // Save stays disabled until the stored role set has been read.
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Save Changes' })).toBeEnabled()
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
 
     await waitFor(() => expect(backendApi.put).toHaveBeenCalledTimes(1));
@@ -273,6 +281,7 @@ describe('EditUserRoleDialog', () => {
       email: 'jane@school.com',
       phone: '+254712345678',
       roles: ['teacher'],
+      expected_roles: ['teacher'],
     });
   });
 });

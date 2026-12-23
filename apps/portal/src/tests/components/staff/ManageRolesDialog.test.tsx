@@ -232,6 +232,7 @@ describe('ManageRolesDialog', () => {
         `/user-roles/${USER_ID}`,
         {
           roles: ['teacher', 'admin'],
+          expected_roles: ['teacher'],
           organization_id: ORGANIZATION_ID,
         },
       );

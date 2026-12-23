@@ -138,6 +138,7 @@ describe('ManageRolesDialog keeps a pending save with its own person (BM-048)', 
     await waitFor(() => expect(backendApi.put).toHaveBeenCalledTimes(1));
     expect(backendApi.put).toHaveBeenCalledWith('/user-roles/user-a', {
       roles: ['teacher', 'admin'],
+      expected_roles: ['teacher'],
       organization_id: 'org-a',
     });
   });

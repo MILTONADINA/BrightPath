@@ -20,6 +20,8 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { USER_ROLES } from '@/lib/constants/roles';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import { prodConsole } from '@/lib/production-logger';
+import { isStaleRoleSave, rolesIn, STALE_ROLES_MESSAGE } from './role-set';
+import { StaleRolesNotice } from './StaleRolesNotice';
 
 // Constants
 const QUERY_STALE_TIME = 5 * 60 * 1000; // 5 minutes
@@ -36,6 +38,8 @@ interface RoleSave {
   userId: string;
   organizationId?: string;
   roles: string[];
+  /** The set the ticks were made on (BM-064). */
+  expectedRoles: string[];
 }
 
 /**
@@ -59,6 +63,8 @@ function PersonRolesDialog({ open, onOpenChange, userId, organizationId }: Manag
   const queryClient = useQueryClient();
   // Ticks, with the read they were made on.
   const [draft, setDraft] = useState<{ base: string[]; roles: string[] } | null>(null);
+  // The set a refused save was built on, kept to show what changed.
+  const [staleBase, setStaleBase] = useState<string[] | null>(null);
 
   // Fetch current roles
   const {
@@ -73,12 +79,7 @@ function PersonRolesDialog({ open, onOpenChange, userId, organizationId }: Manag
     queryKey: ['staff-roles', userId, organizationId],
     queryFn: async () => {
       const response = await backendApi.get(`/user-roles/${userId}`);
-      return (response.data || [])
-        .filter(
-          (row: { organization_id?: string | null }) =>
-            (row.organization_id ?? undefined) === organizationId
-        )
-        .map((row: { role: string }) => row.role) as string[];
+      return rolesIn(response.data || [], organizationId);
     },
     enabled: open && !!userId,
     staleTime: QUERY_STALE_TIME,
@@ -101,13 +102,22 @@ function PersonRolesDialog({ open, onOpenChange, userId, organizationId }: Manag
   const saveKey = ['staff-roles-save', userId, organizationId];
   const isSaving = useIsMutating({ mutationKey: saveKey }) > 0;
 
+  // Cancel first: invalidation alone can leave a read sent before this write in flight.
+  const readAgain = (saved: RoleSave) => {
+    const queryKey = ['staff-roles', saved.userId, saved.organizationId];
+    void queryClient
+      .cancelQueries({ queryKey })
+      .then(() => queryClient.invalidateQueries({ queryKey }));
+  };
+
   // Update roles mutation
   const updateRolesMutation = useMutation({
     mutationKey: saveKey,
-    mutationFn: async ({ userId, organizationId, roles }: RoleSave) => {
+    mutationFn: async ({ userId, organizationId, roles, expectedRoles }: RoleSave) => {
       await withStepUp('ROLE_GRANT', () =>
         backendApi.put(`/user-roles/${userId}`, {
           roles,
+          expected_roles: expectedRoles,
           organization_id: organizationId,
         })
       );
@@ -115,14 +125,16 @@ function PersonRolesDialog({ open, onOpenChange, userId, organizationId }: Manag
     onSuccess: (_data, saved) => {
       toast.success('Roles updated successfully');
       void queryClient.invalidateQueries({ queryKey: ['staff'] });
-      const queryKey = ['staff-roles', saved.userId, saved.organizationId];
-      // Cancel first: invalidation alone can leave a read sent before this write in flight.
-      void queryClient
-        .cancelQueries({ queryKey })
-        .then(() => queryClient.invalidateQueries({ queryKey }));
+      readAgain(saved);
     },
-    onError: (err: unknown) => {
+    onError: (err: unknown, saved) => {
       prodConsole.error('Error updating roles:', err);
+      // Refused as stale: read again and leave the next save to the person.
+      if (isStaleRoleSave(err)) {
+        toast.error(STALE_ROLES_MESSAGE);
+        readAgain(saved);
+        return;
+      }
       const message = err instanceof Error ? err.message : 'Failed to update roles';
       toast.error(message);
     },
@@ -141,19 +153,25 @@ function PersonRolesDialog({ open, onOpenChange, userId, organizationId }: Manag
 
   // Save changes
   const handleSave = useCallback(() => {
-    if (pendingRoles) {
+    if (pendingRoles && draft) {
+      setStaleBase(null);
       updateRolesMutation.mutate(
-        { userId, organizationId, roles: pendingRoles },
+        { userId, organizationId, roles: pendingRoles, expectedRoles: draft.base },
         {
           // Skipped once this person's instance has gone, so it cannot close another's.
           onSuccess: () => {
             setDraft(null);
             onOpenChange(false);
           },
+          onError: (err, saved) => {
+            if (!isStaleRoleSave(err)) return;
+            setDraft(null);
+            setStaleBase(saved.expectedRoles);
+          },
         }
       );
     }
-  }, [pendingRoles, updateRolesMutation, userId, organizationId, onOpenChange]);
+  }, [pendingRoles, draft, updateRolesMutation, userId, organizationId, onOpenChange]);
 
   // Cancel and reset
   const handleCancel = useCallback(() => {
@@ -179,6 +197,10 @@ function PersonRolesDialog({ open, onOpenChange, userId, organizationId }: Manag
             Assign or remove roles for this staff member. Click Save to apply changes.
           </DialogDescription>
         </DialogHeader>
+
+        {staleBase ? (
+          <StaleRolesNotice before={staleBase} after={isFresh ? (currentRoles ?? null) : null} />
+        ) : null}
 
         {isLoading ? (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>

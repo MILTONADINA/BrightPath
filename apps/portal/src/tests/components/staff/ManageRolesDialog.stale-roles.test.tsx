@@ -163,6 +163,7 @@ describe('ManageRolesDialog never saves a stale role set (BM-048)', () => {
     await waitFor(() => expect(backendApi.put).toHaveBeenCalledTimes(2));
     expect(backendApi.put).toHaveBeenLastCalledWith('/user-roles/user-a', {
       roles: ['admin', 'exam_officer'],
+      expected_roles: ['admin'],
       organization_id: 'org-a',
     });
   });

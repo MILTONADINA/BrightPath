@@ -106,6 +106,7 @@ describe('ManageRolesDialog keeps each person to their own ticks (BM-048)', () =
       await waitFor(() => expect(backendApi.put).toHaveBeenCalledTimes(1));
       expect(backendApi.put).toHaveBeenCalledWith('/user-roles/user-b', {
         roles: ['hod', 'exam_officer'],
+        expected_roles: ['hod'],
         organization_id: undefined,
       });
     },

@@ -43,7 +43,7 @@ export async function readSignupPolicy(
   version: string,
 ): Promise<SignupPolicy> {
   const { rows } = await sql.query<{ data: SignupPolicy }>(
-    'SELECT data FROM signup_safeguards.policies WHERE version = $1',
+    'SELECT data FROM public.signup_safeguard_policies WHERE version = $1',
     [version],
   );
   if (!rows[0]) throw new Error('SIGNUP_POLICY_UNAVAILABLE');
@@ -63,7 +63,7 @@ export async function signupAudit(
   details: Record<string, unknown> = {},
 ): Promise<void> {
   await sql.query(
-    `INSERT INTO signup_safeguards.audit (action, registration_id, details)
+    `INSERT INTO public.signup_safeguard_audit (action, registration_id, details)
      VALUES ($1, $2, $3)`,
     [action, registrationId, JSON.stringify(details)],
   );

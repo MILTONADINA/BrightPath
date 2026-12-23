@@ -203,8 +203,8 @@ const mutations = [
   [
     'database-trial-eligibility',
     'signup-schema.spec-helper.sql',
-    'IF EXISTS (SELECT 1 FROM signup_safeguards.trial_claims',
-    'IF EXISTS (SELECT 1 FROM signup_safeguards.trial_claims WHERE false) AND EXISTS (SELECT 1 FROM signup_safeguards.trial_claims',
+    'IF EXISTS (SELECT 1 FROM public.signup_safeguard_trial_claims',
+    'IF EXISTS (SELECT 1 FROM public.signup_safeguard_trial_claims WHERE false) AND EXISTS (SELECT 1 FROM public.signup_safeguard_trial_claims',
     trial,
     'database independently refuses repeated',
   ],

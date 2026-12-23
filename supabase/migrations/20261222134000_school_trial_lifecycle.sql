@@ -2,6 +2,10 @@
 -- release admission. All rows are tenant data, accessed only by NestJS after
 -- authenticated scope resolution; provider and founder ports are server-owned.
 -- Existing tenant_trials remains the canonical trial window/state.
+-- A payment key is scoped by tenant and merchant account. The exclusion
+-- constraint keeps one merchant account's reference applied once on the whole
+-- platform, so the same provider payment can never open a second school.
+-- Forward recovery: receipts are retained; a correction is a new effect.
 BEGIN;
 CREATE UNIQUE INDEX schools_trial_scope_key ON public.schools (tenant_id, id);
 CREATE UNIQUE INDEX tenant_trials_scope_key ON public.tenant_trials (tenant_id, id);
@@ -27,7 +31,7 @@ CREATE TABLE public.school_trial_payments (
   school_id uuid NOT NULL,
   quote_id uuid NOT NULL UNIQUE,
   provider text NOT NULL,
-  merchant_ref text NOT NULL,
+  merchant_account_id text NOT NULL,
   payment_ref text NOT NULL,
   offer_id uuid NOT NULL REFERENCES public.commercial_offers(id) ON DELETE RESTRICT,
   offer_version integer NOT NULL CHECK (offer_version > 0),
@@ -36,7 +40,9 @@ CREATE TABLE public.school_trial_payments (
   starts_at timestamptz NOT NULL,
   ends_at timestamptz NOT NULL CHECK (ends_at > starts_at),
   FOREIGN KEY (tenant_id, school_id) REFERENCES public.school_trial_lifecycle(tenant_id, school_id) ON DELETE RESTRICT,
-  UNIQUE (provider, merchant_ref, payment_ref)
+  UNIQUE (tenant_id, provider, merchant_account_id, payment_ref),
+  CONSTRAINT school_trial_payments_reference_applied_once
+    EXCLUDE USING btree (provider WITH =, merchant_account_id WITH =, payment_ref WITH =)
 );
 CREATE INDEX school_trial_payments_scope_idx ON public.school_trial_payments(tenant_id, school_id);
 CREATE TABLE public.school_trial_reminders (
@@ -53,6 +59,12 @@ CREATE TABLE public.school_trial_reminders (
 ALTER TABLE public.school_trial_lifecycle ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.school_trial_payments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.school_trial_reminders ENABLE ROW LEVEL SECURITY;
+CREATE POLICY school_trial_lifecycle_deny_direct ON public.school_trial_lifecycle
+  AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+CREATE POLICY school_trial_payments_deny_direct ON public.school_trial_payments
+  AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+CREATE POLICY school_trial_reminders_deny_direct ON public.school_trial_reminders
+  AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
 REVOKE ALL ON public.school_trial_lifecycle, public.school_trial_payments, public.school_trial_reminders FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE ON public.school_trial_lifecycle TO service_role;
 GRANT SELECT, INSERT ON public.school_trial_payments, public.school_trial_reminders TO service_role;
@@ -71,6 +83,8 @@ CREATE TRIGGER school_trial_policy_immutable BEFORE UPDATE ON public.school_tria
   FOR EACH ROW EXECUTE FUNCTION public.school_trial_policy_immutable();
 CREATE TRIGGER school_trial_payments_append_only BEFORE UPDATE OR DELETE ON public.school_trial_payments
   FOR EACH ROW EXECUTE FUNCTION public.tenancy_lifecycle_append_only_guard();
+CREATE TRIGGER school_trial_payments_no_truncate BEFORE TRUNCATE ON public.school_trial_payments
+  FOR EACH STATEMENT EXECUTE FUNCTION public.tenancy_lifecycle_append_only_guard();
 CREATE TRIGGER school_trial_reminders_append_only BEFORE UPDATE OR DELETE ON public.school_trial_reminders
   FOR EACH ROW EXECUTE FUNCTION public.tenancy_lifecycle_append_only_guard();
 COMMIT;

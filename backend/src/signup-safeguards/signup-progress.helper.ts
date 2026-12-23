@@ -11,7 +11,7 @@ export async function liveSignup(
   allowComplete = false,
 ): Promise<SignupRegistration> {
   const { rows } = await sql.query<SignupRegistration>(
-    'SELECT * FROM signup_safeguards.registrations WHERE id = $1 FOR UPDATE',
+    'SELECT * FROM public.signup_safeguard_registrations WHERE id = $1 FOR UPDATE',
     [id],
   );
   const now = await signupNow(sql);

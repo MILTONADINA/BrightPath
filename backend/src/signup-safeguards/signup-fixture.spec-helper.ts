@@ -29,8 +29,23 @@ export const policy: SignupPolicy = {
   trialSmsAllowance: 3,
 };
 export const practice = { practice: true, releaseRestricted: false };
+const TABLES = [
+  'policies',
+  'budgets',
+  'reservations',
+  'registrations',
+  'continuations',
+  'trial_decisions',
+  'trial_claims',
+  'sms_spends',
+  'audit',
+];
 export async function fixture(database: SignupTestDatabase) {
-  await database.exec('DROP SCHEMA IF EXISTS signup_safeguards CASCADE;');
+  await database.exec(
+    `DROP TABLE IF EXISTS ${TABLES.map((name) => `public.signup_safeguard_${name}`).join(', ')} CASCADE;
+     DROP FUNCTION IF EXISTS public.signup_safeguard_immutable_record(),
+       public.signup_safeguard_check_school_binding(), public.signup_safeguard_check_trial_eligibility();`,
+  );
   await database.exec(schema());
   const subject = uuid();
   const tenant = uuid();

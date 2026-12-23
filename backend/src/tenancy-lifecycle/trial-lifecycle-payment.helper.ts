@@ -31,7 +31,7 @@ export async function applyVerifiedTrialPayment(
     payment_ref: string;
   }>(Prisma.sql`
     SELECT effect_id, quote_id, payment_ref FROM public.school_trial_payments WHERE tenant_id = ${scope.tenantId}::uuid AND school_id = ${scope.schoolId}::uuid
-    AND (effect_id = ${payment.effectId}::uuid OR quote_id = ${payment.quoteId}::uuid OR (provider = ${payment.provider} AND merchant_ref = ${payment.merchantRef} AND payment_ref = ${payment.paymentRef}))`);
+    AND (effect_id = ${payment.effectId}::uuid OR quote_id = ${payment.quoteId}::uuid OR (provider = ${payment.provider} AND merchant_account_id = ${payment.merchantRef} AND payment_ref = ${payment.paymentRef}))`);
   if (prior.length) return 'replayed';
   const offer = await readTrialOffer(
     db,
@@ -58,9 +58,13 @@ export async function applyVerifiedTrialPayment(
   const endsAt = new Date(startsAt.getTime() + payment.periodDurationMs);
   if (!Number.isFinite(endsAt.getTime()))
     throw new Error('TRIAL_PAYMENT_MISMATCH');
-  await db.query(Prisma.sql`INSERT INTO public.school_trial_payments
-    (tenant_id, school_id, effect_id, quote_id, provider, merchant_ref, payment_ref, offer_id, offer_version, amount, currency, starts_at, ends_at)
-    VALUES (${scope.tenantId}::uuid, ${scope.schoolId}::uuid, ${payment.effectId}::uuid, ${payment.quoteId}::uuid, ${payment.provider}, ${payment.merchantRef}, ${payment.paymentRef}, ${payment.offerId}::uuid, ${payment.offerVersion}, ${payment.amount}::numeric, ${payment.currency}, ${startsAt}, ${endsAt})`);
+  // Any held key stores nothing, so nothing after this may run.
+  const claimed =
+    await db.query(Prisma.sql`INSERT INTO public.school_trial_payments
+    (tenant_id, school_id, effect_id, quote_id, provider, merchant_account_id, payment_ref, offer_id, offer_version, amount, currency, starts_at, ends_at)
+    VALUES (${scope.tenantId}::uuid, ${scope.schoolId}::uuid, ${payment.effectId}::uuid, ${payment.quoteId}::uuid, ${payment.provider}, ${payment.merchantRef}, ${payment.paymentRef}, ${payment.offerId}::uuid, ${payment.offerVersion}, ${payment.amount}::numeric, ${payment.currency}, ${startsAt}, ${endsAt})
+    ON CONFLICT DO NOTHING RETURNING effect_id`);
+  if (!claimed.length) throw new Error('TRIAL_PAYMENT_CLAIMED');
   // Keep the current paid start when extending: no temporary loss of the current period.
   const currentStart =
     account.paidStartsAt && account.paidEndsAt && account.paidEndsAt > now

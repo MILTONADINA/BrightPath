@@ -1,5 +1,8 @@
 -- PRE_PRINCIPAL/PUBLICATION custody only. These rows are not principals and
 -- cannot authenticate any school operation. Opaque handles are never stored.
+-- Forward recovery: custody rows expire; a failed ceremony starts a new one.
+-- Scope classes:
+--   signup_pre_school_sessions  PROVISIONING owner: self sign-up custody
 BEGIN;
 CREATE TABLE public.signup_pre_school_sessions (
   id uuid PRIMARY KEY,
@@ -18,6 +21,8 @@ CREATE TABLE public.signup_pre_school_sessions (
 COMMENT ON TABLE public.signup_pre_school_sessions IS
   'PRE_PRINCIPAL/PUBLICATION: server-issued signup intent custody; exact handle only; never a BFF school principal';
 ALTER TABLE public.signup_pre_school_sessions ENABLE ROW LEVEL SECURITY;
+CREATE POLICY signup_pre_school_sessions_deny_direct ON public.signup_pre_school_sessions
+  AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
 REVOKE ALL ON public.signup_pre_school_sessions FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT,INSERT,UPDATE ON public.signup_pre_school_sessions TO service_role;
 CREATE FUNCTION public.signup_pre_school_session_transition() RETURNS trigger

@@ -3,6 +3,11 @@
 -- and challenge; no tenant/school/grant authority is stored or created here.
 -- New catalogue operations and independent authorization review are still required
 -- for admission. Nothing in this migration enables a release operation.
+-- Forward recovery: a wrong policy is superseded by inserting a new version.
+-- Scope classes:
+--   self_signup_policies       CONTROL_PLANE owner: platform sign-up policy
+--   self_signup_registrations  PROVISIONING owner: self sign-up person ceremony
+--   self_signup_budgets        PROVISIONING owner: self sign-up abuse controls
 BEGIN;
 
 CREATE TABLE public.self_signup_policies (
@@ -71,6 +76,12 @@ COMMENT ON TABLE public.self_signup_policies IS
 ALTER TABLE public.self_signup_policies ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.self_signup_registrations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.self_signup_budgets ENABLE ROW LEVEL SECURITY;
+CREATE POLICY self_signup_policies_deny_direct ON public.self_signup_policies
+  AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+CREATE POLICY self_signup_registrations_deny_direct ON public.self_signup_registrations
+  AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+CREATE POLICY self_signup_budgets_deny_direct ON public.self_signup_budgets
+  AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
 REVOKE ALL ON public.self_signup_policies, public.self_signup_registrations, public.self_signup_budgets
   FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT ON public.self_signup_policies TO service_role;

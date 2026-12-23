@@ -50,14 +50,14 @@ export class SignupContinuationService {
       // Claim the cost reservation once, even for absent mailboxes. A retry may
       // not rotate or deliver a second link for the same expensive-effect budget.
       const reservation = await sql.query<{ id: string }>(
-        `UPDATE signup_safeguards.reservations SET continuation_requested = true
+        `UPDATE public.signup_safeguard_reservations SET continuation_requested = true
          WHERE id = $1 AND mailbox_digest = $2 AND purpose = 'continuation'
          AND expires_at > clock_timestamp() AND NOT continuation_requested RETURNING id`,
         [input.reservationId, digest],
       );
       if (!reservation.rows[0]) return null;
       const candidates = await sql.query<{ id: string }>(
-        `SELECT id FROM signup_safeguards.registrations WHERE mailbox_digest = $1
+        `SELECT id FROM public.signup_safeguard_registrations WHERE mailbox_digest = $1
          AND status = 'pending' AND step <> 'complete'
          AND (tenant_id IS NOT NULL OR expires_at > clock_timestamp()) FOR UPDATE`,
         [digest],
@@ -71,12 +71,12 @@ export class SignupContinuationService {
         row.tenant_id ? expiry : Math.min(expiry, row.expires_at.getTime()),
       );
       await sql.query(
-        `UPDATE signup_safeguards.continuations SET invalidated_at = $2
+        `UPDATE public.signup_safeguard_continuations SET invalidated_at = $2
          WHERE registration_id = $1 AND consumed_at IS NULL AND invalidated_at IS NULL`,
         [row.id, now],
       );
       await sql.query(
-        `INSERT INTO signup_safeguards.continuations
+        `INSERT INTO public.signup_safeguard_continuations
          (id, registration_id, digest, expires_at) VALUES ($1, $2, $3, $4)`,
         [
           input.reservationId,
@@ -114,7 +114,7 @@ export class SignupContinuationService {
       // registration (otherwise issue-vs-consume can deadlock).
       await sql.query('SELECT pg_advisory_xact_lock(22133002)');
       const { rows } = await sql.query<{ registration_id: string; id: string }>(
-        `SELECT id, registration_id FROM signup_safeguards.continuations
+        `SELECT id, registration_id FROM public.signup_safeguard_continuations
          WHERE digest = $1 AND consumed_at IS NULL AND invalidated_at IS NULL
          AND expires_at > clock_timestamp()`,
         [ceremonyDigest('signup-continuation', continuation)],
@@ -122,7 +122,7 @@ export class SignupContinuationService {
       if (!rows[0]) throw new Error('SIGNUP_CONTINUATION_INVALID');
       const row = await liveSignup(sql, rows[0].registration_id);
       const consumed = await sql.query<{ id: string }>(
-        `UPDATE signup_safeguards.continuations SET consumed_at = clock_timestamp()
+        `UPDATE public.signup_safeguard_continuations SET consumed_at = clock_timestamp()
          WHERE id = $1 AND consumed_at IS NULL AND invalidated_at IS NULL
          AND expires_at > clock_timestamp() RETURNING id`,
         [rows[0].id],

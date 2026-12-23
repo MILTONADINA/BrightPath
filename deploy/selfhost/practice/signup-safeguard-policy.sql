@@ -3,7 +3,7 @@
 -- synthetic practice values: they are no production policy and admit nothing
 -- outside a practice stack. A published version is never changed; a new limit
 -- is a new version here and in the overlay.
-INSERT INTO signup_safeguards.policies (version, data)
+INSERT INTO public.signup_safeguard_policies (version, data)
 VALUES (
   'practice-signup-safeguard-v1',
   '{

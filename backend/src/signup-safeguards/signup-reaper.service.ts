@@ -26,7 +26,7 @@ export class SignupReaperService {
         id: string;
         subject_id: string | null;
       }>(
-        `SELECT id, subject_id FROM signup_safeguards.registrations
+        `SELECT id, subject_id FROM public.signup_safeguard_registrations
          WHERE status = 'pending' AND tenant_id IS NULL AND school_id IS NULL
          AND expires_at <= clock_timestamp()
          ORDER BY expires_at, id LIMIT $1 FOR UPDATE SKIP LOCKED`,
@@ -39,12 +39,12 @@ export class SignupReaperService {
           : 'signup.unconfirmed_expired';
         if (!input.dryRun) {
           await sql.query(
-            `UPDATE signup_safeguards.registrations SET status = 'expired'
+            `UPDATE public.signup_safeguard_registrations SET status = 'expired'
              WHERE id = $1 AND tenant_id IS NULL AND school_id IS NULL`,
             [row.id],
           );
           await sql.query(
-            `UPDATE signup_safeguards.continuations SET invalidated_at = clock_timestamp()
+            `UPDATE public.signup_safeguard_continuations SET invalidated_at = clock_timestamp()
              WHERE registration_id = $1 AND invalidated_at IS NULL AND consumed_at IS NULL`,
             [row.id],
           );

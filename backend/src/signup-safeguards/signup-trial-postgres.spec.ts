@@ -30,7 +30,7 @@ it('trial eligibility is idempotent, persisted and takes its SMS allowance from 
     'SIGNUP_SECOND_TRIAL_DECISION_REQUIRED',
   );
   const audit = await database.query(
-    "SELECT action FROM signup_safeguards.audit WHERE action='signup.trial_reserved'",
+    "SELECT action FROM public.signup_safeguard_audit WHERE action='signup.trial_reserved'",
   );
   expect(audit.rows).toHaveLength(1);
 });
@@ -39,7 +39,7 @@ it('trial replay still returns its receipt after signup completion, without allo
   const requestId = uuid();
   const claim = await f.claim(id, requestId);
   await database.query(
-    "UPDATE signup_safeguards.registrations SET step='complete' WHERE id=$1",
+    "UPDATE public.signup_safeguard_registrations SET step='complete' WHERE id=$1",
     [id],
   );
   expect(await f.claim(id, requestId)).toEqual(claim);
@@ -78,7 +78,7 @@ it('second trial requires an operator-authorized, actor/reason audited, exact-sc
   const audit = await database.query<{
     details: { actorId: string; reason: string };
   }>(
-    "SELECT details FROM signup_safeguards.audit WHERE action='signup.second_trial_authorized'",
+    "SELECT details FROM public.signup_safeguard_audit WHERE action='signup.second_trial_authorized'",
   );
   expect(audit.rows[0].details).toMatchObject({
     actorId,
@@ -103,7 +103,7 @@ it('a verified mailbox cannot get another trial by creating a different school',
   const first = await f.ready();
   await f.claim(first);
   await database.query(
-    "UPDATE signup_safeguards.registrations SET step='complete' WHERE id=$1",
+    "UPDATE public.signup_safeguard_registrations SET step='complete' WHERE id=$1",
     [first],
   );
   const second = await f.register();
@@ -141,8 +141,11 @@ it('operator denial, blank reason and unconfirmed/unbound school cannot authoriz
     }),
   ).rejects.toThrow('operator-proof-denied');
   expect(
-    (await database.query('SELECT id FROM signup_safeguards.trial_decisions'))
-      .rows,
+    (
+      await database.query(
+        'SELECT id FROM public.signup_safeguard_trial_decisions',
+      )
+    ).rows,
   ).toHaveLength(0);
 });
 it('trial proof must still match the bound school and request replays cannot select another registration', async () => {
@@ -180,8 +183,11 @@ it('eligibility and school opening can share a transaction: failure rolls back c
     }),
   ).rejects.toThrow('school-open-failed');
   expect(
-    (await database.query('SELECT id FROM signup_safeguards.trial_claims'))
-      .rows,
+    (
+      await database.query(
+        'SELECT id FROM public.signup_safeguard_trial_claims',
+      )
+    ).rows,
   ).toHaveLength(0);
   expect((await f.claim(id)).sms_allowance).toBe(3);
 });
@@ -189,10 +195,10 @@ it('database independently refuses repeated school/mailbox trial claims without 
   const claim = await f.claim(await f.ready());
   await expect(
     database.query(
-      `INSERT INTO signup_safeguards.trial_claims
+      `INSERT INTO public.signup_safeguard_trial_claims
     (id,registration_id,tenant_id,school_id,school_digest,mailbox_digest,policy_version,sms_allowance)
     SELECT $1,registration_id,tenant_id,school_id,school_digest,mailbox_digest,policy_version,sms_allowance
-    FROM signup_safeguards.trial_claims WHERE id=$2`,
+    FROM public.signup_safeguard_trial_claims WHERE id=$2`,
       [uuid(), claim.id],
     ),
   ).rejects.toThrow('SIGNUP_SECOND_TRIAL_DECISION_REQUIRED');
@@ -261,7 +267,7 @@ it('SMS scope rejects a foreign tenant/school on both replay and first spend, an
   }
   await expect(
     database.query(
-      'INSERT INTO signup_safeguards.sms_spends (id,claim_id,amount,tenant_id,school_id) VALUES ($1,$2,1,$3,$4)',
+      'INSERT INTO public.signup_safeguard_sms_spends (id,claim_id,amount,tenant_id,school_id) VALUES ($1,$2,1,$3,$4)',
       [uuid(), claim.id, uuid(), f.school],
     ),
   ).rejects.toThrow('signup_sms_claim_scope');
@@ -320,16 +326,16 @@ it('Postgres adapter commits and releases on success, rolls back and releases on
   expect(client.release).toHaveBeenCalledTimes(2);
   await pool.end();
 });
-it('private schema denies browser roles and enables RLS on every candidate table', async () => {
+it('every safeguard table denies browser roles and enables RLS', async () => {
   const tables = await database.query<{ relrowsecurity: boolean }>(
-    "SELECT relrowsecurity FROM pg_class WHERE relnamespace = 'signup_safeguards'::regnamespace AND relkind='r'",
+    "SELECT relrowsecurity FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind='r' AND starts_with(relname, 'signup_safeguard_')",
   );
   expect(tables.rows).toHaveLength(9);
   expect(tables.rows.every((row) => row.relrowsecurity)).toBe(true);
   await database.query('SET ROLE anon');
   try {
     await expect(
-      database.query('SELECT * FROM signup_safeguards.registrations'),
+      database.query('SELECT * FROM public.signup_safeguard_registrations'),
     ).rejects.toThrow('permission denied');
   } finally {
     await database.query('RESET ROLE');

@@ -39,7 +39,7 @@ export class SignupTrialService {
         mailboxDigest: scope.row.mailbox_digest,
       });
       await sql.query(
-        `INSERT INTO signup_safeguards.trial_decisions
+        `INSERT INTO public.signup_safeguard_trial_decisions
          (id, school_digest, mailbox_digest, actor_id, reason) VALUES ($1,$2,$3,$4,$5)`,
         [
           input.id,
@@ -74,7 +74,7 @@ export class SignupTrialService {
     assertSignupPractice(this.runtime);
     await sql.query('SELECT pg_advisory_xact_lock(22133003)');
     const replay = await sql.query<SignupTrialClaim>(
-      'SELECT * FROM signup_safeguards.trial_claims WHERE id = $1',
+      'SELECT * FROM public.signup_safeguard_trial_claims WHERE id = $1',
       [input.id],
     );
     const scope = await this.scope(
@@ -89,13 +89,13 @@ export class SignupTrialService {
       return replay.rows[0];
     }
     const previous = await sql.query<{ id: string }>(
-      `SELECT id FROM signup_safeguards.trial_claims
+      `SELECT id FROM public.signup_safeguard_trial_claims
        WHERE school_digest = $1 OR mailbox_digest = $2 LIMIT 1`,
       [scope.schoolDigest, scope.row.mailbox_digest],
     );
     if (previous.rows[0]) {
       const decision = await sql.query<{ id: string }>(
-        `UPDATE signup_safeguards.trial_decisions SET consumed_at = clock_timestamp()
+        `UPDATE public.signup_safeguard_trial_decisions SET consumed_at = clock_timestamp()
          WHERE id = $1 AND school_digest = $2 AND mailbox_digest = $3
          AND consumed_at IS NULL RETURNING id`,
         [
@@ -109,7 +109,7 @@ export class SignupTrialService {
     }
     const policy = await readSignupPolicy(sql, scope.row.policy_version);
     const { rows } = await sql.query<SignupTrialClaim>(
-      `INSERT INTO signup_safeguards.trial_claims
+      `INSERT INTO public.signup_safeguard_trial_claims
        (id, registration_id, tenant_id, school_id, school_digest, mailbox_digest,
         policy_version, sms_allowance, decision_id)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,

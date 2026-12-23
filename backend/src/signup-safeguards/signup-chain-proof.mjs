@@ -228,7 +228,7 @@ try {
     reservationId: await reserve('abandoned@school.example', 'registration'),
   });
   await sql(
-    "UPDATE signup_safeguards.registrations SET expires_at=clock_timestamp()-interval '1 second'",
+    "UPDATE public.signup_safeguard_registrations SET expires_at=clock_timestamp()-interval '1 second'",
   );
   assert.equal((await reaper.reap({ limit: 1, dryRun: true })).length, 1);
   assert.deepEqual(await reaper.reap({ limit: 1, dryRun: false }), [
@@ -257,7 +257,7 @@ try {
   assert.equal(
     (
       await sql(
-        'SELECT id FROM signup_safeguards.registrations WHERE tenant_id=$1',
+        'SELECT id FROM public.signup_safeguard_registrations WHERE tenant_id=$1',
         [tenant],
       )
     ).rows.length,
@@ -266,7 +266,7 @@ try {
   await sql('RESET ROLE');
   await sql('SET ROLE authenticated');
   await assert.rejects(
-    sql('SELECT * FROM signup_safeguards.registrations'),
+    sql('SELECT * FROM public.signup_safeguard_registrations'),
     /permission denied/,
   );
   await sql('RESET ROLE');

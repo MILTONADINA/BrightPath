@@ -3,6 +3,10 @@
 -- operator decisions; PUBLICATION/PRE_PRINCIPAL candidate for the founder lookup
 -- in school_signup_commits. The server derives subject/email and every new scope.
 -- Tenant rows have tenant_id; none of these tables is browser-accessible.
+-- Forward recovery: facts are retained; a later policy version supersedes.
+-- Scope classes:
+--   school_signup_policy_versions     CONTROL_PLANE owner: platform sign-up policy
+--   school_signup_operator_decisions  CONTROL_PLANE owner: platform operators
 BEGIN;
 CREATE TABLE public.school_signup_policy_versions (
   version integer PRIMARY KEY CHECK (version > 0),
@@ -61,6 +65,10 @@ CREATE TABLE public.school_signup_commits (
   FOREIGN KEY (tenant_id, founder_subject) REFERENCES public.school_signup_memberships(tenant_id, founder_subject),
   UNIQUE (founder_subject, idempotency_key)
 );
+CREATE INDEX school_signup_memberships_scope
+  ON public.school_signup_memberships(tenant_id, organization_id);
+CREATE INDEX school_signup_commits_scope
+  ON public.school_signup_commits(tenant_id, organization_id);
 CREATE INDEX school_signup_commits_email ON public.school_signup_commits(verified_email);
 CREATE INDEX school_signup_commits_duplicate ON public.school_signup_commits(country_code, normalized_name);
 COMMENT ON TABLE public.school_signup_commits IS
@@ -70,6 +78,14 @@ ALTER TABLE public.school_signup_policy_versions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.school_signup_operator_decisions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.school_signup_memberships ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.school_signup_commits ENABLE ROW LEVEL SECURITY;
+CREATE POLICY school_signup_policy_versions_deny_direct ON public.school_signup_policy_versions
+  AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+CREATE POLICY school_signup_operator_decisions_deny_direct ON public.school_signup_operator_decisions
+  AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+CREATE POLICY school_signup_memberships_deny_direct ON public.school_signup_memberships
+  AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+CREATE POLICY school_signup_commits_deny_direct ON public.school_signup_commits
+  AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
 REVOKE ALL ON public.school_signup_policy_versions, public.school_signup_operator_decisions,
   public.school_signup_memberships, public.school_signup_commits FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT ON public.school_signup_policy_versions, public.school_signup_operator_decisions,

@@ -234,7 +234,7 @@ test('served practice runtime opens, guards and safeguards a self sign-up school
     assert.equal(early.body.error?.code, 'SIGNUP_POLICY_UNAVAILABLE', JSON.stringify(early.body));
     await pg.exec(tracked('signup-safeguard-policy.sql'));
     await pg.exec(tracked('signup-safeguard-policy.sql')); // applying it twice is harmless
-    const { rows } = await pg.query('SELECT version FROM signup_safeguards.policies');
+    const { rows } = await pg.query('SELECT version FROM public.signup_safeguard_policies');
     assert.deepEqual(rows, [{ version: overlay.SIGNUP_SAFEGUARD_POLICY_VERSION }]);
     await http().post('/practice/signup/register').set(browser)
       .send({ email: 'early@example.test', password }).expect(200, { stage: 'confirm_email' });
@@ -391,7 +391,7 @@ test('served practice runtime opens, guards and safeguards a self sign-up school
   });
 
   await t.test('AC5 budgets, resume, reaper, trial claim and second-trial decision', async () => {
-    const claims = await pg.query(`SELECT count(*)::int n FROM signup_safeguards.trial_claims`);
+    const claims = await pg.query(`SELECT count(*)::int n FROM public.signup_safeguard_trial_claims`);
     assert.equal(claims.rows[0].n, 3); // founder a, r and b through the served route
     const browser = await custody();
     await http().post('/practice/signup/register').set(browser).send({ email: 'left@example.test', password }).expect(200);
@@ -402,13 +402,13 @@ test('served practice runtime opens, guards and safeguards a self sign-up school
     const saved = await runtime.safeguards.continuations.consume(token);
     assert.equal(saved.step, 'confirm_email');
     await assert.rejects(runtime.safeguards.continuations.consume(token), /SIGNUP_CONTINUATION_INVALID/);
-    await pg.query(`UPDATE signup_safeguards.registrations SET expires_at=now()-interval '1 second' WHERE id=$1`, [saved.registrationId]);
+    await pg.query(`UPDATE public.signup_safeguard_registrations SET expires_at=now()-interval '1 second' WHERE id=$1`, [saved.registrationId]);
     const planned = await runtime.safeguards.reaper.reap({ limit: 10, dryRun: true });
     assert.deepEqual(planned.map((row) => row.registrationId), [saved.registrationId]);
     assert.equal((await runtime.safeguards.reaper.reap({ limit: 10, dryRun: false })).length, 1);
     await assert.rejects(runtime.safeguards.trials.allowSecondTrial({ id: saved.registrationId,
       registrationId: saved.registrationId, actorId: opened.a.founder_subject, reason: 'synthetic' }), /SIGNUP_/);
-    assert.equal((await pg.query('SELECT count(*)::int n FROM signup_safeguards.trial_decisions')).rows[0].n, 0);
+    assert.equal((await pg.query('SELECT count(*)::int n FROM public.signup_safeguard_trial_decisions')).rows[0].n, 0);
     // Mailbox budget: register and continuation spent 2 of 3 above.
     const refused = [];
     for (let i = 0; i < 3; i += 1) {

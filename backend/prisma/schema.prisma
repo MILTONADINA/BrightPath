@@ -29707,17 +29707,19 @@ model school_trial_payments {
   tenant_id     String @db.Uuid
   school_id     String @db.Uuid
   quote_id      String @unique @db.Uuid
-  provider      String
-  merchant_ref  String
-  payment_ref   String
-  offer_id      String @db.Uuid
-  offer_version Int
-  amount        Decimal @db.Decimal(14, 2)
-  currency      String @db.VarChar(3)
-  starts_at     DateTime @db.Timestamptz(6)
-  ends_at       DateTime @db.Timestamptz(6)
+  provider            String
+  merchant_account_id String
+  payment_ref         String
+  offer_id            String @db.Uuid
+  offer_version       Int
+  amount              Decimal @db.Decimal(14, 2)
+  currency            String @db.VarChar(3)
+  starts_at           DateTime @db.Timestamptz(6)
+  ends_at             DateTime @db.Timestamptz(6)
 
-  @@unique([provider, merchant_ref, payment_ref])
+  /// One merchant account's reference is also applied once platform-wide, by
+  /// the school_trial_payments_reference_applied_once exclusion constraint.
+  @@unique([tenant_id, provider, merchant_account_id, payment_ref])
   @@index([tenant_id, school_id], map: "school_trial_payments_scope_idx")
   @@schema("public")
 }
@@ -29733,6 +29735,129 @@ model school_trial_reminders {
   channel    String
 
   @@id([tenant_id, school_id, kind, period_end, point])
+  @@schema("public")
+}
+
+/// CONTROL_PLANE; append-only safeguard policy versions. No browser role.
+model signup_safeguard_policies {
+  version    String   @id
+  data       Json
+  created_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// PROVISIONING; keyed abuse counters, never raw addresses.
+model signup_safeguard_budgets {
+  version         String
+  dimension       String
+  identity_digest String
+  bucket          BigInt
+  used            Int
+
+  @@id([version, dimension, identity_digest, bucket])
+  @@schema("public")
+}
+
+/// PROVISIONING; one reserved provider send.
+model signup_safeguard_reservations {
+  id                     String   @id @db.Uuid
+  fingerprint            String
+  policy_version         String
+  mailbox_digest         String
+  purpose                String
+  expires_at             DateTime @db.Timestamptz(6)
+  continuation_requested Boolean  @default(false)
+
+  @@schema("public")
+}
+
+/// PROVISIONING; sign-up progress. The tenant and school are set once opened.
+model signup_safeguard_registrations {
+  id             String   @id @db.Uuid
+  mailbox_digest String
+  policy_version String
+  reservation_id String   @unique @db.Uuid
+  subject_id     String?  @db.Uuid
+  tenant_id      String?  @db.Uuid
+  school_id      String?  @db.Uuid
+  status         String   @default("pending")
+  step           String   @default("confirm_email")
+  checkpoint     Json     @default(dbgenerated("'{\"quoteRef\": null, \"paymentAttemptRef\": null}'::jsonb"))
+  revision       Int      @default(0)
+  expires_at     DateTime @db.Timestamptz(6)
+
+  @@unique([id, tenant_id, school_id, mailbox_digest])
+  @@index([tenant_id], map: "signup_safeguard_registrations_tenant")
+  @@schema("public")
+}
+
+/// PROVISIONING; single-use continuation digests.
+model signup_safeguard_continuations {
+  id              String    @id @db.Uuid
+  registration_id String    @db.Uuid
+  digest          String    @unique
+  expires_at      DateTime  @db.Timestamptz(6)
+  consumed_at     DateTime? @db.Timestamptz(6)
+  invalidated_at  DateTime? @db.Timestamptz(6)
+
+  @@index([registration_id], map: "signup_continuation_registration")
+  @@schema("public")
+}
+
+/// CONTROL_PLANE; an operator's recorded second-trial exception.
+model signup_safeguard_trial_decisions {
+  id             String    @id @db.Uuid
+  school_digest  String
+  mailbox_digest String
+  actor_id       String    @db.Uuid
+  reason         String
+  created_at     DateTime  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  consumed_at    DateTime? @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// Tenant and school trial claim with its SMS allowance.
+model signup_safeguard_trial_claims {
+  id              String  @id @db.Uuid
+  registration_id String  @db.Uuid
+  tenant_id       String  @db.Uuid
+  school_id       String  @db.Uuid
+  school_digest   String
+  mailbox_digest  String
+  policy_version  String
+  sms_allowance   Int
+  sms_used        Int     @default(0)
+  decision_id     String? @unique @db.Uuid
+
+  @@unique([id, tenant_id, school_id], map: "signup_trial_claim_scope")
+  @@index([tenant_id], map: "signup_safeguard_trial_claims_tenant")
+  @@index([school_digest], map: "signup_trial_school")
+  @@index([mailbox_digest], map: "signup_trial_mailbox")
+  @@schema("public")
+}
+
+/// Tenant and school SMS spending against one claim.
+model signup_safeguard_sms_spends {
+  id        String @id @db.Uuid
+  claim_id  String @db.Uuid
+  amount    Int
+  tenant_id String @db.Uuid
+  school_id String @db.Uuid
+
+  @@index([tenant_id, school_id], map: "signup_sms_tenant_school")
+  @@schema("public")
+}
+
+/// CONTROL_PLANE; append-only safeguard audit.
+model signup_safeguard_audit {
+  id              BigInt   @id @default(autoincrement())
+  action          String
+  registration_id String?  @db.Uuid
+  details         Json     @default("{}")
+  created_at      DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
   @@schema("public")
 }
 

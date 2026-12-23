@@ -119,7 +119,11 @@ describe('trial SQL storage and payment/reminder effects', () => {
   });
   it('point 4 mutation early payment: paid period starts at trial end, not at checkout or payment day', async () => {
     const row = account();
-    const f = queuedSql([[], [{ amount: '7500.00', currency: 'KES' }]]);
+    const f = queuedSql([
+      [],
+      [{ amount: '7500.00', currency: 'KES' }],
+      [{ effect_id: payment().effectId }],
+    ]);
     await expect(
       applyVerifiedTrialPayment(f.db, scope, row, payment(), now),
     ).resolves.toBe('applied');
@@ -134,11 +138,19 @@ describe('trial SQL storage and payment/reminder effects', () => {
   });
   it('late verified payment reopens immediately; renewal keeps the current paid start', async () => {
     const at = new Date(account().endsAt.getTime() + day);
-    const f = queuedSql([[], [{ amount: '7500', currency: 'KES' }]]);
+    const f = queuedSql([
+      [],
+      [{ amount: '7500', currency: 'KES' }],
+      [{ effect_id: payment().effectId }],
+    ]);
     await applyVerifiedTrialPayment(f.db, scope, account(), payment(), at);
     expect(f.calls[2].values).toContainEqual(at);
     const paidEnd = new Date(now.getTime() + 90 * day);
-    const second = queuedSql([[], [{ amount: '7500', currency: 'KES' }]]);
+    const second = queuedSql([
+      [],
+      [{ amount: '7500', currency: 'KES' }],
+      [{ effect_id: payment().effectId }],
+    ]);
     await applyVerifiedTrialPayment(
       second.db,
       scope,
@@ -160,7 +172,16 @@ describe('trial SQL storage and payment/reminder effects', () => {
     ).resolves.toBe('replayed');
     expect(f.calls).toHaveLength(1);
     expect(f.calls[0].text).toContain('OR quote_id');
-    expect(f.calls[0].text).toContain('merchant_ref');
+    expect(f.calls[0].text).toContain('merchant_account_id');
+  });
+  it('BP-SAAS-TRIAL-001 a reference another school holds applies nothing to this one', async () => {
+    // The insert stores no row: the key or the platform-wide constraint holds it.
+    const f = queuedSql([[], [{ amount: '7500', currency: 'KES' }], []]);
+    await expect(
+      applyVerifiedTrialPayment(f.db, scope, account(), payment(), now),
+    ).rejects.toThrow('TRIAL_PAYMENT_CLAIMED');
+    expect(f.calls).toHaveLength(3);
+    expect(f.calls[2].text).toContain('ON CONFLICT DO NOTHING');
   });
   it.each([
     { tenantId: 'other' },

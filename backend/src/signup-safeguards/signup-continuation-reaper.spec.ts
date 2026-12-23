@@ -26,17 +26,17 @@ it('existing, missing, complete, expired and undeliverable mailbox requests have
   f.delivery.deliver.mockRejectedValue(new Error('transport-off'));
   expect(await f.issue()).toEqual({ accepted: true });
   await database.query(
-    "UPDATE signup_safeguards.registrations SET step='complete' WHERE id=$1",
+    "UPDATE public.signup_safeguard_registrations SET step='complete' WHERE id=$1",
     [row.id],
   );
   expect(await f.issue()).toEqual({ accepted: true });
   await database.query(
-    "UPDATE signup_safeguards.registrations SET step='confirm_email', expires_at=clock_timestamp()-interval '1 second' WHERE id=$1",
+    "UPDATE public.signup_safeguard_registrations SET step='confirm_email', expires_at=clock_timestamp()-interval '1 second' WHERE id=$1",
     [row.id],
   );
   expect(await f.issue()).toEqual({ accepted: true });
   const audit = await database.query<{ action: string }>(
-    "SELECT action FROM signup_safeguards.audit WHERE action='signup.delivery_unavailable'",
+    "SELECT action FROM public.signup_safeguard_audit WHERE action='signup.delivery_unavailable'",
   );
   expect(audit.rows).toHaveLength(1);
 });
@@ -115,12 +115,12 @@ it('single use continuation resumes the exact saved step and references after a 
   expect(
     Object.keys(
       await database.query(
-        'SELECT digest FROM signup_safeguards.continuations',
+        'SELECT digest FROM public.signup_safeguard_continuations',
       ),
     ).length,
   ).toBeGreaterThan(0);
   const stored = await database.query<{ digest: string }>(
-    'SELECT digest FROM signup_safeguards.continuations',
+    'SELECT digest FROM public.signup_safeguard_continuations',
   );
   expect(stored.rows[0].digest === f.delivered[0].continuation).toBe(false);
 });
@@ -162,7 +162,7 @@ it('malformed, absent and expired continuations fail identically', async () => {
   await f.register();
   await f.issue();
   await database.query(
-    "UPDATE signup_safeguards.continuations SET expires_at=clock_timestamp()-interval '1 second'",
+    "UPDATE public.signup_safeguard_continuations SET expires_at=clock_timestamp()-interval '1 second'",
   );
   await expect(
     f.continuation.consume(f.delivered[0].continuation),
@@ -177,7 +177,7 @@ it('consumption rechecks expiry at the atomic spend and rolls back a lost expiry
     .mockImplementation(async (text, values) => {
       if (text.includes('SET consumed_at =')) {
         await original(
-          "UPDATE signup_safeguards.continuations SET expires_at=clock_timestamp()-interval '1 second'",
+          "UPDATE public.signup_safeguard_continuations SET expires_at=clock_timestamp()-interval '1 second'",
         );
       }
       return original(text, values);
@@ -193,12 +193,12 @@ it('consumption rechecks expiry at the atomic spend and rolls back a lost expiry
 it('continuation expiry is capped by the pre-school registration deadline', async () => {
   const row = await f.register();
   await database.query(
-    "UPDATE signup_safeguards.registrations SET expires_at=clock_timestamp()+interval '30 seconds' WHERE id=$1",
+    "UPDATE public.signup_safeguard_registrations SET expires_at=clock_timestamp()+interval '30 seconds' WHERE id=$1",
     [row.id],
   );
   await f.issue();
   const saved = await database.query<{ expires_at: Date }>(
-    'SELECT expires_at FROM signup_safeguards.registrations WHERE id=$1',
+    'SELECT expires_at FROM public.signup_safeguard_registrations WHERE id=$1',
     [row.id],
   );
   expect(f.delivered[0].expiresAt.getTime()).toBe(
@@ -208,7 +208,7 @@ it('continuation expiry is capped by the pre-school registration deadline', asyn
 it('school-bound pending progress survives the abandonment deadline without opening school access', async () => {
   const id = await f.ready();
   await database.query(
-    "UPDATE signup_safeguards.registrations SET expires_at=clock_timestamp()-interval '1 second' WHERE id=$1",
+    "UPDATE public.signup_safeguard_registrations SET expires_at=clock_timestamp()-interval '1 second' WHERE id=$1",
     [id],
   );
   expect(await f.reaper.reap({ limit: 100, dryRun: false })).toEqual([]);
@@ -232,13 +232,13 @@ it('bounded dry-run previews every action, live reaper audits both expiry kinds 
   await f.progress.confirm(second.id);
   await f.issue('second@school.example');
   await database.query(
-    "UPDATE signup_safeguards.registrations SET expires_at=clock_timestamp()-interval '1 second'",
+    "UPDATE public.signup_safeguard_registrations SET expires_at=clock_timestamp()-interval '1 second'",
   );
   const preview = await f.reaper.reap({ limit: 1, dryRun: true });
   expect(preview).toHaveLength(1);
   expect(preview[0].dryRun).toBe(true);
   const before = await database.query(
-    "SELECT id FROM signup_safeguards.registrations WHERE status='pending'",
+    "SELECT id FROM public.signup_safeguard_registrations WHERE status='pending'",
   );
   expect(before.rows).toHaveLength(2);
   const actions = await f.reaper.reap({ limit: 100, dryRun: false });
@@ -249,13 +249,13 @@ it('bounded dry-run previews every action, live reaper audits both expiry kinds 
   expect(actions.every((line) => line.dryRun === false)).toBe(true);
   expect(await f.reaper.reap({ limit: 100, dryRun: false })).toEqual([]);
   const audit = await database.query(
-    "SELECT action FROM signup_safeguards.audit WHERE action IN ('signup.confirmed_expired','signup.unconfirmed_expired')",
+    "SELECT action FROM public.signup_safeguard_audit WHERE action IN ('signup.confirmed_expired','signup.unconfirmed_expired')",
   );
   expect(audit.rows).toHaveLength(2);
   expect(
     (
       await database.query(
-        'SELECT id FROM signup_safeguards.registrations WHERE id=$1',
+        'SELECT id FROM public.signup_safeguard_registrations WHERE id=$1',
         [first.id],
       )
     ).rows,
@@ -270,7 +270,7 @@ it('reaper rejects invalid bounds and preserves audit history', async () => {
       'SIGNUP_REAPER_LIMIT_INVALID',
     );
   await expect(
-    database.query('TRUNCATE signup_safeguards.audit'),
+    database.query('TRUNCATE public.signup_safeguard_audit'),
   ).rejects.toThrow('SIGNUP_HISTORY_IMMUTABLE');
 });
 it('continuation and reaper entry points refuse restricted runtimes', async () => {

@@ -54,7 +54,7 @@ it.each(['address', 'mailbox', 'device', 'global'] as const)(
       admitted: false,
     });
     const count = await database.query<{ total: number }>(
-      'SELECT sum(used)::integer AS total FROM signup_safeguards.budgets',
+      'SELECT sum(used)::integer AS total FROM public.signup_safeguard_budgets',
     );
     expect(count.rows[0].total).toBe(4);
   },
@@ -103,19 +103,19 @@ it('reservation replay cannot change identity/purpose, refresh expiry or be char
     f.budgets.reserve({ ...input, mailbox: 'other@school.example' }),
   ).rejects.toThrow('SIGNUP_RESERVATION_CONFLICT');
   await database.query(
-    "UPDATE signup_safeguards.reservations SET expires_at = clock_timestamp() - interval '1 second' WHERE id = $1",
+    "UPDATE public.signup_safeguard_reservations SET expires_at = clock_timestamp() - interval '1 second' WHERE id = $1",
     [input.requestId],
   );
   expect((await f.budgets.reserve(input)).admitted).toBe(false);
   const counters = await database.query<{ used: number }>(
-    'SELECT used FROM signup_safeguards.budgets',
+    'SELECT used FROM public.signup_safeguard_budgets',
   );
   expect(counters.rows.every((row) => row.used === 1)).toBe(true);
 });
 it('counter window rollover uses the database clock', async () => {
   await f.reserve();
   await database.query(
-    'UPDATE signup_safeguards.budgets SET bucket = bucket - 1, used = 100',
+    'UPDATE public.signup_safeguard_budgets SET bucket = bucket - 1, used = 100',
   );
   expect((await f.budgets.reserve(f.reserveInput())).admitted).toBe(true);
 });
@@ -133,10 +133,10 @@ it('refuses missing device/address/mailbox and unavailable identity proof', asyn
 });
 it('immutable policy refuses modification and deletion without changing its version', async () => {
   await expect(
-    database.query('UPDATE signup_safeguards.policies SET data = data'),
+    database.query('UPDATE public.signup_safeguard_policies SET data = data'),
   ).rejects.toThrow('SIGNUP_HISTORY_IMMUTABLE');
   await expect(
-    database.query('DELETE FROM signup_safeguards.policies'),
+    database.query('DELETE FROM public.signup_safeguard_policies'),
   ).rejects.toThrow('SIGNUP_HISTORY_IMMUTABLE');
   await expect(f.budgets.publish(policy)).rejects.toThrow('duplicate key');
 });
@@ -180,7 +180,7 @@ it('a reservation creates at most one registration, including when a prior one e
     reservationId,
   });
   await database.query(
-    "UPDATE signup_safeguards.registrations SET status = 'expired' WHERE id = $1",
+    "UPDATE public.signup_safeguard_registrations SET status = 'expired' WHERE id = $1",
     [first.id],
   );
   await expect(
@@ -274,7 +274,7 @@ it('database rejects a school from a different tenant, independently of the appl
   ]);
   await expect(
     database.query(
-      'UPDATE signup_safeguards.registrations SET tenant_id=$2, school_id=$3 WHERE id=$1',
+      'UPDATE public.signup_safeguard_registrations SET tenant_id=$2, school_id=$3 WHERE id=$1',
       [row.id, stranger, f.school],
     ),
   ).rejects.toThrow('SIGNUP_SCHOOL_BINDING_CONFLICT');
@@ -285,21 +285,21 @@ it('missing, expired, completed and reaped registrations fail closed', async () 
   ).rejects.toThrow('SIGNUP_CONTINUATION_INVALID');
   const row = await f.register();
   await database.query(
-    "UPDATE signup_safeguards.registrations SET expires_at = clock_timestamp() - interval '1 second' WHERE id=$1",
+    "UPDATE public.signup_safeguard_registrations SET expires_at = clock_timestamp() - interval '1 second' WHERE id=$1",
     [row.id],
   );
   await expect(f.progress.confirm(row.id)).rejects.toThrow(
     'SIGNUP_CONTINUATION_INVALID',
   );
   await database.query(
-    "UPDATE signup_safeguards.registrations SET expires_at = clock_timestamp() + interval '1 hour', step='complete' WHERE id=$1",
+    "UPDATE public.signup_safeguard_registrations SET expires_at = clock_timestamp() + interval '1 hour', step='complete' WHERE id=$1",
     [row.id],
   );
   await expect(f.progress.confirm(row.id)).rejects.toThrow(
     'SIGNUP_CONTINUATION_INVALID',
   );
   await database.query(
-    "UPDATE signup_safeguards.registrations SET step='confirm_email', status='expired' WHERE id=$1",
+    "UPDATE public.signup_safeguard_registrations SET step='confirm_email', status='expired' WHERE id=$1",
     [row.id],
   );
   await expect(f.progress.confirm(row.id)).rejects.toThrow(

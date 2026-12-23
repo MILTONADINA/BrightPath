@@ -1,6 +1,7 @@
 -- Practice candidate; no release admission. The published policy, never a
 -- synthetic person/operator, is the issuer of the one first-administrator grant.
 -- CONTROL_PLANE policy identity; tenant-scoped immutable issuance provenance.
+-- Forward recovery: issuance rows are retained; a later policy version supersedes.
 BEGIN;
 ALTER TABLE public.school_signup_policy_versions
   ADD COLUMN id uuid NOT NULL DEFAULT gen_random_uuid() UNIQUE,
@@ -19,7 +20,11 @@ CREATE TABLE public.school_signup_founder_authorizations (
   FOREIGN KEY (organization_id, tenant_id) REFERENCES public.organizations(id,tenant_id),
   FOREIGN KEY (signup_id) REFERENCES public.school_signup_commits(id) DEFERRABLE INITIALLY DEFERRED
 );
+CREATE INDEX school_signup_founder_authorizations_scope
+  ON public.school_signup_founder_authorizations(tenant_id, organization_id);
 ALTER TABLE public.school_signup_founder_authorizations ENABLE ROW LEVEL SECURITY;
+CREATE POLICY school_signup_founder_authorizations_deny_direct ON public.school_signup_founder_authorizations
+  AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
 REVOKE ALL ON public.school_signup_founder_authorizations FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT, INSERT ON public.school_signup_founder_authorizations TO service_role;
 CREATE TRIGGER school_signup_founder_authorizations_retained

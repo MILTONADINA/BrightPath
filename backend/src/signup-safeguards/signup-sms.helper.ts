@@ -18,7 +18,7 @@ export async function spendSignupSms(
   return database.transaction(async (sql) => {
     await sql.query('SELECT pg_advisory_xact_lock(22133003)');
     const replay = await sql.query<{ claim_id: string; amount: number }>(
-      `SELECT claim_id, amount FROM signup_safeguards.sms_spends
+      `SELECT claim_id, amount FROM public.signup_safeguard_sms_spends
        WHERE id = $1 AND tenant_id = $2 AND school_id = $3`,
       [input.id, input.tenantId, input.schoolId],
     );
@@ -31,14 +31,14 @@ export async function spendSignupSms(
       return true;
     }
     const { rows } = await sql.query<{ id: string }>(
-      `UPDATE signup_safeguards.trial_claims SET sms_used = sms_used + $2
+      `UPDATE public.signup_safeguard_trial_claims SET sms_used = sms_used + $2
        WHERE id = $1 AND sms_used + $2 <= sms_allowance
        AND tenant_id = $3 AND school_id = $4 RETURNING id`,
       [input.claimId, input.count, input.tenantId, input.schoolId],
     );
     if (!rows[0]) return false;
     await sql.query(
-      `INSERT INTO signup_safeguards.sms_spends (id, claim_id, amount, tenant_id, school_id)
+      `INSERT INTO public.signup_safeguard_sms_spends (id, claim_id, amount, tenant_id, school_id)
        VALUES ($1,$2,$3,$4,$5)`,
       [input.id, input.claimId, input.count, input.tenantId, input.schoolId],
     );

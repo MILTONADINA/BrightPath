@@ -33,7 +33,7 @@ export class SignupProgressService {
     );
     return this.database.transaction(async (sql) => {
       const reserved = await sql.query<{ policy_version: string }>(
-        `SELECT policy_version FROM signup_safeguards.reservations
+        `SELECT policy_version FROM public.signup_safeguard_reservations
          WHERE id = $1 AND mailbox_digest = $2 AND purpose = 'registration'
          AND expires_at > clock_timestamp()`,
         [input.reservationId, digest],
@@ -48,7 +48,7 @@ export class SignupProgressService {
         now.getTime() + policy.unconfirmedSeconds * 1000,
       );
       await sql.query(
-        `INSERT INTO signup_safeguards.registrations
+        `INSERT INTO public.signup_safeguard_registrations
          (id, mailbox_digest, policy_version, reservation_id, expires_at)
          VALUES ($1, $2, $3, $4, $5) ON CONFLICT (id) DO NOTHING`,
         [input.id, digest, policy.version, input.reservationId, expires],
@@ -76,7 +76,7 @@ export class SignupProgressService {
         now.getTime() + policy.confirmedWithoutSchoolSeconds * 1000,
       );
       const { rows } = await sql.query<SignupRegistration>(
-        `UPDATE signup_safeguards.registrations
+        `UPDATE public.signup_safeguard_registrations
          SET subject_id = $2, step = 'school_details', expires_at = $3, revision = revision + 1
          WHERE id = $1 RETURNING *`,
         [id, subject, expires],
@@ -112,7 +112,7 @@ export class SignupProgressService {
         throw new Error('SIGNUP_PROGRESS_CONFLICT');
       }
       const { rows } = await sql.query<SignupRegistration>(
-        `UPDATE signup_safeguards.registrations
+        `UPDATE public.signup_safeguard_registrations
          SET step = $2, checkpoint = $3, revision = revision + 1 WHERE id = $1 RETURNING *`,
         [input.id, input.step, JSON.stringify(input.checkpoint)],
       );
@@ -135,7 +135,7 @@ export class SignupProgressService {
         throw new Error('SIGNUP_SCHOOL_BINDING_CONFLICT');
       }
       await sql.query(
-        `UPDATE signup_safeguards.registrations SET tenant_id = $2, school_id = $3
+        `UPDATE public.signup_safeguard_registrations SET tenant_id = $2, school_id = $3
          WHERE id = $1`,
         [id, binding.tenantId, binding.schoolId],
       );

@@ -104,7 +104,7 @@ export function createSignupSafeguards(options: SignupSafeguardsOptions) {
   ) => signupIdentities(digest, deviceHandle, person, school);
   const pendingId = async (sql: SignupSql, email: string) => {
     const { rows } = await sql.query<{ id: string }>(
-      `SELECT id FROM signup_safeguards.registrations
+      `SELECT id FROM public.signup_safeguard_registrations
        WHERE mailbox_digest = $1 AND status = 'pending' AND step <> 'complete'`,
       [digest('mailbox', email.trim().toLowerCase())],
     );

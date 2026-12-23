@@ -16,7 +16,9 @@
 --   signup_safeguard_continuations    PROVISIONING owner: self sign-up person ceremony
 --   signup_safeguard_trial_decisions  CONTROL_PLANE owner: platform operators
 --   signup_safeguard_audit            CONTROL_PLANE owner: platform sign-up audit
---   signup_safeguard_sms_spends       PROVISIONING owner: self sign-up abuse controls
+-- signup_safeguard_trial_claims and signup_safeguard_sms_spends hold one school's
+-- rows only and are tenant tables, not a closed class (tenant_id NOT NULL; spends
+-- gain theirs in 20261222133001).
 BEGIN;
 
 CREATE TABLE public.signup_safeguard_policies (

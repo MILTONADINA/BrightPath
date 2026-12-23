@@ -2,6 +2,7 @@
 // Proves, on the replayed migration chain, what the sign-up tables refuse.
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
+const { readdirSync, readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const root = process.env.BP_SIGNUP_REPO_ROOT;
@@ -139,6 +140,21 @@ async function browserRefusals(db) {
   }
   console.log(
     `PASS browser roles: ${TABLES.length} tables, no read, write or PUBLIC grant`,
+  );
+}
+
+/** The tables a migration header declares in a closed catalogue class. */
+function declaredClosedClass() {
+  const directory = join(root, 'supabase/migrations');
+  return new Set(
+    readdirSync(directory)
+      .filter((name) => name.endsWith('.sql'))
+      .flatMap((name) => [
+        ...readFileSync(join(directory, name), 'utf8').matchAll(
+          /^--\s+(\w+)\s+(?:PLATFORM_CATALOGUE|PROVISIONING|CONTROL_PLANE|SYSTEM_IDENTITY_EMAIL)\b/gm,
+        ),
+      ])
+      .map((match) => match[1]),
   );
 }
 
@@ -340,6 +356,13 @@ async function tenantRowsStayClosed(db) {
       `${table} carries a required tenant_id`,
     );
   }
+  // A table whose every row belongs to one school is tenant-scoped, never a
+  // closed platform class (INV-TENANCY-029).
+  assert.deepEqual(
+    TENANT_TABLES.filter((table) => declaredClosedClass().has(table)),
+    [],
+    'a table with a required tenant_id declares a closed platform class',
+  );
   const stored = await db.query(
     'SELECT count(DISTINCT tenant_id)::int AS tenants FROM public.school_trial_payments',
   );

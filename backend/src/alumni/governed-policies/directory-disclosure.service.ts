@@ -21,6 +21,7 @@ import {
   storedDisclosureValues,
   type DisclosureValues,
 } from './directory-disclosure-helper';
+import { receiptValues } from './governed-policy-stored';
 
 const FAMILY = 'alumni.directory_disclosure';
 
@@ -65,7 +66,7 @@ export class AlumniDirectoryDisclosureService {
       });
     if (!draft) return deny(this.deps, actor, ErrorCode.RESOURCE_NOT_FOUND);
     await requireIndependentApprover(this.deps, actor, draft, FAMILY);
-    const values = storedDisclosureValues(draft.payload);
+    const values = storedDisclosureValues(receiptValues(draft));
     return appendReceipt(
       this.deps,
       actor,

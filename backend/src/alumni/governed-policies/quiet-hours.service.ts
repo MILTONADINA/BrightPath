@@ -19,6 +19,7 @@ import {
   quietValues,
   validateQuiet,
 } from './quiet-policy-helper';
+import { receiptValues } from './governed-policy-stored';
 
 /** School supplies every value. No published policy means explicitly unavailable. */
 export class AlumniQuietHoursService {
@@ -68,7 +69,7 @@ export class AlumniQuietHoursService {
       draft,
       'alumni.quiet_hours',
     );
-    const values = validateQuiet(quietValues(draft.payload));
+    const values = validateQuiet(quietValues(receiptValues(draft)));
     return appendReceipt(
       this.deps,
       actor,

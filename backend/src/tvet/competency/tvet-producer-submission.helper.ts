@@ -19,6 +19,11 @@ import {
   type ProducerTx,
 } from './tvet-producer-governance.helper';
 import {
+  assertSubmittedRequest,
+  recomposedRow,
+  storedSubmission,
+} from './tvet-producer-submission-stored';
+import {
   decodeProducerSubmission,
   type ProducerFamily,
   type ProducerReview,
@@ -34,6 +39,11 @@ export async function loadProducerSubmission(
 ): Promise<ProducerSubmissionRow> {
   const rows = await tx.$queryRaw<ProducerSubmissionRow[]>(Prisma.sql`
     SELECT s.id, s.family, s.author_id, s.payload, s.request_digest,
+      s.action, s.attachment_id, s.base_version, s.certification_rule_version_id,
+      s.expected_rule_version_id, s.external, s.outcome_id, s.partner_id,
+      s.effective_from, s.effective_until,
+      s.programme_id, s.qualification_id, s.rule_key, s.rule_version_id,
+      s.staff_id, s.unit_key, s.withdrawn,
       r.id AS review_id, r.decision, r.reviewer_id, r.reason AS review_reason,
       r.evidence_ref AS review_evidence_ref, r.created_at AS reviewed_at
     FROM public.tvet_producer_submissions s
@@ -42,7 +52,7 @@ export async function loadProducerSubmission(
     WHERE s.tenant_id=${ctx.tenantId}::uuid AND s.organization_id=${ctx.organizationId}::uuid
       AND s.id=${id}::uuid`);
   if (!rows[0]) throw new NotFoundException('Not found');
-  return rows[0];
+  return recomposedRow(rows[0]);
 }
 /** Creator handoff: a request is immutable and has no effect before approval.
  * Reuses the version-append + transaction/audit pattern from
@@ -74,11 +84,20 @@ export async function submitProducerRequest(
       return loadProducerSubmission(tx, ctx, normalized.input.intentId);
     }
     await assertProducerDraft(tx, ctx, normalized);
+    const { columns: c, payload: kept } = storedSubmission(normalized);
     await tx.$executeRaw(Prisma.sql`
       INSERT INTO public.tvet_producer_submissions
-        (id,tenant_id,organization_id,family,author_id,payload,request_digest)
+        (id,tenant_id,organization_id,family,author_id,payload,request_digest,
+         action,attachment_id,base_version,certification_rule_version_id,
+         expected_rule_version_id,external,outcome_id,partner_id,programme_id,
+         effective_from,effective_until,
+         qualification_id,rule_key,rule_version_id,staff_id,unit_key,withdrawn)
       VALUES (${normalized.input.intentId}::uuid,${ctx.tenantId}::uuid,${ctx.organizationId}::uuid,
-        ${normalized.family},${ctx.actorId}::uuid,${JSON.stringify(normalized.input)}::jsonb,${digest})`);
+        ${normalized.family},${ctx.actorId}::uuid,${JSON.stringify(kept)}::jsonb,${digest},
+        ${c.action},${c.attachment_id}::uuid,${c.base_version}::int,${c.certification_rule_version_id}::uuid,
+        ${c.expected_rule_version_id}::uuid,${c.external}::boolean,${c.outcome_id}::uuid,${c.partner_id}::uuid,${c.programme_id}::uuid,
+        ${c.effective_from}::timestamptz,${c.effective_until}::timestamptz,
+        ${c.qualification_id}::uuid,${c.rule_key},${c.rule_version_id}::uuid,${c.staff_id}::uuid,${c.unit_key},${c.withdrawn}::boolean)`);
     await auditProducer(
       tx,
       ctx,
@@ -142,11 +161,7 @@ export async function reviewProducerRequest<Tx extends ProducerTx>(
       return prior[0];
     }
     const stored = decodeProducerSubmission(row.family, row.payload);
-    if (
-      stored.input.authorId !== row.author_id ||
-      stored.input.intentId !== row.id
-    )
-      producerRefusal('PRODUCER.SUBMISSION.INVALID');
+    assertSubmittedRequest(ctx, row, stored);
     // The person concerned takes no part in a rejection either.
     await assertProducerDraft(tx, ctx, stored);
     if (review.decision === 'approve') {
@@ -185,7 +200,12 @@ export async function listProducerRequests<Tx extends ProducerTx>(
     producerRefusal('PRODUCER.REVIEW.QUERY_INVALID');
   return store.$transaction(async (tx) => {
     const rows = await tx.$queryRaw<ProducerSubmissionRow[]>(Prisma.sql`
-      SELECT s.id,s.family,s.author_id,s.payload,s.request_digest,r.id AS review_id,r.decision,
+      SELECT s.id,s.family,s.author_id,s.payload,s.request_digest,
+        s.action,s.attachment_id,s.base_version,s.certification_rule_version_id,
+        s.expected_rule_version_id,s.external,s.outcome_id,s.partner_id,s.programme_id,
+        s.effective_from,s.effective_until,
+        s.qualification_id,s.rule_key,s.rule_version_id,s.staff_id,s.unit_key,s.withdrawn,
+        r.id AS review_id,r.decision,
         r.reviewer_id,r.reason AS review_reason,r.evidence_ref AS review_evidence_ref,r.created_at AS reviewed_at
       FROM public.tvet_producer_submissions s
       LEFT JOIN public.tvet_producer_reviews r ON r.tenant_id=s.tenant_id
@@ -194,7 +214,7 @@ export async function listProducerRequests<Tx extends ProducerTx>(
         AND s.family=${family} AND (${!query.own} OR s.author_id=${ctx.actorId}::uuid)
         AND (${query.afterId ?? null}::uuid IS NULL OR s.id>${query.afterId ?? null}::uuid)
       ORDER BY s.id ASC LIMIT ${limit + 1}`);
-    const data = rows.slice(0, limit);
+    const data = rows.slice(0, limit).map(recomposedRow);
     return {
       data,
       next_cursor: rows.length > limit ? data[data.length - 1].id : null,

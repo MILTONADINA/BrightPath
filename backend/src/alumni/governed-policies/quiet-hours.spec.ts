@@ -205,7 +205,7 @@ it('J173 refuses stale publication/version, intent reuse and malformed retained 
     ),
     'ALUMNI_POLICY_WINDOW_STALE',
   );
-  f.receipts[0].payload = null;
+  f.receipts[0].timezone = null;
   await refused(
     service.publish(APPROVER, input, NOW),
     'ALUMNI_POLICY_VALUES_INVALID',

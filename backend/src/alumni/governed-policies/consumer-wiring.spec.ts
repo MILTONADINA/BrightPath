@@ -258,9 +258,7 @@ describe('AC2 dispatch reads quiet hours through current()', () => {
 
     const expired = fixture();
     await publish(expired, 0, ...NIGHT, NOW);
-    (expired.receipts[1].payload as Dispatch).effectiveUntil = new Date(
-      NOW.getTime() + DAY,
-    ).toISOString();
+    expired.receipts[1].effective_until = new Date(NOW.getTime() + DAY);
     const again = [queued()];
     await runAlumniDispatchBatch(
       dispatchWorld(expired, again).deps,
@@ -307,7 +305,7 @@ describe('AC2 dispatch reads quiet hours through current()', () => {
   it('AC2 a stored policy that cannot be read fails the batch and decides no message', async () => {
     const f = fixture();
     await publish(f, 0, ...NIGHT, NOW);
-    delete (f.receipts[1].payload as Dispatch).timezone;
+    f.receipts[1].timezone = null;
     const rows = [queued()];
     expect(
       await codeOf(

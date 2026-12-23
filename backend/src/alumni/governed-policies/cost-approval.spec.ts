@@ -119,7 +119,7 @@ it('AC2 J174 approves by a different named person with exact minor units, and ap
     effective_from: NOW,
   });
   // Feature 14 FR-008: the money is typed; the values still name it.
-  expect(JSON.stringify(done.receipt.payload)).not.toMatch(/amount|currency/i);
+  expect(done.receipt).not.toHaveProperty('payload');
   expect(receiptValues(done.receipt)).toMatchObject({
     amountMinor: '250000',
     currency: 'KES',

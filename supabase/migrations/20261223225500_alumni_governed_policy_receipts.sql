@@ -16,13 +16,27 @@ CREATE TABLE public.alumni_governed_policy_receipts (
   reason text NOT NULL CHECK (length(trim(reason)) > 0),
   evidence_ref text NOT NULL CHECK (length(trim(evidence_ref)) > 0),
   provenance text NOT NULL CHECK (length(trim(provenance)) > 0),
-  -- Money is typed, never a payload key (feature 14 FR-008); effective_from is
-  -- the instant the in-force reads filter on.
-  payload jsonb NOT NULL CHECK (jsonb_typeof(payload) = 'object'
-    AND NOT (payload ? 'currency' OR payload ? 'amountMinor')),
+  -- Every value of a receipt is typed; no JSON (feature 14 FR-008). Which of
+  -- them a receipt carries is its operation's.
+  timezone text,
+  start_minute integer CHECK (start_minute BETWEEN 0 AND 1439),
+  end_minute integer CHECK (end_minute BETWEEN 0 AND 1439),
+  effective_from timestamptz(6),
+  effective_until timestamptz(6),
+  min_cohort integer CHECK (min_cohort > 0),
+  mode text CHECK (mode = 'DENY'),
+  purpose text CHECK (purpose IN ('NEWSLETTER', 'EVENT_REMINDER', 'EMERGENCY',
+    'FUNDRAISING', 'EVENT_FEEDBACK')),
+  channel text CHECK (channel IN ('SMS', 'WHATSAPP')),
+  audience text,
+  budget_reference text,
+  expires_at timestamptz(6),
   amount_minor bigint CHECK (amount_minor > 0),
   currency char(3) CHECK (currency ~ '^[A-Z]{3}$'),
-  effective_from timestamptz(6),
+  event_id uuid,
+  participant_id uuid,
+  proposal_id uuid,
+  request_id uuid,
   intent_id text NOT NULL CHECK (length(trim(intent_id)) > 0),
   intent_digest text NOT NULL,
   created_at timestamptz(6) NOT NULL DEFAULT now(),

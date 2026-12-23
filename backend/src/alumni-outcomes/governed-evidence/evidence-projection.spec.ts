@@ -40,13 +40,11 @@ describe('J177 reproducible approved metric population, not editable totals', ()
     });
     expect(h.tx.alumni_evidence_publications.rows[0]).toMatchObject({
       state: 'AVAILABLE',
-      // The metric is the subject key, never a JSON id (feature 14 FR-008).
+      // Frozen typed values; the metric is the subject key (feature 14 FR-008).
       subject_key: r.metricId,
-      projection: {
-        numerator: 12,
-        denominator: 36,
-        nonresponse_count: 12,
-      },
+      numerator: 12,
+      denominator: 36,
+      nonresponse_count: 12,
     });
     expect(JSON.stringify(h.tx.audit_logs.rows)).not.toContain('subject-');
   });
@@ -67,7 +65,7 @@ describe('J177 reproducible approved metric population, not editable totals', ()
       completeness: 'INCOMPLETE',
     });
     expect(h.tx.alumni_evidence_publications.rows[0]).not.toHaveProperty(
-      'projection',
+      'numerator',
     );
   });
 

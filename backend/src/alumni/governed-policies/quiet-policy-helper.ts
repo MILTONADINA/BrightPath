@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client';
 import { unavailable, type Receipt } from './governed-policy-helper';
 import type { QuietValues } from './governed-policy.ports';
 import { policyWindow } from './policy-window-helper';
+import { receiptValues } from './governed-policy-stored';
 
 export function quietValues(value: Prisma.JsonValue): QuietValues {
   if (
@@ -53,6 +54,6 @@ export function publishedView(receipt: Receipt) {
     policyId: receipt.target_id,
     version: receipt.version_no,
     receiptId: receipt.id,
-    ...quietValues(receipt.payload),
+    ...quietValues(receiptValues(receipt)),
   };
 }

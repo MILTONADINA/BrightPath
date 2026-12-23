@@ -18,5 +18,12 @@ ALTER TABLE public.alumni_governed_policy_receipts
     AND (amount_minor IS NULL) = (currency IS NULL));
 ALTER TABLE public.alumni_governed_policy_receipts
   ADD CONSTRAINT alumni_policy_effective_instant
-  CHECK (operation NOT IN ('QUIET_PUBLISH', 'COST_APPROVE', 'COST_REVOKE')
+  CHECK (operation NOT IN ('QUIET_PUBLISH', 'DIRECTORY_PUBLISH', 'COST_APPROVE', 'COST_REVOKE')
     OR effective_from IS NOT NULL);
+-- A decision names what it decided; a feedback receipt names its participant.
+ALTER TABLE public.alumni_governed_policy_receipts
+  ADD CONSTRAINT alumni_policy_scope_links
+  CHECK ((operation <> 'COST_APPROVE' OR request_id IS NOT NULL)
+    AND (operation NOT IN ('QUIET_PUBLISH', 'DIRECTORY_PUBLISH') OR proposal_id IS NOT NULL)
+    AND (operation NOT IN ('FEEDBACK_GRANT', 'FEEDBACK_WITHDRAW')
+      OR (event_id IS NOT NULL AND participant_id IS NOT NULL)));

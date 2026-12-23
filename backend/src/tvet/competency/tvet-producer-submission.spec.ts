@@ -54,9 +54,16 @@ describe.each(families)(
       expect(insert?.text).toContain(
         'INSERT INTO public.tvet_producer_submissions',
       );
-      expect(JSON.parse(String(insert?.values[5]))).toEqual(
-        JSON.parse(JSON.stringify(submission.input)),
-      );
+      // The JSON keeps the texts; every id of the request is a column value.
+      const input = JSON.parse(JSON.stringify(submission.input)) as Record<
+        string,
+        unknown
+      >;
+      const typed = JSON.parse(String(insert?.values[5])) as object;
+      for (const [key, value] of Object.entries(input))
+        if (key in typed) expect(typed).toHaveProperty([key], value);
+        else if (value !== null) expect(insert?.values).toContain(value);
+      expect(Object.keys(typed).filter((key) => /Id$/.test(key))).toEqual([]);
       expect(f.approvers.isNamedApprover).not.toHaveBeenCalled();
       expect(f.audit).toHaveBeenCalledWith({
         data: expect.objectContaining({
@@ -215,17 +222,18 @@ describe.each(families)(
       await expect(
         reviewProducerRequest(f.store, ctx, review, f.approvers),
       ).rejects.toThrow('Not found');
-      for (const payload of [
-        { ...submission.input, authorId: 'other-author' },
-        { ...submission.input, intentId: 'other-intent' },
+      // A typed column or a text that is not what was submitted.
+      for (const corrupted of [
+        { author_id: 'other-author' },
+        { id: 'other-intent' },
+        {
+          payload: JSON.parse(
+            JSON.stringify({ ...submission.input, reason: 'rewritten' }),
+          ) as Prisma.JsonValue,
+        },
       ]) {
         f.query
-          .mockResolvedValueOnce([
-            {
-              ...f.row,
-              payload: JSON.parse(JSON.stringify(payload)) as Prisma.JsonValue,
-            },
-          ])
+          .mockResolvedValueOnce([{ ...f.row, ...corrupted }])
           .mockResolvedValueOnce([]);
         await expect(
           reviewProducerRequest(f.store, ctx, review, f.approvers),

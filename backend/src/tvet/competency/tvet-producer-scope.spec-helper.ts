@@ -31,7 +31,7 @@ const scoped = (name: string, columns: string) =>
 const DDL = [
   scoped(
     'tvet_producer_submissions',
-    ', family text, author_id uuid, payload jsonb, request_digest text',
+    ', family text, author_id uuid, payload jsonb, request_digest text, action text, attachment_id uuid, base_version int, certification_rule_version_id uuid, effective_from timestamptz, effective_until timestamptz, expected_rule_version_id uuid, external boolean, outcome_id uuid, partner_id uuid, programme_id uuid, qualification_id uuid, rule_key text, rule_version_id uuid, staff_id uuid, unit_key text, withdrawn boolean',
   ),
   scoped(
     'tvet_producer_reviews',

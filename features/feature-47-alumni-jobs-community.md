@@ -218,7 +218,7 @@ Migration `supabase/migrations/YYYYMMDDHHMMSS_alumni_jobs_community.sql` (revers
 
 No forum or gallery tables are created by this feature; they appear only through the accepted moderated service and media grants.
 
-JSON extension `alumni_governed_policy_receipts.payload`, version 1 (feature 14 FR-008): the values of one policy receipt, closed to its declared keys. A cost amount (whole minor units) and its currency are typed columns, never payload keys, and are present exactly on a cost request or approval; the instant an in-force read filters on is a typed column.
+A governed policy receipt holds no JSON (feature 14 FR-008): every value is a typed column. Closed lists are checked in the database (`purpose`, `channel`, `mode`); the cost amount (whole minor units) and currency are present exactly on a cost request or approval; the receipt, draft, event and participant referred to, the effective window and the expiry are typed. Code branches, filters and joins on typed columns only.
 
 ---
 

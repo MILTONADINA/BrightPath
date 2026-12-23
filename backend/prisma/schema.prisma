@@ -23829,7 +23829,9 @@ model alumni_evidence_submissions {
   created_at               DateTime @default(now()) @db.Timestamptz(6)
   /// WIRE_PREREQUISITE drafts only: the values a person entered (FR-018).
   payload                  Json?
+  country_code              String?   @db.Char(2)
   currency                 String?  @db.Char(3)
+  verified_at               DateTime? @db.Timestamptz(6)
 
   @@id([tenant_id, organization_id, id], map: "alumni_evidence_submissions_pkey")
   @@unique([tenant_id, organization_id, id, submitted_by], map: "alumni_evidence_submissions_author_key")
@@ -23846,8 +23848,18 @@ model alumni_evidence_publications {
   version                   Int
   supersedes_publication_id String?  @db.Uuid
   state                     String   @db.VarChar(20)
-  projection                Json?
-  currency                  String?  @db.Char(3)
+  numerator                 Int?
+  denominator               Int?
+  nonresponse_count         Int?
+  level                     String?   @db.VarChar(20)
+  filter_key                String?   @db.VarChar(100)
+  region_codes              String[]
+  region_counts             Int[]
+  journey                   String?   @db.VarChar(100)
+  surface                   String?   @db.VarChar(100)
+  mode                      String?   @db.VarChar(40)
+  admitted_in_profile       String?   @db.VarChar(100)
+  cache_max_age_seconds     Int?
   policy_version_ref        String   @db.VarChar(200)
   snapshot_at               DateTime @db.Timestamptz(6)
   expires_at                DateTime @db.Timestamptz(6)
@@ -29649,6 +29661,23 @@ model tvet_producer_submissions {
   author_id       String   @db.Uuid
   payload         Json
   request_digest  String   @db.VarChar(64)
+  action                       String?
+  attachment_id                String?  @db.Uuid
+  base_version                 Int?
+  certification_rule_version_id String? @db.Uuid
+  expected_rule_version_id     String?  @db.Uuid
+  effective_from               DateTime? @db.Timestamptz(6)
+  effective_until              DateTime? @db.Timestamptz(6)
+  external                     Boolean?
+  outcome_id                   String?  @db.Uuid
+  partner_id                   String?  @db.Uuid
+  programme_id                 String?  @db.Uuid
+  qualification_id             String?  @db.Uuid
+  rule_key                     String?
+  rule_version_id              String?  @db.Uuid
+  staff_id                     String?  @db.Uuid
+  unit_key                     String?
+  withdrawn                    Boolean?
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, id])
@@ -29723,10 +29752,24 @@ model alumni_governed_policy_receipts {
   reason          String
   evidence_ref    String
   provenance      String
-  payload         Json
-  amount_minor    BigInt?
-  currency        String?  @db.Char(3)
-  effective_from  DateTime? @db.Timestamptz(6)
+  timezone         String?
+  start_minute     Int?
+  end_minute       Int?
+  effective_from   DateTime? @db.Timestamptz(6)
+  effective_until  DateTime? @db.Timestamptz(6)
+  min_cohort       Int?
+  mode             String?
+  purpose          String?
+  channel          String?
+  audience         String?
+  budget_reference String?
+  expires_at       DateTime? @db.Timestamptz(6)
+  amount_minor     BigInt?
+  currency         String?   @db.Char(3)
+  event_id         String?   @db.Uuid
+  participant_id   String?   @db.Uuid
+  proposal_id      String?   @db.Uuid
+  request_id       String?   @db.Uuid
   intent_id       String
   intent_digest   String
   created_at      DateTime @default(now()) @db.Timestamptz(6)

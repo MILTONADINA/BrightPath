@@ -1,6 +1,12 @@
 import { Prisma } from '@prisma/client';
 import { tvetRuleFixture } from './tvet-competency-fixtures.spec-helper';
-import { producerDecision, producerFixture } from './tvet-producer.spec-helper';
+import { producerDigest } from './tvet-producer-governance.helper';
+import {
+  producerContext,
+  producerDecision,
+  producerFixture,
+} from './tvet-producer.spec-helper';
+import { decodeProducerSubmission } from './tvet-producer-submission.types';
 import type {
   ProducerSubmission,
   ProducerSubmissionRow,
@@ -49,7 +55,13 @@ export function submissionRow(
     family: submission.family,
     author_id: submission.input.authorId,
     payload: JSON.parse(JSON.stringify(submission.input)) as Prisma.JsonValue,
-    request_digest: 'digest-1',
+    request_digest: producerDigest(
+      { ...producerContext, actorId: submission.input.authorId },
+      decodeProducerSubmission(
+        submission.family,
+        JSON.parse(JSON.stringify(submission.input)) as Prisma.JsonValue,
+      ),
+    ),
     decision: null,
     review_id: null,
   };

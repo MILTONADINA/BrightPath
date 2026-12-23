@@ -238,13 +238,12 @@ export function quietReceipt(startMinute: number, endMinute: number) {
     id: 'quiet-receipt',
     target_id: 'quiet-row',
     version_no: 1,
-    payload: {
-      timezone: 'Africa/Nairobi',
-      startMinute,
-      endMinute,
-      effectiveFrom: '2026-01-01T00:00:00.000Z',
-      effectiveUntil: null,
-    },
+    operation: 'QUIET_PUBLISH',
+    timezone: 'Africa/Nairobi',
+    start_minute: startMinute,
+    end_minute: endMinute,
+    effective_from: new Date('2026-01-01T00:00:00.000Z'),
+    effective_until: null,
   };
 }
 

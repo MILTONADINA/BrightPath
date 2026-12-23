@@ -41,7 +41,7 @@ async function draft(f: ReturnType<typeof fixture>, n: number) {
 it('refuses to publish or approve a stored draft whose values cannot be read', async () => {
   const f = fixture();
   const { service, receipt } = await draft(f, 1);
-  receipt.payload = { minCohort: '10' };
+  receipt.min_cohort = null;
   await refused(
     service.publish(APPROVER, publish(receipt.id, 0), NOW),
     'ALUMNI_POLICY_VALUES_INVALID',
@@ -57,7 +57,7 @@ it('refuses to publish or approve a stored draft whose values cannot be read', a
     currency: 'KES',
     expiresAt: null,
   });
-  request.receipt.payload = { amountMinor: 5 };
+  request.receipt.budget_reference = null;
   await refused(
     costs.approve(APPROVER, {
       ...EVIDENCE,
@@ -79,7 +79,7 @@ it('refuses a successor when the previous publication has no readable start', as
     publish(first.receipt.id, 0),
     NOW,
   );
-  published.receipt.payload = {};
+  published.receipt.effective_from = null;
   const second = await draft(f, 2);
   await refused(
     second.service.publish(APPROVER, publish(second.receipt.id, 1), NOW),

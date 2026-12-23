@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { unavailable, type Receipt } from './governed-policy-helper';
+import { receiptValues } from './governed-policy-stored';
 
 export interface PolicyWindow {
   effectiveFrom: string;
@@ -44,7 +45,7 @@ export function assertPublishWindow(
   if (new Date(next.effectiveFrom) < now)
     unavailable('ALUMNI_POLICY_WINDOW_STALE');
   if (!previous) return;
-  const from = startOf(previous.payload);
+  const from = startOf(receiptValues(previous));
   if (from <= now && new Date(next.effectiveFrom) <= from)
     unavailable('ALUMNI_POLICY_WINDOW_STALE');
 }

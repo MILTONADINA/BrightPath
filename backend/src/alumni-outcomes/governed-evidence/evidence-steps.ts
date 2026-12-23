@@ -18,7 +18,7 @@ import {
   receiptDigest,
   unavailable,
 } from './evidence-guard';
-import { publishedData, storedProjection } from './evidence-stored-shape';
+import { frozenValues, publishedData } from './evidence-stored-shape';
 import { derive } from './evidence-projection';
 
 export interface EvidenceBindings {
@@ -180,9 +180,7 @@ export async function publishEvidence(
       version,
       supersedes_publication_id: inForce?.id ?? null,
       state,
-      ...(derived.disclosed && {
-        projection: storedProjection(family, derived.disclosed),
-      }),
+      ...(derived.disclosed && frozenValues(family, derived.disclosed)),
       policy_version_ref: submission.policy_version_ref,
       snapshot_at: submission.snapshot_at,
       expires_at: submission.expires_at,
@@ -272,7 +270,7 @@ export async function readEvidence(
     state: latest.state,
     data:
       latest.state === 'AVAILABLE'
-        ? publishedData(family, subjectKey, latest.projection)
+        ? publishedData(family, subjectKey, latest)
         : null,
   };
 }

@@ -149,15 +149,14 @@ describe('AC1 the readers return only the version in force', () => {
   });
 
   it.each([
-    [{ regions: [{ region_code: 'KE' }] }],
-    [{ regions: 'KE' }],
-    [['KE']],
+    ['a region without its count', { region_counts: [] }],
+    ['no region columns', { region_codes: null }],
   ])(
-    'geography: stored projection %j is refused, never read as empty',
-    async (projection) => {
+    'geography: stored values with %s are refused, never read as empty',
+    async (_name, broken) => {
       const h = await published();
       for (const row of h.tx.alumni_evidence_publications.rows) {
-        row.projection = projection;
+        Object.assign(row, broken);
       }
       await expect(readers(h).geography()).rejects.toMatchObject(
         code('ALUMNI.EVIDENCE.PROJECTION_INVALID'),

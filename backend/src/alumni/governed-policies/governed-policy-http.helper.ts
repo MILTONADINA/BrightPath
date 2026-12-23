@@ -40,7 +40,6 @@ export async function policyActorFrom(
 }
 
 export function receiptView(receipt: Receipt): PolicyReceiptDto {
-  const values = receiptValues(receipt);
   return {
     id: receipt.id,
     operation: receipt.operation,
@@ -48,7 +47,7 @@ export function receiptView(receipt: Receipt): PolicyReceiptDto {
     actorId: receipt.actor_id,
     subjectId: receipt.subject_id,
     targetId: receipt.target_id,
-    values: values && typeof values === 'object' ? values : {},
+    values: receiptValues(receipt),
     reason: receipt.reason,
     evidenceRef: receipt.evidence_ref,
     provenance: receipt.provenance,

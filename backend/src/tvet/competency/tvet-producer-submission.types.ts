@@ -106,34 +106,6 @@ function qualification(
     external: flag(payload.external),
   };
 }
-/** The keys a stored request may hold, over all four families (FR-008). */
-export const TVET_SUBMISSION_KEYS = [
-  'accreditorRef',
-  'action',
-  'attachmentId',
-  'authorId',
-  'baseVersion',
-  'certificationRuleVersionId',
-  'definition',
-  'effectiveFrom',
-  'effectiveUntil',
-  'evidenceRef',
-  'expectedRuleVersionId',
-  'external',
-  'intentId',
-  'mappingEvidenceRef',
-  'outcomeId',
-  'partnerId',
-  'programmeId',
-  'qualificationId',
-  'reason',
-  'ruleKey',
-  'ruleVersionId',
-  'staffId',
-  'unitKey',
-  'withdrawn',
-] as const;
-
 /** Stored requests have a closed shape; dates cross the persistence boundary as ISO instants. */
 export function decodeProducerSubmission(
   family: ProducerFamily,

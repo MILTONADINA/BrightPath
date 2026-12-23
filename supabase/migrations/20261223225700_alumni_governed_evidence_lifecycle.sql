@@ -5,8 +5,8 @@
 -- Expand-only and non-activating: two new tables, both append-only history. A
 -- correction is a new submission and a new publication version; no row is ever
 -- updated or deleted. A publication names a person other than its creator, and
--- the database refuses otherwise. The projection column holds aggregates that
--- passed the cohort floor, never a person identifier.
+-- the database refuses otherwise. The value columns hold aggregates that passed
+-- the cohort floor, never a person identifier.
 --
 -- Both guard functions are reused unchanged
 -- (bp_domain_persistence_append_only_guard, bp_history_no_truncate_guard).
@@ -50,7 +50,20 @@ CREATE TABLE IF NOT EXISTS public.alumni_evidence_publications (
   version                   integer NOT NULL CHECK (version >= 1),
   supersedes_publication_id uuid,
   state                     varchar(20) NOT NULL CHECK (state IN ('AVAILABLE', 'WITHHELD')),
-  projection                jsonb,
+  -- The frozen values of this publication, typed and written once at publish:
+  -- a publication is a record, so no later edit of another table changes it.
+  numerator                 integer,
+  denominator               integer,
+  nonresponse_count         integer,
+  level                     varchar(20) CHECK (level IN ('COUNTRY', 'REGION')),
+  filter_key                varchar(100),
+  region_codes              text[],
+  region_counts             integer[],
+  journey                   varchar(100),
+  surface                   varchar(100),
+  mode                      varchar(40) CHECK (mode IN ('SIGNED_CACHE', 'CONNECTED_ONLY')),
+  admitted_in_profile       varchar(100),
+  cache_max_age_seconds     integer,
   policy_version_ref        varchar(200) NOT NULL,
   snapshot_at               timestamptz NOT NULL,
   expires_at                timestamptz NOT NULL,
@@ -59,8 +72,19 @@ CREATE TABLE IF NOT EXISTS public.alumni_evidence_publications (
   created_at                timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT alumni_evidence_publications_not_self
     CHECK (published_by <> submitted_by),
-  CONSTRAINT alumni_evidence_publications_withheld
-    CHECK ((state = 'AVAILABLE') = (projection IS NOT NULL)),
+  -- A withheld version holds no value; an available one holds its family's.
+  CONSTRAINT alumni_evidence_publications_metric_values
+    CHECK (num_nonnulls(numerator, denominator, nonresponse_count)
+      = CASE WHEN state = 'AVAILABLE' AND family = 'METRIC_VALUES' THEN 3 ELSE 0 END),
+  CONSTRAINT alumni_evidence_publications_geography
+    CHECK (num_nonnulls(level, filter_key, region_codes, region_counts)
+      = CASE WHEN state = 'AVAILABLE' AND family = 'GEOGRAPHY' THEN 4 ELSE 0 END
+      AND cardinality(region_codes) IS NOT DISTINCT FROM cardinality(region_counts)),
+  CONSTRAINT alumni_evidence_publications_journey
+    CHECK (num_nonnulls(journey, surface, mode)
+      = CASE WHEN state = 'AVAILABLE' AND family = 'JOURNEY' THEN 3 ELSE 0 END
+      AND (num_nonnulls(admitted_in_profile, cache_max_age_seconds) = 0
+        OR (state = 'AVAILABLE' AND family = 'JOURNEY'))),
   CONSTRAINT alumni_evidence_publications_version_key
     UNIQUE (tenant_id, organization_id, family, subject_key, version),
   CONSTRAINT alumni_evidence_publications_once_key

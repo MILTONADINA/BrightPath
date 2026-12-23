@@ -260,9 +260,20 @@ describe('FR-018 wire prerequisite lifecycle', () => {
       coded('ALUMNI.EVIDENCE.SOURCE_CHANGED'),
     );
     stored.payload = original;
+    // A lapse is time passing: a clock after the draft's expiry.
+    const later = new AlumniWirePrerequisitesService(
+      prismaClientDouble(w.h.prisma),
+      w.h.approvers,
+      w.h.admission,
+      () => new Date('2100-01-01T00:00:00Z'),
+    );
+    await expect(later.publish(reviewer, ID(1))).rejects.toMatchObject(
+      coded('ALUMNI.EVIDENCE.POLICY_REQUIRED'),
+    );
+    // The typed expiry is part of what was submitted: editing it is a change.
     stored.expires_at = new Date('2026-01-01');
     await expect(w.service.publish(reviewer, ID(1))).rejects.toMatchObject(
-      coded('ALUMNI.EVIDENCE.POLICY_REQUIRED'),
+      coded('ALUMNI.EVIDENCE.SOURCE_CHANGED'),
     );
     expect(prerequisiteRows(w.h)).toEqual([]);
   });

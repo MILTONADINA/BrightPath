@@ -105,7 +105,10 @@ function build(opts: {
               role,
               organization_id: 'school-a',
             }))
-          : members.map((m) => ({ user_id: m.user_id, role: 'parent' })),
+          : (where.user_id as { in: string[] }).in.map((user_id) => ({
+              user_id,
+              role: 'parent',
+            })),
       ),
     },
     communication_role_permissions: {

@@ -1,0 +1,272 @@
+import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import { beforeEach, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+
+vi.mock('@/lib/api/backend-api-client', async () => {
+  const { default: client } = await import('axios');
+  return { backendApi: client.create() };
+});
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Africa/Nairobi' }, isLoading: false }),
+}));
+vi.mock('@/hooks/useStableTenantDay', () => ({ useStableTenantDay: () => '2026-12-22' }));
+vi.mock('@/hooks/useUnsavedInputGuard', () => ({
+  useUnsavedInputGuard: () => undefined,
+  useGuardedLeave: () => (fn: () => void) => fn(),
+}));
+const admission = vi.hoisted(() => ({ allowed: true }));
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
+  useIsOperationAdmitted: () => admission.allowed,
+}));
+import { backendApi } from '@/lib/api/backendApi';
+import { loadAttendanceCohortVersions } from '@/lib/api/attendance-cohort-versions';
+import {
+  openConfiguredSession, listConfiguredSessions, getConfiguredSession,
+  getFullConfiguredRoster, commitConfiguredSession,
+} from '@/lib/api/attendance-configured';
+import { getCommittedRegister } from '@/lib/api/attendance-configured-register';
+import ConfiguredSessionMark from '../ConfiguredSessionMark';
+import { CommittedRegister } from './CommittedRegister';
+
+const cohort = '11111111-1111-4111-8111-111111111111';
+const learner = '22222222-2222-4222-8222-222222222222';
+const secondLearner = '33333333-3333-4333-8333-333333333333';
+const commitId = '44444444-4444-4444-8444-444444444444';
+const page = <T,>(data: T[], nextCursor: string | null = null) => ({
+  data, meta: { limit: 50, hasMore: Boolean(nextCursor), nextCursor },
+});
+const session = {
+  id: 'session-1', organization_id: 'school-1', cohort_version_id: cohort,
+  session_date: '2026-12-22', configured_session_id: 'morning',
+  policy_version_id: 'policy-1', roster_version: 2, status: 'open', opened_at: '2026-12-22T08:00:00Z',
+};
+const receipt = {
+  commit_id: commitId, session_id: session.id, intent_id: 'intent-1', effect_id: 'effect-1',
+  base_roster_version: 2, policy_version_id: 'policy-1', entry_count: 2,
+  status: 'committed', committed_at: '2026-12-22T08:05:00Z',
+};
+let requests: { method: string | undefined; url: string | undefined; body: unknown; params: unknown }[];
+let refused: string | null;
+let closed: boolean;
+let cohortsRefused: boolean;
+let registerRefused: boolean;
+let intentHeaders: unknown[];
+function answer(config: InternalAxiosRequestConfig): unknown {
+  const url = config.url;
+  if (url === '/attendance/teacher-cohort-versions') {
+    if (cohortsRefused) throw refusal(config, 'Cohort list refused');
+    if (config.params?.on_day === '2026-12-23') return page([]);
+    if (config.params?.after) return page([
+      { id: cohort, name: 'Grade Four Blue', version_no: 3, status: 'published' },
+    ]);
+    return page([], 'cohort-page-2');
+  }
+  if (url === '/attendance/policies/current') return {
+    id: 'policy-1', configuration: { sessions: [{ id: 'morning' }], statuses: ['PRESENT', 'ABSENT'] },
+  };
+  if (url === '/attendance/configured-sessions') {
+    if (refused) throw refusal(config, refused);
+    return config.method === 'get' ? page([session]) : { ...session, status: closed ? 'committed' : 'open' };
+  }
+  if (url?.endsWith('/roster')) return config.params?.after
+    ? page([{ learner_id: secondLearner, status: 'UNMARKED' }])
+    : page([{ learner_id: learner, status: 'UNMARKED' }], 'roster-page-2');
+  if (url?.endsWith('/commits')) {
+    if (refused) throw refusal(config, refused);
+    return receipt;
+  }
+  if (url === `/attendance/commits/${commitId}/corrections`) return {
+    commit_id: commitId, learner_id: learner, version_no: 4, status: 'PRESENT',
+    intent_id: 'intent-1', effect_id: 'effect-2',
+  };
+  if (url?.endsWith('/commit')) {
+    if (registerRefused) throw refusal(config, 'Committed register refused');
+    return {
+    ...receipt, marks: {
+      paging_mode: 'LIVE_KEYSET',
+      ...page([{
+        learner_id: config.params?.after ? secondLearner : learner,
+        committed_status: 'PRESENT', current_status: 'ABSENT', version_no: 3,
+        versions: [{ version_no: 1, status: 'PRESENT', recorded_at: receipt.committed_at },
+          { version_no: 3, status: 'ABSENT', recorded_at: receipt.committed_at }],
+      }], config.params?.after ? null : 'marks-page-2'),
+    },
+    };
+  }
+  if (url === `/attendance/configured-sessions/${session.id}`) return session;
+  throw new Error(`Unexpected request: ${url}`);
+}
+function refusal(config: InternalAxiosRequestConfig, message: string) {
+  return new AxiosError(message, 'ERR_BAD_REQUEST', config, undefined, {
+    data: { error: { code: 'ATTENDANCE_ASSIGNMENT_REFUSED', message } },
+    status: 403, statusText: 'Forbidden', headers: {}, config,
+  });
+}
+beforeEach(() => {
+  requests = []; refused = null; closed = false; cohortsRefused = false; admission.allowed = true;
+  registerRefused = false; intentHeaders = [];
+  window.sessionStorage.clear();
+  backendApi.defaults.adapter = async (config) => {
+    intentHeaders.push(config.headers.get('Idempotency-Key'));
+    requests.push({ method: config.method, url: config.url,
+      body: typeof config.data === 'string' ? JSON.parse(config.data) : config.data, params: config.params });
+    return { data: answer(config), status: 200, statusText: 'OK', headers: {}, config };
+  };
+});
+
+it('sends the exact new session shape and keeps roster, commit and history query shapes unchanged', async () => {
+  const input = { intent_id: 'intent-1', cohort_version_id: cohort, session_date: session.session_date, configured_session_id: 'morning' };
+  expect(await openConfiguredSession(input)).toEqual(session);
+  expect(requests[0]).toEqual({ method: 'post', url: '/attendance/configured-sessions', body: input, params: undefined });
+  expect(intentHeaders[0]).toBe(input.intent_id);
+  await listConfiguredSessions({ cohort_version_id: cohort, after: 'session-0', limit: 200 });
+  expect(requests[1].params).toEqual({ cohort_version_id: cohort, after: 'session-0', limit: 100 });
+  expect(await getConfiguredSession(session.id)).toEqual(session);
+  expect(await getFullConfiguredRoster(session.id)).toEqual([
+    { learner_id: learner, status: 'UNMARKED' }, { learner_id: secondLearner, status: 'UNMARKED' },
+  ]);
+  expect(requests[4].params).toEqual({ limit: 100, after: 'roster-page-2' });
+  const body = { intent_id: 'intent-1', base_roster_version: 2, policy_version_id: 'policy-1', marks: [{ learner_id: learner, status: 'PRESENT' as const }] };
+  expect(await commitConfiguredSession(session.id, body)).toEqual(receipt);
+  expect(requests[5]).toEqual({ method: 'post', url: `/attendance/configured-sessions/${session.id}/commits`, body, params: undefined });
+  expect(intentHeaders[5]).toBe(body.intent_id);
+  await getCommittedRegister(session.id, { after: learner, include_history: true, limit: 20 });
+  expect(requests[6].params).toEqual({ after: learner, include_history: true, limit: 20 });
+});
+
+it('offers only server-authorized versions across pages without asking for publication authority or selecting staff', async () => {
+  expect(await loadAttendanceCohortVersions('2026-12-22')).toEqual([{ id: cohort, label: 'Grade Four Blue · version 3' }]);
+  expect(requests).toEqual([
+    { method: 'get', url: '/attendance/teacher-cohort-versions', body: undefined, params: { limit: 50, on_day: '2026-12-22' } },
+    { method: 'get', url: '/attendance/teacher-cohort-versions', body: undefined, params: { limit: 50, on_day: '2026-12-22', after: 'cohort-page-2' } },
+  ]);
+});
+
+async function openPage() {
+  render(<MemoryRouter initialEntries={[`/?cohort=${cohort}`]}><ConfiguredSessionMark /></MemoryRouter>);
+  fireEvent.mouseDown(await screen.findByRole('combobox', { name: 'Session' }));
+  fireEvent.click(await screen.findByRole('option', { name: 'morning' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Open session' }));
+}
+it('renders exactly the server roster, deliberately marks it and commits the pinned version', async () => {
+  await openPage();
+  const roster = await screen.findByRole('list', { name: 'Session roster' });
+  expect(requests.find((r) => r.method === 'post' && r.url === '/attendance/configured-sessions')?.body)
+    .toEqual({ intent_id: expect.any(String), cohort_version_id: cohort,
+      session_date: '2026-12-22', configured_session_id: 'morning' });
+  expect(within(roster).getAllByRole('listitem')).toHaveLength(2);
+  expect(screen.getByText(/Grade Four Blue · version 3 · morning/)).toBeInTheDocument();
+  expect(screen.queryByText('Not your cohort')).toBeNull();
+  for (const row of within(roster).getAllByRole('listitem')) fireEvent.click(within(row).getByRole('button', { name: /^Present for/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Commit attendance' }));
+  await screen.findByTestId('commit-success');
+  const sent = requests.find((r) => r.url?.endsWith('/commits'))?.body;
+  expect(sent).toEqual({ intent_id: expect.any(String), base_roster_version: 2, policy_version_id: 'policy-1',
+    marks: [{ learner_id: learner, status: 'PRESENT' }, { learner_id: secondLearner, status: 'PRESENT' }] });
+});
+it('shows the server open refusal instead of swallowing it', async () => {
+  refused = 'Your assignment was withdrawn';
+  await openPage();
+  expect(await screen.findByRole('alert')).toHaveTextContent(refused);
+});
+it('shows a cohort list refusal rather than substituting classes or raw ids', async () => {
+  cohortsRefused = true;
+  render(<MemoryRouter><ConfiguredSessionMark /></MemoryRouter>);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Cohort list refused');
+  expect(screen.queryByRole('combobox', { name: 'Cohort version' })).toBeNull();
+});
+it('pages the reopened committed register with history and real current base versions', async () => {
+  closed = true;
+  await openPage();
+  expect(await screen.findByTestId('committed-mark-version')).toHaveTextContent('Absent, version 3');
+  fireEvent.click(screen.getByRole('button', { name: 'Next committed marks' }));
+  await waitFor(() => expect(requests.filter((r) => r.url?.endsWith('/commit'))).toHaveLength(2));
+  expect(await screen.findByTestId('committed-mark-version')).toHaveTextContent('Absent, version 3');
+  expect(requests.filter((r) => r.url?.endsWith('/commit'))[1].params)
+    .toEqual({ after: 'marks-page-2', limit: 50, include_history: true });
+  expect(screen.getByText(/Mark history: PRESENT, version 1 → ABSENT, version 3/)).toBeInTheDocument();
+});
+it('does not fetch or display the correction register without operation admission', () => {
+  admission.allowed = false;
+  render(<CommittedRegister sessionId={session.id} />);
+  expect(requests).toEqual([]);
+  expect(screen.queryByText('Committed marks')).toBeNull();
+});
+
+it('propagates a request refusal without changing its wire facts', async () => {
+  refused = 'Assignment refused';
+  await expect(openConfiguredSession({ intent_id: 'intent-1', cohort_version_id: cohort,
+    session_date: session.session_date, configured_session_id: 'morning' })).rejects.toSatisfy(axios.isAxiosError);
+});
+
+it('does not offer unassigned cohort options, including an unassigned URL selection', async () => {
+  render(<MemoryRouter initialEntries={['/?cohort=unassigned']}><ConfiguredSessionMark /></MemoryRouter>);
+  const picker = await screen.findByRole('combobox', { name: 'Cohort version' });
+  expect(screen.getByRole('button', { name: 'Open session' })).toBeDisabled();
+  fireEvent.mouseDown(picker);
+  expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Grade Four Blue · version 3']);
+});
+it('shows the server commit refusal and retains the pinned marks', async () => {
+  await openPage();
+  const roster = await screen.findByRole('list', { name: 'Session roster' });
+  for (const row of within(roster).getAllByRole('listitem')) fireEvent.click(within(row).getByRole('button', { name: /^Present for/ }));
+  refused = 'Commit assignment refused';
+  fireEvent.click(screen.getByRole('button', { name: 'Commit attendance' }));
+  await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Commit assignment refused'));
+  expect(within(roster).getAllByRole('listitem')).toHaveLength(2);
+});
+it('shows the committed register read refusal', async () => {
+  registerRefused = true;
+  render(<CommittedRegister sessionId={session.id} />);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Committed register refused');
+});
+it('does not expand an expired assignment to the next local day', async () => {
+  expect(await loadAttendanceCohortVersions('2026-12-23')).toEqual([]);
+});
+
+it('corrects the server current version without sending a replacement cohort identity', async () => {
+  render(<CommittedRegister sessionId={session.id} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Correct with reason' }));
+  const dialog = screen.getByRole('dialog');
+  fireEvent.mouseDown(within(dialog).getByRole('combobox', { name: 'Corrected status' }));
+  fireEvent.click(await screen.findByRole('option', { name: 'Present' }));
+  fireEvent.change(within(dialog).getByRole('textbox', { name: /Reason for correction/ }), { target: { value: 'Register reviewed' } });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Save correction' }));
+  await screen.findByTestId('correction-committed');
+  const index = requests.findIndex((r) => r.url?.endsWith('/corrections'));
+  expect(requests[index].body).toEqual({ intent_id: expect.any(String), learner_id: learner,
+    base_version_no: 3, status: 'PRESENT', reason: 'Register reviewed' });
+  expect(intentHeaders[index]).toMatch(/^[0-9a-f-]{36}$/i);
+  expect(intentHeaders[index]).not.toBe((requests[index].body as { intent_id: string }).intent_id);
+});
+
+it('refuses an incomplete roster page instead of rendering a truncated register', async () => {
+  backendApi.defaults.adapter = async (config) => ({
+    data: { data: [{ learner_id: learner, status: 'UNMARKED' }],
+      meta: { limit: 100, hasMore: true, nextCursor: null } },
+    status: 200, statusText: 'OK', headers: {}, config,
+  });
+  await expect(getFullConfiguredRoster(session.id)).rejects.toThrow('The roster has no continuation cursor');
+});
+
+it('refuses a missing or repeated cohort continuation rather than offering a partial list', async () => {
+  for (const cursor of [null, 'repeated-page']) {
+    backendApi.defaults.adapter = async (config) => ({
+      data: { success: true, data: { data: [], meta: { hasMore: true, nextCursor: cursor } } },
+      status: 200, statusText: 'OK', headers: {}, config,
+    });
+    await expect(loadAttendanceCohortVersions('2026-12-22')).rejects
+      .toThrow('The cohort version list could not be loaded completely');
+  }
+});
+
+it('shows an empty assigned-cohort answer without falling back to a class feed', async () => {
+  backendApi.defaults.adapter = async (config) => ({
+    data: config.url === '/attendance/teacher-cohort-versions' ? { success: true, data: page([]) } : answer(config),
+    status: 200, statusText: 'OK', headers: {}, config,
+  });
+  render(<MemoryRouter><ConfiguredSessionMark /></MemoryRouter>);
+  expect(await screen.findByText('No published cohort versions are assigned to you on this date.')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Open session' })).toBeDisabled();
+});

@@ -1,0 +1,39 @@
+import { useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
+import { Alert, Box, Button, CircularProgress, MenuItem, TextField } from '@mui/material';
+import { useTenantConfig } from '@/hooks/useTenantConfig';
+import { useStableTenantDay } from '@/hooks/useStableTenantDay';
+import { loadAttendanceCohortVersions } from '@/lib/api/attendance-cohort-versions';
+import { readAttendanceRefusal } from '@/lib/api/attendance-configured';
+
+type Selection = { cohortVersionId: string; label: string; date: string };
+
+/** Legacy class URLs never select a version. Only the assigned-version read can do so. */
+export function AttendanceCohortSelection({ children }: { children: (selection: Selection) => ReactNode }) {
+  const [params] = useSearchParams();
+  const { locale, isLoading } = useTenantConfig();
+  const date = useStableTenantDay(locale.timezone, params.get('date'), !isLoading) ?? '';
+  const [chosen, setChosen] = useState(params.get('cohort') ?? '');
+  const options = useQuery({
+    queryKey: ['attendance-cohort-versions', date],
+    queryFn: () => loadAttendanceCohortVersions(date),
+    enabled: Boolean(date),
+    retry: false,
+  });
+  if (!date || options.isPending) return <CircularProgress aria-label="Loading cohort versions" />;
+  if (options.error) return <Alert severity="error">
+    {readAttendanceRefusal(options.error)?.message ?? options.error.message}
+    <Button onClick={() => void options.refetch()}>Retry loading cohort versions</Button>
+  </Alert>;
+  const selected = options.data?.find((option) => option.id === chosen);
+  return <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+    {!options.data?.length && <Alert severity="info">No published cohort versions are assigned to you on this date.</Alert>}
+    <TextField select label="Cohort version" value={selected?.id ?? ''}
+      onChange={(event) => setChosen(event.target.value)}>
+      {options.data?.map((option) => <MenuItem key={option.id} value={option.id}>{option.label}</MenuItem>)}
+    </TextField>
+    {selected ? children({ cohortVersionId: selected.id, label: selected.label, date }) :
+      <Alert severity="info">Choose an assigned cohort version. A legacy class link cannot select a cohort version.</Alert>}
+  </Box>;
+}

@@ -1,0 +1,121 @@
+commit bd4c510f7d fix(attendance): old rosters hid memberships; replay proves version pins
+
+M	backend/prisma/schema.prisma
+M	backend/src/attendance/BP-ATTENDANCE-COMMIT-001.enabled-status.spec.ts
+M	backend/src/attendance/BP-ATTENDANCE-COMMIT-001.spec.ts
+M	backend/src/attendance/BP-ATTENDANCE-SESSION-001.spec.ts
+M	backend/src/attendance/FR-006.commit-aggregate.spec.ts
+M	backend/src/attendance/FR-007.BP-ATTENDANCE-COMMIT-001.spec.ts
+M	backend/src/attendance/FR-007.stale-roster.spec.ts
+M	backend/src/attendance/FR-009.BP-ATTENDANCE-COMMIT-001.spec.ts
+M	backend/src/attendance/FR-010.BP-ATTENDANCE-CORRECT-001.spec.ts
+M	backend/src/attendance/FR-012.BP-ATTENDANCE-POLICY-001.spec.ts
+M	backend/src/attendance/FR-017.BP-ATTENDANCE-SESSION-001.spec.ts
+M	backend/src/attendance/FR-017.session-open.spec.ts
+M	backend/src/attendance/FR-018.feature-01-truth.spec.ts
+M	backend/src/attendance/G5.4.attendance-preflight.spec.ts
+M	backend/src/attendance/G5.4.attendance-version-history.spec.ts
+M	backend/src/attendance/US-31.2.spec.ts
+M	backend/src/attendance/attendance-authoritative-audit.spec-helper.ts
+M	backend/src/attendance/attendance-capture.spec-helper.ts
+A	backend/src/attendance/attendance-cohort-version.A1-store.spec.ts
+A	backend/src/attendance/attendance-cohort-version.spec-helper.ts
+M	backend/src/attendance/attendance-commit-fixture.spec-helper.ts
+M	backend/src/attendance/attendance-commit-read.spec.ts
+M	backend/src/attendance/attendance-configured-commit.controller.ts
+M	backend/src/attendance/attendance-configured-commit.service.ts
+M	backend/src/attendance/attendance-configured-read-scope.INV-TENANCY-013.spec.ts
+M	backend/src/attendance/attendance-configured-roster.A1-store.spec.ts
+M	backend/src/attendance/attendance-configured-session-open.helper.cov.spec.ts
+M	backend/src/attendance/attendance-configured-session-open.helper.ts
+M	backend/src/attendance/attendance-configured-session-read.helper.ts
+M	backend/src/attendance/attendance-configured-session.helper.ts
+M	backend/src/attendance/attendance-configured-session.service.ts
+M	backend/src/attendance/attendance-correction-write.helper.cov.spec.ts
+M	backend/src/attendance/attendance-correction-write.helper.ts
+M	backend/src/attendance/attendance-correction.row-proof-w15-feature-01.spec.ts
+M	backend/src/attendance/attendance-correction.service.ts
+M	backend/src/attendance/attendance-grant-cohort.helper.ts
+M	backend/src/attendance/attendance-grant.BP-GRANT-COHORT-001.spec.ts
+M	backend/src/attendance/dto/attendance-configured-session.dto.cov.spec.ts
+M	backend/src/attendance/dto/attendance-configured-session.dto.ts
+M	backend/src/attendance/fr-002.attendance-capture.spec.ts
+M	backend/src/attendance/tertiary-eligibility.service.spec.ts
+M	backend/src/attendance/tertiary-projection.helper.ts
+M	backend/src/record-boundaries/attendance-projections/FR-015.BP-ATTENDANCE-PROJECTION-001.spec.ts
+M	backend/src/record-boundaries/attendance-projections/FR-015.own-learner-course-percentages.spec.ts
+M	backend/src/record-boundaries/attendance-projections/US-31.3.projection-denominator.spec.ts
+M	backend/src/record-boundaries/attendance-projections/attendance-daily-report.projection.cov.spec.ts
+M	backend/src/record-boundaries/attendance-projections/attendance-daily-report.projection.ts
+M	backend/src/record-boundaries/attendance-projections/attendance-projection-access.helper.ts
+M	backend/src/record-boundaries/attendance-projections/attendance-projection-fixture.spec-helper.ts
+M	backend/src/record-boundaries/attendance-projections/attendance-projection-view.helper.ts
+M	backend/src/record-boundaries/attendance-projections/attendance-projections.controller.ts
+M	backend/src/record-boundaries/attendance-projections/attendance-projections.service.ts
+M	backend/src/record-boundaries/attendance-projections/dto/attendance-projection.dto.ts
+M	backend/src/teacher/teacher-effective-assignment.helper.ts
+A	docs/evidence/a1-attendance-handoff-20261222.json
+A	docs/evidence/a1-attendance-persistence-20261222.test.mjs
+A	docs/evidence/a1-attendance-wire-contract-20261222.md
+A	supabase/migrations/20261222094000_attendance_cohort_version_refs.sql
+
+commit 86bf75bff7 fix(attendance): replace class ids with cohort versions; transport and cohort-list mutations prove the boundary
+
+M	apps/portal/e2e/list-a-attendance.spec.ts
+A	apps/portal/src/lib/api/attendance-cohort-versions.ts
+A	apps/portal/src/lib/api/attendance-configured-register.ts
+M	apps/portal/src/lib/api/attendance-configured.ts
+M	apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx
+A	apps/portal/src/pages/attendance/configured/A1.cohort-version.test.tsx
+A	apps/portal/src/pages/attendance/configured/CommittedRegister.tsx
+M	apps/portal/src/pages/attendance/configured/SessionPicker.tsx
+M	apps/portal/src/pages/attendance/configured/useConfiguredMarking.ts
+A	docs/evidence/a1-portal-attendance-20261222.json
+
+commit f7df4f1801 fix(attendance): publication feeds hid teacher cohorts; scoped SQL and transport tests prove own-version reads
+
+M	apps/portal/src/lib/api/attendance-cohort-versions.ts
+M	apps/portal/src/pages/attendance/configured/A1.cohort-version.test.tsx
+A	backend/src/attendance-teacher-assignments/attendance-teacher-assignments.controller.ts
+A	backend/src/attendance-teacher-assignments/attendance-teacher-assignments.dto.ts
+A	backend/src/attendance-teacher-assignments/attendance-teacher-assignments.module.ts
+A	backend/src/attendance-teacher-assignments/attendance-teacher-assignments.pglite-runner.mjs
+A	backend/src/attendance-teacher-assignments/attendance-teacher-assignments.service.ts
+A	backend/src/attendance-teacher-assignments/attendance-teacher-assignments.spec-helper.ts
+A	backend/src/attendance-teacher-assignments/attendance-teacher-assignments.spec.ts
+A	docs/evidence/a1-portal-attendance-r2-20261222.json
+
+commit ac75c4b5c5 fix(attendance): legacy capture sent class ids; selection mutations and clean portal typecheck prove cohort versions
+
+M	apps/portal/src/pages/MarkAttendance.tsx
+M	apps/portal/src/pages/MarkAttendanceLoadState.tsx
+M	apps/portal/src/pages/MarkAttendanceTable.tsx
+A	apps/portal/src/pages/attendance/configured/A1.legacy-selection.test.tsx
+A	apps/portal/src/pages/attendance/configured/AttendanceCohortSelection.tsx
+M	apps/portal/src/pages/useConfiguredAttendanceSession.ts
+M	apps/portal/src/tests/FR-004.test.tsx
+M	apps/portal/src/tests/a11y/g56-configured-session-mark.a11y.test.tsx
+M	apps/portal/src/tests/pages/MarkAttendance.test.tsx
+M	apps/portal/src/tests/pages/attendance/FR-017.configured-session-mark.test.tsx
+M	apps/portal/src/tests/pages/attendance/G5.4.roster-drift.test.tsx
+M	apps/portal/src/tests/pages/attendance/g52-commit-receipt.test.tsx
+M	apps/portal/src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx
+M	apps/portal/src/tests/pages/fr-015.attendance-online-only.test.tsx
+A	docs/evidence/a1-portal-attendance-r3-20261222.json
+
+commit 9566e1b859 feat(attendance): show the committed record on the session screen (J045)
+
+M	apps/portal/src/lib/api/attendance-configured-register.ts
+M	apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx
+A	apps/portal/src/pages/attendance/configured/CommittedRecordSection.tsx
+M	apps/portal/src/pages/attendance/configured/CommittedRegister.tsx
+A	apps/portal/src/pages/attendance/configured/J045.committed-record.test.tsx
+M	features/feature-31-record-boundaries.md
+
+commit d0df64bb0f fix(attendance): gate the committed record on its catalogue requirement (J045)
+
+M	apps/portal/src/pages/attendance/configured/CommittedRegister.tsx
+M	apps/portal/src/pages/attendance/configured/J045.committed-record.test.tsx
+M	apps/portal/src/pages/attendance/correction/AttendanceCommittedMarks.tsx
+M	docs/evidence/a1-portal-attendance-r4-report.json
+M	features/feature-31-record-boundaries.md

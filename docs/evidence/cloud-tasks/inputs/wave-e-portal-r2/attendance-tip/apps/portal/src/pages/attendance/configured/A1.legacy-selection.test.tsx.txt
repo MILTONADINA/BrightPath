@@ -1,0 +1,142 @@
+import { beforeEach, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import type { ComponentProps, ReactNode } from 'react';
+import type { AttendanceTable } from '@/pages/MarkAttendanceTable';
+
+vi.mock('@/lib/api/backend-api-client', async () => {
+  const { default: axios } = await import('axios');
+  return { backendApi: axios.create() };
+});
+vi.mock('@/components/DashboardLayout', () => ({
+  DashboardLayout: ({ children }: { children: ReactNode }) => <main>{children}</main>,
+}));
+vi.mock('@/components/attendance/ConflictResolutionDialog', () => ({ ConflictResolutionDialog: () => null }));
+vi.mock('@/hooks/useTenantConfig', () => ({ useTenantConfig: () => ({ locale: { timezone: 'Africa/Nairobi' }, isLoading: false }) }));
+vi.mock('@/hooks/useStableTenantDay', () => ({ useStableTenantDay: () => '2026-12-22' }));
+vi.mock('@/hooks/useOffline', () => ({ useNetworkStatus: () => ({ isOnline: true }) }));
+vi.mock('@/pages/MarkAttendanceTable', () => ({
+  AttendanceStatsCards: () => null,
+  AttendanceTable: ({ enrollments, onStatusChange }: ComponentProps<typeof AttendanceTable>) =>
+    <ul aria-label="Session learners">{enrollments.map((entry) => <li key={entry.student_id}>
+      {entry.student_id}<button onClick={() => onStatusChange(entry.student_id, 'present')}>Present {entry.student_id}</button>
+    </li>)}</ul>,
+}));
+import { backendApi } from '@/lib/api/backendApi';
+import MarkAttendance from '@/pages/MarkAttendance';
+
+const versionId = '11111111-1111-4111-8111-111111111111';
+const secondVersion = '22222222-2222-4222-8222-222222222222';
+const session = {
+  id: 'session-1', cohort_version_id: versionId, organization_id: 'school-1',
+  session_date: '2026-12-22', configured_session_id: 'morning', policy_version_id: 'policy-1',
+  roster_version: 3, status: 'open', opened_at: '2026-12-22T08:00:00Z',
+};
+const page = <T,>(data: T[], nextCursor: string | null = null) => ({ data, meta: { hasMore: Boolean(nextCursor), nextCursor } });
+let requests: { url: string | undefined; method: string | undefined; body: unknown; params: unknown }[];
+let refused: string | null;
+let empty: boolean;
+let noPolicy: boolean;
+function answer(config: InternalAxiosRequestConfig): unknown {
+  if (refused === config.url) throw new AxiosError('Assignment withdrawn', 'ERR_BAD_REQUEST', config, undefined, {
+    status: 403, statusText: 'Forbidden', config, headers: {},
+    data: { error: { code: 'ATTENDANCE_ASSIGNMENT_REFUSED', message: 'Assignment withdrawn' } },
+  });
+  if (config.url === '/attendance/teacher-cohort-versions') return empty ? page([]) : config.params?.after
+    ? page([{ id: versionId, name: 'Blue', version_no: 3 }, { id: secondVersion, name: 'Green', version_no: 4 }]) : page([], 'page-2');
+  if (config.url === '/attendance/policies/current') return noPolicy ? null : {
+    id: 'policy-1', configuration: { sessions: [{ id: 'morning' }], statuses: ['PRESENT', 'ABSENT'] },
+  };
+  if (config.url === '/attendance/configured-sessions') return { ...session, cohort_version_id: JSON.parse(config.data).cohort_version_id };
+  if (config.url?.endsWith('/roster')) return config.params?.after ? page([{ learner_id: 'learner-2', status: 'UNMARKED' }]) :
+    page([{ learner_id: 'learner-1', status: 'UNMARKED' }], 'roster-2');
+  if (config.url?.endsWith('/commits')) return { status: 'committed', commit_id: 'commit-1', effect_id: 'effect-1' };
+  throw new Error(`Unexpected request ${config.url}`);
+}
+beforeEach(() => {
+  requests = []; refused = null; empty = false; noPolicy = false;
+  backendApi.defaults.adapter = async (config) => {
+    requests.push({ url: config.url, method: config.method, params: config.params,
+      body: typeof config.data === 'string' ? JSON.parse(config.data) : config.data });
+    return { config, data: answer(config), status: 200, statusText: 'OK', headers: {} };
+  };
+});
+function mount(query = '') {
+  return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <MemoryRouter initialEntries={[`/attendance/mark/${versionId}${query}`]}><Routes>
+      <Route path="/attendance/mark/:classId" element={<MarkAttendance />} />
+    </Routes></MemoryRouter>
+  </QueryClientProvider>);
+}
+const posts = () => requests.filter((request) => request.method === 'post');
+async function choose(name = 'Blue · version 3') {
+  fireEvent.mouseDown(await screen.findByRole('combobox', { name: 'Cohort version' }));
+  fireEvent.click(await screen.findByRole('option', { name }));
+}
+it('never treats a legacy class path or unassigned query as a selected cohort version', async () => {
+  mount('?cohort=unassigned');
+  await screen.findByText(/Choose an assigned cohort version/);
+  expect(posts()).toEqual([]);
+  expect(screen.queryByRole('button', { name: 'Save Attendance' })).toBeNull();
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Cohort version' }));
+  expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Blue · version 3', 'Green · version 4']);
+});
+it('requires explicit version selection even when the old class path happens to equal an assigned UUID', async () => {
+  mount();
+  await screen.findByText(/Choose an assigned cohort version/);
+  expect(posts()).toEqual([]);
+});
+it('opens and commits the selected version through real serialization, rendering only its paged session roster', async () => {
+  mount();
+  await choose();
+  const roster = await screen.findByRole('list', { name: 'Session learners' });
+  expect(roster).toHaveTextContent('learner-1');
+  expect(roster).toHaveTextContent('learner-2');
+  expect(screen.getAllByRole('listitem')).toHaveLength(2);
+  expect(screen.getByText(/Blue · version 3 -/)).toBeInTheDocument();
+  expect(posts()[0].body).toEqual({ intent_id: expect.any(String), cohort_version_id: versionId,
+    session_date: '2026-12-22', configured_session_id: 'morning' });
+  expect(requests.slice(0, 2).map((request) => request.params)).toEqual([
+    { on_day: '2026-12-22', limit: 50 }, { on_day: '2026-12-22', limit: 50, after: 'page-2' },
+  ]);
+  for (const learner of ['learner-1', 'learner-2']) fireEvent.click(screen.getByRole('button', { name: `Present ${learner}` }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save Attendance' }));
+  await waitFor(() => expect(posts()).toHaveLength(2));
+  expect(posts()[1].body).toEqual({ intent_id: expect.any(String), base_roster_version: 3, policy_version_id: 'policy-1',
+    marks: [{ learner_id: 'learner-1', status: 'PRESENT' }, { learner_id: 'learner-2', status: 'PRESENT' }] });
+  expect(requests.some((request) => request.url?.includes('enrollments') || request.url?.includes('classes'))).toBe(false);
+});
+it('discards the old register draft when another exact version is selected', async () => {
+  mount(); await choose();
+  fireEvent.click(await screen.findByRole('button', { name: 'Present learner-1' }));
+  await choose('Green · version 4');
+  await waitFor(() => expect(posts()).toHaveLength(2));
+  await screen.findByRole('list', { name: 'Session learners' });
+  expect(posts()[1].body).toMatchObject({ cohort_version_id: secondVersion });
+  expect(screen.getByRole('button', { name: 'Save Attendance' })).toBeDisabled();
+});
+it('shows assigned-list refusal and allows a retry without falling back to classes', async () => {
+  refused = '/attendance/teacher-cohort-versions'; mount();
+  expect(await screen.findByRole('alert')).toHaveTextContent('Assignment withdrawn');
+  expect(posts()).toEqual([]);
+  refused = null;
+  fireEvent.click(screen.getByRole('button', { name: 'Retry loading cohort versions' }));
+  await screen.findByRole('combobox', { name: 'Cohort version' });
+});
+it('shows empty assignments without opening a register', async () => {
+  empty = true; mount();
+  await screen.findByText('No published cohort versions are assigned to you on this date.');
+  expect(posts()).toEqual([]);
+});
+it('shows the server session refusal instead of an empty register', async () => {
+  refused = '/attendance/configured-sessions'; mount(); await choose();
+  expect(await screen.findByText('Assignment withdrawn')).toBeInTheDocument();
+  expect(screen.queryByRole('list', { name: 'Session learners' })).toBeNull();
+});
+it('shows the missing institutional policy without inventing a session or opening one', async () => {
+  noPolicy = true; mount(); await choose();
+  await screen.findByText(/Your school has not published an attendance policy/);
+  expect(posts()).toEqual([]);
+});

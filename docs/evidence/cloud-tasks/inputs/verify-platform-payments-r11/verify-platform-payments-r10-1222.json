@@ -1,0 +1,144 @@
+{
+ "verdict": "FIX",
+ "head": "89b781cc85",
+ "checked_at": "2026-12-22 13:15 CST",
+ "scope_note": "F1 to F9 as written are closed (F7 is listed, not regenerated). FIX is for money behaviour of the round 10 code. The module is not registered anywhere and accepts practice (sandbox) custody only, so nothing is live: severities describe what happens once it is wired. <co> = <MAC>/Projects/BrightPath-runtime/work/w-bld-platform-payments-1222",
+ "findings": [
+  {
+   "id": "V1",
+   "severity": "high (new in round 10)",
+   "at": "<co>/supabase/migrations/20261222231100_platform_payment_single_prompt.sql:21-29; backend/src/finance/payment-provider-query-http.helper.ts:242-243; backend/src/finance/payment-cleanup-subscriptions.helper.ts:168-180; backend/src/finance/payment-cleanup-core.service.ts:108-113",
+   "scenario": "Binding copies the card intent id onto subscription_payments.payment_reference. The existing cleanup (rows older than 10 minutes, age counted from the reservation) reads requires_payment_method as failed, which is the state of every card intent not yet confirmed. Probe: platform collect, school holds the client secret, cleanup marks the row failed; the finance helper then reserves a NEW 100.00 row (a second payable intent); platform checkout answers PLATFORM_PAYMENT_NOT_FOUND; the first intent still pays and the journal reads paid while the row is failed and the invoice pending. The school can be charged twice. Control with the new reservation trigger dropped (the pre-round-10 reference): row stays pending, the finance path resumes the same row.",
+   "conditions": "The cleanup queries with env STRIPE_SECRET_KEY: it reaches the intent only if that is the platform custody account (UNCONFIRMED); cron scheduling not checked. The cleanup already treats the finance path's own unconfirmed intents this way (inherited); round 10 newly exposes platform intents to it.",
+   "smallest_repair": "Keep the colon marker on the reservation row at bind (the cleanup can never fail a reference containing ':'), or make the cleanup skip reservations that have a platform journal; add a collected test that runs the cleanup after a platform bind."
+  },
+  {
+   "id": "V2",
+   "severity": "high (claim used up, nothing sent, school locked out; marker makes it worse in round 10)",
+   "at": "<co>/backend/src/platform-payments/platform-payment.service.ts:50-68; mpesa-sandbox-subscription.ts:88-120; backend/src/finance/subscription-mpesa-provider.helper.ts:192-212; 20261222231100:21-29",
+   "scenario": "M-Pesa: the OAuth token request fails (HTTP 500, zero STK pushes), or Daraja definitively rejects the push. Both are after claim and dispatch. Collect again: 0 new prompts, indeterminate for good. reconcile: nothing (no recover). Finance reserve: in_progress, also 48 h later. retireSubscriptionCollection: 'Payment reservation retirement was not durable', because the reference is now platform-dispatched:<id>. The cleanup cannot resolve a reference containing ':'. One pending row per invoice, so no new reservation: the Kenyan school cannot pay this invoice without a hand edit. The finance service treats the same two errors as 'retire and retry'. In the control (no marker) the existing retire call succeeds and a new reservation follows; no platform code makes that call, so the lockout itself predates round 10 and the marker removes the one existing way out.",
+   "smallest_repair": "On a not-sent or definitive rejection from the initiation, release or retire the attempt (retire the reservation by the marker, or an additive 'released' journal kind that allows a new claim)."
+  },
+  {
+   "id": "V3",
+   "severity": "medium (builder disclosed one of the steps)",
+   "at": "<co>/backend/src/platform-payments/stripe-platform-payment.adapter.ts:66-72; stripe-sandbox-subscription.ts:83-85; platform-payment-dispatch.ts:30-56; platform-payment.service.ts:50-52",
+   "scenario": "After the claim there are two more account reads (adapter.create re-runs preflight; initiate reads again) plus the quote load and dispatch guard. Failing either read: 0 posts, claim consumed, collect again gives indeterminate, reconcile raises PROVIDER_OUTCOME_UNKNOWN for good. The platform path is locked. The finance helper still answers resume (same idempotency key), so a card school is not fully locked where that path is offered.",
+   "smallest_repair": "No provider read after the claim that can fail without releasing it: pass the preflight result to create, or add the release entry of V2."
+  },
+  {
+   "id": "V4",
+   "severity": "medium",
+   "at": "<co>/supabase/migrations/20261222231100_platform_payment_single_prompt.sql:21-29; docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:2037-2045",
+   "scenario": "A finance-path card request in flight keeps the reference stripe-reservation:<id>, so the platform quotes, claims and sends on the same reservation. Probe F: two provider posts (one intent only because a stub mimics idempotency-key refusal; provider behaviour UNCONFIRMED). Probe F2 (finance created its intent first, handoff pending): the platform post is refused and its claim consumed; the finance handoff then fails with PAYMENT_HANDOFF_UNCERTAIN because the marker replaced its local reference; platform reconcile throws; neither path can collect. In the control the finance handoff succeeds. The builder's not_done says the in-flight case is refused today: that is true for M-Pesa only.",
+   "smallest_repair": "Needs a finance-side in-flight mark, or only one of the two paths admitted per tenant at registration (integration owner). The clause sentence should not claim more until then."
+  },
+  {
+   "id": "V5",
+   "severity": "medium",
+   "at": "<co>/backend/src/platform-payments/stripe-sandbox-subscription.ts:120-123; 20261222231100:21-29",
+   "scenario": "Card intent reply lost: recovery works at +1 h. At +25 h platform reconcile raises PROVIDER_OUTCOME_UNKNOWN and the finance path answers recover on 'platform-dispatched:<id>', which is not an intent id: locked on both. The client secret was never delivered, so nothing is charged. In the control the finance path still answers resume.",
+   "smallest_repair": "An operator or reconciliation action that retires a dispatched, unbound attempt after the provider shows no payable intent."
+  },
+  {
+   "id": "V6",
+   "severity": "low",
+   "at": "<co>/backend/src/platform-payments/platform-payment.service.ts:54-67; docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:2046-2049",
+   "scenario": "Invoice part-paid between claim and dispatch: the dispatch guard's QUOTE_STALE reaches the caller as PROVIDER_OUTCOME_UNKNOWN, journal reads claimed + observed(indeterminate). The clause says refused with PLATFORM_PAYMENT_QUOTE_STALE and records nothing. Nothing is sent. After either stale refusal the quote is immutable and the pending row still holds 100.00, so the platform path cannot collect the remaining 40.00, and the finance helper answers resume for 100.00 with 40.00 outstanding (that last part is existing finance behaviour).",
+   "smallest_repair": "Rethrow the guard codes from the service and retire the stale reservation; or narrow the clause and record the lockout."
+  },
+  {
+   "id": "V7",
+   "severity": "low (contrived)",
+   "at": "<co>/backend/src/platform-payments/platform-payment-postgres.ts:109-116; 20261222231100:28-29",
+   "scenario": "A provider reference already held by a failed row of the same invoice hits the subscription_payments unique index inside the trigger. It is not the journal index, so the caller gets PROVIDER_OUTCOME_UNKNOWN and no bound entry is journalled although the intent exists. In the control the bind succeeds. A residue of F8."
+  },
+  {
+   "id": "V8",
+   "severity": "low (test gap)",
+   "at": "<co>/backend/src/platform-payments/platform-payment-triggers.pglite-runner.mjs:227-245; 20261222231200:16-22",
+   "scenario": "Removing tenant and school from the mismatch guard's first read leaves the collected suite green (13/13). The 'every trigger read names tenant and school' section inspects only platform_payment_journal_guard. No behaviour change today because payment_id is the quote primary key."
+  },
+  {
+   "id": "V9",
+   "severity": "medium for the integration owner (not a round 10 regression)",
+   "at": "<co>/supabase/migrations/20261222231100_platform_payment_single_prompt.sql:28-29 (no settlement onto the invoice exists in the module)",
+   "scenario": "After the platform journal reads paid, the subscription_payments row stays pending and the invoice stays pending: money collected and recorded only in the platform journal. With round 10 the cleanup does settle a paid card intent if it shares the platform key (probe: completed / paid); nothing does this for M-Pesa, and no test covers it. The finance helper answers recover on the same intent, so it is not re-collected there."
+  }
+ ],
+ "f1_to_f9": [
+  {"id": "F1", "closed": true, "mutant": "removed the forward-recovery note from 20261222191000", "caught_by": "node scripts/check-migration-review.mjs: FAIL, RESTORE_PATH_MISSING (2 lines); restored: PASS 957 tables"},
+  {"id": "F2", "closed": true, "mutant": "conflict loop predicates; fan-out guard never matches; settlement index not unique; reconciliation trigger removed", "caught_by": "triggers repo-contract: 4, 1, 1, 2 failed of 13"},
+  {"id": "F3", "closed": true, "for": "a reference already on the row and a finance reserve after dispatch or bind; see V1 and V4 for what remains", "mutant": "reservation trigger removed; quotes refusal removed", "caught_by": "'a reservation prompted elsewhere is not quoted or loaded' and 'a dispatched or paid reservation gets no second prompt or intent': 2 failed; 1 failed"},
+  {"id": "F4", "closed": true, "mutant": "adapter refuses again on mismatch; mismatch trigger removed", "caught_by": "service.spec 'holds a part capture of 9999 on 10000...' 1 failed of 30; 'a mismatch record persists and refuses paid' 1 failed of 13"},
+  {"id": "F5", "closed": "for refusals decided before the claim only; see V2, V3", "mutant": "preflight call removed", "caught_by": "service.spec 'a mistyped phone consumes nothing...' and 'an unreadable merchant account consumes nothing...': 2 failed of 30"},
+  {"id": "F6", "closed": true, "mutant": "outstanding trigger removed", "caught_by": "'a quote overtaken by another payment is refused at collection': 1 failed of 13"},
+  {"id": "F7", "closed": "listed for the join owner; the list is right", "caught_by": "security-inventories.mjs --check: egress and crypto stale; preflight_g3_4_finance: 316 !== 307"},
+  {"id": "F8", "closed": "for the journal index; residue V7", "mutant": "reference mapping removed in postgres.ts; service rethrow removed", "caught_by": "postgres.spec 'names a reference bound elsewhere...' 1 failed of 14; service.spec 'answers a reference bound elsewhere...' 1 failed of 30"},
+  {"id": "F9", "closed": true, "mutant": "bind moved outside the try", "caught_by": "service.spec 'answers a reference bound elsewhere...': Expected indeterminate, Received pending; 1 failed of 30"}
+ ],
+ "point_2_migrations": {
+  "additive_and_ordered": "yes: one check constraint, three functions, three triggers; no table, grant or policy change; no migration dated later exists; each has a forward-recovery note; check-migration-review PASS",
+  "rewrite_existing_rows": "none at apply time; the 231100 trigger updates the pending reservation row at run time",
+  "security": "functions are SECURITY INVOKER with fixed search_path; EXECUTE revoked from PUBLIC, anon, authenticated; claim, dispatch and bind ran under service_role in the collected suite",
+  "predicates": "231100 reads and writes subscription_payments by tenant_id and id (the table has no school column); 231200 and 231300 name tenant and school on journal and quote reads; 231300 reads invoice and payments by tenant"
+ },
+ "point_3_clause": "Weaker than the product needs, in two places, both in commit 89b781cc85. 'A request that fails before anything is sent MUST NOT consume the claim' became 'a refusal decided before the claim is taken', which now permits the V2 and V3 lockouts (nothing sent, claim used up). 'School finance path' became 'subscription collection path in backend/src/finance'; the edge card relay goes through the same Nest reservation helper (read, not run), so a platform-marked row ends in a failed intent retrieve there, not a second prompt. The edge M-Pesa initiator was only partly read: UNCONFIRMED. The feature spec has no round 10 change.",
+ "point_4_open_items": [
+  {"item": "failed account read after preflight", "double_collect": "no", "wrong_school": "no", "collected_unrecorded": "no", "locked_out": "platform path yes (V3); finance card path can resume", "severity": "medium"},
+  {"item": "failure after dispatch and before binding", "double_collect": "no", "wrong_school": "no", "collected_unrecorded": "M-Pesa: a prompt that did go out can still bind through the callback", "locked_out": "yes: M-Pesa OAuth or rejection (V2), card after 24 h (V5)", "severity": "high / medium"},
+  {"item": "failed M-Pesa platform payment leaves the reservation pending", "double_collect": "no", "wrong_school": "no", "collected_unrecorded": "no", "locked_out": "until the cleanup retires the row, which it does only with the same merchant credentials (probe K: retired, then a new reservation)", "severity": "medium"},
+  {"item": "quote refused as already prompted leaves an inert row", "double_collect": "no", "wrong_school": "no", "collected_unrecorded": "no", "locked_out": "no more than the refusal itself", "severity": "low, no repair needed (not separately probed beyond the collected section)"},
+  {"item": "country not read from a provider report", "double_collect": "no", "wrong_school": "no: scope comes from metadata and the stored quote", "collected_unrecorded": "no", "locked_out": "no", "severity": "low; read only, no test possible without a provider field"}
+ ],
+ "point_5": "Round 10 (f7059a7007..89b781cc85) changes nothing under backend/src/finance, supabase/functions or backend/prisma. Across the branch from 1ff0723bee, four subscription provider helper and spec files under backend/src/finance changed (earlier rounds, amount text). No school fee table is written. The new write is UPDATE subscription_payments WHERE tenant_id, id and status='pending'. No file changed, but finance behaviour on this row did (V1, V2, V4, V5).",
+ "point_6_money": {
+  "integer_minor_units": "holds: no Number(, parseFloat, parseInt, toFixed or Math. in module product code",
+  "idempotency": "card key is paymentId; M-Pesa one claim and one dispatch; V4 shows two paths sharing one key with different bodies",
+  "callback_verified": "holds: a bad signature is refused and changes nothing (probe M)",
+  "acknowledgement_not_settlement": "holds by reading: initiation journals only dispatched and bound",
+  "duplicate_once": "holds: the same signed callback twice leaves 5 entries (probe M)"
+ },
+ "doubts": [
+  {"doubt": "cleanup fails a platform-bound unpaid intent", "how": "probe G plus control", "result": "confirmed (V1)"},
+  {"doubt": "finance card request in flight", "how": "probes F, F2 plus control", "result": "confirmed (V4)"},
+  {"doubt": "M-Pesa not-sent or rejected after claim", "how": "probe P3 plus control", "result": "confirmed (V2)"},
+  {"doubt": "guard refusal at dispatch", "how": "probe E", "result": "confirmed (V6)"},
+  {"doubt": "lost reply past 24 h", "how": "probe D plus control", "result": "confirmed (V5)"},
+  {"doubt": "new trigger predicates unguarded", "how": "mutant", "result": "survived 13/13 (V8)"},
+  {"doubt": "reference held by a finance row", "how": "probe H plus control", "result": "confirmed (V7)"},
+  {"doubt": "duplicate signed callback", "how": "probe M", "result": "holds"},
+  {"doubt": "another tenant's payment id in the scope", "how": "probe N", "result": "holds: PLATFORM_PAYMENT_NOT_FOUND"},
+  {"doubt": "platform paid never reaches the invoice", "how": "probe O", "result": "confirmed (V9)"},
+  {"doubt": "part capture, then cleanup", "how": "probe G-partcapture", "result": "journal stays held; with the same key the cleanup sets the finance row to 99.99 refund_required, invoice stays pending; a later exact report stays held"},
+  {"doubt": "user-cancelled M-Pesa prompt", "how": "probe K", "result": "cleanup retires the row and a new reservation is possible (only with matching credentials)"}
+ ],
+ "commands": [
+  ["J = nice -n 15 pnpm --dir <co> --filter backend exec jest ... --maxWorkers=2", ""],
+  ["J src/platform-payments/platform-payment-triggers.repo-contract.test.ts -c jest.repo-contract.config.js", "Tests:       13 passed, 13 total"],
+  ["J src/platform-payments/platform-payment.service.spec.ts", "Tests:       30 passed, 30 total"],
+  ["J src/platform-payments/platform-payment-postgres.spec.ts", "Tests:       14 passed, 14 total"],
+  ["J src/platform-payments/platform-payment-adapters.spec.ts", "Tests:       99 passed, 99 total"],
+  ["J src/platform-payments/platform-payment-minor-units.spec.ts", "Tests:       41 passed, 41 total"],
+  ["node scripts/check-migration-review.mjs", "PASS: migration review - 957 reviewed tables, 0 baselined findings, 42 named FR-015 history debt tables, 17 pinned STATE classifications, 1 pinned reviewed dynamic blocks"],
+  ["node scripts/check-spec-traceability.mjs", "PASS"],
+  ["node scripts/security-inventories.mjs --check", "docs/security/inventories/crypto-inventory.json is stale: run node scripts/security-inventories.mjs --write (owner list; exit 1)"],
+  ["node --test supabase/migrations/tests/preflight_g3_4_finance.test.mjs", "fail 1; 316 !== 307 (owner list pin)"],
+  ["pnpm --dir <co> --filter backend exec eslint <7 changed product files> --max-warnings=0", "(no output, exit 0)"],
+  ["pnpm --dir <co> exec tsx --tsconfig <co>/backend/tsconfig.json <scratch>/probe.mjs [--control]", "O cleanupSettlesPaid invoice \"paid\"  |  control: O cleanupSettlesPaid invoice \"pending\""],
+  ["git -C <co> status --porcelain", "(no output)"]
+ ],
+ "could_not_check": [
+  "real PostgreSQL and contention, run-r124-finance-postgres-regression.sh (Docker forbidden); PGlite single connection",
+  "module coverage (folder-wide run not allowed): the builder's 100/98.77/100/100 is not re-verified",
+  "whole-backend type check (forbidden); semgrep not run",
+  "the other round 10 unchanged spec files (bindings, verification, callback, recovery, transport, settlement, boundary, separation, rls) were not rerun in this round",
+  "provider behaviour (no network): Stripe idempotency refusal and intent states, Daraja responses",
+  "which credentials and schedule the cleanup has in a deployment (no .env read)",
+  "the G3.4 base-commit comparison and the other two G3.4 files"
+ ],
+ "deviations": "mem-guard.py was run once before the heavy runs, not before each. Nothing was appended to agent-lessons.jsonl because the brief allows only this file outside the scratch folder.",
+ "lessons": [
+  "tsx from the repository root does not apply the backend decorator settings | reran with --tsconfig backend/tsconfig.json | the root has no tsconfig with experimentalDecorators | proposed only: probe recipes in verifier briefs name --tsconfig | second run loaded, 744 migrations, 0 failures"
+ ]
+}

@@ -1,0 +1,34 @@
+/** Exact published version identities; never joins the legacy class feed. */
+import { backendApi } from './backendApi';
+import { unwrapEnvelope, type VersionPage } from './academic-versions';
+
+async function completePage<T>(
+  first: VersionPage<T>, route: string, params: Record<string, string>,
+): Promise<T[]> {
+  const rows = [...first.data];
+  let page = first;
+  const seen = new Set<string>();
+  for (let n = 1; page.meta.hasMore; n += 1) {
+    const cursor = page.meta.nextCursor;
+    if (!cursor || seen.has(cursor) || n >= 50) {
+      throw new Error('The cohort version list could not be loaded completely');
+    }
+    seen.add(cursor);
+    const { data } = await backendApi.get(route, { params: { ...params, limit: 50, after: cursor } });
+    page = unwrapEnvelope<VersionPage<T>>(data);
+    rows.push(...page.data);
+  }
+  return rows;
+}
+
+export interface AttendanceCohortOption { id: string; label: string }
+interface TeacherCohortVersion { id: string; name: string; version_no: number }
+
+export async function loadAttendanceCohortVersions(onDay: string): Promise<AttendanceCohortOption[]> {
+  const route = '/attendance/teacher-cohort-versions';
+  const params = { on_day: onDay };
+  const { data } = await backendApi.get(route, { params: { ...params, limit: 50 } });
+  const cohorts = await completePage<TeacherCohortVersion>(unwrapEnvelope(data), route, params);
+  return cohorts
+    .map((c) => ({ id: c.id, label: `${c.name} · version ${c.version_no}` }));
+}

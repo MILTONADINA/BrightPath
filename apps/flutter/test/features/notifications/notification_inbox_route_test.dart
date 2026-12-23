@@ -16,10 +16,8 @@ import 'notification_session_fixtures.dart';
 
 /// features/feature-09 NI-10: the route sits behind the app's own session
 /// redirect and capability admission, with the app's own capability rules.
-///
-/// 'an admitted session reaches the inbox' stays red until the `/notifications`
-/// rule in capability_destination_rules.dart binds the requirement below: with
-/// the rule's operation id null the route is refused for everyone.
+/// The `/notifications` rule binds the requirement below; a session whose
+/// projection does not admit it is refused.
 const _requirement = 'BP-COMMS-READ-ACK-001';
 const _mine = CapabilityPrincipal(userId: 'u1', tenantId: 't1');
 const _other = CapabilityPrincipal(userId: 'u1', tenantId: 't2');

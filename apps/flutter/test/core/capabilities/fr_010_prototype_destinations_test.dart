@@ -71,7 +71,9 @@ void main() {
   });
 
   test('no production rule carries a guessed catalogue operation id', () {
-    // Only the traced timetable read has a published projection binding.
+    // Only traced reads have a published projection binding: each id is the
+    // requirement_id of that read in release-catalogue.entries.ts
+    // (timetable.version.current_read, notification.inbox.list).
     // Pin the effective rules, not just a fixture or a copied constant.
     final container = ProviderContainer();
     addTearDown(container.dispose);
@@ -81,7 +83,10 @@ void main() {
         for (final r in effective)
           if (r.operationId != null) r.routePrefix: r.operationId,
       },
-      {'/timetable': 'BP-TIMETABLE-VIEW-001'},
+      {
+        '/timetable': 'BP-TIMETABLE-VIEW-001',
+        '/notifications': 'BP-COMMS-READ-ACK-001',
+      },
     );
   });
 

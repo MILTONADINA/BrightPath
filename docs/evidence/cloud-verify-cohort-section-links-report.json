@@ -1,0 +1,103 @@
+{
+  "verdict": "ACCEPT",
+  "head": "55a31414d2",
+  "judged": "git show 55a31414d2 (the only own commit after e287477774). The merge cf5dc716 has an empty combined diff, so it carries no conflict resolution; its content was accepted at 27179aa635 and was not re-judged.",
+  "criteria": [
+    {
+      "criterion": "1. Drafter and approver differ; approver checked at publish time",
+      "result": "HOLDS",
+      "evidence": [
+        "backend/src/enrolment-read/cohort-section-link.service.ts:102 asks the named approver before anything is read; :119 asks again with the writing transaction.",
+        "cohort-section-link.service.ts:107 refuses the drafter. supabase/migrations/20261223220200_cohort_section_link_versions.sql:34 (CHECK published_by <> drafted_by) and its version guard (drafted_by cannot change on publication) back it in the database.",
+        "backend/src/approver-grants/named-approver.service.ts:76-79 takes the school lock and the person lock when a transaction is passed; approver-grants-ending.helper.ts:181 takes the same school lock on withdrawal, so a withdrawal in flight is committed before the answer is read.",
+        "draft never consults the approver, so publication is decided only by publish-time state."
+      ],
+      "not_proven_by_a_test": "No test fails if line 119 is removed, or if tx is dropped from it (read, not mutated): the service spec's fake approver returns a constant and asserts no call, and the route test never withdraws a nomination."
+    },
+    {
+      "criterion": "2. Tenant AND school on every query",
+      "result": "HOLDS",
+      "evidence": [
+        "cohort-section-link.service.ts:42-45 and :98-101 build {tenant_id, organization_id}; every cohort and link read, create, updateMany and update in draft and publish spreads it.",
+        "cohort-section-link-view.helper.ts:30-32 carries both on the list query.",
+        "Tenant comes from the session only (controller.ts:47-49). The path school is checked at cohort-section-link.service.ts:40-41 (draft), :102 (publish) and :162-169 (list).",
+        "The grant read (enrolmentGrantScope) is by tenant and principal, not by school: it is the set of the caller's schools, and assertScopeCoversOrganization narrows it to the path school.",
+        "NamedApproverService reads the school and person by tenant, and nominations and revocations by tenant and school. class_section_id is never read by the application; the target trigger requires its class to be of the same tenant and school."
+      ]
+    },
+    {
+      "criterion": "3. A section or cohort of another school is refused with no oracle",
+      "result": "HOLDS",
+      "evidence": [
+        "Cohort of another school or a nonexistent one: the {tenant, school, id} lookup answers 404 'Cohort version not found' (cohort-section-link.service.ts draft).",
+        "Section of another school, another tenant or nonexistent: one trigger (migration :113, BEFORE INSERT, so it runs before the foreign key) raises enrolment.section_link_target_invalid, mapped to one 409. The route test runs the sibling-school case (:236); the nonexistent and cross-tenant cases were read, not run.",
+        "Link of another school on publish: the {tenant, school, id} lookup answers 404, as for a nonexistent id, and only a named approver of the path school reaches it.",
+        "A school the caller holds no grant in: 404 on draft (SchoolCapabilityGuard), 403 on list and publish whether or not it exists."
+      ]
+    },
+    {
+      "criterion": "4. What each release-root selector does with the DISABLED rows",
+      "result": "ANSWERED in selector_behaviour. The rows stay refused until a signed profile lists them; two selectors pick them up by requirement id without being asked."
+    },
+    {
+      "criterion": "5. The admitting case and the piece's tests",
+      "result": "HOLDS",
+      "evidence": [
+        "cohort-section-link.routes.repo-contract.test.ts imports the real EnrolmentCreateModule, PrismaModule and AuditModule on the whole migration chain (PGlite, no Docker). The only overrides are PrismaService (the same class on that database) and SupabaseGuard (the session).",
+        "SchoolCapabilityGuard, ApproverPathSchoolGuard, DurableMutationContractGuard and NamedApproverService are real. Drafter, approver, stranger and sibling administrator hold access_grants rows only; the file and its seed helpers write no user_roles row.",
+        "Controllers are reached over HTTP, not called directly. Impersonation is refused on draft (:234), publish (:251) and list (:280).",
+        "Global APP_GUARDs and the idempotency interceptor of app.module.ts are not registered in the test; this is read-only context, not a failure of the case."
+      ]
+    }
+  ],
+  "selector_behaviour": {
+    "note": "A catalogue entry has no 'disabled' field, so no selector can see that these rows are DISABLED. DISABLED means only that no signed profile lists them. The three rows carry requirement_id BP-ENROLMENT-CREATE-001, which is in LIST_A_OPERATION_IDS (backend/src/auth/role-grants/first-school-role.catalogue.ts:52), and dependencies [].",
+    "staging_generator": "deploy/selfhost/staging/gen-staging-release-root.mjs: NEVER includes them. Its closed request catalogue (:10-42) has identity and finance ids only. Naming BP-ENROLMENT-CREATE-001 refuses (:99-105) and --verify refuses a manifest that admits it (:149). FIRST_SCHOOL_PORTAL_V1 here does not expand to it.",
+    "practice_builder": "deploy/selfhost/practice/practice-root-core.cjs allowlist() (:113-134): INCLUDES all three, by list A requirement id. They go into PRACTICE_RELEASE_ALLOWLIST_JSON (:625) and, unless each is passed with --omit, into enabled_operations of the signed SCHOOL profile (:296, :321, :338), and so into the per-school profiles of school() (:657-692). publication-school mode keeps them (:307-310 removes only recovery, bind and publication duplicates). The stand-in SQL records the activation DISABLED (:177-179); in v2 and later a signed DISABLED to STAGED widening is produced (:521-531), after which a practice stack would serve the three routes. Practice stack only, throwaway keys.",
+    "hosted": "backend/scripts/hosted-release-root.cjs buildAllowlist() (:58-88): INCLUDES all three (list A or BP-RELEASE-TCB-001). They go into build-allowlist.json and RELEASE_BUILD_ALLOWLIST_JSON (:98-130), so their handlers stay mounted (release-catalogue.module.ts:59). This admits nothing: hosted-release-root.mjs takes the profile bodies from the request (runtime_inputs.baseline_profile_body, :92) and writes no school enabled_operations of its own.",
+    "others": "release-authority/finance-release-allowlist.ts: excludes them (list A intersected with the two finance registers). practice-baseline-manifest.helper.ts: excludes them (pre-principal response operations only). release-catalogue-excluded-family.helper.ts releaseLists(): counts them as on a release list through list A, with no effect because all three are routed. backend/scripts/adr007-release-build.ts: selects no catalogue rows by requirement. No committed file other than the catalogue, the controller and specs names the three operation ids."
+  },
+  "findings": [],
+  "follow_ups": [
+    "Join step: backend/openapi.json has no cohort-section-links path and backend/operation-catalogue.json has none of the three ids. 'node scripts/generate-operation-catalogue.mjs --check' exits 1: 'STALE: backend/operation-catalogue.json does not match source'. The committed catalogue also has no access.named_approver id, so it was behind before this commit. The OpenAPI freshness script was not run; the portal cannot call these routes until openapi.json is regenerated.",
+    "Add a test that withdraws the nomination between the first and second approver check, or at least asserts the second call receives the transaction (see criterion 1).",
+    "The route test always sends Idempotency-Key and does not register IdempotencyInterceptor, so neither the missing-header refusal nor a replay of these two writes is exercised.",
+    "LOW: a repeated draft returns the person's open draft even when a later version of the same cohort has since been published; publishing that older draft supersedes the newer link. FR-013 ('a later publication supersedes it') permits it."
+  ],
+  "owner_questions": [
+    {
+      "question": "Does 'disabled' in BM-133 also mean the three rows must stay out of the first-school practice and hosted cohorts? Today the practice builder signs them into the SCHOOL profile and the hosted build mounts them, because their requirement id is on list A.",
+      "default_taken": "PROVISIONAL: read 'disabled' as 'refused until a signed profile lists them', which holds. No hosted profile is written by these scripts and nothing was changed. If they must stay out, the practice run needs --omit for the three ids, or the builder needs a rule."
+    }
+  ],
+  "six_points": {
+    "1_real_route": "HOLDS",
+    "2_stored_holder_in_real_wiring": "HOLDS",
+    "3_screen_capability_ids": "NOT APPLICABLE: no portal screen",
+    "4_record_written_by_product_chain": "NOT PROVEN by test: the test writes the role grant and the nomination directly, in the shape the readers query; the product routes (access.role_grant.issue, access.named_approver.issue) were not driven.",
+    "5_way_in": "NOT MET: no portal screen yet, by the brief's scope",
+    "6_needed_records_producible": "NOT VERIFIED end to end: cohort versions have POST /api/v1/academic/cohorts and sections a product writer, not walked here.",
+    "item_finished": false
+  },
+  "tests": [
+    "jest -c jest.repo-contract.config.js src/enrolment-read/cohort-section-link.routes.repo-contract.test.ts: Tests: 4 passed, 4 total",
+    "src/enrolment-read/cohort-section-link.service.spec.ts: Tests: 4 passed, 4 total",
+    "src/release-catalogue/fragments/cohort-section-links.entries.spec.ts: Tests: 6 passed, 6 total",
+    "src/common/tenancy/G3.3.first-half-operations.spec.ts: Tests: 187 passed, 187 total",
+    "src/common/tenancy/G3.3.catalogue-scope-census.spec.ts: Tests: 10 passed, 10 total",
+    "src/common/separation-of-duty.census.spec.ts: Tests: 6 passed, 6 total",
+    "src/common/guards/release-operation-disabled.census.G5.5.spec.ts: Tests: 6 passed, 6 total",
+    "src/release-catalogue/release-catalogue-fr-007.spec.ts: Tests: 6 passed, 6 total",
+    "src/release-catalogue/release-catalogue-rows15-22.spec.ts: Tests: 66 passed, 66 total",
+    "backend tsc --noEmit --incremental false: exit 0"
+  ],
+  "checks": {
+    "unbounded-queries": "PASS: 8354 backend files, 1736 findMany calls, zero unbounded",
+    "god-files": "PASS: 8287 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "The builder's '106 suites, 1349 tests' was not re-run.",
+    "The builder's red run (4 of 4 with 404) was not reproduced.",
+    "No mutants, probes, gate sections or Docker run; the selectors were walked by reading and were not executed."
+  ]
+}

@@ -1,0 +1,135 @@
+{
+  "verdict": "FIX",
+  "verdict_reason": "One reason. The rules file (THE ADMITTING CASE) says that in a verdict, seeding a user_roles row for the admitted holder is a FIX, and the BM-064 server spec does that. The stale-save refusal itself held: no code defect found that lets a stale set be written.",
+  "brief": "docs/evidence/cloud-tasks/lead-held-verify-user-roles-expected-set.md (chore/b86-cloud-briefs-20261222)",
+  "base_branch": "fix/user-roles-expected-set-20261223",
+  "head": "9783ef120901e151e0375cdaa0e8f1c4da8da825",
+  "code_head": "51817958 (the commit after it changes the builder report only)",
+  "dev_head_seen": "c2d77b06cecd141c73ccb6687c96f869c91f3ddf; the piece was cut from d01e226abb; dev changes none of the files the piece changes",
+  "criteria": [
+    {
+      "id": 1,
+      "criterion": "No path writes a role set read before the last write; comparison inside the writing transaction under a lock; no writer of the same rows skips it",
+      "result": "HOLDS, with a correction to how it holds (read from code, not run against a database)",
+      "detail": [
+        "Lock: pg_advisory_xact_lock keyed on tenant and user, backend/src/users/user-role-membership-transaction.helper.ts:39, inside a SERIALIZABLE transaction (:46) with retry (:49).",
+        "Comparison: backend/src/users/user-role-set-replacement.helper.ts:100, on rows read in the same transaction (:82), before the first write (:120, :133, :152).",
+        "The lock alone does NOT stop two concurrent saves from both passing the comparison. The lock statement is the transaction's first statement, so under PostgreSQL the waiter's snapshot is taken before it waits and it compares pre-commit rows. SERIALIZABLE is what stops it: its write aborts, the retry reads again and answers 409. The comment at :99 ('rows read under this transaction's lock') overstates the lock.",
+        "Corner: a waiting PUT /:id whose requested set equals its old snapshot has no write to abort on, so it can answer 200 with the old roles. It writes no role.",
+        "After three serialization aborts the answer is a 409 without SYNC.CONFLICT; nothing is written and the portal shows its generic error, not the stale notice.",
+        "Only set replacement: replaceUserRoleSet, called at backend/src/users/users-roles-admin.service.ts:141 and :163, both passing expected. A request without expected_roles is 400 (backend/src/users/dto/user-roles.dto.ts:82 and :109).",
+        "Writers that skip the membership lock exist (see follow_ups). None takes a client-supplied full set. The replacement writes only its delta, so a role one of them removed is not granted again."
+      ]
+    },
+    {
+      "id": 2,
+      "criterion": "409 with a stable code and nothing written; repeated expected set is idempotent; refusal reveals nothing about another tenant or school",
+      "result": "HOLDS",
+      "detail": [
+        "SYNC.CONFLICT, 409, thrown at backend/src/users/user-role-set-expectation.helper.ts:31-34 before any write. The message carries no role, id or school.",
+        "Repeated save: stored set equal to the requested set is accepted (user-role-set-expectation.helper.ts:30).",
+        "Order: target not in tenant 404 (user-role-set-replacement.helper.ts:51), out of the caller's school 404 (:68), named school out of scope 403 (:74), only then the comparison (:100). Compared rows are predicated on tenant, user and school (:82-95)."
+      ]
+    },
+    {
+      "id": 3,
+      "criterion": "Client sends the loaded set, refetches on 409, shows what changed, never retries by itself; round 3 fixes still there",
+      "result": "HOLDS",
+      "detail": [
+        "Sends: apps/portal/src/components/staff/ManageRolesDialog.tsx:120 and :159 (the set the ticks were made on); apps/portal/src/components/admin/EditUserRoleDialog.tsx:87 and :123.",
+        "On 409 reads again: ManageRolesDialog.tsx:133-135; EditUserRoleDialog.tsx:100-102. The change is shown by StaleRolesNotice.",
+        "No automatic resend: mutations retry false (apps/portal/src/lib/queryClient.ts:34); the shared client replays only on CSRF rederive, 401 and timeout or network error; step-up retries only on AUTH.ELEVATION.REQUIRED.",
+        "Round 3: one instance per person and opening (ManageRolesDialog.tsx:56), refetchOnMount always (:87), pending-save key (:103, :115). Its three test files pass."
+      ]
+    },
+    {
+      "id": 4,
+      "criterion": "The admitting case runs the real guard chain; tenant and school predicates on every changed query",
+      "result": "FAILS on the admitting case; predicates hold",
+      "detail": [
+        "backend/src/users/user-roles-expected-set.BM-064.http.spec.ts:63 seeds the admitted actor's owner user_roles row. The rules file makes that a FIX.",
+        "Only SupabaseGuard is overridden (:199). RolesGuard and RecentReauthGuard are real. The global APP_GUARDs are not mounted. No handler here opts into AuthorityFieldPolicy, so the global authority-field guard should not refuse expected_roles (read, not run).",
+        "A grant-only holder cannot be admitted: RolesGuard decides from the snapshot's user_roles rows and refuses an empty set (backend/src/auth/roles.guard.ts:215-221; rows read at backend/src/auth/request-authorization-snapshot.helper.ts:243). Read, not run.",
+        "The changed queries keep tenant and school predicates."
+      ]
+    },
+    {
+      "id": 5,
+      "criterion": "Piece tests; one mutation; what must be regenerated is listed",
+      "result": "HOLDS",
+      "detail": [
+        "Mutation: the call to assertRoleSetAsRead removed from user-role-set-replacement.helper.ts: 'Tests: 6 failed, 2 passed, 8 total' (Expected: 409, Received: 200). Restored; 'Tests: 8 passed, 8 total'; git status clean.",
+        "Regeneration is listed in the builder report (to_regenerate). Confirmed that backend/openapi.json has no expected_roles yet. A portal newer than its backend, or older, will fail role saves, so they ship together."
+      ]
+    }
+  ],
+  "tests": {
+    "users/user-roles-expected-set.BM-064.http.spec.ts": "8 passed",
+    "users/user-role-set-replacement.helper.spec.ts": "3 passed",
+    "users/user-roles.controller.spec.ts": "6 passed",
+    "users/user-roles-ceiling-attack.spec.ts": "35 passed",
+    "users/users-roles-admin.service.spec.ts": "31 passed",
+    "users/user-role-set-organization-scope.spec.ts": "6 passed",
+    "auth/role-grant-boundaries.SEC-117.SEC-118.http.spec.ts": "9 passed",
+    "users/user-role-set-profile-scope.spec.ts": "1 passed",
+    "users/users-identity-email-binding.spec.ts": "6 passed",
+    "users/user-roles-step-up.integration.spec.ts": "6 passed",
+    "portal ManageRolesDialog.expected-set": "3 passed",
+    "portal EditUserRoleDialog.expected-set": "5 passed",
+    "portal ManageRolesDialog.stale-roles": "4 passed",
+    "portal ManageRolesDialog.pending-save": "4 passed",
+    "portal ManageRolesDialog.person-isolation": "2 passed",
+    "portal ManageRolesDialog": "9 passed",
+    "portal EditUserRoleDialog": "21 passed"
+  },
+  "check_lines": {
+    "unbounded-queries": "PASS: 8334 backend files, 1718 findMany calls, zero unbounded (exit 0)",
+    "god-files": "PASS: 8289 source files scanned with four per-tree floors (exit 0)"
+  },
+  "six_points": {
+    "server_refusal": {
+      "1_real_route": "holds",
+      "2_stored_holder_admitted": "does not hold for a grant-only holder; holds for a stored role-label holder",
+      "3_capability_ids": "not applicable",
+      "4_record_written_by_product_chain": "does not hold: the spec seeds the owner row",
+      "5_way_in": "not applicable to a route",
+      "6_record_produced_through_product": "not shown"
+    },
+    "manage_roles_dialog": {
+      "1_real_route": "holds: real StaffTable and dialog over a fake HTTP client",
+      "2_stored_holder_admitted": "as server_refusal",
+      "3_capability_ids": "not applicable: none asked",
+      "4_record_written_by_product_chain": "does not hold, as server_refusal",
+      "5_way_in": "holds: 'Manage roles for <name>' (StaffTable.tsx:203) and the employment tabs",
+      "6_record_produced_through_product": "not shown"
+    },
+    "edit_user_dialog": {
+      "1_real_route": "holds: one case renders the Users and Roles page and presses Edit",
+      "2_stored_holder_admitted": "as server_refusal",
+      "3_capability_ids": "not applicable: none asked",
+      "4_record_written_by_product_chain": "does not hold, as server_refusal",
+      "5_way_in": "holds: Edit on /admin/users-roles (admin.routes.tsx:150)",
+      "6_record_produced_through_product": "not shown"
+    }
+  },
+  "findings": [
+    {
+      "id": "V1",
+      "kind": "binding admitting-case rule; not a bypass: nobody is wrongly admitted",
+      "where": "backend/src/users/user-roles-expected-set.BM-064.http.spec.ts:63; backend/src/users/user-roles.controller.ts (@Roles on the role routes); backend/src/auth/roles.guard.ts:215-221",
+      "what": "The admitted holder is a seeded role label. A person on the operator chain, with access_grants rows only, cannot read or save roles at all. The gate is older than this piece.",
+      "repair": "Outside this piece: there is no grant binding for role administration, and the rules forbid this piece to add a capability. The CTO either waives the admitting case for this hardening of a role-label route, or orders the grant binding as its own piece and this spec then admits a grant-only holder. Changing the test alone cannot fix it."
+    }
+  ],
+  "follow_ups": [
+    "Add a real-database concurrency test of two saves from one read. The specs mock the lock and queue the transactions, so SERIALIZABLE behaviour, which criterion 1 rests on, is untested.",
+    "Correct the lock wording (helper comment :99 and the builder report): the refusal of a concurrent save comes from SERIALIZABLE plus retry.",
+    "Pre-existing: these writers of user_roles do not take the membership lock: role-context create, update and delete; principal transfer; owner principal assignment; HOD assignment; staff offboarding and transfer; guardian import; invitation acceptance; organization setup; provisioning cleanup; GDPR erasure; the bulk-create-users edge function. A role added by a save running at the same moment as a non-serializable strip could survive the strip. Not a stale-set replay.",
+    "Edit User, person with roles in several schools and none tenant-wide: a tick now grants tenant-wide. The notice (EditUserRoleAssignments.tsx:50-54) says other roles are unchanged but not that the tick applies to every school. PROVISIONAL owner question; narrower than the earlier behaviour, which wrote every visible role tenant-wide."
+  ],
+  "not_done": [
+    "No run against a real database; the statements about snapshots and serialization are read from code and PostgreSQL behaviour. No test campaign beyond the spec tests (owner order).",
+    "No grant-only request was run; the refusal is read from the guard.",
+    "No type check, lint, gate section, browser run or regeneration (no product file changed by this branch)."
+  ]
+}

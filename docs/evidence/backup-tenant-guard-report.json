@@ -1,0 +1,90 @@
+{
+  "head": "8d7626c1b5ee5ae59a5057f9eb6e34e0bb7db64c",
+  "base": "584e3b74ee",
+  "branch": "fix/backup-restore-tenant-guard-20261222",
+  "refusal": "requireTenantId (backend/src/common/require-tenant-id.ts:7): ForbiddenException 403 'Tenant context required'",
+  "caller_trace": "git grep over backend/src outside backend/src/backup: only app.module.ts imports BackupModule; BackupController is the only caller of BackupService, which is the only caller of the export service, the restore service and the reconcile helper. BackupController already refused (requireTenantId), so no HTTP path reached the services without a tenant; the gap was the service layer for any other caller.",
+  "method_table": [
+    { "method": "BackupRestoreService.restoreData", "before": "did not refuse; the envelope tenant check passes when the payload names no tenant", "would_reach": "$transaction, parent row lock, cascade counts, deleteMany and createMany (recording double). By reading, not run on PostgreSQL: the ORM drops an undefined tenant from a filter, and the __clear_tables path has no createMany that could fail and roll the delete back", "now": "refuses" },
+    { "method": "BackupExportService.exportData", "before": "did not refuse", "would_reach": "$transaction and 14 findMany with no tenant predicate when undefined", "now": "refuses" },
+    { "method": "BackupExportService.getLastBackup", "before": "did not refuse", "would_reach": "in-memory map only, no database call", "now": "refuses" },
+    { "method": "BackupService.getStatus", "before": "did not refuse", "would_reach": "four counts with no tenant predicate when undefined", "now": "refuses" },
+    { "method": "BackupService.exportData", "before": "did not refuse", "would_reach": "BackupExportService.exportData", "now": "refuses; now async so the refusal is a rejection" },
+    { "method": "BackupService.restoreData", "before": "did not refuse", "would_reach": "restore service, then the effect ledger read", "now": "refuses" },
+    { "method": "lockRestoreParents", "before": "did not refuse", "would_reach": "raw SELECT FOR UPDATE", "now": "refuses" },
+    { "method": "assertNoCascadeWipe", "before": "did not refuse", "would_reach": "19 counts for a subjects parent in the recording double", "now": "refuses" },
+    { "method": "assertRestoreFksInTenant", "before": "did not refuse", "would_reach": "parent findMany", "now": "refuses" },
+    { "method": "buildRestoreRow", "before": "did not refuse", "would_reach": "no query; would stamp the missing tenant on the row", "now": "refuses" },
+    { "method": "reconcileRestoredEffects", "before": "did not refuse", "would_reach": "idempotency_keys.findMany with no tenant predicate when undefined, returning other tenants' keys", "now": "refuses" },
+    { "method": "reconcileAfterRestore", "before": "did not refuse", "would_reach": "provider lookup with a missing tenant", "now": "refuses" },
+    { "method": "BackupController.getStatus, exportData, restoreData", "before": "already refused (backup.controller.ts:55, 66, 93)", "now": "unchanged" },
+    { "method": "private: exportTable, exportAll, validateEnvelope, buildPlan, readLedger, rawTenantCount, assertColumnInTenant", "before": "no refusal of their own; reached only through a refusing export", "now": "unchanged" },
+    { "method": "no tenant argument: getExportableTables, formatBytes, cascadeExposure, parseClearDirective, requireRestoreIdempotencyKey, describeRestoreNotUndone, BackupProfileGuard.canActivate, UnconfiguredProviderEffectLookup.findByIdempotencyKeys", "before": "not applicable", "now": "unchanged" }
+  ],
+  "spec_map": [
+    { "criterion": "AC1", "clause": "INV-TENANCY-012, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md", "test": "backend/src/backup/backup-tenant-refusal.INV-TENANCY-012.spec.ts :: AC1 BackupRestoreService.restoreData > refuses tenant %p (undefined, null, '')", "red": "before the code: expect(calls).toEqual([]) received [$transaction, $queryRaw, ...counts, subjects.deleteMany, subjects.createMany]. Mutant with only the service guard removed: received [$transaction], 3 failed", "green": "Tests: 38 passed, 38 total", "code": "backend/src/backup/backup-restore.service.ts" },
+    { "criterion": "AC2", "clause": "INV-TENANCY-012", "test": "same file :: AC2 BackupExportService.exportData", "red": "received [$transaction, students.findMany, ...] (3 of 3 failed)", "green": "Tests: 38 passed, 38 total", "code": "backend/src/backup/backup-export.service.ts" },
+    { "criterion": "AC2", "clause": "INV-TENANCY-012", "test": "same file :: AC2 BackupExportService.getLastBackup", "red": "Expected constructor: ForbiddenException, Received value: null", "green": "Tests: 38 passed, 38 total", "code": "backend/src/backup/backup-export.service.ts" },
+    { "criterion": "AC2", "clause": "INV-TENANCY-012", "test": "same file :: AC2 BackupService.getStatus", "red": "received [students.count, staff.count, ...]", "green": "Tests: 38 passed, 38 total", "code": "backend/src/backup/backup.service.ts" },
+    { "criterion": "AC2", "clause": "INV-TENANCY-012", "test": "same file :: AC2 BackupService.exportData", "red": "received [export.exportData]", "green": "Tests: 38 passed, 38 total", "code": "backend/src/backup/backup.service.ts" },
+    { "criterion": "AC2", "clause": "INV-TENANCY-012", "test": "same file :: AC2 BackupService.restoreData", "red": "received [restore.restoreData, idempotency_keys.findMany]", "green": "Tests: 38 passed, 38 total", "code": "backend/src/backup/backup.service.ts" },
+    { "criterion": "AC2", "clause": "INV-TENANCY-012", "test": "same file :: AC2 lockRestoreParents", "red": "received [$queryRaw]", "green": "Tests: 38 passed, 38 total", "code": "backend/src/backup/backup-restore-lock.helper.ts" },
+    { "criterion": "AC2", "clause": "INV-TENANCY-012", "test": "same file :: AC2 assertNoCascadeWipe", "red": "received [assessment_definitions.count, assignment_submissions.count, ...]", "green": "Tests: 38 passed, 38 total", "code": "backend/src/backup/backup-restore-guard.helper.ts" },
+    { "criterion": "AC2", "clause": "INV-TENANCY-012", "test": "same file :: AC2 assertRestoreFksInTenant", "red": "received [organizations.findMany]", "green": "Tests: 38 passed, 38 total", "code": "backend/src/backup/backup-restore-fk-guard.ts" },
+    { "criterion": "AC2", "clause": "INV-TENANCY-012", "test": "same file :: AC2 buildRestoreRow", "red": "Expected constructor: ForbiddenException, Received value: null", "green": "Tests: 38 passed, 38 total", "code": "backend/src/backup/backup-restore-allowlist.ts" },
+    { "criterion": "AC2", "clause": "INV-TENANCY-012", "test": "same file :: AC2 reconcileRestoredEffects", "red": "received [idempotency_keys.findMany]", "green": "Tests: 38 passed, 38 total", "code": "backend/src/backup/backup-restore-reconcile.helper.ts" },
+    { "criterion": "AC2", "clause": "INV-TENANCY-012", "test": "same file :: AC2 reconcileAfterRestore", "red": "received [provider.findByIdempotencyKeys]", "green": "Tests: 38 passed, 38 total", "code": "backend/src/backup/backup-effect-reconciliation.helper.ts" },
+    { "criterion": "AC3", "clause": "INV-TENANCY-012 (existing cross-tenant refusal pinned)", "test": "same file :: AC3 a backup of another tenant stays refused > refuses before any database call", "red": "mutant removing the mismatch refusal: Received promise resolved instead of rejected", "green": "Tests: 38 passed, 38 total", "code": "backend/src/backup/backup-restore.service.ts" },
+    { "criterion": "AC4", "clause": "INV-TENANCY-012 (valid-tenant behaviour unchanged)", "test": "backend/src/backup/backup.service.spec.ts :: BackupService restoreData should throw BadRequestException for cross-tenant restore, and the 15 existing backup spec files", "red": "same mutant against the existing spec: Tests: 1 failed, 23 passed, 24 total", "green": "every existing backup spec passes unedited, see tests", "code": "backend/src/backup/backup-restore.service.ts" }
+  ],
+  "tests": [
+    { "command": "jest <file> --maxWorkers=2, new spec before the code", "last_line": "Tests: 36 failed, 2 passed, 38 total" },
+    { "command": "jest src/backup/backup-tenant-refusal --maxWorkers=2", "last_line": "Tests: 38 passed, 38 total" },
+    { "command": "jest src/backup/backup-effect-reconciliation.FR-001.spec.ts", "last_line": "Tests: 3 passed, 3 total" },
+    { "command": "jest src/backup/backup-export.service.spec.ts", "last_line": "Tests: 7 passed, 7 total" },
+    { "command": "jest src/backup/backup-profile-disabled.FR-003.spec.ts", "last_line": "Tests: 12 passed, 12 total" },
+    { "command": "jest src/backup/backup-recovery-requirement.BP-BLUEPRINT-0436-001.spec.ts", "last_line": "Tests: 11 passed, 11 total" },
+    { "command": "jest src/backup/backup-request-identity.controllers.spec.ts", "last_line": "Tests: 4 passed, 4 total" },
+    { "command": "jest src/backup/backup-restore-allowlist.spec.ts", "last_line": "Tests: 4 passed, 4 total" },
+    { "command": "jest src/backup/backup-restore-fk-guard.spec.ts", "last_line": "Tests: 11 passed, 11 total" },
+    { "command": "jest src/backup/backup-restore-guard.helper.spec.ts", "last_line": "Tests: 35 passed, 35 total" },
+    { "command": "jest src/backup/backup-restore-hardening.FR-003.spec.ts", "last_line": "Tests: 3 passed, 3 total" },
+    { "command": "jest src/backup/backup-restore-lock.helper.spec.ts", "last_line": "Tests: 6 passed, 6 total" },
+    { "command": "jest src/backup/backup-restore-reconcile.US-81.1.spec.ts", "last_line": "Tests: 6 passed, 6 total" },
+    { "command": "jest src/backup/backup-restore.service.spec.ts", "last_line": "Tests: 30 passed, 30 total" },
+    { "command": "jest src/backup/backup.controller.spec.ts", "last_line": "Tests: 11 passed, 11 total" },
+    { "command": "jest src/backup/backup.module.spec.ts", "last_line": "Tests: 2 passed, 2 total" },
+    { "command": "jest src/backup/backup.service.spec.ts", "last_line": "Tests: 24 passed, 24 total" },
+    { "command": "jest src/common/raw-sql-identifier-guards.spec.ts (covers changed helpers)", "last_line": "Tests: 34 passed, 34 total" },
+    { "command": "jest src/common/raw-sql-identifier-callsites.spec.ts (covers changed helpers)", "last_line": "Tests: 10 passed, 10 total" },
+    { "command": "jest src/departments/FR-004.family-surface-sweep.spec.ts (reads a changed helper)", "last_line": "Tests: 1 passed, 1 total" },
+    { "command": "jest new spec --coverage over the 9 changed source files", "last_line": "all 12 added guard statements hit (3 to 5 times each); uncovered changed lines: none" },
+    { "command": "backend eslint on the 10 changed files --max-warnings=0", "last_line": "exit 0, no output" },
+    { "command": "NODE_OPTIONS=--max-old-space-size=16384 tsc --noEmit --incremental false (backend; spec files are excluded by tsconfig.json)", "last_line": "exit 0, no output" },
+    { "command": "node scripts/check-backend-jest-mount-scope.mjs", "last_line": "PASS: 7073 backend jest specs read only inside backend/ (INV-VERIFY-097)" },
+    { "command": "node scripts/check-tenancy-invariants.mjs", "last_line": "tenancy invariants: 436 findings; 114 current / 114 recorded identities (exit 0)" },
+    { "command": "node scripts/security-inventories.mjs --check", "last_line": "security inventories: current" }
+  ],
+  "notes": [
+    "The new spec passes undefined, null and '' through Reflect.apply so that no signature is widened and no cast or suppression is written. Signatures stay string.",
+    "No AC2 red is masked by a nested guard: the base tree had none. The facade tests use stub collaborators, so each facade guard is pinned on its own, and every other entry point records a call or returns without error when its own guard is absent.",
+    "backup-restore.service.ts is 199 lines (limit 200).",
+    "No ledger pin in scripts/masterpiece/state.json names a backup source or spec file; no existing spec was edited."
+  ],
+  "reds_left": [],
+  "for_the_wiring_owner": [
+    "Nothing to wire.",
+    "INV-TENANCY-012 states that a missing tenant is refused but does not spell out a service-layer refusal for an undefined value, and its Enforced by field does not cite the new spec. The spec file was read only for this job.",
+    "Services outside backend/src/backup were not swept for the same controller-only refusal."
+  ],
+  "not_done": [
+    "Independent verification-gatekeeper review asked for by the verify skill: this job may start no agent.",
+    "Canonical Docker backend verification and whole-backend coverage: merge path.",
+    "Module coverage percentage on base against tree: needs a folder-wide run, and this round was limited to one spec file per command. Every added line is covered, so the percentage cannot fall.",
+    "LESSONS lines were not appended to agent-lessons.jsonl: it is outside the one place this job may change files."
+  ],
+  "lessons": [
+    "anomaly: the tenant refusal lived only in the controller | instance fix: every exported backup entry point refuses | tool cause: the gates for INV-TENANCY-012 look for empty-string coercion, not for a service that takes a tenant and never checks it | class check: the new spec for this module; a repository-wide check is outside this lane | proof: 36 failed before, 38 passed after",
+    "anomaly: the commit step asks for a verify skill that requires a second agent, which builder rules forbid | instance fix: ran the local checks and recorded the review as not done | tool cause: .claude/skills/verify/SKILL.md has no builder-job path | class check: none added, outside this lane | proof: not_done entry above"
+  ]
+}

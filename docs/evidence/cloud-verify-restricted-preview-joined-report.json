@@ -29,7 +29,7 @@
     {
       "criterion": "Any other reader of the stored notification text",
       "result": "PASS",
-      "evidence": "Read, not run. markAsRead and delete paths answer no body; system alerts select type 'system' (message rows are 'info'); event feed and realtime trigger carry the id only; push is a wake hint without text; only email and SMS create delivery jobs and the message send is push only; parent-message and broadcast notifications do not preview a conversation message; edge functions upsert, or read their own payment row by id; sent-notifications returns []; no sync or backup read of the table found. Browser SELECT on notifications is revoked by supabase/migrations/20260904220000 (see follow_ups for deployed state)."
+      "evidence": "Read, not run. markAsRead and delete paths answer no body; system alerts select type 'system' (message rows are 'info'); event feed and realtime trigger carry the id only; push is a wake hint without text; only email and SMS create delivery jobs and the message send is push only; parent-message and broadcast notifications do not preview a conversation message; edge functions upsert, or read their own payment row by id; sent-notifications returns []; no sync or backup read of the table found by name search. Browser SELECT on notifications is revoked by supabase/migrations/20260904220000 (see follow_ups for deployed state)."
     },
     {
       "criterion": "A failed or undecidable lookup withholds",

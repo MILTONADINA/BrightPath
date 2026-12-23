@@ -7,6 +7,12 @@ import {
   assertMaterializationWithinLimit,
   materializedPageWeight,
 } from '../../common/materialization-limit.helper';
+import {
+  effectiveEntry,
+  latestCorrection,
+  REGISTER_CORRECTIONS,
+} from '../../attendance/attendance-effective-mark.helper';
+import { requireAppliedSchema } from '../../common/pending-schema.helper';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SUBJECT_APPLIED_SELECT } from '../../common/applied-schema-selects';
 
@@ -114,17 +120,24 @@ export function loadCompleteReportCardGrades(
 }
 
 /** Complete attendance set used to calculate authoritative card totals. */
-export function loadCompleteReportCardAttendance(
+export async function loadCompleteReportCardAttendance(
   prisma: PrismaService,
-  where: Prisma.attendance_entriesWhereInput,
+  where: Prisma.attendance_entriesWhereInput & { tenant_id: string },
 ) {
   // INV-TRUTH-004: present/absent/total are reductions over every term entry;
   // exhaust the stable cursor rather than declaring 1000 rows complete.
-  return exhaustIdPages(ATTENDANCE_PAGE_SIZE, (page) =>
-    prisma.attendance_entries.findMany({
-      // prisma-scan-allow-unbounded: `...page` supplies take:1000 + id cursor.
-      where,
-      ...page,
-    }),
+  const entries = await exhaustIdPages(ATTENDANCE_PAGE_SIZE, (page) =>
+    requireAppliedSchema(...REGISTER_CORRECTIONS, () =>
+      prisma.attendance_entries.findMany({
+        // prisma-scan-allow-unbounded: `...page` supplies take:1000 + id cursor.
+        where,
+        include: {
+          attendance_entry_corrections: latestCorrection(where.tenant_id),
+        },
+        ...page,
+      }),
+    ),
   );
+  // BP-ATTENDANCE-CORRECT-001: the card counts the effective marks.
+  return entries.map((entry) => effectiveEntry(entry, entry.organization_id));
 }

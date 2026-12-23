@@ -1,3 +1,9 @@
+import {
+  effectiveRegister,
+  REGISTER_CORRECTIONS,
+  selectMarks,
+} from '../attendance/attendance-effective-mark.helper';
+import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { StatsDashboardService } from './stats-dashboard.service';
@@ -37,22 +43,24 @@ export class StatsTrendsService {
     const startDate = new Date();
     startDate.setUTCHours(0, 0, 0, 0);
     startDate.setUTCDate(startDate.getUTCDate() - days);
-    const records = await this.prisma.attendance_records.findMany({
-      where: {
-        tenant_id: tenantId,
-        date: { gte: startDate },
-        ...(context
-          ? {
-              classes: analyticsOrganizationWhere(context.organizationScope),
-            }
-          : {}),
-      },
-      include: { attendance_entries: { select: { status: true } } },
-      orderBy: { date: 'asc' },
-      // prisma-scan-allow-unbounded: bounded by date >= startDate (trailing
-      // `days` window). A take-cap silently drops the most recent days of a
-      // multi-section school (rows = sections × days), corrupting the trend.
-    });
+    const records = await requireAppliedSchema(...REGISTER_CORRECTIONS, () =>
+      this.prisma.attendance_records.findMany({
+        where: {
+          tenant_id: tenantId,
+          date: { gte: startDate },
+          ...(context
+            ? {
+                classes: analyticsOrganizationWhere(context.organizationScope),
+              }
+            : {}),
+        },
+        include: { attendance_entries: selectMarks(tenantId) },
+        orderBy: { date: 'asc' },
+        // prisma-scan-allow-unbounded: bounded by date >= startDate (trailing
+        // `days` window). A take-cap silently drops the most recent days of a
+        // multi-section school (rows = sections × days), corrupting the trend.
+      }),
+    );
     const trends = new Map<
       string,
       { present: number; absent: number; late: number; total: number }
@@ -62,7 +70,7 @@ export class StatsTrendsService {
       if (!trends.has(dateStr))
         trends.set(dateStr, { present: 0, absent: 0, late: 0, total: 0 });
       const entry = trends.get(dateStr)!;
-      record.attendance_entries.forEach((e) => {
+      effectiveRegister(record).attendance_entries.forEach((e) => {
         if (e.status === 'present') entry.present++;
         else if (e.status === 'absent') entry.absent++;
         else if (e.status === 'late') entry.late++;

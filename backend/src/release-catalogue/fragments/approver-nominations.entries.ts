@@ -24,14 +24,14 @@ type Shared = Pick<
   | 'effect_time_revalidation'
 >;
 
-// Authorisation from the exact leaf grant. Not BP-GRANT-ISSUE-001 or -REVOKE-:
-// those are on list A and would join the first release.
+// PENDING REGISTRATION (ledger BM-139): the act's own id. Not BP-GRANT-ISSUE-001
+// or -REVOKE-: those are on list A and would join the first release.
 const SHARED: Shared = {
   operation_class: 'BUSINESS_HTTP',
   artifact_member: 'backend',
   client_versions: [],
-  requirement_id: 'BP-BLUEPRINT-0420-001',
-  acceptance_ids: ['BP-BLUEPRINT-0420-AC-001'],
+  requirement_id: 'BP-NAMED-CAPABILITY-001',
+  acceptance_ids: ['BP-NAMED-CAPABILITY-AC-001'],
   scope_kind: 'TENANT_SCHOOL_RESOURCE',
   authentication_class: 'USER',
   // None: ending a nomination stays admissible when naming is not.

@@ -102,6 +102,14 @@ describe('GR-11 and GR-12 hold targets', () => {
     },
   );
 
+  it('refuses a publication whose target left the school after the draft', async () => {
+    const s = setup();
+    const draft = await s.draft('conversation_message');
+    s.db.profiles.rows[0].organization_id = OTHER;
+    await expect(s.publish(draft.id)).rejects.toThrow('Nothing of this');
+    expect(s.db.evidence_holds.rows).toEqual([]);
+  });
+
   it('refuses a file record of another school', async () => {
     await expect(setup(OTHER).draft('file_record')).rejects.toThrow(
       'Nothing of this',

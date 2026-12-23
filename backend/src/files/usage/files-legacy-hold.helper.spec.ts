@@ -52,6 +52,20 @@ const hold = (over: Row = {}): Row => ({
 
 const past = new Date('2000-01-01T00:00:00Z');
 
+/** The two lock reads as SQL text with their first value: the tenant. */
+async function lockReads() {
+  const reads: { sql: string; tenant: unknown }[] = [];
+  const tx = asPrisma({
+    evidence_holds: new MemoryTable(),
+    $queryRaw: (sql: TemplateStringsArray, ...values: unknown[]) => {
+      reads.push({ sql: sql.join('?'), tenant: values[0] });
+      return Promise.resolve([]);
+    },
+  });
+  await legacyBytesHeld(tx, TENANT, [PATH]);
+  return reads;
+}
+
 describe('GR-11 legacy bytes under a hold', () => {
   it.each<[string, Row]>([
     ['on the record', hold()],
@@ -85,5 +99,22 @@ describe('GR-11 legacy bytes under a hold', () => {
         record: { organization_id: null },
       }),
     ).toBe(true);
+  });
+
+  it('locks the naming records and then the objects, in id order', async () => {
+    const [records, objects] = await lockReads();
+    expect(records.sql).toMatch(
+      /FROM public\.file_records[\s\S]+ORDER BY id FOR UPDATE$/,
+    );
+    expect(objects.sql).toMatch(
+      /FROM public\.file_objects[\s\S]+ORDER BY id FOR UPDATE$/,
+    );
+  });
+
+  it('names and locks the rows of the caller tenant only', async () => {
+    for (const read of await lockReads()) {
+      expect(read.sql).toMatch(/WHERE tenant_id = \?::uuid\s+AND /);
+      expect(read.tenant).toBe(TENANT);
+    }
   });
 });

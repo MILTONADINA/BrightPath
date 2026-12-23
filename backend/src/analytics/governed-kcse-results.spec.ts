@@ -211,6 +211,16 @@ describe('J116 governed national exam results', () => {
     expect(s.db.school_record_drafts.rows).toEqual([]);
   });
 
+  it('GR-AC4 a learner gone between draft and publication is refused', async () => {
+    const s = setup();
+    const draft = await s.service.draft(scopeA, DRAFTER, randomUUID(), body());
+    s.db.students.rows[0].deleted_at = new Date();
+    expect(
+      await code(s.service.publish(scopeA, APPROVER, randomUUID(), draft.id)),
+    ).toBe('EXAM_RESULT_LEARNER_UNKNOWN');
+    expect(s.db.school_record_publications.rows).toEqual([]);
+  });
+
   it('GR-AC2 refuses the drafter, unnamed people and the default port', async () => {
     const s = setup();
     const draft = await s.service.draft(scopeA, DRAFTER, randomUUID(), body());

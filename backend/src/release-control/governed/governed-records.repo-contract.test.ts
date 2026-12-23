@@ -383,4 +383,62 @@ describe('GR-AC6 governed tables', () => {
       /two_people/,
     );
   });
+
+  it.each([
+    'platform_record_drafts',
+    'platform_record_publications',
+    'school_record_drafts',
+    'school_record_publications',
+    'webhook_retention_policies',
+    'job_retention_policies',
+  ])('refuses TRUNCATE on %s', async (table) => {
+    // The named table, so a cascade into a guarded one does not pass it.
+    await refused(
+      `TRUNCATE public.${table} CASCADE`,
+      new RegExp(`append-only \\(${table}\\)`),
+    );
+  });
+
+  it('refuses a school publication by its own drafter', async () => {
+    const school = randomUUID();
+    const draft = randomUUID();
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO public.organizations (id, tenant_id, name, type) VALUES ('${school}', '${TENANT}', 'S', 'group')`,
+    );
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO public.school_record_drafts (id, tenant_id, organization_id, family, record_key, version, content, drafted_by, intent_id, request_digest)
+       VALUES ('${draft}', '${TENANT}', '${school}', 'f', 'k', 1, '{}', '${DRAFTER}', gen_random_uuid(), repeat('0', 64))`,
+    );
+    await refused(
+      `INSERT INTO public.school_record_publications (draft_id, tenant_id, organization_id, drafted_by, published_by, intent_id, request_digest)
+       VALUES ('${draft}', '${TENANT}', '${school}', '${DRAFTER}', '${DRAFTER}', gen_random_uuid(), repeat('0', 64))`,
+      /school_record_publications_two_people/,
+    );
+  });
+
+  it('GR-11 finds a promoted path and no other tenant holds its bytes', async () => {
+    const school = randomUUID();
+    const other = randomUUID();
+    const otherSchool = randomUUID();
+    const record = randomUUID();
+    const path = `${TENANT}/upload/${record}.pdf`;
+    const promoted = `${TENANT}/document/${record}.pdf`;
+    for (const statement of [
+      `INSERT INTO public.organizations (id, tenant_id, name, type) VALUES ('${school}', '${TENANT}', 'S', 'group')`,
+      `INSERT INTO public.file_records (id, tenant_id, organization_id, path, promoted_path, file_name) VALUES ('${record}', '${TENANT}', '${school}', '${path}', '${promoted}', 'a.pdf')`,
+      `INSERT INTO public.tenants (id, name, type, slug, country_code) VALUES ('${other}', 'O', 'school', 'o-${other}', 'KE')`,
+      `INSERT INTO public.organizations (id, tenant_id, name, type) VALUES ('${otherSchool}', '${other}', 'S', 'group')`,
+      `INSERT INTO public.file_objects (id, tenant_id, organization_id, server_path, purpose, bytes, checksum, content_type, created_by, legal_hold)
+       VALUES (gen_random_uuid(), '${other}', '${otherSchool}', '${path}', 'document', 1, repeat('a', 64), 'application/pdf', '${DRAFTER}', true)`,
+    ])
+      await prisma.$executeRawUnsafe(statement);
+    const held = (named: string) =>
+      prisma.$transaction((tx) => legacyBytesHeld(tx, TENANT, [named]));
+    expect(await held(path)).toBe(false);
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO public.evidence_holds (id, tenant_id, organization_id, target_type, target_id, purpose, legal_hold)
+       VALUES (gen_random_uuid(), '${TENANT}', '${school}', 'file_record', '${record}', 'inquiry', true)`,
+    );
+    expect(await held(promoted)).toBe(true);
+  });
 });

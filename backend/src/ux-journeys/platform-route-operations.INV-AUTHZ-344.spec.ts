@@ -6,6 +6,10 @@
  */
 import { Test } from '@nestjs/testing';
 import { attachSnapshot } from '../auth-ceremonies/authorization-snapshot.helper';
+import {
+  immutableSet,
+  type IdentityRequirementId,
+} from '../identity/identity-requirement-gate';
 import { PlatformAdministratorInvitationsController } from '../identity/platform-administrator-invitations.controller';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import { discoverReleaseControllers } from '../release-catalogue/adr007-release-inventory.helper';
@@ -52,7 +56,10 @@ import {
   uxOperationGrantsFor,
   uxReleaseCatalogueFor,
 } from './verified-release-catalogue.adapter';
-import { StagingUxReleaseCatalogue } from './staging-release-catalogue.adapter';
+import {
+  StagingUxOperationGrants,
+  StagingUxReleaseCatalogue,
+} from './staging-release-catalogue.adapter';
 
 jest.mock('../auth/bff-request-intake.guard', () => ({
   hasValidatedBffPrincipal: (input: object) => mockValidatedBff.has(input),
@@ -351,13 +358,32 @@ describe('INV-AUTHZ-344 operator route operation in the platform projection', ()
     });
   });
 
-  it('the staging projection publishes no operator route operation', async () => {
-    const staging = await new StagingUxReleaseCatalogue(
-      new Set(['BP-INVITATION-ISSUE-001', 'BP-GRANT-ISSUE-001']),
-    ).currentPlatform();
-    expect(staging.published.map((o) => o.operationId)).toEqual([
-      'BP-GRANT-ISSUE-001',
-    ]);
+  it('INV-AUTHZ-344 the staging projection publishes the operator route operation only to a live platform grant, only when its route gate admits it, and never in a restricted runtime', async () => {
+    const published = async (named: IdentityRequirementId[]) =>
+      (
+        await new StagingUxReleaseCatalogue(new Set(['BP-GRANT-ISSUE-001']), {
+          admitted: immutableSet<IdentityRequirementId>(named),
+          cellOverrides: {},
+        }).currentPlatform()
+      ).published.map((o) => o.operationId);
+
+    const admitted = await published(['BP-INVITATION-ISSUE-001']);
+    expect(admitted).toContain(OPERATION);
+    await expect(published([])).resolves.not.toContain(OPERATION);
+
+    const grants = new StagingUxOperationGrants(asRoot(db), new Set());
+    const answered = (principal: string) =>
+      grants.grantedPlatformOperations(principal, 'portal', new Set(admitted));
+    await expect(answered(OPERATOR)).resolves.toContain(OPERATION);
+    await expect(answered(ADMIN)).resolves.toEqual(new Set());
+
+    const environment = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      await expect(published(['BP-INVITATION-ISSUE-001'])).resolves.toEqual([]);
+    } finally {
+      process.env.NODE_ENV = environment;
+    }
   });
 
   it('keys on the execution id the build catalogue carries for this route', () => {

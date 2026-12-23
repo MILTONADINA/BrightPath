@@ -11,6 +11,7 @@ import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AuditSearchAuthorityGuard } from '../audit/audit-search-authority.guard';
+import { AuditSearchSnapshotController } from '../audit/audit-search-snapshot.controller';
 import { RolesGuard } from '../auth/roles.guard';
 import {
   RoleGrantCohortProfilesGrants,
@@ -532,19 +533,65 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
     ).resolves.toEqual([]);
   });
 
-  it.each([
-    ['on a staging stack', staging(), undefined],
-    [
-      'on a verified release',
-      EMPTY_RELEASE_ADMISSION,
-      ['BP-PAYMENT-REVERSAL-001', 'BP-FIN-CORRECTION-001'],
-    ],
-  ] as [string, ReleaseAdmissionSet, string[] | undefined][])(
-    'INV-AUTHZ-045 FR-009c: an impersonated approver session is answered no approve id %s',
-    async (_case, release, listed) => {
-      const session = { ...APPROVER_SESSION, actorSub: ADMIN };
-      const ids = await answered(session, {}, release, listed);
-      expect(ids.filter((id) => id.endsWith(':APPROVE'))).toEqual([]);
+  /* FR-009b: a support session is answered only what a guard admits it for: nothing. */
+  const SUBJECTS: [string, string][] = [
+    ['a school administrator', ADMIN],
+    ['a finance approver', APPROVER],
+  ];
+  const RELEASES: [string, ReleaseAdmissionSet, string[] | undefined][] = [
+    ['a staging stack', staging(), undefined],
+    ['a verified release', EMPTY_RELEASE_ADMISSION, MANIFEST],
+  ];
+
+  it.each(
+    SUBJECTS.flatMap(([who, sub]) =>
+      RELEASES.map(
+        ([where, release, listed]) =>
+          [who, where, sub, release, listed] as const,
+      ),
+    ),
+  )(
+    'INV-AUTHZ-045 FR-009b: a support session on %s is answered no id on %s',
+    async (_who, _where, sub, release, listed) => {
+      const own: Who = { sub, tenant_id: TENANT };
+      const own_ids = await answered(own, {}, release, listed);
+      expect(own_ids.length).toBeGreaterThan(0);
+      await app?.close();
+      await expect(
+        answered({ ...own, actorSub: OPERATOR }, {}, release, listed),
+      ).resolves.toEqual([]);
     },
   );
+
+  it('INV-AUTHZ-045 FR-009b: the school guards that admit a subject refuse a support session of that subject', async () => {
+    const own: Who = { sub: ADMIN, tenant_id: TENANT };
+    const support: Who = { ...own, actorSub: OPERATOR };
+    const guards: [string, (who: Who) => Promise<boolean>][] = [
+      [
+        'school capability',
+        (who) =>
+          admits(() =>
+            new SchoolCapabilityGuard(new Reflector(), prisma()).canActivate(
+              context(who, PrincipalSessionRevokeController, 'revokeAll'),
+            ),
+          ),
+      ],
+      [
+        'audit search',
+        (who) =>
+          admits(() =>
+            new AuditSearchAuthorityGuard(
+              new Reflector(),
+              prisma(),
+            ).canActivate(
+              context(who, AuditSearchSnapshotController, 'search'),
+            ),
+          ),
+      ],
+    ];
+    for (const [name, guard] of guards) {
+      expect([name, await guard(own)]).toEqual([name, true]);
+      expect([name, await guard(support)]).toEqual([name, false]);
+    }
+  });
 });

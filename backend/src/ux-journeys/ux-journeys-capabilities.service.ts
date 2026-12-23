@@ -5,7 +5,6 @@ import {
   type PublishedOperation,
   type ReleaseState,
 } from '../common/graph-ux-journeys-policy-helper';
-import { rowOfCapability } from './approve-duty-publication.helper';
 import {
   UX_OPERATION_GRANTS,
   UX_RELEASE_CATALOGUE,
@@ -20,8 +19,9 @@ import type {
 /** What the request itself says about the caller. */
 export interface ProjectionViewer {
   /**
-   * A support session holds no grant authority: nothing is answered in the
-   * platform scope, and no approve duty (FR-009c) in a tenant scope.
+   * A support session is answered nothing: no guard behind a publishable id
+   * admits it (feature 41 FR-009b), and grants are read by the effective
+   * subject.
    */
   impersonated?: boolean;
   /** Role rows of a tenant-less request's authorization snapshot. */
@@ -146,23 +146,18 @@ export class UxJourneysCapabilitiesService {
       };
     }
     const catalogue = await this.catalogue.current(tenantId);
-    const held =
-      catalogue.releaseState === 'ADMITTED'
-        ? await this.grants.grantedOperations(
-            tenantId,
-            userId,
-            surface,
-            actingSchoolId,
-          )
-        : new Set<string>();
     return {
       releaseState: catalogue.releaseState,
       published: catalogue.published,
-      // The grants read is by the effective subject, so a support session would
-      // otherwise be shown the subject's approve duties.
-      granted: viewer.impersonated
-        ? new Set([...held].filter((id) => rowOfCapability(id) === id))
-        : held,
+      granted:
+        catalogue.releaseState === 'ADMITTED' && !viewer.impersonated
+          ? await this.grants.grantedOperations(
+              tenantId,
+              userId,
+              surface,
+              actingSchoolId,
+            )
+          : new Set<string>(),
     };
   }
 }

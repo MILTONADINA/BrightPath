@@ -64,7 +64,10 @@ let elevations: SessionElevationStore;
 let acting = {
   userId: '',
   tenantId: '',
+  /** The web session: what the step-up is written and read under. */
   sessionId: '',
+  /** The provider's session: the principal's own, another number. */
+  providerSessionId: '',
   actorSub: undefined as string | undefined,
   /** False: a Bearer caller, not the browser session. */
   browser: true,
@@ -127,7 +130,7 @@ beforeAll(async () => {
             sub: acting.userId,
             userId: acting.userId,
             tenant_id: acting.tenantId,
-            sessionId: acting.sessionId,
+            sessionId: acting.providerSessionId,
             actorSub: acting.actorSub,
           },
         });
@@ -282,6 +285,7 @@ async function signIn(
     userId,
     tenantId,
     sessionId: randomUUID(),
+    providerSessionId: randomUUID(),
     actorSub: undefined,
     browser: true,
   };
@@ -887,8 +891,8 @@ describe('FR-086 the step-up serves one school and carries a second factor', () 
     await prisma.$executeRaw`
       INSERT INTO public.session_reauth_proofs
         (tenant_id, user_id, session_id, authenticated_at, method)
-      VALUES (${w.tenantId}::uuid, ${w.admin}::uuid, ${acting.sessionId},
-        now(), 'password')`;
+      VALUES (${w.tenantId}::uuid, ${w.admin}::uuid,
+        ${acting.providerSessionId}, now(), 'password')`;
     acting.browser = false;
     const response = await grant(w.a, w.staff);
     expect([response.status, response.body.code]).toEqual([

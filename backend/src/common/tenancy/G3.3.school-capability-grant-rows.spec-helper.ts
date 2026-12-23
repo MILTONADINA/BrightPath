@@ -14,6 +14,7 @@ import {
 import { ApproverPathSchoolGuard } from '../../approver-grants/approver-path-school.guard';
 import * as intake from '../../auth/bff-request-intake.guard';
 import { SupabaseGuard } from '../../auth/supabase.guard';
+import { WEB_CEREMONIES_RUNTIME } from '../../auth/web-ceremonies/web-ceremonies.token';
 import { SchoolCapabilityGrantsController } from '../../school-capability-grants/school-capability-grants.controller';
 import { SchoolCapabilityGrantsService } from '../../school-capability-grants/school-capability-grants.service';
 import { ErrorCode } from '../errors/error-codes';
@@ -62,10 +63,15 @@ export const proveSchoolCapabilityGrant: Prover = async (route) => {
     Object.assign(w.db.access_grants, {
       findFirstOrThrow: w.db.access_grants.findFirst,
     });
-    // The session's role-grant step-up, not yet used elsewhere.
+    // The web session's role-grant step-up, not yet used elsewhere. Asked
+    // under any other id, the provider's included, it is not there.
+    const webSession = randomUUID();
     Object.assign(w.db, {
       session_elevations: {
-        findFirst: () => Promise.resolve({ id: 'step-up' }),
+        findFirst: ({ where }: { where: { session_id?: string } }) =>
+          Promise.resolve(
+            where.session_id === webSession ? { id: 'step-up' } : null,
+          ),
       },
     });
     Object.assign(w.db.audit_logs, {
@@ -102,15 +108,39 @@ export const proveSchoolCapabilityGrant: Prover = async (route) => {
       grants: w.db.access_grants.rows.length,
       revocations: w.db.access_grant_revocations.rows.length,
     };
+    const tenant = attempt.tenant ?? TENANT;
     const controller = await fromModule(
       SchoolCapabilityGrantsController,
       w.db,
-      [SchoolCapabilityGrantsService],
+      [
+        SchoolCapabilityGrantsService,
+        {
+          provide: WEB_CEREMONIES_RUNTIME,
+          useValue: {
+            context: {
+              policy: { sessionHandle: () => 'handle' },
+              store: {
+                load: () =>
+                  Promise.resolve({
+                    binding: {
+                      userId: ADMIN,
+                      tenantId: tenant,
+                      sessionId: webSession,
+                      generation: 1,
+                    },
+                  }),
+              },
+              crypto: { digestHandle: () => 'digest' },
+            },
+          },
+        },
+      ],
     );
     const req = {
       user: {
         sub: ADMIN,
-        tenant_id: attempt.tenant ?? TENANT,
+        userId: ADMIN,
+        tenant_id: tenant,
         sessionId: randomUUID(),
         ...(attempt.impersonated ? { actorSub: OTHER } : {}),
       },

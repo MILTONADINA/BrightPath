@@ -112,7 +112,11 @@ export class ParticipationDefinitionController {
   ) {
     const { scope, actorId } = await this.context(req, query.schoolId);
     const page = await this.lifecycle.listDrafts(scope, actorId, query);
-    return { ...page, data: page.data.map(toDraftView) };
+    return {
+      pagination: 'LIVE_KEYSET' as const,
+      ...page,
+      data: page.data.map(toDraftView),
+    };
   }
 
   @Get('definition-versions')
@@ -124,6 +128,7 @@ export class ParticipationDefinitionController {
     @Req() req: AuthenticatedRequest,
   ) {
     const { scope, actorId } = await this.context(req, query.schoolId);
-    return this.lifecycle.listVersions(scope, actorId, query);
+    const page = await this.lifecycle.listVersions(scope, actorId, query);
+    return { pagination: 'LIVE_KEYSET' as const, ...page };
   }
 }

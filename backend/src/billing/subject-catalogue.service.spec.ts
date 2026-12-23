@@ -301,6 +301,7 @@ describe('STRUCT-SUBJ-004 isolation and paging', () => {
       }),
     ]);
     expect(page.meta.total).toBe(1);
+    expect(page.pagination).toBe('LIVE_KEYSET');
   });
 
   it('pages 101 drafts as 100 and then 1', async () => {

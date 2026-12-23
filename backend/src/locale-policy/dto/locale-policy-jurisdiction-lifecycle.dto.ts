@@ -116,6 +116,8 @@ export class LocalePolicyJurisdictionPublicationDto {
 }
 
 export class LocalePolicyJurisdictionDraftPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+
   @ApiProperty({ type: [LocalePolicyJurisdictionDraftDto] })
   data!: LocalePolicyJurisdictionDraftDto[];
 
@@ -124,6 +126,8 @@ export class LocalePolicyJurisdictionDraftPageDto {
 }
 
 export class LocalePolicyJurisdictionPublicationPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+
   @ApiProperty({ type: [LocalePolicyJurisdictionPublicationDto] })
   data!: LocalePolicyJurisdictionPublicationDto[];
 

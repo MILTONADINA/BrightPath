@@ -36,6 +36,8 @@ export class AcademicProgrammeDraftItemDto extends AcademicProgrammeDraftRespons
 }
 
 export class AcademicProgrammeDraftPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+
   @ApiProperty({ type: [AcademicProgrammeDraftItemDto] })
   items!: AcademicProgrammeDraftItemDto[];
 
@@ -51,6 +53,8 @@ export class AcademicProgrammeItemDto extends AcademicProgrammeContentDto {
 }
 
 export class AcademicProgrammePageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+
   @ApiProperty({ type: [AcademicProgrammeItemDto] })
   items!: AcademicProgrammeItemDto[];
 

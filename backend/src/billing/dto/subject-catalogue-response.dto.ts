@@ -31,6 +31,8 @@ export class SubjectCataloguePageMetaDto {
 }
 
 export class SubjectCataloguePageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+
   @ApiProperty({ type: [SubjectCatalogueListItemDto] })
   data!: SubjectCatalogueListItemDto[];
 

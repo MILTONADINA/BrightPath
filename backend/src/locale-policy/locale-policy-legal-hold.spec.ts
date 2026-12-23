@@ -87,6 +87,7 @@ describe('J128 legal hold routes', () => {
       .get(`${base}/drafts?organization_id=${school}&limit=100`)
       .expect(200);
     expect(list.body.data).toHaveLength(1);
+    expect(list.body.pagination).toBe('LIVE_KEYSET');
     await request(server).get(`${base}?organization_id=${school}`).expect(200);
     await request(server)
       .post(`${base}/${randomUUID()}/lift?organization_id=${school}`)

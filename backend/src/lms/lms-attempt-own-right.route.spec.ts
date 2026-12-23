@@ -80,4 +80,44 @@ describe('LMS attempts, the learner own right (FR-009)', () => {
       state: 'withdrawn',
     });
   });
+
+  it('OWNER-GRANT-001 FR-009: an impersonated session neither creates nor withdraws a learner attempt', async () => {
+    const world = lmsWorld();
+    const base = `/lms/assignments/${ASSIGNMENT}`;
+    const support = await bootLmsRoutes(world.prisma, {
+      sub: 'u-student',
+      actorSub: 'support-1',
+    });
+    const refusedCreate = await request(support.getHttpServer())
+      .post(`${base}/attempts`)
+      .set('Idempotency-Key', 'sup-1')
+      .send({ intent_id: intent(1), text: 'not theirs' });
+    expect(refusedCreate.status).toBe(403);
+    expect(world.tables.lms_assignment_attempts.rows).toHaveLength(0);
+
+    app = await bootLmsRoutes(world.prisma, { sub: 'u-student' });
+    const http = () => request(app.getHttpServer());
+    const draft = await http()
+      .post(`${base}/attempts`)
+      .set('Idempotency-Key', 'own-1')
+      .send({ intent_id: intent(2), text: 'first' })
+      .expect(201);
+    await http()
+      .post(`${base}/submit`)
+      .set('Idempotency-Key', 'own-2')
+      .send({
+        intent_id: intent(3),
+        text: 'final',
+        attempt_id: draft.body.attempt.id,
+      });
+    const refusedWithdraw = await request(support.getHttpServer())
+      .post(`${base}/attempts/${draft.body.attempt.id}/withdraw`)
+      .set('Idempotency-Key', 'sup-2')
+      .send({ intent_id: intent(4), reason: 'not theirs' });
+    expect(refusedWithdraw.status).toBe(403);
+    expect(world.tables.lms_assignment_attempts.rows[0]).not.toMatchObject({
+      state: 'withdrawn',
+    });
+    await support.close();
+  });
 });

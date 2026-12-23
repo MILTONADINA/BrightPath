@@ -2,7 +2,7 @@
   "verdict": "ACCEPT",
   "head": "fb84393718860a675440eedcaffc51091e2b2284",
   "job": "lead-verify-fr003-excluded-family",
-  "summary": "No blocking finding. Each exemption condition was broken and a test failed. The clause, the two echoes and the code agree for every entry that exists today. The gaps are follow-ups; one repo-contract test is red on dev too.",
+  "summary": "No blocking finding. Each exemption condition was broken and a test failed. The clause, the two echoes and the code agree for every entry that exists today. The gaps are follow-ups. Four gate sections are red here: [84] (one test, also red on dev), [41] (three groups, same counts on dev), [6] (initdb and ssh-keygen are missing in this container; not rerun on dev) and [17] (no PostgreSQL here).",
   "criteria": [
     {
       "item": 1,
@@ -229,7 +229,7 @@
   ],
   "findings": [],
   "follow_ups": [
-    "F1: releaseLists() (release-catalogue-excluded-family.helper.ts:77-88) is fed LIST_A_OPERATION_IDS, BP-RELEASE-TCB-001, IDENTITY_REQUIREMENT_IDS and ACTIVE_RELEASE_PROFILE.enabled_operation_ids. It is not fed the operation-id lists in deploy/selfhost/practice/practice-root-core.cjs (TCB_ALLOWED line 27, publication and step-up ids lines 298-316), nor any signed or database profile, while the clause says any release list or profile. Those lists hold no family id today. A family id added only there would pass the route contract and a boot with no allow-list (the boot that uses that list refuses it). Feed it to the contract, or name the covered lists in the clause.",
+    "F1: releaseLists() (release-catalogue-excluded-family.helper.ts:77-88) is fed LIST_A_OPERATION_IDS, BP-RELEASE-TCB-001, IDENTITY_REQUIREMENT_IDS and ACTIVE_RELEASE_PROFILE.enabled_operation_ids. It is not fed the operation-id lists in deploy/selfhost/practice/practice-root-core.cjs (TCB_ALLOWED line 27, publication and step-up ids lines 298-316), nor the compiled-in profile in backend/src/common/active-release-profile.ts (UNSIGNED_EMPTY_RELEASE_PROFILE: unsigned, no rows), nor any signed or database profile, while the clause says any release list or profile. Those lists hold no family id today. A family id added only there would pass the route contract and a boot with no allow-list (the boot that uses that list refuses it). Feed it to the contract, or name the covered lists in the clause.",
     "F2: no test fails if releaseLists() stops reading ACTIVE_RELEASE_PROFILE.enabled_operation_ids (empty today). Add a startup case with a mocked profile naming a family operation; the behaviour itself was confirmed by probe.",
     "F3: catalogueSurvival() skips non-HTTP bindings (line 149) while FR-003 says 'every catalogued operation'. No such entry exists, none can be attributed to a family, and startup refuses any unrouted one. Say so in the clause, or check non-HTTP entries in the contract.",
     "F4: a refused excluded-family entry is named at startup only by its binding inside UNRECOGNIZED_BINDING, and the summary shows 20 subjects. The helper's refused[] (operation id and reason) is dropped by exemptUnroutedBindings().",

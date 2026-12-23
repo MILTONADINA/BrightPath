@@ -1,0 +1,106 @@
+{
+  "verdict": "PARTIAL",
+  "why_partial": "F1, the only listed finding, is left open. Closing it needs either an edit to an existing migration (forbidden by repair rule 6) or an entry in scripts/migration-review-declarations.json (outside the lane, and the original module brief reserves restore notes for the owner job). No product code, test or migration changed in this round.",
+  "task": "lead-repair-finance-r3-fix1, repair round 2 of at most 2",
+  "branch": "feature/cloud-finance-r3-fix2-20261222",
+  "base": "a47856e0186099e363f3e5ffcbf7572a7b90e6e5",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "low",
+      "status": "left",
+      "test": "node scripts/check-migration-review.mjs (no test inside the lane can turn green without the change above)",
+      "failing_line": "FAIL: migration review (FR-007 / FR-015): finance_governance_drafts: RESTORE_PATH_MISSING and finance_governance_versions: RESTORE_PATH_MISSING (20261222122000_finance_governance_publication.sql)",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "The checker reads the note only from the file that creates the table (scripts/check-migration-review.mjs:1203), so a new migration in the reserved block cannot supply it. The repository writes such notes with scripts/add-migration-review-declarations.mjs from scripts/migration-review-declarations.json. See owner_must_add for a change that was run and passes."
+    }
+  ],
+  "spec_map": [],
+  "needs_decision": [],
+  "changed_assertions": [],
+  "design_choices": [
+    "Left F1 open instead of hand-editing the migration: rule 6 of the repair brief is explicit, and a hand-written line would not clear the restore-note dependency failures that name this migration.",
+    "Proved the owner change in a throwaway local clone of this head, so nothing outside the lane changed on the branch.",
+    "Verdict PARTIAL under the shared rules file (PARTIAL when any criterion is open), although the brief allows DONE when only a low finding is open."
+  ],
+  "owner_must_add": [
+    {
+      "finding": "F1",
+      "file": "scripts/migration-review-declarations.json",
+      "change": "Add the key below under \"restore\", then run the commands in order.",
+      "entry": {
+        "20261222122000_finance_governance_publication.sql": {
+          "classification": "additive",
+          "lines": [
+            "Restore path: additive. This file adds two tables, one nullable column on each of two existing tables, indexes and append-only triggers. No existing row is changed.",
+            "Reversal is a new migration that removes, in this order, restricted_funds.governance_version_id and provider_operation_decisions.governance_version_id, the table finance_governance_versions, the table finance_governance_drafts, the index restricted_funds_governance_scope_key and the function finance_governance_append_only().",
+            "Roll the backend that reads these objects back first.",
+            "No later migration mentions these objects.",
+            "Rows and column values written since apply are lost by the removal, and the tables hold approval evidence, so export them first."
+          ],
+          "summary": "append-only school governance drafts and versions; nullable version link on restricted_funds and provider_operation_decisions; no existing row changed"
+        }
+      },
+      "commands": [
+        "node scripts/check-restore-note-dependencies.mjs --write --check",
+        "node scripts/add-migration-review-declarations.mjs",
+        "node scripts/check-restore-note-dependencies.mjs --check",
+        "node scripts/add-migration-review-declarations.mjs --check",
+        "node scripts/check-migration-review.mjs"
+      ],
+      "proof": [
+        "PASS: restore-note dependencies - 293 notes, 0 problems",
+        "PASS: migration review declarations - 294 files, 0 differ from scripts/migration-review-declarations.json",
+        "PASS: migration review - 958 reviewed tables, 0 baselined findings, 42 named FR-015 history debt tables, 17 pinned STATE classifications, 1 pinned reviewed dynamic blocks"
+      ],
+      "files_the_commands_change": [
+        "scripts/migration-review-declarations.json (the new entry and regenerated revert-first lists)",
+        "supabase/migrations/20261222122000_finance_governance_publication.sql (comment block only)",
+        "supabase/migrations/20261110124418_75_provider_money_messages_identity.sql (revert-first comment only)",
+        "supabase/migrations/20261110124439_18_finance_adjustments_ledger.sql (revert-first comment only)",
+        "supabase/migrations/20261110124445_48_alumni_onboarding_events_contribution.sql (revert-first comment only)"
+      ]
+    },
+    {
+      "finding": "found while proving F1, not a listed finding",
+      "file": "scripts/check-restore-note-dependencies.mjs --check fails on this head",
+      "change": "3 problems before the change above. Two earlier notes (20261110124418, 20261110124445) must list 20261222122000_finance_governance_publication under \"revert first\". One (20261110124439) must list 20261222091000_receipt_reference_case_insensitive, which is not a finance-repair migration. The --write step above fixes all three."
+    },
+    {
+      "finding": "carried over",
+      "file": "docs/evidence/cloud-finance-r3-fix1-report.json",
+      "change": "Its other owner_must_add and needs_decision entries were not part of this round and are unchanged. Its hand-inserted restore line for F5 is superseded by the generator route above."
+    }
+  ],
+  "sweep": "Lane migrations: 20261222122000 has no restore note (F1). 20261223205000 has a hand-written \"Forward recovery:\" note and passes check-migration-review; it has no entry in the declarations file, so check-restore-note-dependencies does not check it. There is no 202612230040* migration.",
+  "own_tests": {
+    "command": "pnpm --filter backend exec jest src/finance/<file> --maxWorkers=2 (chain proofs add -c jest.repo-contract.config.js), one file per command",
+    "results": {
+      "finance-governance.spec.ts": "Tests: 35 passed, 35 total",
+      "procurement-governance.spec.ts": "Tests: 64 passed, 64 total",
+      "finance-governed-routes.spec.ts": "Tests: 8 passed, 8 total",
+      "finance-legacy-plan-table.spec.ts": "Tests: 3 passed, 3 total",
+      "module-build-finance-admission.spec.ts": "Tests: 18 passed, 18 total",
+      "finance-platform-writes.service.spec.ts": "Tests: 30 passed, 30 total",
+      "finance-subscription-catalog.service.spec.ts": "Tests: 13 passed, 13 total",
+      "finance-adjudication-writes.spec.ts": "Tests: 3 passed, 3 total",
+      "restricted-fund-allocation-proof.spec.ts": "Tests: 7 passed, 7 total",
+      "restricted-fund-allocation.helper.spec.ts": "Tests: 5 passed, 5 total",
+      "restricted-fund-allocation.helper.cov.spec.ts": "Tests: 1 passed, 1 total",
+      "restricted-fund-allocation.helper.cov2.spec.ts": "Tests: 10 passed, 10 total",
+      "restricted-fund-allocations.controller.cov.spec.ts": "Tests: 2 passed, 2 total",
+      "restricted-fund-allocations.controller.response-shape.spec.ts": "Tests: 2 passed, 2 total",
+      "module-build-finance.J106.repo-contract.test.ts": "Tests: 1 passed, 1 total",
+      "module-build-finance.governance.repo-contract.test.ts": "Tests: 1 passed, 1 total",
+      "module-build-finance.procurement.repo-contract.test.ts": "Tests: 1 passed, 1 total",
+      "finance-legacy-plan-table.repo-contract.test.ts": "Tests: 4 passed, 4 total"
+    }
+  },
+  "commits": ["the commit that adds this report"],
+  "not_done": [
+    "F1: waits for the owner step above, or a supervisor waiver.",
+    "No type check or lint: no package file changed.",
+    "Full backend suite, coverage gate, canonical backend verification, Docker and real PostgreSQL were not run."
+  ]
+}

@@ -140,6 +140,17 @@ describe('ManageRolesDialog keeps a pending save with its own person (BM-048)', 
     });
   });
 
+  it('keeps a person locked while their own save is pending, after another was opened', async () => {
+    holdNextSave();
+    renderTable();
+    await saveForAThenOpenB();
+    await closeWithEscape();
+    await openFor('Person A');
+
+    expect(await screen.findByRole('button', { name: 'Saving...' })).toBeDisabled();
+    expect(screen.getByLabelText(EXAMS)).toBeDisabled();
+  });
+
   it("leaves the next person's dialog open when the earlier save answers", async () => {
     const answerSave = holdNextSave();
     const client = renderTable();

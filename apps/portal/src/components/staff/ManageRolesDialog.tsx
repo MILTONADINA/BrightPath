@@ -1,6 +1,6 @@
 import { useState, useCallback, useMemo } from 'react';
 import Box from '@mui/material/Box';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, useIsMutating } from '@tanstack/react-query';
 import { backendApi } from '@/lib/backend-api';
 import { withStepUp } from '@/lib/web-session/step-up-broker';
 import {
@@ -31,7 +31,19 @@ interface ManageRolesDialogProps {
   organizationId?: string;
 }
 
-export function ManageRolesDialog({
+/** A pressed save names its own person and school, whoever is on screen when it is sent. */
+interface RoleSave {
+  userId: string;
+  organizationId?: string;
+  roles: string[];
+}
+
+/** One instance per person: a pending or late save never reaches the next one's dialog. */
+export function ManageRolesDialog(props: ManageRolesDialogProps) {
+  return <PersonRolesDialog key={`${props.userId}:${props.organizationId ?? ''}`} {...props} />;
+}
+
+function PersonRolesDialog({
   open,
   onOpenChange,
   userId,
@@ -67,23 +79,25 @@ export function ManageRolesDialog({
     return pendingRoles ?? currentRoles ?? [];
   }, [pendingRoles, currentRoles]);
 
+  // Read from the client, so reopening a person still finds their pending save.
+  const saveKey = ['staff-roles-save', userId, organizationId];
+  const isSaving = useIsMutating({ mutationKey: saveKey }) > 0;
+
   // Update roles mutation
   const updateRolesMutation = useMutation({
-    mutationFn: async (roles: string[]) => {
+    mutationKey: saveKey,
+    mutationFn: async ({ userId, organizationId, roles }: RoleSave) => {
       await withStepUp('ROLE_GRANT', () => backendApi.put(`/user-roles/${userId}`, {
         roles,
         organization_id: organizationId,
       }));
     },
-    onSuccess: () => {
+    onSuccess: (_data, saved) => {
       toast.success('Roles updated successfully');
-      setPendingRoles(null);
-      setHasChanges(false);
-      onOpenChange(false);
       void Promise.all([
         queryClient.invalidateQueries({ queryKey: ['staff'] }),
         queryClient.invalidateQueries({
-        queryKey: ['staff-roles', userId, organizationId],
+        queryKey: ['staff-roles', saved.userId, saved.organizationId],
       }),
       ]);
     },
@@ -112,9 +126,19 @@ export function ManageRolesDialog({
   // Save changes
   const handleSave = useCallback(() => {
     if (pendingRoles) {
-      updateRolesMutation.mutate(pendingRoles);
+      updateRolesMutation.mutate(
+        { userId, organizationId, roles: pendingRoles },
+        {
+          // Skipped once this person's instance has gone, so it cannot close another's.
+          onSuccess: () => {
+            setPendingRoles(null);
+            setHasChanges(false);
+            onOpenChange(false);
+          },
+        },
+      );
     }
-  }, [pendingRoles, updateRolesMutation]);
+  }, [pendingRoles, updateRolesMutation, userId, organizationId, onOpenChange]);
 
   // Cancel and reset
   const handleCancel = useCallback(() => {
@@ -123,8 +147,7 @@ export function ManageRolesDialog({
     onOpenChange(false);
   }, [onOpenChange]);
 
-  // Unsaved ticks belong to the person on screen. Escape and a backdrop click
-  // arrive here, and the parent reuses this instance for the next person.
+  // Escape and a backdrop click arrive here; unsaved ticks do not outlive them.
   const handleOpenChange = useCallback(
     (newOpen: boolean) => {
       setPendingRoles(null);
@@ -175,7 +198,7 @@ export function ManageRolesDialog({
                   onCheckedChange={(checked) =>
                     handleToggleRole(role.value, checked as boolean)
                   }
-                  disabled={updateRolesMutation.isPending}
+                  disabled={isSaving}
                   aria-describedby={`role-desc-${role.value}`}
                 />
                 <Label
@@ -193,15 +216,15 @@ export function ManageRolesDialog({
           <Button
             variant="outline"
             onClick={handleCancel}
-            disabled={updateRolesMutation.isPending}
+            disabled={isSaving}
           >
             Cancel
           </Button>
           <Button
             onClick={handleSave}
-            disabled={!hasChanges || updateRolesMutation.isPending}
+            disabled={!hasChanges || isSaving}
           >
-            {updateRolesMutation.isPending ? 'Saving...' : 'Save Changes'}
+            {isSaving ? 'Saving...' : 'Save Changes'}
           </Button>
         </DialogFooter>
       </DialogContent>

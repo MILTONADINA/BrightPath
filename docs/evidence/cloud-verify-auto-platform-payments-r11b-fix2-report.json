@@ -1,0 +1,164 @@
+{
+  "verdict": "FIX",
+  "head": "3c79bed8411975d020081ac2a3e4d94fd2d58953",
+  "notes": [
+    "F1 (earlier F7) and F2 (earlier F11) are listed findings and are still open. F3 (the settlement round) is fixed.",
+    "Join check [44] fails because of a file this piece adds.",
+    "No new money, tenant or sign-in/permission defect was found.",
+    "This was repair round 2 of at most 2. F1 needs an owner money-rule decision (option_a or option_b in the repair report). F2 and the [44] marker need edits the repair did not make.",
+    "Finding ids follow the repair brief: F1 = earlier F7, F2 = earlier F11, F3 = earlier R12-AC1 to AC5.",
+    "Mutation proof: 50 one-line mutants, one at a time, original bytes restored and `git status --porcelain` empty after each. 41 killed by a named test, 9 survived. The 9 are tenant or school equalities on journal and quote joins, redundant under the schema: the journal's foreign key (payment_id, tenant_id, school_id) to the quote (20261222191000 lines 29-30), the quote primary key payment_id, the quote insert trigger's tenant check, and both tables being append-only. Every mutant on a predicate that binds the query to the caller's tenant or school was killed."
+  ],
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "FAIL",
+      "command": "pnpm --filter backend exec tsx --tsconfig tsconfig.json <scratch probe>: accepted prompt, then a 1032 callback with non-object and with duplicate CallbackMetadata, then 25 hours (replayed chain, 752 migrations)",
+      "last_line": "both shapes: {callback: indeterminate, reconcile: PLATFORM_PAYMENT_OPERATOR_ACTION_REQUIRED, retire: PLATFORM_PAYMENT_RELEASE_REFUSED, cancel: PLATFORM_PAYMENT_RELEASE_REFUSED, row: pending, financePath: in_progress}"
+    },
+    {
+      "finding": "F2",
+      "result": "FAIL",
+      "command": "grep -n -B12 -A14 process.env.STRIPE_SECRET_KEY backend/src/finance/stripe-settlement.queries.ts",
+      "last_line": "189: const secret = process.env.STRIPE_SECRET_KEY?.trim() ?? ''; (card provenance half open, no test for it). Retry half is closed: with settlement asked once per payment, settlement.spec Tests: 6 failed, 4 passed, 10 total and replay Tests: 8 failed, 14 passed, 22 total"
+    },
+    {
+      "finding": "F3",
+      "result": "PASS",
+      "command": "the AC1 to AC6 rows below",
+      "last_line": "built, and each criterion has a test that fails when its behaviour is removed; nothing registers the binding (see follow_ups)"
+    },
+    {
+      "finding": "AC1",
+      "result": "PASS",
+      "command": "mutants: remove settlement at each of the three collect returns, reconcile, the M-Pesa callback, the card callback and operator retire; ask the port for unpaid rows; let a port failure escape; run platform-payment-settlement.spec.ts and the settlement replay",
+      "last_line": "all killed, e.g. reconcile: spec Tests: 3 failed, 7 passed, 10 total; replay Tests: 12 failed, 10 passed, 22 total"
+    },
+    {
+      "finding": "AC2",
+      "result": "PASS",
+      "command": "mutants: wrong M-Pesa payment id, KES sent as USD, amount scale off, either DTO check skipped, take predicates (payment, status, marker); run the settlement replay and binding spec",
+      "last_line": "all killed, e.g. wrong payment id: replay Tests: 6 failed, 16 passed, 22 total; binding Tests: 1 failed, 12 passed, 13 total"
+    },
+    {
+      "finding": "AC3",
+      "result": "PASS",
+      "command": "mutants: an applied row read as unsettled; settlement asked once per payment; a not-applied row no longer rolls back",
+      "last_line": "all killed, e.g. applied row read unsettled: replay Tests: 5 failed, 17 passed, 22 total. 'Both at once' runs as two serialised transactions on PGlite"
+    },
+    {
+      "finding": "AC4",
+      "result": "PASS",
+      "command": "mutants on each lock, update and state-read predicate (paid fact, contradiction, payment, status, marker, reference match, p.tenant_id, q.school_id); run the settlement replay",
+      "last_line": "all killed, e.g. contradiction filter removed: Tests: 1 failed, 21 passed, 22 total (AC4 a contradicted success is never settled)"
+    },
+    {
+      "finding": "AC5",
+      "result": "PASS",
+      "command": "mutants: drop the cache for an unsettled row; let a cache failure escape; pass the school id to the cache",
+      "last_line": "all killed, e.g. unsettled row: replay Tests: 2 failed, 20 passed, 22 total; binding Tests: 1 failed, 12 passed, 13 total"
+    },
+    {
+      "finding": "AC6",
+      "result": "PASS",
+      "command": "mutants: a platform file imports the settlement binding; a platform file imports a finance settlement writer; run platform-payment-separation.spec.ts",
+      "last_line": "both killed: Tests: 1 failed, 17 passed, 18 total; Tests: 2 failed, 16 passed, 18 total"
+    },
+    {
+      "finding": "REGRESSION",
+      "result": "PASS",
+      "command": "one file per command, --maxWorkers=2: all 19 spec and replay files in platform-payments and platform-payment-settlement, plus finance/subscription-mpesa-provider.helper.spec.ts",
+      "last_line": "420 unit and 89 replay tests passed, 0 failed, 0 skipped reported. tsc --noEmit --incremental false: no output. eslint --max-warnings=0 on the two changed .ts files: no problems"
+    },
+    {
+      "finding": "ASSERTIONS",
+      "result": "PASS",
+      "command": "git diff 6b7914a442...3c79bed841 -- backend",
+      "last_line": "no expectation changed or removed; no cast, suppression or skip; no baseline, floor or pin in the diff; two section names added to the replay list"
+    },
+    {
+      "finding": "JOIN-43",
+      "result": "PASS",
+      "command": "node scripts/check-applied-schema-deps.mjs --selftest, then node scripts/check-applied-schema-deps.mjs",
+      "last_line": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8592 files; PASS"
+    },
+    {
+      "finding": "JOIN-44",
+      "result": "FAIL",
+      "command": "node scripts/check-cross-surface-source-proofs.mjs, on the head, on the fork point 1ff0723bee, on origin/dev 44978dfb4c, and on origin/dev with the piece's two folders copied in",
+      "last_line": "dev alone: PASS. dev plus piece: FAIL: cross-surface source-only proof debt increased (INV-VERIFY-024): backend backend/src/platform-payments/platform-payment-separation.spec.ts: 1 > 0. check-behavioural-proofs.mjs itself: PASS"
+    },
+    {
+      "finding": "JOIN-STANDALONE",
+      "result": "PASS",
+      "command": "git diff --shortstat origin/dev...HEAD; the piece's backend/ and supabase/ changes on a scratch checkout of origin/dev, then the four replay suites",
+      "last_line": "65 commits, 95 files (16900 insertions, 39 deletions); dev is 132 commits past the fork point. On dev: 22, 44, 13 and 10 tests passed. git merge-tree reports two text conflicts (see follow_ups)"
+    },
+    {
+      "finding": "JOIN-MODULE",
+      "result": "FAIL",
+      "command": "grep -rn 'platform-payment\\|PlatformPayment' backend/src --include=*.module.ts",
+      "last_line": "no match. Not counted toward the verdict: the piece has no module, its briefs reserve app.module.ts to the wiring owner, and registering would enable a dormant path"
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "supabase/migrations/20261223212000_platform_payment_collectable_reservation.sql",
+      "line": 125,
+      "severity": "low",
+      "what": "F1: a held M-Pesa payment whose callback metadata could not be read has no exit. A cancelled prompt (1032) leaves the reservation pending, operator retire and cancel refused, and the school-finance path in_progress. Needs the owner's decision between option_a and option_b."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/finance/stripe-settlement.queries.ts",
+      "line": 189,
+      "severity": "low",
+      "what": "F2: card provenance is still judged by the school-side STRIPE_SECRET_KEY. With that key absent or live, a platform card payment stays unsettled (fails closed). The file was outside the repair lane."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/platform-payments/platform-payment-separation.spec.ts",
+      "line": 154,
+      "severity": "medium",
+      "what": "Join check, not one of the three blocking kinds: gate [44] turns red when this piece joins dev. The census reads production source with no enumerated marker. Verified fix on a scratch copy: the comment '// INV-VERIFY-024-CLASS: import and symbol boundary over every platform payment source file' above the describe block at line 130 makes the check PASS."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "backend/src/app.module.ts",
+      "line": 241,
+      "severity": "medium (once wired)",
+      "what": "Nothing registers PlatformPaymentService or PlatformPaymentSettlementBinding. In a running product a paid row reads unsettled until the wiring owner adds the module and passes the binding."
+    },
+    {
+      "file": "backend/src/platform-payments/platform-payment-settlement.ts",
+      "line": 24,
+      "severity": "medium (once wired)",
+      "what": "Nothing re-drives a paid but unsettled row; a callback whose settlement failed still returns the paid row, so only a later reconcile or collect settles it."
+    },
+    {
+      "file": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "line": 1991,
+      "severity": "low",
+      "what": "The settlement clause (proposed_invariant in the round 1 cloud report) is not yet written. dev has no INV-MONEY-27x id, so no id collision was found."
+    },
+    {
+      "file": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "line": 0,
+      "severity": "low",
+      "what": "Merging into origin/dev conflicts in this file and in docs/security/inventories/crypto-inventory.json. The integrator resolves; regenerate the inventory with its generator."
+    },
+    {
+      "file": "backend/src/platform-payment-settlement/platform-payment-settlement.queries.ts",
+      "line": 56,
+      "severity": "low",
+      "what": "FOR UPDATE and the tenant advisory lock have no contention test; PGlite is one session."
+    }
+  ],
+  "not_done": [
+    "No Docker, real PostgreSQL, staging or provider sandbox. Concurrent writers and Serializable isolation are not proven.",
+    "Not run: canonical backend verification, coverage, semgrep, the whole backend suite, the other sections of ci-local-gates.sh.",
+    "The earlier verifier's follow_ups (429 sites, security inventories, G3.4 census pin, ledger-settled-invoice spec) were not re-checked."
+  ]
+}

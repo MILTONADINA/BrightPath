@@ -11222,7 +11222,7 @@ model enrolment_memberships {
 }
 
 /// Feature 96 FR-013. Mirrors
-/// supabase/migrations/20261223015000_cohort_section_link_versions.sql; triggers,
+/// supabase/migrations/20261223220200_cohort_section_link_versions.sql; triggers,
 /// the one-published index and the deny policy live in the migration.
 model cohort_section_link_versions {
   id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -11243,7 +11243,7 @@ model cohort_section_link_versions {
 }
 
 /// Feature 96 FR-014. Mirrors
-/// supabase/migrations/20261223015001_enrolment_membership_ends.sql (append-only).
+/// supabase/migrations/20261223220300_enrolment_membership_ends.sql (append-only).
 model enrolment_membership_ends {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid

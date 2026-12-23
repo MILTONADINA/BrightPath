@@ -49,9 +49,9 @@ jest.mock('../auth/role-grants/school-capability-grants.helper', () => {
 });
 
 const SLICE_MIGRATIONS = [
-  '20261223015000_cohort_section_link_versions.sql',
-  '20261223015001_enrolment_membership_ends.sql',
-  '20261223015002_obligation_refusal_withdrawn_membership.sql',
+  '20261223220200_cohort_section_link_versions.sql',
+  '20261223220300_enrolment_membership_ends.sql',
+  '20261223220400_obligation_refusal_withdrawn_membership.sql',
 ];
 
 describe('FR-016 no stored enrolment row is moved or changed', () => {

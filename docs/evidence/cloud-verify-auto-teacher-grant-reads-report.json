@@ -116,7 +116,7 @@
     {
       "check": "1. Every acceptance criterion: red without the change, green with it",
       "result": "FAIL",
-      "proof": "With all product code removed: markable 9 failed/7 passed, assessment 12/7, events 10/7; at head 16, 19 and 17 pass. Catalogue spec 3 failed/0 without the entry, 3/3 with it. The labelled-caller regression test is held by mutant 'label path never admits first' (1 failed in each route spec). Fails only because task 4 is one of three."
+      "proof": "With all product code removed: markable 9 failed/7 passed, assessment 12/7, events 10/7; at head 16, 19 and 17 pass. Catalogue spec 3 failed/0 without the entry, 3/3 with it. The labelled-caller regression tests can fail: 'guard label path never admits first' gives 1 failed in the markable and assessment specs, and 'events label path throws its refusal' gives 1 failed in the event spec. This check fails only because task 4 is one of three."
     },
     {
       "check": "2. Explicit tenant, school and resource predicates, each held by a test",

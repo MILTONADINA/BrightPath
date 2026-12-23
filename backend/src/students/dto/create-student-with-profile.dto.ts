@@ -1,3 +1,4 @@
+import { CanonicalUuid } from '../../common/validation/canonical-uuid';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { HasSinglePartName } from '../../common/ux/single-part-name.decorator';
 import {
@@ -76,6 +77,7 @@ export class CreateStudentWithProfileDto {
     format: 'uuid',
   })
   @IsOptional()
+  @CanonicalUuid()
   @IsUUID()
   p_guardian_id?: string;
   @ApiPropertyOptional({ type: String, nullable: true, maxLength: 2000 })

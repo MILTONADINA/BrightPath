@@ -3,6 +3,7 @@
  * school: the memberships in force, else the stored legacy row of a learner-year
  * the membership store does not own. A learner is returned from one store.
  */
+import { canonicalId } from '../common/validation/canonical-uuid';
 import type { Prisma } from '@prisma/client';
 import { readCompleteSet } from '../common/complete-read.helper';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
@@ -89,7 +90,8 @@ export async function listCurrentEnrolments(
       .filter(
         (m) =>
           live.has(m.learnerId) &&
-          (!q.classSectionId || m.classSectionId === q.classSectionId),
+          (!q.classSectionId ||
+            m.classSectionId === canonicalId(q.classSectionId)),
       )
       .map((m) => ({
         source: 'membership' as const,
@@ -163,8 +165,9 @@ export async function currentEnrolmentOfLearner(
     organizationId: q.organizationId,
     learnerIds: [learnerId],
   });
+  const year = canonicalId(academicYearId);
   const ofYear = <T extends { academicYearId: string }>(rows: T[]) =>
-    rows.find((row) => row.academicYearId === academicYearId);
+    rows.find((row) => row.academicYearId === year);
   const placed = ofYear(facts.placed);
   const unplaced = ofYear(facts.unplaced);
   const inForce = placed ?? unplaced;
@@ -245,7 +248,7 @@ const learnersOfYear = (
 ) =>
   new Set(
     rows
-      .filter((row) => row.academicYearId === academicYearId)
+      .filter((row) => row.academicYearId === canonicalId(academicYearId))
       .map((row) => row.learnerId),
   );
 
@@ -261,11 +264,7 @@ export async function learnersHeldByMembership(
 ): Promise<Set<string>> {
   const facts = await factsBySchool(db, tenantId, learnerIds);
   return learnersOfYear(
-    facts.flatMap((f) => [
-      ...f.placed,
-      ...f.unplaced,
-      ...f.superseded,
-    ]),
+    facts.flatMap((f) => [...f.placed, ...f.unplaced, ...f.superseded]),
     academicYearId,
   );
 }

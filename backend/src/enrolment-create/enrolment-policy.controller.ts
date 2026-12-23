@@ -3,7 +3,6 @@ import {
   Controller,
   Get,
   Param,
-  ParseUUIDPipe,
   Post,
   Req,
   UseGuards,
@@ -20,6 +19,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { CanonicalParseUUIDPipe } from '../common/validation/canonical-uuid';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import {
   SchoolCapability,
@@ -119,7 +119,7 @@ export class EnrolmentPolicyController {
     description: 'Policy version not found at this school',
   })
   publish(
-    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('id', CanonicalParseUUIDPipe) id: string,
     @Body() dto: PublishEnrolmentPolicyDto,
     @Req() req: AuthenticatedRequest,
   ) {

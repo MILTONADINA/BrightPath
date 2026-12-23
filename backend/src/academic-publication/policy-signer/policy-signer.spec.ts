@@ -297,6 +297,29 @@ describe('AC4 durable intent (PPS-5)', () => {
     expect(policies(db)).toHaveLength(2);
   });
 
+  it('reports a signing update that matched no row as a policy conflict', async () => {
+    const { db, service } = setup();
+    const row = await service.draft(drafter, values, uuid());
+    const commit = db.$transaction.bind(db);
+    db.$transaction = (effect) =>
+      commit(() =>
+        effect(
+          new Proxy(db, {
+            get: (target, name, receiver): unknown =>
+              name === 'academic_publication_policies'
+                ? {
+                    ...Object.assign({}, Reflect.get(target, name, receiver)),
+                    updateMany: () => Promise.resolve({ count: 0 }),
+                  }
+                : Reflect.get(target, name, receiver),
+          }),
+        ),
+      );
+    await expect(service.sign(second, row.id, uuid())).rejects.toMatchObject({
+      code: 'ACADEMIC.POLICY.CONFLICT',
+    });
+  });
+
   const serializationFailure = () =>
     new Prisma.PrismaClientKnownRequestError('serialization failure', {
       code: 'P2034',

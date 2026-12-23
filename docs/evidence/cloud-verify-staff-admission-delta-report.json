@@ -37,7 +37,8 @@
         "In real wiring at this head a support token is refused earlier with one 'Support access is not available in this release.' 403 (supabase.strategy.ts:279, browser-support-elevation-context.helper.ts:34), so the hook branch is defence in depth and the specs reach it by stubbing actorSub"
       ],
       "limits": [
-        "No test asserts that the grant tables are not read for an impersonated session; this rests on the code above."
+        "No test asserts that the grant tables are not read for an impersonated session; this rests on the code above.",
+        "'No grant read' is about the admission only: RolesGuard's snapshot, taken before the hook, reads the subject's platform and school_administrator grants for the second-factor rule (role-grant.resolver.ts:354-383). Not from this delta."
       ]
     },
     "d": {
@@ -90,7 +91,7 @@
     "src/auth/role-grants/staff-grant-route.spec.ts": "Tests: 12 passed, 12 total",
     "src/auth/role-grants/staff-grant-routes.census.spec.ts": "Tests: 4 passed, 4 total",
     "src/lms/lms-offline.named-grant.route.spec.ts": "Tests: 11 passed, 11 total",
-    "src/lms/lms-attempt-own-right.route.spec.ts": "Tests: 2 failed, 2 total (taken to be the brief's two known learner cases)"
+    "src/lms/lms-attempt-own-right.route.spec.ts": "Tests: 2 failed, 2 total (two learner cases, the brief's known pair: the same two fail at 188dd094b7, the spec is not on dev c898248525 and the delta does not change it)"
   },
   "ratchets": {
     "[36]": "exit 0; PASS: 671 Flutter test files — 0 orphans",

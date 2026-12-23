@@ -18,6 +18,7 @@ import {
   uuid,
 } from './lms-discussion.spec-helper';
 import { LmsUnlockingController } from './lms-unlocking.controller';
+import { LmsUnlockingGraphService } from './lms-unlocking-graph.service';
 import { LmsUnlockingOverrideService } from './lms-unlocking-override.service';
 import { LmsUnlockingStateService } from './lms-unlocking-state.service';
 
@@ -30,6 +31,8 @@ const teacher = uuid();
 /** Times around the fake clock that stamps records written through MemoryDb. */
 const PAST = new Date(Date.now() - 2 * 60 * 60 * 1000);
 const FUTURE = new Date(Date.now() + 60 * 60 * 1000);
+/** Graph versions seeded here were saved before every override. */
+const GRAPH_SAVED = new Date(Date.now() - 3 * 60 * 60 * 1000);
 
 function fixture(authority = holdsCapability) {
   const db = new MemoryDb();
@@ -49,6 +52,7 @@ function fixture(authority = holdsCapability) {
     course_id: course,
     version: 1,
     edges: [{ module_id: A, requires_module_id: B }],
+    created_at: GRAPH_SAVED,
   });
   const states = new LmsUnlockingStateService(db.prisma());
   const service = new LmsUnlockingOverrideService(db.prisma(), authority);
@@ -424,6 +428,7 @@ describe('FR-014 order of completion, revocation and override events', () => {
       learner_id: null,
       kind: 'prerequisite',
       corrected_version: version,
+      actor_id: teacher,
       created_at: PAST,
     });
 
@@ -437,6 +442,7 @@ describe('FR-014 order of completion, revocation and override events', () => {
         course_id: course,
         version,
         edges: [],
+        created_at: GRAPH_SAVED,
       });
     pinModuleA(f, 1);
     await expect(f.unlocked()).resolves.toBe(false);
@@ -478,5 +484,108 @@ describe('FR-014 order of completion, revocation and override events', () => {
     await expect(f.unlocked()).rejects.toMatchObject({
       response: { code: 'LMS_COMPLETION_READ_INCOMPLETE' },
     });
+  });
+
+  /** Version 2 adds the requirement; version 1 without it is the correction. */
+  function gated() {
+    const f = fixture();
+    const graphs = f.db.tables.lms_prerequisite_graph_versions;
+    graphs[0].edges = [];
+    graphs.push({
+      ...graphs[0],
+      id: 'graph-2',
+      version: 2,
+      edges: [{ module_id: A, requires_module_id: B }],
+    });
+    const pin = (actorId: string) =>
+      f.service.override(actorOf(actorId), course, {
+        intent_id: uuid(),
+        organization_id: SCHOOL,
+        kind: 'prerequisite',
+        module_id: A,
+        corrected_version: 1,
+        reason: 'synthetic prerequisite correction',
+      });
+    const save = () =>
+      new LmsUnlockingGraphService(f.db.prisma()).saveGraph(
+        actorOf(teacher),
+        course,
+        {
+          intent_id: uuid(),
+          organization_id: SCHOOL,
+          base_version: 2,
+          edges: [{ module_id: A, requires_module_id: B }],
+        },
+      );
+    const unlockedFor = async (caller: string) =>
+      (
+        await f.states.state(actorOf(caller), course, {
+          organization_id: SCHOOL,
+        })
+      ).modules.find((m) => m.module_id === A)?.unlocked;
+    return { ...f, pin, save, unlockedFor };
+  }
+
+  it('a learner holding the override authority cannot lift their own gate with a prerequisite override', async () => {
+    const f = gated();
+    await expect(f.unlocked()).resolves.toBe(false);
+    await f.pin(learner);
+    await expect(f.unlocked()).resolves.toBe(false);
+    // The record is kept, and it still corrects the graph for everyone else.
+    expect(f.db.count('lms_unlock_overrides')).toBe(1);
+    await expect(f.unlockedFor(uuid())).resolves.toBe(true);
+  });
+
+  it("the caller's own prerequisite override is recognised in any case of their id", async () => {
+    const f = gated();
+    await f.pin(learner);
+    await expect(f.unlockedFor(learner.toUpperCase())).resolves.toBe(false);
+  });
+
+  it("another author's prerequisite override applies, and the caller's own later one changes nothing for them", async () => {
+    const f = gated();
+    await f.pin(teacher);
+    await expect(f.unlocked()).resolves.toBe(true);
+    await f.pin(learner);
+    await expect(f.unlocked()).resolves.toBe(true);
+  });
+
+  it('a prerequisite override ends when a newer graph version is saved, and a later one applies again', async () => {
+    const f = gated();
+    await f.pin(teacher);
+    await expect(f.unlocked()).resolves.toBe(true);
+    await f.save();
+    await expect(f.unlocked()).resolves.toBe(false);
+    await f.pin(teacher);
+    await expect(f.unlocked()).resolves.toBe(true);
+  });
+
+  it('a prerequisite override stamped at the same instant as the newest graph, or beside an undated one, does not apply', async () => {
+    const f = gated();
+    await f.pin(teacher);
+    await expect(f.unlocked()).resolves.toBe(true);
+    const newest = f.db.tables.lms_prerequisite_graph_versions[1];
+    newest.created_at = f.db.tables.lms_unlock_overrides[0].created_at;
+    await expect(f.unlocked()).resolves.toBe(false);
+    newest.created_at = undefined;
+    await expect(f.unlocked()).resolves.toBe(false);
+  });
+
+  it('stamps a graph version with the database clock read after the school lock', async () => {
+    const f = gated();
+    const calls: string[] = [];
+    const database = new Date('2031-05-05T05:05:05.005Z');
+    f.db.whileWaiting = () => {
+      calls.push('lock');
+    };
+    f.db.databaseNow = () => {
+      calls.push('clock');
+      return database;
+    };
+    await f.save();
+    expect(calls).toEqual(['lock', 'clock']);
+    expect(f.db.tables.lms_prerequisite_graph_versions[2].created_at).toEqual(
+      database,
+    );
   });
 });

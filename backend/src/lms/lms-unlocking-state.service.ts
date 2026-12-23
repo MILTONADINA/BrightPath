@@ -11,6 +11,7 @@ import {
   type LmsPrerequisiteEdge,
   computeLmsUnlockState,
 } from './lms-prerequisite-graph.helper';
+import { lmsPrerequisitePins } from './lms-prerequisite-pin.helper';
 
 function isEdge(value: unknown): value is LmsPrerequisiteEdge {
   return (
@@ -44,10 +45,11 @@ export interface LmsUnlockStateView {
 /**
  * Computed unlock state for the calling learner (FR-014, US-67.6). Derived on
  * every request from the current graph version, any prerequisite override
- * naming an earlier version for a module, the learner's authoritative
- * completion evidence and completion overrides. Display order is not read;
- * no client-held completion proof is accepted. With no saved graph every
- * module is unlocked (sequential unlocking is not configured for the course).
+ * still in force for this learner (lmsPrerequisitePins), the learner's
+ * authoritative completion evidence and completion overrides. Display order
+ * is not read; no client-held completion proof is accepted. With no saved
+ * graph every module is unlocked (sequential unlocking is not configured for
+ * the course).
  */
 @Injectable()
 export class LmsUnlockingStateService {
@@ -77,7 +79,7 @@ export class LmsUnlockingStateService {
     const graphs = await this.prisma.lms_prerequisite_graph_versions.findMany({
       where: scope,
       orderBy: { version: 'desc' },
-      select: { version: true, edges: true },
+      select: { version: true, edges: true, created_at: true },
       take: MAX_MODULES,
     });
     const current = graphs[0];
@@ -94,16 +96,13 @@ export class LmsUnlockingStateService {
         kind: true,
         module_id: true,
         corrected_version: true,
+        actor_id: true,
         created_at: true,
       },
       take: MAX_FACTS,
     });
     assertComplete(overrides);
-    const graphFor = new Map<string, number>();
-    for (const o of overrides) {
-      if (o.kind === 'prerequisite')
-        graphFor.set(o.module_id, o.corrected_version);
-    }
+    const graphFor = lmsPrerequisitePins(overrides, current, actor.actorId);
     // A pinned version may be older than the newest graphs read above.
     const unread = units.flatMap((u) => {
       const pinned = graphFor.get(u.id);

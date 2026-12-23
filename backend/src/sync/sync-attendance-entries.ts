@@ -159,3 +159,17 @@ export function rewritesCommittedMark(
     return prior !== undefined && prior !== e.status;
   });
 }
+
+/**
+ * A committed register never returns to draft, where a later replay (or a
+ * direct edit) would overwrite its marks with no reason and no prior value.
+ */
+export function returnsCommittedRegisterToDraft(
+  current: string,
+  next: string | undefined,
+): boolean {
+  return (
+    next === ATTENDANCE_RECORD_STATUS.DRAFT &&
+    current !== ATTENDANCE_RECORD_STATUS.DRAFT
+  );
+}

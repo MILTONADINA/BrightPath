@@ -18,6 +18,7 @@ import {
 } from './sync-upsert.helpers';
 import { SyncGradeAuthority } from './sync-grade-authority.helper';
 import {
+  returnsCommittedRegisterToDraft,
   rewritesCommittedMark,
   upsertSyncedAttendanceEntries,
 } from './sync-attendance-entries';
@@ -251,6 +252,9 @@ export async function upsertAttendance(
           // attendance-9: a replay carries no correction reason, so it cannot
           // overwrite an existing mark of a committed register.
           if (rewritesCommittedMark(existing, dto.entries ?? [])) {
+            throwSyncConflict(existing);
+          }
+          if (returnsCommittedRegisterToDraft(existing.status, dto.status)) {
             throwSyncConflict(existing);
           }
           await writeEntries(existing.id);

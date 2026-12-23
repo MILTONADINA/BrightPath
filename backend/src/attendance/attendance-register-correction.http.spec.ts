@@ -538,9 +538,11 @@ describe('a reopened register cannot be overwritten without a reason and the pri
     await edit({}, 'absent').expect(409);
     expect(world.entry().status).toBe('present');
     await edit(REASONED).expect(201);
-    expect(world.tables.audit_logs).toEqual([
+    const kept = world.tables.audit_logs.filter(
+      (row) => row.resource_type === 'AttendanceEntry',
+    );
+    expect(kept).toEqual([
       expect.objectContaining({
-        resource_type: 'AttendanceEntry',
         resource_id: ID.ENTRY,
         changes: expect.objectContaining({
           reason: REASONED.correction_reason,

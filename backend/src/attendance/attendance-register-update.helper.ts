@@ -51,6 +51,18 @@ export async function assertRegisterEntriesEnrolledOnDate(
 }
 
 /**
+ * The statuses a PATCH may write over, for the predicate of the UPDATE itself:
+ * an approved register is never edited, and only a draft is saved as a draft. A
+ * committed register returned to draft would take marks with no reason and no
+ * prior value (attendance-9), a reopened one among them.
+ */
+export function overwritableRegisterStatus(next: string | undefined) {
+  return next === ATTENDANCE_RECORD_STATUS.DRAFT
+    ? ATTENDANCE_RECORD_STATUS.DRAFT
+    : { not: ATTENDANCE_RECORD_STATUS.APPROVED };
+}
+
+/**
  * INV-AUTHZ-038 / INV-SEC-010: approving a register writes the official-record
  * status, so the approval writes its audit row attributed to the approving actor
  * on the SAME transaction client as the status UPDATE. A failed audit insert

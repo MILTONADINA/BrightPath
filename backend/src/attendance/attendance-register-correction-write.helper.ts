@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client';
 import { persistAuditWrite } from '../audit/integrity/audit-dual-write.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { atTimestampVersion } from '../common/timestamp-version';
 import type { PrismaService } from '../prisma/prisma.service';
 import { attendanceMutationFact } from './attendance-audit-fact.helper';
 import { attendanceAuditSchoolId } from './attendance-audit-scope.helper';
@@ -35,6 +36,7 @@ export async function registerCorrectionByIntent(
     row.attendance_record_id !== scope.recordId ||
     row.student_id !== dto.student_id ||
     row.status !== dto.status ||
+    row.previous_status !== dto.base_status ||
     row.reason !== dto.reason.trim() ||
     row.version_no - 1 !== dto.base_version_no
   ) {
@@ -82,8 +84,9 @@ export async function currentRegisterMark(
 
 /**
  * Appends the version in one transaction with the register's own version bump.
- * The status predicate sits in that UPDATE, so an approval committed after the
- * read refuses the correction. The stored entry is not written.
+ * That UPDATE carries the status and the version read before the mark, so an
+ * approval or a mark written after the read refuses the correction (every entry
+ * write advances the register). The stored entry is not written.
  */
 export async function appendRegisterCorrection(
   prisma: PrismaService,
@@ -103,6 +106,7 @@ export async function appendRegisterCorrection(
             tenant_id: tenantId,
             organization_id: organizationId,
             status: { in: CORRECTABLE_REGISTER_STATUSES },
+            updated_at: atTimestampVersion(register.updated_at),
           },
           data: {
             updated_at: new Date(

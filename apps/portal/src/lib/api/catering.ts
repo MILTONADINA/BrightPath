@@ -158,5 +158,7 @@ export async function fetchKitchenInventory(_tenantId?: string): Promise<Kitchen
 export async function fetchDietaryRequirements(
   _tenantId?: string,
 ): Promise<DietaryRequirement[]> {
-  return safeGet<DietaryRequirement[]>('/boarding/catering/dietary-requirements', []);
+  // No safeGet: a failed read must never look like "none declared" (FR-014 DL-5).
+  const { data } = await backendApi.get<DietaryRequirement[]>('/boarding/catering/dietary-requirements');
+  return data ?? [];
 }

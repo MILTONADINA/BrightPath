@@ -1,6 +1,6 @@
 /**
- * Maps a free-text dietary requirement label (from
- * medical_records.special_dietary_requirements) to a representative emoji for
+ * Maps a free-text diet limit (as a guardian declared it, feature 06 FR-014)
+ * to a representative emoji for
  * the catering dashboard's Dietary tab. Falls back to a neutral icon for
  * unrecognised labels. No data is fabricated here — only presentation.
  */

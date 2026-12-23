@@ -112180,7 +112180,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Dietary requirement counts"
+            "description": "Declared diet limit counts"
           },
           "401": {
             "description": "Unauthorized"
@@ -112197,7 +112197,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Aggregate per-student dietary requirements",
+        "summary": "Count learners per diet limit declared by guardians",
         "tags": [
           "Boarding"
         ]
@@ -112889,6 +112889,256 @@
           }
         ],
         "summary": "Current roll version, its entries, and every conflicting stale submission with author and time",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/diet-limits": {
+      "post": {
+        "operationId": "BoardingDietLimitsController_declare",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeclareDietLimitDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Diet limit declared",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DietLimitView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Learner not found"
+          },
+          "409": {
+            "description": "INTENT_CONFLICT"
+          },
+          "422": {
+            "description": "Too many current limits"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Declare a diet limit for your own learner (guardian link required; idempotent by intent_id)",
+        "tags": [
+          "Boarding"
+        ]
+      },
+      "get": {
+        "operationId": "BoardingDietLimitsController_list",
+        "parameters": [
+          {
+            "name": "learner_id",
+            "required": true,
+            "in": "query",
+            "description": "Learner whose declared diet limits are read",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (1-100, default 100)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque keyset cursor from the previous page",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Diet limits page (data, meta.nextCursor)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DietLimitPageView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Learner not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read your own learner's declared diet limits; keyset cursor, at most 100 per page",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/diet-limits/{id}/withdraw": {
+      "post": {
+        "operationId": "BoardingDietLimitsController_withdraw",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawDietLimitDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Diet limit withdrawn",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DietLimitView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Another current guardian declared this limit"
+          },
+          "404": {
+            "description": "Diet limit not found"
+          },
+          "409": {
+            "description": "INTENT_CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Withdraw a declared diet limit (idempotent by intent_id); the row is kept",
         "tags": [
           "Boarding"
         ]
@@ -290731,6 +290981,111 @@
           "entries",
           "next_after",
           "conflicting_submissions"
+        ]
+      },
+      "DeclareDietLimitDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated idempotency key for this declaration",
+            "format": "uuid"
+          },
+          "learner_id": {
+            "type": "string",
+            "description": "Learner the limit is declared for",
+            "format": "uuid"
+          },
+          "diet_limit": {
+            "type": "string",
+            "description": "The diet limit, one line",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "intent_id",
+          "learner_id",
+          "diet_limit"
+        ]
+      },
+      "DietLimitView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "learner_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "diet_limit": {
+            "type": "string"
+          },
+          "declared_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "withdrawn_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "declared_by_me": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "learner_id",
+          "diet_limit",
+          "declared_at",
+          "withdrawn_at",
+          "declared_by_me"
+        ]
+      },
+      "DietLimitPageView": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DietLimitView"
+            }
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "total": {
+            "type": "integer"
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Send as after for the next page; null on the last page"
+          }
+        },
+        "required": [
+          "items",
+          "pagination",
+          "total",
+          "next_cursor"
+        ]
+      },
+      "WithdrawDietLimitDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated idempotency key for this withdrawal",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id"
         ]
       },
       "UpdateIncidentDto": {

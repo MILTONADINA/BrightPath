@@ -19,6 +19,7 @@ import {
   PERSON,
   SCHOOL,
   SIBLING,
+  table,
   TENANT,
   type GrantWorld,
   type Row,
@@ -112,9 +113,21 @@ afterEach(() => app?.close());
  * `admitting` stands RolesGuard down, as a role-refusal admission does: the
  * request then reaches the learner guards with no role at all.
  */
-async function ask(path: string, arrange: Arrange, admitting: boolean) {
+/** Reads of the grant store made while answering the last request. */
+let grantReads: jest.SpyInstance;
+
+async function ask(
+  path: string,
+  arrange: Arrange,
+  admitting: boolean,
+  session: Row = {},
+) {
   const world = schoolWorld();
   arrange(world);
+  grantReads = jest.spyOn(
+    world.db.access_grants as ReturnType<typeof table>,
+    'findMany',
+  );
   let builder = Test.createTestingModule({
     imports: [PrismaModule, LearnerRoutes],
   })
@@ -127,6 +140,7 @@ async function ask(path: string, arrange: Arrange, admitting: boolean) {
         context.switchToHttp().getRequest<{ user: object }>().user = {
           sub: PERSON,
           tenant_id: TENANT,
+          ...session,
         };
         return true;
       },
@@ -239,5 +253,40 @@ describe('FR-009.a a label holder is unchanged', () => {
     );
     expect(res.status).toBe(403);
     expect(reached).not.toHaveBeenCalled();
+  });
+});
+
+/** The two markers an impersonated or support session carries. */
+const impersonations: [string, Row][] = [
+  ['an impersonation session', { impersonationSessionId: 'support-1' }],
+  ['a support actor', { actorSub: '30000000-0000-4000-8000-000000000008' }],
+];
+
+describe.each(impersonations)('FR-009.a %s', (_case, session) => {
+  // The timetable runs the learner link guard; the grades route runs the
+  // closed grade channel before it.
+  it.each([
+    ['timetable', `/timetables/student/${LEARNER}`],
+    ['grades of a learner', `/grades/student/${LEARNER}`],
+    ['grade list that names no learner', '/grades'],
+  ])(
+    'is not staff on the %s by its subject grants, and reads none',
+    async (_name, path) => {
+      const res = await ask(path, teacher(), true, session);
+      expect(res.status).toBe(403);
+      expect(reached).not.toHaveBeenCalled();
+      expect(grantReads).not.toHaveBeenCalled();
+    },
+  );
+
+  // As on dev: a subject who has a label is decided by that label.
+  it('of a subject with a teacher label reads as before', async () => {
+    const res = await ask(
+      `/timetables/student/${LEARNER}`,
+      labelled('teacher'),
+      false,
+      session,
+    );
+    expect(res.status).toBe(200);
   });
 });

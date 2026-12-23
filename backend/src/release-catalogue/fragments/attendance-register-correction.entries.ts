@@ -29,7 +29,7 @@ const REGISTER_CORRECTION_ACCEPTANCE: readonly string[] = [
 function registerCorrectionEntry(
   id: string,
   binding: string,
-  authorityGate: string,
+  authorityGates: readonly string[],
   words: Pick<
     CatalogueEntry,
     | 'recovery_path'
@@ -56,7 +56,7 @@ function registerCorrectionEntry(
     gates: [
       'supabase-session',
       'release-evidence-admission',
-      authorityGate,
+      ...authorityGates,
       'tenant-school-predicate',
       'intent-idempotency',
       'manifest-admission',
@@ -74,7 +74,7 @@ export const ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES: readonly Catalogu
     registerCorrectionEntry(
       'attendance.register.mark.correct',
       'POST /api/v1/attendance/records/:id/corrections',
-      'school-capability',
+      ['school-capability'],
       {
         recovery_path:
           'intent replay returns the same version; a stale base_version_no is a typed conflict, never an in-place overwrite',
@@ -90,13 +90,13 @@ export const ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES: readonly Catalogu
     registerCorrectionEntry(
       'attendance.register.reopen',
       'POST /api/v1/attendance/records/:id/reopen',
-      'register-approver',
+      ['school-capability', 'register-approver'],
       {
         recovery_path:
           'intent replay returns the same reopening and never reopens a second time',
         purpose: 'return one approved register to submitted, with a reason',
         resource_scope:
-          'one register (path id) inside the caller tenant and its class school, for a caller who may approve it',
+          'one register (path id) inside the caller tenant and its class school, for an administrator of that school who may approve it',
         duty_separation:
           'only approval authority reopens; no mark changes and no approval is recorded',
         projection: 'the recorded reopening and the register status',

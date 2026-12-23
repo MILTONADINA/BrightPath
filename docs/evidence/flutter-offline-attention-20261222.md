@@ -35,6 +35,11 @@ locked, then needs attention, then unknown outcome, then waiting.
 
 "Needs attention" in the section counts needs attention, unknown outcome and locked together.
 
+Held records (repair round, feature 27 FR-005 custody). A queued record whose operation the queue will not replay
+by itself is held: it needs attention in both places, not "waiting to send". Under the current release that is every
+queued record. One school only: the section, the listed items and the queue's cards show the signed-in school's
+work; a record bound to no school is counted and shown in neither.
+
 A stored error (second round, FR-024). A queued record that an error already touched needs attention, as
 `needsAttention` in `sync_attention_state.dart` has it for the queue. A pending outbox row with a stored error does
 too: a refused sign-in (401) stays `pending` there and the error is its only trace. A typed intent needs attention
@@ -69,9 +74,10 @@ nothing. The typed outbox store now notifies its own writes, so an open screen r
   plaintext is discarded). `IntentStore.watchAttention` keeps payloads sealed.
 - Only stored states are read. A lock that is derived at send time (an expired preload window, a stale capture
   generation) shows once the owning engine records it.
-- The attention screen's queue cards are scoped by principal and tenant (unchanged); the listed items and the
-  section's counts are also scoped by school.
-- A record with an empty `organization_id` (written before school binding) matches no school and is not counted.
+- The replay rule is stated twice: the queue store's default and `offlineRecordReplayRuleProvider`. Both are
+  `FIRST_SCHOOL_PORTAL_V1`, which admits nothing; a release that admits an operation must change both.
+- A record with an empty `organization_id` (written before school binding) is kept on the device, and neither
+  counted nor shown.
 - Device behaviour (TalkBack, VoiceOver, a real encrypted store) is not proven by host tests.
 
 ## Verification

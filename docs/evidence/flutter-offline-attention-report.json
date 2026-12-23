@@ -1,6 +1,36 @@
 {
   "verdict": "DONE",
   "out_of_lane": [],
+  "repair_round_1": {
+    "verifier": "merge-receipts/verifier-flutter-offline-attention-22a10d8df4.json",
+    "merged_first": "fix/dev-flutter-configured-commit-reds-20261223 at 5bb81c0069 (merge commit fcd2169fb0)",
+    "findings": [
+      {
+        "id": "B1 another school's cards",
+        "test": "apps/flutter/test/features/sync_repair/attention_school_scope_test.dart",
+        "red": "Expected: Set:['this-school'] Actual: Set:['this-school', 'other-school', 'no-school']",
+        "green": "00:00 +2: All tests passed!; mutant r3-screen-any-school +1 -1",
+        "note": "provider and test taken byte for byte from ddabedcd93"
+      },
+      {
+        "id": "F1 plain queued record waiting in the section, held on the screen",
+        "test": "apps/flutter/test/features/offline_attention/held_and_unbound_records_test.dart",
+        "red": "a queued record the release will not replay is held in both: Expected: '0/1' Actual: '1/0'",
+        "green": "00:00 +4: All tests passed!; mutants r3-held-counted-waiting and r3-held-ignores-rule each +3 -1",
+        "rule": "a queued record whose operation the queue will not replay by itself is held and needs attention in both places"
+      },
+      {
+        "id": "F2 record with no school id",
+        "test": "held_and_unbound_records_test.dart; attention_school_scope_test.dart",
+        "red": "screen before the scope fix: Actual included 'no-school'; mutants r3-screen-shows-unbound and r3-section-counts-unbound each +3 -1",
+        "green": "00:00 +4: All tests passed!",
+        "rule": "counted and shown in neither place"
+      }
+    ],
+    "regression": "test/core/offline/unified_attention, test/features/offline, test/features/offline_attention, the scope test, both feature 27 files, test/offline, test/i18n: 00:58 +225: All tests passed!; flutter analyze: No issues found!",
+    "test_setup_change": "unified_work_fixtures.dart states that the release replays everything unless a test asks for the app's default rule; no assertion changed",
+    "not_mine": "the production router refuses /offline and /offline/attention; the reset-path piece adds them to the ungated list"
+  },
   "second_round": {
     "lane_added": "ARB files and generated localisations, lib/offline/typed_outbox_store.dart, features/offline_attention and its tests",
     "localisation": {
@@ -147,11 +177,12 @@
     "A session with no leaf school now gets 'could not be checked' on the attention screen too, with a Try again that cannot succeed until a school is bound"
   ],
   "questions_for_the_owner": [
-    "A record with an empty organization_id matches no school and stays uncounted: show it as locked to its principal and tenant?",
+    "A record with no school id is kept but now neither counted nor shown (CTO ruling in repair round 1): should a recovery view ever name it?",
     "Items without a queue card have no action on the attention screen and are not in 'copy details': should they be?"
   ],
   "what_the_other_owners_must_add": [
     "Translators: the 14 new keys and offlineStatusNeedsAttention in am, ar, fr, ha, sw, yo",
+    "Release owner: the replay rule is stated in SyncQueueDriftStore's default and in offlineRecordReplayRuleProvider; a profile that admits an offline operation must change both (or driftSyncQueue should read the provider's rule)",
     "Merge owner: another branch that appended ARB keys will conflict at the tails of the seven .arb files and in the eight generated files; keep one key order across all seven ARBs and rerun flutter gen-l10n, never hand-merge the generated Dart"
   ],
   "not_done": [

@@ -17,11 +17,13 @@ export type SubjectHoldReading = 'held' | 'clear' | 'unknown';
 /**
  * Feature 83 FR-013: is one person held, by any identifier a hold may name
  * them by? `organizationIds` null means any school of the tenant. Pass the
- * transaction that decides. A failed read answers 'unknown', never 'clear',
- * and its transaction can do no more. Only the row id is read.
+ * transaction that decides: the register is locked against new rows until it
+ * ends, so the answer still stands when it commits. A failed lock or read
+ * answers 'unknown', never 'clear', and its transaction can do no more. Only
+ * the row id is read.
  */
 export async function readSubjectLegalHold(
-  db: Pick<Prisma.TransactionClient, 'privacy_legal_holds'>,
+  db: Pick<Prisma.TransactionClient, 'privacy_legal_holds' | '$executeRaw'>,
   subject: {
     tenantId: string;
     subjectRefs: string[];
@@ -29,6 +31,9 @@ export async function readSubjectLegalHold(
   },
 ): Promise<SubjectHoldReading> {
   try {
+    // SHARE conflicts with the ROW EXCLUSIVE lock of every writer and with no
+    // other reader. It is table-wide: a hold written in any tenant waits.
+    await db.$executeRaw`LOCK TABLE public.privacy_legal_holds IN SHARE MODE`;
     const hold = await db.privacy_legal_holds.findFirst({
       where: {
         tenant_id: subject.tenantId,

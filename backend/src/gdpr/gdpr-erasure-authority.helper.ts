@@ -42,6 +42,7 @@ export async function admitAuthorizedErasureCase(
     Pick<
       PrismaService,
       | '$queryRaw'
+      | '$executeRaw'
       | 'rights_cases'
       | 'security_audit_events'
       | 'privacy_legal_holds'

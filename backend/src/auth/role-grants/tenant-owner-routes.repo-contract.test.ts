@@ -58,6 +58,7 @@ import { MfaBindingStore } from '../web-ceremonies/mfa-binding.store';
 import { WEB_CEREMONIES_RUNTIME } from '../web-ceremonies/web-ceremonies.token';
 import { AuthoritySourceResolver } from './authority-source.resolver';
 import { RoleGrantTenancyLifecycleGrants } from './role-grant-module-adapters';
+import { ROLE_CAPABILITIES } from './first-school-role.catalogue';
 import { RoleGrantsModule } from './role-grants.module';
 import { RoleGrantsService } from './role-grants.service';
 import {
@@ -81,7 +82,13 @@ let resolver: AuthoritySourceResolver;
 let factors: MfaBindingStore;
 let elevations: SessionElevationStore;
 /** The session the BFF would have admitted for the next request. */
-let acting = { userId: '', tenantId: '', sessionId: '' };
+let acting: {
+  userId: string;
+  tenantId: string;
+  sessionId: string;
+  /** Set for a support session: userId is then the impersonated person. */
+  actorSub?: string;
+} = { userId: '', tenantId: '', sessionId: '' };
 
 beforeAll(async () => {
   jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
@@ -155,6 +162,12 @@ beforeAll(async () => {
             id: acting.userId,
             userId: acting.userId,
             tenant_id: acting.tenantId,
+            ...(acting.actorSub
+              ? {
+                  actorSub: acting.actorSub,
+                  impersonationSessionId: acting.sessionId,
+                }
+              : {}),
           },
         });
         return true;
@@ -497,5 +510,263 @@ describe('FR-070 AS-R5-AC3 who is refused', () => {
     const who = await founder();
     await labelled(who.tenantId);
     await refused(who.tenantId);
+  });
+});
+
+/**
+ * The invitation path (the only one a provisioned tenant has): a
+ * school_administrator grant and, for the owner, the record. No user_roles row.
+ */
+async function invited(
+  record: 'live' | 'ended' | 'none' = 'live',
+): Promise<Founder> {
+  const operator = await providerSubject(prisma);
+  await prisma.public_users.create({
+    data: {
+      id: operator.id,
+      email: operator.email,
+      first_name: 'Fixture',
+      last_name: 'Operator',
+    },
+  });
+  const tenant = await new PlatformTenantsService(
+    prisma,
+    new SlugClaimService(prisma),
+  ).createTenant(
+    { name: `Invited ${randomUUID().slice(0, 8)}`, country_code: 'KE' },
+    operator.id,
+  );
+  const group = await prisma.organizations.create({
+    data: {
+      tenant_id: tenant.id,
+      name: 'Group',
+      type: 'group',
+      is_active: true,
+    },
+  });
+  // The database requires the school organisation and its profile together.
+  const leaf = await prisma.$transaction(async (tx) => {
+    const created = await tx.organizations.create({
+      data: {
+        tenant_id: tenant.id,
+        name: 'First School',
+        type: 'school',
+        parent_organization_id: group.id,
+        is_active: true,
+      },
+    });
+    await tx.schools.create({
+      data: {
+        tenant_id: tenant.id,
+        organization_id: created.id,
+        name: 'First School',
+        type: 'secondary',
+      },
+    });
+    return created;
+  });
+  const person = await providerSubject(prisma);
+  await prisma.profiles.create({
+    data: {
+      id: person.id,
+      tenant_id: tenant.id,
+      organization_id: leaf.id,
+      email: person.email,
+      full_name: 'Invited Administrator',
+      status: 'active',
+    },
+  });
+  await prisma.public_users.create({
+    data: {
+      id: person.id,
+      tenant_id: tenant.id,
+      email: person.email,
+      first_name: 'Invited',
+      last_name: 'Administrator',
+    },
+  });
+  await prisma.access_grants.create({
+    data: {
+      tenant_id: tenant.id,
+      scope_kind: 'SCHOOL',
+      organization_id: leaf.id,
+      principal_id: person.id,
+      role: 'school_administrator',
+      operations: [...ROLE_CAPABILITIES.school_administrator],
+      status: 'ACTIVE',
+      effective_from: new Date(Date.now() - 60_000),
+      granted_by: operator.id,
+      intent_id: randomUUID(),
+      request_digest: 'a'.repeat(64),
+      grant_key: randomUUID().replaceAll('-', '').repeat(2),
+    },
+  });
+  if (record !== 'none') {
+    await prisma.tenant_owner_records.create({
+      data: {
+        tenant_id: tenant.id,
+        owner_person_id: person.id,
+        source: 'PROVISIONING_INVITATION',
+        recorded_at: new Date(Date.now() - 120_000),
+        ended_at: record === 'ended' ? new Date(Date.now() - 60_000) : null,
+      },
+    });
+  }
+  await stepUp(person.id, tenant.id);
+  return { founder: person.id, tenantId: tenant.id, organizationId: group.id };
+}
+
+const rename = (organizationId: string) =>
+  post(`/organization/schools/${organizationId}/name-versions`, {
+    display_name: 'Renamed School',
+    base_version: 0,
+    intent_id: randomUUID(),
+  });
+const archive = (organizationId: string) =>
+  post(`/organization/schools/${organizationId}/archive`, {
+    reason: 'Campus closed',
+    intent_id: randomUUID(),
+  });
+const topology = () =>
+  request(app.getHttpServer()).get('/organization/school-topology');
+
+describe('FR-071a AS-R6-AC1 the invitation-path owner, with no role label', () => {
+  it('holds no role label', async () => {
+    const who = await invited();
+    await expect(
+      prisma.user_roles.count({ where: { user_id: who.founder } }),
+    ).resolves.toBe(0);
+  });
+
+  it('creates, renames, reads the topology and archives', async () => {
+    const who = await invited();
+    const school = await createSchool(who);
+    expect((await rename(school.organization_id)).status).toBeLessThan(300);
+    const tree = await topology();
+    expect(tree.status).toBe(200);
+    expect(tree.body.items.map((item: { id: string }) => item.id)).toContain(
+      school.organization_id,
+    );
+    expect((await archive(school.organization_id)).status).toBeLessThan(300);
+  });
+
+  it('moves a school and transfers a staff member', async () => {
+    const who = await invited();
+    const from = await createSchool(who);
+    const to = await createSchool(who);
+    const other = await prisma.organizations.create({
+      data: {
+        tenant_id: who.tenantId,
+        name: 'Second Group',
+        type: 'group',
+        is_active: true,
+      },
+    });
+    const person = await providerSubject(prisma);
+    await prisma.public_users.create({
+      data: {
+        id: person.id,
+        tenant_id: who.tenantId,
+        email: person.email,
+        first_name: 'Fixture',
+        last_name: 'Teacher',
+      },
+    });
+    const staff = await prisma.staff.create({
+      data: {
+        tenant_id: who.tenantId,
+        organization_id: from.organization_id,
+        user_id: person.id,
+        staff_number: 'F-1',
+        employee_type: 'teaching',
+        designation: 'Teacher',
+        gender: 'female',
+        phone: '0700000000',
+        hire_date: new Date('2026-01-05'),
+      },
+    });
+    await ok('/organization/staff-transfers', {
+      staff_id: staff.id,
+      source_organization_id: from.organization_id,
+      destination_organization_id: to.organization_id,
+      reason: 'Staffing balance',
+      intent_id: randomUUID(),
+    });
+    await ok(`/organization/schools/${to.organization_id}/move`, {
+      destination_parent_id: other.id,
+      expected_parent_id: who.organizationId,
+      reason: 'Regional realignment',
+      intent_id: randomUUID(),
+    });
+  });
+
+  it('claims a slug and a domain', async () => {
+    const who = await invited();
+    expect((await claimSlug(who.tenantId)).status).toBe(201);
+    await ok(`/platform/tenants/${who.tenantId}/domain-claims`, {
+      domain: `school-${randomUUID().slice(0, 8)}.example`,
+      intent_id: randomUUID(),
+    });
+  });
+});
+
+describe('FR-071a AS-R6-AC2 who the owner path refuses', () => {
+  const statuses = async (tenantId: string, organizationId: string) => [
+    (await rename(organizationId)).status,
+    (await archive(organizationId)).status,
+    (await topology()).status,
+    (await claimSlug(tenantId)).status,
+  ];
+  const REFUSED = [403, 403, 403, 403];
+
+  it('refuses an administrator who is not the owner', async () => {
+    const who = await invited('none');
+    await expect(statuses(who.tenantId, who.organizationId)).resolves.toEqual(
+      REFUSED,
+    );
+  });
+
+  it('refuses once the record has ended', async () => {
+    const who = await invited('ended');
+    await expect(statuses(who.tenantId, who.organizationId)).resolves.toEqual(
+      REFUSED,
+    );
+  });
+
+  it('refuses an impersonated session of the owner', async () => {
+    const who = await invited();
+    acting = { ...acting, actorSub: randomUUID() };
+    await expect(statuses(who.tenantId, who.organizationId)).resolves.toEqual(
+      REFUSED,
+    );
+  });
+
+  it("answers another tenant's school like an unknown one", async () => {
+    const theirs = await invited();
+    const theirSchool = await createSchool(theirs);
+    await invited();
+    const foreign = await rename(theirSchool.organization_id);
+    const unknown = await rename(randomUUID());
+    expect([foreign.status, foreign.body.code]).toEqual([
+      unknown.status,
+      unknown.body.code,
+    ]);
+    expect(foreign.status).toBeGreaterThanOrEqual(400);
+    const moved = await post(
+      `/organization/schools/${theirSchool.organization_id}/archive`,
+      { reason: 'Campus closed', intent_id: randomUUID() },
+    );
+    expect(moved.status).toBeGreaterThanOrEqual(400);
+    await expect(
+      prisma.organizations.findFirst({
+        where: {
+          id: theirSchool.organization_id,
+          tenant_id: theirs.tenantId,
+        },
+        select: { archived_at: true },
+      }),
+    ).resolves.toEqual({ archived_at: null });
+    // The other tenant's path is refused outright.
+    expect((await claimSlug(theirs.tenantId)).status).toBe(403);
   });
 });

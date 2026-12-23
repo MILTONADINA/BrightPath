@@ -1,9 +1,9 @@
 import { readCompleteSet } from '../common/complete-read.helper';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  idCursorArgs,
-  UNIVERSITY_COMPLETE_READ,
-} from '../university/university-complete-reads.helper';
+
+// Its own budget: importing the university read helpers would put their tables
+// into the import closure of the timetable view operation.
+const ENROLMENT_READ = { pageSize: 500, ceiling: 20_000 } as const;
 
 /**
  * FR-020 (feature 89): the offerings of a learner's course enrolments in force
@@ -26,9 +26,9 @@ export async function offeringRegistrations(
         orderBy: { id: 'asc' },
         select: { id: true, offering_id: true },
         take,
-        ...idCursorArgs(cursorId),
+        ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
       }),
-    UNIVERSITY_COMPLETE_READ,
+    ENROLMENT_READ,
   );
   if (enrolments.length === 0) return [];
   const ends = await prisma.tertiary_course_enrolment_ends.findMany({

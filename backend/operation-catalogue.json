@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:a347b93c382cae8e98d0bc586f66994be98333153aa8f83f1ec3328cbf50e230",
-  "count": 3364,
+  "digest": "sha256:98c1597d1d4f53ea8865d23adb92f56d2fff80a45d691b07e684d9b0e2b6c0d8",
+  "count": 3354,
   "unclassified_count": 67,
   "operations": [
     {
@@ -15529,45 +15529,6 @@
       "source": "backend/src/platform/platform.controller.ts"
     },
     {
-      "id": "backend:GET /api/v1/platform/redirect-allowlist/drafts",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/platform/redirect-allowlist/drafts",
-      "owning_module": "common",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/common/security-content/redirect-allowlist-lifecycle.controller.ts"
-    },
-    {
-      "id": "backend:GET /api/v1/platform/redirect-allowlist/in-force",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/platform/redirect-allowlist/in-force",
-      "owning_module": "common",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/common/security-content/redirect-allowlist-lifecycle.controller.ts"
-    },
-    {
-      "id": "backend:GET /api/v1/platform/redirect-allowlist/versions",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/platform/redirect-allowlist/versions",
-      "owning_module": "common",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/common/security-content/redirect-allowlist-lifecycle.controller.ts"
-    },
-    {
       "id": "backend:GET /api/v1/platform/release/operations",
       "surface": "backend-http",
       "method": "GET",
@@ -15721,45 +15682,6 @@
       ],
       "public_marker": false,
       "source": "backend/src/platform/platform-admin.controller.ts"
-    },
-    {
-      "id": "backend:GET /api/v1/platform/security-profiles/drafts",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/platform/security-profiles/drafts",
-      "owning_module": "common",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/common/session-custody/security-profile-lifecycle.controller.ts"
-    },
-    {
-      "id": "backend:GET /api/v1/platform/security-profiles/in-force",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/platform/security-profiles/in-force",
-      "owning_module": "common",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/common/session-custody/security-profile-lifecycle.controller.ts"
-    },
-    {
-      "id": "backend:GET /api/v1/platform/security-profiles/versions",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/platform/security-profiles/versions",
-      "owning_module": "common",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/common/session-custody/security-profile-lifecycle.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/platform/settings/:key",
@@ -38414,32 +38336,6 @@
       "source": "backend/src/platform/platform-policies.controller.ts"
     },
     {
-      "id": "backend:POST /api/v1/platform/redirect-allowlist/drafts",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/platform/redirect-allowlist/drafts",
-      "owning_module": "common",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/common/security-content/redirect-allowlist-lifecycle.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/platform/redirect-allowlist/drafts/:draftId/publish",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/platform/redirect-allowlist/drafts/:draftId/publish",
-      "owning_module": "common",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/common/security-content/redirect-allowlist-lifecycle.controller.ts"
-    },
-    {
       "id": "backend:POST /api/v1/platform/release/profiles/:profileId/transitions",
       "surface": "backend-http",
       "method": "POST",
@@ -38452,32 +38348,6 @@
       ],
       "public_marker": false,
       "source": "backend/src/release-activation/release-activation.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/platform/security-profiles/drafts",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/platform/security-profiles/drafts",
-      "owning_module": "common",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/common/session-custody/security-profile-lifecycle.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/platform/security-profiles/drafts/:draftId/publish",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/platform/security-profiles/drafts/:draftId/publish",
-      "owning_module": "common",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/common/session-custody/security-profile-lifecycle.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/platform/subscription-plans",

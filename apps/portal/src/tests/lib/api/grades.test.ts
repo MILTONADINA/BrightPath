@@ -70,7 +70,6 @@ import {
   fetchAssessmentGradeScores,
   fetchAssessmentsWithRelations,
   fetchAssessmentWorkflowStats,
-  fetchGradesWithRelations,
   saveGradeScaleSettings,
   updateAssessmentWorkflow,
   fetchStudentByProfileId,
@@ -78,6 +77,7 @@ import {
   rejectAssessmentWithNotification,
   gradeToPoints,
 } from '@/lib/api/grades';
+import * as gradesApi from '@/lib/api/grades';
 import { AxiosError, AxiosHeaders } from 'axios';
 
 /** Build an axios error recognised by `axios.isAxiosError` with the given status. */
@@ -1203,12 +1203,29 @@ describe('grades API', () => {
     });
   });
 
-  describe('fetchGradesWithRelations', () => {
-    it('refuses without sending a request (PG-90-1)', async () => {
-      await expect(fetchGradesWithRelations('s1')).rejects.toMatchObject({
-        code: 'GRADES.OPERATION_NOT_PUBLISHED',
-      });
-      expect(mockGet).not.toHaveBeenCalled();
+  // FR-019: the grade list reads the published projection; nothing in this
+  // module still reads the retired GET /grades/list.
+  describe('retired grade list read', () => {
+    it('exposes no reader of GET /grades/list', () => {
+      expect(Object.keys(gradesApi)).not.toContain('fetchGradesWithRelations');
+    });
+
+    // The path, not a name: a new reader of the retired read under any export
+    // name is caught by calling every function and looking at what it asked for.
+    it('requests GET /grades/list from no exported function, whatever its name', async () => {
+      const transport = [mockGet, mockPost, mockPatch, mockDelete];
+      for (const mock of transport) mock.mockResolvedValue({ data: [] });
+
+      await Promise.allSettled(
+        Object.values(gradesApi).map(async (value) => {
+          if (typeof value === 'function') await Reflect.apply(value, undefined, ['x', 'x', 'x']);
+        }),
+      );
+
+      const paths = transport.flatMap((mock) => mock.mock.calls.map(([path]) => String(path)));
+      expect(paths).toContain('/grades/student/x/stats');
+      expect(paths.length).toBeGreaterThan(30);
+      expect(paths.filter((path) => /grades\/list(?![\w-])/.test(path))).toEqual([]);
     });
   });
 

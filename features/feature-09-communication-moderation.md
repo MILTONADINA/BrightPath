@@ -435,14 +435,32 @@ The portal component remains unmounted under ROUTE_CLASSIFICATION's APP
 composition families. Its contradictory generic portal screen paragraph above
 does not widen that boundary. No grant source, provider or profile is enabled.
 
+**FR-023 effect-time gate meaning (2026-12-23).** For the `restriction` and
+`budget` gates of FR-023:
+
+- `restriction` MUST cover both FR-010 scopes in force: a `message` restriction on
+  the dispatched message, and a `conversation_send` restriction on the sender in
+  the dispatched conversation. Acceptance MUST refuse either with the generic
+  dispatch refusal and write nothing; a queued operation MUST be suppressed as
+  `MODERATION_RESTRICTED` before any provider effect.
+- `budget` MUST mean that the version covering now admits the message's bytes and
+  segments. Budget versions are append-only, so when the covering version is not
+  the one a row was reserved under, the segments accepted and reserved inside its
+  period, counting the row about to be sent, MUST also fit its period allowance:
+  a lowered allowance or a new period MUST suppress and release queued rows as
+  `BUDGET_NOT_CURRENT` until the remainder fits. Under the reserving version the
+  locked reservation already proves the fit and MUST NOT be counted again.
+
 Local row proofs are
+`backend/src/communication/outbox/comm-dispatch-effect-gates.fr-023.spec.ts`,
 `backend/src/communication/outbox/comm-dispatch-reference.fr-023.spec.ts`,
 `comm-dispatch-accept.row-proof-feature-09-fr-023.spec.ts` and
-`fr-023-gate-recheck.spec.ts` in that directory. The last still carries
-`NOT_PROVEN (real PostgreSQL and separate-process worker-death evidence not run)`:
-the database/provider doubles and isolated migration fixture are not canonical
-backend, live-provider, graph-convergence or release evidence. Whole-feature
-FR-022/FR-024 coverage is not claimed by this bounded FR-023 change.
+`fr-023-gate-recheck.spec.ts` in that directory, with real-PostgreSQL and
+separate-process worker-death cases in
+`comm-outbox-worker-death.postgres.integration.spec.ts`. The database/provider
+doubles and isolated migration fixture are not canonical backend, live-provider,
+graph-convergence or release evidence. Whole-feature FR-022/FR-024 coverage is
+not claimed by this bounded FR-023 change.
 
 ## Testing Strategy & Quality Gates
 

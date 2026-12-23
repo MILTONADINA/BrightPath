@@ -11,7 +11,7 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 176,
+  "catalogue_entry_count": 179,
   "counts": {
     "OK": 89,
     "UNCATALOGUED": 4437,
@@ -68952,7 +68952,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:81",
         "apps/portal/src/pages/grading/GradeScaleSnapshotPage.tsx:21",
         "apps/portal/src/hooks/useGradeScaleSnapshot.ts:11",
-        "apps/portal/src/lib/api/grades/reports.ts:186",
+        "apps/portal/src/lib/api/grades/reports.ts:174",
         "apps/portal/src/lib/api/students/pages.ts:25"
       ],
       "allowlist_reason": null
@@ -70424,7 +70424,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:80",
         "apps/portal/src/pages/grading/GradeVerificationPage.tsx:24",
         "apps/portal/src/hooks/useGradeVerification.ts:8",
-        "apps/portal/src/lib/api/grades/reports.ts:186",
+        "apps/portal/src/lib/api/grades/reports.ts:174",
         "apps/portal/src/lib/api/students/pages.ts:25"
       ],
       "allowlist_reason": null

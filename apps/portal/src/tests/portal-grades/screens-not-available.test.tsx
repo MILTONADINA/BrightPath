@@ -21,10 +21,9 @@ vi.mock('@/contexts/AuthContext', () => ({
 
 import CourseCreditsPage from '@/pages/academic/CourseCreditsPage';
 import MeanScoresDashboard from '@/pages/hod/MeanScoresDashboard';
-import GradesTable from '@/components/assessments/GradesTable';
 import { HODDashboard } from '@/components/department-head/HODDashboard';
 import {
-  computeMeanScoresRPC, createTranscriptRequest, fetchGradesWithRelations,
+  computeMeanScoresRPC, createTranscriptRequest,
   fetchMeanScores, fetchTranscriptRequests, updateTranscriptStatus,
 } from '@/lib/api/grades';
 
@@ -51,7 +50,6 @@ describe('unpublished grades wrappers (PG-90-1)', () => {
     ['updateTranscriptStatus', () => updateTranscriptStatus('r1', { status: 'ready' })],
     ['fetchMeanScores', () => fetchMeanScores('c1', 't1')],
     ['computeMeanScoresRPC', () => computeMeanScoresRPC('c1', 't1')],
-    ['fetchGradesWithRelations', () => fetchGradesWithRelations('kid')],
   ])('%s refuses with a stable code and sends nothing', async (_name, call) => {
     await expect(call()).rejects.toMatchObject({ code: 'GRADES.OPERATION_NOT_PUBLISHED' });
     expect(requested()).toEqual([]);
@@ -93,15 +91,6 @@ describe('screens say not available (PG-90-2)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Department mean scores are not available');
     expect(screen.queryByText(/%|Form 1A|Mathematics|Loading/)).toBeNull();
     expect(requested()).toEqual([]);
-    expect(await axe(container)).toHaveNoViolations();
-  });
-
-  it('the grades list says not available instead of failing or showing an empty table', async () => {
-    const { container } = show(<GradesTable searchQuery="kid" />);
-    expect(await screen.findByRole('alert')).toHaveTextContent('This grades list is not available');
-    expect(screen.queryByRole('table')).toBeNull();
-    expect(screen.queryByText(/No grades found|Grades unavailable/)).toBeNull();
-    expect(requested().filter((url) => UNPUBLISHED.test(url))).toEqual([]);
     expect(await axe(container)).toHaveNoViolations();
   });
 });

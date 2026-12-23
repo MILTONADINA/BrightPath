@@ -31,7 +31,7 @@ function isPublished(request: SentRequest): boolean {
 
 /** Exports that send nothing: they refuse an unpublished operation, or only shape values. */
 const REFUSED = [
-  'computeMeanScoresRPC', 'createTranscriptRequest', 'fetchGradesWithRelations', 'fetchMeanScores',
+  'computeMeanScoresRPC', 'createTranscriptRequest', 'fetchMeanScores',
   'fetchTranscriptRequests', 'updateTranscriptStatus',
 ];
 const SENDS_NOTHING = [

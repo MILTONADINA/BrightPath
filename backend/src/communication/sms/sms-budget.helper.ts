@@ -84,11 +84,13 @@ export async function findActiveSmsBudget(
 /**
  * Segments already accepted for the tenant inside the policy's own period, plus the
  * segments reserved by outbox rows that have not reached a terminal state.
+ * `excludeOutboxId` leaves out the one row the caller is about to send.
  */
 export async function segmentsUsedInPeriod(
   prisma: SmsBudgetClient,
   tenantId: string,
   policy: Pick<SmsBudgetPolicy, 'period_start' | 'period_end'>,
+  excludeOutboxId?: string,
 ): Promise<number> {
   const accepted = await prisma.communication_provider_acceptances.aggregate({
     where: {
@@ -104,6 +106,7 @@ export async function segmentsUsedInPeriod(
       channel: 'sms',
       state: { in: SMS_RESERVING_STATES },
       created_at: { gte: policy.period_start, lt: policy.period_end },
+      ...(excludeOutboxId ? { id: { not: excludeOutboxId } } : {}),
     },
     _sum: { reserved_segments: true },
   });

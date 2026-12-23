@@ -65,8 +65,8 @@ describe('payroll aggregates protect small cohorts and other purposes (FR-028)',
     expect(Object.keys(outcome.totals)).toEqual(['ZAR']);
     expect(outcome.totals.ZAR).toMatch(/^\d+\.\d{2}$/);
     const body = JSON.stringify(outcome);
-    expect(body).not.toContain('emp-1');
-    expect(body).not.toContain('emp-2');
+    expect(body).not.toContain('e1111111-1111-4111-8111-111111111111');
+    expect(body).not.toContain('e2222222-2222-4222-8222-222222222222');
   });
 
   it('FR-028: a probe from another purpose is denied even with a sufficient cohort', async () => {

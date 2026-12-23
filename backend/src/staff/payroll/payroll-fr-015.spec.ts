@@ -86,18 +86,18 @@ describe('payroll payment initiation is a separately admitted operation (FR-015)
       ),
     ).toEqual({ created: 2, instructions: 2 });
     const summary = await f.controller.paymentSummary(f.req(APPROVER), runId);
-    expect(nets.get('emp-1')).toBe('895.00');
+    expect(nets.get('e1111111-1111-4111-8111-111111111111')).toBe('895.00');
     expect(summary.instructions).toEqual([
       {
-        employeeId: 'emp-1',
+        employeeId: 'e1111111-1111-4111-8111-111111111111',
         state: 'INSTRUCTED',
-        amount: nets.get('emp-1'),
+        amount: nets.get('e1111111-1111-4111-8111-111111111111'),
         currency: 'ZAR',
       },
       {
-        employeeId: 'emp-2',
+        employeeId: 'e2222222-2222-4222-8222-222222222222',
         state: 'INSTRUCTED',
-        amount: nets.get('emp-2'),
+        amount: nets.get('e2222222-2222-4222-8222-222222222222'),
         currency: 'ZAR',
       },
     ]);
@@ -114,7 +114,10 @@ describe('payroll payment initiation is a separately admitted operation (FR-015)
         .filter((i) => i.run_id === runId)
         .map((i) => i.employee_id)
         .sort(),
-    ).toEqual(['emp-1', 'emp-2']);
+    ).toEqual([
+      'e1111111-1111-4111-8111-111111111111',
+      'e2222222-2222-4222-8222-222222222222',
+    ]);
 
     // Without a current approval initiation is refused and no instruction is written.
     const unapproved = await f.controller.createRun(

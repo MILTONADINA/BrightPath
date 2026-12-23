@@ -40,6 +40,10 @@ by itself is held: it needs attention in both places, not "waiting to send". Und
 queued record. One school only: the section, the listed items and the queue's cards show the signed-in school's
 work; a record bound to no school is counted and shown in neither.
 
+**Superseded (ruled 2026-12-23).** "Shown in neither" hid unsent work for good. A record with no school is still no
+school's work and is not counted by the section, but "Needs attention" now lists it for its own person and tenant under
+"Cannot be matched to a school". See `flutter-reset-path-20261222.md`, round 4.
+
 A stored error (second round, FR-024). A queued record that an error already touched needs attention, as
 `needsAttention` in `sync_attention_state.dart` has it for the queue. A pending outbox row with a stored error does
 too: a refused sign-in (401) stays `pending` there and the error is its only trace. A typed intent needs attention
@@ -77,7 +81,8 @@ nothing. The typed outbox store now notifies its own writes, so an open screen r
 - The replay rule is stated twice: the queue store's default and `offlineRecordReplayRuleProvider`. Both are
   `FIRST_SCHOOL_PORTAL_V1`, which admits nothing; a release that admits an operation must change both.
 - A record with an empty `organization_id` (written before school binding) is kept on the device, and neither
-  counted nor shown.
+  counted nor shown. **Superseded (2026-12-23):** it is still not counted by the section; "Needs attention" lists it
+  apart.
 - Device behaviour (TalkBack, VoiceOver, a real encrypted store) is not proven by host tests.
 
 ## Verification

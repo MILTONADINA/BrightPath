@@ -164,18 +164,6 @@ export {
 export type { GradeScaleItem } from './grade-scale';
 
 // ============================================================================
-// GRADES LIST WITH RELATIONS (for table views)
-// ============================================================================
-
-// PG-90-1/PG-90-3: GET /grades/list is not published. The published GET /grades
-// has no search and returns no assessment, so it is not the same contract.
-export function fetchGradesWithRelations(
-  _searchQuery?: string
-): Promise<Record<string, unknown>[]> {
-  return refuseUnpublished();
-}
-
-// ============================================================================
 // STUDENT LOOKUP BY PROFILE ID
 // ============================================================================
 

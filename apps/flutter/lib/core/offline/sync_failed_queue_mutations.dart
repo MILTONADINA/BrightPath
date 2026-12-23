@@ -41,15 +41,19 @@ class SyncFailedQueueMutations {
     return count;
   }
 
+  /// [ids] limits the removal to those rows: a row that failed after the
+  /// caller's warning was built, or in another isolate, is not in them.
   static int discard(
     List<SyncOperation> queue, {
     String? userId,
     String? tenantId,
+    Set<String>? ids,
   }) {
     final before = queue.length;
     queue.removeWhere(
       (operation) =>
           operation.status == SyncStatus.failed &&
+          (ids == null || ids.contains(operation.id)) &&
           _matchesScope(operation, userId, tenantId),
     );
     return before - queue.length;

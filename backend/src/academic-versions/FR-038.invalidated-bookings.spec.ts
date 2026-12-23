@@ -272,6 +272,29 @@ describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: which changes invalidate a bo
   });
 });
 
+describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: a stored value that cannot be read', () => {
+  const monday = { weekday: 1, starts_at: '07:00', ends_at: '18:00' };
+
+  it.each<[string, Row]>([
+    ['safety assertion that is a bare string', { safety_assertions: ['gas'] }],
+    ['safety assertion that is a number', { safety_assertions: [7] }],
+    ['window with no time', { availability: [{ ...monday, ends_at: 5 }] }],
+    [
+      'window with an impossible time',
+      { availability: [{ ...monday, ends_at: '99:99' }] },
+    ],
+    ['window with no weekday', { availability: [{ ...monday, weekday: true }] }],
+  ])('a %s lists the booking, never an empty list', async (_label, stored) => {
+    const w = world({ bookings: [booking(1)] });
+    const harmless = { capacity: 40 };
+    expect(listed(await change(w, harmless))).toEqual([]);
+    // The replay reads the stored row again.
+    Object.assign(w.versions[1], stored);
+    const replay = await change(w, harmless);
+    expect(listed(replay).map(([id]) => id)).toEqual([bookingId(1)]);
+  });
+});
+
 describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: compared with what governed the booked day', () => {
   const JUNE = new Date('2027-06-01T00:00:00.000Z');
   /** v1 from January, then v2 appended with a later `effective_from`. */

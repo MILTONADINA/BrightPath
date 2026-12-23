@@ -113,21 +113,24 @@ function records(value: Prisma.JsonValue): Prisma.JsonObject[] {
   );
 }
 
-// A malformed stored time never covers a booking, so it cannot pass one.
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
 const text = (value: Prisma.JsonValue | undefined): string =>
   typeof value === 'string' ? value : '';
 
 const windowsOf = (value: Prisma.JsonValue): Window[] =>
   records(value).map((w) => ({
-    weekday: Number(w.weekday),
+    weekday: typeof w.weekday === 'number' ? w.weekday : 0,
     starts_at: text(w.starts_at),
     ends_at: text(w.ends_at),
   }));
 
+/** Every stored item counts: one that cannot be read is an unverified assertion. */
 const assertionsOf = (value: Prisma.JsonValue): Judged['safety'] =>
-  records(value).map((s) => ({
-    expires_on: typeof s.expires_on === 'string' ? s.expires_on : null,
-  }));
+  (Array.isArray(value) ? value : []).map((item) => {
+    const expiry = records([item])[0]?.expires_on;
+    return { expires_on: typeof expiry === 'string' ? expiry : null };
+  });
 
 /** Whether the whole school-local interval lies inside the weekday windows. */
 function fits(start: string, end: string, windows: Window[]): boolean {
@@ -135,8 +138,10 @@ function fits(start: string, end: string, windows: Window[]): boolean {
   if (end.slice(0, 10) !== day) return false;
   const weekday = ((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
   let reach = start.slice(11);
+  // A window whose times cannot be read covers nothing, so it passes no booking.
   for (const w of windows
     .filter((item) => item.weekday === weekday)
+    .filter((item) => TIME.test(item.starts_at) && TIME.test(item.ends_at))
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at))) {
     const opens = `${w.starts_at}:00`;
     const closes = `${w.ends_at}:00`;

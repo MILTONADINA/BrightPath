@@ -78,6 +78,23 @@ export class CommittedMarkVersionPageDto {
   @ApiProperty({ type: PageMetaDto }) meta!: PageMetaDto;
 }
 
+/** Who committed the register. No email, phone, national id or other field. */
+export class CommittedActorDto {
+  @ApiProperty({
+    format: 'uuid',
+    description: 'The person the commit record stores',
+  })
+  person_id!: string;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      'Their name in this tenant; null when this tenant holds no name for them',
+  })
+  display_name!: string | null;
+}
+
 /** The committed aggregate of one configured session (BP-ATTENDANCE-CORRECT-001 base read). */
 export class CommittedSessionViewDto {
   @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
@@ -90,6 +107,7 @@ export class CommittedSessionViewDto {
   @ApiProperty({ example: 30 }) entry_count!: number;
   @ApiProperty({ enum: ['committed'] }) status!: 'committed';
   @ApiProperty({ format: 'date-time' }) committed_at!: string;
+  @ApiProperty({ type: CommittedActorDto }) committed_by!: CommittedActorDto;
 
   @ApiProperty({ type: CommittedMarkVersionPageDto })
   marks!: CommittedMarkVersionPageDto;

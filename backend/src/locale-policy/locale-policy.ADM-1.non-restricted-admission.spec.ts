@@ -12,7 +12,8 @@ import {
 } from './locale-policy-operations.catalogue';
 
 /**
- * Feature 24 ADM-1. PROVISIONAL: pending the supervisor's ruling on question 17.
+ * Feature 24 ADM-1. PROVISIONAL: CTO ruling 2026-12-23 on the pattern of the
+ * supervisor's question 14 ruling; owner confirms before main; ledger BM-057.
  */
 const LEVEL_OPERATIONS: LocalePolicyOperationId[] = [
   'LOCALE_LEVEL_STRUCTURE_CREATE',

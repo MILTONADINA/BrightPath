@@ -30,8 +30,9 @@ export const RELEASE_OPERATION_DISABLED_BODY = {
 } as const;
 
 /**
- * ADM-1, PROVISIONAL (pending the supervisor's ruling on question 17): the
- * term used outside a release-restricted runtime. Only the literal `false`
+ * ADM-1, PROVISIONAL (CTO ruling 2026-12-23 on the pattern of the supervisor's
+ * question 14 ruling; owner confirms before main; ledger BM-057): the term used
+ * outside a release-restricted runtime. Only the literal `false`
  * opens, so an unanswered restriction check leaves the static flag deciding.
  */
 function unrestrictedTerm(id: LocalePolicyOperationId): boolean {

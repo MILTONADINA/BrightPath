@@ -1,0 +1,115 @@
+{
+  "verdict": "ACCEPT",
+  "brief": "lead-held-verify-place-learners.md",
+  "head": "b64d686ae37ebca8a73a1753d7017aafd9ec64f4",
+  "head_note": "Pinned head matched at start. During this run the base branch moved to 8d0cddd89b4f84cd99400611973d8158c666985c: one database spec and one FR-017 sentence, no product code. The verdict covers that product code. dev was c2d77b06ce. The delta judged is 69935ee029..b64d686ae3.",
+  "criteria": [
+    {
+      "n": 1,
+      "criterion": "Tenant AND school on every read and write in the commit path",
+      "result": "HOLDS, with one pre-existing exception that exposes nothing of another school",
+      "evidence": [
+        "backend/src/enrollments/enrolment-batch/enrolment-batch.service.ts:107-129 batch loaded by tenant and granted schools, lease claimed by tenant, school, batch",
+        "backend/src/enrollments/enrolment-batch/enrolment-batch-item.helper.ts:47-66 batch and item, 69-73 policy, 91-100 learner, 133-142 item update: tenant and school",
+        "backend/src/enrollments/enrolment-batch/enrolment-batch-existing-record.helper.ts:50-69 cohort, calendar, memberships and end facts: tenant and school",
+        "backend/src/enrolment-create/enrolment-prerequisite-write.helper.ts:29 the record row carries tenant_id and organization_id; its audit row carries tenantId and schoolId",
+        "Exception: backend/src/enrolment-create/enrolment-create-transaction.helper.ts:37-40 reads the replay row by tenant_id and intent_id only (intent_id is the client item_id). Unchanged by this delta. The digest includes organization_id, so another school's row can only answer ENROLMENT_INTENT_REUSED.",
+        "Grant, tenant and academic_years reads are tenant-level by design (no school column, or the school is the answer)"
+      ]
+    },
+    {
+      "n": 2,
+      "criterion": "The holder has access_grants rows only and BOTH requirements",
+      "result": "HOLDS for admission; the refusal of the second requirement is only partly proven",
+      "evidence": [
+        "feature96-FR-017.place-learners.http.spec.ts seeds access_grants and no user_roles; only SupabaseGuard is overridden (line 145); SchoolCapabilityGuard is real (line 140)",
+        "backend/src/auth/role-grants/first-school-role.catalogue.ts:196-214 school_administrator holds BP-ENROLMENT-CREATE-001 and BP-ENROLMENT-BATCH-001; no other role holds BATCH, so no stored holder can have BATCH without CREATE today",
+        "Second requirement checked at create (enrolment-batch.service.ts:57-64) and again at commit (enrolment-batch-existing-record.helper.ts:84-89); both read the grant store, neither reads user_roles",
+        "The only refusal test (spec line 334) replaces enrolmentGrantScope with jest.spyOn and calls create only",
+        "Global APP_GUARDs (backend/src/app.module.ts:426-499) are not registered in either route spec; this delta does not change them"
+      ]
+    },
+    {
+      "n": 3,
+      "criterion": "A sibling-school or other-tenant learner cannot be placed and gives no oracle",
+      "result": "HOLDS (the no-oracle half by reading)",
+      "evidence": [
+        "backend/src/enrollments/enrolment-batch/enrolment-batch-create.helper.ts:53-72 learner read by tenant and school; sibling, foreign and unknown ids all become ENROLMENT_BATCH_LEARNER_NOT_FOUND through enrolmentBatchFailure (enrolment-batch-item.helper.ts:167-196). Such an item is never pending, so commit never touches it.",
+        "backend/src/enrollments/learner-batch/learner-batch-read.helper.ts:55-101 the item page echoes what the caller sent; it joins no student row",
+        "learner_batch_items.student_id has no foreign key, so storing a refused id cannot differ by whether the learner exists",
+        "Spec line 311 asserts outcome conflicted and zero writes; it does not assert that the codes are identical"
+      ]
+    },
+    {
+      "n": 4,
+      "criterion": "An item cannot place into a cohort of another school",
+      "result": "HOLDS by reading; no spec proves it",
+      "evidence": [
+        "backend/src/enrolment-create/enrolment-create-helper.ts:124-143 loadCurrentCohort filters tenant and school; used at validation, in the FR-017 basis check and in the membership create",
+        "Second layer: backend/src/enrolment-create/enrolment-period.helper.ts:20-29 loads the cohort's calendar by tenant and school",
+        "Database: supabase/migrations/20261110122500_enrolment_create_boundaries.sql composite cohort foreign key (tenant_id, organization_id, cohort_version_id) and insert guard",
+        "Mutant 3 survived: no spec seeds a cohort of another school"
+      ]
+    },
+    {
+      "n": 5,
+      "criterion": "Nothing reads the old enrolment table to decide",
+      "result": "HOLDS",
+      "evidence": [
+        "No read of student_enrollments or enrollments in enrolment-create, enrolment-batch, membership-exit.helper.ts, membership-store.ts, or the batch lease, chunk and item-record helpers",
+        "backend/src/enrolment-read/membership-exit.helper.ts openMembershipIds decides from memberships minus end facts"
+      ]
+    },
+    {
+      "n": 6,
+      "criterion": "Mutants, one command each, restored",
+      "result": "2 killed, 2 survived",
+      "mutants": [
+        { "id": "1a", "change": "second requirement skipped at create (enrolment-batch.service.ts:57)", "result": "KILLED", "last_line": "Tests:       1 failed, 7 passed, 8 total" },
+        { "id": "1b", "change": "second requirement removed at commit (enrolment-batch-existing-record.helper.ts:84-89)", "result": "SURVIVED", "last_line": "Tests:       8 passed, 8 total" },
+        { "id": "2", "change": "duplicate-membership refusal removed (enrolment-batch-existing-record.helper.ts:70)", "result": "KILLED", "last_line": "Tests:       1 failed, 7 passed, 8 total" },
+        { "id": "3", "change": "organization_id removed from loadCurrentCohort (enrolment-create-helper.ts:124-143)", "result": "SURVIVED", "last_line": "Tests:       8 passed, 8 total" }
+      ],
+      "restore_note": "A repository hook refused git restore. Each mutant was undone by reversing its exact edit; git status --porcelain was empty after each."
+    }
+  ],
+  "spec_tests_run": [
+    { "file": "backend/src/enrollments/enrolment-batch/feature96-FR-017.place-learners.http.spec.ts", "at": "b64d686ae3", "last_line": "Tests:       8 passed, 8 total" },
+    { "file": "backend/src/enrollments/enrolment-batch/BP-ENROLMENT-BATCH-001.spec.ts", "at": "b64d686ae3", "last_line": "Tests:       17 passed, 17 total" },
+    { "file": "backend/src/enrollments/enrolment-batch/enrolment-batch.service-branches.spec.ts", "at": "b64d686ae3", "last_line": "Tests:       11 passed, 11 total" },
+    { "file": "backend/src/enrollments/enrolment-batch/feature96-FR-017.place-learners.repo-contract.test.ts", "at": "file of 8d0cddd89b on the product code of b64d686ae3, jest.repo-contract.config.js, PGlite in process; the copy was removed afterwards", "last_line": "Tests:       4 passed, 4 total" }
+  ],
+  "six_point_bar": {
+    "1_real_route": "holds",
+    "2_stored_holder_real_wiring": "holds for the capability guard; global guards not in the spec app",
+    "3_screen_capability_ids": "not applicable, no screen in this delta",
+    "4_designed_chain": "policy: holds (the database spec drafts and publishes it through the product routes); the access grant is seeded directly in both specs",
+    "5_way_in": "does not hold: no screen in this delta (FR-018 describes one)",
+    "6_record_producible": "holds for the policy through product routes; learners and cohorts are seeded in the specs and their routes were not examined"
+  },
+  "findings": [],
+  "follow_ups": [
+    "Join step before a pull request: backend/openapi.json (EnrolmentBatchItemDto, line 332903) still lists prerequisite_record_id as required, so the openapi freshness gate and the generated clients are stale. Regenerate openapi, packages/shared and packages/dart-sdk with the repository generators.",
+    "Missing test for mutant 1b: validate, then remove enrolment authority, commit, and assert no record and no membership.",
+    "Missing test for mutant 3: a published cohort of a sibling school is refused at validation and at commit.",
+    "Spec line 311: also assert that sibling, foreign and unknown learners get the same error_code.",
+    "Pre-existing, by reading: assertNoActiveDuplicate (enrolment-create-transaction.helper.ts:103-119) and uq_enrolment_membership_one_active ignore end facts, so a withdrawn learner cannot be placed again in the same cohort version (validation answers pending, commit answers ENROLMENT_DUPLICATE_ACTIVE). It refuses, so it admits nobody.",
+    "Pre-existing, by reading: the capacity trigger (20261110124411) counts every membership with status active, ended ones included, so a withdrawn learner keeps a seat.",
+    "The one-per-year rule applies only to items with no record. An item that names a record, and the single membership route, can still add a second open membership in the same year. FR-017 keeps that behaviour; owner to confirm."
+  ],
+  "unproven": [
+    "Two racing commits under true concurrency. PGlite serves one connection, so the added database spec runs them one after the other. The one-per-year rule has no database constraint and rests on Serializable isolation with retry on P2034.",
+    "A hosted or multi-connection PostgreSQL run of the transaction.",
+    "The composed application: global APP_GUARDs and interceptors, and injection of AuditService from the @Global AuditModule (backend/src/audit/audit.module.ts:40, by reading).",
+    "Now shown by the added database spec, not by the builder's stand-in: record and membership in one transaction, consumed once, rollback leaves no record or audit row, same audit row as the single route, a later batch refused ENROLMENT_DUPLICATE_ACTIVE, a full class answers ENROLMENT_COHORT_FULL."
+  ],
+  "owner_questions": [],
+  "checks": {
+    "unbounded_queries": "PASS: 8354 backend files, 1739 findMany calls, zero unbounded",
+    "god_files": "PASS: 8294 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "Builder claims not re-run: 8 red before the code, enrolment specs 220 of 220, tsc 0, eslint 0, and the 10 census-pin reds.",
+    "No suite, gate section, Docker or browser run."
+  ]
+}

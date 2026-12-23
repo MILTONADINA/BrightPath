@@ -100,7 +100,7 @@ Decision of 2026-12-22: each school, and each institution, names its own approve
 - **FR-019** (BP-GRANT-ISSUE-001): The approver families MUST be one closed, additively extensible list; any other value, including a wildcard, a role label or a catalogued operation id, MUST be refused before any read or write.
 - **FR-020** (BP-GRANT-ISSUE-001, BP-GRANT-REVOKE-001): Only a current school administrator of that exact school, active, stepped-up and not impersonated, MUST be able to name or withdraw an approver, and MUST be re-checked under the school grant lock. No administrator or platform-operator label confers approval.
 - **FR-021** (BP-GRANT-ISSUE-001): Nobody MUST be able to name, or withdraw, their own nomination.
-- **FR-022** (BP-GRANT-ISSUE-001, BP-GRANT-REVOKE-001): A nominee MUST be an active person of the same tenant and a member of that school, both when named and at every approval check; a person who has left the school holds no approval from an earlier nomination.
+- **FR-022** (BP-GRANT-ISSUE-001, BP-GRANT-REVOKE-001): A nominee MUST be an active person of the same tenant and a member of that school, both when named and at every approval check; a person who has left the school holds no approval from an earlier nomination. PROVISIONAL (cloud default 2026-12-23, awaiting the owner): membership is still read as that person's role row at exactly that school. A current school role grant alone does NOT make a member, so a grant-only invited person cannot be named until the owner decides which stored record admits them.
 - **FR-023** (BP-GRANT-ISSUE-001): A nomination MUST carry a finite window that ends after it starts and does not start in the past, and every naming and withdrawal MUST carry a non-blank reason of at most 500 characters.
 - **FR-024** (BP-GRANT-ISSUE-001): There MUST be at most one live or scheduled nomination per person, family and school; a forbidden duty combination MUST be refused, whether the rule is a recorded pair or one the grant store holds in force (the published platform and school duty rules of feature 82 FR-017); a retried intent MUST return the first result and a changed request under the same intent MUST be refused.
 - **FR-025** (BP-GRANT-REVOKE-001): Nomination history MUST be append-only: a withdrawal appends a revocation, an event and an audit row together, a nomination is withdrawn once, and a correction supersedes a predecessor of the same person, family and school in one transaction. A scheduled exit and a data erasure MUST end a nomination through the same append path and MUST NOT update its row; ending an already ended nomination does nothing. An exit or erasure in which the actor is the named person MUST be refused (`APPROVER_SELF_NAMING`), and a revoke, narrow or reinstate aimed at a nomination id MUST answer `APPROVER_NOMINATION_WITHDRAW_ONLY`. The database MUST refuse a change or deletion of a nomination and a history without its actor and reason.
@@ -118,6 +118,7 @@ Decision of 2026-12-22: each school, and each institution, names its own approve
 - **FR-031** (BP-GRANT-ISSUE-001): A nomination sent with no start MUST start at the database time read under the school grant lock, and a retry of it MUST return the first result. A start that is given stays subject to FR-023.
 - **FR-032** (BP-GRANT-ISSUE-001): The person FR-020 allows (no step-up needed to read) MUST be able to list that school's nominations, keyset-paged at 25 by default and 100 at most, each with its state at the database time (scheduled, active, ended or withdrawn). No row of another school or tenant appears.
 - **FR-033** (BP-GRANT-ISSUE-001): A module that writes on the answer of the approval check MUST ask through the in-transaction form, which refuses a call without a transaction (`APPROVER_TRANSACTION_INVALID`) and a tenant other than the caller's.
+- **FR-040** (PROVISIONAL, cloud default 2026-12-23; BP-GRANT-ISSUE-001, BP-GRANT-REVOKE-001): The portal MUST offer the school's administrator a Named approvers screen, reached by a link on School access (`/admin/role-grants/approvers`). It MUST list the school's nominations with their state, name one person picked from the school's staff lookup (never a typed id, never the caller) for one of the four admissions families with an end time and a reason, and withdraw a scheduled or live nomination with a reason. It MUST call only the published naming operations, ask the capability projection only for `BP-GRANT-ISSUE-001` (naming) and `BP-GRANT-REVOKE-001` (withdrawal), step up before each write, retry an unconfirmed write with the same intent, never show a failed read as empty, and show each refusal in words. The screen is outside the enabled-screen list, so a release build has neither the screen nor its link. Another module adds its own families.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
@@ -795,6 +796,13 @@ These scenarios have no register acceptance id yet; the register owner assigns t
 *   **When** the scheduled exit runs
 *   **Then** the role grant is revoked and the exit completes
 
+#### Scenario: FR-040: the administrator names an approver from School access
+
+*   **Given** a school administrator admitted to grant issue and revoke, with or without a role label
+*   **When** they open Named approvers from School access, pick a person and a family, give an end and a reason, and confirm
+*   **Then** the nomination is sent to the naming route after step-up and the list is read again
+*   **And** a refusal is shown in words and claims no success
+
 ---
 
 ## Test Coverage Map
@@ -931,6 +939,7 @@ These rows are NOT in `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json` and are
 | FR-036: no permission read decides on part of a list | FR-036 | `JEST-CASE backend/src/auth/bounded-permission-reads.spec.ts::refuses at 201 and writes nothing` |
 | FR-036: an exit removes everything, whatever its size | FR-036 | `JEST-CASE backend/src/auth/principal-exit-fence.revocation.spec.ts::ends a grant that has not started, so it never becomes live` |
 | FR-036: a long history does not stop an exit | FR-036 | `JEST-CASE backend/src/auth/principal-exit-fence.nomination.spec.ts::completes for a leaver with 200 withdrawn nominations, and ends the role grant` |
+| FR-040: the administrator names an approver from School access | FR-040 | `VITEST-CASE apps/portal/src/pages/admin/role-grants/approvers/FR-040.named-approvers.test.tsx::names a picked colleague from School access after step-up and reads the list again` |
 
 ---
 

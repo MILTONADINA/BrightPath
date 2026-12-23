@@ -294,6 +294,8 @@ export async function listWirePrerequisites(
       family: FAMILY,
       submission_id: { in: page.map((row) => row.id) },
     },
+    // At most one publication per submission of the page.
+    take: page.length,
   });
   const latest = await db.alumni_evidence_publications.findMany({
     where: {
@@ -303,6 +305,8 @@ export async function listWirePrerequisites(
     },
     distinct: ['subject_key'],
     orderBy: [{ subject_key: 'asc' }, { version: 'desc' }],
+    // One latest version per subject of the page.
+    take: page.length,
   });
   return {
     data: page.map((row) => {

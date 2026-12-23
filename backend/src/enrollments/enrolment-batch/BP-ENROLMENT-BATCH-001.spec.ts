@@ -94,7 +94,7 @@ describe('BP-ENROLMENT-BATCH-001 service boundary, bounded existing learners and
         run(tx),
       ),
     };
-    const service = new EnrolmentBatchService(asPrisma(prisma));
+    const service = new EnrolmentBatchService(asPrisma(prisma), context.audit);
     const first = await service.commit(actor, context.batchId, input.intent_id);
     expect(first.state).toBe('committed');
     expect(first.counts).toMatchObject({ pending: 0, committed: 1 });
@@ -129,7 +129,10 @@ describe('BP-ENROLMENT-BATCH-001 service boundary, bounded existing learners and
         learner_number: `LN-${index}`,
       })),
     };
-    await new EnrolmentBatchService(asPrisma(prisma)).create(actor, dto);
+    await new EnrolmentBatchService(asPrisma(prisma), context.audit).create(
+      actor,
+      dto,
+    );
     expect(tx.learner_batches.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -156,7 +159,7 @@ describe('BP-ENROLMENT-BATCH-001 service boundary, bounded existing learners and
       const service =
         storedOperation === 'enrolment'
           ? new LearnerBatchService(asPrisma(tx))
-          : new EnrolmentBatchService(asPrisma(tx));
+          : new EnrolmentBatchService(asPrisma(tx), context.audit);
       await expect(
         service.commit(actor, context.batchId, input.intent_id),
       ).rejects.toThrow('Learner batch not found');
@@ -174,7 +177,10 @@ describe('BP-ENROLMENT-BATCH-001 service boundary, bounded existing learners and
     const tx = itemTx();
     await assertLearnerBatchAuthority(asPrisma(tx), actor, SCHOOL);
     await expect(
-      new EnrolmentBatchService(asPrisma(tx)).create(actor, input),
+      new EnrolmentBatchService(asPrisma(tx), context.audit).create(
+        actor,
+        input,
+      ),
     ).rejects.toThrow('not granted');
     expect(tx.learner_batches.findFirst).not.toHaveBeenCalled();
     expect(tx.learner_batches.create).not.toHaveBeenCalled();
@@ -244,7 +250,10 @@ describe('BP-ENROLMENT-BATCH-001 service boundary, bounded existing learners and
     ).toBe(true);
     const tx = itemTx();
     await expect(
-      new EnrolmentBatchService(asPrisma(tx)).create(actor, refused),
+      new EnrolmentBatchService(asPrisma(tx), context.audit).create(
+        actor,
+        refused,
+      ),
     ).rejects.toThrow();
     expect(grants).not.toHaveBeenCalled();
     expect(tx.learner_batches.create).not.toHaveBeenCalled();
@@ -317,11 +326,10 @@ describe('BP-ENROLMENT-BATCH-001 service boundary, bounded existing learners and
       committed_count: 1,
       pending_count: 0,
     });
-    const result = await new EnrolmentBatchService(asPrisma(tx)).commit(
-      actor,
-      context.batchId,
-      input.intent_id,
-    );
+    const result = await new EnrolmentBatchService(
+      asPrisma(tx),
+      context.audit,
+    ).commit(actor, context.batchId, input.intent_id);
     expect(result.state).toBe('committed');
     expect(tx.learner_batches.updateMany).not.toHaveBeenCalled();
     expect(tx.enrolment_memberships.create).not.toHaveBeenCalled();

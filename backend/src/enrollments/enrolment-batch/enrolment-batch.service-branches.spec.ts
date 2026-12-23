@@ -18,6 +18,7 @@ import {
   asPrisma,
   BATCH,
   batchRow,
+  context,
   input,
   INTENT,
 } from './enrolment-batch.spec-helper';
@@ -73,6 +74,7 @@ function serviceWith(findFirst: jest.Mock) {
   const transaction = jest.fn((run: (tx: object) => unknown) => run({}));
   const service = new EnrolmentBatchService(
     asPrisma({ learner_batches: { findFirst }, $transaction: transaction }),
+    context.audit,
   );
   return { service, transaction };
 }

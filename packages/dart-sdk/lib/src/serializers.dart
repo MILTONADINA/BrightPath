@@ -617,6 +617,10 @@ import 'package:brightpath_api/src/model/approve_grade_dto.dart';
 import 'package:brightpath_api/src/model/approve_issuer_schema_dto.dart';
 import 'package:brightpath_api/src/model/approve_payment_reversal_dto.dart';
 import 'package:brightpath_api/src/model/approve_result_mark_dto.dart';
+import 'package:brightpath_api/src/model/approver_nomination_dto.dart';
+import 'package:brightpath_api/src/model/approver_nomination_page_dto.dart';
+import 'package:brightpath_api/src/model/approver_nominations_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/approver_nominations_controller_name201_response.dart';
 import 'package:brightpath_api/src/model/assess_fine_dto.dart';
 import 'package:brightpath_api/src/model/assessment_definition_version_dto.dart';
 import 'package:brightpath_api/src/model/assessment_definition_version_page_dto.dart';
@@ -1206,6 +1210,7 @@ import 'package:brightpath_api/src/model/commit_configured_session_dto.dart';
 import 'package:brightpath_api/src/model/commit_copy_loan_dto.dart';
 import 'package:brightpath_api/src/model/commit_mark_dto.dart';
 import 'package:brightpath_api/src/model/commit_tertiary_registration_dto.dart';
+import 'package:brightpath_api/src/model/committed_actor_dto.dart';
 import 'package:brightpath_api/src/model/committed_mark_history_entry_dto.dart';
 import 'package:brightpath_api/src/model/committed_mark_version_dto.dart';
 import 'package:brightpath_api/src/model/committed_mark_version_page_dto.dart';
@@ -2891,6 +2896,7 @@ import 'package:brightpath_api/src/model/monthly_revenue_response_dto.dart';
 import 'package:brightpath_api/src/model/mpesa_initiate_dto.dart';
 import 'package:brightpath_api/src/model/mpesa_settings_dto.dart';
 import 'package:brightpath_api/src/model/mrr_analytics_response_dto.dart';
+import 'package:brightpath_api/src/model/name_approver_dto.dart';
 import 'package:brightpath_api/src/model/native_bind_dto.dart';
 import 'package:brightpath_api/src/model/native_bind_response_dto.dart';
 import 'package:brightpath_api/src/model/native_capture_lease_dto.dart';
@@ -5171,6 +5177,7 @@ import 'package:brightpath_api/src/model/webhook_subscription_page_view.dart';
 import 'package:brightpath_api/src/model/webhook_subscription_view_dto.dart';
 import 'package:brightpath_api/src/model/webhook_update_subscription_dto.dart';
 import 'package:brightpath_api/src/model/webhook_verification_view.dart';
+import 'package:brightpath_api/src/model/withdraw_approver_dto.dart';
 import 'package:brightpath_api/src/model/withdraw_collection_policy_dto.dart';
 import 'package:brightpath_api/src/model/withdraw_course_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/withdraw_enrollment_dto.dart';
@@ -5848,6 +5855,10 @@ part 'serializers.g.dart';
   ApproveIssuerSchemaDto,
   ApprovePaymentReversalDto,
   ApproveResultMarkDto,
+  ApproverNominationDto,
+  ApproverNominationPageDto,
+  ApproverNominationsControllerList200Response,
+  ApproverNominationsControllerName201Response,
   AssessFineDto,
   AssessmentDefinitionVersionDto,
   AssessmentDefinitionVersionPageDto,
@@ -6437,6 +6448,7 @@ part 'serializers.g.dart';
   CommitCopyLoanDto,
   CommitMarkDto,
   CommitTertiaryRegistrationDto,
+  CommittedActorDto,
   CommittedMarkHistoryEntryDto,
   CommittedMarkVersionDto,
   CommittedMarkVersionPageDto,
@@ -8122,6 +8134,7 @@ part 'serializers.g.dart';
   MpesaInitiateDto,
   MpesaSettingsDto,
   MrrAnalyticsResponseDto,
+  NameApproverDto,
   NativeBindDto,
   NativeBindResponseDto,
   NativeCaptureLeaseDto,
@@ -10402,6 +10415,7 @@ part 'serializers.g.dart';
   WebhookSubscriptionViewDto,
   WebhookUpdateSubscriptionDto,
   WebhookVerificationView,
+  WithdrawApproverDto,
   WithdrawCollectionPolicyDto,
   WithdrawCourseEnrollmentDto,
   WithdrawEnrollmentDto,

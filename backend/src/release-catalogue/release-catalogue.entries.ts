@@ -3433,7 +3433,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:access.role_grant.revoke',
   },
   // The three approver naming routes (feature-30), all DISABLED: listing is not
-  // enabling. Their controller exists but no application module mounts it yet.
+  // enabling. ApproverGrantsHttpModule mounts them; a release runtime refuses
+  // all three until a signed manifest lists them.
   // BP-BLUEPRINT-0420-001 is on none of the release lists, on purpose: the
   // role-grant requirement ids are on list A and would join the first release.
   {

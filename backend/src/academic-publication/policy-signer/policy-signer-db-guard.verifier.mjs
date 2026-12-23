@@ -139,6 +139,20 @@ await attempt(
   `UPDATE ${table} SET signed_at = now() WHERE id = $1`,
   [legacySigned],
 );
+// A row that is already signed keeps its recorded drafter, or its lack of one.
+const signedByTwo = (
+  await db.query(insert, [
+    tenant,
+    school,
+    ++version,
+    drafter,
+    other,
+    new Date().toISOString(),
+  ])
+).rows[0].id;
+await attempt('eraseDrafterOfSignedRow', redraft, [null, signedByTwo]);
+await attempt('rewriteDrafterOfSignedRow', redraft, [other, signedByTwo]);
+await attempt('recordDrafterOnLegacySigned', redraft, [drafter, legacySigned]);
 // Controls: nothing legitimate is over-refused.
 await attempt(
   'supersedeLegacySigned',

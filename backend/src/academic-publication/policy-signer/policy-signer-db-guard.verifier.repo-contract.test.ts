@@ -40,6 +40,9 @@ it.each([
   'replaceUnrecordedSignature',
   'replaceUnrecordedSigner',
   'redateUnrecordedSignature',
+  'eraseDrafterOfSignedRow',
+  'rewriteDrafterOfSignedRow',
+  'recordDrafterOnLegacySigned',
 ])('the database refuses %s', (attempt) => {
   expect(results[attempt]).toBe('refused');
 });
@@ -64,6 +67,9 @@ it.each([
   ['rewriteDrafterOnly', 'drafter_immutable'],
   ['eraseDrafterOnly', 'drafter_immutable'],
   ['recordDrafterAfterwards', 'drafter_immutable'],
+  ['eraseDrafterOfSignedRow', 'drafter_immutable'],
+  ['rewriteDrafterOfSignedRow', 'drafter_immutable'],
+  ['recordDrafterOnLegacySigned', 'drafter_immutable'],
 ])('%s is refused by %s', (attempt, guard) => {
   expect(results[`reason.${attempt}`]).toContain(guard);
 });

@@ -1,0 +1,121 @@
+{
+  "verdict": "FIX",
+  "commit": "d4f9fa5898bedd03212b379636b935628a94a10a",
+  "findings": [
+    {
+      "file": "features/feature-31-record-boundaries.md",
+      "line": 105,
+      "clause": "FR-010, committed record committer paragraph (J045); brief AC2 'a departed ... profile gives display_name: null'",
+      "severity": "medium",
+      "scenario": "A teacher commits a register and later leaves through the staff exit (fenceStaffExit). The fence removes their role grants and, when none remain, sets profiles.status = 'archived', but keeps profiles.tenant_id (staff-offboarding.helper.ts:317-320; staff-offboarding-exit-report.helper.ts:168-171 for the other exit path, read not run). The lookup (attendance-commit-actor.helper.ts:21-23) filters only id and tenant_id, so the departed teacher's name is still returned. The clause says the name is null when the committer has left the tenant, and round 2's picks_for_the_owner tells the owner the same. Both are false for the staff exit. The test row 'left the tenant' (attendance-commit-read.spec.ts:482) uses tenant_id null, a state the staff exit does not produce. No cross-tenant leak: the readers are this tenant's authorised staff.",
+      "command": "pnpm --filter backend exec jest src/attendance/attendance-commit-actor/staff-exit-name.verifier.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       2 failed, 2 total  (Expected display_name null, Received \"Amina Otieno\"; both with and without a grant in another tenant)",
+      "repair": "Owner picks one. (a) Recommended: keep the name after a staff exit, which matches round 1's predecessor pick ('a committer who has since left the school still shows by the name recorded for that tenant'). Reword the clause and the pick so that null follows the profile no longer being bound to the tenant (deprovision, erasure, moved tenant) and say a staff exit keeps the name; rename the 'left the tenant' test row; replace the verifier spec with one that asserts the name stays after fenceStaffExit. (b) Keep the clause: the read must also return null when the person holds no current membership in this tenant. A status = 'archived' test alone is not enough, because a person with a grant in another tenant is not archived. The verifier spec then passes unchanged. In both cases do not merge the verifier spec while it is red."
+    }
+  ],
+  "criteria": [
+    {
+      "id": "AC1",
+      "result": "PASS",
+      "evidence": "committer id is attendance_commits.committed_by, written from requestActorId (attendance-configured-commit-write.helper.ts, controller :76). profiles.id is the primary key, so one person cannot have a profile in two tenants; the spec's three same-id rows are a fixture-only shape. M01 (tenant predicate removed): 'Tests: 6 failed, 14 passed, 20 total'. Real SQL on PGlite: WHERE id = $1 AND tenant_id = $2. A sibling-school caller and a tenant-B caller get ATTENDANCE_SESSION_NOT_FOUND with 0 profiles queries, the same answer as a missing session, so they learn nothing."
+    },
+    {
+      "id": "AC2",
+      "result": "FAIL",
+      "evidence": "No fallback exists and each planted fallback is killed (M05 public.users, M06 auth metadata, M07 auth email, M08 profile email, M09 untenanted profile, M10b staff). Missing, tenant-less, moved, erased (real eraseIdentityAccess) and deprovisioned (real deprovisionProfile) all give null. A committer who left through the real fenceStaffExit is still named: see finding 1."
+    },
+    {
+      "id": "AC3",
+      "result": "PASS",
+      "evidence": "git diff 7a0113f30a..d4f9fa5898 -- backend/src/attendance ':!*.spec.ts' adds no logger, console, exception or audit line. LoggingInterceptor logs ids, route and outcome, never a response body."
+    },
+    {
+      "id": "AC4",
+      "result": "PASS",
+      "evidence": "CommittedActorDto declares person_id and display_name only; M20 (email added to DTO), M21 (nested type widened), M22 (field undeclared), M23 (profile spread into the result) each fail a named test. display_name null survives projectResponse (PGlite probe). src/common/validation: 'Tests: 356 passed, 356 total'."
+    },
+    {
+      "id": "AC5",
+      "result": "PASS",
+      "evidence": "git diff --stat 7a0113f30a..d4f9fa5898 -- '*.controller.ts' '*guard*' '*.service.ts' '*.module.ts' is empty, and readScopedSession is unchanged. Of the school roles checked in first-school-role.catalogue.ts, the two route capabilities sit with school staff (including teacher)."
+    },
+    {
+      "id": "AC6",
+      "result": "PASS",
+      "evidence": "git diff --numstat: 1 added, 0 deleted in each G5.4 spec, both a profiles fixture line. 6 of 6 and 5 of 5 pass."
+    },
+    {
+      "id": "AC7",
+      "result": "PASS",
+      "evidence": "Every guard mutant is killed by a named test (see refusal_mutants). Four survive the changed spec and are killed by other collected specs: M15, M16, M17, M19."
+    },
+    {
+      "id": "AC8",
+      "result": "PASS",
+      "evidence": "10 files: backend/src/attendance/{G5.4.attendance-preflight.spec.ts, G5.4.attendance-version-history.spec.ts, attendance-commit-actor/attendance-commit-actor.helper.ts, attendance-commit-read.helper.ts, attendance-commit-read.spec.ts, dto/attendance-commit-read.dto.ts}; docs/evidence/{attendance-commit-actor-g54-fixtures.patch, attendance-commit-actor-report.json, attendance-commit-actor-r2-report.json}; features/feature-31-record-boundaries.md. All in the round 2 lane. No assertion removed or weakened, no cast or suppression in product code ('prisma as never' appears only in specs), no pin, baseline or floor moved."
+    },
+    {
+      "id": "AC9",
+      "result": "PASS",
+      "evidence": "Probes on PGlite with the whole migration chain (0 replay failures), a real PrismaClient and the real helpers; seed rows inserted with triggers off, probed code run with triggers on. Results: (1) real read returns the committer's name. (2) moved, tenant-less, NULL name, non-breaking-space/tab name and missing profile give null. (3) a same-tenant staff member of a sibling school is still named. (4) sibling-school and tenant-B callers: not found, no profile query. (5) null survives the response projection. (6) attendance_commits has no foreign key from committed_by to profiles; a missing profile gives null. (7) deleting a person's last user_roles row leaves profiles.tenant_id, so the name stays (same root as finding 1). (8) real deprovisionProfile: tenant_id null, name null. (9) real eraseIdentityAccess: ERASED_ name, tenant_id null, read null. (10) real fenceStaffExit: effected, 0 grants, status archived, tenant_id kept, read returns the departed teacher's name. The probe file and server script were temporary and are not committed."
+    }
+  ],
+  "refusal_mutants": [
+    { "id": "M01", "guard": "tenant predicate on the name lookup removed", "tsc": 0, "result": "killed, 6 failed (attendance-commit-read.spec.ts)" },
+    { "id": "M02", "guard": "tenant predicate inverted", "tsc": 0, "result": "killed, 2 failed" },
+    { "id": "M03", "guard": "select widened to email and phone", "tsc": 0, "result": "killed: 'looks the name up by id and tenant and selects the name only'" },
+    { "id": "M04", "guard": "blank name kept", "tsc": 0, "result": "killed: 'shows a blank stored name as no name'" },
+    { "id": "M05", "guard": "fallback to public.users", "tsc": 0, "result": "killed, 5 failed" },
+    { "id": "M06", "guard": "fallback to auth metadata", "tsc": 0, "result": "killed, 5 failed" },
+    { "id": "M07", "guard": "fallback to auth email", "tsc": 0, "result": "killed, 5 failed" },
+    { "id": "M08", "guard": "fallback to the profile email", "tsc": 0, "result": "killed, 1 failed, by the select assertion only" },
+    { "id": "M09", "guard": "fallback to an untenanted profile read", "tsc": 0, "result": "killed, 5 failed" },
+    { "id": "M10b", "guard": "fallback to staff", "tsc": 0, "result": "killed, 5 failed (M10, the first form, did not type-check and is discarded)" },
+    { "id": "M11", "guard": "person_id taken from the reader, not the commit row", "tsc": 0, "result": "killed, 6 failed" },
+    { "id": "M12", "guard": "person lookup before the scope check", "tsc": 0, "result": "killed, 'returns nothing and reads no person for ...'" },
+    { "id": "M13", "guard": "tenant predicate on the commit query", "tsc": 0, "result": "killed, 9 failed" },
+    { "id": "M14", "guard": "school predicate on the commit query", "tsc": 0, "result": "killed, 1 failed" },
+    { "id": "M15", "guard": "tenant predicate on the session query", "tsc": 0, "result": "survives the changed spec; killed by BP-ATTENDANCE-SESSION-001.spec.ts 'refuses a session outside the caller school as not found'" },
+    { "id": "M16", "guard": "school predicate on the session query", "tsc": 0, "result": "survives the changed spec; killed by the same BP-ATTENDANCE-SESSION-001 test" },
+    { "id": "M17", "guard": "cohort school check", "tsc": 0, "result": "survives the changed spec; killed by attendance-configured-read-scope.INV-TENANCY-013.spec.ts" },
+    { "id": "M18", "guard": "route capability list widened", "tsc": 0, "result": "killed: 'declares the corrector and projection capabilities on the route'" },
+    { "id": "M19", "guard": "SchoolCapabilityGuard removed from the route", "tsc": 0, "result": "survives the changed spec, release-catalogue-rows23-28, FR-004 journey and native-bearer specs; killed by common/tenancy/G3.3.catalogue-scope-census.spec.ts" },
+    { "id": "M20", "guard": "email added to CommittedActorDto", "tsc": 0, "result": "killed, 1 failed" },
+    { "id": "M21", "guard": "committed_by typed as Object", "tsc": 0, "result": "killed, 1 failed" },
+    { "id": "M22", "guard": "committed_by undeclared", "tsc": 0, "result": "killed, 3 failed" },
+    { "id": "M23", "guard": "helper spreads the profile into the result", "tsc": 0, "result": "killed, 3 failed" }
+  ],
+  "doubts": [
+    "Merge precondition, wiring owner's work: backend/openapi.json is stale (node scripts/check-openapi-freshness.mjs fails, first difference CommittedActorDto), so the openapi-freshness gate stays red until the export and client projections are regenerated.",
+    "A multi-tenant person whose profile is currently bound to another tenant shows no name in this one even while still holding a grant here. This follows the clause ('no profile of that tenant') and is worth telling the owner.",
+    "Removing a person's last role grant without deprovisioning leaves the profile bound, so the name stays (probe 7). The repair chosen for finding 1 should cover it.",
+    "docs/evidence/attendance-commit-actor-g54-fixtures.patch is still tracked although already applied; the round 2 report says so."
+  ],
+  "commands": [
+    { "command": "git rev-parse HEAD (on the new branch, before any change)", "last_line": "d4f9fa5898bedd03212b379636b935628a94a10a" },
+    { "command": "CI=true pnpm install --frozen-lockfile --prefer-offline", "last_line": "Done in 1m 15.2s" },
+    { "command": "jest src/attendance/attendance-commit-read.spec.ts", "last_line": "Tests:       20 passed, 20 total" },
+    { "command": "jest src/attendance/G5.4.attendance-version-history.spec.ts", "last_line": "Tests:       6 passed, 6 total" },
+    { "command": "jest src/attendance/G5.4.attendance-preflight.spec.ts", "last_line": "Tests:       5 passed, 5 total" },
+    { "command": "jest src/attendance/attendance-page.integration-wave4.spec.ts", "last_line": "Tests:       6 passed, 6 total" },
+    { "command": "jest src/common/validation", "last_line": "Tests:       356 passed, 356 total" },
+    { "command": "jest src/release-catalogue/release-catalogue-fr-007.spec.ts", "last_line": "Tests:       6 passed, 6 total" },
+    { "command": "jest -c jest.repo-contract.config.js src/attendance/G5.4.attendance-db.repo-contract.test.ts", "last_line": "Tests:       7 passed, 7 total" },
+    { "command": "jest -c jest.repo-contract.config.js src/common/validation/wire-contract-roundtrip.repo-contract.test.ts", "last_line": "Tests:       6 passed, 6 total" },
+    { "command": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false", "last_line": "exit=0 (run before the report; the verifier spec was type-checked separately, exit=0)" },
+    { "command": "eslint on the six changed backend files and the verifier spec --max-warnings=0", "last_line": "exit=0" },
+    { "command": "prettier --check on the changed source files and the verifier spec", "last_line": "All matched files use Prettier code style!" },
+    { "command": "node scripts/check-tenancy-invariants.mjs", "last_line": "tenancy invariants: 436 findings ...; 114 current / 114 recorded identities" },
+    { "command": "node scripts/security-inventories.mjs --check", "last_line": "security inventories: current" },
+    { "command": "node scripts/check-release-catalogue.mjs", "last_line": "release-catalogue: entries=176 failures=0 ... unmapped_new=0" },
+    { "command": "node scripts/generate-operation-catalogue.mjs --check", "last_line": "count=3326 unclassified=67 check" },
+    { "command": "node scripts/check-spec-traceability.mjs", "last_line": "PASS" },
+    { "command": "node scripts/check-openapi-freshness.mjs", "last_line": "FAIL: backend/openapi.json is stale (expected; see doubts)" }
+  ],
+  "could_not_check": [
+    "Real-PostgreSQL regression and staging proof: not done in the cloud (PGlite only).",
+    "A live HTTP request through the global interceptors with a real token.",
+    "Whole backend suite, coverage gate and scripts/ci-local-gates.sh.",
+    "The portal line and the regenerated clients: not part of this change."
+  ]
+}

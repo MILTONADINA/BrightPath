@@ -17,15 +17,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   createLevelStructure,
-  fetchLevelStructureInForce,
-  fetchLevelStructures,
   fetchLocalePolicyView,
   localePolicyErrorKind,
-  localePolicyResponseLost,
   newLocalePolicyIntentId,
 } from '@/lib/api/locale-policy';
 import { EmptyState, FailureState, LoadingState, OfflineBanner } from './LocalePolicyScreenState';
-import { useOnline } from './LocalePolicyScreenState.helpers';
+import { writeOutcomeUnknown } from './degradedRules';
+import { useLevelReads } from './useLevelReads';
 import { LevelSupersedeAction } from './LocaleTransitionActions';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -53,7 +51,6 @@ function parseLevels(text: string) {
 export default function LevelStructuresPage() {
   const { getCurrentOrganizationId } = useAuth();
   const organizationId = getCurrentOrganizationId();
-  const online = useOnline();
   const queryClient = useQueryClient();
   const [variantId, setVariantId] = useState('');
   const [effectiveFrom, setEffectiveFrom] = useState('');
@@ -65,23 +62,13 @@ export default function LevelStructuresPage() {
   // One intent per open form: a retry after a lost response reuses it.
   const [intentId, setIntentId] = useState(newLocalePolicyIntentId);
 
-  const structures = useQuery({
-    queryKey: ['locale-level-structures', organizationId],
-    enabled: Boolean(organizationId) && online,
-    queryFn: () => fetchLevelStructures(organizationId as string),
-    retry: false,
-  });
+  const reads = useLevelReads(organizationId);
+  const { online, structures, inForce, rows, listCurrent } = reads;
+
   const view = useQuery({
     queryKey: ['locale-policy-view', organizationId],
     enabled: Boolean(organizationId) && online,
     queryFn: () => fetchLocalePolicyView(organizationId as string),
-    retry: false,
-  });
-  // The version in force today, decided on the school's calendar date (BP-GLOBAL-AC-006).
-  const inForce = useQuery({
-    queryKey: ['locale-level-in-force', organizationId],
-    enabled: Boolean(organizationId) && online,
-    queryFn: () => fetchLevelStructureInForce(organizationId as string),
     retry: false,
   });
   const available = (view.data?.variants ?? []).filter((v) => v.availability === 'available');
@@ -95,7 +82,7 @@ export default function LevelStructuresPage() {
       void queryClient.invalidateQueries({ queryKey: ['locale-level-in-force', organizationId] });
     },
     onError: (error) => {
-      if (localePolicyResponseLost(error)) {
+      if (writeOutcomeUnknown(error)) {
         setSaveUnconfirmed(true);
         return;
       }
@@ -127,7 +114,6 @@ export default function LevelStructuresPage() {
     }, { onSuccess: () => markSaved(draft) });
   };
 
-  const rows = structures.data?.data ?? [];
   const current = rows.find((s) => s.status === 'current');
   return (
     <Box component="main" aria-labelledby="level-structure-title" sx={{ p: { xs: 2, md: 3 } }}>
@@ -146,17 +132,40 @@ export default function LevelStructuresPage() {
           configure your school by default.
         </Alert>
       )}
-      {online && inForce.data?.on_date && (
+      {reads.answer && (
         <Typography variant="body2" role="status" sx={{ mb: 2 }}>
-          {inForce.data.version
-            ? `In force on ${inForce.data.on_date} (school date): version ${inForce.data.version.version_no}.`
-            : `No level structure version is in force on ${inForce.data.on_date} (school date).`}
+          {reads.answer.version
+            ? `In force on ${reads.answer.on_date} (school date): version ${reads.answer.version.version_no}.`
+            : `No level structure version is in force on ${reads.answer.on_date} (school date).`}
         </Typography>
       )}
-      {structures.isLoading && <LoadingState label="Loading level structure versions" />}
-      {structures.isError && <FailureState error={structures.error} />}
-      {structures.isSuccess && rows.length === 0 && <EmptyState>No levels yet.</EmptyState>}
-      {online && rows.length > 0 && (
+      {reads.checking && (
+        <Typography variant="body2" role="status" sx={{ mb: 2 }}>
+          Checking which version is in force today…
+        </Typography>
+      )}
+      {/* One alert when both reads fail: the list's own says it. */}
+      {reads.failed && !structures.isError && (
+        <Box sx={{ mb: 2 }}>
+          <FailureState error={inForce.error} />
+          <Button size="small" onClick={() => void inForce.refetch()}>
+            Check in force again
+          </Button>
+        </Box>
+      )}
+      {online && !listCurrent && !structures.isError && organizationId && (
+        <LoadingState label="Loading level structure versions" />
+      )}
+      {structures.isError && (
+        <>
+          <FailureState error={structures.error} />
+          <Button size="small" onClick={() => void structures.refetch()}>
+            Reload the list
+          </Button>
+        </>
+      )}
+      {listCurrent && rows.length === 0 && <EmptyState>No levels yet.</EmptyState>}
+      {listCurrent && rows.length > 0 && (
         <Stack component="ol" aria-label="Level structure versions" spacing={2} sx={{ pl: 0, listStyle: 'none' }}>
           {rows.map((s) => (
             <Box component="li" key={s.id} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 2 }}>

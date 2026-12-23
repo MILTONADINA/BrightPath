@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../l10n/l10n_context.dart';
 import '../../core/auth/sync_session_fence.dart';
+import '../../core/offline/conflict_resolution_retry.dart' show mayTryAgain;
 import '../../core/offline/connectivity_monitor.dart';
 import '../../core/offline/sync_queue_conflict_ops.dart';
 import '../../core/offline/sync_service.dart';
@@ -115,7 +116,10 @@ class SyncStatusIndicator extends ConsumerWidget {
           if (!_sameSessionScope(userId, tenantId)) {
             return SyncConflictResolution.sessionChanged;
           }
-          final resolved = await queue.requeueConflictById(
+          final send = mayTryAgain(operation)
+              ? queue.tryAgainById
+              : queue.requeueConflictById;
+          final resolved = await send(
             operation.id,
             userId: userId,
             tenantId: tenantId,

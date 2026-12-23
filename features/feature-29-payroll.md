@@ -355,6 +355,26 @@ On 2026-10-09 the owner delegated every open decision raised by these specs ("fo
 - **O-81-3** (DECIDED-PENDING-EVIDENCE). Are RTO 4 h / RPO 24 h approved? **Decided value:** Evidence-gated targets only: no RPO or RTO statement until 7 green backup nights and one real-artifact restore on the production project; then claimable only while the heartbeat is green (<= 26 h) and the restore receipt is <= 35 days old with paper dual-running; RTO replaced by the measured drill value plus 50 percent. Evidence that changes it: the 7 nights and the restore receipt (earliest about 2026-12-01).
 - **OWNER-ONLY-ACTIONS** (OWNER-ONLY). Owner-only actions these decisions depend on (not decidable by an agent). **Decided value:** Money, contracts, counsel, secrets, merges, GitHub billing, naming the school and per-change GE approvals stay the owner's acts, with the dates in the record (first: off-site dump copy by 2026-10-10 21:17 CDT; country by 2026-10-16; legal identity by 2026-10-23; TRUST-R1 by 2026-10-30). Stays open, owner-only.
 
+### Decisions applied 2026-12-23: no stored payee accounts (J167)
+
+Decided by the CTO under the owner's delegation of 2026-12-23 (owner-decisions record O81): **payroll payee accounts are not stored; the payroll export carries the staff id only.** This block governs over older wording in this file: the "protected payee projection" of FR-003, the "employee/payee cohort" and "payee scope" of FR-005 and FR-006, the payee data of the cohort member and of US-29.2, the **Payee account** key entity, `payee_account_id` and `payee_accounts(...)` in Data Model Requirements, and the bank-account part of FR-027 (tax, government and payslip data keep FR-027 in full). It replaces the earlier plan to keep the bank export disabled until a payee capture workflow exists. It enables no operation: the export stays behind its profile and owner admission.
+
+- **D29-NOPAYEE-001.** No payroll operation accepts, reads or writes a payee account, account number, account mask or account reference. A run member carries none, and a request that sends `payeeAccountId` is refused by the request whitelist. The older table `payroll_payee_accounts` and the column `payroll_cohort_members.payee_account_id` stay; no stored row is moved or rewritten; the column accepts NULL and new members leave it NULL.
+- **D29-NOPAYEE-002.** A member's `employeeId` is the id of a current staff record of the run's tenant and employer school. An unknown, malformed, other-tenant, sibling-school or deleted staff id gets one identical 404 before anything is written, at freeze and again inside the write transaction. The id is stored in the database's own spelling, so one person cannot enter a cohort twice under two spellings.
+- **D29-NOPAYEE-003.** A linked version keeps a member already frozen in its predecessor without re-reading the staff record (a leave or transfer does not erase frozen history); a member new to the version is checked as in D29-NOPAYEE-002.
+- **D29-NOPAYEE-004.** A payroll bank file identifies each person by staff id only: its columns are `staff_id,currency,net_amount` (the cohort-export payroll bank file has the same three). Amounts stay exact decimal text, hostile cells stay neutralised, and the bytes stay sealed at rest.
+
+Acceptance criteria (each with its test):
+
+| Id | Criterion | Test |
+|----|-----------|------|
+| AC-J167-1 | A school with no payee account freezes, calculates, approves and exports a run | `backend/src/staff/payroll/payroll-no-payee-account.spec.ts` |
+| AC-J167-2 | No payee account is read or written anywhere in that path, and a request carrying one is refused | same file |
+| AC-J167-3 | Unknown, malformed, other-tenant, sibling-school and deleted staff ids get the same 404 and write nothing | `backend/src/staff/payroll/payroll-payee-injection.spec.ts` |
+| AC-J167-4 | Ids are stored canonically and two spellings of one person are refused as a duplicate | `payroll-payee-injection.spec.ts` |
+| AC-J167-5 | A linked version keeps an already frozen member who has since left, and checks a new one | `payroll-no-payee-account.spec.ts` |
+| AC-J167-6 | The bank file columns are `staff_id,currency,net_amount` in both export paths | `payroll-no-payee-account.spec.ts`, `backend/src/export/cohort-export-fr-008-fr-009-fr-010.spec.ts` |
+| AC-J167-7 | The database accepts a new cohort member with no payee account | PGlite probe recorded in `docs/evidence/cloud-item-j167-report.json` |
 
 ---
 

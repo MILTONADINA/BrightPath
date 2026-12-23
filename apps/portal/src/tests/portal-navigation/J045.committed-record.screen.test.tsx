@@ -1,8 +1,10 @@
 /**
  * J045: the committed record of a session on the routed screens. The real route
- * tables, RBACRoute, release route gate, projection read and marking page, in a
- * release build: who committed, how many marks and which learners come from
- * the committed-record read.
+ * tables, RBACRoute, release route gate, projection read and marking page. In a
+ * non-release build, where the routes are open: who committed, how many marks
+ * and which learners come from the committed-record read. In a release build
+ * both routes stay closed, because the markable-classes read that opens them
+ * has no catalogue requirement yet.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, configure, fireEvent, render, screen, within } from '@testing-library/react';
@@ -19,22 +21,6 @@ const h = vi.hoisted(() => ({
 vi.mock('@/lib/api/backend-api-client', async () => {
   const { default: client } = await import('axios');
   return { backendApi: client.create() };
-});
-// The markable-classes read has no catalogue requirement yet, so a release build
-// cannot open these routes today. It is given one here, as route-gate.release
-// does; everything else in the declaration is the product's.
-vi.mock('@/components/navigation/capability-projection/teacherDeclarations.teaching', async (original) => {
-  const mod = await original<typeof import('@/components/navigation/capability-projection/teacherDeclarations.teaching')>();
-  const entry = mod.TEACHING_DECLARATIONS['/teacher/attendance/configured'];
-  return {
-    TEACHING_DECLARATIONS: {
-      ...mod.TEACHING_DECLARATIONS,
-      '/teacher/attendance/configured': {
-        ...entry,
-        operations: { ...entry.operations, AttendanceMarkableClassesController_findMarkableClasses: 'FX:markable' },
-      },
-    },
-  };
 });
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
@@ -112,10 +98,9 @@ function answer(url: string): unknown {
 }
 
 beforeEach(() => {
-  vi.stubEnv('MODE', 'production');
   h.requests.length = 0;
   h.admitted = [
-    'BP-ATTENDANCE-POLICY-001', 'BP-ATTENDANCE-PROJECTION-001', 'BP-ATTENDANCE-SESSION-001', 'FX:markable',
+    'BP-ATTENDANCE-POLICY-001', 'BP-ATTENDANCE-PROJECTION-001', 'BP-ATTENDANCE-SESSION-001',
   ];
   backendApi.defaults.adapter = async (config) => {
     h.requests.push(config);
@@ -128,16 +113,22 @@ afterEach(() => {
   __resetProjectionStoreForTests();
 });
 
+const ROUTES = [
+  ['/teacher/attendance/configured', 'teacher'],
+  ['/attendance/configured/mark', 'admin'],
+];
+
+function open(path: string, role: string) {
+  h.role = role;
+  const router = createMemoryRouter([...teacherRoutes, ...sharedRoutes], {
+    initialEntries: [`${path}?cohort=${cohort}&date=2026-12-22`],
+  });
+  render(<QueryClientProvider client={new QueryClient()}><RouterProvider router={router} /></QueryClientProvider>);
+}
+
 describe('J045 committed record on the routed screens', () => {
-  it.each([
-    ['/teacher/attendance/configured', 'teacher'],
-    ['/attendance/configured/mark', 'admin'],
-  ])('%s shows who committed, the count and the learners from the read', async (path, role) => {
-    h.role = role;
-    const router = createMemoryRouter([...teacherRoutes, ...sharedRoutes], {
-      initialEntries: [`${path}?cohort=${cohort}&date=2026-12-22`],
-    });
-    render(<QueryClientProvider client={new QueryClient()}><RouterProvider router={router} /></QueryClientProvider>);
+  it.each(ROUTES)('%s shows who committed, the count and the learners from the read', async (path, role) => {
+    open(path, role);
 
     fireEvent.mouseDown(await screen.findByRole('combobox', { name: 'Session' }));
     fireEvent.click(await screen.findByRole('option', { name: 'morning' }));
@@ -153,5 +144,16 @@ describe('J045 committed record on the routed screens', () => {
     expect(marks[1]).toHaveTextContent('Learner 3 (44444444)');
     expect(marks[1]).toHaveTextContent('Present, version 1');
     expect(h.requests.filter((request) => request.url?.endsWith('/commit'))).toHaveLength(1);
+  });
+
+  it.each(ROUTES)('%s stays closed in a release build until markable-classes is catalogued', async (path, role) => {
+    vi.stubEnv('MODE', 'production');
+    open(path, role);
+
+    expect(await screen.findByRole('heading', { name: 'Not available' })).toBeInTheDocument();
+    expect(screen.getByRole('status'))
+      .toHaveTextContent("This is not available in your school's release. Nothing was loaded or changed.");
+    expect(screen.queryByRole('combobox', { name: 'Session' })).toBeNull();
+    expect(h.requests.map((request) => request.url)).toEqual(['/me/capabilities']);
   });
 });

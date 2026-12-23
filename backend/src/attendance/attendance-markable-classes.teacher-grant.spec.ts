@@ -68,6 +68,10 @@ function world(): TeacherWorld {
     school: SCHOOL_B,
     homeroom: staff,
   });
+  // A section homeroom in the sibling school: the section read names no school,
+  // so only the class query's school predicate keeps it out.
+  seedClass(w, { id: 'class-9-sibling-section', school: SCHOOL_A2 });
+  seedSectionHomeroom(w, 'class-9-sibling-section', staff);
   return w;
 }
 
@@ -187,7 +191,23 @@ describe('FR-002 markable classes for a grant-only teacher', () => {
   it('FR-002 a grant in the sibling school lists only that school', async () => {
     const w = world();
     seedTeacherGrant(w, { organization_id: SCHOOL_A2 });
-    expect(ids(await list(w))).toEqual(['class-7-sibling-school']);
+    expect(ids(await list(w))).toEqual([
+      'class-7-sibling-school',
+      'class-9-sibling-section',
+    ]);
+  });
+
+  it('FR-002 never lists another tenant class that one of their sections points at', async () => {
+    const w = world();
+    seedTeacherGrant(w);
+    seedClass(w, { id: 'class-0-foreign', tenant: TENANT_B, school: SCHOOL_A });
+    w.db.class_sections.rows.push({
+      id: 'section-pointing-across',
+      class_id: 'class-0-foreign',
+      tenant_id: TENANT_A,
+      class_teacher_id: seedStaff(w),
+    });
+    expect(ids(await list(w))).toEqual(OWN);
   });
 
   it('FR-002 an impersonated request is refused and reads no grant', async () => {

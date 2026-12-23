@@ -256,6 +256,8 @@ try {
   );
   assert.equal(refused.status, 403, JSON.stringify(refused.body));
   assert.equal(refused.body.code, 'OPERATION.NOT_PERMITTED');
+  // RolesGuard answers the same code; this message is the grant check's own.
+  assert.equal(refused.body.message, 'An institution-named grant is required.');
   console.log(`${item} before the grant is stored: 403 ${refused.body.code}`);
 
   await grant(

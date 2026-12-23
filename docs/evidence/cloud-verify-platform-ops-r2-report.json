@@ -4,7 +4,7 @@
   "reviewed_head": "40c3de2a12b9a2ef8025ffd1a18e5ab75a924810",
   "round_under_review": "ccc96c5743..40c3de2a12",
   "branch_base": "6224309197",
-  "summary": "The evidence-hold and retraction fixes mostly refuse as described, and the restored tenancy files match the base. The branch cannot join the next batch: four shared test suites that neither builder report mentions are red because of it (including three retraction proofs), several declared gates are red until pins move, one tenant-isolation recheck has no test, and two paths can lose or falsely assure held bytes once file cleanup is admitted. Nothing here is live today: the modules are not wired and the authority ports refuse.",
+  "summary": "The evidence-hold and retraction fixes mostly refuse as described, and the restored tenancy files match the base. The branch cannot join the next batch: four shared test suites that neither builder report mentions are red because of it (including three retraction proofs), several declared gates are red until pins move, one tenant-isolation recheck has no test, and two paths can lose or falsely assure held bytes once file cleanup is admitted. The six new modules are not wired and their authority ports refuse. Changes to existing code do run: the retraction lock and isolation change, and the rejected-upload delete transaction. The callback-route merge and the exam-result read take their new rows from ports whose defaults add none (by reading).",
   "findings": [
     {
       "id": "F01",
@@ -48,7 +48,7 @@
         "backend/src/communication/fr-016-report-rows.spec.ts:215"
       ],
       "failing_scenario": "jest src/communication/fr-016-report-rows.spec.ts fails with \"TypeError: tx.$queryRaw is not a function\" (BP-COMMS-REPORT-001, BP-BLUEPRINT-0060-R03-AC-001, BP-BLUEPRINT-0479-R02-AC-001) and passes 6/6 on an export of the base. These prove that a held copy survives a retraction, so on this head they prove nothing past the lock. The product code is not at fault: the test double has no $queryRaw.",
-      "smallest_repair": "Add $queryRaw to that test double, without a cast, and assert it is called; change no assertion."
+      "smallest_repair": "Add $queryRaw to that test double, without a cast, and assert it is called; change no assertion. The spec is outside the builder lanes, so this needs CTO authorisation."
     },
     {
       "id": "F17",
@@ -60,7 +60,7 @@
         "backend/src/common/edge-function-registry.helper.spec.ts:128"
       ],
       "failing_scenario": "jest src/common/edge-function-registry.helper.spec.ts lists src/files/files-storage.service.ts:93 and passes 6/6 on an export of the base. The result IS returned and inspected (files/path-safety.helper.ts:139-145): the text sweep treats a call on the line after \"=>\" as unbound.",
-      "smallest_repair": "Write the callback as a block that returns the call, or keep it on the arrow line. Do not change the sweep."
+      "smallest_repair": "Write the callback as a block that returns the call (a one-line arrow is likely to be re-wrapped by the formatter). Do not change the sweep."
     },
     {
       "id": "F03",
@@ -162,7 +162,7 @@
         "backend/src/files/files-storage-gc.helper.ts:154 (log text)",
         "backend/src/files/files-storage-gc.helper.ts:444-471"
       ],
-      "failing_scenario": "purgeExpiredFileObjects and purgeStoredObject have no non-spec caller, so the GR-11 purge fix protects nothing that runs; the builder report says files-cron.controller.ts runs it (round 1 not_done), which I did not find. Probe Q3: commit fails after the delete: the sweep throws and stops, the row survives, the bytes are gone, a legal hold is accepted, the next sweep scans 0 rows. Probe Q4 (timeout cut to 1500 ms in the probe only): the delete outlives the transaction, the locks drop, a legal hold is accepted while the delete is pending.",
+      "failing_scenario": "purgeExpiredFileObjects and purgeStoredObject have no non-spec caller (files-cron.controller.ts:18-22 says the cron now runs FilesCleanupService instead), so the GR-11 purge fix protects nothing that runs; the round 1 report says that controller runs it, which is no longer so. Probe Q3: commit fails after the delete: the sweep throws and stops, the row survives, the bytes are gone, a legal hold is accepted, the next sweep scans 0 rows. Probe Q4 (timeout cut to 1500 ms in the probe only): the delete outlives the transaction, the locks drop, a legal hold is accepted while the delete is pending.",
       "smallest_repair": "Delete the dead functions. If they stay, catch per row, re-list after a failure, and drop the claim that the bytes are still retrievable."
     },
     {
@@ -186,7 +186,7 @@
         "backend/src/messages/message-versions/message-edit.helper.ts:125-148",
         "backend/src/messages/message-versions/message-retract.helper.ts:86-90"
       ],
-      "failing_scenario": "By lock order (not reproduced live): retraction holds FOR UPDATE on the message; edit inserts version N+1 and its foreign-key check waits for that row; retraction inserts N+1 and waits on the edit unique entry. The driver adapter maps 40P01 to P2034, so whichever is aborted goes through isVersionRace: the retraction retries once (untested, R5), an edit answers MESSAGE_VERSION_STALE_BASE. Neither disproved nor observed.",
+      "failing_scenario": "Both paths are existing, wired message code. By lock order (not reproduced live): retraction holds FOR UPDATE on the message; edit inserts version N+1 and its foreign-key check waits for that row; retraction inserts N+1 and waits on the edit unique entry. The driver adapter maps 40P01 to P2034, so whichever is aborted goes through isVersionRace: the retraction retries once (untested, R5), an edit answers MESSAGE_VERSION_STALE_BASE. Neither disproved nor observed.",
       "smallest_repair": "Lock the message row first in appendMessageEdit, and test the retry."
     },
     {
@@ -210,7 +210,7 @@
         "backend/src/integrations/governed-callback-routing.helper.ts:33",
         "backend/src/integrations/governed-callback-routing.helper.ts:47"
       ],
-      "failing_scenario": "Probe Q12: 101 published routes give 100 candidates; the 101st and the legacy route are excluded with no error or log.",
+      "failing_scenario": "Probe Q12: 101 published routes give 100 candidates; the 101st and the legacy route are excluded with no error or log. Needs published routes, so not reachable until the module is wired and its port bound.",
       "smallest_repair": "Narrow candidates by account reference before the cap, or refuse and log on overflow."
     },
     {
@@ -291,6 +291,438 @@
         "Four shared suites red that neither builder report names (F01, F02, F16, F17) and declared gate reds (F03).",
         "No pin, baseline or floor file is in the diff. No assertion removed or weakened (diffs of specs against 6224309197 and ccc96c5743).",
         "Out-of-lane spec edits: F15. docs/security/inventories/crypto-inventory.json is in the pre-answered generator lane; security-inventories --check: current."
+      ],
+      "changed_files_6224309197_to_40c3de2a12": [
+        {
+          "file": "backend/prisma/schema.prisma",
+          "change": "M",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/analytics/dto/governed-kcse-results.dto.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/analytics/governed-kcse-analytics.service.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/analytics/governed-kcse-results-isolation.spec.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/analytics/governed-kcse-results.controller.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/analytics/governed-kcse-results.module.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/analytics/governed-kcse-results.service.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/analytics/governed-kcse-results.spec.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/analytics/governed-kcse-rows.helper.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/analytics/kcse-analytics-scope.helper.ts",
+          "change": "M",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/analytics/kcse-analytics.service.ts",
+          "change": "M",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/common/feature-73-provider-custody-rows.spec.ts",
+          "change": "M",
+          "lane": "OUT OF LANE"
+        },
+        {
+          "file": "backend/src/common/graph-provider-custody-acceptance.spec.ts",
+          "change": "M",
+          "lane": "OUT OF LANE"
+        },
+        {
+          "file": "backend/src/files/files-storage-gc.cov.spec.ts",
+          "change": "M",
+          "lane": "OUT OF LANE"
+        },
+        {
+          "file": "backend/src/files/files-storage-gc.helper.spec.ts",
+          "change": "M",
+          "lane": "OUT OF LANE"
+        },
+        {
+          "file": "backend/src/files/files-storage-gc.helper.ts",
+          "change": "M",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/files/files-storage.service.spec.ts",
+          "change": "M",
+          "lane": "OUT OF LANE"
+        },
+        {
+          "file": "backend/src/files/files-storage.service.ts",
+          "change": "M",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/files/files.service.spec.ts",
+          "change": "M",
+          "lane": "OUT OF LANE"
+        },
+        {
+          "file": "backend/src/files/usage/dto/governed-evidence-holds.dto.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/files/usage/files-cleanup.helper.ts",
+          "change": "M",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/files/usage/files-cleanup.service.ts",
+          "change": "M",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/files/usage/files-legacy-hold.helper.spec.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/files/usage/files-legacy-hold.helper.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/files/usage/governed-evidence-hold-apply.helper.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/files/usage/governed-evidence-hold-isolation.spec.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/files/usage/governed-evidence-hold-safety.spec.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/files/usage/governed-evidence-hold-targets.spec.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/files/usage/governed-evidence-holds.controller.spec.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/files/usage/governed-evidence-holds.controller.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/files/usage/governed-evidence-holds.module.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/files/usage/governed-evidence-holds.service.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/files/usage/governed-evidence-holds.spec.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/integrations/dto/governed-callback-accounts.dto.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/integrations/governed-callback-accounts.controller.spec.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/integrations/governed-callback-accounts.controller.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/integrations/governed-callback-accounts.module.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/integrations/governed-callback-accounts.service.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/integrations/governed-callback-accounts.spec.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/integrations/governed-callback-routes.helper.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/integrations/governed-callback-routing.helper.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/integrations/governed-callback-scope.helper.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/integrations/provider-callback-routing.helper.ts",
+          "change": "M",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/integrations/provider-callback.service.ts",
+          "change": "M",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/messages/message-versions/fr-014-message-retract.spec.ts",
+          "change": "M",
+          "lane": "OUT OF LANE"
+        },
+        {
+          "file": "backend/src/messages/message-versions/message-retract.helper.ts",
+          "change": "M",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/queues/dto/governed-job-retention.dto.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/queues/dto/governed-webhook-retention.dto.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/queues/governed-job-retention.controller.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/queues/governed-job-retention.module.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/queues/governed-job-retention.service.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/queues/governed-job-retention.spec.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/queues/governed-platform-policy.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/queues/governed-webhook-retention.controller.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/queues/governed-webhook-retention.module.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/queues/governed-webhook-retention.service.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/queues/governed-webhook-retention.spec.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/release-control/dto/governed-operation-catalogue.dto.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/release-control/governed-operation-catalogue.controller.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/release-control/governed-operation-catalogue.module.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/release-control/governed-operation-catalogue.service.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/release-control/governed-operation-catalogue.spec.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/release-control/governed/governed-http.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/release-control/governed/governed-modules.spec.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/release-control/governed/governed-records.helper.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/release-control/governed/governed-records.repo-contract.test.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/release-control/governed/governed-records.service.spec.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/release-control/governed/governed-records.service.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/release-control/governed/governed.content.spec.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/release-control/governed/governed.content.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/release-control/governed/governed.errors.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/release-control/governed/governed.ports.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/release-control/governed/governed.responses.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/release-control/governed/governed.stores.spec.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/release-control/governed/governed.stores.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/release-control/governed/platform-record-authority.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/release-control/governed/school-record-authority.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/release-control/governed/testing/governed-http.spec-helper.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/release-control/governed/testing/governed-memory.spec-helper.ts",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "backend/src/release-control/governed/testing/governed-pglite.server.mjs",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "docs/evidence/nb-platform-ops-r2-report.json",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "docs/evidence/nb-platform-ops-report.json",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "docs/security/inventories/crypto-inventory.json",
+          "change": "M",
+          "lane": "in lane (pre-answered generator output)"
+        },
+        {
+          "file": "features/feature-55-api-provider-observability.md",
+          "change": "M",
+          "lane": "in lane"
+        },
+        {
+          "file": "supabase/migrations/20261223002500_nb_platform_ops_governed_records.sql",
+          "change": "A",
+          "lane": "in lane"
+        },
+        {
+          "file": "supabase/migrations/20261223002501_nb_platform_ops_retention_policies_append_only.sql",
+          "change": "A",
+          "lane": "in lane"
+        }
       ]
     },
     "AC8": {
@@ -385,7 +817,7 @@
       "guard_removed": "SQL: promoted_path clause removed",
       "file": "backend/src/files/usage/files-legacy-hold.helper.ts",
       "status": "SURVIVED",
-      "spec": "src/files/usage/files-legacy-hold.helper.spec.ts",
+      "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
       "failing_test": null,
       "rerun_against_dependent_specs": {
         "unit": "Tests:       1732 passed, 1732 total",
@@ -399,7 +831,7 @@
       "guard_removed": "SQL: tenant predicate on file_records removed",
       "file": "backend/src/files/usage/files-legacy-hold.helper.ts",
       "status": "SURVIVED",
-      "spec": "src/files/usage/files-legacy-hold.helper.spec.ts",
+      "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
       "failing_test": null,
       "rerun_against_dependent_specs": {
         "unit": "Tests:       1732 passed, 1732 total",
@@ -413,7 +845,7 @@
       "guard_removed": "SQL: tenant predicate on file_objects removed",
       "file": "backend/src/files/usage/files-legacy-hold.helper.ts",
       "status": "SURVIVED",
-      "spec": "src/files/usage/files-legacy-hold.helper.spec.ts",
+      "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
       "failing_test": null,
       "rerun_against_dependent_specs": {
         "unit": "Tests:       1732 passed, 1732 total",
@@ -427,7 +859,7 @@
       "guard_removed": "SQL: FOR UPDATE removed from both purge-side locks",
       "file": "backend/src/files/usage/files-legacy-hold.helper.ts",
       "status": "SURVIVED",
-      "spec": "src/files/usage/files-legacy-hold.helper.spec.ts",
+      "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
       "failing_test": null,
       "rerun_against_dependent_specs": {
         "unit": "Tests:       1732 passed, 1732 total",
@@ -441,16 +873,16 @@
       "guard_removed": "SQL: publication row lock FOR UPDATE removed (file_record and message)",
       "file": "backend/src/files/usage/governed-evidence-hold-apply.helper.ts",
       "status": "KILLED",
-      "spec": "src/files/usage/governed-evidence-hold-safety.spec.ts",
-      "failing_test": null
+      "spec": "src/files/usage/governed-evidence-hold-targets.spec.ts",
+      "failing_test": "GR-11 and GR-12 hold targets \u203a publishing a file_record hold locks its row"
     },
     {
       "id": "L2",
       "guard_removed": "publication row lock not taken at all",
       "file": "backend/src/files/usage/governed-evidence-hold-apply.helper.ts",
       "status": "KILLED",
-      "spec": "src/files/usage/governed-evidence-hold-safety.spec.ts",
-      "failing_test": null
+      "spec": "src/files/usage/governed-evidence-hold-targets.spec.ts",
+      "failing_test": "GR-11 and GR-12 hold targets \u203a publishing a file_record hold locks its row"
     },
     {
       "id": "R1",
@@ -481,7 +913,7 @@
       "guard_removed": "retraction lock tenant predicate removed",
       "file": "backend/src/messages/message-versions/message-retract.helper.ts",
       "status": "SURVIVED",
-      "spec": "src/messages/message-versions/fr-014-message-retract.spec.ts",
+      "spec": "src/files/usage/governed-evidence-hold-safety.spec.ts",
       "failing_test": null,
       "rerun_against_dependent_specs": {
         "unit": "Tests:       3 failed, 822 passed, 825 total",
@@ -495,7 +927,7 @@
       "guard_removed": "retraction retry on version race removed",
       "file": "backend/src/messages/message-versions/message-retract.helper.ts",
       "status": "SURVIVED",
-      "spec": "src/messages/message-versions/fr-014-message-retract.spec.ts",
+      "spec": "src/files/usage/governed-evidence-hold-safety.spec.ts",
       "failing_test": null,
       "rerun_against_dependent_specs": {
         "unit": "Tests:       3 failed, 822 passed, 825 total",
@@ -541,15 +973,15 @@
       "guard_removed": "legal hold becomes releasable",
       "file": "backend/src/files/usage/governed-evidence-hold-apply.helper.ts",
       "status": "KILLED",
-      "spec": "src/files/usage/governed-evidence-hold-safety.spec.ts",
-      "failing_test": null
+      "spec": "src/files/usage/governed-evidence-holds.spec.ts",
+      "failing_test": "J163 governed evidence holds \u203a GR-07 a legal hold is never released"
     },
     {
       "id": "A6",
       "guard_removed": "supersede may expire a legal row (legal_hold:false filter removed)",
       "file": "backend/src/files/usage/governed-evidence-hold-apply.helper.ts",
       "status": "SURVIVED",
-      "spec": "src/files/usage/governed-evidence-hold-safety.spec.ts",
+      "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
       "failing_test": null
     },
     {
@@ -557,31 +989,31 @@
       "guard_removed": "supersede/release no longer expires the earlier row",
       "file": "backend/src/files/usage/governed-evidence-hold-apply.helper.ts",
       "status": "KILLED",
-      "spec": "src/files/usage/governed-evidence-hold-safety.spec.ts",
-      "failing_test": null
+      "spec": "src/files/usage/governed-evidence-holds.spec.ts",
+      "failing_test": "J163 governed evidence holds \u203a GR-07 a published release ends a hold; a later version replaces it"
     },
     {
       "id": "A8",
       "guard_removed": "school predicate removed: file_object/file_record target check",
       "file": "backend/src/files/usage/governed-evidence-hold-apply.helper.ts",
       "status": "KILLED",
-      "spec": "src/files/usage/governed-evidence-hold-safety.spec.ts",
-      "failing_test": null
+      "spec": "src/files/usage/governed-evidence-hold-targets.spec.ts",
+      "failing_test": "GR-11 and GR-12 hold targets \u203a refuses a file record of another school"
     },
     {
       "id": "A9",
       "guard_removed": "school predicate removed: message sender school",
       "file": "backend/src/files/usage/governed-evidence-hold-apply.helper.ts",
       "status": "KILLED",
-      "spec": "src/files/usage/governed-evidence-hold-safety.spec.ts",
-      "failing_test": null
+      "spec": "src/files/usage/governed-evidence-hold-isolation.spec.ts",
+      "failing_test": "GR-AC4 hold target \u203a refuses a sender in another school"
     },
     {
       "id": "A10",
       "guard_removed": "publication does not recheck the target",
       "file": "backend/src/files/usage/governed-evidence-hold-apply.helper.ts",
       "status": "SURVIVED",
-      "spec": "src/files/usage/governed-evidence-hold-safety.spec.ts",
+      "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
       "failing_test": null,
       "rerun_against_dependent_specs": {
         "unit": "Tests:       37 passed, 37 total",
@@ -627,8 +1059,8 @@
       "guard_removed": "default school port isNamedApprover admits",
       "file": "backend/src/release-control/governed/governed.ports.ts",
       "status": "KILLED",
-      "spec": "src/files/usage/governed-evidence-holds.spec.ts",
-      "failing_test": null
+      "spec": "src/analytics/governed-kcse-results.spec.ts",
+      "failing_test": "J116 governed national exam results \u203a GR-AC2 refuses the drafter, unnamed people and the default port"
     },
     {
       "id": "P4",
@@ -643,16 +1075,16 @@
       "guard_removed": "self approval allowed by the service",
       "file": "backend/src/release-control/governed/governed-records.service.ts",
       "status": "KILLED",
-      "spec": "src/release-control/governed/governed-records.service.spec.ts",
-      "failing_test": null
+      "spec": "src/files/usage/governed-evidence-holds.spec.ts",
+      "failing_test": "J163 governed evidence holds \u203a GR-AC2 the drafter cannot publish and unnamed people are refused"
     },
     {
       "id": "G2",
       "guard_removed": "already-published refusal removed",
       "file": "backend/src/release-control/governed/governed-records.service.ts",
       "status": "KILLED",
-      "spec": "src/release-control/governed/governed-records.service.spec.ts",
-      "failing_test": null
+      "spec": "src/integrations/governed-callback-accounts.spec.ts",
+      "failing_test": "J139 governed provider callback accounts \u203a GR-AC5 a replayed key is applied once; other content under it is refused"
     },
     {
       "id": "G3",
@@ -675,40 +1107,40 @@
       "guard_removed": "publish replay digest check removed",
       "file": "backend/src/release-control/governed/governed-records.service.ts",
       "status": "KILLED",
-      "spec": "src/release-control/governed/governed-records.service.spec.ts",
-      "failing_test": null
+      "spec": "src/integrations/governed-callback-accounts.spec.ts",
+      "failing_test": "J139 governed provider callback accounts \u203a GR-AC5 a replayed key is applied once; other content under it is refused"
     },
     {
       "id": "G6",
       "guard_removed": "draft replay digest check removed",
       "file": "backend/src/release-control/governed/governed-records.service.ts",
       "status": "KILLED",
-      "spec": "src/release-control/governed/governed-records.service.spec.ts",
-      "failing_test": null
+      "spec": "src/integrations/governed-callback-accounts.spec.ts",
+      "failing_test": "J139 governed provider callback accounts \u203a GR-AC5 a replayed key is applied once; other content under it is refused"
     },
     {
       "id": "S1",
       "guard_removed": "school predicate removed from byId (publish lookup)",
       "file": "backend/src/release-control/governed/governed.stores.ts",
       "status": "KILLED",
-      "spec": "src/release-control/governed/governed-records.service.spec.ts",
-      "failing_test": null
+      "spec": "src/release-control/governed/governed.stores.spec.ts",
+      "failing_test": "GR-AC4 school store isolation \u203a byId reads nothing for another school or tenant"
     },
     {
       "id": "S2",
       "guard_removed": "school predicate removed from page (list)",
       "file": "backend/src/release-control/governed/governed.stores.ts",
       "status": "KILLED",
-      "spec": "src/release-control/governed/governed-records.service.spec.ts",
-      "failing_test": null
+      "spec": "src/release-control/governed/governed.stores.spec.ts",
+      "failing_test": "GR-AC4 school store isolation \u203a page reads nothing for another school or tenant"
     },
     {
       "id": "S3",
       "guard_removed": "school predicate removed from latestPublished",
       "file": "backend/src/release-control/governed/governed.stores.ts",
       "status": "KILLED",
-      "spec": "src/release-control/governed/governed-records.service.spec.ts",
-      "failing_test": null
+      "spec": "src/release-control/governed/governed.stores.spec.ts",
+      "failing_test": "GR-AC4 school store isolation \u203a latestPublished reads nothing for another school or tenant"
     },
     {
       "id": "Q1",
@@ -763,8 +1195,8 @@
       "guard_removed": "retention list operator check removed",
       "file": "backend/src/queues/governed-platform-policy.ts",
       "status": "KILLED",
-      "spec": "src/queues/governed-job-retention.spec.ts",
-      "failing_test": null
+      "spec": "src/queues/governed-webhook-retention.spec.ts",
+      "failing_test": "J198 governed webhook retention \u203a GR-AC2 refuses the drafter, an unnamed operator and the default port"
     },
     {
       "id": "O1",
@@ -795,7 +1227,7 @@
       "guard_removed": "publication does not recheck the learner",
       "file": "backend/src/analytics/governed-kcse-results.service.ts",
       "status": "SURVIVED",
-      "spec": "src/analytics/governed-kcse-results.spec.ts",
+      "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
       "failing_test": null,
       "rerun_against_dependent_specs": {
         "unit": "Tests:       14 passed, 14 total",
@@ -1035,7 +1467,7 @@
       "guard_removed": "publication does not recheck the route",
       "file": "backend/src/integrations/governed-callback-accounts.service.ts",
       "status": "SURVIVED",
-      "spec": "src/integrations/governed-callback-accounts.spec.ts",
+      "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
       "failing_test": null,
       "rerun_against_dependent_specs": {
         "unit": "Tests:       22 passed, 22 total",
@@ -1081,16 +1513,16 @@
       "guard_removed": "non-BFF session accepted as operator",
       "file": "backend/src/release-control/governed/governed-http.ts",
       "status": "KILLED",
-      "spec": "src/files/usage/governed-evidence-holds.controller.spec.ts",
-      "failing_test": null
+      "spec": "src/integrations/governed-callback-accounts.controller.spec.ts",
+      "failing_test": "J139 routes (GR-AC5) \u203a refuses a request without a BFF operator session"
     },
     {
       "id": "W4",
       "guard_removed": "missing Idempotency-Key accepted",
       "file": "backend/src/release-control/governed/governed-http.ts",
       "status": "KILLED",
-      "spec": "src/files/usage/governed-evidence-holds.controller.spec.ts",
-      "failing_test": null
+      "spec": "src/integrations/governed-callback-accounts.controller.spec.ts",
+      "failing_test": "J139 routes (GR-AC5) \u203a refuses malformed input, a secret field, a missing key and an oversize page"
     }
   ],
   "doubts": [
@@ -1242,6 +1674,7 @@
     "Module coverage compared with the base commit: not measured.",
     "Whether any script pins a hash of the two edited custody specs: the search output was too large to examine fully.",
     "The rest of scripts/ci-local-gates.sh: only the gates listed under commands were run.",
+    "The *.integration.spec.ts suites (they need a database).",
     "check-migration-review on the base (needs a git work tree)."
   ],
   "full_suite": {

@@ -8,6 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 export interface OnboardingCaller {
   userId: string;
   tenantId?: string | null;
+  impersonationSessionId?: string;
 }
 
 export interface OnboardingEvent {

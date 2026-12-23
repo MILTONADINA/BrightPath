@@ -15,7 +15,8 @@ import { OnboardingController } from './onboarding.controller';
 import { OnboardingService } from './onboarding.service';
 
 /**
- * INV-TENANCY-001: the onboarding-state reads state the session tenant.
+ * INV-TENANCY-001: the onboarding-state reads state the session tenant. The
+ * caller's own row with no tenant is the session's too (feature-37 FR-004.a).
  *
  * Only authentication is synthetic (it supplies the session). The controller,
  * both services and RolesGuard are real; the routes are @SkipRoles, and the
@@ -56,9 +57,9 @@ function state(
 const OWN = [
   state(MINE_OLDEST, USER, TENANT, 'end_user', 1),
   state(MINE_NEWER, USER, TENANT, 'teacher', 2),
+  state(NO_TENANT, USER, null, 'school_admin', 4),
 ];
 const NOT_OWN = [
-  state(NO_TENANT, USER, null, 'school_admin', 4),
   state(FOREIGN, USER, FOREIGN_TENANT, 'group_admin', 5),
   state(OTHER_USERS, OTHER_USER, TENANT, 'end_user', 3),
 ];
@@ -148,21 +149,20 @@ describe('onboarding state reads state the session tenant (HTTP)', () => {
   };
 
   describe.each(['/onboarding/state', '/onboarding/status'])('%s', (path) => {
-    it("lists and counts only the session tenant's rows", async () => {
+    it("lists and counts the session tenant's rows and the caller's untenanted one", async () => {
       const result = await page(path);
-      expect(result.ids).toEqual([MINE_NEWER, MINE_OLDEST]);
-      expect(result.meta.total).toBe(2);
+      expect(result.ids).toEqual([NO_TENANT, MINE_NEWER, MINE_OLDEST]);
+      expect(result.meta.total).toBe(3);
     });
 
     it('still continues from a cursor in the session tenant', async () => {
       const result = await page(`${path}?cursor=${MINE_NEWER}`);
       expect(result.ids).toEqual([MINE_OLDEST]);
-      expect(result.meta.total).toBe(2);
+      expect(result.meta.total).toBe(3);
     });
 
     it.each([
       ['a foreign-tenant row', FOREIGN],
-      ['a row with no tenant', NO_TENANT],
       ["another user's row", OTHER_USERS],
     ])('answers a cursor naming %s like an absent id', async (_label, id) => {
       const absent = await get(`${path}?cursor=${ABSENT}`).expect(200);
@@ -182,12 +182,12 @@ describe('onboarding state reads state the session tenant (HTTP)', () => {
   describe('/onboarding/incomplete-state', () => {
     const path = '/onboarding/incomplete-state';
 
-    it("returns the session tenant's newest incomplete row", async () => {
+    it("returns the caller's newest incomplete row, untenanted included", async () => {
       const response = await get(path).expect(200);
-      expect((response.body as { id: string }).id).toBe(MINE_NEWER);
+      expect((response.body as { id: string }).id).toBe(NO_TENANT);
     });
 
-    it('answers the same with only foreign and no-tenant rows as with none', async () => {
+    it("answers the same with only foreign and another user's rows as with none", async () => {
       rows = [];
       const none = await get(path).expect(200);
       rows = [...NOT_OWN];

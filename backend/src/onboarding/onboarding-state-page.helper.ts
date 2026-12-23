@@ -2,11 +2,13 @@ import { PrismaService } from '../prisma/prisma.service';
 import { toIdCursorPage } from '../common/id-cursor-page.helper';
 import type { OnboardingListQueryDto } from './dto/list-query.dto';
 import { clampListLimit, cursorArgs } from './onboarding-list-page.helper';
+import { ownTenantFilter } from './onboarding-state-adoption.helper';
 
 /**
  * Who is reading: the authenticated subject and the session's tenant, never a
  * request value. INV-TENANCY-001: every read below states that tenant, so a row
- * of another tenant, or with no tenant, is not this session's.
+ * of another tenant is not this session's. The caller's own row with no tenant
+ * is, as feature-37 FR-004.a says (never for an impersonated session).
  *
  * PROVISIONAL: a session with no tenant owns no row, so no query is sent (an
  * `undefined` filter is dropped by Prisma and would span every tenant).
@@ -14,6 +16,7 @@ import { clampListLimit, cursorArgs } from './onboarding-list-page.helper';
 export interface SessionScope {
   sub: string;
   tenant_id?: string | null;
+  impersonationSessionId?: string;
 }
 
 /** The caller's newest unfinished onboarding row in the session tenant. */
@@ -25,7 +28,7 @@ export async function findIncompleteOnboardingState(
   return prisma.onboarding_state.findFirst({
     where: {
       user_id: scope.sub,
-      tenant_id: scope.tenant_id,
+      ...ownTenantFilter(scope.tenant_id, scope.impersonationSessionId),
       completed_at: null,
     },
     orderBy: { created_at: 'desc' },
@@ -40,7 +43,10 @@ export async function findOnboardingStatePage(
 ) {
   const limit = clampListLimit(query);
   if (!scope.tenant_id) return toIdCursorPage([], limit, 0);
-  const where = { user_id: scope.sub, tenant_id: scope.tenant_id };
+  const where = {
+    user_id: scope.sub,
+    ...ownTenantFilter(scope.tenant_id, scope.impersonationSessionId),
+  };
   // The database positions a cursor row without applying `where`, so a cursor
   // outside this scope must answer exactly like an id that names no row.
   if (

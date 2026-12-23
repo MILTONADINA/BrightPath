@@ -322,7 +322,11 @@ describe('OnboardingOtpService', () => {
       });
       expect(r).toEqual({ id: 's1' });
       expect(prisma.onboarding_state.findFirst).toHaveBeenCalledWith({
-        where: { user_id: 'user-1', tenant_id: 'tenant-1', completed_at: null },
+        where: {
+          user_id: 'user-1',
+          OR: [{ tenant_id: 'tenant-1' }, { tenant_id: null }],
+          completed_at: null,
+        },
         orderBy: { created_at: 'desc' },
       });
     });
@@ -354,12 +358,18 @@ describe('OnboardingOtpService', () => {
         meta: { total: 2, limit: 25, hasMore: false, nextCursor: null },
       });
       expect(prisma.onboarding_state.findMany).toHaveBeenCalledWith({
-        where: { user_id: 'user-1', tenant_id: 'tenant-1' },
+        where: {
+          user_id: 'user-1',
+          OR: [{ tenant_id: 'tenant-1' }, { tenant_id: null }],
+        },
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         take: 26,
       });
       expect(prisma.onboarding_state.count).toHaveBeenCalledWith({
-        where: { user_id: 'user-1', tenant_id: 'tenant-1' },
+        where: {
+          user_id: 'user-1',
+          OR: [{ tenant_id: 'tenant-1' }, { tenant_id: null }],
+        },
       });
     });
 
@@ -378,13 +388,16 @@ describe('OnboardingOtpService', () => {
       expect(prisma.onboarding_state.findFirst).toHaveBeenCalledWith({
         where: {
           user_id: 'user-1',
-          tenant_id: 'tenant-1',
+          OR: [{ tenant_id: 'tenant-1' }, { tenant_id: null }],
           id: '00000000-0000-4000-8000-000000000001',
         },
         select: { id: true },
       });
       expect(prisma.onboarding_state.findMany).toHaveBeenCalledWith({
-        where: { user_id: 'user-1', tenant_id: 'tenant-1' },
+        where: {
+          user_id: 'user-1',
+          OR: [{ tenant_id: 'tenant-1' }, { tenant_id: null }],
+        },
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         take: 2,
         cursor: { id: '00000000-0000-4000-8000-000000000001' },

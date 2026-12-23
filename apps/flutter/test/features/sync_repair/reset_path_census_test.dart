@@ -32,6 +32,23 @@ List<String> secondCallers(Map<String, String> sources) => [
           entry.key,
     ];
 
+/// A conflicted row is evidence: nothing outside the queue may discard one.
+final _conflictDiscard = RegExp(
+  r'\bdiscardConflict(?:ed|ById|edAtomically)?\b',
+);
+const _conflictQueueFiles = {
+  'lib/core/offline/sync_queue_scoped_ops.dart',
+  'lib/core/offline/sync_queue_conflict_ops.dart',
+  'lib/core/offline/sync_queue_conflict_mutations.dart',
+};
+
+List<String> conflictDiscarders(Map<String, String> sources) => [
+      for (final entry in sources.entries)
+        if (!_conflictQueueFiles.contains(entry.key) &&
+            _conflictDiscard.hasMatch(entry.value.replaceAll(_comment, '')))
+          entry.key,
+    ];
+
 Map<String, String> _productionSources() => {
       for (final file in Directory('lib').listSync(recursive: true))
         if (file is File && file.path.endsWith('.dart'))
@@ -74,5 +91,27 @@ void main() {
       }),
       isEmpty,
     );
+  });
+
+  test('no production file discards a conflicted row outside the queue', () {
+    expect(conflictDiscarders(_productionSources()), isEmpty);
+  });
+
+  test('a conflict discard call or tear-off fails the census', () {
+    final sources = _productionSources();
+    for (final planted in [
+      'f(q) => q.discardConflictById("id");',
+      'f(q) => q.discardConflicted(userId: "u");',
+      'final onTap = queue.discardConflictedAtomically;',
+      'int f(q) => SyncQueueConflictMutations.discardConflicted(q);',
+    ]) {
+      expect(
+        conflictDiscarders(
+          {...sources, 'lib/features/planted.dart': planted},
+        ),
+        ['lib/features/planted.dart'],
+        reason: planted,
+      );
+    }
   });
 }

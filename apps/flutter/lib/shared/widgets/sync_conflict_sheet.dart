@@ -1,27 +1,37 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/offline/sync_queue.dart';
+import '../../l10n/l10n_context.dart';
 import 'sync_conflict_row.dart';
 
-enum SyncConflictResolution { resolved, stale, sessionChanged, failed }
+enum SyncConflictResolution {
+  resolved,
+  stale,
+  sessionChanged,
+  failed,
+
+  /// "Keep mine" sent nothing: the row is still in review.
+  stays
+}
 
 typedef ResolveSyncConflict = Future<SyncConflictResolution> Function(
   SyncOperation operation,
 );
 
-/// Resolution sheet for conflicted offline writes (R7-14). Keep-mine re-applies
-/// the local change on top of the server value; accept-server discards it.
+/// Sheet for conflicted offline writes (R7-14). Keep-mine re-applies the local
+/// change on top of the server value. Nothing here discards it: the other
+/// action opens the conflicts screen.
 class SyncConflictSheet extends StatefulWidget {
   const SyncConflictSheet({
     super.key,
     required this.conflicts,
     required this.onKeepMine,
-    required this.onAcceptServer,
+    required this.onReview,
   });
 
   final List<SyncOperation> conflicts;
   final ResolveSyncConflict onKeepMine;
-  final ResolveSyncConflict onAcceptServer;
+  final VoidCallback onReview;
 
   @override
   State<SyncConflictSheet> createState() => _SyncConflictSheetState();
@@ -35,12 +45,18 @@ class _SyncConflictSheetState extends State<SyncConflictSheet> {
     });
   String? _resolvingId;
 
+  /// Shown inside the sheet: a snack bar would sit behind it.
+  String? _notice;
+
   Future<void> _resolve(
     SyncOperation operation,
     ResolveSyncConflict action,
   ) async {
     if (_resolvingId != null) return;
-    setState(() => _resolvingId = operation.id);
+    setState(() {
+      _resolvingId = operation.id;
+      _notice = null;
+    });
     var outcome = SyncConflictResolution.failed;
     try {
       outcome = await action(operation);
@@ -63,6 +79,12 @@ class _SyncConflictSheetState extends State<SyncConflictSheet> {
       case SyncConflictResolution.failed:
         _showMessage('Could not resolve this change.');
         setState(() => _resolvingId = null);
+        return;
+      case SyncConflictResolution.stays:
+        setState(() {
+          _resolvingId = null;
+          _notice = context.l10n.syncConflictStaysInReview;
+        });
         return;
     }
     if (_remaining.isEmpty) {
@@ -111,6 +133,18 @@ class _SyncConflictSheetState extends State<SyncConflictSheet> {
                 style: theme.textTheme.bodyMedium,
               ),
               const SizedBox(height: 12),
+              if (_notice != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      _notice!,
+                      style: theme.textTheme.bodyMedium
+                          ?.copyWith(color: theme.colorScheme.error),
+                    ),
+                  ),
+                ),
               Expanded(
                 child: ListView.separated(
                   itemCount: _remaining.length,
@@ -121,8 +155,7 @@ class _SyncConflictSheetState extends State<SyncConflictSheet> {
                       operation: operation,
                       busy: _resolvingId != null,
                       onKeepMine: () => _resolve(operation, widget.onKeepMine),
-                      onAcceptServer: () =>
-                          _resolve(operation, widget.onAcceptServer),
+                      onReview: widget.onReview,
                     );
                   },
                 ),

@@ -100,9 +100,9 @@ export async function registerHoldBasis(
       return hold?.id ?? null;
     });
   } catch (err) {
-    // Error class only: a driver message can carry identifiers.
+    // Error class or value type only: a driver message can carry identifiers.
     new Logger('RightsCaseLegalHold').warn(
-      `Legal-hold register unreadable: ${(err as Error).name}`,
+      `Legal-hold register unreadable: ${err instanceof Error ? err.name : typeof err}`,
     );
     return HOLDS_UNKNOWN_REF;
   }

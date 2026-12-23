@@ -1,4 +1,4 @@
-import { Type } from '@nestjs/common';
+import { Logger, Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { PrismaService } from '../prisma/prisma.service';
 import { RightsCaseDecisionService } from './rights-case-decision.service';
@@ -665,5 +665,36 @@ describe('AC1 the basis among several holds in force is the oldest row', () => {
     await expect(
       plan({ holds: [hold({ id: FOREIGN_HOLD }), hold()] }),
     ).resolves.toEqual(allExcepted(HOLD));
+  });
+});
+
+describe('AC6 whatever the failed register read rejects with is held', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each<[string, unknown, string]>([
+    ['an error', new TypeError(`no row for ${SUBJECT}`), 'TypeError'],
+    ['a null rejection', null, 'object'],
+    ['a text rejection', `no row for ${SUBJECT}`, 'string'],
+  ])('logs only the kind of %s', async (_label, reason, kind) => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    const db = database();
+    db.tx.privacy_legal_holds.findFirst.mockRejectedValueOnce(reason);
+    const decisions = await build(RightsCaseDecisionService, db.prisma);
+
+    await decisions.decide(actor, 'c1', {
+      expected_version: 1,
+      decision: 'GRANTED',
+      reason: 'r',
+    });
+
+    expect(warn.mock.calls).toEqual([
+      [`Legal-hold register unreadable: ${kind}`],
+    ]);
+    expect(
+      db.tx.rights_work_items.upsert.mock.calls[0][0].create,
+    ).toMatchObject({
+      state: 'EXCEPTED',
+      lawful_exception_ref: 'HOLDS_UNKNOWN',
+    });
   });
 });

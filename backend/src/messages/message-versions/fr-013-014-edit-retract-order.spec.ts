@@ -2,8 +2,11 @@
  * Feature 55 GR-12 with FR-013 and FR-014: an edit and a retraction of one
  * message take the message row lock first, so their interleaving cannot
  * deadlock. The fake holds row and version-key locks until commit, as
- * PostgreSQL does, and reports a wait cycle the way PostgreSQL would.
+ * PostgreSQL does, reports a wait cycle the way PostgreSQL would, and aborts a
+ * serializable locking read of a row changed while it waited (SQLSTATE 40001,
+ * in the shape Prisma reports for a raw statement).
  */
+import { Prisma } from '@prisma/client';
 import { asPrisma } from '../../release-control/governed/testing/governed-memory.spec-helper';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { appendMessageEdit } from './message-edit.helper';
@@ -70,15 +73,35 @@ function database(pause: 'evidence_holds' | 'conversations') {
     own.keys.push(key);
   }
 
-  function client(own: Session) {
+  let rowChanges = 0;
+  const serializationFailure = () =>
+    new Prisma.PrismaClientKnownRequestError('Raw query failed', {
+      code: 'P2010',
+      clientVersion: 'test',
+      meta: {
+        driverAdapterError: {
+          name: 'DriverAdapterError',
+          cause: { kind: 'TransactionWriteConflict', originalCode: '40001' },
+        },
+      },
+    });
+
+  function client(own: Session, options: { isolationLevel?: string }) {
     const writeMessage = async (data: object) => {
       await lock(own, 'row');
-      own.commits.push(() => Object.assign(message, data));
+      own.commits.push(() => {
+        rowChanges += 1;
+        Object.assign(message, data);
+      });
       return { ...message, ...data, users: {} };
     };
     return {
       $queryRaw: async () => {
+        // A serializable snapshot is taken before the lock wait.
+        const seen = rowChanges;
         await lock(own, 'row');
+        if (options.isolationLevel === 'Serializable' && rowChanges !== seen)
+          throw serializationFailure();
         return [];
       },
       conversation_messages: {
@@ -129,12 +152,12 @@ function database(pause: 'evidence_holds' | 'conversations') {
   const prisma = asPrisma({
     $transaction: async <R>(
       run: (tx: unknown) => Promise<R>,
-      options: unknown,
+      options: { isolationLevel?: string },
     ): Promise<R> => {
       isolation.push(options);
       const own = session();
       try {
-        const result = await run(client(own));
+        const result = await run(client(own, options));
         own.commits.forEach((commit) => commit());
         return result;
       } finally {
@@ -162,7 +185,7 @@ const retraction = {
 };
 
 describe('an edit and a retraction of one message, interleaved', () => {
-  it('retraction first: the edit waits for the row and then finds it retracted', async () => {
+  it('retraction first: the edit waits for the row and is refused as stale', async () => {
     const db = database('evidence_holds');
     const retracted = retractMessage(db.prisma, retraction);
     const edited = appendMessageEdit(db.prisma, edit);
@@ -174,7 +197,7 @@ describe('an edit and a retraction of one message, interleaved', () => {
     });
     expect(second).toMatchObject({
       status: 'rejected',
-      reason: { code: ErrorCode.RESOURCE_NOT_FOUND },
+      reason: { code: ErrorCode.MESSAGE_VERSION_STALE_BASE },
     });
     expect(db.versions.map((v) => v.kind)).toEqual(['ORIGINAL', 'RETRACTION']);
   });
@@ -195,12 +218,12 @@ describe('an edit and a retraction of one message, interleaved', () => {
     expect(db.message).toMatchObject({ content: 'Edited', is_deleted: true });
   });
 
-  it('both read committed, so each read after the lock sees what was committed', async () => {
+  it('the edit stays serializable; the retraction reads what was committed', async () => {
     const db = database('conversations');
     await appendMessageEdit(db.prisma, edit);
     await retractMessage(db.prisma, retraction);
     expect(db.isolation).toEqual([
-      { isolationLevel: 'ReadCommitted' },
+      { isolationLevel: 'Serializable' },
       { isolationLevel: 'ReadCommitted' },
     ]);
   });

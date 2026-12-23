@@ -168,10 +168,7 @@ export async function appendMessageEdit(
         });
         return { version, message: updated, replayed: false };
       },
-      // Read committed, as a retraction: each read after the lock sees what was
-      // committed while waiting. The row lock serialises the writers and the
-      // version key still refuses a second writer of one version.
-      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
   } catch (error) {
     if (isVersionRace(error)) throw staleBase();

@@ -46,6 +46,8 @@ export function prismaDouble(
     academic_years: model(),
     academic_calendar_versions: model(),
     academic_calendar_terms: model(),
+    // Publishing a calendar writes the term rows the journeys read (BM-085).
+    terms: model(),
     academic_cohort_versions: model(),
     academic_assignment_versions: model(),
     academic_resource_versions: model(),

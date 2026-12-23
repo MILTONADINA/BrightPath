@@ -40,6 +40,13 @@ beforeEach(() => {
 });
 
 describe('GradeLevelManagement', () => {
+  it('says "Not stated" for a level written from a level structure (BM-085)', () => {
+    gl.gradeLevels = [{ ...grade('g3', 'Grade 3', 'G3', 3, 'primary'), education_level: null }];
+    renderIt();
+    const row = screen.getByRole('row', { name: /Grade 3/ });
+    expect(within(row).getByText('Not stated')).toBeInTheDocument();
+  });
+
   it('shows only a progress indicator while grade levels load', () => {
     gl.isLoading = true;
     renderIt();

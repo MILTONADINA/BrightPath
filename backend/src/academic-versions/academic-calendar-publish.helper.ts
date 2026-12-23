@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { PrismaService } from '../prisma/prisma.service';
+import { deriveCalendarTerms } from './academic-calendar-derived-terms.helper';
 import type { CalendarDraftError } from './academic-calendar-validation.helper';
 import {
   academicVersionNotFound,
@@ -61,6 +62,8 @@ export async function publishCalendarInTransaction(
         if (claimed.count !== 1)
           throw academicVersionStale('The calendar draft');
         await tx.$executeRaw`SELECT public.academic_calendar_publish(${input.tenantId}::uuid, ${input.organizationId}::uuid, ${input.versionId}::uuid, ${input.actorId}::uuid)`;
+        // The rows the journeys read, or the whole publish is refused (BM-085).
+        await deriveCalendarTerms(tx, input);
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );

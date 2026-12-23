@@ -6,12 +6,7 @@ import {
 import type { RoleCapability } from '../auth/role-grants/first-school-role.catalogue';
 import { capabilitiesVisibleAt } from '../auth/role-grants/school-capability-holding.helper';
 import { SCHOOL_CAPABILITIES } from '../auth/role-grants/school-capability.catalogue';
-import {
-  PLATFORM_SCOPE_PUBLISHED,
-  platformOperatorOperations,
-  platformPublished,
-  platformScopeOperations,
-} from './platform-operator-operations.helper';
+import { platformScopeOperations } from './platform-operator-operations.helper';
 import { withApprovalDuties } from './approve-duty-publication.helper';
 import {
   stagingOperatorPublication,
@@ -31,14 +26,13 @@ import type {
  * capabilities a verified signed staging manifest names (closed school-role
  * catalogue only), on the portal surface only. It is presentation: the backend
  * guards remain the authority, and a release-restricted runtime never resolves
- * a staging manifest, so this adapter is never selected there. With the
- * manifest's operator terms (the factory always gives them) the PLATFORM scope
- * is the operator publication of FR-009b instead of the named school overlap.
+ * a staging manifest, so this adapter is never selected there. The PLATFORM
+ * scope is the operator publication of FR-009b.
  */
 export class StagingUxReleaseCatalogue implements UxReleaseCataloguePort {
   constructor(
     private readonly projection: ReadonlySet<RoleCapability>,
-    private readonly operator?: StagingOperatorRelease,
+    private readonly operator: StagingOperatorRelease,
   ) {}
 
   current(): Promise<UxReleaseCatalogue> {
@@ -61,15 +55,12 @@ export class StagingUxReleaseCatalogue implements UxReleaseCataloguePort {
   /**
    * PROVISIONAL (ledger BM-072): a staging manifest names requirement ids only
    * and drops every id no school role holds, so the operator's own ids come
-   * from its role catalogue, bounded by what the route guards admit. Without
-   * operator terms, only the operator ids the projection itself names.
+   * from its role catalogue, bounded by what the route guards admit.
    */
   async currentPlatform(): Promise<UxReleaseCatalogue> {
     return {
       releaseState: 'ADMITTED',
-      published: this.operator
-        ? await stagingOperatorPublication(this.operator)
-        : platformPublished([...this.projection]),
+      published: await stagingOperatorPublication(this.operator),
     };
   }
 }
@@ -77,16 +68,14 @@ export class StagingUxReleaseCatalogue implements UxReleaseCataloguePort {
 /**
  * The caller's live OWNER-GRANT-001 school grants (the store and rule the
  * list-A guards use), kept only when the signed staging manifest names the
- * capability and only for the portal surface. A PLATFORM-scope operator grant
- * is not a school grant, so its own published operations are added separately
- * (platform-operator-operations.helper.ts): the operator is never told that
- * platform grant issue/revoke is unavailable for its own account.
+ * capability and only for the portal surface. A platform operator holds no
+ * school grant, so its own published operations are the PLATFORM scope's
+ * (platform-operator-operations.helper.ts) and never a tenant scope's.
  */
 export class StagingUxOperationGrants implements UxOperationGrantPort {
   constructor(
     private readonly prisma: SchoolCapabilityClient,
     private readonly projection: ReadonlySet<RoleCapability>,
-    private readonly operator?: StagingOperatorRelease,
   ) {}
 
   async grantedOperations(
@@ -116,23 +105,15 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
     const admitted = grants
       .filter((g) => askable.includes(g.capability))
       .map((g) => g.capability);
-    // FR-009b: with operator terms the operator role answers the PLATFORM scope
-    // only; a school guard reads no platform grant.
-    const platform = this.operator
-      ? []
-      : await platformOperatorOperations(this.prisma, {
-          principalId: actorUserId,
-          published: this.projection,
-        });
-    return new Set<string>([...admitted, ...named, ...platform]);
+    return new Set<string>([...admitted, ...named]);
   }
 
   /**
    * The platform scope has no tenant profile to name its rows, so `published`
    * is what the staging catalogue answered for it, and a live PLATFORM grant
-   * decides. With operator terms an id whose route also declares a role rule
-   * needs the request's snapshot rows to satisfy it. Only the portal surface
-   * publishes them: the operator's own pages are portal routes.
+   * decides. An id whose route also declares a role rule needs the request's
+   * snapshot rows to satisfy it. Only the portal surface publishes them: the
+   * operator's own pages are portal routes.
    */
   async grantedPlatformOperations(
     actorUserId: string,
@@ -141,19 +122,10 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
     roleRows: SnapshotRoleRows = [],
   ): Promise<ReadonlySet<string>> {
     if (surface !== 'portal') return new Set<string>();
-    if (this.operator) {
-      const held = await platformScopeOperations(this.prisma, {
-        principalId: actorUserId,
-        published,
-      });
-      return withoutRoleRefused(held, roleRows);
-    }
-    const allowed = new Set(
-      [...published].filter((id) => PLATFORM_SCOPE_PUBLISHED.has(id)),
-    );
-    return platformOperatorOperations(this.prisma, {
+    const held = await platformScopeOperations(this.prisma, {
       principalId: actorUserId,
-      published: allowed,
+      published,
     });
+    return withoutRoleRefused(held, roleRows);
   }
 }

@@ -19,7 +19,7 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 685,
+    "files": 684,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
@@ -27,7 +27,7 @@
       "kdf": 7,
       "key-storage": 3,
       "mac": 27,
-      "random": 505,
+      "random": 504,
       "signature": 17,
       "webcrypto": 49
     },
@@ -8366,22 +8366,6 @@
       "key_sources": []
     },
     {
-      "file": "apps/portal/src/components/communication/useMessageSend.ts",
-      "surface": "portal",
-      "uses": [
-        {
-          "category": "random",
-          "operation": "csprng-uuid",
-          "algorithm": null,
-          "count": 1,
-          "lines": [
-            126
-          ]
-        }
-      ],
-      "key_sources": []
-    },
-    {
       "file": "apps/portal/src/components/corrections/correctionClient.ts",
       "surface": "portal",
       "uses": [
@@ -9274,7 +9258,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            28
+            27
           ]
         }
       ],

@@ -71,6 +71,19 @@ describe('feature 33 governed records on the whole migration chain', () => {
        BEGIN EXECUTE statement; RETURN 'accepted';
        EXCEPTION WHEN OTHERS THEN RETURN SQLERRM; END $$`,
     );
+    // A trigger on an unrelated table that runs whatever it is handed.
+    await prisma.$executeRawUnsafe(
+      `CREATE TABLE public.fixture_poke (statement text)`,
+    );
+    await prisma.$executeRawUnsafe(
+      `CREATE FUNCTION public.fixture_poke_run() RETURNS trigger
+       LANGUAGE plpgsql AS $$
+       BEGIN EXECUTE NEW.statement; RETURN NEW; END $$`,
+    );
+    await prisma.$executeRawUnsafe(
+      `CREATE TRIGGER fixture_poke_run AFTER INSERT ON public.fixture_poke
+       FOR EACH ROW EXECUTE FUNCTION public.fixture_poke_run()`,
+    );
     for (const person of [drafterId, approverId]) {
       // audit_logs.user_id references public.users.
       await prisma.$executeRaw`INSERT INTO auth.users (id, email) VALUES (${person}::uuid, ${`${person}@fixture.example`})`;
@@ -306,17 +319,55 @@ describe('feature 33 governed records on the whole migration chain', () => {
     ).toBe('accepted');
   });
 
-  it('refuses a publisher who is the drafter in the database too', async () => {
-    const id = randomUUID();
-    await prisma.$executeRaw`INSERT INTO public.redirect_allowlist_version_drafts (id,surface,origins,base_version,reason,drafted_by,intent_id,request_digest) VALUES (${id}::uuid,'native','{}',0,'r',${drafterId}::uuid,${randomUUID()}::uuid,'d')`;
-    const publish = (drafter: string) =>
-      refusal(
-        `INSERT INTO public.redirect_allowlist_version_publications (draft_id,drafted_by,approved_by,surface,version,reason,intent_id,request_digest) VALUES ('${id}','${drafter}','${drafterId}','native',1,'r','${randomUUID()}','d')`,
-      );
-    expect(await publish(drafterId)).toMatch(/two_people/);
-    // Naming someone else as the drafter breaks the composite foreign key.
-    expect(await publish(randomUUID())).toMatch(/draft_fk/);
-  });
+  /** A fresh draft of one family and a direct publication of it. */
+  const directPublication: Record<
+    string,
+    () => Promise<(drafter: string) => string>
+  > = {
+    security_entry_procedure: async () => {
+      const id = randomUUID();
+      await prisma.$executeRaw`INSERT INTO public.security_entry_procedure_drafts (id,tenant_id,organization_id,retention_class,day_boundary_minutes,base_version,reason,drafted_by,intent_id,request_digest) VALUES (${id}::uuid,${tenants[0]}::uuid,${schools[0]}::uuid,'c',0,0,'r',${drafterId}::uuid,${randomUUID()}::uuid,'d')`;
+      // Version 1 of the school exists, so only the guard under test can fail.
+      return (drafter) =>
+        `INSERT INTO public.security_entry_procedure_publications (tenant_id,organization_id,draft_id,drafted_by,published_by,version,reason,intent_id,request_digest) VALUES ('${tenants[0]}','${schools[0]}','${id}','${drafter}','${drafterId}',1,'r','${randomUUID()}','d')`;
+    },
+    security_retention_policy: async () => {
+      const id = randomUUID();
+      await prisma.$executeRaw`INSERT INTO public.security_retention_policy_drafts (id,tenant_id,organization_id,record_kind,retention_class,period_days,base_version,reason,drafted_by,intent_id,request_digest) VALUES (${id}::uuid,${tenants[0]}::uuid,${schools[0]}::uuid,'visitor_entry','direct',5,0,'r',${drafterId}::uuid,${randomUUID()}::uuid,'d')`;
+      // A version row no publication has taken yet.
+      await prisma.$executeRaw`INSERT INTO public.security_retention_policies (tenant_id,organization_id,record_kind,retention_class,period_days,version) VALUES (${tenants[0]}::uuid,${schools[0]}::uuid,'visitor_entry','direct',5,90) ON CONFLICT DO NOTHING`;
+      return (drafter) =>
+        `INSERT INTO public.security_retention_policy_publications (tenant_id,organization_id,draft_id,drafted_by,published_by,record_kind,retention_class,version,reason,intent_id,request_digest) VALUES ('${tenants[0]}','${schools[0]}','${id}','${drafter}','${drafterId}','visitor_entry','direct',90,'r','${randomUUID()}','d')`;
+    },
+    security_profile_version: async () => {
+      const id = randomUUID();
+      await prisma.$executeRaw`INSERT INTO public.security_profile_version_drafts (id,profile_id,parameters,evidence_max_age_seconds,base_version,reason,drafted_by,intent_id,request_digest) VALUES (${id}::uuid,'custody.test','{"entries":{},"required_provider_features":[]}'::jsonb,60,0,'r',${drafterId}::uuid,${randomUUID()}::uuid,'d')`;
+      return (drafter) =>
+        `INSERT INTO public.security_profile_version_publications (draft_id,drafted_by,approved_by,profile_id,version,reason,intent_id,request_digest) VALUES ('${id}','${drafter}','${drafterId}','custody.test',1,'r','${randomUUID()}','d')`;
+    },
+    redirect_allowlist_version: async () => {
+      const id = randomUUID();
+      await prisma.$executeRaw`INSERT INTO public.redirect_allowlist_version_drafts (id,surface,origins,base_version,reason,drafted_by,intent_id,request_digest) VALUES (${id}::uuid,'native','{}',0,'r',${drafterId}::uuid,${randomUUID()}::uuid,'d')`;
+      return (drafter) =>
+        `INSERT INTO public.redirect_allowlist_version_publications (draft_id,drafted_by,approved_by,surface,version,reason,intent_id,request_digest) VALUES ('${id}','${drafter}','${drafterId}','native',1,'r','${randomUUID()}','d')`;
+    },
+  };
+
+  it.each([
+    'security_entry_procedure',
+    'security_retention_policy',
+    'security_profile_version',
+    'redirect_allowlist_version',
+  ])(
+    'refuses in the database too a %s publisher who drafted it, or a forged drafter',
+    async (family) => {
+      const publish = await directPublication[family]();
+      // The approver is the drafter.
+      expect(await refusal(publish(drafterId))).toMatch(/two_people/);
+      // Naming someone else as the drafter breaks the composite foreign key.
+      expect(await refusal(publish(randomUUID()))).toMatch(/draft_fk/);
+    },
+  );
 
   it.each(APPEND_ONLY)('never updates or deletes %s', async (name) => {
     const column = name === 'security_profile_versions' ? 'profile_id' : 'id';
@@ -350,6 +401,51 @@ describe('feature 33 governed records on the whole migration chain', () => {
     },
   );
 
+  it.each(APPEND_ONLY)(
+    'refuses a delete of %s issued from inside an unrelated trigger',
+    async (name) => {
+      const [{ n }] = await prisma.$queryRawUnsafe<Array<{ n: number }>>(
+        `SELECT count(*)::int AS n FROM public.${name}`,
+      );
+      expect(n).toBeGreaterThan(0);
+      expect(
+        await refusal(
+          `INSERT INTO public.fixture_poke VALUES ('DELETE FROM public.${name}')`,
+        ),
+      ).toMatch(/append-only/);
+    },
+  );
+
+  it.each([
+    ['neither parent is gone', 'tenant', 'school', /append-only/],
+    ['the tenant row is gone', 'no tenant', 'school', /^accepted$/],
+    ['the school row is gone', 'tenant', 'no school', /^accepted$/],
+  ])(
+    'judges a nested delete by the parents: %s',
+    async (_name, tenant, school, answer) => {
+      // The guard itself, on a table with no cascade to decide the order.
+      await prisma.$executeRawUnsafe(
+        `CREATE TABLE IF NOT EXISTS public.fixture_scoped (tenant_id uuid, organization_id uuid)`,
+      );
+      await prisma.$executeRawUnsafe(
+        `DROP TRIGGER IF EXISTS fixture_scoped_guard ON public.fixture_scoped`,
+      );
+      await prisma.$executeRawUnsafe(`TRUNCATE public.fixture_scoped`);
+      await prisma.$executeRawUnsafe(
+        `INSERT INTO public.fixture_scoped VALUES ('${tenant === 'tenant' ? tenants[0] : randomUUID()}', '${school === 'school' ? schools[0] : randomUUID()}')`,
+      );
+      await prisma.$executeRawUnsafe(
+        `CREATE TRIGGER fixture_scoped_guard BEFORE DELETE ON public.fixture_scoped
+         FOR EACH ROW EXECUTE FUNCTION public.bpa_governed_record_reject_change()`,
+      );
+      expect(
+        await refusal(
+          `INSERT INTO public.fixture_poke VALUES ('DELETE FROM public.fixture_scoped')`,
+        ),
+      ).toMatch(answer);
+    },
+  );
+
   it('still lets a school leave with its records', async () => {
     const school = schools[0];
     const count = async () => {
@@ -361,6 +457,41 @@ describe('feature 33 governed records on the whole migration chain', () => {
     expect(await count()).toBe(2);
     expect(
       await refusal(`DELETE FROM public.organizations WHERE id = '${school}'`),
+    ).toBe('accepted');
+    expect(await count()).toBe(0);
+  });
+
+  it('still lets a tenant leave with its records', async () => {
+    const service = new SecurityEntryProceduresService(prisma, access());
+    const draft = await service.draft(actor(drafterId, 2), {
+      intent_id: randomUUID(),
+      reason: 'gate review',
+      required_fields: [],
+      retention_class: 'visitor-standard',
+      day_boundary_minutes: 0,
+    });
+    await service.publish(actor(approverId, 2), draft.id, publication());
+    const count = async () => {
+      const [row] = await prisma.$queryRaw<Array<{ n: number }>>`
+        SELECT count(*)::int AS n FROM public.security_entry_procedure_publications
+        WHERE tenant_id = ${tenants[1]}::uuid`;
+      return row.n;
+    };
+    expect(await count()).toBe(1);
+    // Inherited: finance's materialization trigger writes a row for the tenant
+    // that is leaving, so no tenant can be deleted with it on. It is switched
+    // off in this throwaway database only.
+    await prisma.$executeRawUnsafe(
+      `DO $$ DECLARE r record; BEGIN
+         FOR r IN SELECT tgrelid::regclass AS t FROM pg_trigger
+           WHERE tgname = 'finance_materialization_generation'
+         LOOP EXECUTE format(
+           'ALTER TABLE %s DISABLE TRIGGER finance_materialization_generation', r.t);
+         END LOOP;
+       END $$`,
+    );
+    expect(
+      await refusal(`DELETE FROM public.tenants WHERE id = '${tenants[1]}'`),
     ).toBe('accepted');
     expect(await count()).toBe(0);
   });

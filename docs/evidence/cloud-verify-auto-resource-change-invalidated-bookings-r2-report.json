@@ -1,0 +1,104 @@
+{
+  "verdict": "FIX",
+  "head": "e470ac46addde9d6034ed11ba21433b345da292b",
+  "findings": [
+    {
+      "file": "backend/src/academic-versions/academic-resource-version-revalidation.helper.ts",
+      "line": 183,
+      "clause": "FR-038 'report invalidated future bookings for explicit revalidation'; FR-038 clause Truth (features/feature-31-record-boundaries.md:148)",
+      "severity": "medium",
+      "command": "node <scratchpad>/e2e/probe.js and link.js (compiled service, real PrismaService with the pg adapter, local PostgreSQL 16)",
+      "last_line": "v3 (room B) from January: DETERMINED 0 | March booking of room A never listed",
+      "what": "Capacity, kind and room link are compared only with version_no - 1, even when that version takes effect after the booking date. Case: v1 capacity 30; v2 capacity 10 from 2027-06-01; v3 capacity 20 from 2027-01-01; booking on 2027-03-08. v2 omits the booking (it is before June) and v3 omits it (20 is more than 10). Both answer DETERMINED with an empty list, although the capacity for that date fell from 30 to 20. The same change made directly (30 to 20) lists it with CAPACITY_REDUCED. A changed kind, and a room moved from June and then restated from January, lose the booking the same way. An empty list reads as 'nothing was invalidated'. The code follows the builder's own clause line 'compared with the version superseded' (features/feature-31-record-boundaries.md:141), so the clause needs the fix too: judge each booking against what governed its date before this change (or take another stated rule that cannot drop it), with a test for the three cases. No test has an intermediate version with a later effective_from. The builder's own design choice (docs/evidence/cloud-resource-change-invalidated-bookings-r2-report.json:144) says bookings before effective_from 'stay under the previous version', so the March booking is still under v1 (capacity 30) after v2, and v3 lowers it to 20. Red test in the spec harness: world({ versions: [storedVersion({ status: 'superseded' }), storedVersion({ id: NEW_ROOM, intent_id: NEW_ROOM, version_no: 2, capacity: 10, effective_from: new Date('2027-06-01T00:00:00Z') })], bookings: [booking(1)] }); supersede with { capacity: 20, base_version_no: 2 }; expect bookingId(1) listed with CAPACITY_REDUCED. I ran the same sequence on PostgreSQL, not in this harness."
+    },
+    {
+      "file": "backend/openapi.json",
+      "line": 57897,
+      "clause": "CI gate openapi-freshness (join check: a failure the piece causes)",
+      "severity": "low",
+      "command": "node scripts/check-openapi-freshness.mjs",
+      "last_line": "generated: \"$ref\": \"#/components/schemas/AcademicResourcePublishDto\"",
+      "what": "The gate fails because of this piece: request schemas are renamed and responses gain fields. The builder was not allowed to regenerate, and lists it in owner_must_add. It blocks the merge until backend/openapi.json and the clients are regenerated; packages/dart-sdk still carries the RecordBoundaryResourcePublishDto and SupersedeDto names."
+    },
+    {
+      "file": "scripts/wire-contract-inventory.json",
+      "line": 0,
+      "clause": "wire-contract roundtrip gate (join check)",
+      "severity": "low",
+      "command": "node scripts/check-wire-contract-roundtrip.mjs",
+      "last_line": "FAIL: committed scripts/wire-contract-inventory.json is stale: run node scripts/check-wire-contract-roundtrip.mjs --write",
+      "what": "Fails because of this piece, as the builder reported. The integrator must regenerate the inventory."
+    },
+    {
+      "file": "backend/src/academic-versions/academic-resource-version-revalidation.helper.ts",
+      "line": 134,
+      "clause": "FR-038 Instant and acceptance criterion 4 (a replay returns the same list)",
+      "severity": "low",
+      "command": "node <scratchpad>/e2e/race.js",
+      "last_line": "first answer: 0 bookings; replay of the same intent: 1 | same as_of: true",
+      "what": "A reservation whose transaction began before the change and committed after the first read carries an earlier created_at, so a replay lists a booking the first answer did not. The builder names this in not_done. Also confirmed: published_at is stamped by the application (millisecond values on PostgreSQL), while reservation created_at is the database now(), so clock skew decides which side a booking made close to the change falls on. 'Store nothing' cannot close the race; the clause should not promise an identical list without this exception."
+    },
+    {
+      "file": "backend/src/academic-versions/academic-resource-version-revalidation.helper.ts",
+      "line": 137,
+      "clause": "FR-038 Instant ('in the timetable's own timezone')",
+      "severity": "low",
+      "command": "mutant: AT TIME ZONE tv.school_timezone replaced by AT TIME ZONE 'UTC' in the effective_from comparison; jest src/academic-versions/FR-038.invalidated-bookings.spec.ts",
+      "last_line": "Tests:       38 passed, 38 total",
+      "what": "The mutant survives, so the timezone rule of the effective_from boundary is unproven. Add a booking that ends after local midnight but before UTC midnight on the eve of effective_from."
+    },
+    {
+      "file": "backend/src/academic-versions/academic-resource-version-revalidation.helper.ts",
+      "line": 44,
+      "clause": "INV-TRUTH-001 (a bad read is never shown as empty)",
+      "severity": "low",
+      "command": "code reading",
+      "last_line": "function records(value: Prisma.JsonValue): Prisma.JsonObject[] {",
+      "what": "A stored safety_assertions item that is not an object is dropped. With no other assertion, a linked resource can then answer an empty list instead of listing the booking or refusing. The database checks only that the column is an array. The one writer goes through the validated DTO, so no current path stores such an item. Untested, as the builder says."
+    },
+    {
+      "file": "backend/src/academic-versions/academic-resource-version-revalidation.helper.ts",
+      "line": 222,
+      "clause": "FR-038 Bound; acceptance criterion 5",
+      "severity": "low",
+      "command": "code reading; bound tests in FR-038.invalidated-bookings.spec.ts",
+      "last_line": "bookings: found.slice(0, REVALIDATION_LIMIT),",
+      "what": "The criterion (bounded, and says so) is met, but bookings past the first 100 cannot be read at all: there is no cursor, and a replay returns the same first 100. Each dated lesson is one reservation, so a busy room passes 100 within a few weeks. Owner decision: add a cursor on a read path."
+    }
+  ],
+  "criteria": [
+    { "check": "Verifier 1: each criterion's test fails without the change and passes with it", "result": "PASS", "proof": "With service, scope helper and controller at fa8380af: invalidated-bookings 38 failed of 38, facility-link 11 failed of 11, no TS errors reported. At head: jest src/academic-versions 37 suites, 292 tests passed. Tests commit 39b9a545 precedes code commit 6d37daec. All sampled mutants caught except effective_from timezone." },
+    { "check": "Verifier 2: tenant and school predicate on every query", "result": "PASS", "proof": "Caught by behaviour: facility id, tenant_id, organization_id; r.tenant_id, r.organization_id, r.resource_id; previous tenant_id and organization_id. Caught only by the statement-text assertion: av.tenant_id, av.organization_id, tv.tenant_id, w.organization_id. av.id is a primary key taken from a row already read in scope, and composite foreign keys tie timetable versions and withdrawals to the reservation's tenant and school, so data cannot differ there. tv.organization_id and w.tenant_id were not mutated by me." },
+    { "check": "Verifier 3: a role name grants nothing", "result": "PASS", "proof": "The diff adds no @Roles, guard or capability line." },
+    { "check": "Verifier 4: unbound or erroring source refuses", "result": "PASS", "proof": "Unlinked resource answers NOT_DETERMINABLE and no list (mutant caught). Without facility_id in the database, publish answered 503 naming the migration and list still answered, on PostgreSQL 16. See the low finding on a malformed stored item, and the medium finding for an empty list that is wrong." },
+    { "check": "Verifier 5: nobody acts on themselves", "result": "PASS", "proof": "Not applicable: no operation here acts on a person." },
+    { "check": "Verifier 6: stable codes, no protected identifier", "result": "PASS", "proof": "ACADEMIC_RESOURCE_VALUE_INVALID and ACADEMIC_RESOURCE_FACILITY_NOT_LINKED; the message is fixed text with no id, the same for a foreign and a missing facility." },
+    { "check": "Verifier 7: no cast, suppression, weakened test or lowered baseline", "result": "PASS", "proof": "No banned cast or suppression in added lines; one production cast (as unknown as Prisma.InputJsonValue) is removed. Test helpers add type casts, including 'db: db as never' for the Prisma double (academic-resource-version-bookings.spec-helper.ts), an idiom the folder's existing specs already use (for example BP-ACADEMIC-CALENDAR-001.admission.spec.ts:52). The three changed specs keep or strengthen their assertions; scripts/ names none of them, so no pin was found. No baseline, script or workflow file changed." },
+    { "check": "Verifier 8: nothing admitted or enabled", "result": "PASS", "proof": "No release profile, catalogue, capability, role or flag file or line changed." },
+    { "check": "Verifier 9: additive migration, no stored row moved", "result": "PASS", "proof": "jest repo-contract file 10 passed, including unchanged rows and xmin across the migration on PGlite; check-migration-review, -rls, -only-ddl, -order and domain-persistence exit 0. No new table. digest of a request without facility_id is unchanged, so pre-deploy intents still replay." },
+    { "check": "Verifier 10: files inside the Lane", "result": "PASS", "proof": "Every file of fa8380af...e470ac46 is in the round 1 lane, the r2 additions (migration, schema lines) or is the r2 report." },
+    { "check": "Round 1 AC1: clause first, names each invalidating change", "result": "PASS", "proof": "Commit 8b4bb231 is first. The comparison rule it states is the source of the medium finding." },
+    { "check": "Round 1 AC2: future unreleased bookings the change invalidates", "result": "FAIL", "proof": "Holds for single-step changes; a booking invalidated after an intermediate later-dated version is never listed (medium finding)." },
+    { "check": "Round 1 AC3: empty list when nothing is invalidated; replay same version and list", "result": "PASS", "proof": "Tests and replay mutant caught. Exceptions: the in-flight booking race (low) and the wrong empty list of the medium finding." },
+    { "check": "Round 1 AC4: nothing rewritten", "result": "PASS", "proof": "Added updateMany on reservations is caught." },
+    { "check": "Round 1 AC5: tenant and school; bounded over 100", "result": "PASS", "proof": "Predicate and bound mutants caught (slice, has_more)." },
+    { "check": "Round 1 AC6: proven titles lose NOT_PROVEN", "result": "PASS", "proof": "Titles changed in two specs with assertions kept; FR-038 is fully proven only after the medium finding is fixed." },
+    { "check": "r2-1: one additive migration, tenant-scoped key, index, writer validates on create and change", "result": "PASS", "proof": "Publish and supersede facility checks removed one at a time: both caught." },
+    { "check": "r2-2: unlinked never answers an empty list", "result": "PASS", "proof": "Mutant caught." },
+    { "check": "r2-3: store nothing, replay after a later booking returns the same list", "result": "PASS", "proof": "Test passes and the no-list-on-replay mutant is caught; see the low race finding." },
+    { "check": "r2-4: clause and criteria first, predicates proven", "result": "PASS", "proof": "As in Verifier 2." },
+    { "check": "r2-5: facilities.organization_id side finding kept with file and line", "result": "PASS", "proof": "Builder owner_must_add 7; maintenance-facilities.service.ts:47 and :66 are the only facility writes found." },
+    { "check": "Join: ratchet sections [43] and [44]", "result": "PASS", "proof": "check-applied-schema-deps: selftest and run pass, 0 unapplied; check-behavioural-proofs and check-cross-surface-source-proofs pass." },
+    { "check": "Join: stands alone against origin/dev; module registered", "result": "PASS", "proof": "10 commits and 21 files over origin/dev 44978dfb (merge base 584e3b74, round 1 report included); git merge-tree reports no conflict; 1 new migration sorting after dev's newest; AcademicVersionsModule is in app.module.ts. openapi and wire-contract gates fail (low findings)." },
+    { "check": "Real driver: the new raw SQL through Prisma and the pg adapter", "result": "PASS", "proof": "Compiled service on PostgreSQL 16: publish, supersede, replay and keyset paging past 500 rows answered as expected. The builder's specs run the SQL on PGlite only." },
+    { "check": "Build, type check, lint", "result": "PASS", "proof": "pnpm build passed; tsc --noEmit exit 0; eslint --max-warnings=0 on the 15 changed .ts files exit 0; jest src/common/validation 356 passed; mount-scope PASS. eslint cannot parse the .mjs runner, which lint:ci does not cover." }
+  ],
+  "not_done": [
+    "Need Docker or a hosted service, not run: canonical backend verification and coverage, the full backend suite, check-migration-replay, the migration on a real Supabase chain, and schema.prisma against a rebuilt database.",
+    "The local PostgreSQL database was built from a schema.prisma export plus the new migration, not from the migration chain; reservations were inserted directly, not through timetable_version_publish.",
+    "Semgrep ratchet not rerun. features/check_specs.py fails with identical output on base and head.",
+    "Query cost on released reservations not measured (builder owner_must_add 6).",
+    "A booking after the effective date of a withdrawal recorded but not yet effective is still listed. This over-lists and matches the clause; not tested by me.",
+    "The mutants and probe scripts stayed in the scratchpad and are not committed; the report branch holds only this file."
+  ]
+}

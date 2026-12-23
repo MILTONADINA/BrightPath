@@ -415,6 +415,58 @@ try {
   out.cancelled = await refused(4, { cancelAtPeriodEnd: true });
   out.gap = await refused(5, { currentEnd: '2026-01-02T00:00:00Z' });
 
+  // R-AC12: an operator settles the billed intent by hand, with no provider
+  // reference, before the verified charge arrives.
+  const H = await school(8);
+  const hand = await opened(H);
+  const handIntent = await intentOf(hand);
+  await serviceRole();
+  // Canonical collection that answers without settling anything.
+  out.unsettled = await code(() =>
+    new SaasBillingLifecycleAdapter(database, renewals, {
+      reconcile: async () => ({}),
+    }).reconcile(
+      hand,
+      {
+        termId: '',
+        intentId: handIntent.id,
+        effectId: handIntent.effect_id,
+      },
+      {
+        ...H,
+        periodId: hand.id,
+        effectId: handIntent.effect_id,
+        amountMinor: hand.snapshot.amountMinor,
+        currency: 'USD',
+        evidenceRef: 'evidence-unsettled',
+        providerRef: 'prov-unsettled',
+      },
+    ),
+  );
+  await superuser();
+  await db.query(
+    `UPDATE public.collection_intents SET status='settled',evidence_ref='operator-1',settled_amount=102
+     WHERE id=$1`,
+    [handIntent.id],
+  );
+  await serviceRole();
+  out.handPaid = await pay(H, hand, 'prov-hand');
+  out.handSecond = await pay(H, hand, 'prov-other');
+  await superuser();
+  out.handEvents = (
+    await rows(
+      `SELECT payload FROM public.platform_billing_period_events
+       WHERE tenant_id=$1 AND kind='paid'`,
+      [H.tenantId],
+    )
+  ).map((row) => row.payload);
+  out.handExcess = (
+    await rows(
+      `SELECT provider_ref FROM public.platform_billing_excess_charges WHERE tenant_id=$1`,
+      [H.tenantId],
+    )
+  ).map((row) => row.provider_ref);
+
   // F11: SQL predicates no other test reaches.
   const E = await school(6);
   const group = uuid(999);

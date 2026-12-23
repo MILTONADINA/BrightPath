@@ -58,7 +58,11 @@ async function canonical(over: Record<string, unknown> = {}) {
       else if (text.includes('SELECT version'))
         rows = [{ version: life.state.sub.version }];
       else if (text.includes('SELECT provider_ref FROM'))
-        rows = life.intents.filter((i) => i.id === values[2]);
+        rows = life.intents.filter(
+          (i) =>
+            i.id === values[2] &&
+            (!text.includes("status='settled'") || i.status === 'settled'),
+        );
       return rows
         ? Promise.resolve({ rows: rows as R[] })
         : f.sql.query<R>(text, values);
@@ -74,6 +78,7 @@ async function canonical(over: Record<string, unknown> = {}) {
     ],
   }).compile();
   let afterFreeze = () => {};
+  let afterReconcile = () => Promise.resolve();
   const adapter = new SaasBillingLifecycleAdapter(
     db,
     module.get(SaasRenewalService),
@@ -84,8 +89,13 @@ async function canonical(over: Record<string, unknown> = {}) {
       afterFreeze();
       return adapter.renew(period);
     },
-    reconcile: (period, link, payment) =>
-      adapter.reconcile(period, link, payment),
+    reconcile: async (period, link, payment) => {
+      const held = await adapter.reconcile(period, link, payment);
+      const hook = afterReconcile;
+      afterReconcile = () => Promise.resolve();
+      await hook();
+      return held;
+    },
   };
   const service = new BillingPeriodService(
     'practice',
@@ -121,12 +131,32 @@ async function canonical(over: Record<string, unknown> = {}) {
     );
   };
   const paid = () => f.events.filter((e) => e.kind === 'paid');
+  // The operator's own route: canonical collection settles the billed intent.
+  const settleByHand = (providerRef?: string) =>
+    module.get(SaasCollectionService).reconcile(
+      SUB_ID,
+      String(life.intents[0].id),
+      {
+        effect_id: String(life.intents[0].effect_id),
+        outcome: 'settled',
+        evidence_ref: 'operator-evidence',
+        settled_amount: '102.00',
+        currency: 'USD',
+        ...(providerRef === undefined ? {} : { provider_ref: providerRef }),
+      },
+      { userId: 'operator-user', kind: 'operator' },
+    );
   return {
     f,
     life,
     open,
     pay,
     paid,
+    settleByHand,
+    refresh: () => service.refreshStanding(school.tenantId, school.schoolId),
+    duringNextPayment: (hook: () => Promise<void>) => {
+      afterReconcile = hook;
+    },
     afterFreeze: (hook: () => void) => {
       afterFreeze = hook;
     },
@@ -204,5 +234,70 @@ describe('R-AC4: another term takes the number after the freeze', () => {
     // A replay finds its own term by intent id and keeps its number.
     await c.open();
     expect(c.life.terms).toHaveLength(2);
+  });
+});
+
+describe('R-AC12: a hand settlement that holds no provider reference', () => {
+  it.each([
+    ['no', undefined],
+    ['an empty', ''],
+    ['a blank', '  '],
+  ])(
+    'does not turn the verified charge into excess (%s reference)',
+    async (_name, ref) => {
+      const c = await canonical();
+      await c.open();
+      await c.settleByHand(ref);
+      await c.pay('provider-1');
+      await c.pay('provider-1');
+      expect(c.paid().map((e) => e.payload)).toEqual([
+        {
+          evidenceRef: 'evidence-provider-1',
+          providerRef: 'provider-1',
+          canonicalRef: 'unrecorded',
+        },
+      ]);
+      expect(c.f.excess).toEqual([]);
+      c.f.setNow('2026-01-20T00:00:00.000Z');
+      await c.refresh();
+      expect(c.f.current?.standing).toBe('full');
+    },
+  );
+  it('keeps a different charge afterwards as excess', async () => {
+    const c = await canonical();
+    await c.open();
+    await c.settleByHand();
+    await c.pay('provider-1');
+    await expect(c.pay('provider-2')).rejects.toThrow('BILLING_EXCESS_CHARGE');
+    expect(c.paid().map((e) => e.payload.providerRef)).toEqual(['provider-1']);
+    expect(c.f.excess).toEqual([
+      { period_id: c.f.periods[0].id, provider_ref: 'provider-2' },
+    ]);
+  });
+  it('pays once and keeps the other when two charges arrive together', async () => {
+    const c = await canonical();
+    await c.open();
+    await c.settleByHand();
+    // The second charge is applied whole while the first is between canonical
+    // collection and its own record.
+    c.duringNextPayment(() => c.pay('provider-2'));
+    await expect(c.pay('provider-1')).rejects.toThrow('BILLING_EXCESS_CHARGE');
+    expect(c.paid().map((e) => e.payload.providerRef)).toEqual(['provider-2']);
+    expect(c.f.excess).toEqual([
+      { period_id: c.f.periods[0].id, provider_ref: 'provider-1' },
+    ]);
+  });
+  it('records nothing when the canonical intent is not settled', async () => {
+    const c = await canonical();
+    await c.open();
+    // Canonical collection answers, but the intent stays pending.
+    c.life.tx.collection_intents.updateMany.mockImplementationOnce(() =>
+      Promise.resolve({ count: 1 }),
+    );
+    await expect(c.pay('provider-1')).rejects.toThrow(
+      'BILLING_SETTLEMENT_UNCONFIRMED',
+    );
+    expect(c.paid()).toHaveLength(0);
+    expect(c.f.excess).toEqual([]);
   });
 });

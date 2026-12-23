@@ -28,6 +28,11 @@ interface Observed {
   archived: Gone;
   cancelled: { open: string; periods: number };
   gap: { open: string; periods: number };
+  unsettled: string;
+  handPaid: string;
+  handSecond: string;
+  handEvents: unknown[];
+  handExcess: string[];
   notASchool: string;
   unpublishedCalendar: string;
 }
@@ -128,6 +133,21 @@ describe('billing repairs on the complete migration chain', () => {
       open: 'BILLING_RENEWAL_TERM_NOT_CONTIGUOUS',
       periods: 0,
     });
+  });
+  it('R-AC12: a hand settlement with no provider reference is paid by the verified charge', () => {
+    expect(seen.handPaid).toBe('resolved');
+    expect(seen.handEvents).toEqual([
+      {
+        evidenceRef: 'evidence-prov-hand',
+        providerRef: 'prov-hand',
+        canonicalRef: 'unrecorded',
+      },
+    ]);
+    expect(seen.handSecond).toBe('BILLING_EXCESS_CHARGE');
+    expect(seen.handExcess).toEqual(['prov-other']);
+  });
+  it('R-AC12: only a settled canonical intent counts', () => {
+    expect(seen.unsettled).toBe('BILLING_SETTLEMENT_UNCONFIRMED');
   });
   it('R-AC8: only an organisation of type school, and only a published calendar', () => {
     expect(seen.notASchool).toBe('BILLING_SCHOOL_NOT_FOUND');

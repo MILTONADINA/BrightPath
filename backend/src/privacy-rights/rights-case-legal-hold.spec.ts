@@ -1,6 +1,10 @@
+import { Type } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { PrismaService } from '../prisma/prisma.service';
 import { RightsCaseDecisionService } from './rights-case-decision.service';
 import { RightsCaseFulfilmentService } from './rights-case-fulfilment.service';
 import { PrivacyActor } from './privacy-rights-scope.helper';
+import { RightsStore } from './rights-case-policy.helper';
 
 /**
  * Feature 83 FR-013 / US-83.8 / US-83.11 (BP-DATA-SUBJECT-RIGHTS-001): the
@@ -142,6 +146,20 @@ function learnerMatches(row: Learner, where: LearnerWhere): boolean {
   );
 }
 
+interface PlannedRow {
+  store: string;
+  state: string;
+  lawful_exception_ref: string | null;
+}
+
+/** The service as Nest builds it, over the Prisma double. */
+async function build<T>(service: Type<T>, prisma: object): Promise<T> {
+  const testing = await Test.createTestingModule({
+    providers: [service, { provide: PrismaService, useValue: prisma }],
+  }).compile();
+  return testing.get(service);
+}
+
 interface Setup {
   caseRow?: Record<string, unknown>;
   holds?: Hold[];
@@ -203,7 +221,7 @@ function database(setup: Setup = {}) {
     },
     rights_cases: {
       findFirst: jest.fn((_args: { where: Record<string, unknown> }) =>
-        run('case.read', caseRow),
+        run<Record<string, unknown> | null>('case.read', caseRow),
       ),
       updateMany: jest.fn((_args: { data: Record<string, unknown> }) =>
         run('case.write', { count: 1 }),
@@ -211,9 +229,7 @@ function database(setup: Setup = {}) {
       findFirstOrThrow: jest.fn(() => run('case.view', { id: 'c1' })),
     },
     rights_work_items: {
-      upsert: jest.fn((_args: { create: Record<string, unknown> }) =>
-        run('item.plan', {}),
-      ),
+      upsert: jest.fn((_args: { create: PlannedRow }) => run('item.plan', {})),
       findFirst: jest.fn(() =>
         run('item.read', {
           id: 'w1',
@@ -245,7 +261,8 @@ async function plan(
   dto: Record<string, unknown> = {},
 ): Promise<Record<string, [string, string | null]>> {
   const { prisma, tx } = database(setup);
-  await new RightsCaseDecisionService(prisma as never).decide(actor, 'c1', {
+  const decisions = await build(RightsCaseDecisionService, prisma);
+  await decisions.decide(actor, 'c1', {
     expected_version: 1,
     decision: 'GRANTED',
     reason: 'r',
@@ -253,8 +270,8 @@ async function plan(
   });
   return Object.fromEntries(
     tx.rights_work_items.upsert.mock.calls.map(([{ create }]) => [
-      create.store as string,
-      [create.state as string, create.lawful_exception_ref as string | null],
+      create.store,
+      [create.state, create.lawful_exception_ref],
     ]),
   );
 }
@@ -275,16 +292,18 @@ const nothingExcepted = every([...ERASABLE, 'TOMBSTONE'], 'PENDING', null);
 
 async function attempt(
   setup: Setup,
-  store = 'DATABASE',
+  store: RightsStore = 'DATABASE',
   outcome: 'DONE' | 'FAILED' = 'DONE',
 ) {
   const db = database({
     ...setup,
     caseRow: { status: 'FULFILLING', ...setup.caseRow },
   });
-  const result = await new RightsCaseFulfilmentService(
-    db.prisma as never,
-  ).recordAttempt(actor, 'c1', store as never, { attempt_id: 'a1', outcome });
+  const items = await build(RightsCaseFulfilmentService, db.prisma);
+  const result = await items.recordAttempt(actor, 'c1', store, {
+    attempt_id: 'a1',
+    outcome,
+  });
   return { ...db, result };
 }
 
@@ -462,7 +481,7 @@ describe('AC5 a hold published after the decision stops a destructive item', () 
     );
   });
 
-  it.each([
+  it.each<[string, Setup, RightsStore]>([
     ['the tombstone', { holds: [hold()] }, 'TOMBSTONE'],
     [
       'a non-erasure item',
@@ -582,10 +601,11 @@ describe('AC5 the completion step reads inside the case and caller scope', () =>
 
   it('reads the case under the tenant and school of the caller', async () => {
     const { prisma, tx } = database({ caseRow: { status: 'FULFILLING' } });
-    await new RightsCaseFulfilmentService(prisma as never).recordAttempt(
+    const items = await build(RightsCaseFulfilmentService, prisma);
+    await items.recordAttempt(
       { ...actor, scope: { tenantWide: false, organizationIds: [SCHOOL] } },
       'c1',
-      'DATABASE' as never,
+      'DATABASE',
       { attempt_id: 'a1', outcome: 'DONE' },
     );
     // The first read is the service's own case load, the second the hold step's.
@@ -600,15 +620,14 @@ describe('AC5 the completion step reads inside the case and caller scope', () =>
   it('treats a case the hold step cannot read back as held', async () => {
     const db = database({ caseRow: { status: 'FULFILLING' } });
     db.tx.rights_cases.findFirst
-      .mockResolvedValueOnce({ case_type: 'ERASURE' } as never)
-      .mockResolvedValueOnce(null as never);
+      .mockResolvedValueOnce({ case_type: 'ERASURE' })
+      .mockResolvedValueOnce(null);
+    const items = await build(RightsCaseFulfilmentService, db.prisma);
     await expect(
-      new RightsCaseFulfilmentService(db.prisma as never).recordAttempt(
-        actor,
-        'c1',
-        'DATABASE' as never,
-        { attempt_id: 'a1', outcome: 'DONE' },
-      ),
+      items.recordAttempt(actor, 'c1', 'DATABASE', {
+        attempt_id: 'a1',
+        outcome: 'DONE',
+      }),
     ).resolves.toMatchObject({ state: 'EXCEPTED' });
     expect(
       db.tx.rights_work_items.updateMany.mock.calls[0][0].data,

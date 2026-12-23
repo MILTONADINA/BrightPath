@@ -1,0 +1,104 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT: the FIX is closed (no user_roles row on the admitted holder; only SupabaseGuard is stubbed, for the session), and the four new catalogue rows are read-only rows on grant-guarded, school-scoped reads; no HIGH or CRITICAL finding.",
+  "head": "87a23b6c71",
+  "head_note": "Started at d23f2fb197. The fourth-row commit 87a23b6c71 (2026-12-23 11:03:18 -0600) arrived during the run; this branch was fast-forwarded to it before any commit of its own, and it is judged here. d23f2fb197 is an ancestor.",
+  "criteria": [
+    {
+      "n": 1,
+      "commit": "c801a2ecfa",
+      "holds": true,
+      "text": "Three catalogue rows for existing reads, each under its POST's requirement; baseline 3066 to 3063; five set-up lists answer pagination LIVE_KEYSET; each read grant-guarded with tenant and school predicates.",
+      "evidence": "requirement_id and acceptance_ids of academic.calendar.list, academic.cohort.list and academic.assignment.list equal those of the POST rows (compared by script); effect NONE, TENANT_SCHOOL_RESOURCE, USER. The baseline diff removes exactly the three GET lines; non-empty line count 3066 at d74b0538dc, 3063 at this commit. All three controllers use SupabaseGuard and SchoolCapabilityGuard with SchoolCapability (cohort reads also admit BP-LEARNER-ONBOARD-001). Each list predicates tenant_id and organization_id: academic-calendar-read.helper.ts listCalendarViews (terms too), academic-cohort-version.helper.ts listCohorts, academic-assignment-version.helper.ts listAssignments. The school comes from the grant schools through attendanceSchoolScope. All five lists answer LIVE_KEYSET in the route spec."
+    },
+    {
+      "n": 2,
+      "commit": "d23f2fb197",
+      "holds": true,
+      "text": "The seeded user_roles row is removed; admitting cases hold access_grants rows only. Is the FIX closed?",
+      "evidence": "Yes. The commit deletes the user_roles table seed from named-grant-route.spec-helper.ts (9 lines, nothing else). The only guard overridden is SupabaseGuard, supplying sub and tenant_id, which the rules file allows; SchoolCapabilityGuard is real and reads access_grants and access_grant_revocations. No non-spec file under academic-versions or auth/role-grants reads user_roles (the only matches there are comments), and attendanceSchoolScope reads profiles. 35 of 35 passed at this head."
+    },
+    {
+      "n": 3,
+      "commit": "87a23b6c71",
+      "holds": true,
+      "text": "Fourth catalogue row: GET /academic/calendars/:id/validation.",
+      "evidence": "academic.calendar.validation carries the same requirement_id and acceptance_ids as the calendar POST rows, effect NONE, TENANT_SCHOOL_RESOURCE, USER; one FR-007 pinned row added; the baseline loses exactly that line (3063 to 3062). The handler inherits SupabaseGuard, SchoolCapabilityGuard and BP-ACADEMIC-CALENDAR-001 from the controller. mustLoad reaches loadCalendarView, which predicates id, tenant_id and organization_id (terms the same) and answers not-found otherwise; calendarYearBounds predicates id and tenant_id, over the year id of that school-scoped row (academic_years has no school column). By reading."
+    }
+  ],
+  "findings": [],
+  "six_points": {
+    "GET /academic/calendar-years": {
+      "1_real_route": "holds (measured)",
+      "2_stored_holder_in_real_wiring": "holds (measured, session stub on SupabaseGuard only, module-level wiring)",
+      "3_screen_capability_ids": "not applicable, no screen in this piece",
+      "4_admitting_record_by_product_chain": "not proven: the test inserts the access_grants row directly",
+      "5_way_in": "does not hold, no screen in this piece",
+      "6_record_producible": "holds by reading, POST /academic/calendar-years"
+    },
+    "GET /academic/staff-choices": {
+      "1_real_route": "holds (measured)",
+      "2_stored_holder_in_real_wiring": "holds (measured, same basis)",
+      "3_screen_capability_ids": "not applicable, no screen in this piece",
+      "4_admitting_record_by_product_chain": "not proven: the test inserts the access_grants row directly",
+      "5_way_in": "does not hold, no screen in this piece",
+      "6_record_producible": "holds by reading (carried from the earlier verdict: staff hire writes staff.profile_id)"
+    },
+    "GET /academic/calendars": {
+      "1_real_route": "holds (measured, empty tables, administrator grant)",
+      "2_stored_holder_in_real_wiring": "holds (measured admission; no refusal or foreign-row case in this spec, those are by reading)",
+      "3_screen_capability_ids": "not applicable, no screen in this piece",
+      "4_admitting_record_by_product_chain": "not proven, same basis",
+      "5_way_in": "does not hold, no screen in this piece",
+      "6_record_producible": "holds by reading, POST /academic/calendars"
+    },
+    "GET /academic/cohorts": {
+      "1_real_route": "holds (measured, empty tables, administrator grant)",
+      "2_stored_holder_in_real_wiring": "holds (measured admission; refusal and foreign rows by reading)",
+      "3_screen_capability_ids": "not applicable, no screen in this piece",
+      "4_admitting_record_by_product_chain": "not proven, same basis",
+      "5_way_in": "does not hold, no screen in this piece",
+      "6_record_producible": "holds by reading, POST /academic/cohorts"
+    },
+    "GET /academic/assignments": {
+      "1_real_route": "holds (measured, empty tables, administrator grant)",
+      "2_stored_holder_in_real_wiring": "holds (measured admission; refusal and foreign rows by reading)",
+      "3_screen_capability_ids": "not applicable, no screen in this piece",
+      "4_admitting_record_by_product_chain": "not proven, same basis",
+      "5_way_in": "does not hold, no screen in this piece",
+      "6_record_producible": "holds by reading, POST /academic/assignments"
+    },
+    "GET /academic/calendars/:id/validation": {
+      "1_real_route": "not proven: no routed test among the tests of this piece",
+      "2_stored_holder_in_real_wiring": "not proven by a run here; by reading, controller guards are the same as for the calendar list",
+      "3_screen_capability_ids": "not applicable, no screen in this piece",
+      "4_admitting_record_by_product_chain": "not proven",
+      "5_way_in": "does not hold, no screen in this piece",
+      "6_record_producible": "holds by reading, the draft comes from POST /academic/calendars"
+    }
+  },
+  "runs": [
+    "87a23b6c71: academic-setup-reads.FR-001.spec.ts: Tests: 35 passed, 35 total (also 35 of 35 at d23f2fb197)",
+    "87a23b6c71: release-catalogue-fr-007.spec.ts: Tests: 6 passed, 6 total",
+    "87a23b6c71: deploy/selfhost/tests/first-school-smoke.test.mjs: tests 17, pass 17, fail 0"
+  ],
+  "checks": [
+    "unbounded-queries: PASS: 8332 backend files, 1717 findMany calls, zero unbounded",
+    "god-files: PASS: 8284 source files scanned with four per-tree floors"
+  ],
+  "changed_assertions_seen": [
+    "first-school-smoke.test.mjs (c801a2ecfa): the 'not catalogued' loop no longer lists academic/calendars and academic/cohorts; their GETs are added to the catalogued list."
+  ],
+  "follow_ups": [
+    "Join step (known red): backend/openapi.json publishes no GET for calendar-years or staff-choices, and the three page DTOs for calendars, cohorts and assignments lack the new pagination field. The operation catalogue and projections need the same regeneration.",
+    "GET /academic/calendars/:id/validation has no routed admitting or refusal case among this piece's tests.",
+    "GET /academic/cohorts also admits BP-LEARNER-ONBOARD-001 holders, while its catalogue row cites only BP-ACADEMIC-COHORT-001. The guard still requires a stored grant; a release profile with onboarding and without the cohort requirement was not considered.",
+    "Carried from the earlier verdict, not re-checked: staff paging reads as complete if the cursor staff member stops being live between pages; the assignment write accepts a staff id that the choices list would hide; the name search does not escape % or _."
+  ],
+  "not_done": [
+    "No type check, no other specs (including the paging census and the checks that read openapi.json or operation-catalogue.json), no gate sections, no mutants, no database or deployment.",
+    "The unmapped-baseline tool was not run; the baseline was compared by diff and line count.",
+    "The global guards of app.module.ts are not part of the route test module and were not judged.",
+    "Dev head was not compared; the brief pins the branch HEAD."
+  ]
+}

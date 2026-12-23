@@ -3620,16 +3620,16 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // The three approver naming routes (feature-30), all DISABLED: listing is not
   // enabling. ApproverGrantsHttpModule mounts them; a release runtime refuses
   // all three until a signed manifest lists them.
-  // BP-BLUEPRINT-0420-001 is on none of the release lists, on purpose: the
-  // role-grant requirement ids are on list A and would join the first release.
+  // BP-NAMED-CAPABILITY-001 is PENDING REGISTRATION (ledger BM-139) and on no
+  // release list: the role-grant ids are on list A and would join the first one.
   {
     catalogue_operation_id: 'access.named_approver.read',
     operation_class: 'BUSINESS_HTTP',
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding: 'GET /api/v1/access/schools/:organizationId/approvers',
     client_versions: [],
-    requirement_id: 'BP-BLUEPRINT-0420-001',
-    acceptance_ids: ['BP-BLUEPRINT-0420-AC-001'],
+    requirement_id: 'BP-NAMED-CAPABILITY-001',
+    acceptance_ids: ['BP-NAMED-CAPABILITY-AC-001'],
     scope_kind: 'TENANT_SCHOOL_RESOURCE',
     authentication_class: 'USER',
     dependencies: [],
@@ -3659,8 +3659,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding: 'POST /api/v1/access/schools/:organizationId/approvers',
     client_versions: [],
-    requirement_id: 'BP-BLUEPRINT-0420-001',
-    acceptance_ids: ['BP-BLUEPRINT-0420-AC-001'],
+    requirement_id: 'BP-NAMED-CAPABILITY-001',
+    acceptance_ids: ['BP-NAMED-CAPABILITY-AC-001'],
     scope_kind: 'TENANT_SCHOOL_RESOURCE',
     authentication_class: 'USER',
     dependencies: [],
@@ -3695,8 +3695,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     binding:
       'POST /api/v1/access/schools/:organizationId/approvers/:id/withdrawals',
     client_versions: [],
-    requirement_id: 'BP-BLUEPRINT-0420-001',
-    acceptance_ids: ['BP-BLUEPRINT-0420-AC-001'],
+    requirement_id: 'BP-NAMED-CAPABILITY-001',
+    acceptance_ids: ['BP-NAMED-CAPABILITY-AC-001'],
     scope_kind: 'TENANT_SCHOOL_RESOURCE',
     authentication_class: 'USER',
     dependencies: [],
@@ -3731,8 +3731,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding: 'POST /api/v1/access/schools/:organizationId/capabilities',
     client_versions: [],
-    requirement_id: 'BP-BLUEPRINT-0420-001',
-    acceptance_ids: ['BP-BLUEPRINT-0420-AC-001'],
+    requirement_id: 'BP-NAMED-CAPABILITY-001',
+    acceptance_ids: ['BP-NAMED-CAPABILITY-AC-001'],
     scope_kind: 'TENANT_SCHOOL_RESOURCE',
     authentication_class: 'USER',
     dependencies: [],
@@ -3767,8 +3767,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     binding:
       'POST /api/v1/access/schools/:organizationId/capabilities/:id/withdrawals',
     client_versions: [],
-    requirement_id: 'BP-BLUEPRINT-0420-001',
-    acceptance_ids: ['BP-BLUEPRINT-0420-AC-001'],
+    requirement_id: 'BP-NAMED-CAPABILITY-001',
+    acceptance_ids: ['BP-NAMED-CAPABILITY-AC-001'],
     scope_kind: 'TENANT_SCHOOL_RESOURCE',
     authentication_class: 'USER',
     dependencies: [],

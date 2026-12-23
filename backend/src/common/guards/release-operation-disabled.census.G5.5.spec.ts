@@ -57,9 +57,8 @@ import {
 // FR-012 asset.stock.lot.quarantine_expired adds POST /api/v1/assets/stores/lots/quarantine-expired: 3239 -> 3240.
 // Integration round 4 adds the current publication-policy GET (measured).
 // The three approver naming routes are mounted: 3241 -> 3244 (measured).
-// Wiring wave a2 adds eight routes on top: 3244 -> 3252 (measured).
-// School capability grant and withdrawal routes (pull request 1003), whose pins
-// had not moved: 3252 -> 3254 (measured).
+// The school capability grant issue and withdraw routes: 3244 -> 3246 (measured).
+// Wiring wave a2 adds eight routes on top: 3246 -> 3254 (measured).
 const COMPILED_BINDINGS = 3254;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
@@ -84,8 +83,8 @@ const COMPILED_BINDINGS = 3254;
 // operator bindings; no new controller or boot exemption.
 // Integration round 4 types only that school-own, effect-free read (measured).
 // Approver naming types its three routes, none admitted: 169 -> 172 (measured).
-// Wiring wave a2 types its eight bindings, all disabled: 172 -> 180 (measured).
-// The two school capability grant bindings (pull request 1003): 180 -> 182.
+// School capability grant issue and withdraw, neither admitted: 172 -> 174 (measured).
+// Wiring wave a2 types its eight bindings, all disabled: 174 -> 182 (measured).
 const TYPED_CATALOGUE_BINDINGS = 182;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [

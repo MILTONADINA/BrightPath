@@ -16,9 +16,11 @@
  *    whatever client identity or credential the caller presents (an old
  *    client, a stale bearer, a different method);
  *  - every retained typed operation is still mounted and is NOT that refusal;
- *  - the navigation projection route GET /me/capabilities is not in the
- *    release catalogue, so this artifact refuses it too (what this does and
- *    does not prove is in docs/evidence/preflight-g5-5-projection-revocation-20261203.md).
+ *  - the portal shell reads (own profile, own capability projection) are
+ *    catalogued, so the artifact mounts them and refuses them like any other
+ *    typed operation until a signed manifest admits them (feature 21 OP-5,
+ *    feature 41 CR-2; ledger BM-026). The 2026-12-03 evidence note records the
+ *    earlier state.
  *
  * The artifact must already be built: `cd backend && npm run build`.
  */
@@ -44,7 +46,7 @@ assert.ok(
 
 /** The revoked scope: the attendance journey's catalogue operations. */
 const REVOKED_PREFIX = 'attendance.';
-const PROJECTION_BINDING = 'GET /api/v1/me/capabilities';
+const SHELL_READS = ['GET /api/v1/users/me/profile', 'GET /api/v1/me/capabilities'];
 
 const PLACEHOLDER_ENV = {
   NODE_ENV: 'production',
@@ -263,13 +265,13 @@ test('G5.5 revocation: every retained first-school operation is still mounted an
   assert.deepEqual([...answers.keys()], [`503 ${UNAVAILABLE_CODE}`]);
 });
 
-test('G5.5 revocation: the navigation projection GET /me/capabilities is refused by the release artifact (not catalogued)', async () => {
-  const plain = await call(PROJECTION_BINDING);
-  const oldClient = await call(PROJECTION_BINDING, OLD_CLIENT_HEADERS);
-  const never = await call(NEVER_BUILT);
-  assert.equal(plain.status, 404);
-  assert.equal(plain.body?.error?.code, DISABLED_CODE);
-  assert.equal(oldClient.status, 404);
-  assert.equal(JSON.stringify(plain.body?.error), JSON.stringify(never.body?.error));
-  assert.equal(JSON.stringify(oldClient.body?.error), JSON.stringify(never.body?.error));
+test('G5.5 revocation: the portal shell reads are catalogued and still refused until a signed manifest admits them', async () => {
+  for (const binding of SHELL_READS) {
+    assert.ok(retainedBindings.includes(binding), `not a retained typed binding: ${binding}`);
+    for (const headers of [{}, OLD_CLIENT_HEADERS]) {
+      const res = await call(binding, headers);
+      assert.equal(res.status, 503, binding);
+      assert.equal(res.body?.error?.code, UNAVAILABLE_CODE, binding);
+    }
+  }
 });

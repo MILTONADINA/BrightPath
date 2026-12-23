@@ -271669,10 +271669,17 @@
             ]
           },
           "items": {
+            "maxItems": 100,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/UxJourneysCapabilityItemDto"
             }
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           },
           "meta": {
             "$ref": "#/components/schemas/UxJourneysPageMetaDto"
@@ -271683,6 +271690,7 @@
           "reason_code",
           "surface",
           "items",
+          "pagination",
           "meta"
         ]
       },

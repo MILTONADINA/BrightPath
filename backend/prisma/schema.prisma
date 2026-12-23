@@ -10924,7 +10924,7 @@ model participation_definition_drafts {
   intent_id           String    @db.Uuid
   created_by          String    @db.Uuid
   code                String
-  inputs              Json
+  inputs              String[]
   window_days         Int
   formula_ref         String
   permitted_use       String

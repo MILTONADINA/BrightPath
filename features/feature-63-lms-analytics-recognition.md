@@ -181,6 +181,7 @@ New tables (migrations under `supabase/migrations/`; RLS on; `tenant_id` and sch
 | Table | Key columns | Constraints |
 |-------|-------------|-------------|
 | `participation_indicator_definitions` | `id`, tenant, leaf, `code`, `version_no`, `inputs jsonb`, `window`, `formula_ref`, `permitted_use`, `approved_by`, `effective_from`, `effective_to` | `unique(tenant_id, organization_id, code, version_no)`; immutable once approved |
+| `participation_definition_drafts` | `id`, tenant, leaf, `intent_id`, `created_by`, `code`, `inputs text[]`, `window_days`, `formula_ref`, `permitted_use`, `effective_from`, `effective_to`, `base_definition_id`, evidence | `inputs` is a list of input codes, validated by the server against the closed code list (`submissions_on_time`, `materials_opened`, `forum_posts`): a value that is not a list, an empty list or a code outside it is not stored; append-only |
 | `participation_indicator_values` | `id`, tenant, leaf, `definition_id`, `student_id`, `window_start`, `window_end`, `value numeric`, `completeness jsonb` | `completeness` not null; no column named quality/rank/score |
 | `participation_contests` | `id`, tenant, leaf, `value_id`, `raised_by`, `reason`, `state`, `reviewed_by`, `outcome` | state check constraint |
 | `support_cues` | `id`, tenant, leaf, `student_id`, `reason_codes text[]`, `sources jsonb`, `limits text`, `state`, `reviewed_by`, `reviewed_at` | state in (`SUGGESTED`,`UNDER_REVIEW`,`CONFIRMED_BY_HUMAN`,`DISMISSED`); confirm requires `reviewed_by` not null |

@@ -3,10 +3,13 @@
  * migration chain replayed into an in-process PostgreSQL.
  */
 import { randomUUID } from 'node:crypto';
+import { Test } from '@nestjs/testing';
 import {
   startLifecycleDatabase,
   type LifecycleDatabase,
 } from '../locale-policy/locale-policy-pglite.spec-helper';
+import { PrismaService } from '../prisma/prisma.service';
+import { ParticipationDefinitionPrismaStore } from './participation-definition-prisma.store';
 
 jest.setTimeout(300_000);
 
@@ -41,7 +44,7 @@ describe('FR-020 participation definition database rules', () => {
        base_definition_id, reason, evidence_ref, evidence_provenance)
       VALUES ('${id}', '${school.tenantId}', '${school.organizationId}',
         '${randomUUID()}', '${randomUUID()}', 'count',
-        '["materials_opened"]'::jsonb, 7, 'raw_count_sum', 'school review',
+        ARRAY['materials_opened'], 7, 'raw_count_sum', 'school review',
         now(), ${base ? `'${base}'` : 'NULL'}, 'r', 'e', 'p')`;
   }
 
@@ -65,6 +68,91 @@ describe('FR-020 participation definition database rules', () => {
 
   it('replays every committed migration', () => {
     expect(db.failures).toEqual([]);
+  });
+
+  // The draft store over the replayed chain: inputs is a list of input codes.
+  describe('the input codes of a draft', () => {
+    async function storeFor() {
+      const school = await db.seedSchool();
+      // The audit fact of a stored draft references its author.
+      const author = randomUUID();
+      await db.seedPeople([author]);
+      const module = await Test.createTestingModule({
+        providers: [
+          ParticipationDefinitionPrismaStore,
+          { provide: PrismaService, useValue: db.prisma },
+        ],
+      }).compile();
+      const draftOf = (inputs: string[]) => ({
+        intentId: randomUUID(),
+        createdBy: author,
+        code: 'count',
+        inputs,
+        windowDays: 7,
+        formulaRef: 'raw_count_sum',
+        permittedUse: 'school review',
+        effectiveFrom: new Date('2027-01-01T00:00:00Z'),
+        effectiveTo: null,
+        baseDefinitionId: null,
+        reason: 'r',
+        evidenceRef: 'e',
+        evidenceProvenance: 'p',
+      });
+      return {
+        school,
+        draftOf,
+        store: module.get(ParticipationDefinitionPrismaStore),
+      };
+    }
+
+    const stored = (school: School) =>
+      db.sql(
+        `SELECT id FROM public.participation_definition_drafts WHERE tenant_id = '${school.tenantId}'`,
+      );
+
+    it('writes a list of codes into a text[] column and reads it back', async () => {
+      const { school, store, draftOf } = await storeFor();
+      const inputs = ['materials_opened', 'forum_posts'];
+      const { draftId } = await store.createDraft(school, draftOf(inputs));
+      expect((await store.findDraft(school, draftId))?.inputs).toEqual(inputs);
+      expect(
+        await db.sql(
+          `SELECT pg_typeof(inputs)::text AS type, inputs FROM public.participation_definition_drafts WHERE id = '${draftId}'`,
+        ),
+      ).toEqual([{ type: 'text[]', inputs }]);
+    });
+
+    it('refuses a value that is not a list, in the column itself', async () => {
+      const school = await db.seedSchool();
+      const insert = (value: string) =>
+        draft(school, randomUUID(), null).replace(
+          "ARRAY['materials_opened']",
+          value,
+        );
+      expect(await db.refusal(insert("'materials_opened'"))).toContain(
+        'malformed array literal',
+      );
+      expect(await db.refusal(insert(`'"materials_opened"'::jsonb`))).toContain(
+        'is of type text[]',
+      );
+      expect(
+        await db.refusal(insert("ARRAY['materials_opened', NULL]")),
+      ).toContain('participation_definition_drafts_inputs_check');
+      expect(await stored(school)).toEqual([]);
+    });
+
+    it.each([
+      ['an unknown code', ['materials_opened', 'private_messages']],
+      ['an empty list', []],
+    ])('refuses %s in the store, with no row', async (_name, inputs) => {
+      const { school, store, draftOf } = await storeFor();
+      await expect(
+        store.createDraft(school, draftOf(inputs)),
+      ).rejects.toMatchObject({
+        response: { code: 'INDICATOR_INPUT_NOT_PERMITTED' },
+      });
+      expect(await stored(school)).toEqual([]);
+    });
   });
 
   it('refuses another school definition as a correction base or as a publication', async () => {

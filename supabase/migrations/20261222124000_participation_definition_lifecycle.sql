@@ -17,7 +17,7 @@ CREATE TABLE public.participation_definition_drafts (
   intent_id uuid NOT NULL,
   created_by uuid NOT NULL,
   code text NOT NULL CHECK (btrim(code) <> ''),
-  inputs jsonb NOT NULL CHECK (jsonb_typeof(inputs) = 'array'),
+  inputs text[] NOT NULL CHECK (array_position(inputs, NULL) IS NULL),
   window_days integer NOT NULL CHECK (window_days BETWEEN 1 AND 366),
   formula_ref text NOT NULL CHECK (btrim(formula_ref) <> ''),
   permitted_use text NOT NULL CHECK (btrim(permitted_use) <> ''),

@@ -137,6 +137,8 @@ function admissionsTables() {
 
 export async function schoolWorld() {
   const approvers = world();
+  // The shared world gives memberships no role; authorship needs a staff one.
+  for (const row of approvers.db.user_roles.rows) row.role = 'teacher';
   const { tables, delegates } = admissionsTables();
   const audit = { logAwait: jest.fn(() => Promise.resolve()) };
   const clock = approvers.db.$queryRaw;

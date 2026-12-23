@@ -357,6 +357,23 @@ describe('authorship record (FR-023)', () => {
     expect(w.tables.admission_publication_authorships).toHaveLength(0);
   });
 
+  it.each(['student', 'parent', 'not_a_role'])(
+    'refuses a member whose only role at the school is %s',
+    async (role) => {
+      const w = await schoolWorld();
+      for (const row of w.approvers.db.user_roles.rows)
+        if (row.user_id === AUTHOR) row.role = role;
+      const member = await w.as(AUTHOR);
+      await expect(
+        member.authorship.record({
+          ...command('EXPIRY'),
+          intent_id: 'authored-1',
+        }),
+      ).rejects.toMatchObject({ code: ErrorCode.RESOURCE_NOT_FOUND });
+      expect(w.tables.admission_publication_authorships).toHaveLength(0);
+    },
+  );
+
   it('refuses incomplete values', async () => {
     const w = await schoolWorld();
     const author = await w.as(AUTHOR);

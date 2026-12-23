@@ -45,6 +45,10 @@
         "name": "records the authenticated author once, replays the same intent and refuses changed values"
       },
       {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses a member whose only role at the school is %s"
+      },
+      {
         "file": "backend/src/wiring/wave-j.wiring.spec.ts",
         "name": "compiles with its real providers and resolves them for a request"
       },
@@ -129,6 +133,10 @@
         "name": "records the authenticated author once, replays the same intent and refuses changed values"
       },
       {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses a member whose only role at the school is %s"
+      },
+      {
         "file": "backend/src/wiring/wave-j.wiring.spec.ts",
         "name": "compiles with its real providers and resolves them for a request"
       },
@@ -211,6 +219,10 @@
       {
         "file": "backend/src/admissions/admissions-named-publication.spec.ts",
         "name": "records the authenticated author once, replays the same intent and refuses changed values"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses a member whose only role at the school is %s"
       },
       {
         "file": "backend/src/wiring/wave-j.wiring.spec.ts",

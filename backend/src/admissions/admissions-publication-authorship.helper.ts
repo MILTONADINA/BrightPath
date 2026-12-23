@@ -1,12 +1,42 @@
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { APP_ROLES } from '../auth/app-roles';
+import { SCHOOL_WIDE_STUDENT_READ_ROLES } from '../auth/role-sets';
 import {
   AdmissionPolicyAuthorship,
   AdmissionPublication,
   policyContent,
   PublicationActor,
 } from './admissions-policy-publication-input.helper';
+
+/** Who may author policy values: the known staff roles, by name, never by rank.
+ * A learner, a guardian and an unknown role are in neither list.
+ */
+const AUTHOR_ROLES: string[] = [
+  ...SCHOOL_WIDE_STUDENT_READ_ROLES,
+  APP_ROLES.TEACHER,
+  APP_ROLES.CLASS_TEACHER,
+];
+
+export async function staffMember(
+  tx: Pick<Prisma.TransactionClient, 'user_roles'>,
+  tenantId: string,
+  organizationId: string,
+  personId: string,
+): Promise<boolean> {
+  return (
+    (await tx.user_roles.findFirst({
+      where: {
+        tenant_id: tenantId,
+        organization_id: organizationId,
+        user_id: personId,
+        role: { in: AUTHOR_ROLES },
+      },
+      select: { id: true },
+    })) !== null
+  );
+}
 
 /**
  * The server's own record of who authored the values being published (feature

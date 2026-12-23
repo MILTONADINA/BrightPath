@@ -2,10 +2,7 @@ import { Inject, Injectable, Scope } from '@nestjs/common';
 import { REQUEST } from '@nestjs/core';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import {
-  activePerson,
-  schoolMember,
-} from '../approver-grants/approver-grants-read.helper';
+import { activePerson } from '../approver-grants/approver-grants-read.helper';
 import { recordAdmissionFact } from './admissions-fact.helper';
 import {
   AdmissionPolicyAuthorship,
@@ -16,7 +13,10 @@ import {
   publicationNotFound,
   PublicationRequest,
 } from './admissions-publication-grant.helper';
-import { replayAuthorship } from './admissions-publication-authorship.helper';
+import {
+  replayAuthorship,
+  staffMember,
+} from './admissions-publication-authorship.helper';
 
 /**
  * Records who authored a set of admission policy values, from the author's own
@@ -54,7 +54,7 @@ export class AdmissionsPublicationAuthorshipService {
         if (
           school.length !== 1 ||
           !(await activePerson(tx, tenantId, authorId)) ||
-          !(await schoolMember(tx, tenantId, dto.organization_id, authorId))
+          !(await staffMember(tx, tenantId, dto.organization_id, authorId))
         )
           publicationNotFound();
         const prior = await tx.admission_publication_authorships.findFirst({

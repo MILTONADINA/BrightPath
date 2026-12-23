@@ -1,0 +1,82 @@
+diff --git a/backend/src/release-authority/boot-baseline-sign-in.repo-contract.test.ts b/backend/src/release-authority/boot-baseline-sign-in.repo-contract.test.ts
+index e7757a4a8..af1ec40ad 100644
+--- a/backend/src/release-authority/boot-baseline-sign-in.repo-contract.test.ts
++++ b/backend/src/release-authority/boot-baseline-sign-in.repo-contract.test.ts
+@@ -50,6 +50,7 @@ import {
+ } from './testing/boot-sign-in.fixtures';
+ 
+ jest.setTimeout(120_000);
++process.env.TRUST_PROXY_HOPS = '1';
+ const saved = { ...process.env };
+ let db: ReleaseAuthorityDb;
+ let app: INestApplication | undefined;
+diff --git a/backend/src/release-authority/control-plane-prerequisites.repo-contract.test.ts b/backend/src/release-authority/control-plane-prerequisites.repo-contract.test.ts
+index 5299e391f..5ef6c8f9a 100644
+--- a/backend/src/release-authority/control-plane-prerequisites.repo-contract.test.ts
++++ b/backend/src/release-authority/control-plane-prerequisites.repo-contract.test.ts
+@@ -196,6 +196,7 @@ describe('Amendment 4 authenticated prerequisite HTTP', () => {
+   let practiceV3: GeneratedPractice;
+ 
+   beforeAll(async () => {
++    process.env.TRUST_PROXY_HOPS = '1';
+     process.env.MIGRATIONS_DIR = resolve(
+       __dirname,
+       '../../../supabase/migrations',
+diff --git a/backend/src/release-catalogue/adr007-unregistered-route.practice.repo-contract.test.ts b/backend/src/release-catalogue/adr007-unregistered-route.practice.repo-contract.test.ts
+index 2309f7e0c..08b89979c 100644
+--- a/backend/src/release-catalogue/adr007-unregistered-route.practice.repo-contract.test.ts
++++ b/backend/src/release-catalogue/adr007-unregistered-route.practice.repo-contract.test.ts
+@@ -184,6 +184,7 @@ function bootEnv(
+ ): Record<string, string | undefined> {
+   return {
+     NODE_ENV: 'production',
++    TRUST_PROXY_HOPS: '1',
+     BRIGHTPATH_SELF_HOSTED_INSTANCE_ID: practice.PRACTICE_INSTANCE_ID,
+     BRIGHTPATH_RELEASE_ENVIRONMENT: practice.PRACTICE_RELEASE_ENVIRONMENT,
+     BRIGHTPATH_PRODUCTION_BOOT_POLICY_FILE: join(out, 'boot-policy.json'),
+diff --git a/backend/src/server-runtime.helper.config-refusal-source.spec.ts b/backend/src/server-runtime.helper.config-refusal-source.spec.ts
+index 4533c561d..8c9b9ad94 100644
+--- a/backend/src/server-runtime.helper.config-refusal-source.spec.ts
++++ b/backend/src/server-runtime.helper.config-refusal-source.spec.ts
+@@ -1,3 +1,4 @@
++// INV-VERIFY-024-CLASS: Enumerates every backend production source and asserts none reads the removed built-in portal address.
+ import { readFileSync, readdirSync } from 'node:fs';
+ import { join, relative } from 'node:path';
+ 
+diff --git a/backend/src/university/university-governance-roles.ts b/backend/src/university/university-governance-roles.ts
+index cccb68125..f678dc85b 100644
+--- a/backend/src/university/university-governance-roles.ts
++++ b/backend/src/university/university-governance-roles.ts
+@@ -1,5 +1,5 @@
+ import { ForbiddenException, Logger } from '@nestjs/common';
+-import { APP_ROLES, getAllRoles, type AppRole } from '../auth/app-roles';
++import { APP_ROLES, getStaffRoles, type AppRole } from '../auth/app-roles';
+ import {
+   scopeCoversOrganization,
+   scopeFromRoleRowsForCapabilities,
+@@ -7,19 +7,15 @@ import {
+ import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
+ import { TERTIARY_STRUCTURE_ROLES } from './university-tertiary-roles';
+ 
+-const OUTSIDE_GOVERNANCE: ReadonlySet<AppRole> = new Set([
+-  APP_ROLES.VENDOR,
+-  APP_ROLES.PLATFORM_ADMIN,
+-  APP_ROLES.PARENT,
+-  APP_ROLES.STUDENT,
+-]);
+-
+ /** Route admission only, so RolesGuard can load the caller's school rows.
+  * Named-approver grants and record ownership still decide in the services.
+  */
+-export const GOVERNANCE_ROUTE_ROLES: readonly AppRole[] = getAllRoles().filter(
+-  (role) => !OUTSIDE_GOVERNANCE.has(role),
+-);
++export const GOVERNANCE_ROUTE_ROLES: readonly AppRole[] = [
++  ...getStaffRoles(),
++  APP_ROLES.OWNER,
++  APP_ROLES.SCHOOL_OWNER,
++  APP_ROLES.ORG_ADMIN,
++];
+ 
+ /** Who may propose an institution policy: the structure roles of feature 62. */
+ export const POLICY_PROPOSER_ROLES = TERTIARY_STRUCTURE_ROLES;

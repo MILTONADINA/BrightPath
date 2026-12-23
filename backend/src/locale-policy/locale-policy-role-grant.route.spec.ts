@@ -12,6 +12,7 @@ import { ExecutionContext, INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request = require('supertest');
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { PrismaService } from '../prisma/prisma.service';
 import { LocalePolicyAdmissionGuard } from './locale-policy-admission.guard';
 import { LocalePolicyCapabilityGuard } from './locale-policy-capability.guard';
@@ -134,6 +135,7 @@ interface World {
   impersonated?: boolean;
   structures?: Row[];
   subjects?: Row[];
+  validated?: boolean;
 }
 
 /** The stored rows. A role label alone says admin; only grants are read. */
@@ -215,6 +217,8 @@ async function appOver(world: World) {
     })
     .compile();
   const app = moduleRef.createNestApplication();
+  // The application's own pipe, where a DTO bound is what is being proved.
+  if (world.validated) app.useGlobalPipes(new BrightPathValidationPipe());
   await app.init();
   return { app, write, reads: [read, list, ...Object.values(stores)] };
 }
@@ -397,7 +401,11 @@ describe.each([
   }
 
   async function ask(rows: Row[], target: string, query: Row = {}) {
-    const built = await appOver({ grants: [administrator()], [key]: rows });
+    const built = await appOver({
+      grants: [administrator()],
+      [key]: rows,
+      validated: 'limit' in query,
+    });
     try {
       return await request(built.app.getHttpServer() as never)
         .get(target)

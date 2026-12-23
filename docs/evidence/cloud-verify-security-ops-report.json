@@ -101,7 +101,7 @@
     "supabase/migrations/20261223002002_security_profile_version_lifecycle.sql:53",
     "supabase/migrations/20261223002002_security_profile_version_lifecycle.sql:57"
    ],
-   "failing_scenario": "Mutants S01, S02, S03 (CHECK replaced by true) and S09, S10, S11 (composite draft foreign key of the entry, profile and retention families reduced to draft_id, so drafted_by can be forged); the redirect equivalents S04 and S12 are killed all leave the persistence proof at 25/25.",
+   "failing_scenario": "Mutants S01, S02, S03 (CHECK replaced by true) and S09, S10, S11 (composite draft foreign key of the entry, profile and retention families reduced to draft_id, so drafted_by can be forged) all leave the persistence proof at 25/25. The redirect equivalents, S04 and S12, are killed.",
    "smallest_repair": "Run the existing \"drafter in the database too\" case for all four families."
   },
   {

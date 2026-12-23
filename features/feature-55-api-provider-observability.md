@@ -92,6 +92,8 @@ and which version a reader may use. It enables, admits and activates nothing.
   school). Each change is a new draft with the next version number. Drafts and publications are
   append-only: the database refuses UPDATE, DELETE and TRUNCATE. A concurrent draft of the same
   version is refused `GOVERNED_VERSION_CONFLICT`.
+  A draft's `content` is a version-1 extension checked field by field for its family before any
+  reader uses it; its version cases are `governed-content-versions.spec.ts`.
 - **GR-02 Two people.** A draft is published by a different person: otherwise
   `GOVERNED_SELF_APPROVAL_REFUSED`, refused by the server and by the database. Platform records:
   drafting and publishing each need a named platform operator (`GOVERNED_OPERATOR_NOT_NAMED`).
@@ -144,8 +146,9 @@ and which version a reader may use. It enables, admits and activates nothing.
   school route names its school in the path (`schools/{organizationId}/...`); the server accepts
   it only when it is a school of the caller's tenant within the caller's reach, and no body or
   query of a school route carries a school or tenant field (feature 53 FR-004). The platform
-  callback-account draft names a target tenant and school as data, not as the caller's scope;
-  that needs a reviewed FR-004 declaration (`PLATFORM_OPERATOR_TARGET`).
+  callback-account draft takes its target tenant and school from the request path, never from
+  a body field. The operator records (GR-05, GR-06, GR-08) have no route until a platform
+  operator execution identity exists; their services refuse every caller meanwhile.
 - **GR-11 No delete under a hold.** The legacy purge and the rejected-upload delete remove no
   stored bytes, and drop no file record, while a hold is in force on any record that names those
   bytes: a file record (by path or promoted path) or a file object (by server path, its

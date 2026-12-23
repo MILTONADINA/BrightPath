@@ -1,15 +1,10 @@
-import { HttpException, INestApplication } from '@nestjs/common';
+import { HttpException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import request from 'supertest';
 import {
   MemoryTable,
   asPrisma,
   governedMemory,
 } from './governed/testing/governed-memory.spec-helper';
-import {
-  governedApp,
-  servedInRelease,
-} from './governed/testing/governed-http.spec-helper';
 import { GovernedRecords } from './governed/governed-records.service';
 import type { PlatformOperatorAuthority } from './governed/governed.ports';
 import {
@@ -17,11 +12,6 @@ import {
   CompiledOperationSource,
   OperationCatalogueEntriesService,
 } from './governed-operation-catalogue.service';
-import { OperationCatalogueEntriesController } from './governed-operation-catalogue.controller';
-
-jest.mock('../auth/bff-request-intake.guard', () => ({
-  hasValidatedBffPrincipal: () => true,
-}));
 
 const DRAFTER = randomUUID();
 const APPROVER = randomUUID();
@@ -156,36 +146,5 @@ describe('J170 governed operation catalogue entries', () => {
       'GOVERNED_OPERATOR_NOT_NAMED',
     );
     expect((await s.service.list(DRAFTER, {})).items).toHaveLength(1);
-  });
-
-  it('GR-AC5 the route takes the id alone and is refused in a release', async () => {
-    const s = setup();
-    let actor = DRAFTER;
-    const app: INestApplication = await governedApp(
-      OperationCatalogueEntriesController,
-      [{ provide: OperationCatalogueEntriesService, useValue: s.service }],
-      () => ({ user: { sub: actor } }),
-    );
-    const http = () => request(app.getHttpServer());
-    const draft = (payload: object) =>
-      http()
-        .post('/operation-catalogue-entries/drafts')
-        .set('Idempotency-Key', randomUUID())
-        .send(payload);
-    await draft({ ...body, authnClass: 'PUBLIC' }).expect(400);
-    await draft({ catalogueOperationId: 'Not An Id' }).expect(400);
-    const first = await draft(body).expect(201);
-    actor = APPROVER;
-    const { id } = first.body as { id: string };
-    await http()
-      .post(`/operation-catalogue-entries/drafts/${id}/publication`)
-      .set('Idempotency-Key', randomUUID())
-      .expect(201);
-    await http().get('/operation-catalogue-entries?limit=101').expect(400);
-    await http().get('/operation-catalogue-entries').expect(200);
-    await app.close();
-    expect(await servedInRelease(OperationCatalogueEntriesController)).toEqual(
-      [],
-    );
   });
 });

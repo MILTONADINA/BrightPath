@@ -59,6 +59,14 @@ const body = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+/** As a route would: the target from the path, the rest from the body. */
+const draftOf = (
+  service: ProviderCallbackAccountsService,
+  actor: string,
+  intent: string,
+  { tenantId, organizationId, ...dto }: ReturnType<typeof body>,
+) => service.draft(actor, intent, { tenantId, organizationId }, dto);
+
 const keys = {
   resolveKeys: async (_o: string, _a: string, _e: string, refs: string[]) =>
     refs.map((keyId) => ({ keyId, secret: Buffer.from('k') })),
@@ -82,7 +90,7 @@ async function publish(
   s: ReturnType<typeof setup>,
   over: Record<string, unknown> = {},
 ) {
-  const draft = await s.service.draft(DRAFTER, randomUUID(), body(over));
+  const draft = await draftOf(s.service, DRAFTER, randomUUID(), body(over));
   return s.service.publish(APPROVER, randomUUID(), draft.id);
 }
 
@@ -124,7 +132,7 @@ describe('J139 governed provider callback accounts', () => {
 
   it('GR-AC2 the drafter cannot publish', async () => {
     const s = setup();
-    const draft = await s.service.draft(DRAFTER, randomUUID(), body());
+    const draft = await draftOf(s.service, DRAFTER, randomUUID(), body());
     expect(await code(s.service.publish(DRAFTER, randomUUID(), draft.id))).toBe(
       'GOVERNED_SELF_APPROVAL_REFUSED',
     );
@@ -133,9 +141,9 @@ describe('J139 governed provider callback accounts', () => {
   it('GR-AC2 a person nobody named is refused; the default port refuses all', async () => {
     const s = setup();
     expect(
-      await code(s.service.draft(randomUUID(), randomUUID(), body())),
+      await code(draftOf(s.service, randomUUID(), randomUUID(), body())),
     ).toBe('GOVERNED_OPERATOR_NOT_NAMED');
-    const draft = await s.service.draft(DRAFTER, randomUUID(), body());
+    const draft = await draftOf(s.service, DRAFTER, randomUUID(), body());
     expect(
       await code(s.service.publish(randomUUID(), randomUUID(), draft.id)),
     ).toBe('GOVERNED_OPERATOR_NOT_NAMED');
@@ -144,7 +152,7 @@ describe('J139 governed provider callback accounts', () => {
       prisma,
       new GovernedRecords(prisma),
     );
-    expect(await code(unbound.draft(DRAFTER, randomUUID(), body()))).toBe(
+    expect(await code(draftOf(unbound, DRAFTER, randomUUID(), body()))).toBe(
       'GOVERNED_OPERATOR_NOT_NAMED',
     );
     expect(await code(unbound.list(DRAFTER, {}))).toBe(
@@ -154,7 +162,7 @@ describe('J139 governed provider callback accounts', () => {
 
   it('GR-AC3 a draft is never routed and none in force behaves as today', async () => {
     const s = setup();
-    await s.service.draft(DRAFTER, randomUUID(), body());
+    await draftOf(s.service, DRAFTER, randomUUID(), body());
     expect(await routes(s)).toEqual([]);
     s.db.provider_callback_accounts.rows.push({
       id: randomUUID(),
@@ -174,7 +182,8 @@ describe('J139 governed provider callback accounts', () => {
   it('GR-AC3 an unpublished newer draft does not replace the version in force', async () => {
     const s = setup();
     await publish(s);
-    await s.service.draft(
+    await draftOf(
+      s.service,
       DRAFTER,
       randomUUID(),
       body({ keyRefs: ['unpublished'] }),
@@ -222,7 +231,8 @@ describe('J139 governed provider callback accounts', () => {
     await publish(s);
     expect(
       await code(
-        s.service.draft(
+        draftOf(
+          s.service,
           DRAFTER,
           randomUUID(),
           body({ tenantId: TENANT_B, organizationId: undefined }),
@@ -231,7 +241,8 @@ describe('J139 governed provider callback accounts', () => {
     ).toBe('CALLBACK_ROUTE_BOUND_TO_ANOTHER_TENANT');
     expect(
       await code(
-        s.service.draft(
+        draftOf(
+          s.service,
           DRAFTER,
           randomUUID(),
           body({ tenantId: TENANT_B, providerAccountRef: 'acct-2' }),
@@ -242,8 +253,9 @@ describe('J139 governed provider callback accounts', () => {
 
   it('GR-05 two tenants draft one route: only the first publication takes it', async () => {
     const s = setup();
-    const first = await s.service.draft(DRAFTER, randomUUID(), body());
-    const second = await s.service.draft(
+    const first = await draftOf(s.service, DRAFTER, randomUUID(), body());
+    const second = await draftOf(
+      s.service,
       DRAFTER,
       randomUUID(),
       body({ tenantId: TENANT_B, organizationId: undefined }),
@@ -264,7 +276,7 @@ describe('J139 governed provider callback accounts', () => {
       environment: 'sandbox',
     });
     const draft = (over: Record<string, unknown>) =>
-      code(s.service.draft(DRAFTER, randomUUID(), body(over)));
+      code(draftOf(s.service, DRAFTER, randomUUID(), body(over)));
     expect(await draft({})).toBe('CALLBACK_ROUTE_BOUND_TO_ANOTHER_TENANT');
     expect(await draft({ providerOperation: 'unknown.operation' })).toBe(
       'CALLBACK_OPERATION_UNKNOWN',
@@ -277,11 +289,11 @@ describe('J139 governed provider callback accounts', () => {
   it('GR-AC5 a replayed key is applied once; other content under it is refused', async () => {
     const s = setup();
     const intent = randomUUID();
-    const first = await s.service.draft(DRAFTER, intent, body());
-    const again = await s.service.draft(DRAFTER, intent, body());
+    const first = await draftOf(s.service, DRAFTER, intent, body());
+    const again = await draftOf(s.service, DRAFTER, intent, body());
     expect(again.id).toBe(first.id);
     expect(
-      await code(s.service.draft(DRAFTER, intent, body({ keyRefs: ['x'] }))),
+      await code(draftOf(s.service, DRAFTER, intent, body({ keyRefs: ['x'] }))),
     ).toBe('IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST');
     const publishIntent = randomUUID();
     await s.service.publish(APPROVER, publishIntent, first.id);
@@ -291,7 +303,7 @@ describe('J139 governed provider callback accounts', () => {
     expect(
       await code(s.service.publish(APPROVER, randomUUID(), first.id)),
     ).toBe('GOVERNED_ALREADY_PUBLISHED');
-    const second = await s.service.draft(DRAFTER, randomUUID(), body());
+    const second = await draftOf(s.service, DRAFTER, randomUUID(), body());
     expect(
       await code(s.service.publish(APPROVER, publishIntent, second.id)),
     ).toBe('IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST');
@@ -300,10 +312,12 @@ describe('J139 governed provider callback accounts', () => {
   it('GR-03 a replayed draft answers after another tenant took the route', async () => {
     const s = setup();
     const intent = randomUUID();
-    const first = await s.service.draft(DRAFTER, intent, body());
+    const first = await draftOf(s.service, DRAFTER, intent, body());
     await publish(s, { tenantId: TENANT_B, organizationId: undefined });
-    expect((await s.service.draft(DRAFTER, intent, body())).id).toBe(first.id);
-    expect(await code(s.service.draft(DRAFTER, randomUUID(), body()))).toBe(
+    expect((await draftOf(s.service, DRAFTER, intent, body())).id).toBe(
+      first.id,
+    );
+    expect(await code(draftOf(s.service, DRAFTER, randomUUID(), body()))).toBe(
       'CALLBACK_ROUTE_BOUND_TO_ANOTHER_TENANT',
     );
   });
@@ -364,7 +378,7 @@ describe('J139 governed provider callback accounts', () => {
 
   it('GR-03 an older draft cannot be published over a newer version', async () => {
     const s = setup();
-    const old = await s.service.draft(DRAFTER, randomUUID(), body());
+    const old = await draftOf(s.service, DRAFTER, randomUUID(), body());
     await publish(s, { keyRefs: ['newer'] });
     expect(await code(s.service.publish(APPROVER, randomUUID(), old.id))).toBe(
       'GOVERNED_VERSION_STALE',
@@ -377,7 +391,8 @@ describe('J139 governed provider callback accounts', () => {
   it('GR-AC5 the list is keyset paged', async () => {
     const s = setup();
     for (const ref of ['a', 'b', 'c'])
-      await s.service.draft(
+      await draftOf(
+        s.service,
         DRAFTER,
         randomUUID(),
         body({ providerAccountRef: ref }),

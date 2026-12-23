@@ -1,7 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
 import { GovernedRecords } from '../release-control/governed/governed-records.service';
-import { ProviderCallbackAccountsController } from './governed-callback-accounts.controller';
 import { ProviderCallbackAccountsService } from './governed-callback-accounts.service';
 
 /**
@@ -11,7 +10,6 @@ import { ProviderCallbackAccountsService } from './governed-callback-accounts.se
  */
 @Module({
   imports: [PrismaModule],
-  controllers: [ProviderCallbackAccountsController],
   providers: [GovernedRecords, ProviderCallbackAccountsService],
 })
 export class ProviderCallbackAccountsModule {}

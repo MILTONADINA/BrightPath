@@ -199,6 +199,7 @@ import { IdentityModule } from './identity/identity.module';
 import { LearnerMembershipModule } from './learner-membership/learner-membership.module';
 import { ApiReplayModule } from './common/api-replay/api-replay.module';
 import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
+import { PlatformOpsWiringModule } from './wiring/platform-ops.wiring.module';
 
 @Module({
   imports: [
@@ -409,6 +410,7 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     ReleaseAuthorityModule,
     ApiReplayModule,
     PrivacyRightsModule,
+    PlatformOpsWiringModule,
   ],
   controllers: [AppController],
   providers: [

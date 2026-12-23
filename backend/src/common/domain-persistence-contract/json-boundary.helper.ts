@@ -64,6 +64,20 @@ export const JSON_EXTENSION_REGISTRY: readonly JsonExtensionRegistration[] = [
     indexName: 'idx_tenant_config_versions_lookup',
     migrationCases: null,
   },
+  // Feature 55 GR-01: the versioned content of a governed record. Readers look
+  // records up by family and record key, never by a key inside the content.
+  ...(['platform_record_drafts', 'school_record_drafts'] as const).map(
+    (table) => ({
+      column: `${table}.content`,
+      schemaVersion: 1,
+      keys: [],
+      queriedKeys: [],
+      validator: 'backend/src/release-control/governed/governed.content.ts',
+      indexName: `${table}_version_key`,
+      migrationCases:
+        'backend/src/release-control/governed/governed-content-versions.spec.ts',
+    }),
+  ),
 ];
 
 export interface JsonBoundaryEvidence {

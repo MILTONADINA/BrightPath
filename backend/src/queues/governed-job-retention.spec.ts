@@ -1,24 +1,14 @@
-import { HttpException, INestApplication } from '@nestjs/common';
+import { HttpException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import request from 'supertest';
 import {
   MemoryTable,
   asPrisma,
   governedMemory,
 } from '../release-control/governed/testing/governed-memory.spec-helper';
-import {
-  governedApp,
-  servedInRelease,
-} from '../release-control/governed/testing/governed-http.spec-helper';
 import { GovernedRecords } from '../release-control/governed/governed-records.service';
 import type { PlatformOperatorAuthority } from '../release-control/governed/governed.ports';
 import { JobRetentionPurgeService } from './job-retention-purge.service';
 import { JobRetentionPoliciesService } from './governed-job-retention.service';
-import { JobRetentionPoliciesController } from './governed-job-retention.controller';
-
-jest.mock('../auth/bff-request-intake.guard', () => ({
-  hasValidatedBffPrincipal: () => true,
-}));
 
 const DRAFTER = randomUUID();
 const APPROVER = randomUUID();
@@ -128,35 +118,5 @@ describe('J202 governed job retention', () => {
       'GOVERNED_OPERATOR_NOT_NAMED',
     );
     expect(s.db.job_retention_policies.rows).toEqual([]);
-  });
-
-  it('GR-AC5 routes validate and are refused in a release', async () => {
-    const s = setup();
-    let actor = DRAFTER;
-    const app: INestApplication = await governedApp(
-      JobRetentionPoliciesController,
-      [{ provide: JobRetentionPoliciesService, useValue: s.service }],
-      () => ({ user: { sub: actor } }),
-    );
-    const http = () => request(app.getHttpServer());
-    const draft = (payload: object) =>
-      http()
-        .post('/job-retention-policies/drafts')
-        .set('Idempotency-Key', randomUUID())
-        .send(payload);
-    await draft({ ...body(), queue: 'Bad Queue' }).expect(400);
-    await draft(body(0)).expect(400);
-    await draft(body(1, 'soon')).expect(400);
-    const first = await draft(body()).expect(201);
-    actor = APPROVER;
-    const { id } = first.body as { id: string };
-    await http()
-      .post(`/job-retention-policies/drafts/${id}/publication`)
-      .set('Idempotency-Key', randomUUID())
-      .expect(201);
-    await http().get('/job-retention-policies?limit=101').expect(400);
-    await http().get('/job-retention-policies').expect(200);
-    await app.close();
-    expect(await servedInRelease(JobRetentionPoliciesController)).toEqual([]);
   });
 });

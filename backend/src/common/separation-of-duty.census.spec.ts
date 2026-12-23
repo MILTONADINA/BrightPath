@@ -146,6 +146,23 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   { id: 'publication.grade.decide', proofs: [GRADE_APPROVAL_PROOF] },
   { id: 'publication.grade.publish', proofs: [...GRADE_PUBLICATION_PROOFS] },
   { id: 'access.role_grant.issue', proofs: ROLE_GRANT_PROOFS },
+  // Platform operations: the drafter never publishes (feature 55 GR-02).
+  {
+    id: 'files.evidence_hold.draft.create',
+    proofs: ['src/files/usage/governed-evidence-holds.spec.ts'],
+  },
+  {
+    id: 'files.evidence_hold.publish',
+    proofs: ['src/files/usage/governed-evidence-holds.spec.ts'],
+  },
+  {
+    id: 'academic.national_exam_result.draft.create',
+    proofs: ['src/analytics/governed-kcse-results.spec.ts'],
+  },
+  {
+    id: 'academic.national_exam_result.publish',
+    proofs: ['src/analytics/governed-kcse-results.spec.ts'],
+  },
 ];
 
 /** Open rules and policy-dependent principal separation. Printed, not failed. */
@@ -326,6 +343,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'asset.alert.list',
   // FR-012 quarantines one expired lot; it names no approving second actor.
   'asset.stock.lot.quarantine_expired',
+  // Platform operations school lists name no second actor.
+  'files.evidence_hold.read',
+  'academic.national_exam_result.read',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

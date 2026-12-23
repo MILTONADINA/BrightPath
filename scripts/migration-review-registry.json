@@ -81,12 +81,6 @@
       "why": "A control-plane catalogue of subscribable event types with their approved data-class decision; it is reviewed configuration whose approval can change, not a record of delivered provider events."
     },
     {
-      "table": "webhook_retention_policies",
-      "class": "STATE",
-      "spec": "features/feature-76-provider-webhook-delivery.md:66 FR-008",
-      "why": "Versioned retention configuration (outbox and history days, decision_ref, approved_at set on approval) that FR-008 makes explicit; the retention job reads it. It holds policy values, not provider history."
-    },
-    {
       "table": "webhook_signing_keys",
       "class": "STATE",
       "spec": "features/feature-76-provider-webhook-delivery.md:218",

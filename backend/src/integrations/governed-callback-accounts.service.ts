@@ -23,6 +23,12 @@ import {
 import { storedContent } from '../release-control/governed/governed.content';
 import { assertCallbackRouteAdmissible } from './governed-callback-scope.helper';
 
+/** The tenant and school a route is for. A request names them in its path. */
+export interface CallbackRouteTarget {
+  tenantId: string;
+  organizationId?: string;
+}
+
 @Injectable()
 export class ProviderCallbackAccountsService {
   constructor(
@@ -33,14 +39,19 @@ export class ProviderCallbackAccountsService {
     private readonly operators: PlatformOperatorAuthority = REFUSING_PLATFORM_OPERATOR,
   ) {}
 
-  async draft(actorId: string, intentId: string, dto: DraftCallbackAccountDto) {
+  async draft(
+    actorId: string,
+    intentId: string,
+    target: CallbackRouteTarget,
+    dto: DraftCallbackAccountDto,
+  ) {
     await requireOperator(this.operators, actorId, FAMILY, 'draft');
     const content: CallbackAccountContent = {
       providerOperation: dto.providerOperation,
       environment: dto.environment,
       providerAccountRef: dto.providerAccountRef,
-      tenantId: dto.tenantId,
-      organizationId: dto.organizationId ?? null,
+      tenantId: target.tenantId,
+      organizationId: target.organizationId ?? null,
       keyRefs: [...dto.keyRefs],
       enabled: dto.enabled,
     };

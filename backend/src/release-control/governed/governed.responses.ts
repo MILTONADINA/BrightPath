@@ -1,4 +1,8 @@
-/** The wire shape of governed records (feature 53 FR-006 projection). */
+/**
+ * The wire shape of governed records (feature 53 FR-006 projection). Each
+ * family adds its own typed `content`, and its page states how it pages
+ * (INV-VERIFY-202).
+ */
 import { ApiProperty } from '@nestjs/swagger';
 
 export class GovernedViewDto {
@@ -10,9 +14,6 @@ export class GovernedViewDto {
 
   @ApiProperty()
   version!: number;
-
-  @ApiProperty({ type: 'object', additionalProperties: true })
-  content!: Record<string, unknown>;
 
   @ApiProperty({ format: 'uuid' })
   draftedBy!: string;
@@ -28,9 +29,9 @@ export class GovernedViewDto {
 }
 
 export class GovernedPageDto {
-  @ApiProperty({ type: () => [GovernedViewDto] })
-  items!: GovernedViewDto[];
-
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   nextCursor!: string | null;
+
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
 }

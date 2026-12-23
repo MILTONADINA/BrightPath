@@ -1,4 +1,4 @@
-/** Each governed module mounts its own controller and binds no authority. */
+/** A governed module binds no authority; only school modules mount routes. */
 import { ProviderCallbackAccountsModule } from '../../integrations/governed-callback-accounts.module';
 import { EvidenceHoldsModule } from '../../files/usage/governed-evidence-holds.module';
 import { OperationCatalogueEntriesModule } from '../governed-operation-catalogue.module';
@@ -10,19 +10,28 @@ import {
   SCHOOL_RECORD_AUTHORITY,
 } from './governed.ports';
 
+const binds = (module: object) =>
+  (Reflect.getMetadata('providers', module) as unknown[]).map(
+    (p) => (p as { provide?: unknown }).provide,
+  );
+
 describe('governed record modules', () => {
+  it.each([EvidenceHoldsModule, KcseResultsModule])(
+    '%p has one controller and no authority binding',
+    (module) => {
+      expect(Reflect.getMetadata('controllers', module)).toHaveLength(1);
+      expect(binds(module)).not.toContain(SCHOOL_RECORD_AUTHORITY);
+    },
+  );
+
+  // Operator routes wait for an operator execution identity.
   it.each([
     ProviderCallbackAccountsModule,
-    EvidenceHoldsModule,
     OperationCatalogueEntriesModule,
     WebhookRetentionPoliciesModule,
     JobRetentionPoliciesModule,
-    KcseResultsModule,
-  ])('%p has one controller and no authority binding', (module) => {
-    expect(Reflect.getMetadata('controllers', module)).toHaveLength(1);
-    const providers = Reflect.getMetadata('providers', module) as unknown[];
-    const bound = providers.map((p) => (p as { provide?: unknown }).provide);
-    expect(bound).not.toContain(PLATFORM_OPERATOR_AUTHORITY);
-    expect(bound).not.toContain(SCHOOL_RECORD_AUTHORITY);
+  ])('%p serves no route and binds no operator authority', (module) => {
+    expect(Reflect.getMetadata('controllers', module) ?? []).toEqual([]);
+    expect(binds(module)).not.toContain(PLATFORM_OPERATOR_AUTHORITY);
   });
 });

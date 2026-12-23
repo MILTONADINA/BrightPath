@@ -7,6 +7,10 @@
 --
 -- All four are append-only. No row is seeded and no existing table is changed.
 --
+-- Scope classes (feature 14 FR-014):
+--   platform_record_drafts        CONTROL_PLANE  owner: platform operations (feature 55); operator drafts, no operator route
+--   platform_record_publications  CONTROL_PLANE  owner: platform operations (feature 55); second-operator publications
+--
 -- Forward recovery: additive. A fault is corrected by a new migration or by a
 -- new published version. Reversal is a new migration that removes, in this
 -- order, school_record_publications, school_record_drafts,

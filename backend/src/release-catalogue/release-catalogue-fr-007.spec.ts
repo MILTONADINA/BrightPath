@@ -278,6 +278,19 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/assets/stores/lots/quarantine-expired',
   // Views (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50-54): all NOT_MAPPED,
   // so no id is pinned; release-catalogue-rows-views.spec.ts pins the absence.
+  // Platform operations school routes (feature 55 GR-07, GR-09): listed, none admitted.
+  'files.evidence_hold.read':
+    'GET /api/v1/schools/:organizationId/evidence-holds',
+  'files.evidence_hold.draft.create':
+    'POST /api/v1/schools/:organizationId/evidence-holds/drafts',
+  'files.evidence_hold.publish':
+    'POST /api/v1/schools/:organizationId/evidence-holds/drafts/:draftId/publication',
+  'academic.national_exam_result.read':
+    'GET /api/v1/schools/:organizationId/kcse-results',
+  'academic.national_exam_result.draft.create':
+    'POST /api/v1/schools/:organizationId/kcse-results/drafts',
+  'academic.national_exam_result.publish':
+    'POST /api/v1/schools/:organizationId/kcse-results/drafts/:draftId/publication',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

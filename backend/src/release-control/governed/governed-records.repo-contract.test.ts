@@ -351,17 +351,20 @@ describe('GR-AC6 governed tables', () => {
       providerOperation: 'payment.fixture',
       environment: 'sandbox' as const,
       providerAccountRef: 'acct-1',
-      tenantId: TENANT,
       keyRefs: ['key-ref-1'],
       enabled: true,
     };
-    const draft = await service.draft(DRAFTER, randomUUID(), body);
+    const target = { tenantId: TENANT };
+    const draft = await service.draft(DRAFTER, randomUUID(), target, body);
     expect(await code(service.publish(DRAFTER, randomUUID(), draft.id))).toBe(
       'GOVERNED_SELF_APPROVAL_REFUSED',
     );
     expect(await governedCallbackRoutes(prisma)('payment.fixture')).toEqual([]);
     await service.publish(APPROVER, randomUUID(), draft.id);
-    await service.draft(DRAFTER, randomUUID(), { ...body, keyRefs: ['new'] });
+    await service.draft(DRAFTER, randomUUID(), target, {
+      ...body,
+      keyRefs: ['new'],
+    });
     const routes = await governedCallbackRoutes(prisma)('payment.fixture');
     expect(routes.map((r) => r.keyRefs)).toEqual([['key-ref-1']]);
     await refused(

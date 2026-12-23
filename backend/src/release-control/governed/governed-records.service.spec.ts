@@ -5,7 +5,10 @@ import {
   projectResponse,
   undeclaredResponseKeys,
 } from '../../common/validation/response-projection';
-import { GovernedPageDto, GovernedViewDto } from './governed.responses';
+import {
+  EvidenceHoldPageDto,
+  EvidenceHoldViewDto,
+} from '../../files/usage/dto/governed-evidence-holds.responses';
 import { GovernedRecords } from './governed-records.service';
 import { inForceUnder } from './governed.stores';
 import {
@@ -97,11 +100,29 @@ describe('GR-01 races and failures', () => {
 describe('GR-10 response projection', () => {
   it('declares exactly the keys a view and a page carry', async () => {
     const s = setup();
-    const view = await draft(s.records);
+    const view = await s.records.draft({
+      scope: 'platform',
+      family: 'f',
+      recordKey: 'k',
+      content: {
+        action: 'PLACE',
+        targetType: 'file_object',
+        targetId: randomUUID(),
+        holdRef: 'ref',
+        purpose: 'purpose',
+        legalHold: false,
+        expiresAt: null,
+      },
+      actorId: 'drafter',
+      intentId: randomUUID(),
+    });
     const page = await s.records.list('platform', 'f', {});
-    expect(declaredResponseKeys(GovernedViewDto)).toEqual(Object.keys(view));
-    expect(undeclaredResponseKeys(GovernedPageDto, page)).toEqual([]);
-    expect(projectResponse(GovernedPageDto, page)).toEqual(page);
+    expect(page.pagination).toBe('LIVE_KEYSET');
+    expect(declaredResponseKeys(EvidenceHoldViewDto).sort()).toEqual(
+      Object.keys(view).sort(),
+    );
+    expect(undeclaredResponseKeys(EvidenceHoldPageDto, page)).toEqual([]);
+    expect(projectResponse(EvidenceHoldPageDto, page)).toEqual(page);
   });
 });
 

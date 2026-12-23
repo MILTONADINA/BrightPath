@@ -1,7 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
 import { GovernedRecords } from './governed/governed-records.service';
-import { OperationCatalogueEntriesController } from './governed-operation-catalogue.controller';
 import { OperationCatalogueEntriesService } from './governed-operation-catalogue.service';
 
 /**
@@ -10,7 +9,6 @@ import { OperationCatalogueEntriesService } from './governed-operation-catalogue
  */
 @Module({
   imports: [PrismaModule],
-  controllers: [OperationCatalogueEntriesController],
   providers: [GovernedRecords, OperationCatalogueEntriesService],
 })
 export class OperationCatalogueEntriesModule {}

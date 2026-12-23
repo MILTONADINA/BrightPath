@@ -27,12 +27,12 @@ import {
   schoolActor,
 } from '../../release-control/governed/governed-http';
 import { ProjectedResponse } from '../../common/validation/response-projection';
-import {
-  GovernedPageDto,
-  GovernedViewDto,
-} from '../../release-control/governed/governed.responses';
 import { DraftEvidenceHoldDto } from './dto/governed-evidence-holds.dto';
-import { EvidenceHoldPublicationDto } from './dto/governed-evidence-holds.responses';
+import {
+  EvidenceHoldPageDto,
+  EvidenceHoldPublicationDto,
+  EvidenceHoldViewDto,
+} from './dto/governed-evidence-holds.responses';
 import { EvidenceHoldsService } from './governed-evidence-holds.service';
 
 /** Feature 55 GR-07/GR-10: school routes; tenant and school are verified. */
@@ -48,7 +48,7 @@ export class EvidenceHoldsController {
   ) {}
 
   @Get()
-  @ProjectedResponse(GovernedPageDto)
+  @ProjectedResponse(EvidenceHoldPageDto)
   @ApiOperation({ summary: 'List evidence hold versions of a school' })
   async list(
     @Req() req: GovernedRequest,
@@ -65,7 +65,7 @@ export class EvidenceHoldsController {
 
   @Post('drafts')
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ProjectedResponse(GovernedViewDto, { created: true })
+  @ProjectedResponse(EvidenceHoldViewDto, { created: true })
   @ApiOperation({ summary: 'Draft a hold or a release' })
   async draft(
     @Req() req: GovernedRequest,

@@ -14,7 +14,9 @@ through an injection token; no environment value, database row or request can ch
 - AC2. With a test table an allowed edge changes exactly that account; an edge not in the table is
   refused; a status that changed between read and write is refused and nothing is written.
 - AC3. A transition into restricted, compromised, suspended or closed ends the subject's sessions;
-  other principals' sessions and history are untouched.
+  other principals' sessions and history are untouched. The same transition forgets the subject's
+  remembered (trusted) devices, so none keeps skipping the second factor, as a credential change
+  does (`auth/credential-change-fence.helper.ts`). Other transitions keep them.
 - AC4. A restricted or compromised account cannot reactivate itself even when the test table holds
   the edge; nobody changes the status of an account of another tenant.
 - AC5. The same intent id applied twice writes once and answers the same; a different request under

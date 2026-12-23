@@ -17,3 +17,9 @@ Docker can prove gets no title: list it with what it needs. A test that finds a 
 and line); do not mark it passed. Do not edit the checklist, the map or a gate. Report rows proven, rows not provable and why.
 
 If you add a migration, name it after 20261223210000, one minute apart, and say the version in your report.
+
+## Done means registered (CTO 12-23, binding; supersedes any line leaving generated files to the joiner)
+
+Every controller is registered in a module, and where routes changed the operation catalogue is regenerated with
+`node scripts/generate-operation-catalogue.mjs` (the OpenAPI file with `pnpm --filter backend swagger:export`), in their
+own commit. That is building, not testing.

@@ -68,6 +68,7 @@ export interface PlatformPaymentRecord {
   /** The reference came from a callback, not yet from the initiation reply. */
   referenceUnconfirmed?: boolean;
   claimed?: boolean;
+  claimedAt?: string;
   dispatchedAt?: string;
   /** The attempt was given up and its reservation retired. */
   released?: PlatformPaymentReleaseReason;

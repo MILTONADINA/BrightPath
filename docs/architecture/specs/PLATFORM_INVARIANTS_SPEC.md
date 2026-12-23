@@ -2079,7 +2079,8 @@ provider's terminal failure MUST retire the reservation.
 An attempt MUST NOT be released as not sent from an earlier read: whether it was
 ever dispatched, bound or observed is decided in the same journal transaction
 that appends the release, and the database refuses that release after a
-dispatch. A success the provider reports after any release MUST be quarantined
+dispatch. A reconcile MUST NOT release a claim younger than one minute,
+which may belong to a request still on its way to send. A success the provider reports after any release MUST be quarantined
 with its record, never applied and never dropped. That includes a
 provider-signed success naming a given-up attempt whose reference was never
 bound: it MUST NOT be answered as not found.
@@ -2101,7 +2102,7 @@ reconciliation record naming the mismatch; it MUST NOT be only refused, and MUST
 NOT become paid. The country is not a field the providers report: it is fixed by
 the quote against the school's country when the quote is published.
 
-**Falsified by:** a signed success for a given-up unbound attempt answered as not found; a platform writer passing a number to a provider request
+**Falsified by:** a reconcile releasing a claim younger than one minute; a signed success for a given-up unbound attempt answered as not found; a platform writer passing a number to a provider request
 helper; a padded, signed, fractional or exponent amount text reaching a
 provider; a request or verdict that differs between an amount text and the equal
 number; a quote table with no index that leads with `tenant_id`; a callback or redirect alone making a payment paid; a payment

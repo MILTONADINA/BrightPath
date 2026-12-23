@@ -242,6 +242,7 @@ try {
       const { service } = h.stripeService(transport);
       await h.ledger.reserve(scope, 'stripe', 'acct_test1');
       await h.ledger.claim(scope);
+      h.clock.at = new Date(h.clock.at.getTime() + 60_000);
       assert.equal(
         (await service.reconcile(scope, 'stripe')).released,
         'never_dispatched',
@@ -588,10 +589,44 @@ try {
     },
   );
   await section(
+    'reconcile leaves a claim that may still be on its way to send',
+    async () => {
+      const live = await seed();
+      let early;
+      const transport = h.stripeStub({
+        beforeAccount: async (read) => {
+          if (read !== 2) return;
+          early = await h
+            .stripeService(h.stripeStub())
+            .service.reconcile(live, 'stripe');
+        },
+      });
+      await h.stripeService(transport).service.collect(live, 'stripe');
+      assert.equal(early.released, undefined);
+      assert.equal(transport.posts, 1);
+      // A claim nothing followed is freed once it is a minute old, not before.
+      const left = await claimed();
+      const { service } = h.stripeService(h.stripeStub());
+      const at = h.clock.at;
+      h.clock.at = new Date(at.getTime() + 59_999);
+      assert.equal(
+        (await service.reconcile(left, 'stripe')).released,
+        undefined,
+      );
+      h.clock.at = new Date(at.getTime() + 60_000);
+      assert.equal(
+        (await service.reconcile(left, 'stripe')).released,
+        'never_dispatched',
+      );
+      h.clock.at = at;
+    },
+  );
+  await section(
     'reconcile never releases an attempt that was dispatched meanwhile',
     async () => {
       const scope = await claimed();
       const { service } = h.stripeService(h.stripeStub());
+      h.clock.at = new Date(h.clock.at.getTime() + 60_000);
       // reconcile reads first; the dispatch commits before it can write.
       const [answer] = await Promise.all([
         service.reconcile(scope, 'stripe').catch((error) => error),

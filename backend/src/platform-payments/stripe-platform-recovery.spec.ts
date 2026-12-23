@@ -207,6 +207,12 @@ describe('R5 Stripe same-key lost initiation reply recovery', () => {
     const f = fixture();
     await f.ledger.reserve(expected, 'stripe', stripeCustody.merchant);
     await f.ledger.claim(expected);
+    // A claim this young may belong to a request still on its way to send.
+    await expect(
+      f.service.reconcile(expected, 'stripe'),
+    ).resolves.toMatchObject({ status: 'pending', binding: null });
+    expect((await f.ledger.get(expected)).released).toBeUndefined();
+    f.clock.now = () => new Date(runtime.now().getTime() + 60_000);
     await expect(
       f.service.reconcile(expected, 'stripe'),
     ).resolves.toMatchObject({ released: 'never_dispatched', binding: null });

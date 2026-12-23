@@ -29,6 +29,7 @@ const SECTIONS = [
   'an unclaimed stale reservation gives way to the amount now due',
   'a reservation is made for one tenant and school',
   'a release as never sent and a dispatch cannot both win',
+  'reconcile leaves a claim that may still be on its way to send',
   'reconcile never releases an attempt that was dispatched meanwhile',
   'the database refuses a never-sent release after a dispatch',
   'a success reported after any release is quarantined',

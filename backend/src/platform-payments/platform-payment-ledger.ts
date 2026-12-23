@@ -389,7 +389,10 @@ export class PlatformPaymentJournalLedger implements PlatformPaymentLedger {
       refuse('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
     for (const event of events.slice(1)) {
       if (event.kind === 'contradicted') row.status = 'quarantined';
-      if (event.kind === 'claimed') row.claimed = true;
+      if (event.kind === 'claimed') {
+        row.claimed = true;
+        row.claimedAt = event.at;
+      }
       if (event.kind === 'dispatched') row.dispatchedAt = event.at;
       if (event.kind === 'released') {
         row.released = event.reason;

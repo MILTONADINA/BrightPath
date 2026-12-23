@@ -10,7 +10,7 @@
       "clause": "feature-41 FR-008 (reasoned correction of a committed attendance record); feature-31 Screen Requirements, Committed record (J045); builder brief AC5",
       "command": "write probe_sources.labels to apps/portal/src/tests/zz-verifier-probe/labels.probe.test.tsx; pnpm --filter @brightpath/portal exec vitest run src/tests/zz-verifier-probe/labels.probe.test.tsx --no-coverage --maxWorkers=2",
       "last_line": "ROWS [\"Learner on this registerPresent, version 1Correct with reason\",\"Learner on this registerPresent, version 1Correct with reason\"] ; Tests  1 failed (1)",
-      "what": "No committed mark says which learner it belongs to. AttendanceCommittedMarks is given no learnerLabelOf, so every row reads \"Learner on this register\", the correction dialog says \"attendance mark for this learner\", and the \"Mark history\" lines carry no name either. With two or more learners a teacher cannot tell whose mark they are correcting, and a wrong choice appends a version to another learner's record. This is a regression: the replaced CommittedMarksCorrection labelled each row \"Learner N (id prefix)\" (CommittedMarksCorrection.tsx labelOf). The source-branch copy of CommittedRegister has the same gap, so it was carried over, not noticed. Repair: pass learnerLabelOf (learner_id is on every mark) and label the history line."
+      "what": "No committed mark says which learner it belongs to. AttendanceCommittedMarks is given no learnerLabelOf, so every row reads \"Learner on this register\", the correction dialog says \"attendance mark for this learner\", and the \"Mark history\" lines carry no name either. With two or more learners a teacher cannot tell whose mark they are correcting, and a wrong choice appends a version to another learner's record. This is a regression: the replaced CommittedMarksCorrection labelled each row \"Learner N (id prefix)\" (CommittedMarksCorrection.tsx labelOf). The source-branch copy of CommittedRegister has the same gap, so it was carried over, not noticed. The marking screen is itself withheld in a release build today (markable-classes is uncatalogued), so this shows in development and test builds now and in release once that opener is catalogued. Repair: pass learnerLabelOf (learner_id is on every mark) and label the history line."
     },
     {
       "file": "apps/portal/src/components/navigation/capability-projection/teacherDeclarations.teaching.ts",
@@ -19,7 +19,7 @@
       "clause": "feature-41 FR-010 Route gate (release builds); builder brief AC2 (\"a teacher who has only grants ... is treated by operations\")",
       "command": "write probe_sources.teacher to apps/portal/src/tests/zz-verifier-probe/teacher.probe.test.tsx; pnpm --filter @brightpath/portal exec vitest run src/tests/zz-verifier-probe/teacher.probe.test.tsx --no-coverage --maxWorkers=2",
       "last_line": "teacher {\"POLICY\":false,\"PROJECTION\":true,\"SESSION\":true,\"mounted\":false} ; school_administrator {\"POLICY\":true,\"PROJECTION\":true,\"SESSION\":false,\"mounted\":true} ; Tests  2 failed (2)",
-      "what": "The marking screen gate refuses every teacher and admits the school administrator. AttendancePolicyController_current is an opener mapped only to BP-ATTENDANCE-POLICY-001, but the handler accepts POLICY or PROJECTION (backend/src/attendance/attendance-policy.controller.ts:99), and the teacher role holds PROJECTION, not POLICY (first-school-role.catalogue.ts teacher block). The administrator holds POLICY but not SESSION, so is admitted and cannot open a session. Affects /teacher/attendance/configured and /attendance/configured/mark. Latent today because markable-classes is also uncatalogued; cataloguing it, which is all screens_still_withheld asks for, would still leave teachers locked out, reading \"not available in your school's release\". The AC2 fixture admits the teacher address with POLICY, a set no teacher grant produces. Same single-requirement pattern on the committed read: the server accepts CORRECT or PROJECTION (attendance-commit-read.controller.ts:51), the portal asks for CORRECT only. Repair: let an opener state the alternative capabilities its handler accepts (or drop the policy read from the openers), and test the gate with the real role capability lists."
+      "what": "The marking screen gate refuses every teacher and admits the school administrator. AttendancePolicyController_current is an opener mapped only to BP-ATTENDANCE-POLICY-001, but the handler accepts POLICY or PROJECTION (backend/src/attendance/attendance-policy.controller.ts:99), and the teacher role holds PROJECTION, not POLICY (first-school-role.catalogue.ts teacher block). The administrator holds POLICY but not SESSION, so is admitted and cannot open a session. Affects /teacher/attendance/configured and /attendance/configured/mark. The markable-classes opener is itself gated by role label on the server (attendance-markable-classes.controller.ts:36, @Roles), outside this lane. Latent today because markable-classes is also uncatalogued; cataloguing it, which is all screens_still_withheld asks for, would still leave teachers locked out, reading \"not available in your school's release\". The AC2 fixture admits the teacher address with POLICY, a set no teacher grant produces. Same single-requirement pattern on the committed read: the server accepts CORRECT or PROJECTION (attendance-commit-read.controller.ts:51), the portal asks for CORRECT only. Repair: let an opener state the alternative capabilities its handler accepts (or drop the policy read from the openers), and test the gate with the real role capability lists."
     },
     {
       "file": "apps/portal/src/components/navigation/capability-projection/TeacherEntryGate.tsx",
@@ -84,7 +84,8 @@
     {
       "id": "AC5",
       "result": "FAIL",
-      "proof": "J045 15/15 and m9 (record not mounted) caught, but findings 1 and 4"
+      "proof": "J045 15/15 and m9 (record not mounted) caught, but findings 1 and 4",
+      "note": "the fields the screen reads match CommittedSessionViewDto in backend/openapi.json, and the shared client unwraps the success/data envelope (packages/shared/src/api/client.ts:79-92)"
     },
     {
       "id": "AC6",
@@ -115,7 +116,7 @@
     {
       "id": "check-3 role name grants nothing",
       "result": "PASS",
-      "proof": "the gate reads only the live projection; route-gate.release drives every gated address by admission; roles only shape menus"
+      "proof": "the gate reads only the live projection; route-gate.release drives every gated address by admission; roles only shape menus. The guards skip canAccessRoute at gated addresses; it checks only the build list (still checked by gateDecidesAccess), universal routes, the role table and grant routing, so no entitlement, plan or tenant-type check is lost and sign-in and tenant checks stay. logUnauthorizedAccess no longer fires at those addresses (the builder disclosed this)"
     },
     {
       "id": "check-4 unknown source refuses",
@@ -135,7 +136,7 @@
     {
       "id": "check-7 no cast, suppression or weakened test",
       "result": "PASS",
-      "proof": "no added as any, as unknown as, eslint-disable, ts-ignore, skip, only or todo; eslint exit 0 on 12 changed files; changed expectations in pre-existing tests match changed_assertions and follow the new criteria; no baseline, floor or script changed"
+      "proof": "no added as any, as unknown as, eslint-disable, ts-ignore, skip, only or todo; eslint exit 0 on all 34 added or modified portal source files; changed expectations in pre-existing tests match changed_assertions and follow the new criteria; no baseline, floor or script changed"
     },
     {
       "id": "check-8 nothing admitted or enabled",

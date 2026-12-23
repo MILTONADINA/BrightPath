@@ -1,0 +1,159 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: F2, F3 and F12 are not fixed (10 of 13 pass); no new blocking finding; own and reaching tests 33 files, 394 tests passed; [44] PASS; [36] and [43] not run (owner order 05:45).",
+  "head": "86c32be5fcddb489583f672cdf5a3d5f7d5d8792",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "PASS",
+      "command": "node scripts/check-cross-surface-source-proofs.mjs",
+      "last_line": "PASS",
+      "note": "[44] is green. pnpm --filter backend exec jest --config jest.repo-contract.config.js src/release-catalogue/fragments/wave-j.entries.repo-contract.test.ts --maxWorkers=2: 5 passed. The new test loads the fragment in its own process, and its twin plants a require and sees it."
+    },
+    {
+      "finding": "F2",
+      "result": "FAIL",
+      "command": "node scripts/check-domain-persistence-contract.mjs",
+      "last_line": "NEW   FR-008 UNREGISTERED_JSON_EXTENSION admission_publication_authorships.content - no versioned extension registration (validator, index plan, migration cases)",
+      "note": "Not repaired (builder: left). rc=1. The builder's reason checks out: JSON_FORBIDDEN_KEY_PATTERNS holds /_id$/i (graph-domain-persistence-policy-helper.ts:286) and CAPACITY content carries programme_id and period_id, so registration would be refused. It needs a typed-column change, which is an owner decision."
+    },
+    {
+      "finding": "F3",
+      "result": "FAIL",
+      "command": "node --test supabase/migrations/tests/restore_note_dependencies.test.mjs",
+      "last_line": "# fail 2",
+      "note": "Not repaired (builder: left). # pass 5 / # fail 2. 20261223060300 is named against 124212, 124251 and 124321, and the repair's new 20261223060301 adds two more lines (124212, 124251). The fix edits notes in existing migrations and scripts/migration-review-declarations.json: an owner or join step, not a builder edit."
+    },
+    {
+      "finding": "F4",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/admissions/admissions-publication-authority.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       36 passed, 36 total",
+      "note": "record() now requires the school's nomination for the family; the role list is gone. 'refuses a member the school has not named, although the role label is %s' would resolve without that call."
+    },
+    {
+      "finding": "F5",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/admissions/admissions-publication-authority.spec.ts --maxWorkers=2 ; TS_NODE_PROJECT=backend/tsconfig.json node docs/evidence/b86-wave-j-persistence.mjs",
+      "last_line": "Tests:       36 passed, 36 total ; PASS wave j persistence: 24 authorship rows, 47 audit rows",
+      "note": "Jest: 'does not count a record made only for a sibling school'. Real PostgreSQL 16 (740 migrations, 0 failures): a sibling-school record and an other-values record are both refused by the database guard."
+    },
+    {
+      "finding": "F6",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/admissions/admissions-publication-authority.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       36 passed, 36 total",
+      "note": "A test exists for publisher-first lookup, replay tenant and school, record tenant and kind, inactive named author, and a membership held in another tenant. The activePerson and membership checks now live in NamedApproverService and assertSchoolMember."
+    },
+    {
+      "finding": "F7",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/admissions/admissions-publication-authority.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       36 passed, 36 total",
+      "note": "publish() reads a proof for this tenant, person and session, at most 15 minutes old, before the transaction; a caller flag is ignored. The proof is a re-authentication (password), not a second factor: see owner_questions."
+    },
+    {
+      "finding": "F8",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/admissions/admissions-publication-window.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       29 passed, 29 total",
+      "note": "All six dependent reads of a highest version go through inForce (capacity, decision capacity and policy, evidence item, evidence request, expiry, offer). Rule written as FR-025."
+    },
+    {
+      "finding": "F9",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/admissions/admissions-publication-authority.spec.ts --maxWorkers=2 ; TS_NODE_PROJECT=backend/tsconfig.json node docs/evidence/b86-wave-j-persistence.mjs",
+      "last_line": "Tests:       36 passed, 36 total ; PASS wave j persistence: 24 authorship rows, 47 audit rows",
+      "note": "Service sorts the purposes; 20261223060301 compares by containment both ways. It changes only the two comparisons of the 060300 function; tenant, school, kind and signer predicates and function attributes are unchanged."
+    },
+    {
+      "finding": "F10",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/admissions/admissions-publication-authority.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       36 passed, 36 total",
+      "note": "One twin-grant case each for delegable, ended, not started, status and role; a school-not-found case; the two school-lock statements are pinned with their tenant predicate."
+    },
+    {
+      "finding": "F11",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/admissions/admissions-publication-authority.spec.ts --maxWorkers=2 ; pnpm --filter backend exec jest src/admissions/admissions-policy-publication.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       36 passed, 36 total ; Tests:       65 passed, 65 total",
+      "note": "assertSchoolMember runs before anything about approvers is read; a sibling school answers not-found whether or not someone is named there."
+    },
+    {
+      "finding": "F12",
+      "result": "FAIL",
+      "command": "TS_NODE_PROJECT=backend/tsconfig.json node docs/evidence/module-admissions-publication-persistence.mjs",
+      "last_line": "TypeError: Cannot read properties of undefined (reading 'user')",
+      "note": "Not repaired (builder: left). rc=1. A builder can fix or retire this script: it is an evidence script, not a gate file, pin or baseline. No gate or workflow runs it or b86-wave-j-persistence.mjs."
+    },
+    {
+      "finding": "F13",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest --config jest.repo-contract.config.js src/wiring/wave-j.criteria-map.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "Tests:       7 passed, 7 total",
+      "note": "The assertion is replaced by a shape check with four refusal cases. No cast or suppression found in the repair's added backend lines."
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "supabase/migrations/20261223060300_admission_publication_authorship.sql",
+      "line": 16,
+      "severity": "high",
+      "what": "F2: the content jsonb column still turns check-domain-persistence-contract red with a finding the piece causes. Needs an owner decision (typed columns); a second builder round under the same lane rules cannot close it."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "supabase/migrations/20261223060300_admission_publication_authorship.sql",
+      "line": 1,
+      "severity": "medium",
+      "what": "F3: restore-note dependency check still red for 060300, and 060301 adds two more lines. Join step: node scripts/check-restore-note-dependencies.mjs --write --check, then node scripts/add-migration-review-declarations.mjs (builder's owner_must_add; not rehearsed by this verifier)."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "docs/evidence/module-admissions-publication-persistence.mjs",
+      "line": 153,
+      "severity": "low",
+      "what": "F12: the earlier persistence proof still fails on its first publish. A builder can close this by rewriting or retiring the script."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "backend/src/admissions/admissions-policy-publication-store.helper.ts",
+      "line": 139,
+      "severity": "low",
+      "what": "A publication replay compares the evidence purposes in order (the row stores the request's order), while FR-023 treats them as a set: a retried intent with the list reordered is refused as a reused key. Fails closed."
+    },
+    {
+      "file": "backend/src/admissions/admissions-effective-window.helper.ts",
+      "line": 14,
+      "severity": "low",
+      "what": "The dependent reads judge the window on the application clock; publication judges it on the database clock. Under clock skew a version just published can be refused for the length of the skew (read, not run)."
+    }
+  ],
+  "regression": {
+    "how": "One jest file per command, --maxWorkers=2; *.repo-contract.test.ts with --config jest.repo-contract.config.js. The files the builder reports name as the piece's tests, the specs that import a repaired product file, and fr-004-admission-decision and admissions-evidence-item.controller beside them.",
+    "result": "33 files, 394 tests, all passed",
+    "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8295 backend files, 1699 findMany calls, zero unbounded",
+    "god_files": "PASS: 8235 source files scanned with four per-tree floors",
+    "changed_assertions": "The builder's listed changes follow the rewritten FR-022 and FR-023. The only renamed title in admissions-named-publication.spec.ts is the 'refuses recording and publication only' case; the removed lines are helpers moved to admissions-dependent.spec-helper.ts. No skip, only or todo added."
+  },
+  "piece_vs_dev": "36 commits and 81 files over origin/dev (shallow clone); git merge-tree reports no conflict. WaveJWiringModule is imported by AppModule (app.module.ts:285).",
+  "wave_rulings": "Check 3: the repair brief has no next-round section. (i) to (iii): the repair adds no catalogue entry, route or release-refusal test change. (iv): no gate sections run (owner order); the [72] and [17] causes are F2 and F3.",
+  "owner_questions": [
+    "F2: retype admission_publication_authorships.content as typed columns, or rule otherwise. Default taken: left open, nothing admitted.",
+    "F7: is a same-session password re-entry enough where the registry says MFA REQUIRED? Default taken: accepted for this check because no route reaches publication; decide before any route.",
+    "F8 (FR-025): when the highest version ends with no successor every dependent operation of the family refuses, so for EXPIRY an issued offer cannot be expired until a new version is published. Default taken: keep the refusal."
+  ],
+  "not_done": [
+    "Removal (mutation) proofs were not re-run: the owner order of 05:45 (12-23) forbids mutants and probes and wins over check 1. Each PASS rests on reading the test against the diff; the builder's recorded failing lines are unverified claims.",
+    "The persistence script's --mutate flags were not run, for the same reason.",
+    "No ci-local-gates.sh section was run, [36], [43], [17] and [72] included; the scripts behind F1, F2 and F3 were run directly.",
+    "The builder's 80-file sweep of src/admissions, src/wiring and app.module was not repeated; other suites named only in its gate output (SEC-115, SEC-116, boot-baseline-v2, FR-008.json-boundary) were not run.",
+    "eslint not run.",
+    "Canonical backend verification needs Docker: not run.",
+    "No staging or hosted service; no HTTP route or screen exists to exercise."
+  ]
+}

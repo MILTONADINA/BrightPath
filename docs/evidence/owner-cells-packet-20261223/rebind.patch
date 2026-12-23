@@ -1,3 +1,16 @@
+diff --git a/backend/src/locale-policy/feature-24-fr-004-audit-atomicity.spec.ts b/backend/src/locale-policy/feature-24-fr-004-audit-atomicity.spec.ts
+index 8ae3578921..f57eb91aeb 100644
+--- a/backend/src/locale-policy/feature-24-fr-004-audit-atomicity.spec.ts
++++ b/backend/src/locale-policy/feature-24-fr-004-audit-atomicity.spec.ts
+@@ -306,7 +306,7 @@ describe('feature 24 BP-AUDIT-WRITE-001 FR-004 locale-policy audit atomicity', (
+       Reflect.defineMetadata(
+         LOCALE_POLICY_OPERATION_KEY,
+         // PENDING register cells: refused by admission in every runtime.
+-        'LOCALE_SUBJECT_CREATE',
++        'PRIVACY_ERASURE_PLAN_APPROVE',
+         handler,
+       );
+       Reflect.defineMetadata(
 diff --git a/backend/src/locale-policy/feature-24-fr-008-applicability.repo-contract.test.ts b/backend/src/locale-policy/feature-24-fr-008-applicability.repo-contract.test.ts
 index eaeb1ecb80..49069f02f4 100644
 --- a/backend/src/locale-policy/feature-24-fr-008-applicability.repo-contract.test.ts
@@ -21,6 +34,38 @@ index eaeb1ecb80..49069f02f4 100644
        });
        expect(requirementActivatable(requirement)).toBe(!pending);
      }
+diff --git a/backend/src/locale-policy/locale-policy.ADM-1.non-restricted-admission.spec.ts b/backend/src/locale-policy/locale-policy.ADM-1.non-restricted-admission.spec.ts
+index 7badb7cb46..fb52c2f787 100644
+--- a/backend/src/locale-policy/locale-policy.ADM-1.non-restricted-admission.spec.ts
++++ b/backend/src/locale-policy/locale-policy.ADM-1.non-restricted-admission.spec.ts
+@@ -15,10 +15,17 @@ import {
+  * Feature 24 ADM-1. PROVISIONAL: CTO ruling 2026-12-23 on the pattern of the
+  * supervisor's question 14 ruling; owner confirms before main; ledger BM-057.
+  */
+-const LEVEL_OPERATIONS: LocalePolicyOperationId[] = [
++// The operations of the two rows with no PENDING cell, in catalogue order:
++// BP-ACADEMIC-LEVEL-001 (owner receipt OWNER-CELLS-FIRST-SCHOOL-20261218) and
++// BP-ACADEMIC-SUBJECT-001 (OWNER-CELLS-ACADEMIC-SUBJECT-20261223).
++const SETTLED_OPERATIONS: LocalePolicyOperationId[] = [
+   'LOCALE_LEVEL_STRUCTURE_CREATE',
+   'LOCALE_LEVEL_STRUCTURE_SUPERSEDE',
+   'LOCALE_LEVEL_STRUCTURE_READ',
++  'LOCALE_SUBJECT_CREATE',
++  'LOCALE_SUBJECT_SUPERSEDE',
++  'LOCALE_SUBJECT_ARCHIVE',
++  'LOCALE_SUBJECT_READ',
+   'LOCALE_POLICY_READ',
+ ];
+ 
+@@ -56,7 +63,7 @@ describe('feature 24 ADM-1 locale-policy admission by runtime posture', () => {
+     'ADM-1 NODE_ENV=%s admits exactly the operations whose requirement has no PENDING cell',
+     (NODE_ENV) => {
+       posture({ NODE_ENV });
+-      expect(admitted()).toEqual(LEVEL_OPERATIONS);
++      expect(admitted()).toEqual(SETTLED_OPERATIONS);
+     },
+   );
+ 
 diff --git a/backend/src/locale-policy/locale-policy.FR-008.spec.ts b/backend/src/locale-policy/locale-policy.FR-008.spec.ts
 index 68b0d74273..c526cf93cd 100644
 --- a/backend/src/locale-policy/locale-policy.FR-008.spec.ts
@@ -99,7 +144,7 @@ index 5d64d80102..46c1aea597 100644
    'POST /api/v1/academic/level-structures',
    'POST /api/v1/academic/level-structures/:id/supersede',
 diff --git a/backend/src/release-authority/runtime-operation-admission.helper.spec.ts b/backend/src/release-authority/runtime-operation-admission.helper.spec.ts
-index 4f8fed11ab..5a08e92cf8 100644
+index 6bdc0981ab..b1db456f66 100644
 --- a/backend/src/release-authority/runtime-operation-admission.helper.spec.ts
 +++ b/backend/src/release-authority/runtime-operation-admission.helper.spec.ts
 @@ -257,17 +257,25 @@ describe('INV-AUTHZ-190 feature-24 LocalePolicyAdmissionGuard', () => {
@@ -131,6 +176,19 @@ index 4f8fed11ab..5a08e92cf8 100644
      expect(guard().canActivate(http(request(LEVEL, LEVEL)))).toBe(true);
    });
  
+@@ -287,7 +295,11 @@ describe('INV-AUTHZ-190 feature-24 LocalePolicyAdmissionGuard', () => {
+     const subject = new LocalePolicyAdmissionGuard({
+       getAllAndOverride: () => 'LOCALE_SUBJECT_CREATE',
+     } as unknown as Reflector);
+-    expect(refusal(() => subject.canActivate(context))).toBe(
++    expect(subject.canActivate(context)).toBe(true);
++    const erase = new LocalePolicyAdmissionGuard({
++      getAllAndOverride: () => 'PRIVACY_ERASURE_PLAN_APPROVE',
++    } as unknown as Reflector);
++    expect(refusal(() => erase.canActivate(context))).toBe(
+       ErrorCode.RELEASE_OPERATION_DISABLED,
+     );
+     expect(context.switchToHttp().getRequest).not.toHaveBeenCalled();
 diff --git a/docs/product/release-profiles/k14-tools/reconcile.py b/docs/product/release-profiles/k14-tools/reconcile.py
 index 6fd06a5325..61985b27a6 100644
 --- a/docs/product/release-profiles/k14-tools/reconcile.py
@@ -198,10 +256,19 @@ index 6fd06a5325..61985b27a6 100644
      w(f"Outside the PENDING universe (register already APPLIES): {c['cells_outside_pending_universe']} cells. Rows the K14 record created, K14 only: {c['cells_not_in_register_K14_only']} cells ({nr_in} now in the register, {nr_out} not in the register).")
      s10 = c["brief_section_10_reproduced"]
 diff --git a/features/feature-24-locale-policy.md b/features/feature-24-locale-policy.md
-index 631cda6a02..79fad3bba6 100644
+index 2651f27920..4f788e2f93 100644
 --- a/features/feature-24-locale-policy.md
 +++ b/features/feature-24-locale-policy.md
-@@ -94,8 +94,8 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
+@@ -75,7 +75,7 @@
+ - **FR-003** (BP-GLOBAL-AC-004): Every effectful mutation MUST declare its durable idempotency contract (`NONE`, `ZERO_OR_ONE` or a finite effect graph) bound to catalogue operation, intent, actor/scope and semantic digest; retries reproduce the same server-issued effect and an unknown outcome stays visibly indeterminate, never converted to success.
+ - **FR-004** (BP-AUDIT-WRITE-001): Every protected mutation MUST write its audit fact atomically with the effect (BP-AUDIT-ATOMICITY-001); the audit and operational signals carry opaque identifiers only, never credentials, diagnostic payloads or personal data (BP-GLOBAL-AC-007).
+ - **FR-005** (BP-RELEASE-AC-001): A requirement not named by an approved release profile MUST have no reachable success path: its routes, navigation and jobs are absent or denied at the server, and an installed route, role label or client flag never enables it. This feature's rows are NOT enabled by FIRST_SCHOOL_PORTAL_V1 unless the Release Status table says so.
+-- **ADM-1** (**PROVISIONAL**: CTO ruling 2026-12-23 on the pattern of the supervisor's question 14 ruling; owner confirms before main; ledger BM-057): in a runtime positively marked not release-restricted (the restriction check answers exactly `false`), an operation of the locale-policy operation catalogue is admitted whatever its static `admitted` flag, provided its requirement has no `PENDING` register cell (FR-008 stays). In a release-restricted runtime nothing changes: the signed manifest decides. A missing or unknown environment marker, a production or hosted build, and any answer other than exactly `false` leave the flag deciding, so the operation is refused. The flags and the register are not edited. Today this opens the four `BP-ACADEMIC-LEVEL-001` operations only.
++- **ADM-1** (**PROVISIONAL**: CTO ruling 2026-12-23 on the pattern of the supervisor's question 14 ruling; owner confirms before main; ledger BM-057): in a runtime positively marked not release-restricted (the restriction check answers exactly `false`), an operation of the locale-policy operation catalogue is admitted whatever its static `admitted` flag, provided its requirement has no `PENDING` register cell (FR-008 stays). In a release-restricted runtime nothing changes: the signed manifest decides. A missing or unknown environment marker, a production or hosted build, and any answer other than exactly `false` leave the flag deciding, so the operation is refused. The flags and the register are not edited. Today this opens the four `BP-ACADEMIC-LEVEL-001` operations and the four `BP-ACADEMIC-SUBJECT-001` operations only.
+ - **FR-006** (BP-GLOBAL-AC-005): This feature is online-only in every admitted profile until a release profile names an offline-capable portion with allowlisted generated operation records; the portal queues, caches and replays nothing for it, and a lost response retries online under the same intent.
+ - **FR-007** (BP-GLOBAL-AC-008): Every screen of this feature MUST meet WCAG 2.2 AA with loading, empty, error, offline and denied states, keyboard operation and screen-reader names, built with MUI v7 (`sx`/`styled()`), and MUST use plain, locale-neutral wording without Western-format assumptions (BP-GLOBAL-AC-009).
+ - **FR-008** (BP-GLOBAL-AC-013): Every requirement carries exactly one explicit applicability entry per global criterion and profile; `PENDING` blocks activation, and the operation/capability vocabulary is defined in backend DTOs and OpenAPI and consumed unchanged by the generated TypeScript and Dart projections (CLAUDE.md rule 10).
+@@ -95,8 +95,8 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
  
  | Rows | Record kind / profile | `APPLIES` | `PENDING` |
  |------|-----------------------|-----------|-----------|

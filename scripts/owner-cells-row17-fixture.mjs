@@ -28,6 +28,9 @@ export const CATALOGUE = 'backend/src/locale-policy/locale-policy-operations.cat
 export const EVIDENCE_LINE = /^- EVIDENCE-DEGRADED-PORTAL: .*$/m;
 export const MISSING_LINE = '- EVIDENCE-DEGRADED-PORTAL: MISSING';
 export const STAND_IN = 'apps/portal/src/pages/settings/locale-policy/STAND-IN.degraded.test.tsx';
+/** The filled evidence line: the test and the dev commit that holds it. */
+export const evidenceLine = (path, commit) =>
+  `- EVIDENCE-DEGRADED-PORTAL: \`${path}\` at dev commit \`${commit}\``;
 export const ACCEPT_PHRASE = 'ACCEPT OWNER CELLS ROW 17';
 export const REJECT_PHRASE = 'REJECT OWNER CELLS ROW 17';
 
@@ -64,9 +67,14 @@ export function row17Fixture({ filled = true } = {}) {
     s.git('add', '-A');
     s.git('commit', '-q', ...flags, '-m', message);
   };
+  // There is no remote: `origin/dev` is a ref the test moves by hand.
+  const onDev = (commit) => s.git('update-ref', 'refs/remotes/origin/dev', commit);
   if (filled) {
     write(STAND_IN, "import SubjectVersionsPage from './SubjectVersionsPage';\n");
-    execFileSync('python3', [at(COMPLETE), STAND_IN], { cwd: s.repo, env });
+    commit('fixture: the degraded test merged to dev');
+    const devCommit = s.git('rev-parse', 'HEAD');
+    onDev(devCommit);
+    execFileSync('python3', [at(COMPLETE), STAND_IN, devCommit], { cwd: s.repo, env });
   }
   s.git('add', '-A');
   s.git('commit', '-q', '--allow-empty', '-m', 'fixture: the packet before any owner decision');
@@ -74,5 +82,5 @@ export function row17Fixture({ filled = true } = {}) {
   const sign = (mode) => s.sign(SCRIPT, [ITEM, mode], mode === 'ACCEPT' ? ACCEPT_PHRASE : REJECT_PHRASE);
   const state = () => [s.git('rev-parse', 'HEAD'), s.git('status', '--porcelain=v1', '--untracked-files=all'),
     existsSync(at(RECEIPT)), sha256(readFileSync(at(REGISTER))), sha256(readFileSync(at(CATALOGUE)))];
-  return { ...s, at, read, write, repin, commit, run, sign, state };
+  return { ...s, at, read, write, repin, commit, onDev, run, sign, state };
 }

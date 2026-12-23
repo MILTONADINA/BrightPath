@@ -9,7 +9,8 @@
 # commits locally and runs the checks, stopping at the first failure and
 # restoring the tree it started from. It signs nothing, pushes nothing, calls no
 # hosted service and opens no pull request. Run from the repository root.
-# Optional: --allowed-signers <absolute owner-supplied path>.
+# It takes no argument: the owner's key is the one committed in the repository
+# (OWNER_FINGERPRINT), never a signers file the caller supplies.
 #
 # INV-AUTHZ-323 method: never trusts the receipt's Status line. Any state the
 # verifier does not accept refuses with a reason, before any write.
@@ -43,12 +44,8 @@ root=$(git rev-parse --show-toplevel 2>/dev/null) || stop "not inside a git repo
 cd "$root" || stop "cannot enter $root"
 
 step "1. the owner's signed commit, bound to these exact bytes"
-verifier=(python3 -I "$PACKET/verify-owner-commit.py" gate)
-if [ "$#" -gt 0 ]; then
-  [ "$#" -eq 2 ] && [ "$1" = "--allowed-signers" ] || stop "usage: $0 [--allowed-signers <path>]; nothing applied"
-  verifier+=(--allowed-signers "$2")
-fi
-"${verifier[@]}" || stop "$RECEIPT has no verified owner-signed ACCEPT for these bytes; nothing applied"
+[ "$#" -eq 0 ] || stop "usage: $0 (takes no argument); nothing applied"
+python3 -I "$PACKET/verify-owner-commit.py" gate || stop "$RECEIPT has no verified owner-signed ACCEPT for these bytes; nothing applied"
 
 step "2. a clean tree, the signed cells still present, and the reconciliation's brief commit"
 [ -z "$(git status --porcelain=v1 --untracked-files=all)" ] || stop "the working tree is not clean; nothing applied"
@@ -86,7 +83,9 @@ docs(owner-cells): rebind what derives from register row 17 after the owner's si
 Applies docs/evidence/owner-cells-packet-20261223/rebind.patch and refreshes the
 register digest pins and generated files. The owner's signed commit of
 OWNER-CELLS-ROW17 settled BP-ACADEMIC-SUBJECT-001 AC-005 and AC-006 APPLIES.
-Enables nothing: operations still need a signed release manifest.
+Enables nothing for production: in a release-restricted runtime the subject
+operations still need a signed release manifest. Elsewhere ADM-1 (PROVISIONAL,
+ledger BM-057) admits them.
 MSG
 run git add -A
 run git commit -q -F "$message"
@@ -105,6 +104,8 @@ step "6. backend: subject operations now pass their cell term"
 (
   cd backend || exit 1
   npx jest src/release-authority/first-school-journey-cells.inv-authz-191.spec.ts \
+    src/locale-policy/locale-policy.ADM-1.non-restricted-admission.spec.ts \
+    src/locale-policy/feature-24-fr-004-audit-atomicity.spec.ts \
     src/release-authority/manifest-admission-class.inv-authz-190.spec.ts \
     src/release-authority/runtime-operation-admission.helper.spec.ts \
     src/locale-policy/locale-policy.FR-008.spec.ts \
@@ -122,5 +123,6 @@ run node scripts/check-spec-traceability.mjs
 
 written=""
 echo
-echo "ALL GREEN: row 17 AC-005 and AC-006 read APPLIES; local commit $(git rev-parse --short HEAD). Nothing is enabled until a signed manifest names the operations."
+echo "ALL GREEN: row 17 AC-005 and AC-006 read APPLIES; local commit $(git rev-parse --short HEAD)."
+echo "Production is unchanged: a release-restricted runtime still needs a signed manifest. Elsewhere ADM-1 admits the four subject operations."
 echo "Push the branch holding the owner's signed commit and this local commit, and open the pull request to dev for review."

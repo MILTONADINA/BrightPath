@@ -598,14 +598,17 @@ test('OWNER-CELLS-ROW17 a filled line must name an existing degraded test of Sub
   const other = 'apps/portal/src/pages/settings/locale-policy/OTHER.degraded.test.tsx';
   s.write(lost, "import SubjectVersionsPage from './SubjectVersionsPage';\n");
   s.write(other, "import LevelStructuresPage from './LevelStructuresPage';\n");
+  s.commit('both files merged to dev');
+  const dev = s.git('rev-parse', 'HEAD');
+  s.onDev(dev);
   const original = s.read(row17.DRAFT);
-  for (const [value, reason] of [
-    [`\`${row17.STAND_IN}\``, /STAND-IN\.degraded\.test\.tsx does not exist/],
-    [`\`${lost}\``, /is MISSING or not one backticked apps\/portal\/src\/\*\*\.degraded\.test\.tsx path/],
-    [`\`${other}\``, /OTHER\.degraded\.test\.tsx does not import SubjectVersionsPage/],
-    ['done', /is MISSING or not one backticked/],
+  for (const [line, reason] of [
+    [row17.evidenceLine(row17.STAND_IN, dev), /STAND-IN\.degraded\.test\.tsx does not exist/],
+    [row17.evidenceLine(lost, dev), /is MISSING or not one backticked apps\/portal\/src\/\*\*\.degraded\.test\.tsx path/],
+    [row17.evidenceLine(other, dev), /OTHER\.degraded\.test\.tsx does not import SubjectVersionsPage/],
+    ['- EVIDENCE-DEGRADED-PORTAL: done', /is MISSING or not one backticked/],
   ]) {
-    s.write(row17.DRAFT, original.replace(row17.MISSING_LINE, `- EVIDENCE-DEGRADED-PORTAL: ${value}`));
+    s.write(row17.DRAFT, original.replace(row17.MISSING_LINE, line));
     s.repin();
     const out = s.run([row17.ITEM, 'show']);
     assert.equal(out.status, 2, out.stdout);
@@ -614,6 +617,47 @@ test('OWNER-CELLS-ROW17 a filled line must name an existing degraded test of Sub
   s.write(row17.DRAFT, original.replace(row17.MISSING_LINE, ''));
   s.repin();
   assert.match(s.run([row17.ITEM, 'show']).stderr, /exactly one EVIDENCE-DEGRADED-PORTAL line/);
+});
+
+test('OWNER-CELLS-ROW17 the degraded test must be on origin/dev at the commit the line records', () => {
+  const s = row17.row17Fixture({ filled: false });
+  const body = "import SubjectVersionsPage from './SubjectVersionsPage';\n";
+  s.write(row17.STAND_IN, body);
+  s.commit('the degraded test on a feature branch only');
+  const branch = s.git('rev-parse', 'HEAD');
+  const original = s.read(row17.DRAFT);
+  const name = (line) => {
+    s.write(row17.DRAFT, original.replace(row17.MISSING_LINE, line));
+    s.repin();
+  };
+  const refuses = (reason) => {
+    const before = s.state();
+    for (const out of [s.run([row17.ITEM, 'show']), s.sign('ACCEPT')]) {
+      assert.equal(out.status, 2, out.stdout + out.stderr);
+      assert.match(out.stdout + out.stderr, INCOMPLETE);
+      assert.match(out.stdout + out.stderr, reason);
+    }
+    assert.deepEqual(s.state(), before);
+  };
+  s.onDev(`${branch}^`);
+  name(`- EVIDENCE-DEGRADED-PORTAL: \`${row17.STAND_IN}\``);
+  refuses(/is MISSING or not one backticked/);
+  name(row17.evidenceLine(row17.STAND_IN, branch));
+  refuses(/is not an ancestor of origin\/dev/);
+  s.git('update-ref', '-d', 'refs/remotes/origin/dev');
+  refuses(/is not an ancestor of origin\/dev/);
+  const side = s.git('commit-tree', 'HEAD^{tree}', '-p', 'HEAD', '-m', 'on dev, not in this branch');
+  s.onDev(side);
+  name(row17.evidenceLine(row17.STAND_IN, side));
+  refuses(/is not in this branch/);
+  s.onDev(branch);
+  name(row17.evidenceLine(row17.STAND_IN, branch));
+  s.write(row17.STAND_IN, `${body}// edited after that commit\n`);
+  refuses(/differs from the bytes at/);
+  s.write(row17.STAND_IN, body);
+  const out = s.run([row17.ITEM, 'show']);
+  assert.equal(out.status, 0, out.stderr);
+  assert.match(out.stdout, /^Signable now: yes$/m);
 });
 
 test('OWNER-CELLS-ROW17 complete: show prints the receipt and both cells changes and writes nothing', () => {
@@ -643,7 +687,7 @@ test('OWNER-CELLS-ROW17 ACCEPT makes one owner-signed commit: the receipt, the r
   s.git('verify-commit', 'HEAD');
   assert.equal(s.git('status', '--porcelain=v1'), '');
   const receipt = s.read(row17.RECEIPT);
-  assert.match(receipt, /^Status: ACCEPTED BY THE OWNER .+ — SIGNED \(document decision only; activates nothing\)\.$/m);
+  assert.match(receipt, /^Status: ACCEPTED BY THE OWNER .+ — SIGNED \(document decision only; activates nothing for production\)\.$/m);
   assert.equal(receipt.replace(/^Status: ACCEPTED BY THE OWNER [^\n]*\n\nDraft status before the decision: DRAFT, NOT SIGNED\.$/m,
     'Status: DRAFT, NOT SIGNED.'), draft);
   s.git('apply', '--reverse', '--check', row17.PATCH);

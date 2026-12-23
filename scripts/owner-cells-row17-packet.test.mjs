@@ -13,6 +13,7 @@ import { dirname, join } from 'node:path';
 import * as row17 from './owner-cells-row17-fixture.mjs';
 
 const { ROOT, PACKET, DRAFT, PATCH, REBIND, REGISTER, CATALOGUE, RECEIPT, VERIFIER, APPLY, env, sha256 } = row17;
+const { COMPLETE, SCRIPT, STAND_IN, EVIDENCE_LINE, evidenceLine } = row17;
 const read = (path) => readFileSync(join(ROOT, path), 'utf8');
 
 function filesOf(patch) {
@@ -60,6 +61,20 @@ test('AC1: every listed evidence file exists, and there is one degraded-network 
   ]) assert.ok(listed.includes(path), path);
   for (const path of listed) assert.ok(existsSync(join(ROOT, path)), path);
   assert.equal(draft.split('\n').filter((l) => l.includes('EVIDENCE-DEGRADED-PORTAL')).length, 1);
+});
+
+test('AC1: what the owner reads says what admission really does (ADM-1, repair F1)', () => {
+  for (const path of [DRAFT, `${PACKET}/OWNER-DECISION.md`, APPLY]) {
+    const text = read(path).replace(/\s+/g, ' ');
+    assert.doesNotMatch(text, /No operation is admitted until a signed/, path);
+    assert.doesNotMatch(text, /Every operation still needs a signed release manifest/, path);
+    assert.doesNotMatch(text, /Nothing is enabled until a signed manifest/, path);
+    assert.doesNotMatch(text, /Enables nothing: operations still need/, path);
+    assert.match(text, /ADM-1/, path);
+    assert.match(text, /release-restricted/, path);
+  }
+  const draft = read(DRAFT);
+  for (const id of ['CREATE', 'SUPERSEDE', 'ARCHIVE', 'READ']) assert.ok(draft.includes(`LOCALE_SUBJECT_${id}`), id);
 });
 
 test('AC1: the bound-bytes table names the packet bytes in this tree', () => {
@@ -115,13 +130,14 @@ test('AC2: the follow-up patch never touches the register or a receipt', () => {
 });
 
 // ---- AC5: the apply script and verifier, in throwaway repositories ------------------------
-const verify = (s, mode = 'gate') => spawnSync('python3', ['-I', s.at(VERIFIER), mode, '--allowed-signers', s.allowed],
+const verify = (s, mode = 'gate', ...more) => spawnSync('python3', ['-I', s.at(VERIFIER), mode, ...more],
   { cwd: s.repo, env, encoding: 'utf8' });
+const apply = (s, ...args) => spawnSync('bash', [s.at(APPLY), ...args], { cwd: s.repo, env, encoding: 'utf8' });
 
 /** The apply script must refuse before any write: exit 1, HEAD and tree untouched. */
 function refused(s, reason) {
   const before = s.state();
-  const run = spawnSync('bash', [s.at(APPLY), '--allowed-signers', s.allowed], { cwd: s.repo, env, encoding: 'utf8' });
+  const run = apply(s);
   assert.equal(run.status, 1, run.stdout + run.stderr);
   assert.match(run.stdout, reason);
   assert.match(run.stdout, /STOP: .* has no verified owner-signed ACCEPT for these bytes; nothing applied/);
@@ -135,13 +151,16 @@ function accepted() {
   return s;
 }
 
+/** The receipt text ACCEPT writes, built by hand. */
+const signedText = (s) => s.read(DRAFT).replace('Status: DRAFT, NOT SIGNED.',
+  'Status: ACCEPTED BY THE OWNER 2026-12-23 CST — SIGNED (document decision only; activates nothing for production).'
+  + '\n\nDraft status before the decision: DRAFT, NOT SIGNED.');
+
 /** The three files ACCEPT writes, committed by hand with the given flags (unsigned, or another key). */
 function forged(flags, extra = () => {}) {
   const s = row17.row17Fixture();
   s.git('apply', PATCH);
-  s.write(RECEIPT, s.read(DRAFT).replace('Status: DRAFT, NOT SIGNED.',
-    'Status: ACCEPTED BY THE OWNER 2026-12-23 CST — SIGNED (document decision only; activates nothing).'
-    + '\n\nDraft status before the decision: DRAFT, NOT SIGNED.'));
+  s.write(RECEIPT, signedText(s));
   extra(s);
   s.commit('a commit shaped like the owner\'s', ...flags(s));
   return s;
@@ -161,7 +180,112 @@ test('AC5: refuses with no signed receipt at all', () => {
 });
 
 test('AC5: refuses an unsigned commit (a Status line alone is never trusted)', () => {
-  refused(forged(() => ['--no-gpg-sign']), /REFUSED: the signing commit [0-9a-f]{12} has no valid owner SSH signature/);
+  refused(forged(() => ['--no-gpg-sign']), /REFUSED: the receipt's last commit [0-9a-f]{12} carries no SSH signature/);
+});
+
+test('AC5: refuses a PGP-armoured commit the owner never signed, with or without an override (repair F3)', () => {
+  // git picks the signature format from the commit's armour, not from `-c gpg.format=ssh`,
+  // so a gpg.program from git config answers for a PGP block. No private key is used.
+  const s = forged(() => ['-S'], (f) => {
+    const publicKey = f.git('config', 'user.signingkey');
+    const fingerprint = execFileSync('/usr/bin/ssh-keygen', ['-l', '-E', 'sha256', '-f', publicKey],
+      { env, encoding: 'utf8' }).split(' ')[1];
+    const fake = join(dirname(f.repo), 'fake-gpg');
+    writeFileSync(fake, `#!/bin/sh
+cat >/dev/null
+case "$*" in
+  *--verify*)
+    printf '[GNUPG:] NEWSIG\\n[GNUPG:] GOODSIG 0123456789ABCDEF owner\\n[GNUPG:] TRUST_ULTIMATE 0 pgp\\n'
+    printf 'Good "git" signature for owner with ED25519 key ${fingerprint}\\n' >&2 ;;
+  *)
+    printf '[GNUPG:] SIG_CREATED D 22 10 00 1798000000 0123456789ABCDEF\\n' >&2
+    printf '%s\\n' '-----BEGIN PGP SIGNATURE-----' '' 'Zm9yZ2Vk' '-----END PGP SIGNATURE-----' ;;
+esac
+`);
+    chmodSync(fake, 0o755);
+    f.git('config', 'gpg.program', fake);
+    f.git('config', 'gpg.format', 'openpgp');
+  });
+  assert.match(s.git('cat-file', 'commit', 'HEAD'), /^gpgsig -----BEGIN PGP SIGNATURE-----$/m);
+  const before = s.state();
+  for (const override of [['--allowed-signers', s.allowed], []]) {
+    for (const mode of ['gate', 'signed']) {
+      const out = verify(s, mode, ...override);
+      assert.doesNotMatch(out.stdout, /OWNER ACCEPT VERIFIED/, `${mode} ${override.join(' ')}`);
+      assert.notEqual(out.status, 0);
+    }
+    const run = apply(s, ...override);
+    assert.doesNotMatch(run.stdout, /OWNER ACCEPT VERIFIED/, override.join(' '));
+    assert.equal(run.status, 1, run.stdout + run.stderr);
+  }
+  assert.deepEqual(s.state(), before);
+  refused(s, /REFUSED: .* carries no SSH signature/);
+});
+
+test('AC5: takes no caller-supplied signers file, even for a genuine signature (repair F3)', () => {
+  const s = accepted();
+  const before = s.state();
+  assert.notEqual(verify(s, 'gate', '--allowed-signers', s.allowed).status, 0);
+  const run = apply(s, '--allowed-signers', s.allowed);
+  assert.equal(run.status, 1, run.stdout + run.stderr);
+  assert.match(run.stdout, /STOP: usage: .*takes no argument/);
+  assert.deepEqual(s.state(), before);
+});
+
+test('AC3: complete-packet names only a test that origin/dev holds, and records that commit (repair F4)', () => {
+  const s = row17.row17Fixture({ filled: false });
+  s.write(STAND_IN, "import SubjectVersionsPage from './SubjectVersionsPage';\n");
+  s.commit('the degraded test on a feature branch only');
+  const branchCommit = s.git('rev-parse', 'HEAD');
+  const complete = (...args) => spawnSync('python3', [s.at(COMPLETE), ...args], { cwd: s.repo, env, encoding: 'utf8' });
+  const before = [s.read(DRAFT), s.read(SCRIPT)];
+  const refusedWith = (args, reason) => {
+    const out = complete(...args);
+    assert.notEqual(out.status, 0, out.stdout);
+    assert.match(out.stderr, reason);
+    assert.deepEqual([s.read(DRAFT), s.read(SCRIPT)], before);
+  };
+  refusedWith([STAND_IN], /REFUSING: usage:/);
+  refusedWith([STAND_IN, branchCommit], /REFUSING: .*origin\/dev/); // no origin/dev ref at all
+  s.onDev(`${branchCommit}^`);
+  refusedWith([STAND_IN, branchCommit], /REFUSING: .* is not an ancestor of origin\/dev/);
+  refusedWith([STAND_IN, 'HEAD'], /REFUSING: HEAD is not a commit id/);
+  s.onDev(branchCommit);
+  s.write(STAND_IN, "import SubjectVersionsPage from './SubjectVersionsPage';\n// edited\n");
+  refusedWith([STAND_IN, branchCommit], /REFUSING: .* differs from the bytes at/);
+  s.write(STAND_IN, "import SubjectVersionsPage from './SubjectVersionsPage';\n");
+  const done = complete(STAND_IN, branchCommit.slice(0, 10));
+  assert.equal(done.status, 0, done.stdout + done.stderr);
+  assert.ok(s.read(DRAFT).split('\n').includes(evidenceLine(STAND_IN, branchCommit)));
+});
+
+test('AC5: the verifier requires the recorded commit on origin/dev before a write, and in history after (repair F4)', () => {
+  const s = accepted();
+  s.git('update-ref', '-d', 'refs/remotes/origin/dev');
+  const gate = verify(s, 'gate');
+  assert.equal(gate.status, 1, gate.stdout);
+  assert.match(gate.stdout, /REFUSED: .*not an ancestor of origin\/dev/);
+  // reconcile.py runs `signed` in clones that have no origin/dev.
+  assert.equal(verify(s, 'signed').status, 0);
+  // A genuine signature over a draft whose line names a commit this branch does not hold,
+  // or no commit at all, is refused in both modes.
+  const bad = (line, reason) => {
+    const f = row17.row17Fixture();
+    const side = f.git('commit-tree', 'HEAD^{tree}', '-p', 'HEAD', '-m', 'on dev, not in this branch');
+    f.onDev(side);
+    f.write(DRAFT, f.read(DRAFT).replace(EVIDENCE_LINE, line(side)));
+    f.commit('the draft line before the signature');
+    f.git('apply', PATCH);
+    f.write(RECEIPT, signedText(f));
+    f.commit('signed with the (throwaway) owner key', '-S');
+    for (const mode of ['gate', 'signed']) {
+      const out = verify(f, mode);
+      assert.equal(out.status, 1, out.stdout);
+      assert.match(out.stdout, reason);
+    }
+  };
+  bad((side) => evidenceLine(STAND_IN, side), /REFUSED: .* is not in the signed commit's history/);
+  bad(() => `- EVIDENCE-DEGRADED-PORTAL: \`${STAND_IN}\``, /REFUSED: the receipt names no degraded-network test/);
 });
 
 test('AC5: refuses a commit signed by a key that is not the owner key', () => {
@@ -229,7 +353,7 @@ test('AC5: a late failure restores HEAD, tracked bytes and untracked files', () 
       *--test*) printf 'late untracked output\\n' > untracked.txt; echo 'INJECTED LATE FAILURE'; exit 23 ;;
       *) exit 0 ;;
     esac`);
-  const run = spawnSync('bash', [s.at(APPLY), '--allowed-signers', s.allowed],
+  const run = spawnSync('bash', [s.at(APPLY)],
     { cwd: s.repo, env: { ...env, PATH: `${bin}:${env.PATH}` }, encoding: 'utf8' });
   assert.equal(run.status, 1, run.stdout + run.stderr);
   assert.match(run.stdout, /OWNER ACCEPT VERIFIED:/);

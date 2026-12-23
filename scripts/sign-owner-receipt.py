@@ -168,7 +168,7 @@ ROW17_CATALOGUE = "backend/src/locale-policy/locale-policy-operations.catalogue.
 ROW17_PRE_PATCH = ROW17_REGISTER + " (before cells.patch)"
 ROW17_BOUND = (ROW17_PATCH, ROW17_PACKET + "/rebind.patch", ROW17_PACKET + "/refresh-coverage-pin.py",
                "docs/evidence/owner-cells-packet-20261218/refresh-register-pin.py", ROW17_PRE_PATCH)
-ROW17_DRAFT_SHA256 = "a8761c10dc89887773758258198baee915c9eaa6473be492d8c5d67fb72928b9"
+ROW17_DRAFT_SHA256 = "e45463099ba5dc228b78626f69aafbb5cd277a5b91c33496a9ec367d189d5d5b"
 ROW17_PATCH_SHA256 = "51ba3e3e489c6f99ebfa52baea3891d05b79f98cc3a1589093aeb918c14dfba4"
 ROW17_STATUS = "Status: DRAFT, NOT SIGNED."
 
@@ -178,16 +178,25 @@ def row17_incomplete() -> str:
     lines = [line for line in (ROOT / ROW17_DRAFT).read_text().splitlines() if "EVIDENCE-DEGRADED-PORTAL" in line]
     if len(lines) != 1:
         return "the draft must hold exactly one EVIDENCE-DEGRADED-PORTAL line"
-    named = re.fullmatch(r"- EVIDENCE-DEGRADED-PORTAL: `(apps/portal/src/[A-Za-z0-9_./-]+\.degraded\.test\.tsx)`",
-                         lines[0])
+    named = re.fullmatch(r"- EVIDENCE-DEGRADED-PORTAL: `(apps/portal/src/[A-Za-z0-9_./-]+\.degraded\.test\.tsx)`"
+                         r" at dev commit `([0-9a-f]{40})`", lines[0])
     if not named or ".." in named.group(1):
         return ("the degraded-network test of SubjectVersionsPage.tsx is MISSING or not one backticked "
-                "apps/portal/src/**.degraded.test.tsx path (" + lines[0] + ")")
+                "apps/portal/src/**.degraded.test.tsx path with its full dev commit id (" + lines[0] + ")")
     target = ROOT / named.group(1)
     if not target.is_file() or target.is_symlink():
         return named.group(1) + " does not exist"
     if not re.search(r"SubjectVersionsPage['\"]", target.read_text()):
         return named.group(1) + " does not import SubjectVersionsPage"
+    commit = named.group(2)
+    if A4.git_run("merge-base", "--is-ancestor", commit, "refs/remotes/origin/dev").returncode != 0:
+        return "commit " + commit[:12] + " is not an ancestor of origin/dev (git fetch origin dev if that ref is old)"
+    if A4.git_run("merge-base", "--is-ancestor", commit, "HEAD").returncode != 0:
+        return "commit " + commit[:12] + " is not in this branch: merge origin/dev first"
+    held = subprocess.run(["git", "cat-file", "blob", commit + ":" + named.group(1)], cwd=ROOT, env=A4.ENV,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if held.returncode != 0 or held.stdout != target.read_bytes():
+        return named.group(1) + " differs from the bytes at dev commit " + commit[:12]
     return ""
 
 
@@ -209,7 +218,7 @@ def row17_receipt(mode: str, date: str) -> bytes:
     data = (ROOT / ROW17_DRAFT).read_bytes().decode()
     require(data.count(ROW17_STATUS) == 1, ROW17_DRAFT + ": the draft status line is not present exactly once")
     return data.replace(ROW17_STATUS, "Status: " + mode + " BY THE OWNER " + date
-                        + " — SIGNED (document decision only; activates nothing).\n\n"
+                        + " — SIGNED (document decision only; activates nothing for production).\n\n"
                         + "Draft status before the decision: DRAFT, NOT SIGNED.").encode()
 
 
@@ -395,7 +404,7 @@ ITEMS.update({
 
 
 ITEMS["OWNER-CELLS-ROW17"] = {
-    "title": "Register row 17 cells AC-005 and AC-006 APPLIES (STRUCT-GLOBAL-AC-PENDING; activates nothing)",
+    "title": "Register row 17 cells AC-005 and AC-006 APPLIES (STRUCT-GLOBAL-AC-PENDING; activates nothing for production)",
     "pins": {ROW17_DRAFT: ROW17_DRAFT_SHA256, ROW17_PATCH: ROW17_PATCH_SHA256},
     "incomplete": row17_incomplete,
     "blocked": row17_stale,

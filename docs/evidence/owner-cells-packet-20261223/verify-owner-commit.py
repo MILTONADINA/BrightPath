@@ -10,9 +10,15 @@ counts only when ALL of these hold, else this exits 1 with "REFUSED: <reason>":
    register and the code table.
 3. That commit carries a valid SSH signature of the owner key (the checks of
    scripts/owner-cells-accept.py, which are those of
-   scripts/sign-adr007-amendment-4.py).
+   scripts/sign-adr007-amendment-4.py). The SSH armour is required: git picks the
+   signature format from the armour, so a PGP block would be answered by whatever
+   gpg.program the git config names. The only trust anchor is the committed
+   OWNER_FINGERPRINT: the public key is the one inside the signature, and no
+   caller-supplied allowed-signers file is read.
 4. The receipt is the draft at the parent commit with only the status line
-   replaced, and the draft names a degraded-network test that existed there.
+   replaced, and the draft names a degraded-network test and the dev commit that
+   holds it. That commit is in the parent's history and holds the parent's bytes
+   of the test; in mode `gate` it is also an ancestor of origin/dev.
 5. The register and code table in that commit are the parent's bytes with
    cells.patch applied, nothing else.
 6. Every file the receipt's "## Bound bytes" table names has that sha256:
@@ -20,8 +26,9 @@ counts only when ALL of these hold, else this exits 1 with "REFUSED: <reason>":
    and both helpers as they are in the working tree.
 
 Modes `gate` (before the apply script writes) and `signed` (for reconcile.py
-afterwards) run the same checks: every register check reads commit bytes. It
-signs nothing, reads no private key and makes no network call.
+afterwards, also in clones without origin/dev) differ only in that origin/dev
+check: every register check reads commit bytes. It signs nothing, reads no
+private key and makes no network call.
 """
 from __future__ import annotations
 
@@ -47,7 +54,7 @@ BOUND = (PATCH, PACKET + "/rebind.patch", PACKET + "/refresh-coverage-pin.py",
          "docs/evidence/owner-cells-packet-20261218/refresh-register-pin.py", PRE_PATCH)
 DRAFT_STATUS = "Status: DRAFT, NOT SIGNED."
 ACCEPTED = re.compile(r"^Status: ACCEPTED BY THE OWNER (\d{4}-\d{2}-\d{2} [A-Za-z0-9+:-]+)"
-                      r" — SIGNED \(document decision only; activates nothing\)\.\n\n"
+                      r" — SIGNED \(document decision only; activates nothing for production\)\.\n\n"
                       r"Draft status before the decision: DRAFT, NOT SIGNED\.$", re.M)
 
 _SPEC = importlib.util.spec_from_file_location("accept_1218", ROOT / "scripts" / "owner-cells-accept.py")
@@ -106,7 +113,25 @@ def check_bound_bytes(receipt: str, parent: str) -> None:
         need(actual == pinned, name + " is " + actual[:12] + ", the owner's receipt names " + pinned[:12])
 
 
-def verify(allowed_arg: str | None) -> str:
+def is_ancestor(commit: str, of: str) -> bool:
+    return subprocess.run(["git", "merge-base", "--is-ancestor", commit, of], cwd=ROOT, env=BASE.A4.ENV,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE).returncode == 0
+
+
+def check_degraded_test(receipt: str, parent: str, mode: str) -> None:
+    named = re.search(r"^- EVIDENCE-DEGRADED-PORTAL: `(apps/portal/src/[^`]+\.degraded\.test\.tsx)`"
+                      r" at dev commit `([0-9a-f]{40})`$", receipt, re.M)
+    need(named is not None, "the receipt names no degraded-network test of SubjectVersionsPage with its dev commit")
+    path, commit = named.group(1), named.group(2)
+    need(is_ancestor(commit, parent), "dev commit " + commit[:12] + " is not in the signed commit's history")
+    if mode == "gate":
+        need(is_ancestor(commit, "refs/remotes/origin/dev"), "dev commit " + commit[:12]
+             + " is not an ancestor of origin/dev (run 'git fetch origin dev' if that ref is old)")
+    need(git_bytes("cat-file", "blob", commit + ":" + path) == git_bytes("cat-file", "blob", parent + ":" + path),
+         path + " was not the bytes of dev commit " + commit[:12] + " when the owner signed")
+
+
+def verify(mode: str) -> str:
     receipt_path = ROOT / RECEIPT
     need(receipt_path.is_file() and not receipt_path.is_symlink(), RECEIPT + " is missing")
     receipt = receipt_path.read_bytes()
@@ -116,14 +141,14 @@ def verify(allowed_arg: str | None) -> str:
     need(status.startswith("Status: ACCEPTED BY THE OWNER "), RECEIPT + " is not accepted by the owner ("
          + (status or "no Status line") + ")")
     commit, parent = signing_commit()
-    BASE.owner_signed(commit, allowed_arg)
+    # None = no override: the signer is read out of the commit's own SSH signature, so a commit
+    # without SSH armour is refused before git is asked to verify anything.
+    BASE.owner_signed(commit, None)
     draft = git_bytes("show", parent + ":" + DRAFT).decode()
     match = ACCEPTED.search(text)
     need(match is not None and draft.count(DRAFT_STATUS) == 1 and text == draft.replace(DRAFT_STATUS, match.group(0)),
          "the receipt is not the reviewed draft with only the owner's status line")
-    named = re.search(r"^- EVIDENCE-DEGRADED-PORTAL: `(apps/portal/src/[^`]+\.degraded\.test\.tsx)`$", text, re.M)
-    need(named is not None, "the receipt names no degraded-network test of SubjectVersionsPage")
-    git_bytes("cat-file", "-e", parent + ":" + named.group(1))
+    check_degraded_test(text, parent, mode)
     check_patch_result(commit, parent)
     check_bound_bytes(text, parent)
     return commit
@@ -132,10 +157,9 @@ def verify(allowed_arg: str | None) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("mode", choices=("gate", "signed"))
-    parser.add_argument("--allowed-signers", help="optional owner-supplied allowed-signers path")
     args = parser.parse_args()
     try:
-        commit = verify(args.allowed_signers)
+        commit = verify(args.mode)
     except Refused as refusal:
         print("REFUSED: " + str(refusal))
         return 1

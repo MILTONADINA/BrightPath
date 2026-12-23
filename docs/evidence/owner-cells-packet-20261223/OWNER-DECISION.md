@@ -22,15 +22,24 @@ Both independent reviews and their reconciliation recommend yes. You answered
 yes in chat on 2026-11-29; this makes that answer a signed record. Until then
 every subject operation is refused, so no school can have a subject.
 
-## What "yes" does NOT do
+## What "yes" does, and does not do
 
-It switches nothing on for production and gives nobody any authority. Every
-operation still needs a signed release manifest.
+It switches nothing on for production and gives nobody any authority: in a
+release-restricted runtime (production, hosted builds, or an unknown environment
+marker) each subject operation still needs a signed release manifest.
+
+It does open something in development and test runtimes. There the four subject
+operations (create, supersede, archive, read) are admitted without a manifest
+once the code holds your signed commit. That is rule ADM-1, PROVISIONAL (ledger
+BM-057), which you have not confirmed yet. There a school administrator can
+then use them (their role grant holds these acts, LG-5, also PROVISIONAL).
 
 ## Engineering, before you are asked to sign
 
-1. Get the degraded-network test of `SubjectVersionsPage.tsx` onto the branch.
-2. `python3 docs/evidence/owner-cells-packet-20261223/complete-packet.py apps/portal/src/<path>.degraded.test.tsx`
+1. After the pull request of the degraded-network test of
+   `SubjectVersionsPage.tsx` merges to `dev`, merge `origin/dev` into the branch.
+2. `python3 docs/evidence/owner-cells-packet-20261223/complete-packet.py apps/portal/src/<path>.degraded.test.tsx <dev commit id>`
+   (it refuses a commit that is not on `origin/dev`, and records the full id).
 3. Commit the two files it changed, and have them reviewed.
 
 If the requirement register changes on `dev` first, the tool says "not
@@ -54,8 +63,9 @@ or `rebind.patch` no longer applies, the packet has to be rebuilt.
    because it also writes generated files and one tool under
    `docs/product/release-profiles/`:
    `bash docs/evidence/owner-cells-packet-20261223/apply-after-owner-decision.sh`
-   It refuses unless the commit carries a valid signature of your registered key
-   and names the exact bytes it would apply. It then makes one local commit that
+   It takes no argument. It refuses unless the commit carries a valid SSH
+   signature of your registered key (the fingerprint committed in the
+   repository) and names the exact bytes it would apply. It then makes one local commit that
    brings the tests, pins and generated files in line, and runs their checks.
 
 ## What engineering still owes after that run

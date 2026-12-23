@@ -22,20 +22,30 @@ ACCEPT attests `APPLIES` for exactly these two cells of
 `APPLIES` means the criterion governs the row and its evidence is owed; it is
 not an exclusion and it is not a statement that the evidence is complete.
 
-A signature does nothing else:
+What a signature does and does not do to the running product:
 
-- It activates nothing for production. No operation is admitted until a signed
-  release manifest names it (ADR-007).
-- It grants no authority to any person, role or school.
+- It activates nothing for production. In a release-restricted runtime
+  (production, any hosted build, and any runtime whose environment marker is
+  missing or unknown) the four subject operations stay refused until a signed
+  release manifest names them (ADR-007).
+- Outside a release-restricted runtime it does switch something on. Where
+  `NODE_ENV` is `development` or `test` and no Vercel marker is set, the four
+  subject operations (`LOCALE_SUBJECT_CREATE`, `LOCALE_SUBJECT_SUPERSEDE`,
+  `LOCALE_SUBJECT_ARCHIVE`, `LOCALE_SUBJECT_READ`) are admitted with no signed
+  manifest by any code that holds your signed commit, because its code table
+  reads `APPLIES`. This is rule ADM-1 (`features/feature-24-locale-policy.md`),
+  which is PROVISIONAL (ledger BM-057): you have not confirmed it yet.
+- It grants no authority to any person, role or school. A caller still needs
+  what the capability guard asks for, which today for these four operations is
+  the school administrator's role grant at that school (LG-5, PROVISIONAL).
 - It changes no release profile, key, boot policy, host, school policy (LB-07)
   or privacy addendum, and signs no other receipt: PROFILE-R2 stays DRAFT.
 - It does not claim the offline or restart clauses of AC-005:
   FIRST_SCHOOL_PORTAL_V1 section 6 is online-only, so the degraded-network half
   applies.
 
-The one thing that does change: once a signed manifest names them, the subject
-operations are no longer refused because of these two cells, so a school can
-then have subjects.
+In every runtime, while the two cells read `PENDING` every subject operation is
+refused; once they read `APPLIES` the cells are no longer a reason to refuse.
 
 ## Evidence
 
@@ -60,7 +70,8 @@ AC-005, portal, lost response only (it does not stand for the degraded network):
 
 - `apps/portal/src/tests/pages/settings/locale-policy/LocalePolicy.AC-005.test.tsx`
 
-AC-005, portal, degraded network on `SubjectVersionsPage.tsx`:
+AC-005, portal, degraded network on `SubjectVersionsPage.tsx` (the test and the
+dev commit that holds it):
 
 - EVIDENCE-DEGRADED-PORTAL: MISSING
 
@@ -87,7 +98,7 @@ if the register no longer has the bytes it had when this text was drafted:
 | File | sha256 |
 | --- | --- |
 | `docs/evidence/owner-cells-packet-20261223/cells.patch` | `51ba3e3e489c6f99ebfa52baea3891d05b79f98cc3a1589093aeb918c14dfba4` |
-| `docs/evidence/owner-cells-packet-20261223/rebind.patch` | `945144971a332a5c1560e191e34133057ae7a3e5f084348261b6c8bcbc652675` |
+| `docs/evidence/owner-cells-packet-20261223/rebind.patch` | `2cfa455344f91c2f52ad752c933d6ff45c73fe81de71ac44295c1d169081ced2` |
 | `docs/evidence/owner-cells-packet-20261223/refresh-coverage-pin.py` | `446cda96aba2ede2c9ffc580f8e0e5f59fa3722cbcf71d922f7c201b60b03c1b` |
 | `docs/evidence/owner-cells-packet-20261218/refresh-register-pin.py` | `68540346a3a1d8ede511b51b8e40edc98f7d03f52c6a4e7ed7fb3e9a5bee7e5e` |
 | `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv (before cells.patch)` | `daf290e3affc43b2b18f0f15dafa224fc3aa521bd82a171b030510176a36a6d2` |

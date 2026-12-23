@@ -37,6 +37,7 @@ import {
 } from '@/lib/api/locale-policy';
 import { EmptyState, FailureState, LoadingState, OfflineBanner } from './LocalePolicyScreenState';
 import { useOnline } from './LocalePolicyScreenState.helpers';
+import { SubjectSupersedeAction } from './LocaleTransitionActions';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -209,6 +210,8 @@ export default function SubjectVersionsPage() {
                 <TableCell>{STATUS_LABEL[s.status]}</TableCell>
                 <TableCell>{inForceIds.has(s.id) ? 'Yes' : 'No'}</TableCell>
                 <TableCell>
+                  {s.status === 'active' && organizationId && <SubjectSupersedeAction row={s}
+                    organizationId={organizationId} online={online} variants={available} />}
                   {s.status === 'active' && (
                     <Button
                       size="small"

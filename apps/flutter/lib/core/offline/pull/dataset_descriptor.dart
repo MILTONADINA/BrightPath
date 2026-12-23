@@ -17,7 +17,23 @@ const staleReasons = <String>{
   'LEASE_REVOKED',
 };
 
+/// Why this descriptor says access itself is over: an expired or revoked lease,
+/// or a scope or lease reason. A cursor gap is about the copy, not about access,
+/// and a lease that could not be issued names no revocation.
+String? endedAuthority(DatasetDescriptor? descriptor) {
+  if (descriptor == null) return null;
+  final state = descriptor.lease?.state;
+  if (state == LeaseState.expired || state == LeaseState.revoked) {
+    return 'LEASE_${state!.name.toUpperCase()}';
+  }
+  for (final reason in descriptor.reasons) {
+    if (reason != 'CURSOR_GAP' && staleReasons.contains(reason)) return reason;
+  }
+  return null;
+}
+
 /// Client-observed reasons, never sent to the server.
+const reasonSignInRequired = 'SIGN_IN_REQUIRED';
 const reasonFirstRunOffline = 'FIRST_RUN_OFFLINE';
 const reasonNotPreloaded = 'NOT_PRELOADED';
 const reasonLocalStoreUnavailable = 'LOCAL_STORE_UNAVAILABLE';

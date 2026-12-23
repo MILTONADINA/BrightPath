@@ -1,6 +1,7 @@
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type { DVCPendingQueryDto } from './dto/dvc-pending-query.dto';
+import { countTheses, findTheses } from './university-thesis-read.helper';
 
 const PENDING_STATUSES = ['pending', 'submitted', 'under_review'];
 
@@ -16,7 +17,7 @@ export async function dvcPendingPage(
   const base = { tenant_id: tenantId, status: { in: PENDING_STATUSES } };
   // SEC-F8-SIB (INV-TENANCY-002, ADR-006): a school-scoped DVC/admin row sees
   // only the queue of learners in its own university; tenant-wide rows keep
-  // tenant reach. Mirrors universityResearchProjects/ThesisSubmissions.
+  // tenant reach. Mirrors universityResearchProjects and the thesis reads.
   const learners = scope.tenantWide
     ? undefined
     : { tenant_id: tenantId, organization_id: { in: scope.organizationIds } };
@@ -58,16 +59,11 @@ export async function dvcPendingPage(
     };
   }
 
-  const where = learners ? { ...base, students: learners } : base;
+  // FR-025: theses come from the research submissions; pending is no result.
+  const theses = { tenantId, scope, pendingOnly: true };
   const [items, total] = await Promise.all([
-    prisma.thesis_submissions.findMany({
-      where,
-      include: { students: { select: { first_name: true, last_name: true } } },
-      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-      skip,
-      take: limit,
-    }),
-    prisma.thesis_submissions.count({ where }),
+    findTheses(prisma, theses, { skip, take: limit }),
+    countTheses(prisma, theses),
   ]);
   return { items, meta: { page, limit, total, hasMore: page * limit < total } };
 }

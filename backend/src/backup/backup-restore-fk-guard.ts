@@ -80,6 +80,12 @@ async function assertColumnInTenant(
 ): Promise<void> {
   const distinct = [...new Set(ids)];
   if (distinct.length === 0) return;
+  // "" names no record, so it must not slip past the ownership lookup.
+  if (distinct.some((id) => id.trim() === '')) {
+    throw new BadRequestException(
+      `Restore rejected: a referenced ${parentModel} record does not belong to your tenant`,
+    );
+  }
   const found = await tx[parentModel].findMany({
     where: { id: { in: distinct }, tenant_id: tenantId },
     select: { id: true },
@@ -105,7 +111,7 @@ export async function assertRestoreFksInTenant(
   for (const [column, parentModel] of Object.entries(columns)) {
     const ids = rows
       .map((r) => r[column])
-      .filter((v): v is string => typeof v === 'string' && v.length > 0);
+      .filter((v): v is string => typeof v === 'string');
     await assertColumnInTenant(tx, parentModel, ids, tenantId);
   }
 }

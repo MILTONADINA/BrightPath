@@ -11,6 +11,8 @@ import {
   Min,
   Validate,
   Equals,
+  IsNotEmpty,
+  IsUUID,
   ValidatorConstraint,
   ValidatorConstraintInterface,
 } from 'class-validator';
@@ -77,6 +79,8 @@ export class RestoreBackupDto {
 
   @ApiProperty({ description: 'Tenant ID from the backup' })
   @IsString()
+  @IsNotEmpty()
+  @IsUUID()
   @MaxLength(255)
   tenantId!: string;
 

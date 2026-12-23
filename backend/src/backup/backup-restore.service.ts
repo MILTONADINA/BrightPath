@@ -6,6 +6,7 @@ import { BackupExportResult } from './backup.service';
 import { buildRestoreRow } from './backup-restore-allowlist';
 import { assertRestoreFksInTenant } from './backup-restore-fk-guard';
 import {
+  assertBackupNamesCaller,
   assertNoCascadeWipe,
   CLEAR_DIRECTIVE_KEY,
   parseClearDirective,
@@ -162,11 +163,7 @@ export class BackupRestoreService {
         'Invalid backup format: export is incomplete and cannot be restored. Generate a complete backup and retry.',
       );
     }
-    if (backup.tenantId && backup.tenantId !== tenantId) {
-      throw new BadRequestException(
-        'Backup tenant ID does not match the current tenant. Cross-tenant restore is not allowed.',
-      );
-    }
+    assertBackupNamesCaller(backup.tenantId, tenantId);
   }
 
   /**

@@ -9,7 +9,7 @@ describe('RestoreBackupDto', () => {
   it('should pass with valid data', async () => {
     const dto = plainToInstance(RestoreBackupDto, {
       exportedAt: '2026-01-01T00:00:00Z',
-      tenantId: 'tenant-1',
+      tenantId: 'aaaaaaaa-1111-4111-8111-111111111111',
       tables: { students: [] },
       metadata: { version: '1.0', tableCount: 1, totalRecords: 0 },
       confirmation: 'RESTORE_TENANT_DATA',
@@ -95,7 +95,7 @@ describe('RestoreBackupDto', () => {
   it('validates the named restore DTO with a tables object', async () => {
     const dto = plainToInstance(RestoreBackupDto, {
       exportedAt: '2026-01-01T00:00:00Z',
-      tenantId: 'tenant-1',
+      tenantId: 'aaaaaaaa-1111-4111-8111-111111111111',
       tables: { departments: [] },
       metadata: { version: '1.0', tableCount: 1, totalRecords: 0 },
       confirmation: 'RESTORE_TENANT_DATA',

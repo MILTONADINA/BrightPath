@@ -340,6 +340,24 @@ export async function assertNoCascadeWipe(
 }
 
 /**
+ * The envelope's tenant id is a cross-check on the caller's. Ids are UUIDs, so
+ * letter case does not tell two apart. Only a field that is absent altogether
+ * passes (every delete and row carries the caller's tenant regardless, and the
+ * request DTO refuses it); "", null or any other tenant is refused.
+ */
+export function assertBackupNamesCaller(
+  claimed: string | null | undefined,
+  tenantId: string,
+): void {
+  if (claimed === undefined) return;
+  if (claimed?.toLowerCase() !== tenantId.toLowerCase()) {
+    throw new BadRequestException(
+      'Backup tenant ID does not match the current tenant. Cross-tenant restore is not allowed.',
+    );
+  }
+}
+
+/**
  * Reserved key inside `tables` used to ask for a table to be EMPTIED.
  *
  * An empty row array means "this backup carries no rows for that table", which

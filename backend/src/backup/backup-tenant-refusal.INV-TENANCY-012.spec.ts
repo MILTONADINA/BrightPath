@@ -1,6 +1,9 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
+import { RestoreBackupDto } from './dto/restore-backup.dto';
 import { reconcileAfterRestore } from './backup-effect-reconciliation.helper';
 import { BackupExportService } from './backup-export.service';
 import { buildRestoreRow } from './backup-restore-allowlist';
@@ -107,13 +110,26 @@ async function facade() {
   return module.get(BackupService);
 }
 
-/** A payload that names no tenant and would really delete and re-create. */
-const unnamedBackup = () => ({
+const TENANT = 'aaaaaaaa-1111-4111-8111-111111111111';
+const OTHER = 'bbbbbbbb-2222-4222-8222-222222222222';
+
+/** A payload that would really delete and re-create if it were accepted. */
+const backupNaming = (tenantId: string | null) => ({
   exportedAt: new Date().toISOString(),
-  tenantId: '',
+  tenantId,
   tables: { subjects: [{ id: 's-1', name: 'Math' }] },
   metadata: { version: '1.0.0', tableCount: 1, totalRecords: 1 },
 });
+
+const dtoFor = (tenantId: string) =>
+  plainToInstance(RestoreBackupDto, {
+    ...backupNaming(tenantId),
+    confirmation: 'RESTORE_TENANT_DATA',
+  });
+
+const MISMATCH = new BadRequestException(
+  'Backup tenant ID does not match the current tenant. Cross-tenant restore is not allowed.',
+);
 
 const lookup = {
   findByIdempotencyKeys: () => {
@@ -173,7 +189,7 @@ const ENTRIES: Entry[] = [
       const service = await facade();
       return Reflect.apply(service.restoreData.bind(service), null, [
         tenant,
-        unnamedBackup(),
+        backupNaming(TENANT),
       ]);
     },
   ],
@@ -252,7 +268,7 @@ describe('AC1 BackupRestoreService.restoreData (INV-TENANCY-012)', () => {
       await expectRefused(() =>
         Reflect.apply(restore.restoreData.bind(restore), null, [
           tenant,
-          unnamedBackup(),
+          backupNaming(TENANT),
         ]),
       );
     },
@@ -260,7 +276,10 @@ describe('AC1 BackupRestoreService.restoreData (INV-TENANCY-012)', () => {
 
   it('the same payload with a tenant does reach the recorded database', async () => {
     const { restore } = await services();
-    await restore.restoreData('t-1', unnamedBackup());
+    await Reflect.apply(restore.restoreData.bind(restore), null, [
+      TENANT,
+      backupNaming(TENANT),
+    ]);
     expect(calls).toEqual(
       expect.arrayContaining(['$transaction', 'subjects.deleteMany']),
     );
@@ -276,16 +295,64 @@ describe.each(ENTRIES)('AC2 %s (INV-TENANCY-012)', (_name, invoke) => {
   );
 });
 
-describe('AC3 a backup of another tenant stays refused (INV-TENANCY-012)', () => {
-  it('refuses before any database call', async () => {
+/** features/feature-81, "Tenant restore scope": another tenant is refused. */
+describe('AC3 cross-tenant restore', () => {
+  const restoreNaming = async (claimed: string | null) => {
     const { restore } = await services();
-    await expect(
-      restore.restoreData('t-1', { ...unnamedBackup(), tenantId: 't-2' }),
-    ).rejects.toThrow(
-      new BadRequestException(
-        'Backup tenant ID does not match the current tenant. Cross-tenant restore is not allowed.',
-      ),
-    );
+    return Reflect.apply(restore.restoreData.bind(restore), null, [
+      TENANT,
+      backupNaming(claimed),
+    ]);
+  };
+
+  it.each([
+    ['another tenant', OTHER],
+    ['another tenant in upper case', OTHER.toUpperCase()],
+    ['an empty string', ''],
+    ['only spaces', '   '],
+    ['null', null],
+  ])(
+    'refuses a payload naming %s before any database call',
+    async (_name, claimed) => {
+      await expect(restoreNaming(claimed)).rejects.toThrow(MISMATCH);
+      expect(calls).toEqual([]);
+    },
+  );
+
+  it('accepts the caller tenant written in upper case (same UUID)', async () => {
+    await expect(restoreNaming(TENANT.toUpperCase())).resolves.toMatchObject({
+      success: true,
+    });
+  });
+
+  it.each(['', '   ', 'tenant-1'])(
+    'the request DTO rejects tenant id %p',
+    async (claimed) => {
+      const errors = await validate(dtoFor(claimed));
+      expect(errors.map((error) => error.property)).toEqual(['tenantId']);
+    },
+  );
+
+  it('the request DTO accepts a UUID tenant id', async () => {
+    await expect(validate(dtoFor(TENANT))).resolves.toEqual([]);
+  });
+
+  it.each([
+    ['departments', 'school_id'],
+    ['departments', 'organization_id'],
+    ['departments', 'head_of_department_id'],
+    ['terms', 'academic_year_id'],
+  ])('refuses an empty or blank %s.%s in a row', async (table, column) => {
+    for (const value of ['', '   ']) {
+      await expect(
+        Reflect.apply(assertRestoreFksInTenant, null, [
+          database,
+          table,
+          [{ [column]: value }],
+          TENANT,
+        ]),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    }
     expect(calls).toEqual([]);
   });
 });

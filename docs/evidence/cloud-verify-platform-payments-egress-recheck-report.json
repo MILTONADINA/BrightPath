@@ -1,0 +1,92 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: the egress census is still red (6 of 7) on bb1f32a8, so criterion 1 fails; own tests green (511/511 unit, 89/89 replayed database, tsc exit 0); [36] green, [43] green, [44] RED; not joinable. No money, tenant, school or auth defect found in the repair.",
+  "head": "bb1f32a8e54db60f0d07b7e23c0e0ab526b10951",
+  "head_note": "The base branch was 25bd28a4 when this check started and moved to bb1f32a8 during it (1171df1e, bb1f32a8). Only docs/ differ (crypto-inventory.json and the builder's report), so the current head is judged. The unit, database, [30], [36], [43], [44], [99] and census results below were run or re-run on bb1f32a8. The type check, the injection probe and the revert proofs were run on 25bd28a4; product code is identical.",
+  "gates_on_head": "red: [30 (red on base 584e3b74ee too, but egress-census and security-inventories are red only with this piece), 44 (GREEN on base 584e3b74ee: red from this piece and its older start point), 99 (GREEN on base 584e3b74ee: red from this piece)]; green: [36, 43]",
+  "gate_detail": {
+    "30": {
+      "last_line": "SECTION 30 fail=1",
+      "note": "gitleaks-database-uri-rule, the semgrep fixtures (tools not installed here), session-custody-store-scan 20/22, workflow-guards-dependency-scope and the workflow-guard-tests.yml proof step also fail on 584e3b74ee. egress-census 6/7 and security-inventories 20/21 do not. stdin-read-encoding 4/5 is red on the head only and is not red on the base or on a trial merge."
+    },
+    "36": { "last_line": "PASS: 627 Flutter test files — 0 orphans" },
+    "43": { "last_line": "PASS" },
+    "44": {
+      "last_line": "flutter apps/flutter/test/features/attendance/attendance_session_chooser_test.dart: 1 > 0",
+      "note": "6 files over baseline on the head. On a trial merge with 584e3b74ee, 5 of them clear and one remains: backend/src/platform-payments/platform-payment-separation.spec.ts: 1 > 0."
+    },
+    "99": {
+      "last_line": "security inventories: current",
+      "note": "security-inventories.test 20 pass, 1 fail ('every outbound call site sits in a file with a reviewed entry'); --check says both inventories are current."
+    },
+    "how_run": "Each section's own lines from scripts/ci-local-gates.sh, run alone. The whole script was not run.",
+    "brief_conflict": "The rules' merge bar (O83) says to run no other section; the brief's criterion 4 names [30] and [99]. Both were run and are reported."
+  },
+  "criteria": [
+    {
+      "n": 1,
+      "criterion": "scripts/egress-census.test.mjs passes with its floor of 8 unchanged and the test file unchanged",
+      "result": "FAIL",
+      "evidence": "node --test scripts/egress-census.test.mjs: 6 pass, 1 fail. 'not ok 1 - every outbound call site is in the guard or on the reviewed allowlist': backend/src/platform-payments/platform-payment-transport.ts. Cloud base 584e3b74ee: 7 pass, 0 fail. The other two conditions hold: the test blob is 2b39be4c at 584e3b74ee, 3c79bed841 and the head; line 111 still asserts callers.length >= 8; subtest 7 is ok."
+    },
+    {
+      "n": 2,
+      "criterion": "subscription-stripe-provider.helper.ts calls the wrapped client directly; no caller can give it another client",
+      "result": "PASS",
+      "evidence": "Lines 164 and 199 call providerAxios.post and .get; neither function has a client parameter and StripeSubscriptionHttp is gone. Throwaway spec (deleted, not committed): a planted client passed as extra arguments, as extra members of terms and as `this` received 0 calls. A local 302 was not followed by providerAxios (maxRedirects 0) or by fetch (redirect 'error'). Revert proof: the two helpers and the transport put back to 3c79bed841 gave 'Tests: 6 failed, 110 passed, 116 total' and census subtests 1, 2 and 7 red; restored, tree clean. Residue outside the parameter list: providerAxios is an exported mutable object, and reassigning providerAxios.post does reach the helper (follow-up)."
+    },
+    {
+      "n": 3,
+      "criterion": "No other outbound call the piece adds takes an injectable client; check the report's list and name any it missed",
+      "result": "NOT MET AS WRITTEN; nothing missed by the builder's list",
+      "evidence": "Three sites still send through a required constructor port, PlatformPaymentTransport: stripe-platform-payment.adapter.ts:212, mpesa-platform-payment.adapter.ts:183 and stripe-sandbox-subscription.ts:173 (account read). The builder's report names all three. A search of the lines the piece adds to backend/src found no further site, and none in platform-payment-settlement. No production code constructs the adapters or the transport (only specs, the pglite harness and docs/evidence scripts), so no running path can supply another client today. Not treated as blocking: no money, boundary or auth effect. The lead decides whether the port stays."
+    },
+    {
+      "n": 4,
+      "criterion": "The money tests of the piece pass; sections [30], [36], [43], [44], [99]; each last line",
+      "result": "PARTIAL",
+      "evidence": "Unit: 'Tests: 511 passed, 511 total' (20 suites: src/platform-payments, src/platform-payment-settlement, src/finance/subscription-stripe*, subscription-mpesa*, finance-http-deadline; one jest command, not one per file). Replayed database (--testRegex for platform-payment*.repo-contract.test.ts): 'Tests: 89 passed, 89 total' (4 suites). src/finance/subscription*: 'Tests: 202 passed, 202 total'. Backend tsc --noEmit: exit 0. The edited specs and harness lose no assertion. Sections: see gate_detail; [36] and [43] green, [30], [44] and [99] red."
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "blocks": "criterion 1 and the join",
+      "finding": "The platform transport is an outbound fetch with no reviewed census entry, so census subtest 1, [30] and [99] are red. The builder reported this; the head still carries it.",
+      "file": "backend/src/platform-payments/platform-payment-transport.ts:34",
+      "fix": "In scripts/lib/outbound-site-census.mjs ALLOWLIST add 'backend/src/platform-payments/platform-payment-transport.ts': e(1, 'constant', 'admits only the literal Stripe API and Daraja sandbox origins, follows no redirect, bounds time and size'), then node scripts/security-inventories.mjs --write. This is a gate file and the repair brief's task 5 said 'No allow or baseline entry', so it needs the lead's or CTO's authority. Tried on a throwaway trial merge: census 7 pass, [99] fail=0."
+    },
+    {
+      "id": "F2",
+      "blocks": "the join (merge-bar ratchet [44]); not a money, boundary or auth finding",
+      "finding": "[44] stays red after merging onto the cloud base because of a source-reading spec this piece added. The builder's report says [44] is red on base too and on files the branch does not touch; against 584e3b74ee the base is green and this file is the piece's own.",
+      "file": "backend/src/platform-payments/platform-payment-separation.spec.ts:154",
+      "fix": "Add the line '// INV-VERIFY-024-CLASS: enumerates every platform payment production file to census its imports' to that spec (no gate or baseline change). Tried on the throwaway trial merge: [44] fail=0."
+    }
+  ],
+  "follow_ups": [
+    "Join: the merge base with 584e3b74ee is 1ff0723bee. A trial merge conflicts in docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md and docs/security/inventories/crypto-inventory.json (regenerate the second with its script, then re-run the gates on the joined head; [30] was not re-run with both fixes applied).",
+    "docs/evidence/platform-payments-database.mjs:115, platform-payments-r4-database.mjs:43 and platform-payments-r7-database.mjs:126 pass a fake fetch to the transport constructor, which now ignores it. Running them on this head would call the real provider origins with fixture keys. No gate or workflow references them.",
+    "The sandbox M-Pesa prompt no longer passes the transport's origin list, so the environment === 'sandbox' checks are its only barrier against the production Daraja origin. The checks are present and hold. With both removed, only the adapter spec fails (1 failed, 351 passed); no spec calls MpesaSandboxSubscriptionInitiation.initiate with production custody. Add one.",
+    "Sandbox card create, recover, checkout read and the M-Pesa prompt also lose the transport's 64 KiB response cap. They keep a 15 s deadline and literal origins.",
+    "providerAxios is an exported mutable object. Freezing it would close the module-level replacement, if its tests allow.",
+    "The census cannot see a call made through the PlatformPaymentTransport port.",
+    "1171df1e regenerates a committed inventory outside the repair brief's scope (the builder says a stop hook required a clean tree). The content passes --check; the joiner regenerates it anyway."
+  ],
+  "owner_questions": [
+    {
+      "question": "Add the reviewed census entry for the platform transport, or rebuild the transport on the egress guard?",
+      "default_taken": "Neither: nothing changed, the head stays not joinable."
+    }
+  ],
+  "not_done": [
+    "No Docker, canonical backend verification or real-PostgreSQL run; no call to Stripe or Daraja.",
+    "[17], [32] and [60] not run: the commits after 3c79bed841 add no migration and touch no portal guard. The piece as a whole has migrations; they are outside this limited re-check.",
+    "No lint run: this verification changes no product file.",
+    "Gates were not run on 3c79bed841, so the builder's before-and-after counts against that commit are not independently confirmed."
+  ],
+  "notes": [
+    "The brief's file name says 'held'; its text does not mark it HELD and it was assigned by name, so it was worked.",
+    "A repository hook refused one compound command for containing git checkout; nothing ran. The step was dropped as unnecessary. Proofs were restored with git apply."
+  ]
+}

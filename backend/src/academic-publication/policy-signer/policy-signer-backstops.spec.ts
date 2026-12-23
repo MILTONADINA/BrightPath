@@ -50,21 +50,17 @@ it('a newer signed policy of another tenant neither blocks nor is superseded', a
   const { service } = setup();
   const other = { tenantId: uuid() };
   await service.draft({ ...drafter, ...other }, values, uuid());
-  const theirs = await service.draft(
-    { ...drafter, ...other },
-    values,
-    uuid(),
-  );
+  const theirs = await service.draft({ ...drafter, ...other }, values, uuid());
   await service.sign({ ...signer, ...other }, theirs.id, uuid());
   const mine = await service.draft(drafter, values, uuid());
   await expect(service.sign(signer, mine.id, uuid())).resolves.toMatchObject({
     signed_by: signer.actorId,
   });
-  await expect(
-    service.current({ ...signer, ...other }),
-  ).resolves.toMatchObject({
-    policy: { id: theirs.id, superseded_at: null },
-  });
+  await expect(service.current({ ...signer, ...other })).resolves.toMatchObject(
+    {
+      policy: { id: theirs.id, superseded_at: null },
+    },
+  );
 });
 
 it('a later signature does not move when an older version was superseded', async () => {

@@ -3558,7 +3558,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'INTENT_ID',
     gates: [
       'supabase-session',
-      'school-role-scope',
+      'school-actor-scope',
       'intent-idempotency',
       'tenant-school-predicate',
       'manifest-admission',
@@ -3591,7 +3591,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'INTENT_ID',
     gates: [
       'supabase-session',
-      'school-role-scope',
+      'school-actor-scope',
       'intent-idempotency',
       'tenant-school-predicate',
       'manifest-admission',
@@ -3624,7 +3624,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'INTENT_ID',
     gates: [
       'supabase-session',
-      'school-role-scope',
+      'school-actor-scope',
       'intent-idempotency',
       'tenant-school-predicate',
       'manifest-admission',
@@ -3660,7 +3660,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'INTENT_ID',
     gates: [
       'supabase-session',
-      'school-role-scope',
+      'school-actor-scope',
+      'school-named-approver',
       'intent-idempotency',
       'tenant-school-predicate',
       'manifest-admission',
@@ -3697,7 +3698,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'NONE',
     gates: [
       'supabase-session',
-      'school-role-scope',
+      'school-actor-scope',
+      'school-named-approver',
       'read-only',
       'tenant-school-predicate',
       'manifest-admission',
@@ -3732,7 +3734,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'NONE',
     gates: [
       'supabase-session',
-      'school-role-scope',
+      'school-actor-scope',
+      'school-named-approver',
       'read-only',
       'tenant-school-predicate',
       'manifest-admission',
@@ -3767,7 +3770,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'NONE',
     gates: [
       'supabase-session',
-      'school-role-scope',
+      'school-actor-scope',
+      'school-named-approver',
       'read-only',
       'tenant-school-predicate',
       'manifest-admission',
@@ -3803,7 +3807,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'NONE',
     gates: [
       'supabase-session',
-      'school-role-scope',
+      'school-actor-scope',
+      'school-named-approver',
       'read-only',
       'tenant-school-predicate',
       'manifest-admission',
@@ -3837,7 +3842,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'INTENT_ID',
     gates: [
       'supabase-session',
-      'school-role-scope',
+      'school-actor-scope',
       'intent-idempotency',
       'tenant-school-predicate',
       'manifest-admission',
@@ -3869,7 +3874,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'INTENT_ID',
     gates: [
       'supabase-session',
-      'school-role-scope',
+      'school-actor-scope',
       'intent-idempotency',
       'tenant-school-predicate',
       'manifest-admission',
@@ -3901,7 +3906,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'INTENT_ID',
     gates: [
       'supabase-session',
-      'school-role-scope',
+      'school-actor-scope',
       'intent-idempotency',
       'tenant-school-predicate',
       'manifest-admission',
@@ -3933,7 +3938,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'NONE',
     gates: [
       'supabase-session',
-      'school-role-scope',
+      'school-actor-scope',
       'read-only',
       'tenant-school-predicate',
       'manifest-admission',
@@ -3964,7 +3969,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'NONE',
     gates: [
       'supabase-session',
-      'school-role-scope',
+      'school-actor-scope',
       'read-only',
       'tenant-school-predicate',
       'manifest-admission',
@@ -3995,7 +4000,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'NONE',
     gates: [
       'supabase-session',
-      'school-role-scope',
+      'school-actor-scope',
       'read-only',
       'tenant-school-predicate',
       'manifest-admission',
@@ -4026,7 +4031,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'NONE',
     gates: [
       'supabase-session',
-      'school-role-scope',
+      'school-actor-scope',
       'read-only',
       'tenant-school-predicate',
       'manifest-admission',
@@ -4057,7 +4062,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'NONE',
     gates: [
       'supabase-session',
-      'school-role-scope',
+      'school-actor-scope',
       'read-only',
       'tenant-school-predicate',
       'manifest-admission',
@@ -4088,7 +4093,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'NONE',
     gates: [
       'supabase-session',
-      'school-role-scope',
+      'school-actor-scope',
       'read-only',
       'tenant-school-predicate',
       'manifest-admission',
@@ -4120,7 +4125,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'NONE',
     gates: [
       'supabase-session',
-      'school-role-scope',
+      'school-actor-scope',
       'read-only',
       'tenant-school-predicate',
       'manifest-admission',
@@ -4152,7 +4157,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'NONE',
     gates: [
       'supabase-session',
-      'school-role-scope',
+      'school-actor-scope',
       'read-only',
       'tenant-school-predicate',
       'manifest-admission',
@@ -4184,7 +4189,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'NONE',
     gates: [
       'supabase-session',
-      'school-role-scope',
+      'school-actor-scope',
       'read-only',
       'tenant-school-predicate',
       'manifest-admission',
@@ -4215,7 +4220,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'INTENT_ID',
     gates: [
       'supabase-session',
-      'school-role-scope',
+      'school-actor-scope',
       'intent-idempotency',
       'tenant-school-predicate',
       'manifest-admission',
@@ -4247,7 +4252,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'NONE',
     gates: [
       'supabase-session',
-      'school-role-scope',
+      'school-actor-scope',
       'read-only',
       'tenant-school-predicate',
       'manifest-admission',
@@ -4278,7 +4283,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'NONE',
     gates: [
       'supabase-session',
-      'school-role-scope',
+      'school-actor-scope',
       'read-only',
       'tenant-school-predicate',
       'manifest-admission',
@@ -4309,7 +4314,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'NONE',
     gates: [
       'supabase-session',
-      'school-role-scope',
+      'school-actor-scope',
       'read-only',
       'tenant-school-predicate',
       'manifest-admission',
@@ -4340,7 +4345,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'INTENT_ID',
     gates: [
       'supabase-session',
-      'school-role-scope',
+      'school-actor-scope',
       'intent-idempotency',
       'tenant-school-predicate',
       'manifest-admission',
@@ -4372,7 +4377,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'NONE',
     gates: [
       'supabase-session',
-      'school-role-scope',
+      'school-actor-scope',
       'read-only',
       'tenant-school-predicate',
       'manifest-admission',
@@ -4403,7 +4408,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'NONE',
     gates: [
       'supabase-session',
-      'school-role-scope',
+      'school-actor-scope',
       'read-only',
       'tenant-school-predicate',
       'manifest-admission',
@@ -4434,7 +4439,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'NONE',
     gates: [
       'supabase-session',
-      'school-role-scope',
+      'school-actor-scope',
       'read-only',
       'tenant-school-predicate',
       'manifest-admission',
@@ -4458,18 +4463,14 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     signals: ['operation_gate_denied_total'],
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     requirement_id: 'BP-BLUEPRINT-0631-001',
-    acceptance_ids: [
-      'BP-BLUEPRINT-0631-AC-001',
-      'BP-BLUEPRINT-0678-AC-001',
-      'BP-BLUEPRINT-0625-AC-001',
-    ],
+    acceptance_ids: ['BP-BLUEPRINT-0631-AC-001', 'BP-BLUEPRINT-0678-AC-001'],
     catalogue_operation_id: 'lms.governance.version.publish',
     binding: 'POST /api/v1/lms/governance/:family/versions',
     effect_class: 'ZERO_OR_ONE',
     idempotency: 'INTENT_ID',
     gates: [
       'supabase-session',
-      'school-role-scope',
+      'school-actor-scope',
       'intent-idempotency',
       'tenant-school-predicate',
       'manifest-admission',
@@ -4498,6 +4499,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       'BP-BLUEPRINT-0631-AC-001',
       'BP-BLUEPRINT-0678-AC-001',
       'BP-BLUEPRINT-0625-AC-001',
+      'BP-BLUEPRINT-0626-AC-001',
     ],
     catalogue_operation_id: 'lms.governance.current_read',
     binding: 'GET /api/v1/lms/governance/:family/current',
@@ -4533,6 +4535,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       'BP-BLUEPRINT-0631-AC-001',
       'BP-BLUEPRINT-0678-AC-001',
       'BP-BLUEPRINT-0625-AC-001',
+      'BP-BLUEPRINT-0626-AC-001',
     ],
     catalogue_operation_id: 'lms.governance.versions.list',
     binding: 'GET /api/v1/lms/governance/:family/versions',
@@ -4568,6 +4571,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       'BP-BLUEPRINT-0631-AC-001',
       'BP-BLUEPRINT-0678-AC-001',
       'BP-BLUEPRINT-0625-AC-001',
+      'BP-BLUEPRINT-0626-AC-001',
     ],
     catalogue_operation_id: 'lms.governance.version.read',
     binding: 'GET /api/v1/lms/governance/:family/versions/:version',

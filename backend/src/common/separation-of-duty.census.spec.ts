@@ -174,7 +174,7 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   },
   {
     id: 'lms.media.representation.record',
-    proofs: ['src/lms/evidence/lms-completion-evidence-lifecycle.spec.ts'],
+    proofs: ['src/lms/evidence/lms-media-representation-lifecycle.spec.ts'],
   },
 ];
 

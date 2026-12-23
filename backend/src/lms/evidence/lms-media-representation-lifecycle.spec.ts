@@ -46,6 +46,18 @@ function setup() {
 }
 
 describe('J189 measured media lifecycle; video not available', () => {
+  it('refuses the preparer recording their own representation', async () => {
+    const f = setup();
+    const own = { preparedBy: actor.personId };
+    f.resolve.mockResolvedValueOnce({ ...representation(), ...own });
+    await expect(
+      f.service.record(actor, { ...request, ...own }),
+    ).rejects.toMatchObject({
+      response: { code: 'LMS_EVIDENCE_SELF_APPROVAL' },
+    });
+    expect(f.tables.lms_media_representations).toHaveLength(0);
+  });
+
   it('derives measured flags from exact evidence, retains text, replays and supersedes without changing prior versions', async () => {
     const f = setup();
     expect(await f.service.record(actor, request)).toEqual({

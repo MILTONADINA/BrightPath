@@ -49,8 +49,12 @@ const DECISION = cite('0628-001');
 const COMPLETION = cite('0662-001');
 /** Feature 69 FR-004: media representation. */
 const MEDIA = cite('0677-001');
-/** One route per action serves the governance families (FR-007, FR-005, FR-001). */
-const GOVERNANCE = cite('0631-001', '0678-001', '0625-001');
+/** Governance routes serve several families (FR-007, FR-005). */
+const GOVERNANCE_PUBLISH = cite('0631-001', '0678-001');
+/** Its reads also serve the release-owned capability profile (FR-001, FR-002). */
+const GOVERNANCE_READ = cite('0631-001', '0678-001', '0625-001', '0626-001');
+/** A real person, a live school of the tenant, inside their scope. */
+const ACTOR_SCOPE = 'school-actor-scope';
 
 const write = (
   id: string,
@@ -67,7 +71,7 @@ const write = (
   idempotency: 'INTENT_ID',
   gates: [
     'supabase-session',
-    'school-role-scope',
+    ACTOR_SCOPE,
     'intent-idempotency',
     'tenant-school-predicate',
     'manifest-admission',
@@ -87,6 +91,7 @@ const read = (
   path: string,
   purpose: string,
   requirement: Requirement,
+  scope = ACTOR_SCOPE,
 ): CatalogueEntry => ({
   ...SHARED,
   ...requirement,
@@ -96,7 +101,7 @@ const read = (
   idempotency: 'NONE',
   gates: [
     'supabase-session',
-    'school-role-scope',
+    scope,
     'read-only',
     'tenant-school-predicate',
     'manifest-admission',
@@ -116,24 +121,28 @@ const history = (
   path: string,
   what: string,
   requirement: Requirement,
+  scope = ACTOR_SCOPE,
 ): CatalogueEntry[] => [
   read(
     `${id}.current_read`,
     `${path}/current`,
     `read the current ${what}`,
     requirement,
+    scope,
   ),
   read(
     `${id}.versions.list`,
     `${path}/versions`,
     `list the ${what} versions`,
     requirement,
+    scope,
   ),
   read(
     `${id}.version.read`,
     `${path}/versions/:version`,
     `read one ${what} version`,
     requirement,
+    scope,
   ),
 ];
 
@@ -222,13 +231,14 @@ export const LMS_LIFECYCLE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     'lms.governance.version.publish',
     'governance/:family/versions',
     'publish or withdraw one governed LMS source version',
-    GOVERNANCE,
+    GOVERNANCE_PUBLISH,
     NAMED,
   ),
   ...history(
     'lms.governance',
     'governance/:family',
     'governed LMS source',
-    GOVERNANCE,
+    GOVERNANCE_READ,
+    'school-role-scope',
   ),
 ];

@@ -72,7 +72,7 @@ const draft = (
   idempotency: 'INTENT_ID',
   gates: [
     'supabase-session',
-    'school-role-scope',
+    'school-actor-scope',
     'intent-idempotency',
     'tenant-school-predicate',
     'manifest-admission',
@@ -97,7 +97,8 @@ const read = (id: string, path: string, purpose: string): CatalogueEntry => ({
   idempotency: 'NONE',
   gates: [
     'supabase-session',
-    'school-role-scope',
+    'school-actor-scope',
+    'school-named-approver',
     'read-only',
     'tenant-school-predicate',
     'manifest-admission',
@@ -141,7 +142,8 @@ export const LMS_GOVERNED_RECORD_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
       idempotency: 'INTENT_ID',
       gates: [
         'supabase-session',
-        'school-role-scope',
+        'school-actor-scope',
+        'school-named-approver',
         'intent-idempotency',
         'tenant-school-predicate',
         'manifest-admission',

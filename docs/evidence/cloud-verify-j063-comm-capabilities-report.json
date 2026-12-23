@@ -1,0 +1,124 @@
+{
+  "verdict": "ACCEPT",
+  "head": "65c83bb07c44ca3fa158ca83037c98a239f9308e",
+  "change_reviewed": "git diff c05f2d0dec..65c83bb07c (10 files, additions only)",
+  "judgement_calls": [
+    "Point 2 is PASS on the reading that 'capability' means the grant and release admission the operation asks. On a literal reading (no published name whose operation then refuses for any reason) it would be FAIL: a granted non-guardian is told communication.preference.set and every write is refused (follow-up 1). FR-027's exclusion of own-record checks was written by the builder in this same change, so it is not independent support.",
+    "Point 5 is PASS although ci-local-gates section [6] is red at this head because of this piece (the controller is in no module). Applying the report's module and catalogue lines clears every red of that kind; the branch must not merge without them."
+  ],
+  "criteria": [
+    {
+      "point": "1",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/communication/safety-capabilities/comm-safety-capabilities.{service,controller,parity}.spec.ts --maxWorkers=2 (one file per command), then one mutant at a time over 37 mutants with exact-byte restore",
+      "last_line": "head: 66 passed, 14 passed, 20 passed. Mutants: 35 made tests fail; 2 are equivalent; every one of the 100 tests failed under at least one mutant",
+      "proof_by_criterion": {
+        "AC1": "nothing-published 23 failed; tenant-wide-asked-at-school 24 failed",
+        "AC2": "pre-check removed (denial logged) 3 failed; not-held listed as undetermined 59 failed",
+        "AC3": "foreign school accepted 2; session guard removed 4; tenant not required 1; school id not validated 2; DTO accepts tenant_id 1; DTO accepts actor_id 1",
+        "AC4": "confirming grant call skipped 2 failed",
+        "AC5": "grant failure read as no 19; read as held 19; admission failure read as no 2; no school read as none 2; lookup failure thrown 1",
+        "AC6": "block asked at school 2; outbox read asked tenant-wide 2; admission ignored 6; report operation changes scope 1; view operation changes capability 1; published name with no operation 1",
+        "AC7": "school lookup without tenant 2, without id 3; grant without tenant 24, without actor 24, without school 18; admission without tenant 1, without school 1",
+        "AC8": "admission not asked 6; confirming admission skipped 2; grant asked before admission 9",
+        "AC9": "served as release probe 4 of 14; unthrottled 1; extra response field with the projection removed 1. Equivalent survivors: a loosened Cache-Control (the global interceptor restores no-store) and an extra field with the projection on (the projection strips it)"
+      }
+    },
+    {
+      "point": "2",
+      "result": "PASS",
+      "command": "temporary probe spec (deleted) with the real CommPreferenceService; source read of every operation behind the 16 capabilities; pnpm --filter backend exec jest .../comm-safety-capabilities.parity.spec.ts --maxWorkers=2",
+      "last_line": "P1 published=[\"communication.preference.set\"] operation=COMM_PREFERENCE_NOT_OWN ; parity: 20 passed, 20 total",
+      "proof": "Tenant and actor come only from the verified session. The school row is read with {id, tenant_id}; a foreign or unknown id is RESOURCE.NOT_FOUND before any authority is asked. A failed grant call is undetermined, never held (mutants above). Each operation asks the same tuple (tenant, school or null, actor, capability) as the projection, and none of their routes carries an extra role, level or release-disable gate. Over-claims that remain are own-record ownership (follow-up 1) and per-operation release admission of non-emergency operations, unreachable while the read itself is refused in a release runtime (follow-up 2)."
+    },
+    {
+      "point": "3",
+      "result": "PASS",
+      "command": "judgement of each design_choices_for_the_verifier entry",
+      "last_line": "8 entries: none blocking",
+      "entries": [
+        "1 ask the source first, publish through require*: follow-up (low). Sound for grants; the admission arm misreads one failure (follow-up 3).",
+        "2 caller-level authority only, non-guardian told preference.set: follow-up (medium, follow-up 1). No permission is bypassed: the write still refuses.",
+        "3 global request gates not reflected: follow-up (medium, follow-up 2). The report's own example is not reachable today: under a tenant-wide lifecycle boundary this unmarked read is denied together with the writes.",
+        "4 empty set for a school where the caller holds nothing; group root accepted: follow-up (low, follow-up 4).",
+        "5 no new module: agreed, not a follow-up. With the report's registration lines communication.module.spec passes (1 of 1) and the service shares the operations' grant provider.",
+        "6 no route-level Cache-Control: agreed, not a follow-up. The global interceptor holds no-store.",
+        "7 parallel source calls: follow-up (low, follow-up 5).",
+        "8 failed school lookup undetermined and unlogged: follow-up (low, follow-up 6)."
+      ]
+    },
+    {
+      "point": "4",
+      "result": "PASS",
+      "command": "report's module and catalogue lines applied temporarily; node scripts/generate-operation-catalogue.mjs; node scripts/check-release-catalogue.mjs; temporary probe over LIST_A_OPERATION_IDS and the finance release allowlist; grep for BP-COMMS-REPORT-001; all restored",
+      "last_line": "release-catalogue: entries=177 failures=0 ... unmapped_new=0 ; P4 entry=true requirement=BP-COMMS-REPORT-001 inListA=false inFinanceAllowlist=false boot_rule=none sharing=communication.capability.self.read",
+      "proof": "No release list admits BP-COMMS-REPORT-001. FIRST_SCHOOL_PORTAL_V1.md line 182 lists it in section C (Disabled). It is not in LIST_A_OPERATION_IDS, which backend/scripts/hosted-release-root.cjs uses to build the hosted allowlist by requirement_id. The coverage register holds BP-COMMS as DISABLED_RUNTIME. A signed manifest admits by catalogue_operation_id, and none names this one. The entry itself is not committed on this head."
+    },
+    {
+      "point": "5",
+      "result": "PASS",
+      "command": "sections cut unchanged from scripts/ci-local-gates.sh with its own helpers: 1 2 3 5 5a 6 10 11 14 34b 35 37 41 42 43 44 46 52 53 54 56 57 63 64 67 68 74 85 89 90 91 92 93 96 97 99; section 8's semgrep ratchet with semgrep 1.172.0; eslint on the new folder; backend tsc --noEmit",
+      "last_line": "[43] PASS: applied-schema deps 0 RPC / 0 table / 0 column unapplied ; semgrep invariants: 0 findings (baseline 0) ; eslint-exit=0 ; tsc-exit=0",
+      "proof": "Green: every section listed except [6], [41] and [93]. The new files create no table. [6] at head: 'controller CommSafetyCapabilitiesController is not registered in any @Module controllers array' (joiner); with the joiner lines applied and origin/dev fetched, the remaining reds are missing tools (pg_ctl, ssh-keygen) and two counts that move by one (follow-up 7); with those two moved temporarily, the artifact HTTP census passed 5 of 5 and the portal release-call census 21 of 21. [93]: scripts/wire-contract-inventory.json handlersWithResponseDto 849 to 850, a joiner count (follow-up 7). [41]: the same failures on an untouched worktree of c05f2d0dec (test_detector_contract 4 of 141, reconcile-cli 1 of 9, k14-reconciliation-freshness 3 of 3; the clone is shallow). features/check_specs.py output is identical on base and head."
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    {
+      "file": "backend/src/communication/safety-capabilities/comm-safety-capabilities.service.ts",
+      "line": 51,
+      "severity": "medium",
+      "what": "A caller granted communication.preference.set who is no guardian of anyone is told the capability; CommPreferenceService.set (comm-preference.service.ts:70) refuses every such write with COMM_PREFERENCE_NOT_OWN. The portal must not treat the name as 'the write will work', or the projection should also require a linked guardian record."
+    },
+    {
+      "file": "backend/src/communication/safety-capabilities/comm-safety-capabilities.service.ts",
+      "line": 51,
+      "severity": "medium",
+      "what": "Only emergency operations ask release admission. Of the routes behind the 16 names the catalogue has none, so if this read is ever admitted in a release without them it would publish capabilities whose operations answer as disabled. Settle before the DISABLED entry is put in any signed manifest."
+    },
+    {
+      "file": "backend/src/communication/safety-capabilities/comm-safety-capability-answer.helper.ts",
+      "line": 33,
+      "severity": "low",
+      "what": "If CommEmergencyAdmissionSource.isAdmitted itself throws a NotFoundException on the first call, the capability is reported not_held, so both lists can be empty ('none') after a failed read; FR-027 says an erroring source is undetermined, and requireEmergencyAdmission treats any source throw as unavailable. Probe: {\"capabilities\":[],\"undetermined\":[]}. Never grants. Fix: catch the first call separately, as answerCommGrant does with its failed flag, and add that test."
+    },
+    {
+      "file": "backend/src/communication/safety-capabilities/comm-safety-capabilities.service.ts",
+      "line": 80,
+      "severity": "low",
+      "what": "FR-027 says 'the named leaf school'; the lookup accepts any organization row of the tenant, including a group root or an archived or inactive school. The grant source still decides and the operations are no stricter. Either check type = 'school' or reword the clause."
+    },
+    {
+      "file": "backend/src/communication/safety-capabilities/comm-safety-capabilities.service.ts",
+      "line": 51,
+      "severity": "low",
+      "what": "One read can make up to 44 source calls (every held capability asked twice), 16 chains in parallel, at 60 reads a minute. Check pool pressure when a database-backed grant source is written."
+    },
+    {
+      "file": "backend/src/communication/safety-capabilities/comm-safety-capabilities.service.ts",
+      "line": 84,
+      "severity": "low",
+      "what": "A failed school lookup is answered as undetermined with no log or metric, so an outage there is invisible."
+    },
+    {
+      "file": "docs/evidence/j063-comm-capability-projection-report.json",
+      "line": 0,
+      "severity": "low",
+      "what": "The joiner list omits three counts that the piece moves: scripts/wire-contract-inventory.json handlersWithResponseDto 849 to 850 (node scripts/check-wire-contract-roundtrip.mjs --write); scripts/release-artifact-http-census.test.mjs pin 158 to 159; docs/security/inventories/portal-release-calls.json catalogue_entry_count 176 to 177."
+    },
+    {
+      "file": "backend/src/release-catalogue/release-catalogue.entries.ts",
+      "line": 0,
+      "severity": "low",
+      "what": "The proposed entry borrows BP-COMMS-REPORT-001. Nothing admits it today, but promoting that row to list A would sweep this read into the hosted build allowlist by requirement_id. Prefer its own registered row, or have the CTO confirm the borrowing."
+    }
+  ],
+  "not_done": [
+    "No Docker, staging or hosted run: canonical backend verification and coverage, real PostgreSQL, a booted application with the route served",
+    "The route is not served at this head (module registration is the joiner's), so it was proven only in testing modules",
+    "ci-local-gates sections outside the list in point 5 were not run; section 8 ran only its semgrep ratchet; section 15a was replaced by eslint on the new folder; 26 and 27 (generated freshness) are the joiner's",
+    "The report's expected jest reds (dto-invariants, openapi-projected-response), its authority-field exception line, its G3.4 and census jest pins and the client regeneration were not re-verified",
+    "Populated behaviour is proven only with test grant sources: the shipped source denies all (OWNER-GRANT-001)",
+    "Advisor review was unavailable (rate limited)"
+  ]
+}

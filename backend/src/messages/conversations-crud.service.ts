@@ -24,6 +24,7 @@ import {
   projectMessagesForViewer,
   visibleConversationHistoryWhere,
 } from './message-visibility.helper';
+import { messageView } from './message-restricted-view.helper';
 
 /** Direct-messaging CRUD for `/conversations/*`. Tenant = caller JWT. */
 @Injectable()
@@ -177,7 +178,7 @@ export class ConversationsCrudService {
         attachments: (msg.attachments as Prisma.JsonObject | null) ?? {},
       }),
     );
-    return this.conversations.toMessageResponse(updated, tenantId);
+    return messageView(this.prisma, this.conversations, updated, tenantId);
   }
 
   async deleteMessage(

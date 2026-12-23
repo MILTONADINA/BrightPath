@@ -67,12 +67,12 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // server-derived in backend/src/release-authority/control-plane-pending-elevation.helper.ts; class assigned by the CTO as
 // for control_plane_audit_facts, client-access denial proven by the G3.4 identity-platform whole-chain proof) -> 123.
 // 2026-12-23: +2 PLATFORM_CONTROL_PLANE entries platform_operator_drafts and platform_operator_roster_marks
-// (20261223030000_platform_operator_drafts.sql, 20261223014000_operator_roster_marks.sql; feature 30 FR-056, FR-062;
+// (20261223215600_platform_operator_drafts.sql, 20261223215500_operator_roster_marks.sql; feature 30 FR-056, FR-062;
 // no tenant_id, deny-direct, service_role SELECT/INSERT only, update, delete and truncate refused by triggers).
 // Approval: supervisor ruling 2026-12-23, owner confirms before main (ledger BM-024); review
 // merge-receipts/review-staff-permission-control-plane-d3929685c8.json (copy under docs/evidence) -> 125.
 export const ALLOWLIST_SIZE = 125;
-export const ALLOWLIST_SHA256 = 'ca55904939ab6fc1c428961f897ece71efb41377796dbded2c1fb8f41390aa12';
+export const ALLOWLIST_SHA256 = '2b11a6bb31de31d8d0e0248359d10eb7074e0e9462e44f3b240fd694d6a420a1';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

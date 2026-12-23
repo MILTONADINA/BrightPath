@@ -318,12 +318,12 @@
     {
       "table": "platform_operator_drafts",
       "class": "PLATFORM_CONTROL_PLANE",
-      "reason": "Feature 30 FR-062 append-only drafter records for platform approvals (locale evidence, signal inventory, release manifest); no tenant data; operator-only writes; service_role SELECT/INSERT only, deny-direct (20261223030000). Approval: supervisor ruling 2026-12-23, owner confirms before main; review merge-receipts/review-staff-permission-control-plane-d3929685c8.json"
+      "reason": "Feature 30 FR-062 append-only drafter records for platform approvals (locale evidence, signal inventory, release manifest); no tenant data; operator-only writes; service_role SELECT/INSERT only, deny-direct (20261223215600). Approval: supervisor ruling 2026-12-23, owner confirms before main; review merge-receipts/review-staff-permission-control-plane-d3929685c8.json"
     },
     {
       "table": "platform_operator_roster_marks",
       "class": "PLATFORM_CONTROL_PLANE",
-      "reason": "Feature 30 FR-056 append-only order and digest of verified signed platform-operator rosters; no tenant data; written only after signature verification; service_role SELECT/INSERT only, deny-direct (20261223014000). Approval: supervisor ruling 2026-12-23, owner confirms before main; review merge-receipts/review-staff-permission-control-plane-d3929685c8.json"
+      "reason": "Feature 30 FR-056 append-only order and digest of verified signed platform-operator rosters; no tenant data; written only after signature verification; service_role SELECT/INSERT only, deny-direct (20261223215500). Approval: supervisor ruling 2026-12-23, owner confirms before main; review merge-receipts/review-staff-permission-control-plane-d3929685c8.json"
     },
     {
       "table": "platform_payment_settings",

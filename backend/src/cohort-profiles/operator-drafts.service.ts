@@ -14,7 +14,7 @@ import type {
 } from './operator-draft.helper';
 
 export const OPERATOR_DRAFTS_MIGRATION =
-  '20261223030000_platform_operator_drafts.sql';
+  '20261223215600_platform_operator_drafts.sql';
 
 const DRAFT_SELECT = {
   id: true,

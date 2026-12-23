@@ -13,6 +13,7 @@ import { addPlatformOwnerNavItems } from "./nav-platform-owner";
 import { addAdminNavItems } from "./nav-admin";
 import { addAcademicNavItems } from "./nav-academic";
 import { addSupportNavItems, addFallbackNavItem } from "./nav-support";
+import { addBoundScreenNavItems } from "./nav-bound-screens";
 import { selectHighestAuthorityRole } from "@/lib/rbac-constants";
 import { currentBuildMode } from "@/routes/release-profile-routes";
 import { navigationEntryInBuild } from "@/routes/release-profile-families";
@@ -40,6 +41,7 @@ export function buildNavigationItems(
   addAcademicNavItems(addItem, canAccessRoute);
   addSupportNavItems(addItem, canAccessRoute);
   addFallbackNavItem(addItem, canAccessRoute, items.length);
+  addBoundScreenNavItems(addItem, canAccessRoute);
   return items;
 }
 

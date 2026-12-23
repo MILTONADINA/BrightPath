@@ -254,6 +254,49 @@ describe('ICT ticket desk on stored named grants', () => {
       });
     });
 
+    /** No staff record: membership is the live staff role grant (FR-072). */
+    const noStaffRecord = () => world.rows('staff').splice(0);
+
+    it('admits a staff member by role grant who has no staff record', async () => {
+      noStaffRecord();
+      const answer = await create();
+      expect(answer.status).toBe(201);
+      expect(world.rows('ict_support_tickets').at(-1)).toMatchObject({
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        requested_by: PERSON,
+      });
+    });
+
+    it.each<[string, () => unknown]>([
+      [
+        'an ended role grant',
+        () => (world.rows('access_grants')[0].effective_to = new Date(0)),
+      ],
+      [
+        'a revoked role grant',
+        () => world.revoke(world.rows('access_grants')[0]),
+      ],
+      [
+        'a role grant of another tenant',
+        () => (world.rows('access_grants')[0].tenant_id = OTHER_TENANT),
+      ],
+      [
+        'role grants at two schools, so no one school is theirs',
+        () =>
+          world.grant({
+            organization_id: SIBLING,
+            role: 'teacher',
+            operations: [...ROLE_CAPABILITIES.teacher],
+          }),
+      ],
+    ])('refuses, with no staff record, %s', async (_case, arrange) => {
+      noStaffRecord();
+      arrange();
+      expect((await create()).status).toBe(403);
+      expect(world.rows('ict_support_tickets')).toHaveLength(3);
+    });
+
     it('refuses an impersonated session', async () => {
       expect((await create(impersonated)).status).toBe(403);
       expect(world.rows('ict_support_tickets')).toHaveLength(3);

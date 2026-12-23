@@ -196,7 +196,7 @@ records and integration changes keep the deny-all source.
 | `GET /it-support/stats` | `ict.ticket.read` or `ict.inventory.read` | `403 ICT` capability denied |
 | `GET /it-support/tickets` | `ict.ticket.read` adds the tickets of that school | only the caller's own tickets |
 | `GET /it-support/tickets/:ticketId` | `ict.ticket.read` for the ticket's school | own ticket only; otherwise the uniform `404` |
-| `POST /it-support/tickets` | none: any enabled staff principal, at their own school | unchanged |
+| `POST /it-support/tickets` | none: any enabled staff principal, at their own school: the school of their staff record, or without one the single school where they hold a live staff role grant (PROVISIONAL: CTO ruling 2026-12-23, owner confirms before main) | unchanged; with role grants at two schools and no staff record, `403` |
 | `POST /it-support/tickets/:ticketId/assignment` | `ict.ticket.assign` for the ticket's school; the assignee holds `ict.ticket.read` there | the uniform `404`; `409` for the assignee |
 | `PATCH /it-support/tickets/:ticketId` | `ict.ticket.close` for the ticket's school | the uniform `404` |
 

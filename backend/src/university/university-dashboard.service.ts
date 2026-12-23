@@ -19,12 +19,16 @@ import type { ActorRoleRow } from '../common/organization-scope.helper';
 @Injectable()
 export class UniversityDashboardService {
   constructor(private prisma: PrismaService) {}
-  async getVCStats(tenantId: string) {
+  async getVCStats(tenantId: string, schools: readonly string[] | null) {
+    // INV-TENANCY-013: `schools` null is an institution-wide caller; otherwise
+    // every figure counts those schools only, and an empty list counts nothing.
+    const own = schools && { organization_id: { in: [...schools] } };
     const [students, staff, faculties, departments, programs, courses] =
       await Promise.all([
         this.prisma.students.count({
           where: {
             tenant_id: tenantId,
+            ...own,
             deleted_at: null,
             current_status: 'active',
           },
@@ -32,19 +36,28 @@ export class UniversityDashboardService {
         this.prisma.staff.count({
           where: {
             tenant_id: tenantId,
+            ...own,
             deleted_at: null,
             employment_status: 'active',
           },
         }),
-        this.prisma.faculties.count({ where: { tenant_id: tenantId } }),
+        this.prisma.faculties.count({
+          where: { tenant_id: tenantId, ...own },
+        }),
         this.prisma.academic_departments.count({
-          where: { tenant_id: tenantId },
+          where: { tenant_id: tenantId, ...(own && { faculties: own }) },
         }),
         this.prisma.academic_programs.count({
-          where: { tenant_id: tenantId },
+          where: {
+            tenant_id: tenantId,
+            ...(own && { academic_departments: { faculties: own } }),
+          },
         }),
         this.prisma.university_courses.count({
-          where: { tenant_id: tenantId },
+          where: {
+            tenant_id: tenantId,
+            ...(own && { academic_departments: { faculties: own } }),
+          },
         }),
       ]);
     return { students, staff, faculties, departments, programs, courses };

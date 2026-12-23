@@ -1,7 +1,7 @@
 {
   "item": "vc/stats school scope",
   "requirement": "INV-TENANCY-013, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
-  "note": "Paths are under backend/src. The database rows run on PGlite holding the committed migration chain. No real-PostgreSQL run and no screen proof is claimed.",
+  "note": "Paths are under backend/src. The database rows run on PGlite holding the committed migration chain. No real-PostgreSQL run and no screen proof is claimed. Out of lane, not edited: scripts/wire-contract-inventory.json:432 pins university-dashboard.service.ts:40; that call is now at line 47, so gate [93] needs that one line updated at the join.",
   "items": [
     {"id": "AC1", "criterion": "A school-bound caller counts only its own school's active students", "test": "university/university-vc-stats-school-scope.repo-contract.test.ts", "title": "INV-TENANCY-013 a school-bound caller counts only its school: students"},
     {"id": "AC2", "criterion": "A school-bound caller counts only its own school's active staff", "test": "university/university-vc-stats-school-scope.repo-contract.test.ts", "title": "INV-TENANCY-013 a school-bound caller counts only its school: staff"},

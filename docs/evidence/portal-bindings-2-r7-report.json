@@ -1,0 +1,95 @@
+{
+  "verdict": "DONE",
+  "verdict_note": "OUT-OF-LANE: no product file imports apps/portal/src/components/department-head/DepartmentAnalytics.tsx, so no user can reach the repaired screen until its route owner mounts it. AC1-AC4 are met for the component and client. Earlier rounds' open rows are unchanged.",
+  "base_commit": "8d813d696f",
+  "commits": [
+    "a9783f20b7 fix(portal): restore department name, coverage and course count; mean score stays unavailable",
+    "9c78859d6d test(portal): pin every retired portal call against the published API",
+    "c3b7221c3b docs(evidence): record the coverage repair, its proofs and the retired-call sweep",
+    "abf72a0098 test(portal): close coverage-screen test gaps",
+    "the commit that rewrites this file (cannot name itself)"
+  ],
+  "brief_reading": "AC1 names the coverage route as the source of the department name and courses count. That route returns neither (it lists only subjects that have assessments). The name is read from GET /hod/department and the count from GET /hod/department/:id/courses/list, as the screen did before round 4.",
+  "test_files": {
+    "SCREEN": "apps/portal/src/tests/bindings-2/department-analytics-unavailable.test.tsx",
+    "LEGACY": "apps/portal/src/tests/components/department-head/DepartmentAnalytics.test.tsx",
+    "PATHS": "apps/portal/src/tests/bindings-2/hod-operation-paths.test.ts",
+    "RETIRED": "apps/portal/src/tests/bindings-2/retired-calls.test.ts"
+  },
+  "spec_map": [
+    {"criterion": "AC1", "clause": "INV-TRUTH-001 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)", "test": "SCREEN :: DepartmentAnalytics real reads shows the department name, coverage charts and table, and the course count from the backend", "red": "TestingLibraryElementError: Unable to find role=\"heading\" and name \"Sciences Department\" (screen at 8d813d696f)", "green": "Tests  15 passed (15)", "code": "apps/portal/src/components/department-head/DepartmentAnalytics.tsx"},
+    {"criterion": "AC1 generated transport", "clause": "features/feature-35-surface-contracts.md FR-011", "test": "PATHS :: department analytics reads request the generated operation paths", "red": "-     \"/generated/d-1/coverage\", / +     \"/hod/department/d-1/analytics/coverage\", (coverage path written as a literal)", "green": "Tests  1 passed (1)", "code": "apps/portal/src/lib/api/hod/analytics.ts"},
+    {"criterion": "AC2 loading", "clause": "INV-TRUTH-015", "test": "SCREEN :: DepartmentAnalytics loading, empty, error and refusal states announces department loading without a figure or an absence claim", "red": "TestingLibraryElementError: Unable to find an accessible element with the role \"progressbar\" and name \"Loading department\" (screen at 8d813d696f)", "green": "Tests  15 passed (15)", "code": "apps/portal/src/components/department-head/DepartmentAnalytics.tsx"},
+    {"criterion": "AC2 empty", "clause": "INV-TRUTH-001", "test": "SCREEN :: DepartmentAnalytics loading, empty, error and refusal states shows empty coverage without charts, and a real zero course count", "red": "TestingLibraryElementError: Unable to find an element with the text: No assessment coverage was returned for this department.. (empty branch removed)", "green": "Tests  15 passed (15)", "code": "apps/portal/src/components/department-head/DepartmentAnalytics.tsx"},
+    {"criterion": "AC2 error", "clause": "INV-TRUTH-015", "test": "SCREEN :: DepartmentAnalytics loading, empty, error and refusal states reports a failed coverage read and retries it from the keyboard", "red": "TestingLibraryElementError: Unable to find an element with the text: 75%. (Retry made a no-op)", "green": "Tests  15 passed (15)", "code": "apps/portal/src/components/department-head/DepartmentAnalytics.tsx"},
+    {"criterion": "AC2 refusal 403", "clause": "INV-TRUTH-015", "test": "SCREEN :: DepartmentAnalytics loading, empty, error and refusal states shows a refused department read (403) as a refusal with no retry", "red": "Unable to find an element with the text: You do not have access to the department.. (403 arm removed)", "green": "Tests  15 passed (15)", "code": "apps/portal/src/components/department-head/DepartmentAnalytics.tsx"},
+    {"criterion": "AC2 refusal 401", "clause": "INV-TRUTH-015", "test": "SCREEN :: DepartmentAnalytics loading, empty, error and refusal states shows a refused signed-out department read (401) as a refusal with no retry", "red": "TestingLibraryElementError: Unable to find an element with the text: You do not have access to the department.. (401 arm removed)", "green": "Tests  15 passed (15)", "code": "apps/portal/src/components/department-head/DepartmentAnalytics.tsx"},
+    {"criterion": "AC2 keyboard", "clause": "features/feature-35-surface-contracts.md FR-008", "test": "SCREEN :: DepartmentAnalytics loading, empty, error and refusal states announces department loading without a figure or an absence claim", "red": "Error: expect(element).toHaveFocus() (link given tabIndex -1)", "green": "Tests  15 passed (15)", "code": "apps/portal/src/components/department-head/DepartmentAnalytics.tsx"},
+    {"criterion": "AC2 axe", "clause": "features/feature-35-surface-contracts.md FR-008", "test": "SCREEN :: DepartmentAnalytics loading, empty, error and refusal states announces department loading without a figure or an absence claim", "red": "AssertionError: expected [ { id: 'image-alt', …(6) } ] to deeply equal [] (image without alt planted)", "green": "Tests  15 passed (15)", "code": "apps/portal/src/components/department-head/DepartmentAnalytics.tsx"},
+    {"criterion": "AC3 fabricated mean", "clause": "INV-TRUTH-001", "test": "SCREEN :: DepartmentAnalytics real reads shows Not available for the mean score only, and no figure the backend did not return", "red": "Expected element to have text content: Not available / Received: Mean score55.0%", "green": "Tests  15 passed (15)", "code": "apps/portal/src/components/department-head/DepartmentAnalytics.tsx"},
+    {"criterion": "AC3 coverage read removed", "clause": "INV-TRUTH-001", "test": "SCREEN :: DepartmentAnalytics real reads shows the department name, coverage charts and table, and the course count from the backend", "red": "TestingLibraryElementError: Unable to find role=\"table\" and name \"Assessment coverage by subject\"", "green": "Tests  15 passed (15)", "code": "apps/portal/src/components/department-head/DepartmentAnalytics.tsx"},
+    {"criterion": "AC4", "clause": "INV-TRUTH-001", "test": "RETIRED :: calls this branch retired has no backend operation behind any of them", "red": "AssertionError: expected [ Array(1) ] to deeply equal [] (coverage path planted in RETIRED)", "green": "Tests  2 passed (2)", "code": "apps/portal/src/tests/bindings-2/retired-calls.test.ts"}
+  ],
+  "round6_map_changes": {
+    "note": "Round 6 criteria B10.AC1-AC5 named tests of the unavailable screen that this round replaced. B1-B9 are unchanged.",
+    "B10.AC1 no fabricated percentage": "SCREEN :: DepartmentAnalytics real reads shows Not available for the mean score only, and no figure the backend did not return",
+    "B10.AC2 an unread state is not reported as no department": "SCREEN :: DepartmentAnalytics loading, empty, error and refusal states announces department loading without a figure or an absence claim",
+    "B10.AC3 no cached department of another school": "SCREEN :: DepartmentAnalytics loading, empty, error and refusal states does not show a cached department of another school (red with tenant_id dropped from the key: expected document not to contain element, found <h2)",
+    "B10.AC4 keyboard reaches the dashboard link": "SCREEN :: DepartmentAnalytics loading, empty, error and refusal states announces department loading without a figure or an absence claim",
+    "B10.AC5 axe-clean": "SCREEN :: DepartmentAnalytics loading, empty, error and refusal states announces department loading without a figure or an absence claim"
+  },
+  "mean_score_not_read": "The proof that no mean-score read happens is LEGACY :: DepartmentAnalytics shows real coverage and course count but no mean score, even when a mean producer would answer (fetchMeans not called). The URL filter in SCREEN cannot see that client function, which throws before any request.",
+  "sweep": [
+    {"screen": "DepartmentAnalytics", "removed_call": "GET /hod/department", "exists": true, "restored": true},
+    {"screen": "DepartmentAnalytics", "removed_call": "GET /hod/department/:id/analytics/coverage", "exists": true, "restored": true},
+    {"screen": "DepartmentAnalytics", "removed_call": "GET /hod/department/:id/courses/list", "exists": true, "restored": true},
+    {"screen": "DepartmentAnalytics", "removed_call": "GET /hod/department/:id/analytics/mean-scores", "exists": false, "restored": false},
+    {"screen": "MeanScoresDashboard", "removed_call": "GET /grades/mean-scores, POST /grades/mean-scores/compute", "exists": false, "restored": false, "note": "never sent: the base screen had MEAN_SCORES_AVAILABLE = false"},
+    {"screen": "MeanScoresDashboard", "removed_call": "GET /grades/assessment-coverage", "exists": true, "restored": false, "note": "not retired by this branch: never sent at a8ab815ae7 (flag false, query disabled). The client also passes a department id as classId (apps/portal/src/hooks/useMeanScores.ts:32, apps/portal/src/lib/api/grades/reports.ts:177-183; backend/src/grades/grades-academic-reports.controller.ts:57-70 takes a class section)."},
+    {"screen": "consent bulk check", "removed_call": "POST /consents/bulk-check", "exists": false, "restored": false, "note": "replaced in round 1 by POST /consents/batch-check"},
+    {"screen": "storage listing client", "removed_call": "GET /storage/list", "exists": false, "restored": false},
+    {"screen": "payment status (three providers)", "removed_call": "GET /payments/status/:id", "exists": false, "restored": false, "note": "GET /payments/by-reference/{reference} is a different operation; round 1 recorded that the adapters do not hold its reference"},
+    {"screen": "invoice PDF generator", "removed_call": "GET /reports/invoice-data/:id", "exists": false, "restored": false, "note": "GET /finance/invoices/{id}/pdf-data is a different operation; invoice disclosure stays with its owner (A5)"},
+    {"screen": "staff current transition field", "removed_call": "GET /staff/:id/employment-transitions/current", "exists": false, "restored": false}
+  ],
+  "not_restored_on_purpose": [
+    "On Track / Behind Schedule and Good / Needs Attention badges: thresholds (70, 50) that no institution published (A1)",
+    "Average coverage tile: a client-made figure",
+    "Department Mean, Subject Performance chart and Subjects Tracked: all came from the mean-score call",
+    "term_name: the backend stamps the current term on counts it does not filter by term (backend/src/hod/hod-analytics.service.ts)"
+  ],
+  "jobs": [
+    {"id": "J066", "outcome": "fixed call for department, coverage and courses; mean score not available", "tests": ["SCREEN", "LEGACY", "PATHS", "RETIRED"]},
+    {"id": "J057, J059, J061, J063, J068, J070, J072, J074, J076, J078, J080, J082", "outcome": "unchanged since round 6 (docs/evidence/portal-bindings-2-r6-report.json)", "tests": []}
+  ],
+  "backend_operations_needed": ["As listed in the round 6 report; for J066 only the department mean-score producer"],
+  "routes_needed": ["A route that mounts apps/portal/src/components/department-head/DepartmentAnalytics.tsx for the HOD"],
+  "enabled_screens_needed": ["The same screen, once routed"],
+  "follow_ups": [
+    "apps/portal/src/pages/hod/MeanScoresDashboard.tsx says assessment coverage is not available while GET /grades/assessment-coverage exists (class-section scope, not department): its owner should correct the sentence or bind it",
+    "apps/portal/src/tests/bindings-2/verify-r2.py is a point-in-time receipt that asserts the pre-round-4 component; not run by a gate. verify-r4.py was updated",
+    "retired-calls.test.ts will fail when a backend job publishes one of the retired operations: rebind the screen then"
+  ],
+  "standing_answers": ["A1 (no invented thresholds)", "A5", "A6"],
+  "verification": {
+    "SCREEN": "red at 8d813d696f: Tests  14 failed (14); green: Tests  15 passed (15)",
+    "LEGACY": "red at 8d813d696f: Tests  2 failed (2); green: Tests  2 passed (2)",
+    "PATHS": "Tests  1 passed (1)",
+    "RETIRED": "Tests  2 passed (2)",
+    "hod.test.ts": "Tests  17 passed (17) (analytics.ts unchanged since)",
+    "unavailable-bindings.test.ts": "Tests  8 passed (8)",
+    "verify-r4.py": "exit 0, last line: LIMITS: no invoice screens/readers/usePDFGeneration edits; no backend operation or release activation; no whole-project typecheck/build claim",
+    "eslint": "the changed TypeScript files, --max-warnings=0: no output, exit 0",
+    "not_run": "No type check, build, whole suite, Playwright or Docker. The lockfile-sync pnpm install and mem-guard.py, which the job rules ask for before tests, were not run. No backend file changed."
+  },
+  "commands_rule": "From the coordinator's message on, one plain command per call; no permission prompt appeared and nothing was refused.",
+  "LESSONS": [
+    {
+      "anomaly": "An unavailable screen retired three working reads and its tests locked that in",
+      "instance_fix": "reads restored with states (a9783f20b7)",
+      "tool_cause": "briefs named only the dead mean-score call; nothing compared retired calls with backend/openapi.json",
+      "class_check": "apps/portal/src/tests/bindings-2/retired-calls.test.ts (9c78859d6d)",
+      "proof": "planted coverage path in RETIRED: 1 failed; removed: 2 passed"
+    }
+  ]
+}

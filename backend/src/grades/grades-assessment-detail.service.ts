@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { findDefinitionDetail } from '../assessments/assessment-definition-list.helper';
 import { GradesAssessmentsService } from './grades-assessments.service';
 import {
   assertAssessmentDetailReadable,
@@ -34,6 +35,16 @@ export class GradesAssessmentDetailService {
     tenantId: string,
     caller?: AssessmentReadCaller,
   ) {
+    // FR-021: a publication duty also opens a definition of its granted schools.
+    if (caller?.grantedSchoolIds?.length) {
+      const defined = await findDefinitionDetail(
+        this.prisma,
+        id,
+        tenantId,
+        caller.grantedSchoolIds,
+      );
+      if (defined) return defined;
+    }
     const where = caller
       ? await assertAssessmentDetailReadable(this.prisma, id, tenantId, caller)
       : { id, tenant_id: tenantId };

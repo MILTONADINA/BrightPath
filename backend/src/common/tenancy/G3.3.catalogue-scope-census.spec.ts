@@ -23,6 +23,15 @@
  * own read/write) are proven per route in G6.3 and the per-feature specs, not
  * here; this census does not claim them.
  */
+import { LmsAccessController } from '../../lms/access-grants/lms-access.controller';
+import { LmsAccessPolicyReadsController } from '../../lms/access-grants/lms-access-policy-reads.controller';
+import { LmsAccessDecisionReadsController } from '../../lms/access-grants/lms-access-decision-reads.controller';
+import { LmsEvidenceController } from '../../lms/evidence/lms-evidence.controller';
+import { LmsCompletionReadsController } from '../../lms/evidence/lms-completion-reads.controller';
+import { LmsMediaReadsController } from '../../lms/evidence/lms-media-reads.controller';
+import { LmsGovernanceController } from '../../lms/governance/lms-governance.controller';
+import { LmsGovernedRecordsController } from '../../lms/governed-records/lms-governed-records.controller';
+import { LmsGovernedRecordsReadsController } from '../../lms/governed-records/lms-governed-records-reads.controller';
 import { ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ErrorCode } from '../errors/error-codes';
@@ -87,7 +96,10 @@ type Decider =
   | 'AssetJourneyHandlerAdmission' // admission guard, then service's current admin role scope
   | 'AssetCapabilityHandler' // resolveAssetCapability: school-scoped role rows for one named capability
   | 'LegacyRefundDelegation' // LEGACY_REFUND_CAPABILITY grant-store source
-  | 'CommDispatchCapabilityGuard'; // exact per-request source, denies all until admitted
+  | 'CommDispatchCapabilityGuard' // exact per-request source, denies all until admitted
+  // LMS; positive and negative proofs are the rows in G3.3.lms-rows.spec-helper.
+  | 'LmsGovernedHandlerAdmission' // staff draft; the school-named approver publishes and reads
+  | 'LmsClosedHandlerAdmission'; // the shipped admission binding refuses every caller
 // Merged-tree measurement: the original 89 tenant routes plus one dispatch
 // and 13 timetable routes; this suite verifies the entire decider partition.
 const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
@@ -104,13 +116,16 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   SchoolCapabilityGuard: 42,
   CommDispatchCapabilityGuard: 1,
   TimetableCapabilityGuard: 13,
+  LmsGovernedHandlerAdmission: 8,
+  LmsClosedHandlerAdmission: 24,
 };
 // asset.alert.list adds one TENANT_SCHOOL_RESOURCE read to the catalogue census.
 // Draft #872 rebuild adds twelve SchoolCapabilityGuard TENANT_SCHOOL_RESOURCE
 // bindings (three grade writes, three enrolment prerequisite writes, six
 // attendance reads).
 // Composed measurement: the quarantine effect adds one school-scoped route.
-const CATALOGUED_TENANT_ROUTES = 119;
+// LMS adds 8 governed record routes and 24 lifecycle routes, all DISABLED.
+const CATALOGUED_TENANT_ROUTES = 151;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');
@@ -118,6 +133,20 @@ const NOW = new Date('2026-11-28T12:00:00Z');
 let routes: CompiledRoute[] = [];
 
 const targets = (r: CompiledRoute) => [r.handler, r.controller];
+
+const LMS_GOVERNED: readonly unknown[] = [
+  LmsGovernedRecordsController,
+  LmsGovernedRecordsReadsController,
+];
+const LMS_CLOSED: readonly unknown[] = [
+  LmsAccessController,
+  LmsAccessPolicyReadsController,
+  LmsAccessDecisionReadsController,
+  LmsEvidenceController,
+  LmsCompletionReadsController,
+  LmsMediaReadsController,
+  LmsGovernanceController,
+];
 
 function deciderOf(r: CompiledRoute): Decider | 'NONE' {
   const guards = routeGuards(r);
@@ -144,6 +173,8 @@ function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'LegacyRefundDelegation';
   if (guards.includes(CommDispatchCapabilityGuard))
     return 'CommDispatchCapabilityGuard';
+  if (LMS_GOVERNED.includes(r.controller)) return 'LmsGovernedHandlerAdmission';
+  if (LMS_CLOSED.includes(r.controller)) return 'LmsClosedHandlerAdmission';
   return 'NONE';
 }
 

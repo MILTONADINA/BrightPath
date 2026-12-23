@@ -3,7 +3,7 @@
   "base": "169511c74d (feature/cloud-screens-finance-20261222)",
   "dev_merged": "bda45275 (merged twice: first db162397a7, then bda45275; no conflicts reported on the second)",
   "branch": "feature/cloud-screens-finance-entry-20261222",
-  "code_head": "c04a24a081ce4ac9eae03653c4b6d1cb2ecf0c61 (this report is the one commit after it)",
+  "code_head": "3aa8118b (report commits follow it)",
   "verdict": "PARTIAL",
   "items": {
     "J076": {
@@ -39,8 +39,8 @@
       "criterion": "AC-SCREENS-ENTRY-3",
       "clause": "same",
       "test": "apps/portal/src/tests/pages/finance/AC-SCREENS-ENTRY.finance-records.test.tsx, ENTRY-3 cases; backend ENTRY-3 case on GET /me/capabilities",
-      "red": "Unable to find role=\"link\" and name \"Finance records\" (backend case: none, the projection already emits a granted and published id)",
-      "green": "Tests  12 passed (12) (portal file)",
+      "red": "Unable to find role=\"link\" and name \"Finance records\" (backend case: none, the projection already emits a granted and published id). The label-only case was added after the code and passed at once (no red): it checks that an 'admin' label without the id sees no entry, and with the id does.",
+      "green": "Tests  13 passed (13) (portal file)",
       "code": "apps/portal/src/hooks/useRoleNavigation/nav-admin.ts:42, capability-projection/navOperationBindings.ts:150"
     },
     {
@@ -48,7 +48,7 @@
       "clause": "same",
       "test": "apps/portal/src/tests/pages/finance/AC-SCREENS-ENTRY.finance-records.test.tsx, ENTRY-4 cases",
       "red": "Tests 10 failed (10) before the screens; release refusal later: Unable to find role=\"alert\"",
-      "green": "Tests  12 passed (12)",
+      "green": "Tests  13 passed (13) (portal file)",
       "code": "apps/portal/src/pages/finance/records/FinanceRecordsPage.tsx, pages/finance/RecordReadFailure.tsx, lib/api/financial/statement-students.ts:31, routes/finance.routes.tsx:70"
     },
     {
@@ -56,7 +56,7 @@
       "clause": "same",
       "test": "apps/portal/src/tests/pages/finance/AC-SCREENS-ENTRY.finance-records.test.tsx, ENTRY-5 cases",
       "red": "Tests 10 failed (10) before the screens; empty statement later: Unable to find an element with the text: No invoices for this learner.",
-      "green": "Tests  12 passed (12)",
+      "green": "Tests  13 passed (13) (portal file)",
       "code": "apps/portal/src/pages/finance/records/LearnerFinanceRecordsPage.tsx, LearnerRecordTables.tsx, routes/finance.routes.tsx:71"
     }
   ],
@@ -68,7 +68,7 @@
     }
   ],
   "checks": {
-    "spec_tests_after_the_last_dev_merge": "portal: Test Files 2 passed (2), Tests 19 passed (19) (the entry file and the bindings snapshot); backend: Tests: 5 passed, 5 total (Jest also warned that a worker was force exited)",
+    "spec_tests_after_the_last_dev_merge": "portal: Test Files 2 passed (2), Tests 20 passed (20) (the entry file and the bindings snapshot); backend: Tests: 5 passed, 5 total (Jest also warned that a worker was force exited)",
     "other_tests_run": "AC-SCREENS-J076-4: 4 passed (4); AC-SCREENS-J080-3: 5 passed (5); run before the last dev merge because RecordReadFailure.tsx changed",
     "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0) / PASS",
     "backend_tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0 (backend files are unchanged by the last dev merge)",
@@ -109,7 +109,10 @@
   ],
   "owner_must_add": [
     "For a release build: apps/portal/src/release/enabled-screens.ts needs /finance/records, /finance/records/:studentId, /finance/payments/:paymentId and /finance/invoices/:invoiceId/report; backend/src/release-catalogue/release-catalogue.entries.ts needs rows for list-for-statements, the learner statement, the payment read and the invoice pdf-data read. Its note at about line 5324 still calls the statement read role-label gated; the controller now uses the grant guard. Nothing was admitted here.",
-    "Still owed from the earlier piece: regenerate backend/operation-catalogue.json, and wire the *.grants.postgres.integration.spec.ts files (now three) into a runner that supplies SCREENS_POSTGRES_URL."
+    "Still owed from the earlier piece: regenerate backend/operation-catalogue.json, and wire the *.grants.postgres.integration.spec.ts files (now three) into a runner that supplies SCREENS_POSTGRES_URL.",
+    "scripts/masterpiece/reachable_files.json does not list the three new pages (pages/finance/records/FinanceRecordsPage.tsx, LearnerFinanceRecordsPage.tsx, LearnerRecordTables.tsx), nor the earlier piece's StaffPaymentStatusPage.tsx and InvoiceReportPage.tsx. ci-local-gates.sh runs reachability.py --check against it, so expect that section to fail until it is regenerated. Read from the file; the check was not run.",
+    "docs/architecture/ROUTE_CLASSIFICATION.md needs rows for /finance/records and /finance/records/:studentId (PRT), beside its rows for the two record screens.",
+    "If these screens join the release, docs/security/inventories/portal-release-calls.scope.json needs their screen entries too."
   ],
   "not_done": [
     "No end-to-end run of the invoice chain.",
@@ -125,6 +128,10 @@
     "8840aee4 feat(portal): sidebar entry, learner list and learner records screens",
     "b0274951 test(portal): the bindings snapshot lists the new binding",
     "c04a24a0 merge origin/dev bda45275",
-    "the last commit: this report"
+    "6f8e7788 docs(evidence): report",
+    "53fff62a docs(evidence): check lines",
+    "78bfceb0 spec: a role label alone does not show the entry",
+    "3aa8118b test(portal): a role label alone gets no entry",
+    "then this report update"
   ]
 }

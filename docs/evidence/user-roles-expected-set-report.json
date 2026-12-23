@@ -8,7 +8,7 @@
     "rules_file_named": "bda4527579",
     "dev_at_report": "c2d77b06cecd141c73ccb6687c96f869c91f3ddf (moved after the branch was cut; not merged; it changes none of the hand-written files changed here)",
     "merged": "origin/feature/cloud-manage-roles-f1-dev-r3-20261222 (the round 3 repair, as the brief says)",
-    "code_head": "0d11d406 (the commit after it adds this report only)"
+    "code_head": "51817958 (the commit after it updates this report only)"
   },
   "spec_map": [
     {
@@ -114,7 +114,8 @@
     "scripts/masterpiece/reachable_files.json: five new source files (role-set.ts, StaleRolesNotice.tsx, useEditedRoleSet.ts, EditUserRoleAssignments.tsx, user-role-set-expectation.helper.ts)"
   ],
   "join_steps": [
-    "Invariant clause for docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md (not edited): 'A request that replaces a whole stored set MUST carry the set the caller read. The writer MUST compare it before any write, inside the transaction and lock that write, and MUST answer 409 and write nothing on a mismatch. A missing expected set is refused.'"
+    "Invariant clause for docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md (not edited): 'A request that replaces a whole stored set MUST carry the set the caller read. The writer MUST compare it before any write, inside the transaction and lock that write, and MUST answer 409 and write nothing on a mismatch. A missing expected set is refused.'",
+    "The two pinned specs call replaceUserRoleSet without the now required `expected`. They pass because jest does not type-check them; at run time the missing value reads as an empty set, which refuses any non-empty stored set that differs from the one asked for. When they are next re-pinned, add `expected: []` and record the new body_sha256."
   ],
   "changed_assertions": [
     {
@@ -128,7 +129,7 @@
       "new": "DTOs carry expected_roles; toHaveBeenCalledWith also names the organization and the expected set"
     },
     {
-      "file": "backend/src/users/user-roles-ceiling-attack.spec.ts, users-roles-admin.service.spec.ts, user-role-set-organization-scope.spec.ts, user-role-set-profile-scope.spec.ts, users-identity-email-binding.spec.ts, user-roles-step-up.integration.spec.ts, backend/src/auth/role-grant-boundaries.SEC-117.SEC-118.http.spec.ts",
+      "file": "backend/src/users/user-roles-ceiling-attack.spec.ts, users-roles-admin.service.spec.ts, user-role-set-organization-scope.spec.ts, user-roles-step-up.integration.spec.ts, backend/src/auth/role-grant-boundaries.SEC-117.SEC-118.http.spec.ts",
       "old": "calls and bodies without an expected set",
       "new": "the same calls and bodies with the fixture's stored set; no assertion removed"
     },
@@ -151,7 +152,7 @@
     "The refusal body names no role, person id or school.",
     "The portal tells a stale refusal by status 409 and code SYNC.CONFLICT, not by status alone.",
     "Edit User now reads GET /user-roles/:id for the school it writes. The directory row mixes every school's roles, so sending it would be refused for ever or would widen the roles.",
-    "Edit User: a person whose rows all sit in one school is now edited in that school (before: a tenant-wide write).",
+    "Edit User: the Users & Roles directory row carries no school, so a person whose visible rows all sit in one school is now edited in that school. Before, a tenant-wide caller wrote tenant-wide rows for that person.",
     "The check covers the role set only. A stale /:id/account request that changes no role still writes its profile fields, as before."
   ],
   "owner_questions": [
@@ -176,7 +177,9 @@
     "70363d89 fix(backend): refuse a role save made from a stale read (BM-064)",
     "e44f1bad test(portal): both role dialogs must send the set they loaded and show a refused save (BM-064)",
     "7ed5c150 fix(portal): both role dialogs send the set they loaded and show a refused save (BM-064)",
-    "0d11d406 test(portal): Edit User sends the loaded set from the Users and Roles screen (BM-064)"
+    "0d11d406 test(portal): Edit User sends the loaded set from the Users and Roles screen (BM-064)",
+    "83fb1357 docs(evidence): report the stale role-save refusal (BM-064)",
+    "51817958 test(backend): keep the two hash-pinned specs unchanged; record the Edit User defaults (BM-064)"
   ],
   "not_done": [
     "A grant-only admitting case (see missing_bindings).",
@@ -186,5 +189,8 @@
     "No lint run, gate section, whole suite or browser run (owner order: spec tests, type checks and the two check scripts only).",
     "Outside this piece: the round 3 recheck reported that the phone cards of StaffTable do not open Manage roles; not changed.",
     "The branch prefix fix/* is the one the brief names; CLAUDE.md retires it for pull requests to dev."
-  ]
+  ],
+  "pinned_tests": "users/user-role-set-profile-scope.spec.ts and users/users-identity-email-binding.spec.ts are hash-pinned (body_sha256 in scripts/masterpiece/state.json). They are byte-identical to the base and pass (1/1 and 6/6). An earlier commit on this branch added `expected: []` to them; 51817958 removes it.",
+  "refusal_order": "The 409 is reachable only after the caller holds a user-administration role row, the target profile is in the caller's school (else 404) and a named school is in the caller's scope (else 403). The compared rows are therefore rows GET /user-roles/:id already shows that caller. The role-ceiling and last-owner refusals come after the comparison, so a stale save answers 409 before them; it tells the caller nothing that read does not. Read from the code.",
+  "school_compared": "With no organization_id the server compares the tenant-wide set for a tenant-wide caller and the caller's one school otherwise. ManageRolesDialog always names a school (staff.organization_id is required). Edit User names the one school of the visible rows, and omits it only when there are no rows, several schools or a tenant-wide row. Read from the code; no test crosses the portal and the server."
 }

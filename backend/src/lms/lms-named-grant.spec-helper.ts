@@ -12,7 +12,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
-import { RolesGuard } from '../auth/roles.guard';
+import { requestSnapshotReads } from '../auth/request-snapshot-prisma.spec-helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseModule } from '../supabase/supabase.module';
@@ -239,17 +239,49 @@ export interface Signed {
   impersonationSessionId?: string;
 }
 
-/** The real LmsModule; only the database and the sign-in are replaced. */
+/**
+ * What RolesGuard's principal snapshot reads. No user_roles row unless a test
+ * supplies one: an invited staff member holds access_grants rows only.
+ */
+export function withPrincipalReads(prisma: object, labels: Row[] = []): object {
+  const reads = requestSnapshotReads({
+    tenantId: TENANT,
+    organizationId: SCHOOL,
+    roles: labels as never,
+  });
+  const client = prisma as Record<string, unknown>;
+  for (const [key, value] of Object.entries(reads))
+    if (!(key in client)) client[key] = value;
+  client.user_roles = reads.user_roles;
+  const stored = client.profiles as {
+    findUnique?: (query: unknown) => unknown;
+  };
+  client.profiles = Object.assign(Object.create(stored ?? {}), {
+    findUnique: async (query: unknown) => ({
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      status: 'active',
+      updated_at: new Date('2026-01-01T00:00:00Z'),
+      must_change_password: false,
+      ...((await stored?.findUnique?.(query)) as Row | null),
+    }),
+  });
+  return client;
+}
+
+/**
+ * The real LmsModule with its real guards; only the database and the sign-in are
+ * replaced. No role row and no role is injected.
+ */
 export async function bootLmsRoutes(
   prisma: object,
   person: Signed,
+  labels: Row[] = [],
 ): Promise<INestApplication> {
   const signIn: CanActivate = {
     canActivate: (context: ExecutionContext) => {
       const req = context.switchToHttp().getRequest<Record<string, unknown>>();
       req.user = { tenant_id: TENANT, ...person };
-      req.tenantId = TENANT;
-      req.authorizedRoleRows = [{ role: 'admin', organization_id: null }];
       return true;
     },
   };
@@ -261,13 +293,11 @@ export async function bootLmsRoutes(
     ],
   })
     .overrideProvider(PrismaService)
-    .useValue(prisma)
+    .useValue(withPrincipalReads(prisma, labels))
     .overrideProvider(SupabaseService)
     .useValue({})
     .overrideGuard(SupabaseGuard)
     .useValue(signIn)
-    .overrideGuard(RolesGuard)
-    .useValue({ canActivate: () => true })
     .compile();
   const app = moduleRef.createNestApplication({ logger: false });
   app.useGlobalPipes(

@@ -336,8 +336,7 @@ const PAYMENT_OR_HOUSEKEEPING =
 
 describe('INV-AUTHZ-563 payment callbacks and platform jobs of a read-only school', () => {
   const running = discover().unsigned.filter(
-    (route) =>
-      PAYMENT_OR_HOUSEKEEPING.test(route) && !STOPPED.includes(route),
+    (route) => PAYMENT_OR_HOUSEKEEPING.test(route) && !STOPPED.includes(route),
   );
 
   it('lists them from the mounted and declared controllers', () => {

@@ -32,7 +32,7 @@
   ],
   "findings": [],
   "follow_ups": [
-    "Under-bill path, already declared PROVISIONAL in FR-034 (owner question): a current learner held on a group root is now billed to no school; before this fix they were billed. By reading, not run: backend/src/students/students-mutations.service.ts:78-81 accepts any organisation of the tenant, the root included, and student-create-organization.helper.ts:44-56 returns the root for a caller whose role row or profile points at it. Whether such a role row can be granted today, or such learners exist, was not checked. Suggested: refuse type 'group' on learner creation and count existing root-held learners before the first real offer.",
+    "Under-bill path, already declared PROVISIONAL in FR-034 (owner question): a current learner held on a group root is now billed to no school; before this fix they were billed. By reading, not run: backend/src/students/students-mutations.service.ts:78-81 accepts any organisation of the tenant, the root included, and student-create-organization.helper.ts:34-43 returns the root for a caller whose role row or profile points at it. Whether such a role row can be granted today, or such learners exist, was not checked. Suggested: refuse type 'group' on learner creation and count existing root-held learners before the first real offer.",
     "Approval does not recount (builder declared it): a draft priced before 20261223215100 can still be approved with a sibling's learners in it. None of the price list migrations is on origin/dev or origin/main, so only a database that applied them from a feature branch can hold one; redraft any such offer.",
     "Patch is stale by one line: 20261223215100 names commercial_offers, so under rule R1 of scripts/check-restore-note-dependencies.mjs the 20261110124452 restore note should also list it (declarations file and migration comment). By reading; the check was not run. It fails closed.",
     "Patch raises ALLOWLIST_SIZE without the dated reason and reviewer comment that each earlier change carries above that constant."
@@ -50,6 +50,9 @@
   "check_lines": [
     "unbounded-queries: PASS: 8283 backend files, 1694 findMany calls, zero unbounded",
     "god-files: PASS: 8235 source files scanned with four per-tree floors"
+  ],
+  "owner_questions": [
+    "Should a current learner held on a group root or a legacy unpaired organisation be billed to a school? Default in the code and in FR-034 (PROVISIONAL): billed to no school, so fewer learners are billed and never another school's. Not listed under findings because the diff matches that clause."
   ],
   "not_done": [
     "No mutant, gate section, scan or browser run (owner order 05:45 CST 2026-12-23). The builder's red line for criterion 1 was not reproduced; by reading, without the new predicate the test would count 150, not 100.",

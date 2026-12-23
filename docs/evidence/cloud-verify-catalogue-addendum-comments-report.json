@@ -1,0 +1,61 @@
+{
+  "verdict": "ACCEPT",
+  "head": "b5d1c2e136cdbfc568dd0c9f35577a4f7832c462",
+  "judged": "git diff da5f9caf5b..b5d1c2e136 only (one commit, 2 files, 11 insertions, 1 deletion)",
+  "rule1_review": {
+    "retired_id_list": {
+      "ruling": "SAFE",
+      "entry": "RETIRED_SCHOOL_CAPABILITIES, backend/src/auth/role-grants/school-capability.catalogue.ts:578 (23 ids)",
+      "reason_true": "Withdrawable: the only non-test consumer is the withdraw lookup, school-capability-grants.lifecycle.helper.ts:249. Without it the lookup answers CAPABILITY_GRANT_NOT_FOUND, and the generic revoke route refuses the row because no retired id is in PRINCIPAL_OPERATION_METADATA (auth/principal-grant-authorize.helper.ts:58-63). Never issued: none of the 23 passes isSchoolCapability, which the issue path requires (lifecycle.helper.ts:118). Held nowhere: the grant-store reader returns false for an uncatalogued id before any read, and capabilitiesHeldAt filters by isSchoolCapability. No file under src/alumni, src/alumni-outcomes or src/locale-policy, which use some of the same strings, reads access_grants.",
+      "closed": "Frozen array. school-capability.catalogue.spec.ts:238 pins the exact 23 ids and that none is issuable (file run: 126 of 126)."
+    },
+    "writer_bootstrap_hosted_operator": {
+      "ruling": "SAFE",
+      "entry": "scripts/bootstrap-hosted-operator.mjs (sole-writer spec line 78): 'platform role rows only, no school'",
+      "reason_true": "Both INSERTs into access_grants (script lines 171 and 210) fix scope_kind 'PLATFORM', tenant_id NULL, organization_id NULL and a literal role (platform_operator, platform_release_owner). Only operations is a parameter. Neither row is role-less or SCHOOL scoped, so neither is a capability grant the FR-072 reader can match.",
+      "closed": "Exact toEqual on the writer list; see the planted-writer result."
+    },
+    "writer_pglite_count_runner": {
+      "ruling": "SAFE",
+      "entry": "src/auth/principal-exit-fence.count.pglite-runner.cjs (sole-writer spec line 80): 'its role-less row names fixture.read, no capability'",
+      "reason_true": "The INSERT (runner lines 55-60) is SCHOOL scoped and role-less with the literal ARRAY['fixture.read'], which is neither catalogued nor retired. It runs against an in-memory PGlite replay of the migrations, and its only loader found is principal-exit-fence.count.pglite.repo-contract.test.ts.",
+      "closed": "Exact toEqual on the writer list; see the planted-writer result."
+    }
+  },
+  "criteria": [
+    {
+      "criterion": "1. The diff is comments only",
+      "result": "HOLDS",
+      "evidence": "TypeScript parser leaf tokens at da5f9caf5b and b5d1c2e136 are identical: catalogue 5003 = 5003, sole-writer spec 602 = 602. A control with one changed string literal was detected. No ts, eslint, prettier, coverage or semgrep directive in either file at either revision. No hash pin or generator reading either file was found in scripts, backend/scripts, .github, .claude or backend/test (only a path listing in scripts/masterpiece/reachable_files.json)."
+    },
+    {
+      "criterion": "2a. Each of the three entries carries reason, ledger row, review file and the ruling words",
+      "result": "HOLDS",
+      "evidence": "Retired list: catalogue.ts:571-577. Two writer entries: sole-writer spec lines 72-75 (shared header) and 77, 79 (each reason). 'The first two entries are new with the addendum; the census now also reads backend/scripts and the test runners' matches the spec diff against the merge base with dev (before: src only, .ts only)."
+    },
+    {
+      "criterion": "2b. The list is closed: a new writer still fails the sole-writer spec",
+      "result": "HOLDS",
+      "evidence": "school-capability.sole-writer.spec.ts: 7 of 7 at head. With one untracked planted file, backend/scripts/zz-verifier-planted-writer.mjs (raw INSERT INTO public.access_grants), 1 failed and 6 passed, naming that file. File removed; working tree clean afterwards."
+    },
+    {
+      "criterion": "Required checks before push",
+      "result": "HOLDS",
+      "evidence": "unbounded-queries exit 0 'PASS: 8350 backend files, 1719 findMany calls, zero unbounded'; god-files exit 0 'PASS: 8289 source files scanned with four per-tree floors'."
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "The cited review file merge-receipts/verifier-catalogue-addendum-da5f9caf5b.json is not in the repository, and the sibling verdict branch feature/cloud-verify-catalogue-addendum-20261222 was not on origin when checked. The comments (including 'are reviewed in' in the catalogue header) are true only once that review is filed at that path; the joiner should confirm it and that it is not FIX.",
+    "Ledger row BM-155 is cited by the feature 30 spec and these comments, but no ledger row was found in the repository, so its content was not verified.",
+    "Census bounds (not introduced by this commit): it reads only backend/src and backend/scripts, skips testing/ directories and spec or fixture file names, and matches text forms, so a quoted identifier, bracket access or supabase-js from('access_grants').insert would pass. A search of supabase, scripts, apps, packages, backend/test and backend/prisma for the from(), INSERT INTO and create forms found no writer.",
+    "Withdrawal is not the only way a retired-id row ends: a staff exit also ends grants. This does not change the stated reason, which is about withdrawing the grant.",
+    "Outside this diff: docs/product/owner-decisions/OWNER-GRANT-001-PROVISIONAL-20261223.md, cited by the catalogue header and feature 30, is absent at this head and on origin/dev."
+  ],
+  "not_done": [
+    "da5f9caf5b itself was not judged (another session's brief).",
+    "No type check: no TypeScript token changed.",
+    "No other related specs, gate sections, Docker or browser runs (owner order).",
+    "The text of 'RULE 1' was not found in the repository; it was applied as the brief words it: the reason is true of the code and the list is closed."
+  ]
+}

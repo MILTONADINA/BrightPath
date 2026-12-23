@@ -116,6 +116,7 @@ describe('named approver gate parity (feature-30 FR-022, FR-026)', () => {
           ],
           effective_from: new Date('2099-01-01Z'),
           effective_to: new Date('2099-02-01Z'),
+          draft_id: ids.programme,
         },
       ),
     ).rejects.toMatchObject({ status: 403 });

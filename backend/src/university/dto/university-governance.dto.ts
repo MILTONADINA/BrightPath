@@ -149,6 +149,10 @@ export class QualificationPolicyWriteDto extends QualificationRecordDto {
   @MaxLength(128, { each: true })
   codes!: string[];
 }
+/** Publication by a second approver: the draft's content, restated. */
+export class QualificationPolicyPublishDto extends QualificationPolicyWriteDto {
+  @ApiProperty() @IsUUID() draft_id!: string;
+}
 export class QualificationFactWriteDto extends QualificationRecordDto {
   @ApiProperty() @IsUUID() subject_id!: string;
   @ApiProperty() @IsString() @MinLength(1) @MaxLength(128) criterion!: string;

@@ -18,8 +18,10 @@ import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { UniversityQualificationsService } from './qualifications/university-qualifications.service';
 import { UniversityQualificationReadsService } from './qualifications/university-qualification-reads.service';
+import { UniversityQualificationDraftsService } from './qualifications/university-qualification-drafts.service';
 import {
   QualificationParamsDto,
+  QualificationPolicyPublishDto,
   QualificationPolicyView,
   QualificationPolicyWriteDto,
   QualificationProgrammeQueryDto,
@@ -41,16 +43,41 @@ export class UniversityQualificationPoliciesController {
   constructor(
     private readonly service: UniversityQualificationsService,
     private readonly reads: UniversityQualificationReadsService,
+    private readonly drafts: UniversityQualificationDraftsService,
   ) {}
+
+  @Post('drafts')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Draft a qualification code list for another approver to publish',
+  })
+  @ProjectResponseOnto(QualificationPolicyView)
+  @ApiUniversityLifecycleSuccess('Drafted policy', QualificationPolicyView)
+  async draft(
+    @Param() params: QualificationParamsDto,
+    @Body() dto: QualificationPolicyWriteDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    const { organization_id, ...input } = dto;
+    return qualificationPolicyView(
+      await this.drafts.draftPolicy(lifecycleActor(req), organization_id, {
+        ...input,
+        family: params.family,
+        supersedes_id: input.supersedes_id ?? null,
+      }),
+    );
+  }
 
   @Post()
   @HttpCode(200)
-  @ApiOperation({ summary: 'Publish an immutable qualification code list' })
+  @ApiOperation({
+    summary: 'Publish the immutable code list another approver drafted',
+  })
   @ProjectResponseOnto(QualificationPolicyView)
   @ApiUniversityLifecycleSuccess('Published policy', QualificationPolicyView)
   async publish(
     @Param() params: QualificationParamsDto,
-    @Body() dto: QualificationPolicyWriteDto,
+    @Body() dto: QualificationPolicyPublishDto,
     @Req() req: RoleScopedRequest,
   ) {
     const { organization_id, ...input } = dto;

@@ -16,10 +16,12 @@ const families = [
 ];
 const POLICY = 'university_qualification_policies';
 const FACT = 'university_qualification_facts';
+const DRAFT = 'university_qualification_policy_drafts';
 const tenant = randomUUID(),
   school = randomUUID(),
   programme = randomUUID(),
   actor = randomUUID(),
+  author = randomUUID(),
   subject = randomUUID();
 async function insert(db, table, data) {
   const columns = Object.keys(data);
@@ -54,6 +56,16 @@ function policy(family) {
     intent_id: 'policy-' + family,
     request: 'policy-1',
   };
+}
+/** The other person's draft of this policy; returns the publication of it. */
+async function drafted(db, p) {
+  const draft = await insert(db, DRAFT, {
+    ...p,
+    id: randomUUID(),
+    actor_id: author,
+    intent_id: 'draft-' + p.intent_id,
+  });
+  return { ...p, draft_id: draft.id };
 }
 function fact(p) {
   const declaration = p.family === 'supervisor_conflict';
@@ -112,7 +124,13 @@ test('whole-chain governed qualification persistence', async (t) => {
     });
     for (const family of families)
       await t.test(family, async () => {
-        const p = policy(family);
+        const content = policy(family);
+        await assert.rejects(insert(db, POLICY, content), /"draft_id"/);
+        const p = await drafted(db, content);
+        await assert.rejects(
+          insert(db, POLICY, { ...p, actor_id: author }),
+          /QUALIFICATION_SELF_APPROVAL_REFUSED/,
+        );
         await insert(db, POLICY, p);
         const f = fact(p);
         const original = await insert(db, FACT, f);
@@ -172,13 +190,17 @@ test('whole-chain governed qualification persistence', async (t) => {
           /check constraint/,
         );
         const replacement = {
-          ...p,
+          ...content,
           id: randomUUID(),
           version: 2,
           supersedes_id: p.id,
           intent_id: 'policy-2-' + family,
         };
-        await insert(db, POLICY, replacement);
+        await assert.rejects(
+          insert(db, POLICY, { ...replacement, draft_id: p.draft_id }),
+          /uq_qualification_policy_draft/,
+        );
+        await insert(db, POLICY, await drafted(db, replacement));
         assert.equal(
           (
             await db.query(`SELECT policy_id FROM public.${FACT} WHERE id=$1`, [
@@ -192,7 +214,7 @@ test('whole-chain governed qualification persistence', async (t) => {
         );
       });
     await t.test('immutable histories and closed client access', async () => {
-      for (const table of [POLICY, FACT]) {
+      for (const table of [POLICY, FACT, DRAFT]) {
         for (const sql of [
           `UPDATE public.${table} SET reason='changed'`,
           `DELETE FROM public.${table}`,
@@ -229,6 +251,37 @@ test('whole-chain governed qualification persistence', async (t) => {
         );
       }
       console.log('PERSISTENCE immutable histories and RLS PASS');
+    });
+    await t.test('no browser role reads a university decision table', async () => {
+      for (const table of [
+        'research_governance_decisions',
+        POLICY,
+        FACT,
+        DRAFT,
+      ]) {
+        const { rows } = await db.query(
+          `SELECT cmd, qual, with_check, roles::text AS roles FROM pg_policies
+           WHERE schemaname='public' AND tablename=$1`,
+          [table],
+        );
+        assert.deepEqual(rows, [
+          {
+            cmd: 'ALL',
+            qual: 'false',
+            with_check: 'false',
+            roles: '{anon,authenticated}',
+          },
+        ]);
+        for (const role of ['anon', 'authenticated'])
+          await assert.rejects(
+            db.transaction(async (tx) => {
+              await tx.exec(`SET LOCAL ROLE ${role}`);
+              await tx.query(`SELECT id FROM public.${table}`);
+            }),
+            /permission denied for (table|schema)/,
+          );
+      }
+      console.log('PERSISTENCE browser roles are refused PASS');
     });
     await t.test(
       'examiner clearance cannot be fabricated without accepted self disclosure',

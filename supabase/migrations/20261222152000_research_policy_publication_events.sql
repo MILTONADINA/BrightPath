@@ -1,5 +1,6 @@
 -- Feature 77 FR-014/018/020/022; standing answers A1-A4.
 -- Only new objects. Original policy rows remain immutable historical inputs.
+-- Forward recovery: withdraw the publication routes. The events are history and stay.
 BEGIN;
 CREATE TABLE public.research_policy_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

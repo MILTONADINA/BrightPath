@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
 import { UniversityQualificationsService } from './university-qualifications.service';
+import { UniversityQualificationDraftsService } from './university-qualification-drafts.service';
 import { QualificationApproverPort } from './qualification-authority.helper';
 import {
   QUALIFICATION_FAMILIES,
@@ -121,9 +122,11 @@ async function harness() {
     },
   ]);
   const facts = table();
+  const drafts = table();
   const tx = {
     $executeRaw: jest.fn().mockResolvedValue(1),
     university_qualification_policies: policies,
+    university_qualification_policy_drafts: drafts,
     university_qualification_facts: facts,
     organizations: table([
       {
@@ -174,12 +177,14 @@ async function harness() {
   const transaction = jest.fn(
     async (run: (db: typeof tx) => Promise<unknown>) => {
       const p = [...policies.rows],
-        f = [...facts.rows];
+        f = [...facts.rows],
+        d = [...drafts.rows];
       try {
         return await run(tx);
       } catch (error) {
         policies.rows.splice(0, policies.rows.length, ...p);
         facts.rows.splice(0, facts.rows.length, ...f);
+        drafts.rows.splice(0, drafts.rows.length, ...d);
         throw error;
       }
     },
@@ -188,12 +193,27 @@ async function harness() {
   const module = await Test.createTestingModule({
     providers: [
       UniversityQualificationsService,
+      UniversityQualificationDraftsService,
       { provide: PrismaService, useValue: { $transaction: transaction } },
       { provide: QualificationApproverPort, useValue: approvers },
     ],
   }).compile();
+  const writer = module.get(UniversityQualificationDraftsService);
+  /** The other person's draft of this content; returns the publication of it. */
+  const drafted = async (input: PolicyInput) => {
+    const draft = await writer.draftPolicy(
+      { ...ctx, userId: 'author-1' },
+      'school-1',
+      { ...input, intent_id: `draft-of-${input.intent_id}` },
+      now,
+    );
+    return { ...input, draft_id: draft.id };
+  };
   return {
     service: module.get(UniversityQualificationsService),
+    writer,
+    drafted,
+    drafts,
     tx,
     policies,
     facts,
@@ -346,10 +366,84 @@ describe('Q5 governed qualifications and independent attestations', () => {
       ),
     ).toBe(false);
   });
+  it('nobody publishes a policy alone: publication needs a draft by someone else', async () => {
+    const h = await harness();
+    h.policies.rows.length = 0;
+    await expect(
+      h.service.publishPolicy(ctx, 'school-1', policyInput(), now),
+    ).rejects.toMatchObject({
+      response: { code: 'QUALIFICATION_DRAFT_REQUIRED' },
+    });
+    expect(h.policies.create).not.toHaveBeenCalled();
+  });
+  it('refuses the drafter as publisher, another content and a draft of another scope', async () => {
+    const h = await harness();
+    h.policies.rows.length = 0;
+    const publication = await h.drafted(policyInput());
+    await expect(
+      h.service.publishPolicy(
+        { ...ctx, userId: 'AUTHOR-1' },
+        'school-1',
+        publication,
+        now,
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'QUALIFICATION_SELF_APPROVAL_REFUSED' },
+    });
+    await expect(
+      h.service.publishPolicy(
+        ctx,
+        'school-1',
+        { ...publication, codes: ['another-code'] },
+        now,
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'QUALIFICATION_VERSION_OR_INTENT_CONFLICT' },
+    });
+    await expect(
+      h.service.publishPolicy(
+        ctx,
+        'school-1',
+        { ...publication, draft_id: 'no-such-draft' },
+        now,
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'QUALIFICATION_DRAFT_REQUIRED' },
+    });
+    expect(h.policies.create).not.toHaveBeenCalled();
+    await expect(
+      h.service.publishPolicy(ctx, 'school-1', publication, now),
+    ).resolves.toMatchObject({ draft_id: publication.draft_id });
+  });
+  it('a draft replays by intent and rejects changed content under it', async () => {
+    const h = await harness();
+    h.policies.rows.length = 0;
+    const author = { ...ctx, userId: 'author-1' };
+    const one = await h.writer.draftPolicy(
+      author,
+      'school-1',
+      policyInput(),
+      now,
+    );
+    await expect(
+      h.writer.draftPolicy(author, 'school-1', policyInput(), now),
+    ).resolves.toEqual(one);
+    await expect(
+      h.writer.draftPolicy(
+        author,
+        'school-1',
+        { ...policyInput(), reason: 'Different reason' },
+        now,
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'QUALIFICATION_VERSION_OR_INTENT_CONFLICT' },
+    });
+    expect(h.drafts.rows).toHaveLength(1);
+  });
   it('publishes a policy, keeps previous versions, replays after its effective start, and rejects changed replay', async () => {
     const h = await harness();
     h.policies.rows.length = 0;
-    const input = policyInput();
+    const input = await h.drafted(policyInput());
     const one = await h.service.publishPolicy(ctx, 'school-1', input, now);
     expect(
       await h.service.publishPolicy(
@@ -372,7 +466,12 @@ describe('Q5 governed qualifications and independent attestations', () => {
     const next = await h.service.publishPolicy(
       ctx,
       'school-1',
-      { ...input, version: 2, supersedes_id: one.id, intent_id: 'policy-2' },
+      await h.drafted({
+        ...policyInput(),
+        version: 2,
+        supersedes_id: one.id,
+        intent_id: 'policy-2',
+      }),
       now,
     );
     expect(next.version).toBe(2);
@@ -578,12 +677,12 @@ describe('Q5 governed qualifications and independent attestations', () => {
     await h.service.publishPolicy(
       ctx,
       'school-1',
-      {
+      await h.drafted({
         ...policyInput(),
         version: 2,
         supersedes_id: 'policy-id',
         intent_id: 'policy-2',
-      },
+      }),
       now,
     );
     expect(h.facts.rows[0].policy_id).toBe(original.policy_id);
@@ -644,8 +743,10 @@ describe('Q5 governed qualifications and independent attestations', () => {
     ).rejects.toBe(error);
     expect(h.facts.rows).toHaveLength(0);
     h.policies.rows.length = 0;
+    audit.mockResolvedValueOnce(undefined);
+    const publication = await h.drafted(policyInput());
     await expect(
-      h.service.publishPolicy(ctx, 'school-1', policyInput(), now),
+      h.service.publishPolicy(ctx, 'school-1', publication, now),
     ).rejects.toBe(error);
     expect(h.policies.rows).toHaveLength(0);
   });
@@ -1065,7 +1166,12 @@ describe('Q5 governed qualifications and independent attestations', () => {
       organization_id: 'other-school',
     };
     expect(
-      await h.service.publishPolicy(ctx, 'school-1', policy, now),
+      await h.service.publishPolicy(
+        ctx,
+        'school-1',
+        await h.drafted(policy),
+        now,
+      ),
     ).toMatchObject(scope);
   });
 });

@@ -11,6 +11,7 @@ import { ResearchGovernanceEndingService } from './panels/research-governance-en
 import { ResearchGovernanceAvailabilityService } from './panels/research-governance-availability.service';
 import { ResearchGovernanceQueryService } from './panels/research-governance-query.service';
 import { UniversityQualificationReadsService } from './qualifications/university-qualification-reads.service';
+import { UniversityQualificationDraftsService } from './qualifications/university-qualification-drafts.service';
 
 /** One Nest module identity for the shared issuer; imports never create new grants. */
 @Module({
@@ -23,6 +24,7 @@ import { UniversityQualificationReadsService } from './qualifications/university
     ResearchGovernanceAvailabilityService,
     ResearchGovernanceQueryService,
     UniversityQualificationReadsService,
+    UniversityQualificationDraftsService,
     {
       provide: QualificationApproverPort,
       useClass: QualificationNamedApprover,
@@ -37,6 +39,7 @@ import { UniversityQualificationReadsService } from './qualifications/university
     ResearchGovernanceAvailabilityService,
     ResearchGovernanceQueryService,
     UniversityQualificationReadsService,
+    UniversityQualificationDraftsService,
     QualificationApproverPort,
   ],
 })

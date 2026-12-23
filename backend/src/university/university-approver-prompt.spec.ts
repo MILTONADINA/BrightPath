@@ -60,6 +60,25 @@ const ROUTES = [
         { reference: 'minutes', version: '1', recorded_from: 'register' },
       ],
       ...window,
+      draft_id: ids.programme,
+    },
+  },
+  {
+    name: 'qualification policy draft',
+    path: `${root}/qualifications/lecturer_qualification/policies/drafts`,
+    family: 'lecturer_qualification.policy',
+    body: {
+      organization_id: ids.school,
+      programme_id: ids.programme,
+      intent_id: 'prompt-draft',
+      version: 1,
+      supersedes_id: null,
+      codes: ['criterion-one'],
+      reason: 'Institution review',
+      evidence: [
+        { reference: 'minutes', version: '1', recorded_from: 'register' },
+      ],
+      ...window,
     },
   },
 ];

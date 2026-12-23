@@ -51,7 +51,16 @@ export function researchDecisionView(
   };
 }
 export function qualificationPolicyView(
-  row: university_qualification_policies,
+  row: Pick<
+    university_qualification_policies,
+    | 'id'
+    | 'family'
+    | 'programme_id'
+    | 'version'
+    | 'codes'
+    | 'effective_from'
+    | 'effective_to'
+  >,
 ): QualificationPolicyView {
   return {
     id: row.id,

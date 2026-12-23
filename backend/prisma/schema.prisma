@@ -29663,10 +29663,36 @@ model university_qualification_policies {
   intent_id       String   @db.VarChar(128)
   request         String
   created_at      DateTime @default(now()) @db.Timestamptz(6)
+  draft_id        String   @db.Uuid
 
   @@unique([tenant_id, organization_id, family, programme_id, version], map: "uq_qualification_policy_version")
   @@unique([tenant_id, organization_id, intent_id], map: "uq_qualification_policy_intent")
   @@unique([tenant_id, organization_id, family, programme_id, id], map: "uq_qualification_policy_scope")
+  @@unique([tenant_id, organization_id, draft_id], map: "uq_qualification_policy_draft")
+  @@schema("public")
+}
+
+/// One named approver drafts; another publishes. Immutable.
+model university_qualification_policy_drafts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  family          String
+  programme_id    String   @db.Uuid
+  version         Int
+  supersedes_id   String?  @db.Uuid
+  codes           String[]
+  effective_from  DateTime @db.Timestamptz(6)
+  effective_to    DateTime @db.Timestamptz(6)
+  reason          String
+  evidence        Json
+  actor_id        String   @db.Uuid
+  intent_id       String   @db.VarChar(128)
+  request         String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "uq_qualification_draft_intent")
+  @@unique([tenant_id, organization_id, family, programme_id, id], map: "uq_qualification_draft_scope")
   @@schema("public")
 }
 

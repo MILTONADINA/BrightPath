@@ -1,6 +1,7 @@
 -- J152/J153/J154/J157/J158/J159. Additive lifecycle; no legacy data is rewritten.
 -- Values in the six existing tables are publication projections. Consumers must
 -- also resolve this ledger before evaluating new work; historical bindings stay exact.
+-- Forward recovery: withdraw the policy lifecycle routes. The ledger is history and stays.
 BEGIN;
 CREATE TABLE public.tertiary_policy_facts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

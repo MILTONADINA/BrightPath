@@ -28,7 +28,7 @@ import {
   denied,
   refuse,
   type FactInput,
-  type PolicyInput,
+  type PublishPolicyInput,
   type QualificationScope,
 } from './qualification-contract';
 
@@ -43,7 +43,7 @@ export class UniversityQualificationsService {
   async publishPolicy(
     context: UniversityAuthorizationContext,
     organizationId: string,
-    input: PolicyInput,
+    input: PublishPolicyInput,
     now = new Date(),
   ) {
     const scope = qualificationScope(context, organizationId, input);

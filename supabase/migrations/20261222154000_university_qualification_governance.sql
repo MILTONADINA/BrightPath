@@ -1,4 +1,6 @@
 -- Q5 / A1-A4: new governed histories only. No legacy records are moved or rewritten.
+-- Forward recovery: withdraw the qualification routes. Policies and facts are
+-- history and stay.
 BEGIN;
 CREATE TABLE public.university_qualification_policies (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -121,6 +123,10 @@ CREATE TRIGGER qualification_fact_lineage BEFORE INSERT ON public.university_qua
 FOR EACH ROW EXECUTE FUNCTION public.qualification_history_lineage();
 ALTER TABLE public.university_qualification_policies ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.university_qualification_facts ENABLE ROW LEVEL SECURITY;
+CREATE POLICY university_qualification_policies_deny_direct
+  ON public.university_qualification_policies FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+CREATE POLICY university_qualification_facts_deny_direct
+  ON public.university_qualification_facts FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
 REVOKE ALL ON public.university_qualification_policies, public.university_qualification_facts FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT ON public.university_qualification_policies, public.university_qualification_facts TO service_role;
 REVOKE UPDATE, DELETE, TRUNCATE ON public.university_qualification_policies, public.university_qualification_facts FROM service_role;

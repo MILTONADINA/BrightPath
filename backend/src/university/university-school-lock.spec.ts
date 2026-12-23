@@ -13,6 +13,7 @@ import { QualificationApproverPort } from './qualifications/qualification-author
 import { qualificationTransaction } from './qualifications/qualification-policy.helper';
 import { UniversityQualificationReadsService } from './qualifications/university-qualification-reads.service';
 import { UniversityQualificationsService } from './qualifications/university-qualifications.service';
+import { UniversityQualificationDraftsService } from './qualifications/university-qualification-drafts.service';
 import { UniversityPolicyLifecycleService } from './registration-policies/policy-lifecycle.service';
 import {
   ids,
@@ -141,7 +142,19 @@ describe('a lock wait past the transaction time is a stable refusal (F7)', () =>
   it('qualification writer', async () => {
     const writer = await service(UniversityQualificationsService);
     await expect(
-      writer.publishPolicy(context, ids.school, qualification),
+      writer.publishPolicy(context, ids.school, {
+        ...qualification,
+        draft_id: ids.programme,
+      }),
+    ).rejects.toMatchObject(
+      refusal('QUALIFICATION_VERSION_OR_INTENT_CONFLICT'),
+    );
+  });
+
+  it('qualification draft writer', async () => {
+    const writer = await service(UniversityQualificationDraftsService);
+    await expect(
+      writer.draftPolicy(context, ids.school, qualification),
     ).rejects.toMatchObject(
       refusal('QUALIFICATION_VERSION_OR_INTENT_CONFLICT'),
     );

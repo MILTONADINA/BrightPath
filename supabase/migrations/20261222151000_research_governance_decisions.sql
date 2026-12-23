@@ -1,4 +1,6 @@
 -- A2/A3: reasoned independent school-named decisions, never rewritten grants.
+-- Forward recovery: withdraw the research decision routes. The decisions are
+-- history and stay.
 BEGIN;
 CREATE TABLE public.research_governance_decisions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -40,6 +42,8 @@ CREATE TABLE public.research_governance_decisions (
 CREATE INDEX research_governance_decisions_scope_resource_idx
   ON public.research_governance_decisions(tenant_id, organization_id, resource_id);
 ALTER TABLE public.research_governance_decisions ENABLE ROW LEVEL SECURITY;
+CREATE POLICY research_governance_decisions_deny_direct
+  ON public.research_governance_decisions FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
 REVOKE ALL ON public.research_governance_decisions FROM anon, authenticated;
 GRANT SELECT, INSERT ON public.research_governance_decisions TO service_role;
 

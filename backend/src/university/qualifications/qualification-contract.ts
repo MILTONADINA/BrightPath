@@ -38,6 +38,30 @@ export interface PolicyInput {
   evidence: Provenance[];
   intent_id: string;
 }
+/** A publication names the draft another approver wrote. */
+export type PublishPolicyInput = PolicyInput & { draft_id: string };
+
+/** What the publisher must restate exactly as it was drafted. */
+export function reviewedContent(policy: {
+  family: string;
+  programme_id: string;
+  version: number;
+  supersedes_id: string | null;
+  codes: string[];
+  effective_from: Date;
+  effective_to: Date;
+}): string {
+  return canonical({
+    family: policy.family,
+    programme_id: policy.programme_id,
+    version: policy.version,
+    supersedes_id: policy.supersedes_id,
+    codes: policy.codes,
+    // Spelled out: a date from another realm is not `instanceof Date`.
+    effective_from: policy.effective_from.toISOString(),
+    effective_to: policy.effective_to.toISOString(),
+  });
+}
 export interface FactInput {
   family: QualificationFamily;
   programme_id: string;

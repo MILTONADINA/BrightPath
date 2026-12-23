@@ -243,13 +243,30 @@ function policyBody(version: number, supersedes: string | null, at: string) {
   };
 }
 
+/** The other named approver's draft of this body; returns its publication. */
+async function drafted(body: ReturnType<typeof policyBody>) {
+  const draft = await request(server())
+    .post(`${QUALIFICATIONS}/policies/drafts`)
+    .set('x-test-actor', ids.author)
+    .send(body)
+    .expect(200);
+  expect(
+    routeResponseMismatches(
+      UniversityQualificationPoliciesController,
+      'draft',
+      draft.body,
+    ),
+  ).toEqual([]);
+  return { ...body, draft_id: String(draft.body.id) };
+}
+
 it('qualifications: named approver only, self refused, evidence stays on its policy version, every route isolates tenant and school', async () => {
   const f = await harness();
   const first = policyBody(1, null, '2030-01-01T00:00:00Z');
   const absent = await request(server())
     .post(`${QUALIFICATIONS}/policies`)
     .set('x-test-actor', ids.publisher)
-    .send(first)
+    .send({ ...first, draft_id: ids.programme })
     .expect(403);
   expect(absent.body).toMatchObject({
     code: 'APPROVER_NOT_NAMED_YET',
@@ -261,13 +278,28 @@ it('qualifications: named approver only, self refused, evidence stays on its pol
   f.db.nominate(FAMILY, subject);
   const other = await request(server())
     .post(`${QUALIFICATIONS}/policies`)
-    .send(first)
+    .send({ ...first, draft_id: ids.programme })
     .expect(403);
   expect(other.body.code).toBe('APPROVER_NOT_NAMED');
-  const v1 = await request(server())
+  // Nobody publishes their own item: a second named approver drafts.
+  f.db.nominate(`${FAMILY}.policy`, ids.author);
+  await request(server())
     .post(`${QUALIFICATIONS}/policies`)
     .set('x-test-actor', ids.publisher)
     .send(first)
+    .expect(400);
+  const firstPublication = await drafted(first);
+  const own = await request(server())
+    .post(`${QUALIFICATIONS}/policies`)
+    .set('x-test-actor', ids.author)
+    .send(firstPublication)
+    .expect(422);
+  expect(own.body.code).toBe('QUALIFICATION_SELF_APPROVAL_REFUSED');
+  expect(f.db.tables.university_qualification_policies ?? []).toHaveLength(0);
+  const v1 = await request(server())
+    .post(`${QUALIFICATIONS}/policies`)
+    .set('x-test-actor', ids.publisher)
+    .send(firstPublication)
     .expect(200);
   const fact = {
     organization_id: ids.school,
@@ -305,10 +337,11 @@ it('qualifications: named approver only, self refused, evidence stays on its pol
   ).toEqual([]);
   jest.setSystemTime(new Date('2030-01-02T00:00:00Z'));
   const second = policyBody(2, v1.body.id, '2030-01-02T00:00:00Z');
+  const secondPublication = await drafted(second);
   const v2 = await request(server())
     .post(`${QUALIFICATIONS}/policies`)
     .set('x-test-actor', ids.publisher)
-    .send(second)
+    .send(secondPublication)
     .expect(200);
   const programme = {
     organization_id: ids.school,
@@ -373,6 +406,15 @@ it('qualifications: named approver only, self refused, evidence stays on its pol
     .expect(422);
   await request(server())
     .post(`${QUALIFICATIONS}/policies`)
+    .set('x-test-tenant', ids.foreign)
+    .set('x-test-actor', ids.publisher)
+    .send({
+      ...policyBody(3, v2.body.id, '2030-01-03T00:00:00Z'),
+      draft_id: secondPublication.draft_id,
+    })
+    .expect(422);
+  await request(server())
+    .post(`${QUALIFICATIONS}/policies/drafts`)
     .set('x-test-tenant', ids.foreign)
     .set('x-test-actor', ids.publisher)
     .send(policyBody(3, v2.body.id, '2030-01-03T00:00:00Z'))
@@ -507,6 +549,7 @@ it('the real release guard refuses every panel and qualification handler before 
       ].map((p) => ['post', `${PANELS}/${p}`] as const),
       ['get', `${PANELS}/current`] as const,
       ['get', `${PANELS}/versions/${ids.programme}`] as const,
+      ['post', `${QUALIFICATIONS}/policies/drafts`] as const,
       ['post', `${QUALIFICATIONS}/policies`] as const,
       ['get', `${QUALIFICATIONS}/policies/current`] as const,
       ['get', `${QUALIFICATIONS}/policies/versions/${ids.programme}`] as const,

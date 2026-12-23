@@ -12,19 +12,20 @@ import {
   canonical,
   conflict,
   refuse,
+  reviewedContent,
   type PolicyInput,
+  type PublishPolicyInput,
   type QualificationScope,
 } from './qualification-contract';
 
-/** Published-policy append pattern: university-research-progress-rule.service.ts:58-75. */
-export async function publishQualificationPolicy(
+/** What a draft and a publication both require of the content and the actor. */
+async function admitPolicy(
   tx: Prisma.TransactionClient,
   approvers: QualificationApproverPort,
   scope: QualificationScope,
   actorId: string,
   input: PolicyInput,
-  now: Date,
-) {
+): Promise<void> {
   assertEvidence(input.reason, input.evidence);
   if (
     input.codes.length < 1 ||
@@ -41,14 +42,15 @@ export async function publishQualificationPolicy(
     `${input.family}.policy`,
     actorId,
   );
-  const request = canonical({ input, actor: actorId });
-  const replay = await tx.university_qualification_policies.findFirst({
-    where: { ...scope, intent_id: input.intent_id },
-  });
-  if (replay) {
-    if (replay.request !== request) conflict();
-    return replay;
-  }
+}
+
+/** A new version starts no earlier than now and follows the published one. */
+async function assertNextVersion(
+  tx: Prisma.TransactionClient,
+  scope: QualificationScope,
+  input: PolicyInput,
+  now: Date,
+): Promise<void> {
   if (input.effective_from < now) refuse('QUALIFICATION_POLICY_INVALID');
   const prior = await tx.university_qualification_policies.findFirst({
     where: {
@@ -63,21 +65,93 @@ export async function publishQualificationPolicy(
     input.supersedes_id !== (prior?.id ?? null)
   )
     conflict();
-  const row = await tx.university_qualification_policies.create({
-    data: {
+}
+
+const policyData = (
+  scope: QualificationScope,
+  actorId: string,
+  input: PolicyInput,
+  request: string,
+) => ({
+  ...scope,
+  family: input.family,
+  programme_id: input.programme_id,
+  version: input.version,
+  supersedes_id: input.supersedes_id,
+  codes: input.codes,
+  effective_from: input.effective_from,
+  effective_to: input.effective_to,
+  reason: input.reason,
+  intent_id: input.intent_id,
+  actor_id: actorId,
+  evidence: input.evidence.map((e) => ({ ...e })),
+  request,
+});
+
+/** The first of the two people: writes what another approver may publish. */
+export async function draftQualificationPolicy(
+  tx: Prisma.TransactionClient,
+  approvers: QualificationApproverPort,
+  scope: QualificationScope,
+  actorId: string,
+  input: PolicyInput,
+  now: Date,
+) {
+  await admitPolicy(tx, approvers, scope, actorId, input);
+  const request = canonical({ input, actor: actorId });
+  const replay = await tx.university_qualification_policy_drafts.findFirst({
+    where: { ...scope, intent_id: input.intent_id },
+  });
+  if (replay) {
+    if (replay.request !== request) conflict();
+    return replay;
+  }
+  await assertNextVersion(tx, scope, input, now);
+  const row = await tx.university_qualification_policy_drafts.create({
+    data: policyData(scope, actorId, input, request),
+  });
+  await qualificationAudit(tx, scope, actorId, row.id, 'policy_drafted');
+  return row;
+}
+
+/** Published-policy append pattern: university-research-progress-rule.service.ts:58-75.
+ * Nobody publishes their own draft.
+ */
+export async function publishQualificationPolicy(
+  tx: Prisma.TransactionClient,
+  approvers: QualificationApproverPort,
+  scope: QualificationScope,
+  actorId: string,
+  input: PublishPolicyInput,
+  now: Date,
+) {
+  await admitPolicy(tx, approvers, scope, actorId, input);
+  const request = canonical({ input, actor: actorId });
+  const replay = await tx.university_qualification_policies.findFirst({
+    where: { ...scope, intent_id: input.intent_id },
+  });
+  if (replay) {
+    if (replay.request !== request) conflict();
+    return replay;
+  }
+  await assertNextVersion(tx, scope, input, now);
+  if (!input.draft_id) refuse('QUALIFICATION_DRAFT_REQUIRED');
+  const draft = await tx.university_qualification_policy_drafts.findFirst({
+    where: {
       ...scope,
       family: input.family,
       programme_id: input.programme_id,
-      version: input.version,
-      supersedes_id: input.supersedes_id,
-      codes: input.codes,
-      effective_from: input.effective_from,
-      effective_to: input.effective_to,
-      reason: input.reason,
-      intent_id: input.intent_id,
-      actor_id: actorId,
-      evidence: input.evidence.map((e) => ({ ...e })),
-      request,
+      id: input.draft_id,
+    },
+  });
+  if (!draft) refuse('QUALIFICATION_DRAFT_REQUIRED');
+  if (draft.actor_id.toLowerCase() === actorId.toLowerCase())
+    refuse('QUALIFICATION_SELF_APPROVAL_REFUSED');
+  if (reviewedContent(draft) !== reviewedContent(input)) conflict();
+  const row = await tx.university_qualification_policies.create({
+    data: {
+      ...policyData(scope, actorId, input, request),
+      draft_id: draft.id,
     },
   });
   await qualificationAudit(tx, scope, actorId, row.id, 'policy_published');

@@ -1,0 +1,20 @@
+{
+  "verdict": "FIX",
+  "head": "d1ca5a48ad",
+  "status": "INTERIM: committed early because a HIGH finding is open; the checks listed under not_done are still running",
+  "criteria": [],
+  "rule1_review": [],
+  "findings": [
+    {
+      "id": "H1",
+      "severity": "HIGH",
+      "finding": "The head is red. src/release-catalogue/release-catalogue-us-39.3.spec.ts:68 expects 5 deny_only catalogue rows and finds 8. Commit 1148065b added deny_only to the three operator draft rows and updated G5.5 but not this second pin.",
+      "evidence": "pnpm --filter backend exec jest src/release-catalogue/release-catalogue-us-39.3.spec.ts --maxWorkers=2 -> Expected length: 5, Received length: 8; Tests: 1 failed, 24 passed, 25 total. deny_only rows: 5 at dev bda4527579 and at 1148065b^, 8 at d1ca5a48ad.",
+      "fix": "Name the three new bindings in that test (the same approval as the G5.5 lines) and rerun the file. The per-entry gate assertions after line 68 do not run while the length assertion fails."
+    }
+  ],
+  "follow_ups": [],
+  "not_done": [
+    "RULE 1 written review, items 1 to 8 and the members' admitting tests are not yet written up."
+  ]
+}

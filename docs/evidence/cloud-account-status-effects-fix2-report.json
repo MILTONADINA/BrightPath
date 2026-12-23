@@ -1,9 +1,9 @@
 {
   "verdict": "DONE",
-  "summary": "F4 is closed by removing the read. reachesElsewhere is deleted and the status change reads no other tenant. In its place the change asks a bound custody source whether the identity's one status is the caller's tenant's alone. Production binds none: the shipped source answers false without touching the database, so every new change is refused as a forbidden edge and nothing is written. INV-TENANCY-001 is not amended. Nothing is admitted, enabled or activated.",
+  "summary": "F4 is closed by removing the read. reachesElsewhere is deleted and the status change reads no row another tenant holds. The one read on the path without a tenant id is the actor's own platform-operator grant read (platform scope, tenant_id null), which predates this round and is unchanged. In its place the change asks a bound custody source whether the identity's one status is the caller's tenant's alone. Production binds none: the shipped source answers false without touching the database, so every new change is refused as a forbidden edge and nothing is written. INV-TENANCY-001 is not amended. Nothing is admitted, enabled or activated.",
   "base": "46e2fd45bf3202f2180ab9251691e437143f6336",
   "branch": "feature/cloud-account-status-effects-fix2-20261222",
-  "code_head": "58c94c62",
+  "code_head": "bd8c9bf4",
   "closed": [
     {
       "item": "F4 (high, tenant boundary): no cross-tenant read selects the response of the account status change",
@@ -13,7 +13,7 @@
         "backend/src/identity/identity-account-status.pglite.repo-contract.test.ts: 'an account with a role row in another tenant answers like one held here only', 'an account with a canonical grant in another tenant answers like one held here only', 'no school or role of another tenant is read back'"
       ],
       "failing_line": {
-        "authority": "4 AC8 cases, each by assertion: expected stored \"suspended\" (the account held here only), received \"active\" with code IDENTITY.STATUS.EDGE_FORBIDDEN, status 422",
+        "authority": "-   \"stored\": \"suspended\", | +   \"stored\": \"active\", (4 AC8 cases, each by assertion; received code IDENTITY.STATUS.EDGE_FORBIDDEN, status 422)",
         "transition": "Received: undefined | Received promise resolved instead of rejected | Received promise rejected instead of resolved -> Tests: 3 failed, 56 passed, 59 total",
         "pglite": "Expected values to be strictly equal | Received: \"This status change is not allowed.\" -> Tests: 3 failed, 26 passed, 29 total"
       },
@@ -101,9 +101,16 @@
     "6d363d80 docs(identity): AC8 reads no other tenant and applies only on a proven status custody",
     "096e8449 test(identity): failing proofs that no cross-tenant read selects a status change response",
     "58c94c62 fix(identity): no cross-tenant read selects an account status response (F4)",
+    "bd8c9bf4 docs(identity): state exactly which reads the status authority check makes (comment only; no test rerun)",
     "this report"
   ],
   "owner_must_add": [],
+  "notes": [
+    "096e8449 does not type-check on its own: its tests import a type and a constant that 58c94c62 adds. It loaded under transpile-only jest and failed by assertion.",
+    "The PGlite runner imported the shipped source as UNSOURCED_ACCOUNT_STATUS_CUSTODY in 096e8449; 58c94c62 renamed it to UNPROVEN_STATUS_CUSTODY.",
+    "assertStatusChangeAdmissible is no longer exported. A search of backend/src finds no other importer or mock of it.",
+    "F12 of round 1 cites the PGlite test 'a revoked grant neither raises the ceiling nor counts as reach'. That name no longer resolves (now 'a revoked grant does not raise the ceiling'), and the other-tenant half of its setup now proves nothing, because no read can see it."
+  ],
   "rule_deviations": [
     "Some steps chained several commands, and files were edited with python scripts.",
     "/verify was not run before committing: the owner order limits this session to the tests of the listed finding."

@@ -1,0 +1,140 @@
+{
+  "verdict": "FIX",
+  "head": "ef4cdee3abc71ca92682108f8e316355e7150b89",
+  "summary": "AC1 is not met: 54 of 58 rows have no counting test title, 33 of them not waiting on an owner decision. The ledger also states two things the tree contradicts (G3.1, G5.2) and names the wrong first blocker for G2.1 and G3.4. Nothing is admitted or enabled and no authority is widened, so FIX, not REJECT. Fixing the ledger does not close AC1: row proofs need a wider lane, Docker, a browser, a host, a device or a reviewer.",
+  "findings": [
+    {
+      "file": "docs/evidence/cloud-build-p1-16-report.json",
+      "line": 5,
+      "clause": "lead-build-p1-16 AC1: one test per listed row; a row waiting on an owner or product decision is reported, not built",
+      "severity": "high",
+      "command": "python3 -I <scratchpad>/titles.py <repo>  (own scan of 118538 test titles in 12171 files, builder's evidence files excluded)",
+      "last_line": "rows with no such title: 54",
+      "what": "AC1 open. Only G2.6, G4.2, G4.3 and G4.4 have a title holding the row label and a BP- or API- id. Of the other 54, 21 have closer OWNER (reported, correct). The remaining 33 (ENG 10, DOCKER 8, REVIEW 7, HOST 5, DEVICE 2, BROWSER 1) got no counting test: the 58 new titles say NOT_PROVEN and carry no requirement id. The builder states this and reports PARTIAL."
+    },
+    {
+      "file": "docs/architecture/PREFLIGHT_CHECKLIST.md",
+      "line": 313,
+      "clause": "features/feature-12-department-acceptance.md V1 preflight row ledger rule 3: a file and line that show the gap at that commit",
+      "severity": "medium",
+      "command": "VITE_SUPABASE_URL=<local placeholder> VITE_SUPABASE_PUBLISHABLE_KEY=<placeholder> pnpm --filter @brightpath/portal exec vite build --outDir <scratchpad>/portal-dist; grep -rlE 'persistSession|GoTrueClient|supabase\\.auth\\.token' <scratchpad>/portal-dist",
+      "last_line": "grep exit 1, no match",
+      "what": "G3.1 says 'The generated browser client still persists a provider session', read as source, and cites client.ts:90. No app file imports that client; apps/portal/src/tests/security/browser-credential-custody.test.ts asserts that (8 of 8 pass), the live stand-in sets persistSession false (lib/auth/supabase-client.ts), and the production build holds no such code. The line shows a dead generated declaration, not a session that persists. The dated row record already says it is not proof that the active BFF exposes a token. The row stays PENDING for the missing production-mode cookie, CSRF and mixed-credential run."
+    },
+    {
+      "file": "docs/architecture/PREFLIGHT_CHECKLIST.md",
+      "line": 330,
+      "clause": "feature-12 V1 preflight row ledger rule 3: every entry names what is missing",
+      "severity": "medium",
+      "command": "python3 -I -c (Counter of 'residue' text in apps/portal/src/tests/receipts/receipt-census.json)",
+      "last_line": "247 units: 167 residue = 125 'not yet reviewed' + 42 'Reviewed 2026-12-18 ...'",
+      "what": "G5.2 says '167 of 247 portal save units are unreviewed residue'. 167 is the residue count; only 125 are unreviewed. 42 are recorded as reviewed (some 'by reading only, not proven') and still have no receipt suite. The same sentence is repeated in the builder's report, corrected_since_classification (line 134), and in the criteria map."
+    },
+    {
+      "file": "docs/architecture/PREFLIGHT_CHECKLIST.md",
+      "line": 307,
+      "clause": "Ledger header: the closer is the first blocker; feature-12 rule 3: who can close it",
+      "severity": "medium",
+      "command": "node scripts/check-release-catalogue.mjs",
+      "last_line": "release-catalogue: entries=176 failures=0 catalogue_unmapped_binding_total=3066 unmapped_new=0",
+      "what": "G2.1 closer is REVIEW while 3066 route bindings are still unmapped. Mapping them is engineering work and comes before any review of the graph. The dated classification (line 68) lists the classification work first and REVIEW second. Closer should be ENG."
+    },
+    {
+      "file": "docs/architecture/PREFLIGHT_CHECKLIST.md",
+      "line": 316,
+      "clause": "Ledger header: the closer is the first blocker; feature-12 rule 3",
+      "severity": "medium",
+      "command": "grep -n '| G3.4 |' docs/evidence/preflight-v1-classification-20261217.md",
+      "last_line": "Service-role query-class census beyond the 200-table diagnostic and real-PG non-bypass denial outside it. | REVIEW of non-tenant classes",
+      "what": "G3.4 names a missing query-class census (ENG) and a missing real-PostgreSQL denial run (DOCKER) but gives REVIEW as closer. An independent reviewer cannot act until those two exist."
+    },
+    {
+      "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+      "line": 84,
+      "clause": "feature-12 V1 preflight row ledger rules 3 and 5",
+      "severity": "low",
+      "command": "python3 -I <scratchpad>/mutate.py <repo> false-text ; python3 -I <scratchpad>/mutate.py <repo> any-line  (ledger and map edited together, then restored)",
+      "last_line": "false-text exit 0 # pass 61 # fail 0 ; any-line exit 0 # pass 61 # fail 0",
+      "what": "The test compares the ledger with a map the same author wrote. A false gap text passes (G3.7 rewritten to 'Nothing is missing'), and so does a citation of README.md:1 with an empty needle. 17 needles are only the row's own '| Gx.y |' table cell, so they prove the row exists in the classification, not the stated gap."
+    },
+    {
+      "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+      "line": 1,
+      "clause": "lead-build-p1-16 AC1",
+      "severity": "low",
+      "command": "git grep -n cloud-build-p1-16-ledger -- scripts .github package.json",
+      "last_line": "no match",
+      "what": "No gate or workflow runs the ledger test, so the ledger can drift unnoticed. The builder declared this in picks_for_the_owner."
+    },
+    {
+      "file": "docs/architecture/PREFLIGHT_CHECKLIST.md",
+      "line": 348,
+      "clause": "feature-12 V1 preflight row ledger rule 2 (new in this piece)",
+      "severity": "low",
+      "command": "grep -n '| G7.6 |' docs/evidence/preflight-v1-classification-20261217.md",
+      "last_line": "| G7.6 | ... | NOT APPLICABLE | OWNER-ONLY | ... Open question ... does ADR-012 Amendment A2 ... reopen it?",
+      "what": "The same checklist now shows G7.6 as NOT APPLICABLE in the completion record (which says it does not decide the reopen question) and PENDING in the ledger, under a supersession rule the builder wrote. The direction is conservative and disclosed; the owner should confirm the rule."
+    },
+    {
+      "file": "features/feature-12-department-acceptance.md",
+      "line": 386,
+      "clause": "Evidence citations stay resolvable",
+      "severity": "low",
+      "command": "git grep -nE 'feature-12-department-acceptance\\.md:[0-9]+'",
+      "last_line": "docs/evidence/rowclose-12-acceptance-refs-20261128.md:17: features/feature-12-department-acceptance.md:528 (traceability)",
+      "what": "The 17 inserted lines shift the :406 and :528 citations in that dated evidence note to :423 and :545. No gate or hash pin depends on them."
+    },
+    {
+      "file": "docs/evidence/cloud-build-p1-16-report.json",
+      "line": 1,
+      "clause": "b86-cloud-RULES When blocked: write why with the command and its last line",
+      "severity": "low",
+      "command": "cat docs/evidence/cloud-build-p1-16-report.json",
+      "last_line": "not_done: one general sentence for all rows",
+      "what": "The rows left without a proof carry a closer and a citation but no per-row command and last line."
+    }
+  ],
+  "criteria": [
+    { "item": "1 acceptance criteria", "result": "FAIL", "proof": "AC1: 54 rows without a counting title (see finding 1). The ledger test is real for presence: with the pre-ledger checklist from 850a36b2 it gives pass 0, fail 61 ('G0.1: 0 ledger entries, expected 1'); restored, pass 61, fail 0. Mutants flip-pass, move-line and drop-row each fail it. It proves no checklist row." },
+    { "item": "2 tenant and school predicates", "result": "NOT APPLICABLE", "proof": "No query changed: 5 files, all docs, evidence or features." },
+    { "item": "3 role name grants nothing", "result": "NOT APPLICABLE", "proof": "No authorization code changed." },
+    { "item": "4 unbound or erroring source refuses", "result": "NOT APPLICABLE", "proof": "No reader or product source changed." },
+    { "item": "5 no self-action", "result": "NOT APPLICABLE", "proof": "No operation changed." },
+    { "item": "6 stable refusal codes", "result": "NOT APPLICABLE", "proof": "No refusal changed." },
+    { "item": "7 no cast, suppression, skip or lowered floor", "result": "PASS", "proof": "No .skip/.only/.todo/eslint-disable/ts-ignore/as any in the new test; no baseline or floor file in the diff; skip ratchet exit 0; no attribution lines in the 4 commits." },
+    { "item": "8 nothing admitted or enabled", "result": "PASS", "proof": "git diff --stat: no release profile, catalogue, capability, role or flag file." },
+    { "item": "9 migrations", "result": "NOT APPLICABLE", "proof": "No file under supabase/ changed." },
+    { "item": "10 lane", "result": "PASS", "proof": "Checklist and docs/evidence/cloud-build-p1-16-* are in the lane; features/feature-12 is the one feature file that names the checklist (git grep), which the brief puts in the lane." },
+    { "item": "stands alone against origin/dev", "result": "PASS", "proof": "origin/dev = merge base = 44978dfb4c4b; 4 commits, 5 files, +1668 lines, 0 behind." },
+    { "item": "module registered", "result": "NOT APPLICABLE", "proof": "No module added; nothing under backend/src." }
+  ],
+  "claims_confirmed": [
+    "4 of 58 rows have a title with row label and requirement id; the map's existing_titles matches an independent scan on all 58 rows",
+    "3066 unmapped bindings; 279 DTO/Swagger DEBT entries; 175 assertion-free blocks; 7 of 191 checker invocations unproven; 247 save units with 167 residue; 5 duty findings; 10 BINDING and 11 HYPOTHESIS entries; 2 known_open entries (both FIXED_NOT_LIVE)",
+    "G4.2 paging census 17 passed; G5.2 receipt census 11 passed; G1.5 unmarked examples 0; G4.7 migration order PASS; security inventories current",
+    "features/check_specs.py: 19 problems on base and head, identical output",
+    "preflight_totals.py red (stale source evidence: apps/portal/e2e/pwa-disabled.spec.ts) is the same on base"
+  ],
+  "gate_sections": [
+    { "section": "[10]", "result": "green", "last_line": "PASS (15441 backend, 8409 portal, 797 flutter, 605 edge files scanned)" },
+    { "section": "[36]", "result": "green", "last_line": "PASS: 627 Flutter test files — 0 orphans" },
+    { "section": "[41]", "result": "red, not caused by this piece", "last_line": "PASS: checklist, classification, inventory, dated record and the V1 completion record agree; 58 row bindings, 104 cited paths and 8 fact anchors verified", "note": "Section fail=1 from: detector execution contract proofs (4 of 141 fail, 'profile auth home must be an absolute canonical directory'; same 4 of 141 on base), reconcile-cli (8/9) and K14 freshness (0/3), both also red on base; /usr/bin/ssh-keygen is absent here. The three commands skipped by the && chain were run alone and exit 0: build_blueprint_task_catalog --selftest, --check, blueprint_reconciliation --structure." },
+    { "section": "[43]", "result": "green", "last_line": "PASS" },
+    { "section": "[44]", "result": "green", "last_line": "PASS" },
+    { "section": "[64]", "result": "green", "last_line": "PASS (11/11, floor 11)" },
+    { "section": "[67]", "result": "green", "last_line": "PASS (17 tests, floor 17)" },
+    { "section": "[68]", "result": "green", "last_line": "PASS: no third-party source text in 1520 tracked Markdown files (floor 200); no reference names in tracked text or paths" },
+    { "section": "[97]", "result": "green", "last_line": "PASS: repository root layout (70 tracked entries, all reviewed KEEP)" }
+  ],
+  "environment_notes": [
+    "The Bash guard hook refused 'git checkout -b'; the branch was cut with 'git switch -c' on a clean tree, the command the hook's own source names for branches.",
+    "Gate sections were run by extracting each section and the script's helper functions verbatim into the scratchpad; the full runner was not run."
+  ],
+  "not_done": [
+    "No Docker: canonical backend battery, real-PostgreSQL specs, gate [17] and the migration replay were not run.",
+    "No staging, host, device or browser run.",
+    "Ledger rows marked 'record' were compared with their cited note, not re-proved against the tree. G2.5's 'two guard paths have no mutation proof' was not re-proved: later specs test ServiceRoleBearerGuard refusals, but no removal mutant was run.",
+    "semgrep is not installed, so gate [8] was not run.",
+    "Gate sections not fed by the five changed files were not run."
+  ]
+}

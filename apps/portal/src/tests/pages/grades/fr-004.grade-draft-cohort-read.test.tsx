@@ -20,6 +20,8 @@ import GradeEntry from '@/pages/grades/GradeEntry';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), post: vi.fn() }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: api }));
+// The teacher's own list (FR-022) is not under test here: not admitted.
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({ useIsOperationAdmitted: () => false }));
 vi.mock('@/components/shared/ErrorState', () => ({
   ErrorState: ({ title }: { title?: string }) => <div data-testid="read-error">{title}</div>,
 }));

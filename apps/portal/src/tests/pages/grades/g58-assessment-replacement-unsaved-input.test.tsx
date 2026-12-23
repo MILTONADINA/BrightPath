@@ -6,6 +6,8 @@ import { renderWithLeaveProbe } from '@/tests/components/unsaved-input/guarded-s
 
 const api = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), post: vi.fn() }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: api }));
+// The teacher's own list (FR-022) is not under test here: not admitted.
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({ useIsOperationAdmitted: () => false }));
 const A = '11111111-1111-4111-8111-111111111111';
 const B = '33333333-3333-4333-8333-333333333333';
 const L = '22222222-2222-4222-8222-222222222222';

@@ -23,6 +23,8 @@ import {
 
 const api = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), post: vi.fn() }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: api }));
+// The teacher's own list (FR-022) is not under test here: not admitted.
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({ useIsOperationAdmitted: () => false }));
 vi.mock('@/lib/api/grades/assessments', () => ({
   fetchAssessmentById: () =>
     Promise.resolve({ id: '11111111-1111-4111-8111-111111111111', name: 'Term 1 Maths' }),

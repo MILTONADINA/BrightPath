@@ -30,6 +30,9 @@ import { fetchGradeDraftCohort } from '@/lib/api/academic-publication/grade-draf
 import { GradeLifecycleEntry } from '@/components/grades/lifecycle-entry/GradeLifecycleEntry';
 import { resolveBulkDraftAvailability } from '@/components/grades/lifecycle-entry/bulk-draft-availability';
 import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
+import { DraftAssessmentList } from '@/components/grades/lifecycle-entry/DraftAssessmentList';
+import { useIsOperationAdmitted } from '@/components/navigation/capability-projection/useCapabilityProjection';
+import type { DraftAssessment } from '@/lib/api/academic-publication/grade-drafts';
 import {
   toExactMaximum,
   type LifecycleLearner,
@@ -42,6 +45,16 @@ export default function GradeEntry() {
   const [assessmentId, setAssessmentId] = useState('');
   const guardedLeave = useGuardedLeave();
   const inputValid = UUID_PATTERN.test(assessmentInput.trim());
+  // FR-022: the teacher's own list, offered on the admitted operation alone.
+  // Its name also labels the entry, since the single read is role-admitted.
+  const mayDraft = useIsOperationAdmitted('BP-GRADE-DRAFT-001');
+  const [listed, setListed] = useState<DraftAssessment | null>(null);
+  const openListed = (chosen: DraftAssessment) => {
+    void guardedLeave(async () => {
+      setListed(chosen);
+      setAssessmentId(chosen.id);
+    });
+  };
 
   const assessment = useQuery({
     queryKey: ['academic-publication', 'grade-entry-assessment', assessmentId],
@@ -111,7 +124,7 @@ export default function GradeEntry() {
       <GradeLifecycleEntry
         key={assessmentId}
         assessmentId={assessmentId}
-        assessmentName={assessment.data?.name ?? 'Assessment'}
+        assessmentName={assessment.data?.name ?? (listed?.id === assessmentId ? listed.name : 'Assessment')}
         maxValue={maxValue}
         learners={learners}
         latestVersions={cohort.data?.latest_versions ?? []}
@@ -125,6 +138,7 @@ export default function GradeEntry() {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Grade Entry" description="Draft grades and submit them for review" />
+      {mayDraft && <DraftAssessmentList onOpen={openListed} />}
       <Box
         component="form"
         sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', flexWrap: 'wrap' }}

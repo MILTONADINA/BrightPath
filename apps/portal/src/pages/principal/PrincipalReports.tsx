@@ -5,8 +5,8 @@ import { Link as RouterLink, useNavigate } from "react-router-dom";
 import Link from "@mui/material/Link";
 import {
   LINKED_REPORT_PROJECTIONS,
-  REPORT_PROJECTION_TITLES,
   reportProjectionPath,
+  reportProjectionTitle,
 } from "@/lib/api/tenant-isolation-reports";
 
 const PrincipalReports = () => {
@@ -99,7 +99,7 @@ const PrincipalReports = () => {
               {LINKED_REPORT_PROJECTIONS.map((name) => (
                 <li key={name}>
                   <Link component={RouterLink} to={reportProjectionPath(name)}>
-                    {REPORT_PROJECTION_TITLES[name] ?? name}
+                    {reportProjectionTitle(name)}
                   </Link>
                 </li>
               ))}

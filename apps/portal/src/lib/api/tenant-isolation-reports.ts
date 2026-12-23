@@ -85,9 +85,14 @@ const PROJECTION_NAME = /^[a-z][a-z0-9-]{1,63}$/;
  */
 export const LINKED_REPORT_PROJECTIONS: readonly string[] = ['assessment-mean-scores'];
 
-export const REPORT_PROJECTION_TITLES: Readonly<Record<string, string>> = {
+const REPORT_PROJECTION_TITLES: Readonly<Record<string, string>> = {
   'assessment-mean-scores': 'Mean scores',
 };
+
+/** The display name of a projection; the name itself (which comes from the address) when it has none. */
+export function reportProjectionTitle(name: string): string {
+  return Object.prototype.hasOwnProperty.call(REPORT_PROJECTION_TITLES, name) ? REPORT_PROJECTION_TITLES[name] : name;
+}
 
 export function reportProjectionPath(projection: string): string {
   return `/principal/reports/projections/${encodeURIComponent(projection)}`;

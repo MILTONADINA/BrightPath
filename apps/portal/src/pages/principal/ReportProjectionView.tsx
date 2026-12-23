@@ -7,8 +7,8 @@ import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import {
-  REPORT_PROJECTION_TITLES,
   fetchReportProjection,
+  reportProjectionTitle,
   type ReportProjectionResponse,
 } from '@/lib/api/tenant-isolation-reports';
 import { asTenantIsolationError } from '@/lib/api/tenant-isolation-errors';
@@ -110,7 +110,7 @@ export default function ReportProjectionView() {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box>
         <Typography component="h1" variant="h4" sx={{ fontWeight: 700 }}>
-          Report: {REPORT_PROJECTION_TITLES[projection] ?? projection}
+          Report: {reportProjectionTitle(projection)}
         </Typography>
         <Typography sx={{ color: 'text.secondary' }}>
           Only records you are authorized to see. Every figure names its cohort, currency and time.

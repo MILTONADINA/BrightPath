@@ -117,12 +117,12 @@ function withQueries({ children }: { children: ReactNode }) {
   );
 }
 
-function openScreen() {
+function openScreen(path: string = SCREEN) {
   const route = principalRoutes.find((candidate) => candidate.path === PATTERN);
   const element = route?.children?.[0].element as ReactElement;
   const router = createMemoryRouter(
     [{ path: PATTERN, element }, { path: '*', element: <p>another page</p> }],
-    { initialEntries: [SCREEN] },
+    { initialEntries: [path] },
   );
   render(<RouterProvider router={router} />, { wrapper: withQueries });
 }
@@ -180,6 +180,13 @@ describe('J008 FR-020-AC-004 school mean score report', () => {
 
     expect(grantHomeRoute(projection, undefined, 10_000)).toBe(SCREEN);
   });
+
+  it('J008 FR-020: an address naming no report keeps its own name in the heading', async () => {
+    signIn('admin-1', [VIEW]);
+    openScreen('/principal/reports/projections/constructor');
+
+    expect(await screen.findByRole('heading', { level: 1 }, PAGE_LOAD)).toHaveTextContent('Report: constructor');
+  }, SLOW);
 
   it('J008 FR-020: the reports page links the mean score report', () => {
     signIn('admin-1', [VIEW]);

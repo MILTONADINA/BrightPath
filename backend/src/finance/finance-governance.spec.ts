@@ -13,6 +13,7 @@ import { FinanceGovernanceService } from './finance-governance.service';
 import {
   governedPublicationCurrent,
   lockGovernanceSchool,
+  readableDraftSql,
   requireGovernanceGrant,
 } from './finance-governance-store.helper';
 import { listGovernanceDrafts } from './finance-governance-list.helper';
@@ -1137,6 +1138,36 @@ describe('FR-035 the grant and every scoped read state their predicates', () => 
       `FROM public.access_grant_revocations ir WHERE ir.${tenant} AND ir.grant_id = issuer.id`,
     ])
       expect(sql).toContain(predicate);
+  });
+
+  it('looks for a live twin fund in this school and lists by the grant of that school', async () => {
+    const f = fixture();
+    const p = await f.draft('FUND_POLICY', { rules: [fund] });
+    await f.service.publish(actor, f.input(p.id), now);
+    const d = await f.draft('FUND', fund, 'fund-1');
+    f.query.mockClear();
+    await f.service.publish(actor, f.input(d.id), now);
+    const at = `<${now.toISOString()}>`;
+    const twin = f.query.mock.calls
+      .map(([first, ...rest]) => render(first, rest))
+      .find((sql) => sql.includes('SELECT p.id FROM'));
+    for (const predicate of [
+      `WHERE p.${tenant} AND p.${school}`,
+      "AND p.family = 'FUND' AND p.subject_ref <> <fund-1>",
+      "AND p.event_kind = 'PUBLISH'",
+      `AND p.content = <${JSON.stringify(fund)}>::jsonb`,
+      `AND p.effective_to > ${at}`,
+      `AND n.version > p.version AND n.effective_from <= ${at})`,
+    ])
+      expect(twin).toContain(predicate);
+    const visible = readableDraftSql(
+      actor.tenantId,
+      { userId: actor.userId, mfaVerified: true, impersonated: false },
+      now,
+    );
+    expect(render(visible, [])).toContain(
+      'AND g.organization_id = d.organization_id',
+    );
   });
 
   it('keeps tenant, school and creator in every draft and version read', async () => {

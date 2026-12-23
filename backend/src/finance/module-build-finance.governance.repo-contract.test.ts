@@ -272,6 +272,32 @@ try {
   assert.equal(await governedPublicationCurrent(api,T,O2,inO.id,now),false);
   await refusal(()=>service.publish(at(P1,O2),publication({id:fpd.id},{expected_previous_id:byOther.id}),now),'FINANCE.GOVERNANCE.NOT_AVAILABLE');
   console.log('J175/J196 scope: PASS replay is per creator and school; one school never publishes the draft of another');
+
+  // FR-035: one live fund per content, per school.
+  for(const principal_id of [P1,P2]) for(const organization_id of [O,O2]) await row({ principal_id, organization_id, operations:['finance.governance.fund.draft','finance.governance.fund.publish','finance.governance.fund_policy.draft','finance.governance.fund_policy.publish'] });
+  const otherCustody={...fund,custody_ref:'school-custody-9'};
+  await service.publish(at(P1,O),publication(await service.draft(at(P2,O),{family:'FUND_POLICY',subject_ref:'policy',content:{rules:[fund,otherCustody]},intent_id:randomUUID()},now),{expected_previous_id:inO.id}),now);
+  const fundDraft=(subject_ref,content,school=O)=>service.draft(at(P2,school),{family:'FUND',subject_ref,content,intent_id:randomUUID()},now);
+  const later1=new Date(now.getTime()+3600000), later2=new Date(now.getTime()+7200000);
+  const twinA=await fundDraft('twin-a',fund), twinB=await fundDraft('twin-b',fund);
+  const liveA=await service.publish(at(P1,O),publication(twinA),now);
+  await refusal(()=>service.publish(at(P1,O),publication(twinB),now),'FINANCE.GOVERNANCE.VERSION_CONFLICT');
+  const other=await service.publish(at(P1,O),publication(await fundDraft('twin-c',otherCustody)),now);
+  assert.equal(other.version,1);
+  assert.equal((await service.publish(at(P1,O2),publication(await fundDraft('twin-b',fund,O2)),now)).version,1);
+  await service.publish(at(P1,O),publication(twinA,{expected_previous_id:liveA.id,event_kind:'RETIRE'}),now);
+  const liveB=await service.publish(at(P1,O),publication(twinB,{effective_to:later1.toISOString()}),now);
+  assert.equal(liveB.version,1);
+  const afterExpiry=await service.publish(at(P1,O),publication(await fundDraft('twin-d',fund),{effective_from:later2.toISOString()}),now);
+  assert.equal(afterExpiry.version,1);
+  console.log('J175/J196 twin funds: PASS refused while live; allowed for other content, another school, after retirement and after expiry');
+
+  const ONLY2=await person('only-two');
+  await row({ principal_id:ONLY2, organization_id:O2, operations:['finance.governance.fund_policy.draft'] });
+  const seen=(await service.listDrafts(T,{ tenantWide:false, organizationIds:[O,O2] },{limit:100},reader(ONLY2))).data;
+  assert.ok(seen.length>0);
+  assert.deepEqual([...new Set(seen.map(d=>d.organization_id))],[O2]);
+  console.log('J175/J196 school grant listing: PASS a grant in one school lists no draft of another');
 } finally { await db.close(); }
 `;
 
@@ -298,4 +324,6 @@ it('J175/J196 replay the chain and exercise real policy, fund and provider write
   expect(output).toContain('J175/J196 recovery: PASS');
   expect(output).toContain('J175/J196 grants: PASS');
   expect(output).toContain('J175/J196 scope: PASS');
+  expect(output).toContain('J175/J196 twin funds: PASS');
+  expect(output).toContain('J175/J196 school grant listing: PASS');
 }, 190_000);

@@ -7,7 +7,6 @@ import {
   type FinanceGovernanceActor,
   type FinanceGovernanceFamily,
   type GovernanceVersion,
-  governanceUnavailable,
 } from './finance-governance-contract.helper';
 
 export type FinanceGovernanceDb = Pick<Prisma.TransactionClient, '$queryRaw'>;

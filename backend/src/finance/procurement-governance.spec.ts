@@ -1,3 +1,5 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
@@ -70,7 +72,7 @@ const draft = {
   kind: 'PURCHASE_ORDER' as const,
   record_id: 'record-1',
   event_kind: 'PUBLISH' as const,
-  content: order as unknown as Prisma.JsonObject,
+  content: order as Prisma.JsonObject,
   currency: 'KES',
   total_amount: '3.00',
   created_by: 'drafter',
@@ -823,6 +825,18 @@ describe('FR-031/FR-032 a version dated ahead does not freeze the record', () =>
     await expect(
       amend({ content: order, currency: 'KES' }),
     ).rejects.toMatchObject(conflict);
+    mocked.latestVersion.mockResolvedValue({
+      ...pending,
+      event_kind: 'WITHDRAW',
+      effective_from: new Date('2000-01-01T00:00:00Z'),
+    });
+    await expect(
+      amend({
+        event_kind: 'WITHDRAW',
+        content: undefined,
+        currency: undefined,
+      }),
+    ).rejects.toMatchObject(conflict);
   });
 });
 
@@ -1067,5 +1081,17 @@ describe('FR-031/FR-033 each predicate is in the statement, with its value', () 
     expect(
       mocked.lockProcurementSchool.mock.invocationCallOrder[0],
     ).toBeLessThan(mocked.latestVersion.mock.invocationCallOrder[0]);
+  });
+});
+
+describe('FR-031 the governed finance sources carry no escape cast', () => {
+  it('uses no double or any cast in governed sources and tests', () => {
+    const escape = /\bas\s+(unknown\s+as|any)\b/;
+    const offenders = readdirSync(__dirname)
+      .filter((name) => /govern|^finance-procurement-governance/.test(name))
+      .filter((name) =>
+        escape.test(readFileSync(join(__dirname, name), 'utf8')),
+      );
+    expect(offenders).toEqual([]);
   });
 });

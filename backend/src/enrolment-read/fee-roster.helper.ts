@@ -1,7 +1,8 @@
 /**
  * Feature 96 FR-016: the members a fee run bills. Year and grade come from
  * stored facts (the membership's calendar version and the linked section's
- * class); a term run takes a membership that began by the term's end.
+ * class); a term run takes a membership that began by the term's end, and reads
+ * the term's legacy row of a learner whose open membership begins later.
  */
 import type { Prisma } from '@prisma/client';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
@@ -42,6 +43,7 @@ export async function feeRoster(
       tenantId: scope.tenantId,
       organizationId: scope.organizationId,
       ...(learnerIds ? { learnerIds } : {}),
+      ...(termEnd ? { begunBy: termEnd } : {}),
     },
     (m) =>
       m.academicYearId === scope.academicYearId &&

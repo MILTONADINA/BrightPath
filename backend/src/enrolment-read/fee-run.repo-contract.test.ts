@@ -94,11 +94,11 @@ describe('FR-016 fee obligations', () => {
     await db.stop();
   });
 
-  function end(membershipId: string) {
+  function end(membershipId: string, s: SeededSchool = school) {
     return prisma.enrolment_membership_ends.create({
       data: {
-        tenant_id: school.tenantId,
-        organization_id: school.schoolId,
+        tenant_id: s.tenantId,
+        organization_id: s.schoolId,
         membership_id: membershipId,
         ended_on: new Date('2026-03-01T00:00:00Z'),
         effective_at: new Date('2026-03-01T06:00:00Z'),
@@ -144,6 +144,60 @@ describe('FR-016 fee obligations', () => {
   });
 
   const WITHDRAWN = 'withdrawn_membership_old_row_enrolled';
+
+  it('AC6 a term run never drops a learner whose membership begins after the term', async () => {
+    // Its own tenant and school: the shared school's lists stay as they are.
+    const own = await seedSchool(prisma, await seedTenant(prisma));
+    const officer = {
+      tenantId: own.tenantId,
+      scope: { tenantWide: false, organizationIds: [own.schoolId] },
+      actorId: await seedUser(prisma, own.tenantId),
+    };
+    const cohort = await seedCohort(prisma, own);
+    await publishLink(prisma, own, cohort);
+    const next = await seedCohort(prisma, own);
+    await publishLink(prisma, own, next);
+    const late = await seedStudent(prisma, own);
+    const lateLegacy = await seedLegacy(prisma, own, late);
+    await seedMembership(prisma, own, late, cohort, '2026-05-04');
+    // Withdrawn in the term, then placed again after it.
+    const rejoined = await seedStudent(prisma, own);
+    await seedLegacy(prisma, own, rejoined);
+    await end(await seedMembership(prisma, own, rejoined, cohort), own);
+    await seedMembership(prisma, own, rejoined, next, '2026-05-04');
+
+    const batch = await captureBatch(
+      prisma,
+      new FinanceObligationPayerSource(),
+      officer,
+      {
+        fee_policy_version_id: await seedFeeVersion(prisma, own),
+        intent_id: randomUUID(),
+        term_id: own.termId,
+      },
+    );
+    await processPendingChunk(prisma, officer, batch);
+
+    const decided = new Map(
+      (await items(batch.id)).map((i) => [i.student_id, i]),
+    );
+    expect([...decided.keys()].sort()).toEqual([late, rejoined].sort());
+    expect(decided.get(late)).toMatchObject({
+      enrollment_id: lateLegacy,
+      outcome: 'issued',
+      refusal_reason: null,
+    });
+    expect(decided.get(rejoined)).toMatchObject({
+      outcome: 'refused',
+      refusal_reason: WITHDRAWN,
+    });
+    const invoices = await prisma.invoices.findMany({
+      where: { tenant_id: own.tenantId },
+    });
+    expect(
+      invoices.map((i) => [i.student_id, i.total_amount.toFixed(2)]),
+    ).toEqual([[late, '1500.00']]);
+  });
 
   it('AC6 every learner of the section is billed exactly once, at the version amount', async () => {
     const billed = [

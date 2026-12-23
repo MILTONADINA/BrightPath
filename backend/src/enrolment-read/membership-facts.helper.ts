@@ -51,6 +51,11 @@ export interface FactsQuery extends SchoolScope {
   learnerIds?: readonly string[];
   /** Civil day of a dated read (attendance). Absent: memberships not ended. */
   asOf?: Date;
+  /**
+   * Last day of a term run. An open membership that begins after it does not
+   * own the learner-year, so the term's legacy row is still read.
+   */
+  begunBy?: Date;
 }
 
 const none = (): MembershipFacts => ({
@@ -210,8 +215,19 @@ export async function loadMembershipFacts(
       gradeLevelId: section.classes.grade_level_id,
     });
   }
-  facts.superseded = supersededYears(memberships, yearOf, facts, q.asOf);
-  const placedYears = new Set(facts.placed.map(yearKey));
+  const owners = memberships.filter(
+    (m) => !q.begunBy || endedOn.has(m.id) || m.effective_from <= q.begunBy,
+  );
+  const ownerIds = new Set(owners.map((m) => m.id));
+  const placed = facts.placed.filter((m) => ownerIds.has(m.membershipId));
+  const placedYears = new Set(placed.map(yearKey));
+  facts.superseded = supersededYears(
+    owners,
+    yearOf,
+    placedYears,
+    facts.unplaced,
+    q.asOf,
+  );
   facts.withdrawn = facts.superseded.filter(
     (year) => !placedYears.has(yearKey(year)),
   );
@@ -229,11 +245,11 @@ const yearKey = (m: SupersededYear) => `${m.learnerId}:${m.academicYearId}`;
 function supersededYears(
   memberships: Awaited<ReturnType<typeof readMemberships>>,
   yearOf: ReadonlyMap<string, string>,
-  facts: MembershipFacts,
+  placed: ReadonlySet<string>,
+  unplacedMemberships: readonly UnplacedMembership[],
   asOf?: Date,
 ): SupersededYear[] {
-  const placed = new Set(facts.placed.map(yearKey));
-  const unplaced = new Set(facts.unplaced.map(yearKey));
+  const unplaced = new Set(unplacedMemberships.map(yearKey));
   const owned = new Map<string, SupersededYear>();
   for (const m of memberships) {
     const academicYearId = yearOf.get(m.calendar_version_id);

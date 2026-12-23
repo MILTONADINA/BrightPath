@@ -146,7 +146,14 @@ async function inbox(rows: Row[]) {
     controllers: [NotificationController],
     providers: [
       NotificationRecordsService,
-      { provide: PrismaService, useValue: { notifications: table } },
+      {
+        provide: PrismaService,
+        useValue: {
+          notifications: table,
+          // No message is under restriction here (FR-006 withholds its preview).
+          comm_moderation_restrictions: { findMany: jest.fn(async () => []) },
+        },
+      },
     ],
   })
     .overrideGuard(SupabaseGuard)
@@ -418,8 +425,14 @@ describe('phone notification inbox: wire bodies the phone decodes', () => {
     const { controller } = await inbox([
       row(1),
       row(2, { status: 'read' }),
+      // A message notification always records its conversation.
       row(3, {
-        metadata: { route: '/messages/abc', type: 'message', id: 'abc' },
+        metadata: {
+          route: '/messages/abc',
+          type: 'message',
+          id: 'abc',
+          conversationId: uuid(900),
+        },
       }),
     ]);
     const list = await controller.getNotifications(me, { limit: 2 });

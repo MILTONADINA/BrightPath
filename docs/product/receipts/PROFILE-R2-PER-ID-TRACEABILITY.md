@@ -17,7 +17,7 @@ its evidence-owed list; this file supersedes its tables as the current per-ID vi
 | `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` | `7f52ded3a1e1d53687f4cdbc18d35eda21b3d7628ea6c7ed6090c49adff6d65e` |
 | `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` | `daf290e3affc43b2b18f0f15dafa224fc3aa521bd82a171b030510176a36a6d2` |
 | `docs/audit/RECLASS_COMPARISON_20261129.md` | `0dfc08324040c2b84acd37d19d655f2442967545b4b8c6add2bdcb7bf330db67` |
-| `backend/src/release-catalogue/release-catalogue.entries.ts` | `56055dfe96da0771c370fa107c5d337fb96d6a7a464337d9227fbf65e81a45d4` |
+| `backend/src/release-catalogue/release-catalogue.entries.ts` | `8dee4c8d1a4c8f2c506131b624849762e15365dd6940131f3c8e65a44f2a4fd3` |
 
 ## 1. The 19 compared classifications and their live register cells
 
@@ -80,7 +80,7 @@ operation enables nothing; a signed manifest must admit it.
 | 23 | `BP-ATTENDANCE-POLICY-001` | 26 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 12 / 0 / 1 | `attendance.policy.current`, `attendance.policy.draft`, `attendance.policy.list`, `attendance.policy.publish` |
 | 24 | `BP-ATTENDANCE-SESSION-001` | 28 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 12 / 0 / 1 | `attendance.session.open` |
 | 25 | `BP-ATTENDANCE-CAPTURE-001` | 23 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 13 / 0 / 0 | none |
-| 26 | `BP-ATTENDANCE-COMMIT-001` | 24 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 13 / 0 / 0 | `attendance.session.commit` |
+| 26 | `BP-ATTENDANCE-COMMIT-001` | 24 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 13 / 0 / 0 | `attendance.class.markable_list`, `attendance.session.commit` |
 | 27 | `BP-ATTENDANCE-CORRECT-001` | 25 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 12 / 0 / 1 | `attendance.commit.read`, `attendance.mark.correct` |
 | 28 | `BP-ATTENDANCE-PROJECTION-001` | 27 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 12 / 0 / 1 | `attendance.session.list`, `attendance.session.read`, `attendance.session.roster` |
 | 29 | `BP-ASSESSMENT-DEFINE-001` | 20 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `academic.assessment_definition.change`, `academic.assessment_definition.define` |

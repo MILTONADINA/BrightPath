@@ -1,0 +1,304 @@
+{
+  "verdict": "FIX",
+  "head": "d3a378682f93495fe3a07b3ab8bf55bc7d53a4c8",
+  "gates_on_head": "red: [6] (caused; base is also red on [6], for environment and owner-signature suites only), [17] (caused: 3 G3.4 proofs, green on base; 1 more needs PostgreSQL), [26] (caused), [41] (caused: PROFILE-R2 traceability; its other three reds are red on base too), [73] (red on base too: shallow clone), [84] (caused: 6 repo-contract tests and 2 census specs; 1 more repo-contract test is red on base), [93] (caused). This head is NOT joinable.",
+  "findings": [
+    {
+      "file": "backend/src/attendance/attendance-register-correction.service.ts",
+      "line": 104,
+      "clause": "feature 31 correction rule 5; FR-010",
+      "severity": "high",
+      "command": "scratch copy: jest probe spec built from the http spec and its spec-helper, adding the students, student_enrollments and entry upsert doubles",
+      "last_line": "P1 legacy edit 201 excused submitted / P1 correction 201 ... \"version_no\":2,\"status\":\"absent\",\"previous_status\":\"excused\"",
+      "what": "base_version_no does not see an in-place edit. On a submitted register the existing POST /attendance/entries (with correction_reason) rewrote the stored mark present to excused; a correction sent afterwards with base_version_no 1 by a caller who saw \"present\" was accepted 201 and became the effective mark. So version 1 is rewritten until the first correction exists, and the phone \"keep mine\" (base_version_no 1, as the builder advises) silently overrides a change the teacher never saw. Sequential, no race needed."
+    },
+    {
+      "file": "backend/src/attendance/attendance-register-reopen.helper.ts",
+      "line": 80,
+      "clause": "feature 31 correction rules 2, 5 and 8; build brief task 1",
+      "severity": "high",
+      "command": "scratch copy: jest probe spec built from the http spec and its spec-helper, adding the students, student_enrollments and entry upsert doubles",
+      "last_line": "P4 patch 200 draft / P4 edit 201 absent",
+      "what": "Reopen newly opens an unreasoned overwrite of an approved register. On the base an approved register could not be PATCHed (attendance-records.service.ts:125). After reopen it is \"submitted\", a capture teacher PATCHes it to \"draft\" (200), then POST /attendance/entries overwrites a mark with no reason and no prior value kept (201). The builder reported the submitted-to-draft path but not that reopen now leads approved registers into it."
+    },
+    {
+      "file": "docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md",
+      "line": 0,
+      "clause": "cloud verifier gate rule: a red the piece causes is a failure",
+      "severity": "high",
+      "command": "node scripts/profile-r2-per-id-traceability.mjs --check (head, then base)",
+      "last_line": "head: CHECK DRIFT docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md / base: CHECK OK",
+      "what": "Gate [41] sub-check red, caused by the two new catalogue entries under BP-ATTENDANCE-CORRECT-001, and absent from the builder's owner_must_add. Owner step: node scripts/profile-r2-per-id-traceability.mjs."
+    },
+    {
+      "file": "scripts/wire-contract-inventory.json",
+      "line": 0,
+      "clause": "cloud verifier gate rule",
+      "severity": "high",
+      "command": "bash <section [93]>; node scripts/check-wire-contract-roundtrip.mjs --write in the scratch copy, then git diff",
+      "last_line": "FAIL: committed scripts/wire-contract-inventory.json is stale (diff: handlersWithResponseDto 849 to 851)",
+      "what": "Gate [93] red, caused by the two new handlers, and absent from the builder's owner_must_add."
+    },
+    {
+      "file": "backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts",
+      "line": 104,
+      "clause": "cloud verifier gate rule; build brief Rules (no baseline entry)",
+      "severity": "high",
+      "command": "pnpm --filter backend exec jest src/common/tenancy/G3.3.catalogue-scope-census.spec.ts (head fails; all five pass on base: 115/115)",
+      "last_line": "Tests:       2 failed, 8 passed, 10 total",
+      "what": "Red on head, green on base: catalogued tenant routes 119 expected, 121 found. Disclosed by the builder under owner_must_add; still red."
+    },
+    {
+      "file": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts",
+      "line": 766,
+      "clause": "cloud verifier gate rule; build brief Rules (no baseline entry)",
+      "severity": "high",
+      "command": "pnpm --filter backend exec jest src/common/tenancy/G3.3.first-half-operations.spec.ts (head fails; all five pass on base: 115/115)",
+      "last_line": "Tests:       1 failed, 90 passed, 91 total",
+      "what": "Red on head, green on base: guard ids 73 expected, 74 found. Disclosed by the builder under owner_must_add; still red."
+    },
+    {
+      "file": "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts",
+      "line": 59,
+      "clause": "cloud verifier gate rule; build brief Rules (no baseline entry)",
+      "severity": "high",
+      "command": "pnpm --filter backend exec jest src/common/guards/release-operation-disabled.census.G5.5.spec.ts (head fails; all five pass on base: 115/115)",
+      "last_line": "Expected length: 3241 / Received length: 3243",
+      "what": "Red on head, green on base: compiled and typed binding counts. Disclosed by the builder under owner_must_add; still red."
+    },
+    {
+      "file": "backend/src/common/separation-of-duty.census.spec.ts",
+      "line": 300,
+      "clause": "cloud verifier gate rule; build brief Rules (no baseline entry)",
+      "severity": "high",
+      "command": "pnpm --filter backend exec jest src/common/separation-of-duty.census.spec.ts (head fails; all five pass on base: 115/115)",
+      "last_line": "missing \"attendance.register.mark.correct\", \"attendance.register.reopen\"",
+      "what": "Red on head, green on base: both entries unclassified. Disclosed by the builder under owner_must_add; still red."
+    },
+    {
+      "file": "backend/src/release-authority/production-mode-admission-census.spec.ts",
+      "line": 0,
+      "clause": "cloud verifier gate rule; build brief Rules (no baseline entry)",
+      "severity": "high",
+      "command": "pnpm --filter backend exec jest src/release-authority/production-mode-admission-census.spec.ts (head fails; all five pass on base: 115/115)",
+      "last_line": "Tests:       3 failed, 3 total",
+      "what": "Red on head, green on base: matrix and catalogue not regenerated. Disclosed by the builder under owner_must_add; still red."
+    },
+    {
+      "file": "backend/src/attendance/attendance-register-correction.http.spec.ts",
+      "line": 1,
+      "clause": "brief check 2 (remove a predicate and a test fails); feature 31 explicit predicates and sibling fixtures",
+      "severity": "medium",
+      "command": "one mutant at a time: pnpm exec jest src/attendance/attendance-register-correction.http.spec.ts --maxWorkers=1",
+      "last_line": "Tests:       34 passed, 34 total (each surviving mutant)",
+      "what": "Every query carries its predicates, but most are unproven. Removing any one of these leaves 34/34 green: service.ts register read tenant_id, organization_id; write.helper intent lookup tenant_id, organization_id; entry lookup tenant_id, organization_id and attendance_record_id (the resource predicate: without it a correction can attach to the learner's mark on another register); latest-version lookup tenant_id, organization_id; register bump tenant_id, organization_id; reopen.helper intent lookup and leaf tenant_id, organization_id; grantedRegisterSchool record tenant_id and class tenant_id, organization_id. The test world seeds one register and one entry, so there is no sibling row for a dropped predicate to match."
+    },
+    {
+      "file": "backend/src/attendance/dto/attendance-register-correction.dto.ts",
+      "line": 45,
+      "clause": "FR-011 (enabled statuses); feature 31 correction rule 7",
+      "severity": "medium",
+      "command": "scratch copy: jest probe spec built from the http spec and its spec-helper, adding the students, student_enrollments and entry upsert doubles",
+      "last_line": "P2 201 half_day",
+      "what": "With a published policy enabling only present and absent, a correction to half_day is accepted. The service reads that policy for its window but not its statuses; the sibling configured-session correction refuses ATTENDANCE_STATUS_NOT_ENABLED (attendance-correction-write.helper.ts:72)."
+    },
+    {
+      "file": "supabase/migrations/20261223120000_attendance_register_corrections.sql",
+      "line": 117,
+      "clause": "brief check 6 (stable refusal codes)",
+      "severity": "medium",
+      "command": "read common/filters/prisma-error.mapper.ts; not executed",
+      "last_line": "",
+      "what": "Once a mark has a correction, the existing PATCH and POST entry paths hit this trigger. The mapper has no case for a trigger check_violation, so the expected answer is a generic 500. Disclosed by the builder; not run here."
+    },
+    {
+      "file": "backend/src/attendance/attendance-register-reopen.helper.ts",
+      "line": 130,
+      "clause": "brief check 6",
+      "severity": "low",
+      "command": "scratch copy: jest probe spec built from the http spec and its spec-helper, adding the students, student_enrollments and entry upsert doubles",
+      "last_line": "P3a reopen 500 (test app has no global filter)",
+      "what": "An intent_id already used by another school of the same tenant misses the school-scoped replay lookup and hits the tenant-wide unique key. Reopen rethrows the raw P2002 (production maps it to a generic 409 CONFLICT, not ATTENDANCE_INTENT_CONFLICT); correct answers \"recorded concurrently\", which is not what happened."
+    },
+    {
+      "file": "backend/src/attendance/attendance-register-correction.http.spec.ts",
+      "line": 1,
+      "clause": "brief check 1 (test strength)",
+      "severity": "low",
+      "command": "mutants as above",
+      "last_line": "Tests:       34 passed, 34 total",
+      "what": "Also unproven: latest-version ordering (asc for desc survives: no test reaches a third correction on a known base), the reopen DTO blank-reason rule, both unique-violation race recoveries, and the reopen status guard under a race (either one of its two guards can be removed; removing both fails a test)."
+    },
+    {
+      "file": "supabase/migrations/tests/preflight-g3-4.helper.mjs",
+      "line": 348,
+      "clause": "cloud verifier gate rule",
+      "severity": "high",
+      "command": "Docker-free [17] portable suites on head and base; then head in the scratch copy with the catalogue regenerated and the two pins raised",
+      "last_line": "head: not ok 747, 748, 749 \"G3.4 ... whole-chain proof\"; base: 319/319; scratch with both fixes: 61/61 and 260/260",
+      "what": "Gate [17] red, caused. Needs a regenerated operation-catalogue.json AND two pins raised: line 348 operations 176 to 178, line 361 tables 316 to 318. Absent from the builder's owner_must_add."
+    },
+    {
+      "file": "backend/operation-catalogue.json",
+      "line": 0,
+      "clause": "cloud verifier gate rule",
+      "severity": "high",
+      "command": "bash <section [84]> on head and base",
+      "last_line": "head gate run: 513/519; rerun of the failing suites: 512/519; base: only \"owner show produces exact baseline...\" fails",
+      "what": "Gate [84] red, caused: in the rerun, five INV-SEC-265 tests in profile-kind-staging and profile-contract-set and \"generated signed school profile and WIDEN payload admit and stage\" fail with OPERATION_NOT_CATALOGUED. They clear after the catalogue is regenerated (37/38 in scratch, the one left is the base failure). The separation-of-duty and G3.3 first-half failures in this section are the census findings. Not disclosed by the builder."
+    },
+    {
+      "file": "scripts/release-artifact-http-census.test.mjs",
+      "line": 128,
+      "clause": "cloud verifier gate rule",
+      "severity": "high",
+      "command": "bash <section [6]>; then in the scratch copy regenerate operation-catalogue.json and portal-release-calls.json, raise the pin, and rerun the suites",
+      "last_line": "head: \"backend production build (exit 1)\", \"release artifact HTTP census (exit 1, 3/5)\"; after: census 5/5, portal release-call census 21/21, completeness 24/24, build catalogue 12/12, unmapped ratchet 10/10",
+      "what": "Gate [6] red, caused: the production build rejects the stale operation catalogue. Regenerating it is not enough. TYPED_CATALOGUE_BINDINGS 158 must become 160, and docs/security/inventories/portal-release-calls.json (catalogue_entry_count 176 to 178) must be regenerated with node scripts/check-portal-release-calls.mjs --write. Neither is in the builder's owner_must_add."
+    },
+    {
+      "file": "backend/openapi.json",
+      "line": 0,
+      "clause": "contract freshness gate [26]",
+      "severity": "high",
+      "command": "bash <section [26]>",
+      "last_line": "FAIL: OpenAPI freshness (first difference /api/v1/attendance/records/{id}/corrections)",
+      "what": "Gate [26] red, caused. Disclosed by the builder; the OpenAPI file and the projections are generated files outside the builder's lane and are still stale on this head."
+    },
+    {
+      "file": "deploy/selfhost/practice/practice-root-core.cjs",
+      "line": 113,
+      "clause": "feature 31 correction rule 9 (features/feature-31-record-boundaries.md:148)",
+      "severity": "medium",
+      "command": "scratch script: regenerate the catalogue, build the practice first-school SCHOOL profile with allowlist() and print the matching enabled_operations",
+      "last_line": "[\"backend:POST /api/v1/attendance/records/:id/corrections\",\"backend:POST /api/v1/attendance/records/:id/reopen\"]",
+      "what": "The practice generator enables every catalogue entry whose requirement is in list A unless --omit names it, so both routes are enabled in the generated practice profile while no reader shows a correction. Admission still needs a signed manifest. The owner's real signing path was not traced. Either omit both until the readers overlay corrections, or ship the reader overlay with this piece."
+    }
+  ],
+  "criteria": [
+    {
+      "check": "1 each acceptance criterion fails without the change",
+      "result": "PASS",
+      "proof": "Head: 34/34, catalogue spec 4/4, migration suite 4/4. Targeted mutants killed: AC1 (version number, rewrite of version 1, register bump), AC2 (blank correction reason), AC3 (class permission), AC4 (class permission, grant and register predicates removed together: 2 AC4 tests fail), AC5 (approved made correctable, status predicate, reopen school grant, approval gate, reopen capability, both reopen status guards), AC6 (sync rewrite refusal removed), AC7 (replay, intent compare, reopen replay), AC8 (each of 7 triggers, RLS on corrections, version unique), AC9 (literal copy, fragment, module registration). The sync approved-register refusal alone survives the AC6 test; no sync file changed."
+    },
+    {
+      "check": "2 tenant, school and resource predicates",
+      "result": "FAIL",
+      "proof": "Present on every query by reading, but removing most of them leaves the suite green (finding)."
+    },
+    {
+      "check": "3 a role name grants nothing",
+      "result": "PASS",
+      "proof": "Label-only principal refused on both routes; role rows only narrow. CORRECT and CAPTURE are both held only by the teacher role, so the surviving capability-swap, grantsAt and impersonation mutants are redundant guards, not holes."
+    },
+    {
+      "check": "4 unbound or erroring source refuses",
+      "result": "PASS",
+      "proof": "No published window refuses; no grant refuses. Caveat: no reader shows a correction (builder not_done), so both operations must stay disabled. Release-restricted runtimes refuse them; development and test runtimes are report-only and serve them, as for every disabled entry."
+    },
+    {
+      "check": "5 nobody acts on themselves",
+      "result": "PASS",
+      "proof": "Not applicable: no rule names a second person for either operation and neither targets the actor. Actor id is the verified non-impersonated subject. No approver id is stored, so a reopener cannot be compared with the approver."
+    },
+    {
+      "check": "6 stable codes, no protected identifier",
+      "result": "FAIL",
+      "proof": "New refusals carry codes and no identifier; see the trigger 500 and intent-reuse findings."
+    },
+    {
+      "check": "7 no cast, suppression, skip or lowered baseline",
+      "result": "PASS",
+      "proof": "grep over the changed ts and mjs files found none; no baseline, floor, pin, script or generated file in the diff."
+    },
+    {
+      "check": "8 nothing admitted or enabled",
+      "result": "PASS",
+      "proof": "Two catalogue entries, refused while unadmitted (spec and mutant); no capability, role or flag changed."
+    },
+    {
+      "check": "9 migration additive, RLS, no row moved",
+      "result": "PASS",
+      "proof": "Two new tables with RLS and deny policies, one new trigger on attendance_entries; no existing migration edited, no stored row written."
+    },
+    {
+      "check": "10 every file inside the lane",
+      "result": "PASS",
+      "proof": "The build brief has no Lane section. All 18 files are in the builder's declared lane and serve the task."
+    },
+    {
+      "check": "stands alone against origin/dev; module registered",
+      "result": "PASS",
+      "proof": "9 commits, 18 files; git merge-tree with origin/dev 5e4c37e8 is clean; controller and service are registered in AttendanceModule."
+    }
+  ],
+  "gate_sections": {
+    "[1]": "PASS (1330 files) | SECTION_FAIL=0",
+    "[2]": "PASS: 8233 source files scanned with four per-tree floors | SECTION_FAIL=0",
+    "[5]": "PASS (1/1, floor 1) | SECTION_FAIL=0",
+    "[5a]": "capped-result completeness ratchet: PASS (0 frozen finding(s), 0 resolved fingerprint(s)) | SECTION_FAIL=0",
+    "[6]": "SECTION_FAIL=1; FAIL: backend production build (exit 1): || FAIL: operation catalogue does not match the built artifact: || FAIL: backend build operation catalogue (exit 1, 11/12, floor 12): || FAIL: hosted operator bootstrap PostgreSQL platform-lock contention (initdb and pg_ctl required) (exit 1, 0/1, floor 1): || FAIL: ADR-007 Amendment 4 signing script (no signature) (exit 1, 3/13, floor 13): || FAIL: owner signature receipt tool (no signature) (exit 1, 2/35, floor 35): || FAIL: owner-cells packet (no signature) (exit 1, 2/12, floor 11): || FAIL: release artifact HTTP census (exit 1, 3/5, floor 5): || FAIL: operation catalogue completeness (exit 1, 22/24, floor 24): || FAIL: release catalogue unmapped-route ratchet (exit 1, 8/10, floor 10): || FAIL: portal release-call census (exit 1, 20/21, floor 21):",
+    "[8]": "REMAINING: apps/portal/src/tests/webhooks/stripe-webhook.test.ts: 1 references; lines 124 | SECTION_FAIL=0",
+    "[10]": "PASS (15451 backend, 8409 portal, 797 flutter, 605 edge files scanned) | SECTION_FAIL=0",
+    "[11]": "PASS | SECTION_FAIL=0",
+    "[14]": "PASS | SECTION_FAIL=0",
+    "[15a]": "PASS: scripts/deploy zero-warning lint | SECTION_FAIL=0",
+    "[16]": "PASS | SECTION_FAIL=0",
+    "[25]": "PASS (4/4, floor 4) | SECTION_FAIL=0",
+    "[26]": "SECTION_FAIL=1; FAIL: OpenAPI freshness (exit 1): || FAIL: backend/openapi.json is stale. Run: cd backend && npm run swagger:export",
+    "[31]": "PASS: vendored baseline carries the canonical public contract (395 tables, 4927 columns, 1036 foreign keys, 0 enums). | SECTION_FAIL=0",
+    "[34b]": "PASS (improved — tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update) | SECTION_FAIL=0",
+    "[35]": "PASS: all 109 gates parsed and 541 active gate sources scanned (427 JS, 46 Python, 33 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root floor | SECTION_FAIL=0",
+    "[36]": "PASS: 627 Flutter test files — 0 orphans | SECTION_FAIL=0",
+    "[37]": "PASS: 19827 source files — every role-rank call site is declared (16 allowed, all others use capabilities) | SECTION_FAIL=0",
+    "[38]": "Ran all test suites within paths \"src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts\", \"src/finance/invoice-ledger-projection.SEC-045-046.pglite.spec.ts\". | SECTION_FAIL=0",
+    "[41]": "SECTION_FAIL=1; FAIL: detector execution contract proofs (exit 1, 141 tests, floor 136): || FAIL: test_detector_artifact_refuses_an_unreviewed_protocol (scripts.masterpiece.test_detector_contract.DetectorArtifactMaterializationTests.test_detector_artifact_refuses_an_unreviewed_protocol) || FAIL: test_detector_protocol_dispatch_rejects_an_unreviewed_protocol (scripts.masterpiece.test_detector_contract.DetectorClaudeProtocolTests.test_detector_protocol_dispatch_rejects_an_unreviewed_proto || FAIL: test_detector_protocol_refuses_an_unreviewed_or_disagreeing_version (scripts.masterpiece.test_detector_contract.DetectorProtocolPolicyTests.test_detector_protocol_refuses_an_unreviewed_or_disagr || FAIL: test_detector_strict_mode_cross_checks_the_caller_version_against_the_contract (scripts.masterpiece.test_detector_contract.DetectorStrictModeTests.test_detector_strict_mode_cross_checks_the_call || FAILED (failures=4) || FAIL: pinned reconciliation tool refuses an implicit write (INV-VERIFY-221) (exit 1, 8/9, floor 9): || FAIL: K14 subset reconciliation outputs are fresh (exit 1, 0/3, floor 3): || FAIL: PROFILE-R2 per-ID traceability is generated and fresh (exit 1, 1/3, floor 3):",
+    "[42]": "PASS: 94 DTO->column bounds across 1194 DTO files, 4082 bounded decorators, and 1305 Prisma models | SECTION_FAIL=0",
+    "[43]": "PASS | SECTION_FAIL=0",
+    "[44]": "PASS | SECTION_FAIL=0",
+    "[46]": "PASS: 2226 whole request-object bindings across 1097 controllers use validated DTO classes | SECTION_FAIL=0",
+    "[47]": "PASS: 3092 Prisma date/money native types match 474 applied tables | SECTION_FAIL=0",
+    "[52]": "PASS: 0 supabase_tables / 0 supabase_columns / 0 prisma_include_columns (at baseline) | SECTION_FAIL=0",
+    "[53]": "OK: 0 advertised-but-rejected query keys (baseline 0) | SECTION_FAIL=0",
+    "[54]": "OK: 0 unvalidated binding(s) (baseline 0) | SECTION_FAIL=0",
+    "[55]": "PASS: 14583 executable sources contain no direct schema/privilege execution bypass | SECTION_FAIL=0",
+    "[56]": "PASS: 3205 operations / 3157 success responses; 1360 schema omissions (exact baseline sealed) | SECTION_FAIL=0",
+    "[57]": "PASS: 31 maintenance/proposal paths are registered and shrink-only | SECTION_FAIL=0",
+    "[62]": "PASS: migration RLS lint — 1467 public tables in 736 migrations, 123 control-plane exemptions, 0 baselined violations | SECTION_FAIL=0",
+    "[63]": "PASS (18/18, floor 18) | SECTION_FAIL=0",
+    "[64]": "PASS (11/11, floor 11) | SECTION_FAIL=0",
+    "[67]": "PASS (17 tests, floor 17) | SECTION_FAIL=0",
+    "[68]": "PASS: no third-party source text in 1520 tracked Markdown files (floor 200); no reference names in tracked text or paths | SECTION_FAIL=0",
+    "[69]": "check-migration-order: PASS (736 migrations at HEAD, 1 added vs merge base, base newest 20261222091000) | SECTION_FAIL=0",
+    "[72]": "domain persistence contract: 554 findings (FR-001=21, FR-006=5, FR-008=302, FR-014=226); 554 recorded debt | SECTION_FAIL=0",
+    "[73]": "SECTION_FAIL=1; FAIL: migration review mutation proof (exit 1, 38/39, floor 39):",
+    "[83]": "PASS (2/2, floor 2) | SECTION_FAIL=0",
+    "[84]": "SECTION_FAIL=1; FAIL: backend repo-contract jest (exit 1, 513/519, floor 439): || FAIL src/release-authority/boot-baseline-v2.repo-contract.test.ts (69.233 s) || FAIL src/common/separation-of-duty.census.spec.ts || FAIL src/common/tenancy/G3.3.first-half-operations.spec.ts (35.594 s)",
+    "[85]": "PASS: INV-VERIFY-010 — 491 gate sources, 152 directory walkers; no absent-root fallback turns missing evidence into a pass | SECTION_FAIL=0",
+    "[87]": "PASS (8/8, floor 8) | SECTION_FAIL=0",
+    "[88]": "PASS: 736 migrations replayed; 1474 public tables, 1933 policies, 0 tables end with an authenticated write privilege, 0 gated by tenant identity alone (0 baselined, ceiling pinned) | SECTION_FAIL=0",
+    "[89]": "PASS: 32 known guard(s) without admission evidence (baseline, shrink-only); no new guard lacks an admission proof. | SECTION_FAIL=0",
+    "[90]": "PASS: no suite mocks its own subject and no invoke double branches on the request payload. | SECTION_FAIL=0",
+    "[91]": "Ran all test suites within paths \"src/finance/finance-user-organization.SEC-115.http.spec.ts\", \"src/feature-flags/feature-flags-overrides.SEC-116.http.spec.ts\". | SECTION_FAIL=0",
+    "[92]": "PASS (1/1, floor 1) | SECTION_FAIL=0",
+    "[93]": "SECTION_FAIL=1; FAIL: committed scripts/wire-contract-inventory.json is stale: run node scripts/check-wire-contract-roundtrip.mjs --write",
+    "[94]": "mutation score: allowlist 5 files, sha256 ab7d807bcc403f2c6cc2c6af836096d086fcd6c7d95093b639b20111d5a2387a, baseline intact | SECTION_FAIL=0",
+    "[96]": "PASS (15/15, floor 15) | SECTION_FAIL=0",
+    "[97]": "PASS: repository root layout (70 tracked entries, all reviewed KEEP) | SECTION_FAIL=0",
+    "[99]": "security inventories: current | SECTION_FAIL=0",
+    "[17] Docker-free portable suites only": "# tests 1040 / # pass 1036 / # fail 4",
+    "[60] Docker-free suites only": "six suites PASS (41, 62, 15, 5, 5, 9). Its SECTION_FAIL=1 comes from the two Docker lines removed from the scratch copy of the section, not from a suite"
+  },
+  "not_done": [
+    "Docker: scripts/canonical-backend-verification.mjs (gate [28]) not run, so there is no canonical receipt.",
+    "Docker: the real-PostgreSQL migration replay and migration-class parts of [60], and the [17] suites that need PostgreSQL, not run. The migration was proven on PGlite only.",
+    "Dart: [27] and the three projection generators not run (no Dart here).",
+    "Portal, Flutter and Edge Function sections not run: the piece changes no file that feeds them.",
+    "No staging, hosted database or deployment was contacted.",
+    "No full backend jest run outside the gate sections listed.",
+    "Trigger refusal on the legacy edit paths (expected generic 500) read from the code, not executed.",
+    "The new probes ran on in-memory Prisma doubles over HTTP, not on a database.",
+    "The readers that still show the original mark (builder not_done) were not re-enumerated; a search found no reader of attendance_entry_corrections outside the new correction files.",
+    "Note: this verifier once ran node scripts/profile-r2-per-id-traceability.mjs without --check in its own checkout, which rewrote the tracked receipt. The file was restored from HEAD and is not in this branch."
+  ]
+}

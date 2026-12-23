@@ -1,0 +1,98 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT: 0e83ae9b84 is the clean automatic merge of 50d9c805b6 and 0e528b26af; only two spec files differ from the head accepted before, no product code changed, the merged and variant specs pass and backend tsc exits 0.",
+  "head": "0e83ae9b8493443fb2e66c5429a4e4efe6d55fe8",
+  "criteria": [
+    {
+      "id": "nothing_else_changed",
+      "result": "PASS",
+      "detail": "git merge-tree --write-tree 50d9c805b6 0e528b26af exits 0 with no conflict and prints f083059a8844768bb024805ad05f7bfcca5ae751, which is exactly the tree of 0e83ae9b84, so the merge commit holds no hand edit. git diff 50d9c805b6..0e83ae9b84 touches two files: locale-policy-role-grant.route.spec.ts (blob df20832038) and locale-policy-role-grant.subject-guard.spec.ts (blob b630a8e8d8), both byte-identical to 0e528b26af. No product file, seed, spec document, generated file or gate differs from the accepted head."
+    },
+    {
+      "id": "two_named_diffs",
+      "result": "PASS",
+      "detail": "The two diffs the brief names are not literally equal (2 files against 3, different patch ids), and this is explained: 50d9c805b6 already carried the identical locale-policy-stored-rows.spec-helper.ts (blob 3748ac9e04) and had already moved the in-memory table helpers out of the route spec. bf745b88f8..0e528b26af is that same content plus the two spec changes above."
+    },
+    {
+      "id": "variant_and_merged_specs",
+      "result": "PASS",
+      "detail": "79 + 30 + 32 + 7 = 148 jest tests in four files, all passing, plus 34 of 34 in the VR-2 seed test. The builder's figure of 153 was not reproduced: the brief names no file list, so which files make 153 is unknown."
+    },
+    {
+      "id": "tsc",
+      "result": "PASS",
+      "detail": "Backend tsc --noEmit --incremental false: exit 0."
+    },
+    {
+      "id": "admitting_case_in_merged_specs",
+      "result": "PASS",
+      "detail": "In locale-policy-role-grant.route.spec.ts only SupabaseGuard is overridden. The release admission guard is now real (at 50d9c805b6 this file replaced it), and the admitted holder has one access_grants row and no user_roles row (the label row is stored only in the label-only refusal case, where it admits nothing). The manifest decision is put on the request by test middleware under NODE_ENV=production."
+    },
+    {
+      "id": "route_spec_134_to_79",
+      "result": "PASS",
+      "detail": "Accounted for by listing the cases. At head: 6 level and settings routes x 10 cases, 6 subject routes x 1 case (404, nothing touched), 7 level LG-6 and 6 subject LG-6 = 79. Each of the six non-subject routes keeps its admit case and nine refusals. Subject authorization moved to the 30-case guard spec, with what it no longer covers listed under follow_ups."
+    }
+  ],
+  "findings": [],
+  "six_points": {
+    "merge": "Test files only; it adds no product behaviour, so the six points are unchanged from the r2 report on 50d9c805b6.",
+    "item": "A school of type school publishes a level structure with the neutral variant (development or test)",
+    "1_real_route_or_screen": "HOLDS for the real route (VR-1 route spec, run here); no routed screen was run.",
+    "2_stored_holder_in_real_wiring": "HOLDS for the route chain; the app's global APP_GUARDs are not in the test module.",
+    "3_screen_asks_an_emitted_BP_id": "NOT VERIFIED (carried from r2).",
+    "4_admitting_record_written_by_product_routes": "HOLDS by reading in r2; not re-read or run here.",
+    "5_way_in": "Menu entry Class Levels, read in r2; not re-read here.",
+    "6_needed_record_producible_through_product": "NOT HELD (carried from r2): the variant row comes from the seed SQL only, by ruling BM-092. The item is not finished under the six-point bar."
+  },
+  "spec_tests": [
+    {
+      "command": "pnpm --filter backend exec jest src/locale-policy/locale-policy-role-grant.route.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       79 passed, 79 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/locale-policy/locale-policy-role-grant.subject-guard.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       30 passed, 30 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/locale-policy/locale-policy.VR-1.provisional-variant.route.spec.ts --maxWorkers=2 --verbose",
+      "last_line": "Tests:       32 passed, 32 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/locale-policy/locale-policy.VR-1.subject-variant.spec.ts --maxWorkers=2 --verbose",
+      "last_line": "Tests:       7 passed, 7 total"
+    },
+    {
+      "command": "node --test deploy/selfhost/tests/synthetic-seed.test.mjs",
+      "last_line": "# pass 34, # fail 0"
+    }
+  ],
+  "other_runs": [
+    "locale-policy.ADM-1.non-restricted-admission.spec.ts was run while trying to account for the 153: 14 passed. It is not part of the counts above."
+  ],
+  "checks": {
+    "backend_type_check": "tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8336 backend files, 1719 findMany calls, zero unbounded",
+    "god_files": "PASS: 8287 source files scanned with four per-tree floors"
+  },
+  "changed_assertions_seen": [
+    "Subject routes in the route spec: the admit case and the per-route refusals are replaced by one 404 case each; they are refused by the PENDING BP-ACADEMIC-SUBJECT-001 register cells.",
+    "LG-6 subject reads moved from the routes to the service. 'continues after the cursor and says when it is complete' and 'refuses a page size over 100' now run for level structures only; subjects gained a service case that clamps 500 to 100."
+  ],
+  "follow_ups": [
+    "When BP-ACADEMIC-SUBJECT-001 is signed, the subject handlers need real-chain cases again. In the merged specs no subject-handler case covers a sibling school or another tenant as a refused grant, a revoked grant, the finance approver or named-grant refusals, an admin role label, the cursor continuation or the HTTP 400 over 100. The guard spec does assert that the admitted scope is the one school. All six routes answer 404 to the grant holder under the restricted runtime today.",
+    "This ACCEPT covers the merge. It does not judge the content of the reads head 0e528b26af beyond running its specs here.",
+    "The follow-ups of the r2 report on 50d9c805b6 still apply, since no product file changed."
+  ],
+  "not_done": [
+    "Sections [36], [43] and [44] of ci-local-gates.sh were not run and dev was not merged: this is a verification, not a build or join, and the owner order bars gate sections.",
+    "No mutant or probe, no related-suite sweep, no VERCEL marker case.",
+    "The seed SQL was not run against a database; its test uses a stub docker and starts no container.",
+    "Global APP_GUARDs, a routed screen and GET /me/capabilities were not exercised."
+  ],
+  "owner_questions": [],
+  "method_notes": [
+    "The report branch was cut with git switch -c, the form the repository's command guard asks for in place of git checkout for branches.",
+    "No MCP tool or connector was called, and no product file, test or check was changed. No pull request was opened."
+  ]
+}

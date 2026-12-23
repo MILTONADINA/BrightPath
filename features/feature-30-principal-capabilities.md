@@ -107,6 +107,11 @@ Decision of 2026-12-22: each school, and each institution, names its own approve
 - **FR-026** (BP-GRANT-ISSUE-001): The approval check MUST take the tenant from the authenticated request only, match the exact school, family and person inside the half-open window with no committed revocation (whatever its `revoked_at`), count no role-bearing, delegable or non-active grant, and refuse when the tenant is absent, the session is impersonated, the school or person is not active, or the lookup cannot be completed. The evaluation time MUST be the database clock; no consumer can supply it. When the consumer supplies its transaction, the check MUST take the school grant lock first and only then read the clock and the grants inside that transaction, and MUST refuse a transaction whose isolation level is not read committed. Naming and withdrawing take their time the same way.
 - **FR-027** (BP-GRANT-ISSUE-001): Where nobody who is still an active member of the school is named for the family, others' refusal MUST carry the stable code `APPROVER_NOT_NAMED_YET` and the prompt to invite and name an approver; where another usable approver is named, `APPROVER_NOT_NAMED`. A one-person school is refused at the approval step only.
 - **FR-028** (BP-GRANT-ISSUE-001): An approval of a piece of work MUST be refused when the approver is one of its authors (`APPROVER_OWN_WORK`) and when its authors are not known (`APPROVER_WORK_AUTHOR_UNKNOWN`). A module that approves work MUST use this check and supply every author from its own record, never from the caller's request body.
+- **FR-034** (BP-GRANT-ISSUE-001, BP-GRANT-REVOKE-001): Every tenant, school, person, nomination and intent id that reaches the check, a naming, a withdrawal, the list or an ending MUST be compared in one spelling, whatever its letter case. An absent or empty id MUST refuse and never widen a read, and a school id that is not a uuid MUST refuse: the check answers not named, and a naming, withdrawal or ending refuses with `APPROVER_SCOPE_INVALID`. The check, a naming and a withdrawal refuse a person id that is not a uuid too. A scheduled exit MUST name its one school.
+- **FR-035** (BP-GRANT-ISSUE-001): A forbidden duty combination MUST be judged against every duty the person holds or is scheduled to hold at that school or tenant-wide, withdrawn and revoked ones excluded.
+- **FR-036** (BP-GRANT-REVOKE-001): Nomination rows, withdrawn or not, MUST NOT count against the grant read of a scheduled exit: a long nomination history never stops the exit from ending the person's other grants, and a run that cannot end them all MUST end some, so that later runs complete. Withdrawn nominations MUST NOT count against the cap of an approver lookup either.
+- **FR-037** (BP-GRANT-ISSUE-001): The check MUST NOT admit a named person who holds today, at the school or tenant-wide, a duty forbidden beside the family, in whatever order the two were given. A naming, and a check inside a writing transaction, MUST take the per-person duty lock of the tenant before reading the person's duties: the school lock first, then the person lock. Every other path that grants a duty MUST take the same lock in the same order. A reinstatement MUST be refused when the grant it puts back is forbidden beside a duty the person holds.
+- **FR-038** (BP-GRANT-ISSUE-001): An issue, a school role grant or a reinstatement MUST be judged against every duty the person holds or is scheduled to hold, tenant-wide and at every school it covers, school-named nominations included and revoked or withdrawn ones excluded, and refused with `ACCESS.GRANT.DUTY_CONFLICT`. A duty-rule read past its cap MUST refuse, never answer with part of the rules.
 - **FR-029** (BP-GRANT-ISSUE-001): The closed list MUST carry every family for which a consuming lifecycle asks a school to name a person, under exactly one spelling; a consumer using another spelling MUST map it to the listed one. Listing a family only lets a school name a person for it: it admits no operation, supplies no rule or legal basis and enables no workflow. Platform, release-profile and capability authorities are not school families and MUST NOT be listed. A census over the production backend source MUST fail when a call site passes a family that is not listed or that cannot be resolved to a string; a port types its family as `ApproverFamily`. The check refuses an unlisted value with `APPROVER_FAMILY_UNKNOWN` before any read.
 - **FR-030** (BP-GRANT-ISSUE-001, BP-GRANT-REVOKE-001): A school MUST be able to name and withdraw its approvers over HTTP at `/access/schools/{school}/approvers`. Only the person FR-020 allows may name or withdraw, after step-up. The school is the one in the path, checked against that person's own live administrator grant there; no body or query field may select or widen it. Each write carries a UUID `intent_id` and an `Idempotency-Key` and is applied once. The routes claim no release admission: in a release runtime they are refused until the operation catalogue admits them.
 - **FR-031** (BP-GRANT-ISSUE-001): A nomination sent with no start MUST start at the database time read under the school grant lock, and a retry of it MUST return the first result. A start that is given stays subject to FR-023.
@@ -733,6 +738,36 @@ These scenarios have no register acceptance id yet; the register owner assigns t
 *   **When** it asks without a transaction, or for another tenant
 *   **Then** the check refuses
 
+#### Scenario: FR-034: one person has one spelling, and no id means no answer
+
+*   **Given** a person named at one school
+*   **When** their id is sent again in capitals, or a school or person id is absent or empty
+*   **Then** no second nomination exists and nothing is admitted or ended
+
+#### Scenario: FR-035: a tenant-wide duty counts
+
+*   **Given** a forbidden pair between a duty held tenant-wide and an approver family
+*   **When** the person is named for that family
+*   **Then** the naming is refused
+
+#### Scenario: FR-037: a duty given after the naming bars the approval
+
+*   **Given** a named person and a forbidden pair with their family
+*   **When** they are later given the other duty
+*   **Then** the check no longer admits them
+
+#### Scenario: FR-038: the pair is refused at the grant, whichever came first
+
+*   **Given** a person named at a school and a forbidden pair with their family
+*   **When** the other duty is issued or reinstated tenant-wide
+*   **Then** it is refused and nothing is written
+
+#### Scenario: FR-036: a long history does not stop an exit
+
+*   **Given** a leaver with hundreds of withdrawn nominations and a role grant
+*   **When** the scheduled exit runs
+*   **Then** the role grant is revoked and the exit completes
+
 ---
 
 ## Test Coverage Map
@@ -860,6 +895,11 @@ These rows are NOT in `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json` and are
 | FR-031: a nomination with no start begins now | FR-031 | `JEST-CASE backend/src/approver-grants/approver-nominations.http.spec.ts::starts at the database time and a retry returns the same one` |
 | FR-032: the school lists its nominations | FR-032 | `JEST-CASE backend/src/approver-grants/approver-nominations.http.spec.ts::returns only this school, each row with its state, without a step-up` |
 | FR-033: a write rests on an answer taken in its transaction | FR-033 | `JEST-CASE backend/src/approver-grants/approver-grants-write-path.spec.ts::refuses a call with no transaction, before any read` |
+| FR-034: one person has one spelling, and no id means no answer | FR-034 | `JEST-CASE backend/src/approver-grants/approver-grants-ids.spec.ts::writes no second nomination for the same person in capitals` |
+| FR-035: a tenant-wide duty counts | FR-035 | `JEST-CASE backend/src/approver-grants/approver-grants-duty-rules.spec.ts::refuses a nomination against a duty held tenant-wide` |
+| FR-037: a duty given after the naming bars the approval | FR-037 | `JEST-CASE backend/src/approver-grants/approver-grants-duty-rules.spec.ts::stops admitting when the other duty is given at the school` |
+| FR-038: the pair is refused at the grant, whichever came first | FR-038 | `JEST-CASE backend/src/auth/principal-grant-issue.person-duty.spec.ts::is refused behind a long withdrawn history` |
+| FR-036: a long history does not stop an exit | FR-036 | `JEST-CASE backend/src/auth/principal-exit-fence.nomination.spec.ts::completes for a leaver with 200 withdrawn nominations, and ends the role grant` |
 
 ---
 

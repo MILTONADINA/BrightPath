@@ -42,8 +42,13 @@ afterAll(() => jest.restoreAllMocks());
 describe('data erasure and school-named approvers (FR-025)', () => {
   it('ends every nomination of the subject by appending, in each school', async () => {
     const w = erasureWorld();
-    const here = w.nominated({ version: 1 });
-    const there = w.nominated({ version: 1, organization_id: SIBLING });
+    // Rows are read in id order, so the ids fix the order of the facts.
+    const here = w.nominated({ version: 1, id: 'nomination-1' });
+    const there = w.nominated({
+      version: 1,
+      id: 'nomination-2',
+      organization_id: SIBLING,
+    });
     const before = structuredClone([here, there]);
     await erase(w, ADMIN);
     expect([here, there]).toEqual(before);

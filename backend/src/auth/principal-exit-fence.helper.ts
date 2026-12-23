@@ -63,6 +63,71 @@ export function exitDisposition(
   return kept.length === grant.operations.length ? 'KEEP' : 'NARROW';
 }
 
+/** The row cap of the store's live-grant read. */
+const EXIT_GRANT_CAP = 200;
+
+/** Every grant row of the leaver at the fence's school, page by page. */
+async function schoolGrantRows(
+  store: GrantStore,
+  fence: {
+    tenant_id: string;
+    organization_id: string;
+    principal_id: string;
+  },
+): Promise<GrantRecord[]> {
+  const rows: GrantRecord[] = [];
+  let cursor: string | undefined;
+  for (;;) {
+    const page = await store.listGrants({
+      tenantId: fence.tenant_id,
+      organizationId: fence.organization_id,
+      principalId: fence.principal_id,
+      cursor,
+      take: EXIT_LIST_PAGE,
+    });
+    rows.push(...page);
+    if (page.length < EXIT_LIST_PAGE) return rows;
+    cursor = page[page.length - 1].id;
+  }
+}
+
+/**
+ * The grants this run of the fence has to end. A withdrawn nomination keeps
+ * status ACTIVE and so fills the capped read, on this run and every later one
+ * (FEATURE-30 FR-036), so a cut read is never acted on: every row of the school
+ * is read, and the cap limits how many of the grants still to end one run takes.
+ * A run that ends them leaves the next run fewer.
+ */
+async function fenceableGrants(
+  store: GrantStore,
+  fence: {
+    tenant_id: string;
+    organization_id: string;
+    principal_id: string;
+  },
+  now: Date,
+): Promise<{ grants: GrantRecord[]; complete: boolean }> {
+  const capped = await store.findLiveGrantSet({
+    tenantId: fence.tenant_id,
+    principalId: fence.principal_id,
+    organizationId: fence.organization_id,
+    at: now,
+  });
+  if (capped.complete) return capped;
+  const toEnd = (await schoolGrantRows(store, fence)).filter(
+    (g) =>
+      g.status === 'ACTIVE' &&
+      g.effective_from <= now &&
+      (g.effective_to === null || g.effective_to > now) &&
+      !isApproverNomination(g.operations) &&
+      exitDisposition(g) !== 'KEEP',
+  );
+  return {
+    grants: toEnd.slice(0, EXIT_GRANT_CAP),
+    complete: toEnd.length <= EXIT_GRANT_CAP,
+  };
+}
+
 /**
  * Fences every live grant of the principal at the fence's school that one
  * (capped) read returned. `complete` is false when that read hit its cap: the
@@ -79,12 +144,7 @@ export async function fenceGrants(
   },
   now: Date,
 ): Promise<{ fenced: number; complete: boolean }> {
-  const { grants: live, complete } = await store.findLiveGrantSet({
-    tenantId: fence.tenant_id,
-    principalId: fence.principal_id,
-    organizationId: fence.organization_id,
-    at: now,
-  });
+  const { grants: live, complete } = await fenceableGrants(store, fence, now);
   let fenced = 0;
   // A nomination is append-only: endExitNominations ends it, never this loop.
   for (const grant of live.filter(
@@ -131,20 +191,8 @@ async function holdsNomination(
   store: GrantStore,
   fence: Parameters<typeof fenceGrants>[1],
 ): Promise<boolean> {
-  let cursor: string | undefined;
-  for (;;) {
-    const page = await store.listGrants({
-      tenantId: fence.tenant_id,
-      organizationId: fence.organization_id,
-      principalId: fence.principal_id,
-      cursor,
-      take: EXIT_LIST_PAGE,
-    });
-    if (page.some((grant) => isApproverNomination(grant.operations)))
-      return true;
-    if (page.length < EXIT_LIST_PAGE) return false;
-    cursor = page[page.length - 1].id;
-  }
+  const rows = await schoolGrantRows(store, fence);
+  return rows.some((grant) => isApproverNomination(grant.operations));
 }
 
 /**

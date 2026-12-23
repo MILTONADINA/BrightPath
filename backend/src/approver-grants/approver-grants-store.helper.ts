@@ -20,9 +20,12 @@ import {
   nominations,
   schoolGrant,
   schoolMember,
+  tenantDuties,
   type SchoolGrant,
 } from './approver-grants-read.helper';
 import { approverOperation } from './approver-families';
+import { dutyRules } from './approver-grants-duty.helper';
+import { lockPersonDuties } from '../auth/person-duty-lock.helper';
 
 export async function nominationAuthority(
   tx: Prisma.TransactionClient,
@@ -102,36 +105,31 @@ export function nominationStore(
       return row ? schoolGrant(row) : null;
     },
     async findLiveGrantSet(query: { principalId: string; at: Date }) {
-      const rows = await nominations(tx, {
+      // Every duty held here: at this school and tenant-wide (FR-035). Each
+      // read refuses past its cap, so what is returned is the whole set.
+      await lockPersonDuties(tx, input.tenantId, query.principalId);
+      const school = await nominations(tx, {
         tenantId: input.tenantId,
         organizationId: input.organizationId,
         personId: query.principalId,
         at: query.at,
         includeScheduled: true,
       });
-      return { grants: rows, complete: true };
+      const wide = await tenantDuties(
+        tx,
+        input.tenantId,
+        query.principalId,
+        query.at,
+      );
+      return { grants: [...school, ...wide], complete: true };
     },
     /** The recorded pairs, refused past the cap (the store's read stops there
      * without saying so), plus whatever the grant store itself holds in force:
      * it is the one reader that knows the published duty rules (feature-82
      * FR-017), so a nomination is held to the rules every grant is held to.
      */
-    async dutyConflicts(tenantId: string, organizationId: string | null) {
-      const recorded = await tx.access_duty_conflicts.findMany({
-        where: {
-          tenant_id: tenantId,
-          OR: [{ organization_id: null }, { organization_id: organizationId }],
-        },
-        select: { operation_a: true, operation_b: true },
-        take: 201,
-      });
-      if (recorded.length > 200)
-        throw new ConflictException({ code: 'APPROVER_LOOKUP_INCOMPLETE' });
-      return [
-        ...recorded,
-        ...(await base.dutyConflicts(tenantId, organizationId)),
-      ];
-    },
+    dutyConflicts: (tenantId: string, organizationId: string | null) =>
+      dutyRules(tx, tenantId, organizationId),
     createGrant: (grant: Parameters<typeof base.createGrant>[0]) =>
       base.createGrant({
         ...grant,

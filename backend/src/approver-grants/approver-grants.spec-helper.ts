@@ -79,10 +79,13 @@ function matches(row: Row, where: Row = {}): boolean {
   });
 }
 function table(rows: Row[] = []) {
-  const read = (args: { where?: Row; take?: number }) =>
-    rows
-      .filter((row) => matches(row, args.where))
-      .slice(0, args.take ?? rows.length);
+  const read = (args: { where?: Row; take?: number; orderBy?: Row }) => {
+    const found = rows.filter((row) => matches(row, args.where));
+    // Keyset reads page on the id, so the double must order by it too.
+    if (args.orderBy?.id === 'asc')
+      found.sort((a, b) => (String(a.id) < String(b.id) ? -1 : 1));
+    return found.slice(0, args.take ?? rows.length);
+  };
   return {
     rows,
     findMany: jest.fn((args: { where?: Row; take?: number }) =>

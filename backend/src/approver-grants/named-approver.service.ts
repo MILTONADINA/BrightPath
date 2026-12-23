@@ -7,8 +7,11 @@ import {
 } from '@nestjs/common';
 import { REQUEST } from '@nestjs/core';
 import type { Prisma } from '@prisma/client';
+import { lockPersonDuties } from '../auth/person-duty-lock.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { approverOperation } from './approver-families';
+import { holdsForbiddenDuty } from './approver-grants-duty.helper';
+import { canonicalId, checkedIds } from './approver-grants-ids.helper';
 import {
   assertTransaction,
   databaseNow,
@@ -63,17 +66,22 @@ export class NamedApproverService implements NamedApproverPort {
     approverOperation(family);
     if (tx !== undefined) assertTransaction(tx);
     const user = this.request.user;
-    const tenantId = user?.tenant_id;
-    if (!tenantId || user.actorSub || user.impersonationSessionId)
+    const ids = checkedIds(user?.tenant_id, schoolOrInstitutionId, personId);
+    if (!ids || user?.actorSub || user?.impersonationSessionId)
       return 'APPROVER_NOT_NAMED';
-    // Lock first, so a revocation in flight is committed before anything is read.
-    if (tx) await lockApproverSchool(tx, tenantId, schoolOrInstitutionId);
+    const { tenantId, schoolId } = ids;
+    // Lock first, so a revocation or a new duty in flight is committed before
+    // anything is read: the school, then the person (FR-026, FR-037).
+    if (tx) {
+      await lockApproverSchool(tx, tenantId, schoolId);
+      await lockPersonDuties(tx, tenantId, ids.personId);
+    }
     const client = tx ?? this.prisma;
     const at = await databaseNow(client);
     if (!at) return 'APPROVER_NOT_NAMED';
     const school = await client.organizations.findFirst({
       where: {
-        id: schoolOrInstitutionId,
+        id: schoolId,
         tenant_id: tenantId,
         type: 'school',
         is_active: true,
@@ -81,29 +89,25 @@ export class NamedApproverService implements NamedApproverPort {
       },
       select: { id: true },
     });
-    if (!school || !(await activePerson(client, tenantId, personId)))
+    if (!school || !(await activePerson(client, tenantId, ids.personId)))
       return 'APPROVER_NOT_NAMED';
-    const rows = await nominations(client, {
-      tenantId,
-      organizationId: schoolOrInstitutionId,
-      family,
-      at,
-    });
-    if (rows.some((row) => row.principal_id === personId))
-      // A nomination outlives a departure; approval does not (FR-022).
-      return (await schoolMember(
-        client,
-        tenantId,
-        schoolOrInstitutionId,
-        personId,
-      ))
+    const held = { tenantId, organizationId: schoolId, family, at };
+    const rows = await nominations(client, held);
+    if (rows.some((row) => row.principal_id === ids.personId))
+      // A nomination outlives a departure or a forbidden duty given later;
+      // approval does not (FR-022, FR-037).
+      return (await schoolMember(client, tenantId, schoolId, ids.personId)) &&
+        !(await holdsForbiddenDuty(client, {
+          ...held,
+          personId: ids.personId,
+        }))
         ? 'NAMED_APPROVER'
         : 'APPROVER_NOT_NAMED';
     // "Not named yet" when nobody named could still approve (FR-027).
     return (await anyUsableNominee(
       client,
       tenantId,
-      schoolOrInstitutionId,
+      schoolId,
       rows.map((row) => row.principal_id),
     ))
       ? 'APPROVER_NOT_NAMED'
@@ -132,9 +136,9 @@ export class NamedApproverService implements NamedApproverPort {
     authorIds: readonly string[],
     tx?: Prisma.TransactionClient,
   ) {
-    if (authorIds.length === 0 || authorIds.some((id) => !id.trim()))
+    if (authorIds.length === 0 || authorIds.some((id) => !id?.trim()))
       this.refuse('APPROVER_WORK_AUTHOR_UNKNOWN', 'Author of the work unknown');
-    const approver = approverId.toLowerCase();
+    const approver = canonicalId(approverId);
     if (authorIds.some((id) => id.toLowerCase() === approver))
       this.refuse('APPROVER_OWN_WORK', 'Nobody approves their own work');
     await this.requireNamedApprover(
@@ -156,7 +160,8 @@ export class NamedApproverService implements NamedApproverPort {
     personId: string,
   ) {
     assertTransaction(tx);
-    if (tenantId !== this.request.user?.tenant_id)
+    const claimed = canonicalId(tenantId);
+    if (!claimed || claimed !== canonicalId(this.request.user?.tenant_id))
       this.refuse('APPROVER_NOT_NAMED', 'Named approver required');
     await this.requireNamedApprover(
       schoolOrInstitutionId,

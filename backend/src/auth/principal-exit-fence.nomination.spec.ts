@@ -104,6 +104,83 @@ describe('the exit fence and school-named approvers (FR-025)', () => {
     ).toEqual([late.id]);
   });
 
+  it('completes for a leaver with 200 withdrawn nominations, and ends the role grant', async () => {
+    const w = exitWorld();
+    w.db.access_grants.rows.length = 1;
+    for (let index = 0; index < 200; index++) {
+      const id = `a-${String(index).padStart(3, '0')}`;
+      w.nominated({ id, version: 1 });
+      w.db.access_grant_revocations.rows.push({
+        id: `w-${index}`,
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        grant_id: id,
+        intent_id: `withdrawn-${index}`,
+      });
+    }
+    // Sorts after every nomination, past the 200 of one capped read.
+    const role = w.seed({
+      id: 'z-role',
+      role: 'teacher',
+      principal_id: PERSON,
+    });
+    const result = await runExitFence(w.tx, fence, NOW);
+    expect(result.items.GRANTS).toBe('DONE');
+    expect(w.item.detail).toBe('FENCED_1');
+    expect(role.status).toBe('REVOKED');
+  });
+
+  /** 200 withdrawn nominations that sort first: one whole capped read. */
+  function longHistory() {
+    const w = exitWorld();
+    w.db.access_grants.rows.length = 1;
+    for (let index = 0; index < 200; index++) {
+      const id = `a-${String(index).padStart(3, '0')}`;
+      w.nominated({ id, version: 1 });
+      w.db.access_grant_revocations.rows.push({
+        id: `w-${index}`,
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        grant_id: id,
+        intent_id: `withdrawn-${index}`,
+      });
+    }
+    const grants = (prefix: string, count: number, operation: string) =>
+      Array.from({ length: count }, (_, index) =>
+        w.seed({
+          id: `${prefix}-${String(index).padStart(3, '0')}`,
+          role: 'teacher',
+          principal_id: PERSON,
+          operations: [operation],
+        }),
+      );
+    return { w, grants };
+  }
+  const active = (rows: { status?: unknown }[]) =>
+    rows.filter((row) => row.status === 'ACTIVE').length;
+
+  it('ends more role grants on every run behind a long history, and completes', async () => {
+    const { w, grants } = longHistory();
+    const roles = grants('r', 201, 'BP-GRANT-ISSUE-001');
+    const first = await runExitFence(w.tx, fence, NOW);
+    expect(first.items.GRANTS).toBe('FAILED');
+    expect(w.item.detail).toBe('INCOMPLETE_READ');
+    expect(active(roles)).toBe(1);
+    const second = await runExitFence(w.tx, fence, NOW);
+    expect(second.items.GRANTS).toBe('DONE');
+    expect(active(roles)).toBe(0);
+  });
+
+  it('is not held up by grants the exit keeps', async () => {
+    const { w, grants } = longHistory();
+    const kept = grants('p', 200, 'payroll.recovery');
+    const roles = grants('r', 1, 'BP-GRANT-ISSUE-001');
+    const result = await runExitFence(w.tx, fence, NOW);
+    expect(result.items.GRANTS).toBe('DONE');
+    expect(active(roles)).toBe(0);
+    expect(active(kept)).toBe(200);
+  });
+
   it('succeeds on a later run and ends nothing twice', async () => {
     const w = exitWorld();
     await runExitFence(w.tx, fence, NOW);

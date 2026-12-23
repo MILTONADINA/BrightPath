@@ -2,6 +2,7 @@ import { ConflictException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import type { GrantRecord } from '../auth/principal-grant.store';
 import { approverOperation } from './approver-families';
+import { allPresent, requirePresent } from './approver-grants-ids.helper';
 
 export type ApproverClient = Pick<
   Prisma.TransactionClient,
@@ -16,12 +17,15 @@ type DatabaseGrant = NonNullable<
 >;
 export type SchoolGrant = GrantRecord & { organization_id: string };
 
-/** No cast from nullable/platform/unknown database scope into school authority. */
-export function schoolGrant(row: DatabaseGrant): SchoolGrant {
+type ClosedColumns = Pick<
+  GrantRecord,
+  'tenant_id' | 'mfa_condition' | 'status'
+> & { tenant_id: string };
+
+/** The columns whose values the database types wider than a grant allows. */
+function closedColumns(row: DatabaseGrant): DatabaseGrant & ClosedColumns {
   if (
     !row.tenant_id ||
-    !row.organization_id ||
-    row.scope_kind !== 'SCHOOL' ||
     (row.mfa_condition !== 'NONE' && row.mfa_condition !== 'REQUIRED') ||
     (row.status !== 'ACTIVE' &&
       row.status !== 'REVOKED' &&
@@ -32,16 +36,72 @@ export function schoolGrant(row: DatabaseGrant): SchoolGrant {
   return {
     ...row,
     tenant_id: row.tenant_id,
-    organization_id: row.organization_id,
-    scope_kind: row.scope_kind,
     mfa_condition: row.mfa_condition,
     status: row.status,
   };
 }
 
-/** Explicit tenant AND leaf predicates, including the revocation anti-join:
- * a committed revocation counts whatever its revoked_at (FR-026).
- * At most 200 candidates; a capped lookup refuses rather than guessing empty.
+/** No cast from nullable/platform/unknown database scope into school authority. */
+export function schoolGrant(row: DatabaseGrant): SchoolGrant {
+  const grant = closedColumns(row);
+  if (!grant.organization_id || grant.scope_kind !== 'SCHOOL')
+    throw new ConflictException({ code: 'APPROVER_GRANT_INVALID' });
+  return {
+    ...grant,
+    organization_id: grant.organization_id,
+    scope_kind: grant.scope_kind,
+  };
+}
+
+function tenantGrant(row: DatabaseGrant): GrantRecord {
+  const grant = closedColumns(row);
+  if (grant.organization_id !== null || grant.scope_kind !== 'TENANT')
+    throw new ConflictException({ code: 'APPROVER_GRANT_INVALID' });
+  return { ...grant, organization_id: null, scope_kind: grant.scope_kind };
+}
+
+const PAGE = 200;
+
+/**
+ * The matching rows that no revocation fact has ended, whatever its revoked_at
+ * (FR-026). An ended row stays ACTIVE, so rows are read page by page and only
+ * the others count against the cap of 200 (FR-036): past it the lookup refuses
+ * rather than guessing empty.
+ */
+async function unrevoked(
+  client: ApproverClient,
+  where: Prisma.access_grantsWhereInput & { tenant_id: string },
+  organizationId?: string,
+): Promise<DatabaseGrant[]> {
+  const live: DatabaseGrant[] = [];
+  let after: string | undefined;
+  for (;;) {
+    const rows = await client.access_grants.findMany({
+      where: after ? { ...where, id: { gt: after } } : where,
+      orderBy: { id: 'asc' },
+      take: PAGE,
+    });
+    if (rows.length === 0) return live;
+    const revoked = await client.access_grant_revocations.findMany({
+      where: {
+        tenant_id: where.tenant_id,
+        ...(organizationId ? { organization_id: organizationId } : {}),
+        grant_id: { in: rows.map((row) => row.id) },
+      },
+      select: { grant_id: true },
+      take: PAGE,
+    });
+    const excluded = new Set(revoked.map((row) => row.grant_id));
+    live.push(...rows.filter((row) => !excluded.has(row.id)));
+    if (live.length > PAGE)
+      throw new ConflictException({ code: 'APPROVER_LOOKUP_INCOMPLETE' });
+    if (rows.length < PAGE) return live;
+    after = rows[rows.length - 1].id;
+  }
+}
+
+/** Explicit tenant AND leaf predicates, including the revocation anti-join.
+ * An absent tenant or school refuses: the query would drop it.
  * Scheduled nominations count only for duplicate prevention, never permission.
  */
 export async function nominations(
@@ -55,40 +115,48 @@ export async function nominations(
     includeScheduled?: boolean;
   },
 ): Promise<GrantRecord[]> {
-  const rows = await client.access_grants.findMany({
-    where: {
-      tenant_id: input.tenantId,
-      organization_id: input.organizationId,
-      scope_kind: 'SCHOOL',
-      status: 'ACTIVE',
-      ...(input.family
-        ? {
-            role: null,
-            delegable: false,
-            operations: { equals: [approverOperation(input.family)] },
-          }
-        : {}),
-      ...(input.personId ? { principal_id: input.personId } : {}),
-      ...(input.includeScheduled ? {} : { effective_from: { lte: input.at } }),
-      OR: [{ effective_to: null }, { effective_to: { gt: input.at } }],
-    },
-    orderBy: { id: 'asc' },
-    take: 201,
+  const where = {
+    tenant_id: requirePresent(input.tenantId),
+    organization_id: requirePresent(input.organizationId),
+    scope_kind: 'SCHOOL',
+    status: 'ACTIVE',
+    ...(input.family
+      ? {
+          role: null,
+          delegable: false,
+          operations: { equals: [approverOperation(input.family)] },
+        }
+      : {}),
+    ...(input.personId === undefined
+      ? {}
+      : { principal_id: requirePresent(input.personId) }),
+    ...(input.includeScheduled ? {} : { effective_from: { lte: input.at } }),
+    OR: [{ effective_to: null }, { effective_to: { gt: input.at } }],
+  };
+  return (await unrevoked(client, where, where.organization_id)).map(
+    schoolGrant,
+  );
+}
+
+/**
+ * The person's tenant-wide grants, live or scheduled, withdrawn ones excluded:
+ * a duty held across the tenant is held at this school too (FR-035).
+ */
+export async function tenantDuties(
+  client: ApproverClient,
+  tenantId: string,
+  personId: string,
+  at: Date,
+): Promise<GrantRecord[]> {
+  const rows = await unrevoked(client, {
+    tenant_id: requirePresent(tenantId),
+    organization_id: null,
+    scope_kind: 'TENANT',
+    principal_id: requirePresent(personId),
+    status: 'ACTIVE',
+    OR: [{ effective_to: null }, { effective_to: { gt: at } }],
   });
-  if (rows.length > 200)
-    throw new ConflictException({ code: 'APPROVER_LOOKUP_INCOMPLETE' });
-  if (rows.length === 0) return [];
-  const revoked = await client.access_grant_revocations.findMany({
-    where: {
-      tenant_id: input.tenantId,
-      organization_id: input.organizationId,
-      grant_id: { in: rows.map((row) => row.id) },
-    },
-    select: { grant_id: true },
-    take: 201,
-  });
-  const excluded = new Set(revoked.map((row) => row.grant_id));
-  return rows.filter((row) => !excluded.has(row.id)).map(schoolGrant);
+  return rows.map(tenantGrant);
 }
 
 /** Exact-school membership, not merely a profile in the same tenant. The row's
@@ -100,6 +168,7 @@ export async function schoolMember(
   organizationId: string,
   personId: string,
 ) {
+  if (!allPresent(tenantId, organizationId, personId)) return false;
   return (
     (await client.user_roles.findFirst({
       where: {
@@ -150,6 +219,7 @@ export async function activePerson(
   tenantId: string,
   personId: string,
 ) {
+  if (!allPresent(tenantId, personId)) return false;
   return (
     (await client.profiles.findFirst({
       where: {

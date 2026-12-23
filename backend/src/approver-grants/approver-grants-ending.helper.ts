@@ -2,6 +2,7 @@ import { ConflictException, ForbiddenException, Logger } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { createPrismaGrantStore } from '../auth/principal-grant.store';
 import { APPROVER_OPERATION_PREFIX } from './approver-families';
+import { requireId, requirePresent } from './approver-grants-ids.helper';
 import {
   databaseNow,
   lockApproverSchool,
@@ -152,8 +153,20 @@ function incomplete(): never {
  */
 export async function endNominations(
   tx: Prisma.TransactionClient,
-  input: NominationEnding,
+  request: NominationEnding,
 ): Promise<{ ended: string[] }> {
+  // Checked before any read: an absent id drops a predicate, and an exit
+  // without its school would end the nominations of every school (FR-034).
+  const input: NominationEnding = {
+    ...request,
+    tenantId: requirePresent(request.tenantId),
+    personId: requirePresent(request.personId),
+    actorId: requirePresent(request.actorId),
+    organizationId:
+      request.organizationId === undefined && request.reason !== 'EXIT_FENCE'
+        ? undefined
+        : requireId(request.organizationId),
+  };
   const schools = input.organizationId
     ? [input.organizationId]
     : [
@@ -169,10 +182,7 @@ export async function endNominations(
   const locked = new Set(schools.map((school) => school.toLowerCase()));
   if (grants.some((g) => !locked.has(g.organization_id.toLowerCase())))
     incomplete();
-  if (
-    grants.length > 0 &&
-    input.actorId.toLowerCase() === input.personId.toLowerCase()
-  ) {
+  if (grants.length > 0 && input.actorId === input.personId) {
     new Logger('ApproverGrants').warn('nomination ending denied: self');
     throw new ForbiddenException({ code: 'APPROVER_SELF_NAMING' });
   }

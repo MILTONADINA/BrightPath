@@ -55,33 +55,41 @@ const DDL = [
   ),
 ].join('\n');
 
-interface CapturedStatement {
+// 101 learners in one school, each with a different limit; the 101st, whose text
+// sorts last, has the peanut allergy.
+const CROWD = Array.from({ length: 101 }, (_, i) => {
+  const n = 1000 + i;
+  const text =
+    i === 100 ? 'no peanuts' : `allergy ${String(i + 1).padStart(3, '0')}`;
+  return `INSERT INTO public.students VALUES ('${id(n)}', '${T}', '${ORG_A}', NULL);
+    INSERT INTO public.boarding_diet_limits VALUES ('${T}', '${ORG_A}', '${id(n)}', '${text}', NULL);`;
+});
+const CROWD_DDL = [DDL, ...CROWD].join('\n');
+
+interface Statement {
   text: string;
   values: unknown[];
 }
 
-/** Runs the real service read, then its own SQL on PGlite. */
-async function dietView(organizationIds?: string[]) {
-  let captured: CapturedStatement | undefined;
+/** Runs the real service read, each of its statements on PGlite. */
+async function dietView(organizationIds?: string[], ddl = DDL) {
   const prisma = Object.assign(Object.create(PrismaService.prototype), {
-    $queryRaw: (query: CapturedStatement) => {
-      captured = { text: query.text, values: query.values };
-      return Promise.resolve([]);
+    $queryRaw: ({ text, values }: Statement) => {
+      const out = execFileSync(process.execPath, [RUNNER], {
+        input: JSON.stringify({ ddl, text, values }),
+        encoding: 'utf8',
+        timeout: 60_000,
+      });
+      return Promise.resolve(JSON.parse(out) as unknown);
     },
   }) as PrismaService;
-  await new BoardingCateringService(prisma).listDietaryRequirements(
+  const view = await new BoardingCateringService(
+    prisma,
+  ).listDietaryRequirements(
     T,
     organizationIds ? { tenantWide: false, organizationIds } : undefined,
   );
-  const out = execFileSync(process.execPath, [RUNNER], {
-    input: JSON.stringify({ ddl: DDL, ...captured }),
-    encoding: 'utf8',
-    timeout: 60_000,
-  });
-  return (JSON.parse(out) as { type: string; count: number }[]).map((row) => [
-    row.type.toLowerCase(),
-    row.count,
-  ]);
+  return view.map((row) => [row.type.toLowerCase(), row.count]);
 }
 
 describe('FR-014 DL-5 the catering dietary view', () => {
@@ -96,5 +104,13 @@ describe('FR-014 DL-5 the catering dietary view', () => {
       ['no pork', 2],
       ['vegetarian', 1],
     ]);
+  });
+
+  it('keeps the 101st limit: the allergy of the 101st learner is not cut off', async () => {
+    const view = await dietView([ORG_A], CROWD_DDL);
+    expect(view).toContainEqual(['no peanuts', 1]);
+    // 101 crowd limits and 'No pork' from the shared seed, which ranks first.
+    expect(view).toHaveLength(102);
+    expect(view[0]).toEqual(['no pork', 2]);
   });
 });

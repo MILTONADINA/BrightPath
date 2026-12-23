@@ -606,3 +606,32 @@ Deno.test("the user_roles read carries organization_id (the scope cannot be eras
     "the handler must apply the organization-scope gate",
   );
 });
+
+Deno.test("BP-ATTENDANCE-CORRECT-001: the class report counts the corrected mark", async () => {
+  const fixtures = rosterFixtures();
+  fixtures.attendance_entries = [{
+    data: [{
+      id: "attendance-corrected",
+      student_id: "student-complete",
+      status: "absent",
+      organization_id: ORG_B,
+      attendance_entry_corrections: [
+        { status: "present", version_no: 2, organization_id: ORG_B },
+      ],
+    }],
+    error: null,
+  }];
+
+  const response = await handler(fixtures)(request());
+  const body = await response.json();
+
+  assertEquals(response.status, 200);
+  assertObjectMatch(body.data, {
+    totalRecords: 1,
+    presentCount: 1,
+    absentCount: 0,
+    attendanceRate: "100.0",
+  });
+  assertEquals(body.data.studentStats[0].present, 1);
+  assertEquals(body.data.studentStats[0].absent, 0);
+});

@@ -7,6 +7,7 @@ import { reportGradeVisibility } from "../_shared/report-grade-visibility.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 import { hasReportCardStaffAccess } from "../generate-report-card/report-card-authz.ts";
 import { isGuardianLinkedToStudent } from "../_shared/guardian-link.ts";
+import { CORRECTIONS_EMBED } from "../_shared/attendance-effective-mark.ts";
 import {
   type AttendanceQuery,
   fetchAllAttendanceEntries,
@@ -305,6 +306,8 @@ serve(async (req: Request) => {
                 `
             id,
             status,
+            organization_id,
+            ${CORRECTIONS_EMBED},
             attendance_record:attendance_records!inner(date)
           `,
               ) as unknown as AttendanceQuery,

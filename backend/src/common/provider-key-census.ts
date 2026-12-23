@@ -2,8 +2,9 @@
  * Feature 80 FR-023: custody metadata for the secret-shaped names the backend
  * consumes beyond the core rows of secret-inventory.ts. Names only.
  *
- * A cadence, custody class or token replacement appears only where an owner
- * record decides it (OPS-KEYS-001-CUSTODY); everything else says it is open.
+ * A cadence or custody class is settled only where `custody_record` or the
+ * rotation text cites an owner record; elsewhere the row names it as open,
+ * and its `custody_class` is the provisional value the type requires.
  * `store` is the approved store for the name, not an observed installation.
  * provider-key-census.spec.ts fails when a consumed name has no row.
  */
@@ -15,6 +16,7 @@ import {
 const CUSTODIAN = 'Platform owner (key custodian); delegated operator';
 const CADENCE = 'Rotation cadence';
 const TOKENS = 'Whether short-lived tokens can replace it';
+const CLASS = 'Custody class';
 const COMPROMISE =
   'Revoke at the provider/store, rotate, rebuild, redeploy, invalidate sessions (runbook: leaked secret)';
 
@@ -53,7 +55,7 @@ const provider = (
     issuer,
     purpose,
     read_by: readBy,
-    owner_decisions: [CADENCE, TOKENS],
+    owner_decisions: [CADENCE, CLASS, TOKENS],
   });
 
 /** A key BrightPath generates and only BrightPath's own processes hold. */
@@ -71,7 +73,7 @@ const ownKey = (
     revocation_procedure: 'Replace the value in the store and redeploy',
     break_glass: 'Owner generates a new value and redeploys',
     short_lived_tokens: 'NOT_APPLICABLE',
-    owner_decisions: [CADENCE],
+    owner_decisions: [CADENCE, CLASS],
     ...over,
   });
 
@@ -84,6 +86,7 @@ const sessionKey = (name: string, purpose: string): ProviderKeyEntry =>
     revocation_procedure:
       'Remove the key id after the rollback horizon; sessions under it re-authenticate',
     rotation_limit_days: 90,
+    custody_record: 'OPS-KEYS-001-CUSTODY',
     owner_decisions: [],
   });
 
@@ -95,7 +98,7 @@ const unread = (name: string, purpose: string): ProviderKeyEntry =>
     purpose,
     consumers: ['backend env template only'],
     read_by: [],
-    owner_decisions: ['Retire the template line or record its consumer'],
+    owner_decisions: ['Retire the template line or record its consumer', CLASS],
   });
 
 const MPESA_READERS = [
@@ -191,7 +194,7 @@ export const PROVIDER_KEY_CENSUS: readonly ProviderKeyEntry[] = Object.freeze([
       'Password for the local-only SMTP sink (MAIL_SINK_ENABLED), which a release-restricted runtime refuses to boot with',
     environment: 'local staging',
     read_by: ['communication/email/email-smtp-sink.helper.ts'],
-    owner_decisions: [CADENCE, TOKENS],
+    owner_decisions: [CADENCE, CLASS, TOKENS],
   }),
 
   sessionKey(
@@ -214,6 +217,7 @@ export const PROVIDER_KEY_CENSUS: readonly ProviderKeyEntry[] = Object.freeze([
       'OPS-KEYS-001-CUSTODY: rotate on a provider incident, role change or suspicion, by redeploy and never by rollback',
     revocation_procedure: 'Replace the value in the store and redeploy',
     break_glass: 'Owner generates a new value and redeploys',
+    custody_record: 'OPS-KEYS-001-CUSTODY',
     owner_decisions: [TOKENS],
   }),
   ownKey(
@@ -232,7 +236,7 @@ export const PROVIDER_KEY_CENSUS: readonly ProviderKeyEntry[] = Object.freeze([
     {
       owner_decisions: [
         CADENCE,
-        'Custody class: a new key changes every subject reference',
+        `${CLASS}: a new key changes every subject reference`,
       ],
     },
   ),
@@ -246,21 +250,31 @@ export const PROVIDER_KEY_CENSUS: readonly ProviderKeyEntry[] = Object.freeze([
     'Fingerprints system identity email effects',
     ['communication/email/system-email/system-email-config.helper.ts'],
   ),
-  ownKey(
-    'PAYROLL_SANDBOX_EVIDENCE_KEY',
-    'Authenticates payroll sandbox evidence statements',
-    ['staff/payroll/payroll-evidence.ts'],
-    { environment: 'sandbox' },
-  ),
-  ownKey(
-    'AUTH_HOOK_SECRET',
-    'Shared secret the identity provider presents to the login-attempt hook',
-    ['auth/auth-hook-secret.guard.ts'],
-  ),
+  row({
+    name: 'PAYROLL_SANDBOX_EVIDENCE_KEY',
+    issuer: 'Not established',
+    purpose: 'Authenticates payroll sandbox evidence statements',
+    environment: 'sandbox',
+    read_by: ['staff/payroll/payroll-evidence.ts'],
+    owner_decisions: ['Who issues and holds it', CADENCE, CLASS, TOKENS],
+  }),
+  row({
+    name: 'AUTH_HOOK_SECRET',
+    issuer: 'Not established',
+    purpose:
+      'Shared secret the identity provider presents to the login-attempt hook',
+    read_by: ['auth/auth-hook-secret.guard.ts'],
+    owner_decisions: ['Who issues it', CADENCE, CLASS, TOKENS],
+  }),
   ownKey(
     'MPESA_WEBHOOK_SECRET',
     'Authenticates the M-Pesa callback URL (32 characters or more)',
     ['finance/subscription-mpesa-provider.helper.ts'],
+    // The payment provider receives it inside the callback URL.
+    {
+      short_lived_tokens: 'NOT_ASSESSED',
+      owner_decisions: [CADENCE, CLASS, TOKENS],
+    },
   ),
 
   unread('JWT_SECRET', 'Template line from before Supabase token verification'),

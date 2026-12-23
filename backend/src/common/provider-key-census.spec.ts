@@ -1,4 +1,3 @@
-// INV-VERIFY-024-CLASS: walks every shipped backend source and env template; the rules it applies are called directly with seeded inputs.
 /**
  * Feature 80 FR-023: the custody record is bound to the names the backend
  * consumes. A provider key added to a template or a source file without
@@ -71,6 +70,7 @@ const entry = (over: Partial<ProviderKeyEntry> = {}): ProviderKeyEntry => ({
   compromise_recovery: 'Revoke, rotate, redeploy',
   rotation_limit_days: 90,
   short_lived_tokens: 'NOT_APPLICABLE',
+  custody_record: 'OPS-KEYS-001-CUSTODY',
   owner_decisions: [],
   ...over,
 });
@@ -227,6 +227,16 @@ describe('FR-023 provider key census (feature 80)', () => {
       expect(censusEntryProblems(entry({ read_by: [] }))).toEqual([
         'owner_decisions',
       ]);
+    });
+
+    it('refuses a custody class that no owner record decides unless the row says it is open', () => {
+      const unrecorded = { custody_record: undefined };
+      expect(censusEntryProblems(entry(unrecorded))).toEqual(['custody_class']);
+      expect(
+        censusEntryProblems(
+          entry({ ...unrecorded, owner_decisions: ['Custody class'] }),
+        ),
+      ).toEqual([]);
     });
   });
 

@@ -18,6 +18,8 @@ export interface ProviderKeyEntry extends SecretInventoryEntry {
   /** Text a reader contains when it builds the name instead of spelling it. */
   read_marker?: string;
   short_lived_tokens: 'NOT_APPLICABLE' | 'NOT_ASSESSED';
+  /** The owner record that decides `custody_class`, when one does. */
+  custody_record?: 'OPS-KEYS-001-CUSTODY';
   /** Open custody questions; required while anything above is undecided. */
   owner_decisions: string[];
 }
@@ -117,6 +119,10 @@ export function censusEntryProblems(entry: ProviderKeyEntry): string[] {
     problems.push('owner_decisions');
   if (noCadence && entry.rotation_limit_days !== null)
     problems.push('rotation_limit_days');
+  const classOpen = entry.owner_decisions.some((question) =>
+    question.startsWith('Custody class'),
+  );
+  if (!entry.custody_record && !classOpen) problems.push('custody_class');
   return problems;
 }
 

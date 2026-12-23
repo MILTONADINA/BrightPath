@@ -60,6 +60,8 @@ import {
 } from './G3.3.row-kit.spec-helper';
 
 const ADMIT_A1 = `ADMIT:${LEAF_A1}`;
+/** The locale test source holds one grant; reaching this is a broken fixture. */
+const LOCALE_GRANT_CEILING = 100;
 
 function metadata<T>(route: CompiledRoute, key: string): T | undefined {
   return reflector.getAllAndOverride<T>(key, [route.handler, route.controller]);
@@ -150,17 +152,21 @@ export const proveLocalePolicy: Prover = async (route) => {
       tenantId: string,
       actorId: string,
       wanted: string,
-    ) =>
-      (
-        await grants.findMany({
-          where: {
-            tenant_id: tenantId,
-            principal_id: actorId,
-            capability: wanted,
-            status: 'ACTIVE',
-          },
-        })
-      ).map((r) => String(r.organization_id)),
+    ) => {
+      const held = await grants.findMany({
+        where: {
+          tenant_id: tenantId,
+          principal_id: actorId,
+          capability: wanted,
+          status: 'ACTIVE',
+        },
+        take: LOCALE_GRANT_CEILING,
+      });
+      // A full page may be a partial answer, which would make the proof lie.
+      if (held.length >= LOCALE_GRANT_CEILING)
+        throw new Error(`${route.binding}: test grant ceiling reached`);
+      return held.map((r) => String(r.organization_id));
+    },
   };
   const decide = async (extra: Extra = {}, production = false) => {
     const guard = await fromModule(LocalePolicyCapabilityGuard, {}, [

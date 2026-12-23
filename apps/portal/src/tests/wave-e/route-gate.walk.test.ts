@@ -6,7 +6,7 @@
  */
 import { isValidElement, lazy, type ComponentType, type ReactNode } from 'react';
 import type { RouteObject } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/utils/lazyWithRetry', () => ({
   lazyWithRetry: (load: () => Promise<{ default: ComponentType }>) => lazy(load),
@@ -35,6 +35,8 @@ import { getPublicRoutes } from '@/routes/public.routes';
 import { RBACRouteWrapper } from '@/routes/route-utils';
 import { RoleBasedLayout } from '@/routes/route-helpers';
 import { TeacherEntryGate } from '@/components/navigation/capability-projection/TeacherEntryGate';
+import { gateDecidesAccess, ROUTE_DECLARATIONS } from '@/components/navigation/capability-projection/teacherEntries';
+import { portalRouteInBuild } from '@/routes/release-profile-routes';
 import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 
@@ -61,7 +63,7 @@ function screenKey(component: unknown): unknown {
   return `${module}#${named}`;
 }
 
-interface Mount { path: string; screen: unknown; gated: boolean }
+interface Mount { path: string; screen: unknown; gated: boolean; entry?: string }
 
 function screensIn(node: ReactNode, path: string, gated: boolean, out: Mount[]): void {
   if (Array.isArray(node)) {
@@ -71,7 +73,8 @@ function screensIn(node: ReactNode, path: string, gated: boolean, out: Mount[]):
   if (!isValidElement<Record<string, unknown>>(node)) return;
   const { type, props } = node;
   if (type === RBACRouteWrapper) {
-    out.push({ path, screen: screenKey(props.Component), gated: gated || Boolean(props.teacherEntry) });
+    const entry = typeof props.teacherEntry === 'string' ? props.teacherEntry : undefined;
+    out.push({ path, screen: screenKey(props.Component), gated: gated || Boolean(entry), entry });
     return;
   }
   const isGate = type === TeacherEntryGate;
@@ -103,5 +106,26 @@ describe('route table walk', () => {
   it('mounts no gated screen through an ungated route', () => {
     const gated = new Set(mounts.filter((m) => m.gated).map((m) => m.screen));
     expect(mounts.filter((m) => !m.gated && gated.has(m.screen)).map((m) => m.path)).toEqual([]);
+  });
+
+  afterEach(() => { vi.unstubAllEnvs(); });
+
+  /** Where the role check steps aside for the gate: the two sets must be the same, both ways. */
+  it('exempts from the role check exactly the built addresses whose gate has an opening operation', () => {
+    vi.stubEnv('MODE', 'production');
+    const routed = mounts.filter((m) => m.path.startsWith('/') && portalRouteInBuild(m.path));
+    const judged = [...new Set(routed
+      .filter((m) => m.entry && ROUTE_DECLARATIONS[m.entry].opens.length > 0)
+      .map((m) => m.path))].sort();
+    const exempt = [...new Set(routed.filter((m) => gateDecidesAccess(m.path)).map((m) => m.path))].sort();
+    expect(judged).toContain('/attendance/configured/mark');
+    expect(exempt).toEqual(judged);
+    for (const path of ['/students/roster-batch', '/grades', '/teacher/grade-entry/a1/extra', '/dashboard']) {
+      expect(gateDecidesAccess(path), path).toBe(false);
+    }
+  });
+
+  it('exempts nothing in a non-release build', () => {
+    expect(mounts.filter((m) => gateDecidesAccess(m.path))).toEqual([]);
   });
 });

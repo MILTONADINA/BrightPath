@@ -7,7 +7,7 @@
  */
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Outlet, useRoutes } from 'react-router-dom';
+import { MemoryRouter, Outlet, Route, Routes, useRoutes } from 'react-router-dom';
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -45,8 +45,16 @@ vi.mock('@/hooks/useEntitlements', () => ({
 }));
 vi.mock('@/lib/api/hod', () => ({ fetchHodCapabilities: async () => ({}) }));
 vi.mock('@/lib/auth/securityAuditLogger', () => ({ logUnauthorizedAccess: async () => undefined }));
+vi.mock('@/hooks/useOnboardingStatus', () => ({
+  useOnboardingStatus: () => ({ isLoading: false, shouldRedirect: false, redirectPath: null, error: null, refetch: () => undefined }),
+}));
+vi.mock('@/lib/api/profile', async (original) => ({
+  ...await original<Record<string, unknown>>(),
+  fetchPasswordChangeStatus: async () => ({ must_change_password: false }),
+}));
 vi.mock('@/components/layout/RoleBasedLayout', () => ({ RoleBasedLayout: () => <Outlet /> }));
 
+import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { backendApi } from '@/lib/api/backend-api-client';
 import { teacherRoutes } from '@/routes/teacher.routes';
 import { sharedRoutes } from '@/routes/shared.routes';
@@ -144,6 +152,31 @@ describe('a screen the gate holds back makes no request', () => {
     h.state.auth.roles = [{ role }];
     h.state.admitted = requirements;
     open(path);
+    await waitFor(() => expect(screenRequests().length).toBeGreaterThan(0), { timeout: 5000 });
+  });
+});
+
+describe("behind the app's ProtectedRoute, a role that does not own the screen", () => {
+  const openInApp = (path: string) => render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes><Route element={<ProtectedRoute />}><Route path="*" element={<Table />} /></Route></Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  const [path, , requirements] = SCREENS[0];
+
+  it('without the admission: the not-available state and no screen request', async () => {
+    h.state.auth.roles = [{ role: 'parent' }];
+    openInApp(path);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Not available' })).toBeTruthy();
+    await expectNoScreenRequest();
+  });
+
+  it('with the admission: the screen mounts and calls', async () => {
+    h.state.auth.roles = [{ role: 'parent' }];
+    h.state.admitted = requirements;
+    openInApp(path);
     await waitFor(() => expect(screenRequests().length).toBeGreaterThan(0), { timeout: 5000 });
   });
 });

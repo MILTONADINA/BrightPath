@@ -8,7 +8,7 @@
 import { useState } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Outlet, useRoutes } from 'react-router-dom';
+import { MemoryRouter, Outlet, Route, Routes, useLocation, useRoutes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => {
@@ -52,6 +52,11 @@ vi.mock('@/contexts/AuthContext', () => ({
 }));
 vi.mock('@/hooks/useEntitlements', () => ({ useEntitlements: () => ({ hasFeature: async () => true, isLoading: false }) }));
 vi.mock('@/lib/api/hod', () => ({ fetchHodCapabilities: async () => ({}) }));
+vi.mock('@/hooks/useOnboardingStatus', () => ({
+  useOnboardingStatus: () => ({ isLoading: false, shouldRedirect: false, redirectPath: null, error: null, refetch: () => undefined }),
+}));
+vi.mock('@/lib/auth/password-change-response-guard', () => ({ subscribeToForcedPasswordChange: () => () => undefined }));
+vi.mock('@/lib/api/profile', () => ({ fetchPasswordChangeStatus: async () => ({ must_change_password: false }) }));
 vi.mock('@/lib/auth/securityAuditLogger', () => ({ logUnauthorizedAccess: async () => undefined }));
 vi.mock('@/lib/api/backend-api-client', () => ({
   backendApi: {
@@ -88,6 +93,7 @@ vi.mock('@/pages/grades/GradesManager', () => h.page('GradesManager'));
 vi.mock('@/pages/Dashboard', () => h.page('Dashboard'));
 vi.mock('@/pages/Students', () => h.page('Students'));
 
+import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { teacherRoutes } from '@/routes/teacher.routes';
 import { sharedRoutes } from '@/routes/shared.routes';
 import { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';
@@ -290,5 +296,73 @@ describe('AC3: nothing mounts while admission is unknown', () => {
     expect(h.state.requests).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(h.refresh).toHaveBeenCalledTimes(1);
+  });
+});
+
+/** The app's own guard chain: ProtectedRoute around the route table, with the address on view. */
+function Address() {
+  return <output data-testid="address">{useLocation().pathname}</output>;
+}
+function Guarded() {
+  return <><Table /><Address /></>;
+}
+const openInApp = (path: string) => render(wrap(
+  <Routes>
+    <Route element={<ProtectedRoute />}><Route path="*" element={<Guarded />} /></Route>
+  </Routes>, path,
+));
+const address = () => screen.getByTestId('address').textContent;
+
+const OTHER_ROLES = GATED.flatMap(([path, name, owner, requirements]) =>
+  ['admin', 'teacher', 'student', 'parent']
+    .filter((role) => role !== owner)
+    .map((role) => [path, role, name, requirements] as const));
+
+describe('AC2: the role label neither opens nor closes a gated route, through ProtectedRoute', () => {
+  it.each(OTHER_ROLES)('%s mounts for the %s role that holds the admission', async (path, role, name, requirements) => {
+    as(role);
+    h.state.admitted = requirements;
+    openInApp(path);
+    expect(await screen.findByText(`screen ${name}`)).toBeTruthy();
+    expect(address()).toBe(path);
+  });
+
+  it.each(OTHER_ROLES)('%s shows not-available to the %s role without the admission', async (path, role) => {
+    as(role);
+    openInApp(path);
+    expect(await notAvailable()).toBeTruthy();
+    expect(address()).toBe(path);
+    expect(h.state.mounted).toEqual([]);
+    expect(h.state.requests.filter((url) => !url.includes('capabilities'))).toEqual([]);
+  });
+
+  it.each([
+    ['/students', 'Students', fx('StudentsController_findAll', 'StudentsController_getStats')],
+    ['/grades/manager', 'GradesManager', fx('AssessmentsReadController_findAll')],
+    ['/attendance/configured/mark', 'ConfiguredSessionMark', ['BP-ATTENDANCE-POLICY-001', ...fx('AttendanceMarkableClassesController_findMarkableClasses')]],
+  ])('%s opens on its openers for a grant-only principal', async (path, name, requirements) => {
+    h.state.profile = { id: 'u1', tenant_id: 't1' };
+    h.state.admitted = requirements;
+    openInApp(path);
+    expect(await screen.findByText(`screen ${name}`)).toBeTruthy();
+    expect(address()).toBe(path);
+  });
+
+  it('keeps a screen the release list leaves out closed, whatever is admitted', async () => {
+    as('admin');
+    h.state.admitted = fx('StaffByUserController_findByUserId', 'TeacherClassesController_getTeacherClasses');
+    openInApp('/teacher/my-classes');
+    await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+    expect(address()).not.toBe('/teacher/my-classes');
+    expect(h.state.mounted).not.toContain('MyClasses');
+  });
+
+  it('keeps the role check in a non-release build', async () => {
+    vi.stubEnv('MODE', 'test');
+    as('parent');
+    openInApp('/students');
+    await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+    expect(address()).not.toBe('/students');
+    expect(h.state.mounted).not.toContain('Students');
   });
 });

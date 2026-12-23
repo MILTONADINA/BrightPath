@@ -4,6 +4,7 @@ import Box from "@mui/material/Box";
 import { visuallyHidden } from "@mui/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
+import { gateDecidesAccess } from "@/components/navigation/capability-projection/teacherEntries";
 import { UNIVERSAL_AUTHENTICATED_ROUTES } from "@/hooks/useCapabilities/capability-route-policy";
 import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
 import { EmailVerificationGate } from "@/components/auth/EmailVerificationGate";
@@ -235,7 +236,8 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
     currentPath === path || currentPath.startsWith(path + "/")
   );
 
-  if (!isUniversalPath) {
+  // A gated release address is decided by its route gate, not by a role (Feature 41 FR-010).
+  if (!isUniversalPath && !gateDecidesAccess(currentPath)) {
     const hasAccess = canAccessRoute(currentPath);
     if (!hasAccess) {
       // Log unauthorized access attempt for security audit

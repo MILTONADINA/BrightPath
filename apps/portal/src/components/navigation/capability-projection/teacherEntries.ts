@@ -7,8 +7,9 @@
  * grant, and authorize nothing. The backend authorizes every call. Non-release
  * builds are not restricted, as for portalRouteInBuild.
  */
+import { matchPath } from 'react-router-dom';
 import { PORTAL_ENABLED_SCREENS } from '@/release/enabled-screens';
-import { currentBuildMode, isNonReleaseBuildMode } from '@/routes/release-profile-routes';
+import { currentBuildMode, isNonReleaseBuildMode, portalRouteInBuild } from '@/routes/release-profile-routes';
 import { DETAIL_DECLARATIONS } from './teacherDeclarations.detail';
 import { SHARED_DECLARATIONS } from './teacherDeclarations.shared';
 import { RECORDS_DECLARATIONS } from './teacherDeclarations.records';
@@ -92,4 +93,24 @@ export function grantMayLand(route: string, admitted: ReadonlySet<string>): bool
   if (isNonReleaseBuildMode(currentBuildMode())) return true;
   if (!declared(ROUTE_DECLARATIONS, route) && !teachingEntry(route)) return true;
   return entryAdmitted(route, admitted);
+}
+
+/** Addresses whose route mounts another address's gate. */
+const GATE_ALIASES: Readonly<Record<string, string>> = {
+  '/attendance/configured/mark': '/teacher/attendance/configured',
+  '/platform-admin/settings': '/settings',
+  '/teacher/dashboard': '/teacher/home',
+};
+
+/**
+ * Is this address's access decided by the route gate alone? The route guards then skip their role check, so
+ * any signed-in person reaches the gate and, without the admission, reads "Not available". True only in a
+ * release build, for a built address that mounts the gate (matched whole, kept equal to the route tables by
+ * route-gate.walk.test.ts) and has an opening operation: with none there is no admission to judge by.
+ */
+export function gateDecidesAccess(path: string): boolean {
+  if (isNonReleaseBuildMode(currentBuildMode()) || !portalRouteInBuild(path)) return false;
+  const address = [...Object.keys(GATE_ALIASES), ...Object.keys(ROUTE_DECLARATIONS)].find((key) => matchPath(key, path));
+  if (address === undefined) return false;
+  return ROUTE_DECLARATIONS[GATE_ALIASES[address] ?? address].opens.length > 0;
 }

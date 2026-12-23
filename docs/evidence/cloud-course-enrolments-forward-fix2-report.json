@@ -53,7 +53,10 @@
     "jest src/timetable/FR-020.course-enrolment-projection.spec.ts: 3 passed, 3 total",
     "jest src/course-enrolments --testRegex 'repo-contract\\.test\\.ts$': Test Suites: 3 passed; Tests: 40 passed, 40 total",
     "eslint --max-warnings=0 on the spec: exit 0",
-    "backend tsc --noEmit --incremental false: exit 0"
+    "backend tsc --noEmit --incremental false: exit 0",
+    "node scripts/check-spec-traceability.mjs: PASS",
+    "node scripts/check-backend-jest-mount-scope.mjs: PASS (INV-VERIFY-097)",
+    "node scripts/check-tenancy-invariants.mjs: exit 0"
   ],
   "notes": [
     "The repository's guard hook refused git restore on the mutated files, so the first runs of the second and third mutants had earlier mutants still in place. Those runs are discarded. The planted lines were removed by ordinary edits, git status showed only the spec, and each mutant was run again alone; mutant_red holds those runs.",
@@ -61,7 +64,7 @@
   ],
   "owner_must_add": [],
   "not_done": [
-    "Not run: the other sections of scripts/ci-local-gates.sh (the brief asks for section [44]).",
+    "Not run: the rest of scripts/ci-local-gates.sh. The brief asks for section [44]; the three further checks listed above were run on their own, without their selftests.",
     "Not run: the canonical backend verification (it needs Docker)."
   ]
 }

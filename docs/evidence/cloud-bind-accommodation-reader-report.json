@@ -1,0 +1,70 @@
+{
+  "verdict": "PARTIAL",
+  "stopped_because": "The brief's merge step conflicted; the brief says to stop on a conflict and report the files. The merge was aborted and no code or test was written.",
+  "base": "3228a92707afaeb8d11e00c7eaae6b2b24a5b2e1 (feature/cloud-item-j088-j104-fix1-20261222)",
+  "merge": {
+    "command": "git merge --no-edit origin/feature/shared-capability-grant-reader-20261223",
+    "reader_head": "b096d322bfd4bb84c84d6721816de3c5cc91ad49",
+    "reader_head_note": "The rules file names b729ca2410 for the reader. It is an ancestor of the head merged here.",
+    "last_line": "Automatic merge failed; fix conflicts and then commit the result.",
+    "conflicted_files": ["backend/operation-catalogue.json"],
+    "conflict": "Header lines only. Base side: digest sha256:2358e1951697fea0dd102cf90282088e09879aab4c71cb17e805c900f5e79106, count 3340. Reader side: digest sha256:568e342b3bf2c315744c7f01008bffdcc7402529a86aea9c360c402321dff1bf, count 3329.",
+    "why_not_resolved": "The file is generated, which the rules say not to change, and the brief says to stop.",
+    "auto_merged_but_not_verified": [
+      "backend/openapi.json",
+      "backend/src/app.module.ts",
+      "backend/src/release-catalogue/release-catalogue.entries.ts"
+    ]
+  },
+  "items": {
+    "J088": "NOT CONNECTED: merge stopped, and backend/src/tertiary-accommodation/tertiary-accommodation.module.ts:36-39 still binds DenyAllTertiaryAccommodationGrants.",
+    "J104": "NOT CONNECTED: same binding."
+  },
+  "spec_map": [],
+  "changed_assertions": [],
+  "missing_bindings": [
+    {
+      "module": "TertiaryAccommodationModule",
+      "token": "TertiaryAccommodationGrants",
+      "file": "backend/src/tertiary-accommodation/tertiary-accommodation.module.ts:36-39",
+      "bound_to": "DenyAllTertiaryAccommodationGrants (tertiary-accommodation.grants.ts:18-22), which answers no school for everyone",
+      "asks_for": [
+        "tertiary.hostel.manage",
+        "tertiary.hostel.view",
+        "tertiary.hostel.allocate",
+        "tertiary.hostel.residency"
+      ],
+      "why_no_holder": "OWNER-GRANT-001-PROVISIONAL line 770 says these ids are not declared on dev: no holder until listed. This module asks for no other capability through this token, so there is no grantable capability to prove the adapter with."
+    },
+    {
+      "module": "shared grant reader (read on its own branch, not merged)",
+      "token": "SCHOOL_CAPABILITIES",
+      "file": "backend/src/auth/role-grants/school-capability.catalogue.ts:7-9 at b096d322bf",
+      "why_no_holder": "The closed catalogue is empty at that head, so the reader answers no for every id until ids are listed."
+    }
+  ],
+  "owner_must_add": [
+    "An OWNER-GRANT-001 row (spec line, MFA condition, duty pairs) and a SCHOOL_CAPABILITIES entry for each of: tertiary.hostel.manage, tertiary.hostel.view, tertiary.hostel.allocate, tertiary.hostel.residency."
+  ],
+  "owner_questions": [],
+  "design_choices": [],
+  "observations": [
+    "The accommodation charge route asks finance.invoice.issue through the finance-collection guard (tertiary-accommodation-charge.controller.ts:55), not through this token. At b096d322bf role-grant-module-adapters.ts:126 maps it to BP-INVOICE-ISSUE-001. Not run here.",
+    "Bar c: the four tertiary.hostel.* ids are not BP-* ids. A search of apps/portal/src for tertiary.hostel, tertiary-accommodation and /tertiary/hostels on the base found no match."
+  ],
+  "join_steps": [
+    "Merge the reader branch where generators may run, then regenerate backend/operation-catalogue.json with scripts/generate-operation-catalogue.mjs and check backend/openapi.json freshness.",
+    "Then list the four ids, and bind TertiaryAccommodationGrants to the reader."
+  ],
+  "checks": {
+    "unbounded-queries": "PASS: 8296 backend files, 1698 findMany calls, zero unbounded",
+    "god-files": "PASS: 8240 source files scanned with four per-tree floors",
+    "run_on": "base 3228a92707 with a clean tree, after the merge was aborted"
+  },
+  "commits": ["This report is the only commit on the branch."],
+  "not_done": [
+    "THE BAR a, b, c, d for J088 and J104",
+    "The binding of TertiaryAccommodationGrants",
+    "Spec tests and type check: none run, because no code changed"
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "verdict": "DONE",
+  "verdict_line": "The three holding findings are repaired and their tests pass. The branch is still not joinable on its own: the join steps below (catalogue censuses and generated inventories) are not done. Nothing is admitted, enabled or activated.",
+  "base": "feature/cloud-item-j022-20261222@c336e74f16ffb27267e2c53a882ad15ff6f80c1b",
+  "branch": "feature/cloud-item-j022-fix1-20261222",
+  "code_head": "6110f369",
+  "spec_map": [
+    {
+      "criterion": "F1: the three research routes are listed in the release catalogue as NOT admitted, with no baseline line",
+      "clause": "INV-AUTHZ-028 (gate [6] unmapped-route ratchet); feature 77 FR-025 to FR-028",
+      "test": "scripts/check-release-catalogue-unmapped.test.mjs; backend/src/university/research-catalogue/research-catalogue.http.spec.ts",
+      "red": "# pass 8 / # fail 2; release-catalogue: entries=176 failures=3 catalogue_unmapped_binding_total=3069 unmapped_new=3",
+      "green": "# pass 10 / # fail 0; release-catalogue: entries=179 failures=0 catalogue_unmapped_binding_total=3066 unmapped_new=0; http spec: Tests: 11 passed, 11 total (the shipped module still answers RELEASE.OPERATION.DISABLED)",
+      "code": "backend/src/release-catalogue/release-catalogue.entries.ts (three researchCatalogueEntry calls and the factory at the end of the file)"
+    },
+    {
+      "criterion": "F1, follow-on: the catalogued GET states its paging mode",
+      "clause": "INV-VERIFY-202; feature 77 FR-028 (PROVISIONAL note added)",
+      "test": "backend/src/release-catalogue/release-catalogue-list-paging.census.spec.ts; research-catalogue.spec.ts::lists only this tenant and school, newest first, one page at a time",
+      "red": "GET /api/v1/university/research-catalogue/:organizationId/activations: NO_MODE (Tests: 1 failed, 16 passed, 17 total); research spec: - \"pagination\": \"LIVE_KEYSET\" (Tests: 1 failed, 19 skipped, 20 total)",
+      "green": "list-paging: Tests: 17 passed, 17 total; research-catalogue.spec.ts: Tests: 20 passed, 20 total",
+      "code": "research-catalogue/dto/research-catalogue.dto.ts (ResearchCatalogueActivationPageDto.pagination); research-catalogue.service.ts (list); backend/openapi.json (re-exported)"
+    },
+    {
+      "criterion": "F2: the PGlite proof no longer breaks the backend-only canonical mount, and is not weakened",
+      "clause": "INV-VERIFY-097 (gate [84])",
+      "test": "scripts/check-backend-jest-mount-scope.mjs; backend/src/university/research-catalogue/research-catalogue.pglite.repo-contract.test.ts",
+      "red": "FAIL: 1 backend jest spec(s) read outside backend/, which the canonical mount does not carry (INV-VERIFY-097)",
+      "green": "PASS: 7080 backend jest specs read only inside backend/ (INV-VERIFY-097); jest -c jest.repo-contract.config.js: Tests: 10 passed, 10 total",
+      "code": "file renamed, content unchanged; feature 77 JEST-CASE anchor updated",
+      "note": "It does not run inside the mount. It is out of the canonical collection and runs on the host under gate [84], the first of the two routes the brief names."
+    },
+    {
+      "criterion": "F3: the restore note of 20261110124351 is true",
+      "clause": "gate [17] restore-note dependency check (R1); INV-TENANCY-030",
+      "test": "supabase/migrations/tests/restore_note_dependencies.test.mjs",
+      "red": "R1 20261110124351_research_family_activations.sql: says no later migration depends on these objects, but 1 do (# pass 5, # fail 2)",
+      "green": "# pass 7 / # fail 0; PASS: restore-note dependencies - 292 notes, 0 problems; PASS: migration review declarations - 293 files, 0 differ",
+      "code": "scripts/migration-review-declarations.json (one line); supabase/migrations/20261110124351_research_family_activations.sql (comment lines only), both written by their scripts"
+    }
+  ],
+  "checks": {
+    "tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8281 backend files, 1696 findMany calls, zero unbounded",
+    "god_files": "PASS: 8233 source files scanned with four per-tree floors",
+    "operation_catalogue": "regenerated with its script; byte-identical, sha256:8e51bb63c032e1d0a0e61e9b681313448a53b298fa8da5a827f906752633f570 count=3329 (release entries are not one of its inputs), so nothing to commit",
+    "prettier": "edited backend TypeScript files pass --check"
+  },
+  "changed_assertions": [
+    {
+      "test": "research-catalogue.spec.ts::lists only this tenant and school, newest first, one page at a time",
+      "old": "toMatchObject({ limit: 1, next_cursor: newer.id })",
+      "new": "toMatchObject({ pagination: 'LIVE_KEYSET', limit: 1, next_cursor: newer.id })"
+    }
+  ],
+  "commits": [
+    "1e4c2006 fix(release): list the three research catalogue routes, admitted by nothing (J022)",
+    "22c307f2 fix(research): state the activation page's paging mode, as every catalogued list read must (INV-VERIFY-202)",
+    "abad0e72 test(research): run the whole-chain storage proof on the host, outside the backend-only mount (INV-VERIFY-097)",
+    "6110f369 fix(migrations): regenerate the research activations restore note to name its later dependant",
+    "plus the commit that adds this report"
+  ],
+  "design_choices": [
+    "Operation ids (immutable once joined): university.research_catalogue.activation_list, .activate, .revoke.",
+    "requirement_id BP-BLUEPRINT-0595-001 and acceptance BP-BLUEPRINT-0595-AC-001: the row FR-025 to FR-028 cite. The register was not edited.",
+    "scope_kind TENANT_SCHOOL for all three: authority is one school-wide approver grant and no resource attribute narrows it (precedent for a school-scoped write: learner.onboard.create). If revoke is re-classed TENANT_SCHOOL_RESOURCE, the G3.3 census also needs a decider for it.",
+    "The page gained pagination: LIVE_KEYSET rather than leaving the GET unlisted or adding a reviewed exception to the census. This changes backend/openapi.json (a generated file, written by the gate's own export steps), which goes past the brief's letter."
+  ],
+  "owner_questions": [
+    "PROVISIONAL: the activation page declares pagination: LIVE_KEYSET (noted in feature 77 FR-028). Default taken because it admits nobody and is additive.",
+    "PROVISIONAL: the catalogue classification above (ids, requirement row, TENANT_SCHOOL). No profile or manifest admits the entries."
+  ],
+  "owner_must_add": [],
+  "join_steps": [
+    "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts, PINNED: add 'university.research_catalogue.activation_list': 'GET /api/v1/university/research-catalogue/:organizationId/activations', 'university.research_catalogue.activate': 'POST /api/v1/university/research-catalogue/:organizationId/activations', 'university.research_catalogue.revoke': 'POST /api/v1/university/research-catalogue/:organizationId/activations/:activationId/revoke'. Run on this branch: 1 failed (this map only), 5 passed.",
+    "backend/src/common/separation-of-duty.census.spec.ts, SINGLE_ACTOR_ENTRIES: add the three ids, citing feature 77 FR-025 to FR-028 (one school-named approver; no second actor on these operations). Run on this branch: 1 failed (this classification only), 5 passed.",
+    "backend/src/release-authority/production-mode-admission-census.spec.ts: not run. It compares every catalogue entry with the committed backend/test/fixtures/canonical-mount/docs/security/inventories/production-mode-admission-census.{json,md}, so expect it to be stale. Regenerate with jest -u, then keep the vendored source in step (scripts/vendor-backend-jest-inputs.mjs).",
+    "Other specs that enumerate the whole catalogue were not run (for example common/validation/G3.6.release-route-validation-census.spec.ts). common/tenancy/G3.3 collects TENANT_SCHOOL_RESOURCE only, so by reading it does not move.",
+    "Still open from the piece's head, unchanged here: release-operation-disabled.census.G5.5.spec.ts COMPILED_BINDINGS 3241 -> 3244; scripts/release-artifact-http-census.test.mjs 2751 -> 2754; python3 scripts/masterpiece/reachability.py --write; node scripts/shared-ts-projection.mjs --write and the two Dart SDK generators (also carry the new pagination field); node scripts/check-wire-contract-roundtrip.mjs --write.",
+    "scripts/ci-local-gates.sh gate [84] floor: 439 passes as it is; its convention is the exact number of moved tests, so 449.",
+    "The restore note now names 20261223060000_research_family_activation_lifecycle. If that migration is renamed at join, run node scripts/check-restore-note-dependencies.mjs --write --check, then node scripts/add-migration-review-declarations.mjs.",
+    "Wave c2 connecting lines from docs/evidence/cloud-item-j022-report.json still apply."
+  ],
+  "notes": [
+    "The repository hook refuses git checkout; the branch was cut with git switch -c on a clean tree."
+  ],
+  "not_done": [
+    "The join steps above.",
+    "The verifier's medium and low findings (ledger rows, per the brief).",
+    "Canonical Docker backend verification and full local gates (not in scope for a repair)."
+  ]
+}

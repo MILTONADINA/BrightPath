@@ -3159,6 +3159,14 @@ from a query parameter, a filter such as `class_section_id`, or a client claim;
 a filter can only narrow inside the scope. A request with no scope lists and
 counts nothing.
 
+The institution statistics of `GET /university/vc/stats` are such aggregates.
+Every figure it returns (`students`, `staff`, `faculties`, `departments`,
+`programs` and `courses`) counts only the schools of the caller's authorizing
+role rows: a department or a programme belongs to its faculty's school, and a
+course to its department's. A row bound to no school covers every school of the
+tenant; a scope that covers no school counts nothing. A count that cannot be
+read MUST refuse the request and MUST NOT be served as zero.
+
 A teacher's authority over students is a teaching relationship, not the
 school: a by-id read of a student, every sub-read of that student, every
 lookup of one student's enrolment by a student id in the query string

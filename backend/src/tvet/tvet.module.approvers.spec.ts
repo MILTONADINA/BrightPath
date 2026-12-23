@@ -42,27 +42,6 @@ import {
 import { publishCompetencyRule } from './competency/tvet-rule-publication.helper';
 import { TvetModule } from './tvet.module';
 
-// SIMULATION until approver-grants round 4 joins: the two names below are not on
-// this branch's closed list. Delete this mock at the join.
-jest.mock('../approver-grants/approver-families', () => {
-  const actual = jest.requireActual<
-    typeof import('../approver-grants/approver-families')
-  >('../approver-grants/approver-families');
-  const listed: readonly string[] = [
-    ...actual.APPROVER_FAMILIES,
-    'competency_assessor_qualifications',
-    'placement_records',
-  ];
-  return {
-    ...actual,
-    APPROVER_FAMILIES: listed,
-    approverOperation: (family: string) => {
-      if (!listed.includes(family)) throw new Error('APPROVER_FAMILY_UNKNOWN');
-      return `${actual.APPROVER_OPERATION_PREFIX}${family}`;
-    },
-  };
-});
-
 const PENDING = [
   'competency_assessor_qualifications',
   'placement_records',

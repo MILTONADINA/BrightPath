@@ -30,29 +30,6 @@ import { publishEvidence } from './governed-evidence/evidence-steps';
 import { GovernedAlumniEvidenceService } from './governed-evidence/governed-alumni-evidence.service';
 import { publishWirePrerequisite } from './governed-evidence/wire-prerequisite-steps';
 
-// SIMULATION until approver-grants round 4 joins: the four names below are not
-// on this branch's closed list. Delete this mock at the join.
-jest.mock('../approver-grants/approver-families', () => {
-  const actual = jest.requireActual<
-    typeof import('../approver-grants/approver-families')
-  >('../approver-grants/approver-families');
-  const listed: readonly string[] = [
-    ...actual.APPROVER_FAMILIES,
-    'METRIC_VALUES',
-    'GEOGRAPHY',
-    'JOURNEY',
-    'WIRE_PREREQUISITE',
-  ];
-  return {
-    ...actual,
-    APPROVER_FAMILIES: listed,
-    approverOperation: (family: string) => {
-      if (!listed.includes(family)) throw new Error('APPROVER_FAMILY_UNKNOWN');
-      return `${actual.APPROVER_OPERATION_PREFIX}${family}`;
-    },
-  };
-});
-
 const FAMILIES: EvidenceApproverFamily[] = [
   'METRIC_VALUES',
   'GEOGRAPHY',
@@ -178,6 +155,10 @@ function serializableWrite(events: string[]) {
     },
   });
   return prismaClientDouble({
+    // The service proves the school on its own client before it publishes.
+    organizations: {
+      findFirst: jest.fn(() => Promise.resolve({ id: SCHOOL })),
+    },
     $transaction: jest.fn(async (step: (held: typeof tx) => unknown) => {
       events.push('write started');
       const result = await step(tx);
@@ -237,9 +218,11 @@ describe('AC3 a serializable publication holds the question on a guard', () => {
       await expect(
         publishThrough(serializableWrite(events), port),
       ).resolves.toMatchObject({ replayed: true });
+      // The school lock, then the asked person's duty lock (feature 30 FR-037).
       expect(events).toEqual([
         'write started',
         `lock access-role-grants:${TENANT}:${SCHOOL}`,
+        `lock access-duty:${TENANT}:${PERSON}`,
         'write committed',
         'guard released',
       ]);

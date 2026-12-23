@@ -1,6 +1,5 @@
 import type { DepartmentFamilyId } from '../common/capabilities/department-policy.capabilities';
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
-import { MANIFEST_INDEPENDENT_BOOT_RULES } from '../release-catalogue/release-catalogue-gate.helper';
 
 /**
  * Feature 13 FR-003, release catalogue against the release build. Pure: the
@@ -86,15 +85,15 @@ function reachableIds(
 }
 
 /**
- * Served in a restricted runtime without a signed manifest naming it, or
- * through a channel of its own: not disabled.
+ * Anything but plain manifest admission is not disabled: a boot route, another
+ * boot rule, or a channel of its own. A new boot rule counts as enabled.
  */
 function isEnabled(entry: SurvivalEntry): boolean {
   return (
     entry.control_plane !== undefined ||
     entry.scheduled_control_plane !== undefined ||
-    (entry.boot_rule !== undefined &&
-      MANIFEST_INDEPENDENT_BOOT_RULES.has(entry.boot_rule))
+    entry.boot_route_kind !== undefined ||
+    (entry.boot_rule !== undefined && entry.boot_rule !== 'MANIFEST_ADMITTED')
   );
 }
 

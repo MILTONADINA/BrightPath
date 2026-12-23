@@ -62,6 +62,7 @@
 - **FR-010** (`BP-INVITATION-REVOKE-001`): Audit and notice for revocation MUST record invitation id, actor, school, intended-grant id, time and reason class only; they MUST NOT contain the invitee address, display name or token, and logs MUST redact the same.
 - **FR-011** (`BP-INVITATION-REVOKE-001`): Revocation MUST re-check the actor's current authority and delegation ceiling (the school administrator may revoke only grants they may themselves issue; never an administrator or operator invitation) and MUST be rate-limited and idempotent by `intent_id`.
 - **FR-012** (`BP-INVITATION-REVOKE-001`): Staff-only scope: guardian and student invitations are not in release 1 (`BP-GUARDIAN-LINK-001` disabled); the revoke operation MUST refuse any invitation whose class is not enabled in the active profile.
+- **FR-013** (`BP-INVITATION-REVOKE-001`, INV-AUTHZ-352): The platform operator MUST revoke and re-issue an administrator invitation (ceiling `school_administrator`) on `POST /platform/tenants/:tenantId/administrator-invitations/:id/revoke` and `.../:id/reissue`. Authority MUST be a live platform-operator grant with a verified second factor and a fresh platform step-up; a role label MUST create none. An invitation of another tenant or of any other class MUST be answered as not found. Revocation is a compare-and-set on the version, idempotent by intent and audited in the same transaction; re-issue is revoke plus issue in one transaction, shows the new link once and MUST be refused for a tenant that can take no new administrator.
 
 ### Global acceptance contract (register cells, `BP-GLOBAL-AC-001`..`013`)
 
@@ -459,6 +460,13 @@ Note: the reconciliation ledger names `BP-INVITATION-ISSUE-001` as the primary r
 *   **When** I read the audit entry, the log line and any notice
 *   **Then** they contain invitation id, actor, school, intended-grant id, time and reason class only
 *   **And** no invitee e-mail, name or token appears, and an independently active principal with the same e-mail is unchanged
+
+#### Scenario: The platform operator revokes and re-issues an administrator invitation; a label cannot (`BP-INVITATION-REVOKE-AC-001`, requirement `BP-INVITATION-REVOKE-001`, FR-013)
+*   **Given** a pending administrator invitation in one school of a tenant
+*   **When** a principal with a live platform-operator grant revokes it, or re-issues it, on that tenant's platform route
+*   **Then** exactly that invitation is revoked and audited, and a re-issue shows the new link once
+*   **And** a role label without a grant, a revoked operator and a school administrator are refused, and nothing changes
+*   **And** the same invitation is not found through another tenant's path, and a staff invitation is not found at all
 
 ---
 

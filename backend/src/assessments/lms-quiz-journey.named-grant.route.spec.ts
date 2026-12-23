@@ -1,0 +1,140 @@
+/**
+ * Feature 70 FR-003 / AS-QG1: listing a quiz's attempts and granting an
+ * extension are held by a named grant at the school. The real journey module,
+ * adapter, reader and services run; only the database and sign-in are replaced.
+ */
+import 'reflect-metadata';
+import {
+  CanActivate,
+  ExecutionContext,
+  INestApplication,
+} from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { RolesGuard } from '../auth/roles.guard';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
+import {
+  grantTables,
+  intent,
+  namedGrant,
+  refusals,
+  type Signed,
+  staffGrant,
+} from '../lms/lms-named-grant.spec-helper';
+import { PrismaService } from '../prisma/prisma.service';
+import { LmsQuizJourneyModule } from './lms-quiz-journey.module';
+import {
+  ATTEMPT,
+  attemptRow,
+  mockPrisma,
+  OTHER_SCHOOL,
+  publicationRow,
+  QUIZ,
+  SCHOOL,
+  TEACHER,
+  TENANT,
+} from './lms-quiz-journey.spec-helper';
+
+const READ = 'lms.quiz.attempts_read';
+const EXTEND = 'lms.attempt.extend';
+const here = {
+  tenant_id: TENANT,
+  organization_id: SCHOOL,
+  principal_id: TEACHER,
+};
+const member = staffGrant(here);
+const named = (capability: string) => namedGrant(capability, here);
+
+function world(grants: Record<string, unknown>[], revocations = []) {
+  const { prisma, tx } = mockPrisma();
+  tx.lms_quiz_publications.findFirst.mockResolvedValue(publicationRow());
+  tx.lms_attempt_timing.findMany.mockResolvedValue([attemptRow()]);
+  tx.lms_attempt_timing.findFirst.mockResolvedValue(attemptRow());
+  tx.lms_attempt_extensions.findFirst.mockResolvedValue(null);
+  tx.lms_attempt_extensions.create.mockResolvedValue({ id: 'ext-1' });
+  tx.class_subjects.findFirst.mockResolvedValue({ id: 'assignment-1' });
+  const reader = grantTables(grants, revocations, {
+    tenant: TENANT,
+    person: TEACHER,
+    schools: [SCHOOL, OTHER_SCHOOL],
+  });
+  Object.assign(prisma, reader);
+  Object.assign(tx, reader);
+  return { prisma, tx };
+}
+
+async function boot(prisma: object, signed: Partial<Signed> = {}) {
+  const signIn: CanActivate = {
+    canActivate: (context: ExecutionContext) => {
+      const req = context.switchToHttp().getRequest<Record<string, unknown>>();
+      req.user = { sub: TEACHER, tenant_id: TENANT, ...signed };
+      // Both schools are in the person's role scope: only the grant decides.
+      req.organizationScope = {
+        tenantWide: false,
+        organizationIds: [SCHOOL, OTHER_SCHOOL],
+      };
+      return true;
+    },
+  };
+  const moduleRef = await Test.createTestingModule({
+    imports: [LmsQuizJourneyModule],
+  })
+    .overrideProvider(PrismaService)
+    .useValue(prisma)
+    .overrideGuard(SupabaseGuard)
+    .useValue(signIn)
+    .overrideGuard(RolesGuard)
+    .useValue({ canActivate: () => true })
+    .compile();
+  const app = moduleRef.createNestApplication({ logger: false });
+  app.useGlobalPipes(new BrightPathValidationPipe());
+  await app.init();
+  return app;
+}
+
+describe('LMS quiz staff capabilities by named school grant (FR-003)', () => {
+  let app: INestApplication;
+  afterEach(() => app.close());
+
+  const list = () =>
+    request(app.getHttpServer())
+      .get(`/lms/quizzes/${QUIZ}/attempts`)
+      .query({ organization_id: SCHOOL });
+  const extend = () =>
+    request(app.getHttpServer())
+      .post(`/lms/attempts/${ATTEMPT}/extensions`)
+      .set('Idempotency-Key', 'extend-1')
+      .send({
+        organization_id: SCHOOL,
+        intent_id: intent(1),
+        extra_seconds: 300,
+        reason: 'power cut in the room',
+      });
+
+  it('OWNER-GRANT-001 FR-003 AS-QG1: a named grant lists the attempts of a published quiz', async () => {
+    const w = world([member, named(READ)]);
+    app = await boot(w.prisma);
+    const res = await list();
+    expect([res.status, res.body.items?.length]).toEqual([200, 1]);
+  });
+
+  it('OWNER-GRANT-001 FR-003 AS-QG1: a named grant records a reasoned extension', async () => {
+    const w = world([member, named(EXTEND)]);
+    app = await boot(w.prisma);
+    const res = await extend();
+    expect([res.status, res.body.code]).toEqual([201, undefined]);
+    expect(w.tx.lms_attempt_extensions.create).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(refusals(EXTEND, member, named(EXTEND)))(
+    'OWNER-GRANT-001 FR-003 AS-QG1: %s is answered not found with no effect',
+    async (_name, { grants, revocations, signed }) => {
+      const w = world(grants, revocations as never);
+      app = await boot(w.prisma, signed);
+      const res = await extend();
+      expect(res.status).toBe(404);
+      expect(w.tx.lms_attempt_extensions.create).not.toHaveBeenCalled();
+    },
+  );
+});

@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { readSyncRegister } from './sync-attendance-entries';
 import { SyncDeleteAuthzService } from './sync-delete-authz.service';
 import { ATTENDANCE_WRITE_ROLES } from '../attendance/attendance-access';
 import { GRADE_WRITE_ROLES } from '../grades/grades-access';
@@ -53,22 +54,10 @@ export class SyncConflictReadService {
     );
     const row =
       table === 'attendance_records'
-        ? await this.prisma.attendance_records.findFirst({
-            where: {
-              id,
-              tenant_id: tenantId,
-              ...schoolPredicate(scope, 'classes'),
-            },
-            include: {
-              attendance_entries: {
-                select: {
-                  student_id: true,
-                  status: true,
-                  notes: true,
-                  updated_at: true,
-                },
-              },
-            },
+        ? await readSyncRegister(this.prisma, tenantId, {
+            id,
+            tenant_id: tenantId,
+            ...schoolPredicate(scope, 'classes'),
           })
         : await this.prisma.grades.findFirst({
             where: {

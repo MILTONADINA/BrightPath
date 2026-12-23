@@ -2,6 +2,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { JoinableDbClient } from '../common/joined-transaction.helper';
 import { SyncableTable } from './sync-helper.service';
+import { readSyncRegister } from './sync-attendance-entries';
 
 /**
  * Current server updated_at of one record, predicated on tenant and id (Prisma
@@ -104,19 +105,7 @@ export async function readConflictServerRecord(
   const where = { id, tenant_id: tenantId };
   let row: Record<string, unknown> | null = null;
   if (table === 'attendance_records') {
-    row = await prisma.attendance_records.findFirst({
-      where,
-      include: {
-        attendance_entries: {
-          select: {
-            student_id: true,
-            status: true,
-            notes: true,
-            updated_at: true,
-          },
-        },
-      },
-    });
+    row = await readSyncRegister(prisma, tenantId, where);
   } else if (table === 'grades') {
     row = await prisma.grades.findFirst({ where });
   }

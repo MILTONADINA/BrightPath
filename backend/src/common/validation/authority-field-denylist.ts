@@ -982,31 +982,31 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     {
       declarationClass: 'PLATFORM_OPERATOR_TARGET',
       check:
-        'no route mounts this DTO (the jurisdiction controller returns with the platform operator authority piece); CONTROL_PLANE_AUTHORITY mayApprove, which answers false to everyone today; the handler uses the tenant id AS GIVEN. GATE: before that port is bound, the handler must verify the tenant exists and may be acted on, with a re-check',
+        'locale-policy/locale-policy-jurisdiction-lifecycle.service.ts LocalePolicyJurisdictionLifecycleService.publish asks CONTROL_PLANE_AUTHORITY mayApprove, which answers false to everyone today, then uses the tenant id AS GIVEN; no route mounts this DTO (the controller returns with the platform operator authority piece). GATE: before that port is bound, the service must verify the tenant exists and may be acted on, with a re-check',
     },
   'locale-policy/dto/locale-policy-jurisdiction-lifecycle.dto.ts::LocalePolicyDraftJurisdictionDto.tenant_id':
     {
       declarationClass: 'PLATFORM_OPERATOR_TARGET',
       check:
-        'no route mounts this DTO (the jurisdiction controller returns with the platform operator authority piece); CONTROL_PLANE_AUTHORITY mayDraft, which answers false to everyone today; the handler uses the tenant id AS GIVEN. GATE: before that port is bound, the handler must verify the tenant exists and may be acted on, with a re-check',
+        'locale-policy/locale-policy-jurisdiction-lifecycle.service.ts LocalePolicyJurisdictionLifecycleService.draft asks CONTROL_PLANE_AUTHORITY mayDraft, which answers false to everyone today, then uses the tenant id AS GIVEN; no route mounts this DTO (the controller returns with the platform operator authority piece). GATE: before that port is bound, the service must verify the tenant exists and may be acted on, with a re-check',
     },
   'locale-policy/dto/locale-policy-jurisdiction-lifecycle.dto.ts::LocalePolicyJurisdictionPageQueryDto.tenant_id':
     {
       declarationClass: 'PLATFORM_OPERATOR_TARGET',
       check:
-        'no route mounts this DTO (the jurisdiction controller returns with the platform operator authority piece); CONTROL_PLANE_AUTHORITY mayDraft or mayApprove, which answer false to everyone today; the handler uses the tenant id AS GIVEN. GATE: before that port is bound, the handler must verify the tenant exists and may be acted on, with a re-check',
+        'locale-policy/locale-policy-jurisdiction-lifecycle.service.ts LocalePolicyJurisdictionLifecycleService.listDrafts asks CONTROL_PLANE_AUTHORITY mayDraft or mayApprove (requireReader, also in listPublished), which answer false to everyone today, then uses the tenant id AS GIVEN; no route mounts this DTO (the controller returns with the platform operator authority piece). GATE: before that port is bound, the service must verify the tenant exists and may be acted on, with a re-check',
     },
   'locale-policy/dto/locale-policy-legal-hold.dto.ts::LocalePolicyDraftLegalHoldDto.organization_id':
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'no route mounts this DTO (legal hold is not wired: no registered requirement, ledger BM-078); locale-policy-legal-hold.service.ts write runs assertSchoolInScope over a capability-granted scope, predicated on tenant + leaf',
+        'locale-policy/locale-policy-legal-hold.service.ts LocalePolicyLegalHoldService.draft runs assertSchoolInScope on the leaf and predicates tenant + leaf; no route mounts this DTO (legal hold is not wired: no registered requirement, ledger BM-078)',
     },
   'locale-policy/dto/locale-policy-legal-hold.dto.ts::LocalePolicyLegalHoldPageQueryDto.organization_id':
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'no route mounts this DTO (legal hold is not wired: no registered requirement, ledger BM-078); locale-policy-legal-hold.service.ts scoped runs assertSchoolInScope (tenant + leaf)',
+        'locale-policy/locale-policy-legal-hold.service.ts LocalePolicyLegalHoldService.listDrafts runs assertSchoolInScope on the leaf through scoped (tenant + leaf), as list does; no route mounts this DTO (legal hold is not wired: no registered requirement, ledger BM-078)',
     },
   'locale-policy/dto/locale-policy-level-structure.dto.ts::LocalePolicyCreateLevelStructureDto.organization_id':
     {

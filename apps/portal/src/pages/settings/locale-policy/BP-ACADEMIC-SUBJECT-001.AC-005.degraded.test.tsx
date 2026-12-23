@@ -280,6 +280,50 @@ describe('INV-AUTHZ-321 BP-GLOBAL-AC-005 BP-ACADEMIC-SUBJECT-001: degraded state
     noClaim();
   });
 
+  /** Both reads wait; the returned call answers them all with one stored subject. */
+  function heldReads() {
+    const waiting: Array<() => void> = [];
+    mockGet.mockImplementation((url: string) => {
+      if (url === '/settings/locale-policy') return Promise.resolve(envelope(VIEW));
+      const answer = url === IN_FORCE_URL ? inForceAnswer([SUBJECT]) : envelope(page([SUBJECT]));
+      return new Promise((resolve) => waiting.push(() => resolve(answer)));
+    });
+    return () => {
+      // Later reads answer at once: only the held ones were slow.
+      reads([SUBJECT]);
+      return act(async () => waiting.forEach((release) => release()));
+    };
+  }
+  const current = async () => {
+    expect(await screen.findByRole('cell', { name: 'Yes' })).toBeInTheDocument();
+    expect(screen.getByText(IN_FORCE)).toBeInTheDocument();
+    expect(screen.queryByText(STALE)).not.toBeInTheDocument();
+  };
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] a first read still in flight across a reconnect is asked again by itself', async () => {
+    const release = heldReads();
+    renderScreen();
+    goOffline();
+    goOnline();
+    await release();
+    await current();
+  });
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] leaving during the first read and coming back still reaches a current answer', async () => {
+    const release = heldReads();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const open = () =>
+      render(
+        <QueryClientProvider client={client}>
+          <SubjectVersionsPage />
+        </QueryClientProvider>,
+      );
+    open().unmount();
+    open();
+    await release();
+    await current();
+  });
+
   it('[INV-AUTHZ-321 INV-TRUTH-001] a slow in-force read shows a pending state and no answer', async () => {
     inForceReads(() => new Promise(() => undefined));
     renderScreen();

@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { verifyInstalledBootPolicy } from './installed-boot-policy.helper';
+import { profileOpensOperation } from './release-authority-decision.helper';
 import { resolveCohort, selectProfile } from './profile-selector.helper';
 import {
   RELEASE_AUTHORITY_BOOT,
@@ -67,6 +68,18 @@ export class ReleaseAuthorityProfileReader {
    */
   async admittedInstalledProfiles(): Promise<AdmittedProfilesRead> {
     return this.readGroups(installedCandidates);
+  }
+
+  /**
+   * INV-AUTHZ-344: whether the ENABLED signed PUBLICATION profile (the tier the
+   * reads above skip) opens this exact execution id. Answers false on any
+   * failure. Presentation only: the gate still decides each request.
+   */
+  publicationOpens(executionId: string): Promise<boolean> {
+    return profileOpensOperation(
+      { boot: this.boot, store: this.store },
+      executionId,
+    );
   }
 
   private async readGroups(

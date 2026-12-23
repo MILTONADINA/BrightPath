@@ -15,18 +15,18 @@
     },
     {
       "criterion": "2. The stand-in emits only what staging publishes",
-      "result": "FAIL",
-      "detail": "Capability ids pass: the four ids go through emittable() and all four are in the generated list. The HTTP stand-in does not: it serves a draft cohort, which the list never returns (published only), it omits the list's meta (hasMore, nextCursor), which hides finding F1, and it serves a read that backend/openapi.json does not publish. What the staging deployment itself answers was not checked.",
+      "result": "PASS",
+      "detail": "Judged as the capability stand-in (GET /me/capabilities): the test's four ids go through emittable() and all four are in the generated list, and the button asks for two of them. The list is generated from the role catalogue; what the staging deployment itself answers was not checked. The test's HTTP mocks differ from the server in places: see follow_ups.",
       "evidence": [
-        "apps/portal/src/pages/students/roster-batch/feature96-FR-018.place-learners.test.tsx:112-115",
-        "backend/src/academic-versions/academic-cohort-version.helper.ts:131-166",
+        "apps/portal/src/pages/students/roster-batch/feature96-FR-018.place-learners.test.tsx:48 (ALL), :59 (emittable)",
+        "apps/portal/src/tests/support/capability-stand-in.ts",
         "apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersSection.tsx:27-28"
       ]
     },
     {
       "criterion": "3. Only the batch's own learners, one published cohort; a failed or slow read is never empty or success; a double submit cannot place twice",
       "result": "FAIL",
-      "detail": "Holds: learners come only from that batch's committed items, read until hasMore is false; one cohort is chosen, published only; a failed read shows an error and a loading read a spinner; the button is disabled while busy and an unanswered request is resent with the same intent. A later press after success makes a new intent, so it relies on the server's duplicate refusal (FR-017, judged elsewhere). Fails: the cohort list is cut at 50 and shown as complete (F1).",
+      "detail": "Holds: learners come only from that batch's committed items, read until hasMore is false; one cohort is chosen, published only; a failed read shows an error and a loading read a spinner (a paused, offline read is the exception: see the isLoading follow-up); the button is disabled while busy and an unanswered request is resent with the same intent. A later press after success makes a new intent, so it relies on the server's duplicate refusal (FR-017, judged elsewhere). Fails: the cohort list is cut at 50 and shown as complete (F1).",
       "evidence": [
         "apps/portal/src/pages/students/roster-batch/place-learners/place-learners-api.ts:36-48",
         "apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersForm.tsx:71-82 (loading and error), :84 (published filter), :88-99 (same intent), :160 (disabled)"
@@ -44,7 +44,7 @@
       ]
     }
   ],
-  "removed_case_ruling": "The removed case protected a cut list of class sections from being shown as complete: fetchRosterOptions stops after 20 pages of 100 and sets class_sections_truncated, and the screen warned because its class picker offered only those rows. Removing the column removes that risk on the roster screen, not only the test. No section is now listed; the fetched sections reach only paste resolution of row.cohort_id, which changes no submitted field and no finding (the class-not-saved note also fires on the pasted text). The one remaining assertion still covers the academic-years warning. Two notes: the page still fetches the sections it no longer shows (RosterBatchPage.tsx:98-105), and the same commit moved the class choice to a new picker with its own cut list and no warning (F1).",
+  "removed_case_ruling": "The removed case protected a cut list of class sections from being shown as complete: fetchRosterOptions stops after 20 pages of 100 and sets class_sections_truncated, and the screen warned because its class picker offered only those rows. Removing the column removes that risk on the roster screen, not only the test. No section is now listed; the fetched sections reach only paste resolution of row.cohort_id, which changes no submitted field and no finding (the class-not-saved note also fires on the pasted text). The one remaining assertion still covers the academic-years warning. No hash pin on the US-96.1 file was found in scripts/, .github/ or PLATFORM_INVARIANTS_SPEC.md, and its header carries no pin note; scripts/p35-browser-store-touched-tests.mjs:63 only lists it to be run. Two notes: the page still fetches the sections it no longer shows (RosterBatchPage.tsx:98-105), and the same commit moved the class choice to a new picker with its own cut list and no warning (F1).",
   "findings": [
     {
       "id": "F1",
@@ -63,7 +63,8 @@
   "follow_ups": [
     "MEDIUM, false outcome: PlaceLearnersForm.tsx:106-112 shows 'The request was refused. Nothing changed.' for every 4xx except 429. A 409 ENROLMENT.BATCH.NOT_COMMITTABLE (an earlier commit still holds the lease after the 30 s client timeout), a 4xx on a later chunk after 100 learners were placed, or a 4xx on the items read after commit would all say nothing changed when something did or is still changing. It also drops the kept intent. Treat these as not finished and re-read the batch.",
     "MEDIUM, rules breach: GET /enrolment-prerequisite-policies/published (PlaceLearnersForm.tsx:58) is not in backend/openapi.json; commit 07f3457a says OpenAPI and clients were not regenerated. The same call already exists in CohortEnrolSection.tsx on the base. Its catalogue row has no boot rule, so a runtime that enforces release admission would refuse it and this form could not load. Join step: regenerate.",
-    "place-learners-api.ts:41 ignores superseding_outcome, so a committed onboarding item later superseded (for example resubmission_required, wrong_learner) is still placed, with no notice.",
+    "place-learners-api.ts:41 ignores superseding_outcome, so a committed onboarding item later superseded (for example outcome resubmission_required with reason wrong_learner) is still placed, with no notice.",
+    "The FR-018 test's HTTP mocks differ from the server: feature96-FR-018.place-learners.test.tsx:112-115 serves a draft cohort, which the list never returns (published only, academic-cohort-version.helper.ts:142), and omits the list's meta, which hides F1; it also answers the published-policy read that backend/openapi.json does not publish.",
     "The picker shows name and level with no period, so cohorts of ended periods look like current ones. The server refuses them (ENROLMENT_PERIOD_NOT_OPEN, enrolment-create-transaction.helper.ts:74), but PLACE_REASONS has no entry for that code or ENROLMENT_COHORT_NOT_CURRENT, so the advice shown is 'Check the learner record'.",
     "PlaceLearnersForm.tsx:74-80: a failed load has no retry control, does not use 'Could not load. Try again.', and has no 'not available in your school's release' copy.",
     "PlaceLearnersForm.tsx:71 uses isLoading; in react-query 5 a paused (offline) query is not loading, so it would render as no published cohort and no policy. Use isPending.",

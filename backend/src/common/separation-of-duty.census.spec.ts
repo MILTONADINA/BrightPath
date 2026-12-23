@@ -326,6 +326,13 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'asset.alert.list',
   // FR-012 quarantines one expired lot; it names no approving second actor.
   'asset.stock.lot.quarantine_expired',
+  // Wave c2: the duty text of these six reads is "read-only".
+  'university.research_policies.current',
+  'university.research_policies.version',
+  'university.registration_policies.current',
+  'university.registration_policies.version',
+  'university.research_decisions.current',
+  'university.research_decisions.version',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

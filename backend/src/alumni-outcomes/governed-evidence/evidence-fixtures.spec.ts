@@ -200,6 +200,28 @@ function table(rows: Row[]) {
   };
 }
 
+/** A school of another tenant, for the server's own school proof. */
+export const foreignTenantSchool = {
+  id: '00000000-0000-4000-8000-000000000903',
+  tenant_id: '00000000-0000-4000-8000-000000000901',
+};
+
+/** The caller's school and the foreign one, matched on id AND tenant. */
+function schoolDirectory() {
+  const rows = [
+    { id: ctx.organizationId, tenant_id: ctx.tenantId },
+    foreignTenantSchool,
+  ];
+  return {
+    findFirst: jest.fn(
+      async ({ where }: { where: { id?: string; tenant_id?: string } }) =>
+        rows.find(
+          (row) => row.id === where.id && row.tenant_id === where.tenant_id,
+        ) ?? null,
+    ),
+  };
+}
+
 export async function build(receipt: VerifiedEvidence | null = metric()) {
   const definition = {
     ...metric().policy,
@@ -233,6 +255,7 @@ export async function build(receipt: VerifiedEvidence | null = metric()) {
     audit_logs: table([]),
     alumni_wire_prerequisites: table([]),
     alumni_wire_attempts: table([]),
+    organizations: schoolDirectory(),
   };
   const prisma = {
     ...tx,

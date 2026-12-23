@@ -14,8 +14,10 @@ import { prismaClientDouble } from '../common/testing/prisma-double.spec-helper'
 import {
   build,
   ctx,
+  foreignTenantSchool,
   reviewer,
 } from './governed-evidence/evidence-fixtures.spec';
+import { operationalSchoolWhere } from '../common/operational-school-scope.helper';
 import { AlumniOutcomesActivationGuard } from './alumni-outcomes-activation.guard';
 import { AlumniOutcomesModule } from './alumni-outcomes.module';
 import { AlumniWirePrerequisitesController } from './alumni-wire-prerequisites.controller';
@@ -199,5 +201,76 @@ describe('FR-018 wire prerequisite routes', () => {
     await expect(service.draft(CTX, BODY)).rejects.toMatchObject({
       response: { code: 'ALUMNI.EVIDENCE.RELEASE_DISABLED' },
     });
+  });
+});
+
+describe('FR-018 school proof: a tenant-wide role names only its own school', () => {
+  /** A role row with no school: the scope check alone passes any id. */
+  const tenantWide = {
+    user: { tenant_id: ctx.tenantId, sub: ctx.actorId },
+    organizationScope: {
+      tenantId: ctx.tenantId,
+      actorId: ctx.actorId,
+      tenantWide: true,
+      organizationIds: [],
+      schoolIds: [],
+    },
+  };
+  const UNKNOWN_SCHOOL = '00000000-0000-4000-8000-000000000999';
+  const refused = { response: { code: 'ALUMNI.EVIDENCE.UNAVAILABLE' } };
+
+  async function routes() {
+    const h = await build();
+    const controller = new AlumniWirePrerequisitesController(
+      new AlumniWirePrerequisitesService(
+        prismaClientDouble(h.prisma),
+        h.approvers,
+        h.admission,
+      ),
+    );
+    return { h, controller };
+  }
+
+  it.each([
+    ['a school of another tenant', foreignTenantSchool.id],
+    ['an id that is no school', UNKNOWN_SCHOOL],
+  ])('FR-018 refuses a draft naming %s and stores nothing', async (_n, id) => {
+    const { h, controller } = await routes();
+    await expect(
+      controller.draft({ ...BODY, organization_id: id }, tenantWide),
+    ).rejects.toMatchObject(refused);
+    expect(h.prisma.$transaction).not.toHaveBeenCalled();
+    expect(h.tx.alumni_evidence_submissions.rows).toEqual([]);
+    expect(h.tx.audit_logs.rows).toEqual([]);
+  });
+
+  it.each([
+    ['a school of another tenant', foreignTenantSchool.id],
+    ['an id that is no school', UNKNOWN_SCHOOL],
+  ])('FR-018 refuses a list naming %s and reads no row', async (_n, id) => {
+    const { h, controller } = await routes();
+    await expect(
+      controller.list({ organization_id: id }, tenantWide),
+    ).rejects.toMatchObject(refused);
+    expect(h.tx.alumni_evidence_submissions.findMany).not.toHaveBeenCalled();
+    expect(h.tx.alumni_evidence_publications.findMany).not.toHaveBeenCalled();
+  });
+
+  it('FR-018 asks the operational-school question for the caller tenant, then drafts and lists', async () => {
+    const { h, controller } = await routes();
+    await expect(controller.draft(BODY, tenantWide)).resolves.toMatchObject({
+      replayed: false,
+    });
+    await expect(
+      controller.list({ organization_id: SCHOOL }, tenantWide),
+    ).resolves.toMatchObject({ data: [{ id: ID }] });
+    expect(h.tx.organizations.findFirst.mock.calls).toEqual(
+      [1, 2].map(() => [
+        {
+          where: operationalSchoolWhere(ctx.tenantId, SCHOOL),
+          select: { id: true },
+        },
+      ]),
+    );
   });
 });

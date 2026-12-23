@@ -1,3 +1,4 @@
+import { operationalSchoolExists } from '../common/operational-school-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AlumniOutcomesContext } from './alumni-outcomes-scope.helper';
 import {
@@ -30,6 +31,7 @@ export class AlumniWirePrerequisitesService {
 
   async draft(ctx: AlumniOutcomesContext, draft: WirePrerequisiteDraft) {
     await this.admit(ctx);
+    await this.proveSchool(ctx);
     return serializableStep(this.prisma, (tx) =>
       draftWirePrerequisite(tx, ctx, draft, this.clock()),
     );
@@ -49,7 +51,22 @@ export class AlumniWirePrerequisitesService {
     query: { limit?: number; after?: string },
   ) {
     await this.admit(ctx);
+    await this.proveSchool(ctx);
     return listWirePrerequisites(this.prisma, ctx, query, this.clock());
+  }
+
+  /**
+   * FR-018 school proof: a tenant-wide role scope passes any organization id,
+   * so the id is proven to be an operational school of the caller's tenant.
+   * Publish needs no second proof here: its approver check reads the school.
+   */
+  private async proveSchool(ctx: AlumniOutcomesContext): Promise<void> {
+    const school = await operationalSchoolExists(
+      this.prisma,
+      ctx.tenantId,
+      ctx.organizationId,
+    );
+    if (!school) unavailable('ALUMNI.EVIDENCE.UNAVAILABLE');
   }
 
   private async admit(ctx: AlumniOutcomesContext): Promise<void> {

@@ -1,0 +1,85 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT: every criterion of the repair brief is proven on f497240b060634e8b30b6fa042b3657a61ab1ee3; two low findings; nothing is widened, admitted or enabled. This accepts the piece, not a join: the builder's join steps are still open.",
+  "head": "f497240b060634e8b30b6fa042b3657a61ab1ee3",
+  "base": "3e93abe1cfe12a46f05a5ee636a91bf172d7eb3d",
+  "findings": [
+    {
+      "file": "backend/src/enrolment-prerequisite-reads/enrolment-prerequisite-school.helper.ts",
+      "line": 17,
+      "clause": "BP-ENROLMENT-CREATE-001 (feature 31 FR-021); ADR-006",
+      "severity": "low",
+      "command": "git diff 3e93abe1cf...f497240b06 -- backend/src/enrolment-prerequisite-reads",
+      "last_line": "if (scope.organizationIds.length !== 1) {",
+      "what": "Found by reading. A principal with current enrolment grants at more than one school now gets 422 ENROLMENT_SCHOOL_AMBIGUOUS on both reads and has no way to choose a school, while the authorize and create writes still take organization_id. It fails closed, moves no money and admits nobody. The builder recorded it as an owner question. Neither FR-021 nor ADR-006 says how these reads serve such a principal."
+    },
+    {
+      "file": "features/feature-31-record-boundaries.md",
+      "line": 115,
+      "clause": "CLAUDE.md spec-driven development (a behaviour with no clause is a spec gap)",
+      "severity": "low",
+      "command": "git grep -c ENROLMENT_SCHOOL_AMBIGUOUS -- features docs/architecture",
+      "last_line": "exit=1 (no match)",
+      "what": "FR-021 states enrolment creation only. No clause states the two reads, the derived school or the new refusal code. The builder listed the clause as a join step."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "The two organization_id fields are no longer accepted; the school is derived on the server and a request that sends the field is refused",
+      "result": "proven",
+      "command": "pnpm --filter backend exec jest src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads.http.spec.ts --maxWorkers=2",
+      "last_lines": "Tests:       49 passed, 49 total",
+      "read": "Both DTO properties are removed; the kinds DTO is removed. The school comes from access_grants through enrolmentGrantScope (no user_roles label). The list refuses the field through the global pipe, the kinds read refuses any query key through NoQueryKeysGuard, which runs after the class guards."
+    },
+    {
+      "criterion": "dto-invariants passes with the authority-field baseline unchanged",
+      "result": "proven",
+      "command": "pnpm --filter backend exec jest src/common/validation/dto-invariants.spec.ts --maxWorkers=2",
+      "last_lines": "Tests:       7 passed, 7 total",
+      "read": "git diff 3e93abe1...HEAD shows no change to dto-authority-fields-baseline.json, scripts, workflows, features, supabase, packages or docs/security."
+    },
+    {
+      "criterion": "A caller of one school cannot read another school's records (negative test kept)",
+      "result": "proven",
+      "command": "pnpm --filter backend exec jest --config jest.repo-contract.config.js src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads-db.repo-contract.test.ts --maxWorkers=2",
+      "last_lines": "Tests:       3 passed, 3 total (PGlite; a 'Postgres idle client error: Connection terminated unexpectedly' log line is printed, the suite passes)",
+      "read": "findMany predicates tenant_id, organization_id and learner_id; the policy and learner re-reads carry tenant and school. The HTTP spec gives sibling and foreign holders only their own school's answer and asserts the record table is not read. The service-level refusal test now covers only the no-grant caller, because a service caller can no longer name a school; sibling and foreign cases remain in the HTTP and PGlite tests."
+    },
+    {
+      "criterion": "Changed contract regenerated with the scripts, each in its own commit",
+      "result": "proven",
+      "command": "node scripts/check-openapi-freshness.mjs",
+      "last_lines": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+      "read": "daec632f touches only backend/openapi.json; c6f015c3 touches only backend/operation-catalogue.json."
+    },
+    {
+      "criterion": "Done means registered: the operation catalogue check passes",
+      "result": "proven",
+      "command": "node scripts/generate-operation-catalogue.mjs --check",
+      "last_lines": "sha256:2269881f0246fd87693abef3cd37c1e5c64421807bbbdfdc4a08addc1d3d6b5c count=3328 unclassified=67 check (exit 0)"
+    },
+    {
+      "criterion": "The report says what the hosted allowlist join changes",
+      "result": "consistent with the code, by reading only",
+      "read": "BP-ENROLMENT-CREATE-001 is in LIST_A_OPERATION_IDS; buildAllowlist takes its catalogue entries; configureHostedReleaseRoot sets RELEASE_BUILD_ALLOWLIST_JSON with and without a valid release root; a null allowlist removes no handler. The 503 and census statements were not re-measured."
+    },
+    {
+      "criterion": "Module wiring, catalogue entry text and the route validation censuses",
+      "result": "proven",
+      "command": "jest, one file each: enrolment-prerequisite-reads.wiring.spec.ts; enrolment-prerequisite-reads.entries.spec.ts; common/validation/G3.6.release-route-validation-census.spec.ts; common/controller-dto-swagger-coverage.spec.ts",
+      "last_lines": "2 passed, 2 total; 6 passed, 6 total; 11 passed, 11 total; 10 passed, 10 total"
+    },
+    {
+      "criterion": "The surface compiles and the two pre-push checks exit 0",
+      "result": "proven",
+      "command": "pnpm --filter backend exec tsc --noEmit --incremental false; python3 scripts/code-quality-subgates.py unbounded-queries; python3 scripts/code-quality-subgates.py god-files",
+      "last_lines": "tsc exit 0 (no output); PASS: 8280 backend files, 1694 findMany calls, zero unbounded; PASS: 8235 source files scanned with four per-tree floors"
+    }
+  ],
+  "not_done": [
+    "[36], [43], [44] and every other gate section: not run (owner order 05:45; this brief allows none). The builder's claim that they are green on c6f015c3 is not re-verified.",
+    "The builder's 10 red pin tests in 6 specs, and the claim that they are red on the base too: not run, not re-verified.",
+    "The builder's join steps (owner_must_add) are open. In particular packages/shared and packages/dart-sdk still describe organization_id, so a generated client that sends it would be refused until they are regenerated. A search of apps/portal/src and apps/flutter/lib found no caller of either read.",
+    "No mutation proofs, probes, whole suites, Docker battery, real multi-connection PostgreSQL, staging or device runs."
+  ]
+}

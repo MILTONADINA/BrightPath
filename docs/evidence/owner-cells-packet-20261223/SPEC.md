@@ -1,8 +1,9 @@
 # Spec: the row 17 owner signing packet (`BP-ACADEMIC-SUBJECT-001`)
 
-Briefs: `lead-build-owner-cells-row17-packet.md`, then the repair
-`lead-repair-owner-cells-row17-packet-r2.md` (findings F1 to F4; branch
-`chore/b86-cloud-briefs-20261222`).
+Briefs: `lead-build-owner-cells-row17-packet.md`, then the repairs
+`lead-repair-owner-cells-row17-packet-r2.md` (findings F1 to F4) and
+`lead-repair-owner-cells-row17-packet-r3.md` (findings V1 and V2, AC8 to AC10;
+all on branch `chore/b86-cloud-briefs-20261222`).
 Nearest clause: `INV-AUTHZ-323`. Its "Applies to" names only the three 12-18
 cells; widening it to row 17 is a join step (`report.json`, `owner_must_add`).
 
@@ -17,6 +18,9 @@ cells; widening it to row 17 is a join step (`report.json`, `owner_must_add`).
 | AC5 | have an apply script that refuses before any write unless the owner's commit carries an SSH signature of the owner key committed in the repository (`OWNER_FINGERPRINT`) over the exact bound bytes, takes no caller-supplied signers file, and restores its starting tree on any later stop | an apply that writes without such a commit (including a PGP-armoured commit accepted by a `gpg.program` from git config), an override that is accepted, or a half-applied tree | packet test |
 | AC6 | after a valid signature, leave the dependents of the two cells rebound and the apply script's own checks green | a failing check in a full run on a scratch copy | scratch run of the apply script |
 | AC7 | change no file under `docs/product` | a non-empty `git diff --stat origin/dev...HEAD -- docs/product` | diff line in `report.json` |
+| AC8 | (repair V1) judge the signed commit's own tree and parents: every git call of the gate and of the apply script ignores replace refs and grafts, and the gate refuses while any `refs/replace` exists | a `VERIFIED` or an apply for a commit whose own bytes the owner did not sign as the signing commit, or any pass with a `refs/replace` ref present | packet test |
+| AC9 | (repair V2) run the verifier, its two modules and so `OWNER_FINGERPRINT` as the signing commit's committed objects hold them, in isolated mode (`python3 -I`), and refuse an index entry marked skip-worktree or assume-unchanged | ignored bytecode, a hidden edit, a plain edit or a later commit that changes which key or which code is accepted | packet test |
+| AC10 | (same class as V1, found while repairing it) not take tree or parents from a commit-graph file | a forged commit-graph that changes what the signed commit appears to change | packet test |
 
 ## PROVISIONAL choices
 

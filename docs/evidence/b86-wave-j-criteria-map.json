@@ -1,0 +1,254 @@
+[
+  {
+    "item": "J118",
+    "clause": "features/feature-04-admissions.md FR-022, FR-023, FR-024 (with FR-018)",
+    "criterion": "Evidence-criteria and offer-terms versions in admission_policy_versions are published only by the school-named approver of that family, never by their recorded author, and the evidence request and offer issue read the published version.",
+    "test": [
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses the dependent operation with a stable code while nothing is published"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "publishes through the container for the named approver and the dependent operation reads it"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses the author, even when the author is named too"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses a person who is not named, including the administrator"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses the publication step only, with a stable code, when nobody is named"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses a person named for a different family"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses a sibling school and another tenant"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses a command actor that is not the authenticated person, and an impersonated session"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses values with no recorded author, or values changed after they were recorded"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "records the authenticated author once, replays the same intent and refuses changed values"
+      },
+      {
+        "file": "backend/src/wiring/wave-j.wiring.spec.ts",
+        "name": "compiles with its real providers and resolves them for a request"
+      },
+      {
+        "file": "backend/src/wiring/wave-j.wiring.spec.ts",
+        "name": "composes the publisher operations into the shared grant metadata registry"
+      },
+      {
+        "file": "backend/src/wiring/wave-j.wiring.spec.ts",
+        "name": "this wave has no HTTP route"
+      },
+      {
+        "file": "backend/src/admissions/admissions-policy-publication.spec.ts",
+        "name": "publishes an immutable version and its fact in one transaction with an explicit grant"
+      },
+      {
+        "file": "backend/src/admissions/admissions-policy-publication.spec.ts",
+        "name": "refuses a stale base and changed intent content"
+      }
+    ],
+    "code": [
+      "backend/src/admissions/admissions-policy-publication.module.ts",
+      "backend/src/admissions/admissions-policy-publication.service.ts",
+      "backend/src/admissions/admissions-publication-grant.helper.ts",
+      "backend/src/admissions/admissions-publication-authorship.service.ts",
+      "backend/src/admissions/admissions-publication-authorship.helper.ts",
+      "backend/src/wiring/wave-j.wiring.module.ts",
+      "backend/src/wiring/wave-j.grant-metadata.ts",
+      "supabase/migrations/20261222104000_admission_policy_publication.sql",
+      "supabase/migrations/20261223060300_admission_publication_authorship.sql"
+    ],
+    "missing": [
+      "No HTTP route or screen exists, so no production caller can reach the publication or the authorship record yet (NamedApproverService answers only inside an authenticated request).",
+      "Release catalogue: no entry, because a catalogue entry binds a route and this wave adds none (backend/src/release-catalogue/fragments/wave-j.entries.ts).",
+      "The publisher operation metadata says MFA REQUIRED, but a school-named approver nomination is issued with mfa NONE, so no second factor is demanded at publication.",
+      "docs/evidence/b86-wave-j-persistence.mjs (real PostgreSQL contention and database guards) is run by hand; no suite or gate runs it."
+    ]
+  },
+  {
+    "item": "J119",
+    "clause": "features/feature-04-admissions.md FR-022, FR-023, FR-024 (with FR-010)",
+    "criterion": "Expiry policy versions in admission_expiry_policy_versions are published only by the school-named admissions.expiry approver, and offer expiry evaluates under the latest published version or refuses as not configured.",
+    "test": [
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses the dependent operation with a stable code while nothing is published"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "publishes through the container for the named approver and the dependent operation reads it"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses the author, even when the author is named too"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses a person who is not named, including the administrator"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses the publication step only, with a stable code, when nobody is named"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses a person named for a different family"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses a sibling school and another tenant"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses a command actor that is not the authenticated person, and an impersonated session"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses values with no recorded author, or values changed after they were recorded"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "records the authenticated author once, replays the same intent and refuses changed values"
+      },
+      {
+        "file": "backend/src/wiring/wave-j.wiring.spec.ts",
+        "name": "compiles with its real providers and resolves them for a request"
+      },
+      {
+        "file": "backend/src/wiring/wave-j.wiring.spec.ts",
+        "name": "composes the publisher operations into the shared grant metadata registry"
+      },
+      {
+        "file": "backend/src/wiring/wave-j.wiring.spec.ts",
+        "name": "this wave has no HTTP route"
+      },
+      {
+        "file": "backend/src/admissions/fr-010-application-expiry.spec.ts",
+        "name": "a replacement policy affects later evaluations, never issued dates or earlier expiry facts"
+      },
+      {
+        "file": "backend/src/admissions/fr-010-application-expiry.spec.ts",
+        "name": "refuses with ADMISSIONS.POLICY.NOT_CONFIGURED and expires nothing when no expiry policy is published"
+      }
+    ],
+    "code": [
+      "backend/src/admissions/admissions-policy-publication.module.ts",
+      "backend/src/admissions/admissions-policy-publication.service.ts",
+      "backend/src/admissions/admissions-publication-grant.helper.ts",
+      "backend/src/admissions/admissions-publication-authorship.service.ts",
+      "backend/src/admissions/admissions-publication-authorship.helper.ts",
+      "backend/src/wiring/wave-j.wiring.module.ts",
+      "backend/src/wiring/wave-j.grant-metadata.ts",
+      "supabase/migrations/20261222104000_admission_policy_publication.sql",
+      "supabase/migrations/20261223060300_admission_publication_authorship.sql"
+    ],
+    "missing": [
+      "No HTTP route or screen exists, so no production caller can reach the publication or the authorship record yet (NamedApproverService answers only inside an authenticated request).",
+      "Release catalogue: no entry, because a catalogue entry binds a route and this wave adds none (backend/src/release-catalogue/fragments/wave-j.entries.ts).",
+      "The publisher operation metadata says MFA REQUIRED, but a school-named approver nomination is issued with mfa NONE, so no second factor is demanded at publication.",
+      "docs/evidence/b86-wave-j-persistence.mjs (real PostgreSQL contention and database guards) is run by hand; no suite or gate runs it."
+    ]
+  },
+  {
+    "item": "J120",
+    "clause": "features/feature-04-admissions.md FR-022, FR-023, FR-024 (with FR-005)",
+    "criterion": "Capacity versions in admission_capacity_versions are published only by the school-named admissions.capacity approver, never below the places already reserved, and a reservation reads the published limit.",
+    "test": [
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses the dependent operation with a stable code while nothing is published"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "publishes through the container for the named approver and the dependent operation reads it"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses the author, even when the author is named too"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses a person who is not named, including the administrator"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses the publication step only, with a stable code, when nobody is named"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses a person named for a different family"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses a sibling school and another tenant"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses a command actor that is not the authenticated person, and an impersonated session"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses values with no recorded author, or values changed after they were recorded"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "records the authenticated author once, replays the same intent and refuses changed values"
+      },
+      {
+        "file": "backend/src/wiring/wave-j.wiring.spec.ts",
+        "name": "compiles with its real providers and resolves them for a request"
+      },
+      {
+        "file": "backend/src/wiring/wave-j.wiring.spec.ts",
+        "name": "composes the publisher operations into the shared grant metadata registry"
+      },
+      {
+        "file": "backend/src/wiring/wave-j.wiring.spec.ts",
+        "name": "this wave has no HTTP route"
+      },
+      {
+        "file": "backend/src/admissions/admissions-policy-publication.spec.ts",
+        "name": "refuses a capacity below either active count or highest held slot without cancellations"
+      },
+      {
+        "file": "backend/src/admissions/admissions-capacity-publication-boundary.spec.ts",
+        "name": "selects the capacity committed while reservation waits to enter its transaction"
+      }
+    ],
+    "code": [
+      "backend/src/admissions/admissions-policy-publication.module.ts",
+      "backend/src/admissions/admissions-policy-publication.service.ts",
+      "backend/src/admissions/admissions-publication-grant.helper.ts",
+      "backend/src/admissions/admissions-publication-authorship.service.ts",
+      "backend/src/admissions/admissions-publication-authorship.helper.ts",
+      "backend/src/wiring/wave-j.wiring.module.ts",
+      "backend/src/wiring/wave-j.grant-metadata.ts",
+      "supabase/migrations/20261222104000_admission_policy_publication.sql",
+      "supabase/migrations/20261223060300_admission_publication_authorship.sql"
+    ],
+    "missing": [
+      "No HTTP route or screen exists, so no production caller can reach the publication or the authorship record yet (NamedApproverService answers only inside an authenticated request).",
+      "Release catalogue: no entry, because a catalogue entry binds a route and this wave adds none (backend/src/release-catalogue/fragments/wave-j.entries.ts).",
+      "The publisher operation metadata says MFA REQUIRED, but a school-named approver nomination is issued with mfa NONE, so no second factor is demanded at publication.",
+      "docs/evidence/b86-wave-j-persistence.mjs (real PostgreSQL contention and database guards) is run by hand; no suite or gate runs it."
+    ]
+  }
+]

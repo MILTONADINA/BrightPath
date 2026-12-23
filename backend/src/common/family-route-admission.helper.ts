@@ -96,12 +96,13 @@ export function isFamilyAdmitted(
   familyId: string | null,
   profile: ActiveReleaseProfile,
   families: readonly CoverageFamilyRow[] = FULL_PLATFORM_REGISTER_FAMILIES,
-  releaseRestricted = true,
+  releaseRestricted: unknown = true,
 ): boolean {
   if (familyId === null) return false;
   const state = familyStateOf(familyId, families);
+  // Only the literal false opens it: any other value is a restricted runtime.
   if (
-    !releaseRestricted &&
+    releaseRestricted === false &&
     familyId === OPEN_WHEN_UNRESTRICTED &&
     state === 'LATER_TRANCHE'
   )
@@ -115,7 +116,7 @@ export function assertFamilyRouteAdmitted(
   familyId: string | null,
   profile: ActiveReleaseProfile,
   families: readonly CoverageFamilyRow[] = FULL_PLATFORM_REGISTER_FAMILIES,
-  releaseRestricted = true,
+  releaseRestricted: unknown = true,
 ): void {
   if (!isFamilyAdmitted(familyId, profile, families, releaseRestricted)) {
     throw new DomainException(

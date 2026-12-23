@@ -79,9 +79,7 @@ const ROUTES = [
   ['get', '/api/v1/tvet/equipment'],
 ] as const;
 
-type Runtime = Partial<
-  Record<'NODE_ENV' | 'VERCEL' | 'VERCEL_ENV', string>
->;
+type Runtime = Partial<Record<'NODE_ENV' | 'VERCEL' | 'VERCEL_ENV', string>>;
 const KEYS = ['NODE_ENV', 'VERCEL', 'VERCEL_ENV'] as const;
 
 let app: INestApplication;
@@ -119,9 +117,7 @@ async function answers(): Promise<Array<[number, string]>> {
 }
 
 function expectAllDisabled(found: Array<[number, string]>): void {
-  expect(found).toEqual(
-    ROUTES.map(() => [404, 'RELEASE.OPERATION.DISABLED']),
-  );
+  expect(found).toEqual(ROUTES.map(() => [404, 'RELEASE.OPERATION.DISABLED']));
 }
 
 describe('FR-009 tertiary routes by runtime', () => {
@@ -228,10 +224,6 @@ describe('FR-009 (6) only the tertiary family changes', () => {
     expect(next).not.toHaveBeenCalled();
   });
 
-  it('FR-009 (6) a caller that says nothing about the runtime is treated as restricted', () => {
-    expect(isFamilyAdmitted('BP-TERTIARY', signedForAll)).toBe(false);
-  });
-
   it('FR-009 (6) a DISABLED_RUNTIME tertiary family is lifted in no runtime', () => {
     const disabled = FULL_PLATFORM_REGISTER_FAMILIES.map((row) =>
       row.familyId === 'BP-TERTIARY'
@@ -239,8 +231,37 @@ describe('FR-009 (6) only the tertiary family changes', () => {
         : row,
     );
 
+    expect(isFamilyAdmitted('BP-TERTIARY', signedForAll, disabled, false)).toBe(
+      false,
+    );
+  });
+});
+
+describe('FR-009 (8) only the literal false opens the tertiary family', () => {
+  const open = (releaseRestricted?: unknown) =>
+    isFamilyAdmitted(
+      'BP-TERTIARY',
+      UNSIGNED_EMPTY_RELEASE_PROFILE,
+      undefined,
+      releaseRestricted,
+    );
+
+  it('FR-009 (8a) true, a release-restricted runtime, never opens it', () => {
+    expect(open(false)).toBe(true);
+    expect(open(true)).toBe(false);
+  });
+
+  it('FR-009 (8b) undefined, a caller that says nothing, never opens it', () => {
+    expect(open(undefined)).toBe(false);
     expect(
-      isFamilyAdmitted('BP-TERTIARY', signedForAll, disabled, false),
+      isFamilyAdmitted('BP-TERTIARY', UNSIGNED_EMPTY_RELEASE_PROFILE),
     ).toBe(false);
   });
+
+  it.each<unknown>([null, 0, '', 'false', Number.NaN, {}])(
+    'FR-009 (8c) the non-boolean %j never opens it',
+    (value) => {
+      expect(open(value)).toBe(false);
+    },
+  );
 });

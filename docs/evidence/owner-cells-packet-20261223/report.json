@@ -1,0 +1,114 @@
+{
+  "verdict": "PARTIAL",
+  "branch": "feature/owner-cells-row17-packet-20261223",
+  "base": "d01e226abb3c63be429a51431a91cff1d52d1ce9",
+  "docs_product_diff": "git diff --stat origin/dev...HEAD -- docs/product -> (empty, 0 lines)",
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "INV-AUTHZ-323",
+      "test": "scripts/owner-cells-row17-packet.test.mjs :: the three 'AC1:' tests",
+      "red": "not ok 1 - AC1: the draft is marked DRAFT, NOT SIGNED and states exactly what a signature attests",
+      "green": "ok 1 - AC1: the draft is marked DRAFT, NOT SIGNED and states exactly what a signature attests",
+      "code": "docs/evidence/owner-cells-packet-20261223/OWNER-CELLS-ROW17.draft.md:1"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "INV-AUTHZ-323",
+      "test": "scripts/owner-cells-row17-packet.test.mjs :: the three 'AC2:' tests",
+      "red": "not ok 4 - AC2: the signed patch changes exactly row 17 AC-005/006 and the subject row of the code table",
+      "green": "ok 4 - AC2: the signed patch changes exactly row 17 AC-005/006 and the subject row of the code table",
+      "code": "docs/evidence/owner-cells-packet-20261223/cells.patch:1"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "INV-AUTHZ-323",
+      "test": "scripts/sign-owner-receipt.test.mjs :: OWNER-CELLS-ROW17 show and ACCEPT refuse while the degraded-network line is MISSING",
+      "red": "sign-owner-receipt.py: error: argument item: invalid choice: 'OWNER-CELLS-ROW17'",
+      "green": "ok 1 - OWNER-CELLS-ROW17 show and ACCEPT refuse while the degraded-network line is MISSING, writing nothing",
+      "code": "scripts/sign-owner-receipt.py:176 and :627"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "INV-AUTHZ-323",
+      "test": "scripts/sign-owner-receipt.test.mjs :: OWNER-CELLS-ROW17 ACCEPT makes one owner-signed commit / REJECT writes the receipt only",
+      "red": "not ok 4 - OWNER-CELLS-ROW17 ACCEPT makes one owner-signed commit: the receipt, the register and the code table",
+      "green": "ok 4 - OWNER-CELLS-ROW17 ACCEPT makes one owner-signed commit: the receipt, the register and the code table",
+      "code": "scripts/sign-owner-receipt.py:397"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "INV-AUTHZ-323",
+      "test": "scripts/owner-cells-row17-packet.test.mjs :: the eight 'AC5:' tests",
+      "red": "not ok 9 - AC5: refuses an unsigned commit (a Status line alone is never trusted)",
+      "green": "ok 9 - AC5: refuses an unsigned commit (a Status line alone is never trusted)",
+      "code": "docs/evidence/owner-cells-packet-20261223/verify-owner-commit.py:109 and docs/evidence/owner-cells-packet-20261223/apply-after-owner-decision.sh:46"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "INV-AUTHZ-323",
+      "test": "scratch run of docs/evidence/owner-cells-packet-20261223/apply-after-owner-decision.sh from 17aab36b96",
+      "red": "first scratch run: 12-18 packet test 9 of 12 failed after the row 17 changes; the script restored the tree",
+      "green": "apply exit 0: sign tool 41/41, 12-18 packet 12/12, row 17 packet 14/14, k14 freshness 3/3, backend jest 6 suites/48 tests and 2 suites/3 tests, spec traceability PASS",
+      "code": "docs/evidence/owner-cells-packet-20261223/rebind.patch:1"
+    },
+    {
+      "criterion": "AC7",
+      "clause": "INV-AUTHZ-323",
+      "test": "git diff --stat origin/dev...HEAD -- docs/product",
+      "red": "not a code test",
+      "green": "empty output",
+      "code": "docs/evidence/owner-cells-packet-20261223/SPEC.md:1"
+    }
+  ],
+  "spec_tests_last_lines": {
+    "node --test scripts/sign-owner-receipt.test.mjs": "# tests 41 / # pass 41 / # fail 0",
+    "node --test scripts/owner-cells-row17-packet.test.mjs": "# tests 14 / # pass 14 / # fail 0",
+    "node --test scripts/owner-cells-packet.test.mjs": "# tests 12 / # pass 12 / # fail 0",
+    "node scripts/check-spec-traceability.mjs": "PASS"
+  },
+  "check_lines": {
+    "python3 scripts/code-quality-subgates.py unbounded-queries": "PASS: 8333 backend files, 1718 findMany calls, zero unbounded",
+    "python3 scripts/code-quality-subgates.py god-files": "PASS: 8285 source files scanned with four per-tree floors"
+  },
+  "type_check": "The branch changes no TypeScript package. tsc --noEmit on the backend exited 0 on a scratch copy with the packet applied (before a formatting-only change to rebind.patch).",
+  "signature_test_method": "Same as 12-18: throwaway repositories and throwaway ssh keys through scripts/owner-signing-fixture.mjs (only the fixture trust anchors are replaced). The scratch apply run used a hand-signed throwaway commit in a private clone with a clone-only verifier override for that one commit. No owner key was read, no passphrase asked, nothing from the clones was pushed.",
+  "changed_assertions": [
+    "scripts/sign-owner-receipt.test.mjs: the ITEMS list includes OWNER-CELLS-ROW17",
+    "scripts/sign-owner-receipt.test.mjs: the two loops that expected `show` to exit 0 for every item also accept exit 2 with 'OWNER-CELLS-ROW17 is incomplete' for that item only",
+    "scripts/sign-owner-receipt.test.mjs: added assertions for that item's modes (ACCEPT, REJECT) and its two pins, and six tests (35 to 41)",
+    "scripts/owner-cells-packet.test.mjs changes only through rebind.patch, after a signature (not on this branch)"
+  ],
+  "commits": [
+    "20b953ae6b docs(owner-cells): row 17 spec, unsigned receipt draft and the two-cell patch",
+    "499f376e30 feat(owner-signing): item OWNER-CELLS-ROW17, refused until the degraded-network test is named",
+    "7bf3833885 feat(owner-cells): verifier, apply script and packet test for row 17",
+    "e3a07dc4dc fix(owner-cells): the follow-up patch keeps the 12-18 packet fixture reversible after row 17",
+    "17aab36b96 style(owner-cells): the follow-up patch writes Prettier-clean specs",
+    "782c3f2029 docs(owner-cells): the owner's decision page for row 17",
+    "plus the commit that adds this report"
+  ],
+  "owner_must_add": [
+    "Join step, scripts/ci-local-gates.sh gate [6] (not edited: the rules bar gate files): echo \"     INV-AUTHZ-323: the row 17 owner-cells packet changes only its two cells and applies only after a verified owner-signed commit.\" then node_test_floor 'owner-cells row 17 packet (no signature)' scripts/owner-cells-row17-packet.test.mjs 14",
+    "Join step, same gate: raise the sign-owner-receipt.test.mjs floor from 35 to 41",
+    "Join step, INV-AUTHZ-323: widen 'Applies to' and 'Enforced by' to register row 17 (BP-ACADEMIC-SUBJECT-001 AC-005/006), item OWNER-CELLS-ROW17 and scripts/owner-cells-row17-packet.test.mjs",
+    "When the degraded-network test of SubjectVersionsPage.tsx is merged: python3 docs/evidence/owner-cells-packet-20261223/complete-packet.py <its apps/portal/src/...degraded.test.tsx path>, commit, then the owner runs the steps in docs/evidence/owner-cells-packet-20261223/OWNER-DECISION.md"
+  ],
+  "owner_questions": [
+    "PROVISIONAL: the apply script's local commit, made in the engineering run after the signature, includes generated reconciliation files under docs/product/release-profiles and the generated PROFILE-R2-PER-ID-TRACEABILITY file. It never writes the register or a signed receipt.",
+    "PROVISIONAL: PROFILE-R2 section 5 pins are not re-bound by this packet. After an apply, `show PROFILE-R2` lists 7 stale pins; 3 of them are already stale on dev d01e226abb."
+  ],
+  "design_choices": [
+    "The owner's signed commit holds the receipt, the register and the code table only; the apply script rebinds the dependents",
+    "REJECT stays available while the evidence line is MISSING",
+    "The verifier lives in the packet folder",
+    "openssh-client was installed in the container (ssh-keygen was missing) and the shallow clone was unshallowed",
+    "The AC1 and AC2 draft and patch were written before their tests; their failing lines come from running the tests against an emptied draft and patch"
+  ],
+  "not_done": [
+    "The degraded-network portal test of SubjectVersionsPage.tsx is MISSING (none on any fetched branch, none on origin/dev c2d77b06ce), so the packet is not complete and show/ACCEPT refuse",
+    "The brief's gate entry: the test is written, the ci-local-gates.sh line is a join step",
+    "dev moved to c2d77b06ce during the work: cells.patch and rebind.patch still pass `git apply --check` there, but the end-to-end scratch run was done on base d01e226abb only",
+    "PROFILE-R2 section 5 re-bind"
+  ]
+}

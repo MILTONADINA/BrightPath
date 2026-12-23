@@ -1,0 +1,473 @@
+{
+ "verdict": "FIX",
+ "head": "47d18b0f7c87b740b68c45299d0d82e653ed584e",
+ "head_note": "Current head of the base branch feature/cloud-wave-c2-r2-fix2-joinfiles-20261222. Families head 6088ef0e19437744fa57939340b0037dc03c13f6. dev moved during the run from 897a85140 to b197fcd8c6; the merge preview was repeated on b197fcd8c6 with the same conflict set.",
+ "criteria": [
+  {
+   "criterion": "1: families commit admits no wildcard, role label or operation",
+   "result": "PASS",
+   "command": "git diff b7248277 origin/feature/cloud-wave-c2-families-20261222 -- backend/",
+   "last_line": "28 closed names appended to APPROVER_FAMILIES; approverOperation matches a name exactly and reads use operations: { equals: [...] }; no catalogue, role or release file changed"
+  },
+  {
+   "criterion": "1: families test proves a stored nomination (on families head 6088ef0e; the store is the in-memory Prisma double, not SQL)",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/approver-grants/approver-grants-wave-c2-families.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       28 passed, 28 total"
+  },
+  {
+   "criterion": "1: the same test on the wave head's own approver code (temporary copy, deleted after the run)",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/approver-grants/zz-verify-families.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       28 passed, 28 total"
+  },
+  {
+   "criterion": "1: census fixture change keeps its strength (families head)",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/approver-grants/approver-family-census.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       8 passed, 8 total"
+  },
+  {
+   "criterion": "merge: families into the wave head (as the brief orders)",
+   "result": "FAIL",
+   "command": "git merge --no-edit origin/feature/cloud-wave-c2-families-20261222",
+   "last_line": "Automatic merge failed; fix conflicts and then commit the result. (18 conflicted files)"
+  },
+  {
+   "criterion": "merge: wave head into origin/dev b197fcd8",
+   "result": "FAIL",
+   "command": "git merge-tree --write-tree --name-only HEAD origin/dev",
+   "last_line": "the same 18 conflicted files"
+  },
+  {
+   "criterion": "3: backend production build (wave head)",
+   "result": "PASS",
+   "command": "pnpm --filter backend build",
+   "last_line": "PASS: operation catalogue matches the built artifact (sha256:cda5f768a72a4943f8305572851e142cac1b6884ab869f7c3e4a9ecc373f888a count=3355 built_routes=2941 withheld=330)"
+  },
+  {
+   "criterion": "3: catalogue check (wave head)",
+   "result": "PASS",
+   "command": "node scripts/generate-operation-catalogue.mjs --check",
+   "last_line": "sha256:cda5f768a72a4943f8305572851e142cac1b6884ab869f7c3e4a9ecc373f888a count=3355 unclassified=67 check"
+  },
+  {
+   "criterion": "type check (wave head)",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec tsc --noEmit --incremental false",
+   "last_line": "exit 0, no output"
+  },
+  {
+   "criterion": "type check (throwaway hand-resolved join, never committed)",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec tsc --noEmit --incremental false",
+   "last_line": "exit 0, no output"
+  },
+  {
+   "criterion": "spec J016 J017 AC8",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/university/university-governance-http.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       7 passed, 7 total"
+  },
+  {
+   "criterion": "spec AC8",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/university/university-lifecycles-http.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       12 passed, 12 total"
+  },
+  {
+   "criterion": "spec AC8",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/boarding/assignment-http.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       101 passed, 101 total"
+  },
+  {
+   "criterion": "spec J018 J019 J150 J151 J155 J156 F8",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/university/qualifications/university-qualifications.service.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       55 passed, 55 total"
+  },
+  {
+   "criterion": "spec qualification persistence, AC6",
+   "result": "PASS",
+   "command": "node --test backend/src/university/qualifications/qualification-persistence.test.mjs",
+   "last_line": "# tests 10 # pass 10 # fail 0"
+  },
+  {
+   "criterion": "spec AC6",
+   "result": "PASS",
+   "command": "node scripts/check-migration-review.mjs",
+   "last_line": "PASS: migration review - 968 reviewed tables, 0 baselined findings (line continues with debt counts)"
+  },
+  {
+   "criterion": "spec J020 J021 J092 J093",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/university/examination-policies/examination-policies.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       31 passed, 31 total"
+  },
+  {
+   "criterion": "spec J152-J154 J157-J159",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/university/registration-policies/policy-lifecycle.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       22 passed, 22 total"
+  },
+  {
+   "criterion": "spec J152-J154 J157-J159 chain",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/university/registration-policies/policy-persistence.repo-contract.test.ts --maxWorkers=2",
+   "last_line": "Tests:       1 passed, 1 total"
+  },
+  {
+   "criterion": "spec J122 J123 J164",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/boarding/assignment-approver.repo-contract.test.ts --maxWorkers=2",
+   "last_line": "Tests:       1 passed, 1 total"
+  },
+  {
+   "criterion": "spec BILLING-PERIODS persistence",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/platform-billing/billing-persistence.repo-contract.test.ts --maxWorkers=2",
+   "last_line": "Tests:       1 passed, 1 total"
+  },
+  {
+   "criterion": "spec BILLING-PERIODS isolation",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/platform-billing/billing-isolation.repo-contract.test.ts --maxWorkers=2",
+   "last_line": "Tests:       5 passed, 5 total"
+  },
+  {
+   "criterion": "spec AC3 SEC-SELF",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/boarding/boarding-assignments.binding.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       36 passed, 36 total"
+  },
+  {
+   "criterion": "spec AC4",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/common/errors/error-contract-wave-c2-configuration.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       9 passed, 9 total"
+  },
+  {
+   "criterion": "spec F5-F6",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/common/errors/error-contract-wave-c2.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       86 passed, 86 total"
+  },
+  {
+   "criterion": "spec AC5",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/guardians/guardian-import.service.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       17 passed, 17 total"
+  },
+  {
+   "criterion": "spec AC5",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/misc/misc-staff-profile-provisioning.helper.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       8 passed, 8 total"
+  },
+  {
+   "criterion": "spec AC5",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/staff/staff-core.service.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       22 passed, 22 total"
+  },
+  {
+   "criterion": "spec SEC-SELF",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/university/panels/research-governance-self-spelling.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       2 passed, 2 total"
+  },
+  {
+   "criterion": "spec F3",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/university/panels/research-governance.service.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       45 passed, 45 total"
+  },
+  {
+   "criterion": "spec F2",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/university/university-approver-prompt.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       4 passed, 4 total"
+  },
+  {
+   "criterion": "spec F4 F7",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/university/university-school-lock.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       8 passed, 8 total"
+  },
+  {
+   "criterion": "spec F10",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/university/university-published-policy-readers.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       15 passed, 15 total"
+  },
+  {
+   "criterion": "spec F10",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/university/university-research-policy-readers.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       14 passed, 14 total"
+  },
+  {
+   "criterion": "spec WIRE-MODULE AC8-ALL-ROUTES WIRE-CATALOGUE",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/wiring/wave-c2.wiring.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       6 passed, 6 total"
+  },
+  {
+   "criterion": "2: listed F1/F2 (refusal through the real authority gate, manifest omits the routes)",
+   "result": "PASS",
+   "command": "university-governance-http.spec.ts and university-lifecycles-http.spec.ts, rows above",
+   "last_line": "7 passed; 12 passed"
+  },
+  {
+   "criterion": "2: listed F3",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/university/university-governance-roles.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       1 passed, 1 total"
+  },
+  {
+   "criterion": "2: listed F3",
+   "result": "PASS",
+   "command": "node scripts/check-role-reachability.mjs",
+   "last_line": "PASS: 4001 @Roles(...) arguments across 1102 controllers grant 59 canonical roles; all 55 assignable staff roles are reachable"
+  },
+  {
+   "criterion": "2: listed F5",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/release-authority/control-plane-prerequisites.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       60 passed, 60 total"
+  },
+  {
+   "criterion": "2: listed F5",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/release-authority/boot-baseline-sign-in.repo-contract.test.ts --maxWorkers=2",
+   "last_line": "Tests:       3 passed, 3 total"
+  },
+  {
+   "criterion": "2: listed F5",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/release-catalogue/adr007-unregistered-route.helper.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       11 passed, 11 total"
+  },
+  {
+   "criterion": "2: listed F5",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/release-catalogue/adr007-unregistered-route.indistinguishable.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       33 passed, 33 total"
+  },
+  {
+   "criterion": "2: listed F5",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/release-catalogue/adr007-unregistered-route.practice.repo-contract.test.ts --maxWorkers=2",
+   "last_line": "Tests:       17 passed, 17 total"
+  },
+  {
+   "criterion": "2: listed F6 (HIGH) artifact census",
+   "result": "FAIL",
+   "command": "node --test scripts/release-artifact-http-census.test.mjs",
+   "last_line": "# pass 4 # fail 1"
+  },
+  {
+   "criterion": "2: listed F6 (HIGH) artifact revocation",
+   "result": "FAIL",
+   "command": "node --test scripts/release-artifact-http-revocation.test.mjs",
+   "last_line": "# pass 4 # fail 1 (503 x244, 404 RELEASE.OPERATION.DISABLED x46)"
+  },
+  {
+   "criterion": "2: listed F6 G3.4 academic",
+   "result": "PASS",
+   "command": "node --test supabase/migrations/tests/preflight_g3_4_academic.test.mjs",
+   "last_line": "# pass 60 # fail 0"
+  },
+  {
+   "criterion": "2: listed F6 G3.4 finance",
+   "result": "PASS",
+   "command": "node --test supabase/migrations/tests/preflight_g3_4_finance.test.mjs",
+   "last_line": "# pass 46 # fail 0"
+  },
+  {
+   "criterion": "2: listed F6 G3.4 identity-platform",
+   "result": "PASS",
+   "command": "node --test supabase/migrations/tests/preflight_g3_4_identity_platform.test.mjs",
+   "last_line": "# pass 245 # fail 0"
+  },
+  {
+   "criterion": "2: listed F10 (wave head only; superseded on join, see findings)",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/approver-grants/approver-grants-ending.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       11 passed, 11 total"
+  },
+  {
+   "criterion": "2: listed F11 billing_term_calendars registration",
+   "result": "FAIL",
+   "command": "git grep -c billing_term_calendars HEAD -- scripts backend/src/common docs/security",
+   "last_line": "no output; REVIEWED_CLOSED_CATALOGUE_CONTRACTS is [] (FR-014.scope-class.spec.ts passes 11 of 11 and does not show this)"
+  },
+  {
+   "criterion": "2/4: listed F17 separation of duty",
+   "result": "FAIL",
+   "command": "pnpm --filter backend exec jest src/common/separation-of-duty.census.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       1 failed, 5 passed, 6 total (23 catalogue entries unclassified)"
+  },
+  {
+   "criterion": "2/4: listed F17 G3.3 scope census",
+   "result": "FAIL",
+   "command": "pnpm --filter backend exec jest src/common/tenancy/G3.3.catalogue-scope-census.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       1 failed, 9 passed, 10 total (29 wave routes have no pinned decider)"
+  },
+  {
+   "criterion": "4: FR-007 pin",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/release-catalogue/release-catalogue-fr-007.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       6 passed, 6 total"
+  },
+  {
+   "criterion": "4: G5.5 pin",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/common/guards/release-operation-disabled.census.G5.5.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       6 passed, 6 total"
+  },
+  {
+   "criterion": "4: FR-020 exception removed",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/common/fr-020-no-direct-secret-env.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       8 passed, 8 total"
+  },
+  {
+   "criterion": "4: admission census (342 to 400 rows, 0 removed, 0 changed)",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/release-authority/production-mode-admission-census.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       3 passed, 3 total"
+  },
+  {
+   "criterion": "4: ledger re-pinned spec",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/common/runtime-environment.fail-closed.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       13 passed, 13 total"
+  },
+  {
+   "criterion": "4: ledger re-pinned spec",
+   "result": "PASS",
+   "command": "pnpm --filter backend exec jest src/auth/signup-intents-resume-email.spec.ts --maxWorkers=2",
+   "last_line": "Tests:       2 passed, 2 total"
+  },
+  {
+   "criterion": "4: restored export settings proof",
+   "result": "PASS",
+   "command": "node --test scripts/check-openapi-freshness.test.mjs",
+   "last_line": "# tests 5 # pass 5 # fail 0"
+  },
+  {
+   "criterion": "4: no edit of the generated-files step weakens a check",
+   "result": "PASS",
+   "command": "git diff ffc7812e4c 47d18b0f (census, pin, spec, script, inventory and migration files)",
+   "last_line": "pins moved to measured values; one FR-020 exception removed; migration edits are comment lines only; no floor or baseline moved; red censuses left red. See follow_ups for two limits"
+  },
+  {
+   "criterion": "before push",
+   "result": "PASS",
+   "command": "python3 scripts/code-quality-subgates.py unbounded-queries",
+   "last_line": "PASS: 8361 backend files, 1702 findMany calls, zero unbounded"
+  },
+  {
+   "criterion": "before push",
+   "result": "PASS",
+   "command": "python3 scripts/code-quality-subgates.py god-files",
+   "last_line": "PASS: 8256 source files scanned with four per-tree floors"
+  }
+ ],
+ "findings": [
+  {
+   "id": "V1",
+   "severity": "high",
+   "kind": "tenant/school boundary at merge",
+   "file": "backend/src/approver-grants/approver-grants-ending.helper.ts",
+   "line": 160,
+   "what": "The wave head does not merge: 18 conflicted files against the families branch and the same 18 against dev b197fcd8, so 'wave c2 as it merges' does not exist yet and cannot be built as committed. One conflict is permission code where the wave side is an older copy than dev's. The wave's endNominations checks no id: organizationId absent on an EXIT_FENCE call takes the erasure path and ends the person's nominations in every school of the tenant (lines 109-112 and 164-171); it also reads only listed families. dev's version requires the school on an exit and reads by operation. The wave head has no caller, so this is latent there; dev calls it from auth/principal-exit-fence.helper.ts:201 and gdpr/gdpr-canonical-membership.helper.ts:29.",
+   "repair": "Merge dev into the wave and take dev's approver-grants-ending.helper.ts. Union the three alias spreads in common/errors/error-contract.registry.ts. Regenerate every generated file and re-measure the G5.5 pins. Remove the wave's auto-merged test 'refuses past the materialisation ceiling instead of ending part of the list' (approver-grants-ending.spec.ts:109): it goes red against dev's paged ending (Expected PayloadTooLargeException, Received ConflictException; Tests: 1 failed, 12 passed, 13 total on the hand-resolved join) and dev's design states a removal path has no ceiling. Record it as a changed assertion; it retires the earlier F10 repair."
+  },
+  {
+   "id": "V2",
+   "severity": "high",
+   "kind": "listed finding not fixed (earlier F6, rest)",
+   "file": "scripts/release-artifact-http-census.test.mjs",
+   "line": 1,
+   "what": "Build and catalogue are fixed. The artifact census and revocation tests stay red (4 of 5 each): the university governance bindings of the wave answer 404 RELEASE.OPERATION.DISABLED from family BP-TERTIARY in the built artifact. It fails closed: nothing is admitted. It needs the builder's owner question Q1 ruled; the pins keyed to the 205-entry catalogue may move again.",
+   "repair": "Owner ruling: typed entries, family admission or census gives way."
+  },
+  {
+   "id": "V3",
+   "severity": "medium",
+   "kind": "listed finding not fixed (earlier F11, money)",
+   "file": "supabase/migrations/20261222194000_platform_billing_period_snapshots.sql",
+   "line": 14,
+   "what": "billing_term_calendars still has no reviewed closed-catalogue contract (the list is empty) and the builder reports the 17 JSON column registrations untouched (not re-counted here). The table has RLS with a deny-all policy for anon and authenticated, so no crossing is shown.",
+   "repair": "A reviewer independent of the author adds the contract; then the JSON registrations."
+  },
+  {
+   "id": "V4",
+   "severity": "medium",
+   "kind": "listed finding not fixed (earlier F17, permission and scope censuses)",
+   "file": "backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts",
+   "line": 1,
+   "what": "29 wave routes have no pinned authority decider and 23 catalogue entries have no separation-of-duty classification. Both suites are red, not weakened. The wave's refusal and isolation spec tests pass; this run did not re-derive the decider of each route. Also G3.6 and dto-invariants were reported untouched by the builder and were not run.",
+   "repair": "Name and pin each decider; classify each two-actor entry with its proving spec."
+  }
+ ],
+ "follow_ups": [
+  {
+   "severity": "medium",
+   "file": "backend/src/university/university-named-approver.adapters.ts",
+   "line": 43,
+   "what": "Join step, turns a required suite red: dev's approver-family-census.spec.ts (FR-029) on the hand-resolved join reports 'university/qualifications/qualification-authority.helper.ts:62 cannot be resolved' and 'university/university-named-approver.adapters.ts:43 cannot be resolved' (Tests: 1 failed, 7 passed, 8 total). The family parameter is a plain string. Runtime still fails closed (approverOperation refuses an unlisted name). Type the family as ApproverFamily or a literal union."
+  },
+  {
+   "severity": "medium",
+   "file": "backend/src/approver-grants/approver-families.ts",
+   "line": 0,
+   "what": "Joining the families branch lists all 28 names twice with no conflict marker (142 entries, 114 unique). The wave already lists them: drop that hunk. Keep the families spec file and the census fixture commit a82487fa, without which dev's census test expects tertiary.policy.* to be unlisted. The effect of duplicates on the OpenAPI enum and the Dart SDK was not tested."
+  },
+  {
+   "severity": "medium",
+   "file": "backend/src/supabase/supabase.service.ts",
+   "line": 20,
+   "what": "Deploy step: the wave makes SUPABASE_INTERNAL_URL required (optional on dev) and requires TRUST_PROXY_HOPS. No origin/dev workflow or env example names either (builder cites backend-deploy.yml:117 and e2e-tests.yml:62). Set both before this reaches a deployment; unset, the backend refuses to boot."
+  },
+  {
+   "severity": "low",
+   "file": "supabase/migrations/20261222151000_research_governance_decisions.sql",
+   "line": 1,
+   "what": "The wave's migrations are versioned 20261222151000 to 201002, older than dev's newest (20261223121000). Check the apply order or rename at the join. Not tested against any gate or database."
+  },
+  {
+   "severity": "low",
+   "file": "docs/security/inventories/production-mode-admission-census.json",
+   "line": 1,
+   "what": "The census projects non-first-release operations as enabled and does not run the family admission, so it records the 23 university bindings as BFF_SESSION ADMITTED while the built artifact answers them 404. It is not serving evidence."
+  },
+  {
+   "severity": "low",
+   "file": "backend/src/common/separation-of-duty.census.spec.ts",
+   "line": 329,
+   "what": "Six wave reads were added to SINGLE_ACTOR_ENTRIES. They are reads; accepted, but it is a list addition."
+  }
+ ],
+ "owner_questions": [
+  {
+   "id": "Q1 (carried)",
+   "question": "23 university governance bindings are typed catalogue entries and BP-TERTIARY family admission refuses them in the built artifact. Which gives way?",
+   "default_taken": "They stay refused (admits nobody, can be changed later)."
+  }
+ ],
+ "disclosures": [
+  "The throwaway join: conflict hunks of three TypeScript files were edited by a script in a scratch worktree (ending helper: families side; error registry: both sides; G5.5 spec: wave side). The repository guard refused a git checkout of one side; the other conflicted files were left unresolved there. Nothing from it was committed or pushed.",
+  "Spec files were run one per command, several of them from a runner script and shell functions, against the rule of one plain command per step.",
+  "No MCP tool or connector was called. No product file, test or check is changed on the report branch."
+ ],
+ "not_done": [
+  "No production build, catalogue check or full spec run of a joined tree: the committed branches do not merge. On the hand-resolved join only the type check and three approver spec files ran.",
+  "Dart SDK freshness (no Dart SDK), portal checks, ci-local-gates sections (owner order), Docker, staging and hosted services.",
+  "G3.3 first half, G3.6 and dto-invariants; the earlier findings F8, F9, F12 to F16 (none is HIGH, money or a boundary) were not re-run except where a row above says so.",
+  "The ledger revert proofs cited by the re-pins were not replayed."
+ ]
+}

@@ -1,0 +1,130 @@
+{
+  "out_of_lane_still_open": [
+    "backend/src/auth/principal-grant-issue.helper.ts issueGrantIn: a TENANT-scope grant forbidden beside a school nomination is still ISSUED (proven by docs/evidence/approver-grants-reverse-order.probe.spec.ts.txt: 'Received promise resolved instead of rejected'). Needed there: before the duty read take the advisory lock 'access-duty:<tenant>:<person>' lower-cased; read the person's school grants and nominations across ALL schools, revoked excluded (findLiveGrantSet in principal-grant.store.ts reads TENANT rows only when organizationId is null); judge them against the tenant-wide pairs plus each school's pairs. Wave d's readHeldGrants(client, {organizationId: null}) already takes that lock and reads every scope; issueGrantIn does not call it on wave d either.",
+    "backend/src/auth/role-grants: on this branch the role-grant issue path checks no duty pairs at all (wave d adds the check).",
+    "backend/src/auth/principal-grant.store.ts findLiveGrantSet: the cap still counts rows ended by a revocation fact. principal-capabilities.service.ts:66 and principal-grant-issue.helper.ts:60 refuse when the read is cut, so a person with 200 withdrawn nominations at a school cannot be issued a grant there and has nothing delegable. Fails closed. The exit fence no longer depends on it.",
+    "backend/src/auth/role-grants/role-grant-rules.helper.ts lockSchoolGrants builds its key from the ids as given. Approver paths now pass lower case; whether every role-grant caller does was not checked."
+  ],
+  "verdict": "REPAIRED",
+  "branch": "feature/approver-grants-20261222",
+  "base_of_round": "fe42af5a16",
+  "code_head": "8886ce6578",
+  "commits": [
+    "87262d3253 spec FR-034, FR-035, FR-036",
+    "2ccecc81b0 finding 4, first repair",
+    "c8bee6c46e findings 1, 2, 3",
+    "8ad88626dc spec FR-037, FR-036 progress",
+    "ec5c1bb821 finding 4, security review note",
+    "8886ce6578 finding 2, security review note"
+  ],
+  "findings": [
+    {
+      "id": "1 HIGH letter case (rounds 1-3 F4)",
+      "test": "backend/src/approver-grants/approver-grants-ids.spec.ts; approver-nominations.http.spec.ts 'ids in capitals over HTTP'",
+      "red": [
+        "one spelling for every id (FR-034) > writes no second nomination for the same person in capitals (file: 16 failed, 9 passed)",
+        "names once, withdraws, and lists under either spelling: expected 409 \"Conflict\", got 404 \"Not Found\""
+      ],
+      "green": "ids spec 26 passed; http spec 41 passed; verifier probe V4 red to green",
+      "mutant": "person id not lower-cased in issue(): 3 tests fail",
+      "commit": "c8bee6c46e"
+    },
+    {
+      "id": "2 HIGH tenant-scope duty (F5)",
+      "test": "backend/src/approver-grants/approver-grants-duty-rules.spec.ts",
+      "red": "refuses a nomination against a duty held tenant-wide (file: 3 failed, 8 passed)",
+      "green": "file passed; verifier probe V5 red to green",
+      "mutant": "tenant duties dropped from the read: 2 tests fail",
+      "commit": "c8bee6c46e",
+      "review_note_reverse_order": {
+        "judgement": "Correct. My half is fixed; the grant itself is out of lane (first line).",
+        "red": [
+          "stops admitting the person under a tenant-wide pair: Expected: false Received: true",
+          "stops admitting the person under a pair recorded for the school: Expected: false Received: true",
+          "takes the person lock before it reads any duty: only the school lock was taken"
+        ],
+        "green": "81 suites passed",
+        "mutant": "not-yet-started filter removed: 1 test fails",
+        "what_changed": "NamedApproverService.decision refuses a named person who holds the other duty today, school or tenant-wide, so a forbidden pair made in either order, or by a race, cannot be used to approve. Naming takes wave d's person lock after the school lock (same order as wave d's role-grant path).",
+        "not_proven": "No true two-connection race was run: PGlite has one connection. The lock serialises nothing until the other writers take it.",
+        "commit": "8886ce6578"
+      }
+    },
+    {
+      "id": "3 HIGH latent undefined school (F1)",
+      "test": "backend/src/approver-grants/approver-grants-ids.spec.ts 'an id that is no id refuses and widens nothing'",
+      "red": "the check never admits for a school of undefined; naming and withdrawing refuse an id of undefined and write nothing; an ending with an empty school refuses before any read",
+      "green": "ids spec passed; verifier probe V1 red to green",
+      "mutant": "school no longer required by checkedIds: the undefined case fails",
+      "commit": "c8bee6c46e",
+      "departure_from_verifier_repair": "endNominations requires the person id PRESENT, not a uuid: the existing erasure specs use 'subject-1', which may only change by additions. A school id must be a uuid; a malformed person id still fails at the uuid column."
+    },
+    {
+      "id": "4 MEDIUM withdrawn nominations stop the exit",
+      "test": "backend/src/auth/principal-exit-fence.nomination.spec.ts; docs/evidence/approver-grants-persistence.test.mjs",
+      "red": "completes for a leaver with 200 withdrawn nominations, and ends the role grant: Expected: \"DONE\" Received: \"FAILED\"",
+      "green": "file passed",
+      "mutant": "return the capped read: that test fails",
+      "commit": "2ccecc81b0",
+      "review_note_fallback_window": {
+        "judgement": "Correct. My first repair could end nothing on any run.",
+        "red": [
+          "ends more role grants on every run behind a long history, and completes: Expected: 1 Received: 201",
+          "is not held up by grants the exit keeps: Expected: \"DONE\" Received: \"FAILED\""
+        ],
+        "green": "7 passed; capped-read spec (unchanged) 8 passed; replay of the whole migration chain 8 of 8, 200 grants ended on run one and the last on run two",
+        "choice": "Second form suggested: slice to 200 with KEEP grants left out. The first form would break the existing 201-grant spec.",
+        "commit": "ec5c1bb821"
+      }
+    }
+  ],
+  "wave_reports": {
+    "wave_d_F1": "A separate hole from finding 2: it is the read of the duty RULES, finding 2 is the read of duties HELD. Rules read closed in 7d92e2b25f and the verifier found that repair holds.",
+    "wave_c2_self_comparison": "Same class as finding 1, closed there: assertNominee now only receives ids in one spelling.",
+    "wave_c2_patch": "NOT applied. It changes named-approver-check.helper.ts, which is not on this branch. My refusal already carries the invite prompt in its message; the patch also sends next_action and family through details with provenNoEffect. Left to the join."
+  },
+  "sweep": {
+    "changed": [
+      "issue and revoke: actor tenant and principal, school, person, intent, superseded and grant ids, one spelling and required",
+      "decision: tenant, school, person; requireNamedApproverForWork: approver id; requireNamedApproverInTransaction: tenant comparison",
+      "lock keys: lockApproverSchool lower-cases the tenant too; the new person lock is lower-cased",
+      "endNominations: tenant, person, actor, school; a scheduled exit must name its school",
+      "nominations, activePerson, schoolMember: an absent id refuses instead of dropping the predicate",
+      "HTTP list, name, withdraw: school path id",
+      "TENANT scope: duties held tenant-wide are read at naming and at check",
+      "caps: approver reads and tenant-duty reads page past revoked rows before applying 200"
+    ],
+    "checked_unchanged": [
+      "parent, existing-nomination and self-revoke comparisons: canonical input against database rows",
+      "nomination reads are SCHOOL-only by design",
+      "who may name is the school administrator at that school (FR-020): a tenant-wide grant does not give it, by intent",
+      "list cursor goes straight to a uuid column"
+    ]
+  },
+  "behaviour_changes_for_consumers": [
+    "The check answers APPROVER_NOT_NAMED for a tenant, school or person id that is not a uuid. The wave specs found that run the real check use uuid constants.",
+    "The check now reads access_duty_conflicts, and for a family with a recorded pair also the person's grants. Wave c2's own double returns empty for any table, by reading its code; its specs were not run."
+  ],
+  "also_closed": "Follow-ups F6 (withdrawal without a grant id, probe V6) and F7 (withdrawn rows counted against the lookup cap, probe V7).",
+  "still_open": [
+    "V8 / F10: a retried intent after the nominee left refuses APPROVER_PERSON_NOT_IN_SCHOOL instead of replaying. Fails closed.",
+    "V9: an intent id reused at another school surfaces as a raw database unique violation (500 over HTTP). Writes nothing.",
+    "F8 and F9 of the verifier report: not addressed.",
+    "Out of this round by instruction: mounting the nomination routes and their catalogue entries, regeneration, pins."
+  ],
+  "checks_on_code_head": {
+    "jest_file_order": "81 suites, 942 of 942 passed on the code head; approver-grants, exit, grant, erasure, capabilities, opacity and scheduled control plane paths",
+    "jest_random_order": "seed -472249548: 80 suites passed, 1 failed (release-authority/scheduled-control-plane.practice.spec.ts, 5 of 60; 942 tests in the run). In file order that spec passes 60 of 60; alone with the same seed it fails the same 5. It imports the exit cron controller but the five failing jobs are other jobs. Not run on the base commit.",
+    "tsc": "whole backend, exit 0",
+    "eslint": "changed paths, exit 0",
+    "check_specs": "problems 0",
+    "replay_proof": "8 of 8",
+    "verifier_probes": "10 of 12 (V8, V9 open). Taken from origin/feature/cloud-verify-approver-grants-20261222 into the checkout for the run and moved to the trash after; not committed.",
+    "not_run": "canonical Docker backend run, full repo-contract suite, independent gatekeeper review. Nothing is claimed closed."
+  },
+  "lessons": [
+    "A keyset read proven on an in-memory double needs a case on the replayed schema: the double hid a transport error and could not show ordering.",
+    "A fallback to a capped window after a complete read is the bug the complete read was written to avoid.",
+    "A rule checked on one write path needs the other order tested."
+  ]
+}

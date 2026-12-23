@@ -9,6 +9,7 @@ import 'package:brightpath/core/offline/offline_approval_draft.dart';
 import 'package:brightpath/core/offline/offline_operation_record.dart';
 import 'package:brightpath/core/offline/sync_attention_state.dart';
 import 'package:brightpath/core/offline/sync_dio_failure_helper.dart';
+import 'package:brightpath/core/offline/sync_failed_operations_copy.dart';
 import 'package:brightpath/core/offline/sync_next_action.dart';
 import 'package:brightpath/core/offline/sync_payloads.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
@@ -27,6 +28,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../core/offline/sync_service_test_helpers.dart';
+import '../features/sync_repair/reset_path_host.dart' show AdvisoryServer;
 import '../helpers/fake_secure_storage.dart';
 
 const _tenant = 'tenant-a';
@@ -134,7 +136,7 @@ void main() {
   );
 
   test(
-    'BP-OFFLINE-REPAIR-001 FR-023 NOT_PROVEN (real discardFailed against foreign work, corruption/migration/lost-key/logout/custody paths and export or quarantine offer are not driven): a reset discloses what it discards, keeps foreign '
+    'BP-OFFLINE-REPAIR-001 FR-023 NOT_PROVEN (corruption, migration failure, lost-key, logout and custody-change paths are not driven here and no quarantine operation exists): a reset discloses what it discards, keeps foreign '
     'work and deletes nothing without an acknowledged advisory',
     () async {
       final db = _memoryDb();
@@ -184,6 +186,11 @@ void main() {
         policy: SyncRepairPolicy.denyAll,
         scope: scope,
         intent: newUserResetIntent(scope),
+        readDevice: () => (
+          operations: queue.all,
+          tenantId: _tenant,
+          userId: 'teacher-a',
+        ),
         api: SyncRepairApi(RecordingApiClient()),
         discardOwnFailed: (userId, tenantId) =>
             throw StateError('must not purge'),
@@ -198,6 +205,11 @@ void main() {
         policy: const SyncRepairPolicy(resetFailed: true),
         scope: scope,
         intent: newUserResetIntent(scope),
+        readDevice: () => (
+          operations: queue.all,
+          tenantId: _tenant,
+          userId: 'teacher-a',
+        ),
         api: SyncRepairApi(unacknowledgedApi),
         discardOwnFailed: (userId, tenantId) =>
             throw StateError('must not purge'),
@@ -210,6 +222,49 @@ void main() {
       expect(
         rows.map((row) => row.intentId),
         containsAll(['own-failed', 'own-pending', 'foreign-failed']),
+      );
+
+      // Acknowledged: the real Drift delete takes only this principal's failed
+      // row, which is also exactly what the export holds.
+      await queue.enqueue(
+        _attendance(id: 'other-tenant', classId: 'class-3')
+            .copyWith(tenantId: 'tenant-b'),
+      );
+      await queue.markFailed(
+        'other-tenant',
+        'server rejected',
+        permanent: true,
+      );
+      final export = buildFailedOperationsCopyText(
+        operations: queue.all,
+        tenantId: _tenant,
+        userId: 'teacher-a',
+      );
+      expect(export, contains('own-failed'));
+      expect(export, isNot(contains('foreign-failed')));
+      expect(export, isNot(contains('other-tenant')));
+
+      final done = await resetOwnFailedIntents(
+        policy: const SyncRepairPolicy(resetFailed: true),
+        scope: scope,
+        intent: newUserResetIntent(scope),
+        readDevice: () => (
+          operations: queue.all,
+          tenantId: _tenant,
+          userId: 'teacher-a',
+        ),
+        api: AdvisoryServer().api,
+        discardOwnFailed: (userId, tenantId) =>
+            queue.discardFailed(userId: userId, tenantId: tenantId),
+        tenantId: _tenant,
+        userId: 'teacher-a',
+      );
+      expect(done.outcome, SyncRepairResetOutcome.done);
+      expect(done.deletedCount, 1);
+      final left = await db.offlineOperationRecordsDao.allRecords();
+      expect(
+        left.map((row) => row.intentId),
+        unorderedEquals(['own-pending', 'foreign-failed', 'other-tenant']),
       );
     },
   );

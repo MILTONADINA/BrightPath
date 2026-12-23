@@ -6,8 +6,9 @@ import '../../core/auth/auth_service.dart';
 import '../../core/auth/sync_session_fence.dart';
 import '../../core/offline/sync_failed_operations_copy.dart';
 import '../../core/offline/sync_queue.dart';
-import '../../core/offline/sync_reset_disclosure.dart';
 import '../../core/offline/sync_service.dart';
+import '../../l10n/l10n_context.dart';
+import 'sync_repair_policy.dart';
 
 /// Failed-intent actions behind the production [SyncStatusBanner]. Extracted
 /// from core/offline/sync_status_banner.dart (Flutter file cap) without
@@ -35,76 +36,49 @@ Future<void> retryFailedSyncOperations(WidgetRef ref) async {
 }
 
 /// Copies the principal's own failed-intent details (export, FR-023).
+/// [operations] narrows the copy to the rows a reset warning counted. The
+/// message defaults are the banner's; the repair screen passes its own.
 Future<void> copyFailedSyncOperations(
   BuildContext context,
-  WidgetRef ref,
-) async {
+  WidgetRef ref, {
+  Iterable<SyncOperation>? operations,
+  String copied = 'Failed change details copied',
+  String unavailable = 'Failed change details unavailable',
+}) async {
   final auth = ref.read(authProvider);
   final userId = auth.user?.id;
   final tenantId = auth.tenantId;
   final copyText = userId == null || tenantId == null
       ? null
       : buildFailedOperationsCopyText(
-          operations: ref.read(syncQueueProvider).all,
+          operations: operations ?? ref.read(syncQueueProvider).all,
           tenantId: tenantId,
           userId: userId,
         );
-  if (copyText == null) {
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed change details unavailable')),
-      );
-    }
-    return;
+  if (copyText != null) {
+    await Clipboard.setData(ClipboardData(text: copyText));
   }
-  await Clipboard.setData(ClipboardData(text: copyText));
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Failed change details copied')),
+      SnackBar(content: Text(copyText == null ? unavailable : copied)),
     );
   }
 }
 
-/// Discards the principal's own failed intents after an accessible warning
-/// that names the unsynced loss (FR-023, FR-025).
-Future<void> discardFailedSyncOperations(
+/// The banner's Discard (FR-023, FR-025). It deletes nothing itself: the one
+/// reset path is the Sync Repair screen, which needs the release policy, a
+/// warning and a server-acknowledged advisory. [openRepair] goes through the
+/// router because the banner sits above the Navigator.
+void discardFailedFromBanner(
   BuildContext context,
-  WidgetRef ref,
-) async {
-  final auth = ref.read(authProvider);
-  final userId = auth.user?.id;
-  final tenantId = auth.tenantId;
-  if (userId == null || tenantId == null) return;
-  final disclosure = resetDisclosure(
-    ref
-        .read(syncQueueProvider)
-        .all
-        .where((op) => op.tenantId == tenantId && op.userId == userId),
-    clearsAll: false,
+  WidgetRef ref, {
+  required VoidCallback openRepair,
+}) {
+  if (ref.read(syncRepairPolicyProvider).resetFailed) {
+    openRepair();
+    return;
+  }
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text(context.l10n.syncActionNotEnabled)),
   );
-  final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Discard failed changes?'),
-          content: Semantics(
-            liveRegion: true,
-            child: Text(disclosure.warningText),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Discard'),
-            ),
-          ],
-        ),
-      ) ??
-      false;
-  if (!confirmed) return;
-  await ref
-      .read(syncQueueProvider)
-      .discardFailed(userId: userId, tenantId: tenantId);
 }

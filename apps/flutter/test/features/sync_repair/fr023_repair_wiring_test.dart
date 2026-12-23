@@ -53,6 +53,9 @@ class _FakeRepairApi implements SyncRepairApi {
 
 const _allow = SyncRepairPolicy(resetFailed: true);
 
+SyncRepairDeviceState _device(List<SyncOperation> ops) =>
+    (operations: ops, tenantId: 'tenant-1', userId: 'user-a');
+
 SyncRepairScope _scope(List<SyncOperation> ops) => buildSyncRepairScope(
     operations: ops, tenantId: 'tenant-1', userId: 'user-a',);
 
@@ -109,6 +112,7 @@ void main() {
         policy: SyncRepairPolicy.denyAll,
         scope: scope,
         intent: newUserResetIntent(scope),
+        readDevice: () => _device(ops),
         api: api,
         discardOwnFailed: (_, __) async => ++deletes,
         tenantId: 'tenant-1',
@@ -126,6 +130,7 @@ void main() {
         policy: _allow,
         scope: scope,
         intent: newUserResetIntent(scope),
+        readDevice: () => _device(ops),
         api: _FakeRepairApi(acknowledged: false),
         discardOwnFailed: (_, __) async => ++deletes,
         tenantId: 'tenant-1',
@@ -145,6 +150,7 @@ void main() {
         policy: _allow,
         scope: scope,
         intent: newUserResetIntent(scope),
+        readDevice: () => _device(ops),
         api: api,
         discardOwnFailed: (userId, tenantId) async {
           deletedUser = userId;
@@ -168,6 +174,7 @@ void main() {
         policy: _allow,
         scope: scope,
         intent: newUserResetIntent(scope),
+        readDevice: () => _device(ops),
         api: _FakeRepairApi(),
         discardOwnFailed: (_, __) async => fail('must not delete'),
         tenantId: 'tenant-1',

@@ -20,6 +20,7 @@ class SyncRepairScope {
     required this.lockedForeignCount,
     required this.attention,
     required this.recoveryPoint,
+    this.failedIds = const {},
   });
 
   /// This principal's intents not yet committed by the server.
@@ -38,6 +39,10 @@ class SyncRepairScope {
   final DateTime? recoveryPoint;
 
   int get unsyncedCount => ownUnsynced.length;
+
+  /// The own failed rows as they stood when this view was built. Queue rows
+  /// are mutable, so a reset compares against this and not against them.
+  final Set<String> failedIds;
 
   int get failedCount =>
       ownUnsynced.where((op) => op.status == SyncStatus.failed).length;
@@ -83,6 +88,10 @@ SyncRepairScope buildSyncRepairScope({
     ownUnsynced: own,
     lockedForeignCount: foreign,
     attention: attention,
+    failedIds: {
+      for (final op in own)
+        if (op.status == SyncStatus.failed) op.id,
+    },
     recoveryPoint: own.isEmpty
         ? null
         : DateTime.fromMillisecondsSinceEpoch(own.first.timestamp),

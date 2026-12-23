@@ -1,5 +1,6 @@
 import 'package:uuid/uuid.dart';
 
+import '../../../core/offline/sync_operation.dart';
 import '../sync_repair_policy.dart';
 import 'sync_repair_api.dart';
 import 'sync_repair_scope.dart';
@@ -8,8 +9,21 @@ enum SyncRepairResetOutcome {
   notPermitted,
   nothingToDelete,
   notAcknowledged,
+
+  /// A row failed that the warning did not count. Warn again.
+  changed,
+
+  /// The signed-in principal is no longer the one who was warned.
+  principalChanged,
   done
 }
+
+/// What is on the device, and who is signed in, at the moment it is read.
+typedef SyncRepairDeviceState = ({
+  Iterable<SyncOperation> operations,
+  String? tenantId,
+  String? userId,
+});
 
 class SyncRepairResetResult {
   const SyncRepairResetResult(this.outcome, {this.deletedCount = 0});
@@ -36,7 +50,10 @@ SyncRepairIntent newUserResetIntent(SyncRepairScope scope) {
 /// Order is the safety contract: policy check, then a server-acknowledged
 /// advisory carrying the disclosed unsynced count and recovery point, and only
 /// then a delete fenced to (tenantId, userId). Without an acknowledgement
-/// nothing is deleted. Another principal's intents are never touched:
+/// nothing is deleted. [readDevice] is read before the advisory is sent and
+/// again before the delete: the reset stops if the principal changed, or if a
+/// row is failed that [scope] did not disclose.
+/// Another principal's intents are never touched:
 /// [discardOwnFailed] is the (tenant, user)-scoped queue mutation and an
 /// incomplete session is refused before it can run.
 Future<SyncRepairResetResult> resetOwnFailedIntents({
@@ -46,6 +63,7 @@ Future<SyncRepairResetResult> resetOwnFailedIntents({
   required SyncRepairApi api,
   required Future<int> Function(String userId, String tenantId)
       discardOwnFailed,
+  required SyncRepairDeviceState Function() readDevice,
   required String? tenantId,
   required String? userId,
 }) async {
@@ -61,10 +79,30 @@ Future<SyncRepairResetResult> resetOwnFailedIntents({
   if (scope.failedCount == 0) {
     return const SyncRepairResetResult(SyncRepairResetOutcome.nothingToDelete);
   }
+  SyncRepairResetOutcome? stopReason() {
+    final now = readDevice();
+    if (now.tenantId != tenantId || now.userId != userId) {
+      return SyncRepairResetOutcome.principalChanged;
+    }
+    final failed = buildSyncRepairScope(
+      operations: now.operations,
+      tenantId: tenantId,
+      userId: userId,
+    ).failedIds;
+    if (!scope.failedIds.containsAll(failed)) {
+      return SyncRepairResetOutcome.changed;
+    }
+    return failed.isEmpty ? SyncRepairResetOutcome.nothingToDelete : null;
+  }
+
+  final before = stopReason();
+  if (before != null) return SyncRepairResetResult(before);
   final advisory = await api.acknowledge(intent);
   if (advisory == null) {
     return const SyncRepairResetResult(SyncRepairResetOutcome.notAcknowledged);
   }
+  final after = stopReason();
+  if (after != null) return SyncRepairResetResult(after);
   final deleted = await discardOwnFailed(userId, tenantId);
   return SyncRepairResetResult(
     SyncRepairResetOutcome.done,

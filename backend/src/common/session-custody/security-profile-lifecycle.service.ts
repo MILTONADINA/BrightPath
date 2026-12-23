@@ -17,7 +17,10 @@ import {
   publishSecurityProfile,
   type SecurityProfilePublication,
 } from './security-profile-publish.helper';
-import { parseSecurityProfileParameters } from './security-profile.helper';
+import {
+  parseBoundedProfileParameters,
+  withProfileParameters,
+} from './security-profile-columns.helper';
 import { SecurityProfileVersionService } from './security-profile-version.service';
 
 const FAMILY = 'platform.security_profile';
@@ -50,7 +53,7 @@ export class SecurityProfileLifecycleService {
       FAMILY,
       personId,
     );
-    const parsed = parseSecurityProfileParameters(input.parameters);
+    const parsed = parseBoundedProfileParameters(input.parameters);
     if (!parsed.ok) {
       throw versionRefusal('INVALID', 'The parameters are not valid', {
         errors: parsed.errors,
@@ -58,15 +61,14 @@ export class SecurityProfileLifecycleService {
     }
     const content = {
       profile_id: input.profile_id,
-      parameters: input.parameters,
       evidence_max_age_seconds: input.evidence_max_age_seconds,
       reason: input.reason,
     };
     const digest = intentDigest('security-profile.draft', {
       actor: drafter,
-      content,
+      content: { ...content, parameters: input.parameters },
     });
-    return applyOnce({
+    const stored = await applyOnce({
       digest,
       find: () =>
         this.prisma.security_profile_version_drafts.findFirst({
@@ -79,6 +81,7 @@ export class SecurityProfileLifecycleService {
           const draft = await tx.security_profile_version_drafts.create({
             data: {
               ...content,
+              ...parsed.columns,
               base_version: latest?.version ?? 0,
               drafted_by: drafter,
               intent_id: input.intent_id,
@@ -96,6 +99,7 @@ export class SecurityProfileLifecycleService {
           return draft;
         }),
     });
+    return withProfileParameters(stored);
   }
 
   async publish(
@@ -126,7 +130,7 @@ export class SecurityProfileLifecycleService {
   ) {
     await this.requireReader(personId);
     const scope = { profile_id: profileId };
-    return pageByField(
+    const page = await pageByField(
       query,
       'created_at',
       (id) =>
@@ -140,6 +144,7 @@ export class SecurityProfileLifecycleService {
           take,
         }),
     );
+    return { ...page, data: page.data.map(withProfileParameters) };
   }
 
   async listVersions(

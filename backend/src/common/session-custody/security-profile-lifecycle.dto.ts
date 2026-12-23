@@ -13,7 +13,9 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateBy,
 } from 'class-validator';
+import { withinProfileSizeLimits } from './security-profile-columns.helper';
 
 const PROFILE_ID = /^[A-Za-z0-9_.-]{1,100}$/;
 /** The int4 ceiling of the column: a storage bound, not a policy. */
@@ -38,9 +40,16 @@ export class SecurityProfileDraftDto {
   @ApiProperty({
     type: Object,
     description:
-      'Feature 34 closed schema: entries, required_provider_features',
+      'Feature 34 closed schema: entries (at most 17, a set holds at most 32 values), required_provider_features (at most 32 names of at most 64 characters)',
   })
   @IsObject()
+  @ValidateBy({
+    name: 'securityProfileParametersSize',
+    validator: {
+      validate: (value: unknown) => withinProfileSizeLimits(value),
+      defaultMessage: () => 'parameters exceed the size limits',
+    },
+  })
   parameters!: object;
 
   @ApiProperty({ minimum: 1 })

@@ -287,11 +287,57 @@ describe('feature 33 FR-031security profile version lifecycle', () => {
     expect(db.rows('security_profile_version_drafts')).toHaveLength(0);
   });
 
+  it.each([
+    [
+      '33 feature names',
+      parameters(
+        {},
+        Array.from({ length: 33 }, (_, i) => `feature-${i}`),
+      ),
+    ],
+    ['a feature name of 65 characters', parameters({}, ['x'.repeat(65)])],
+    ['a feature name with a space', parameters({}, ['a secret phrase'])],
+    [
+      '33 allowed values',
+      parameters({
+        'auth.login.identifier_limit': {
+          allowed: Array.from({ length: 33 }, (_, i) => i),
+        },
+      }),
+    ],
+    [
+      'a text value',
+      parameters({ 'auth.login.identifier_limit': { allowed: ['three'] } }),
+    ],
+    [
+      'a number past the column',
+      parameters({ 'bff.session.idle_seconds': { min: 0, max: 2147483648 } }),
+    ],
+    [
+      'a fraction',
+      parameters({ 'bff.session.idle_seconds': { min: 1.5, max: 2 } }),
+    ],
+  ])('[FR-031] refuses %s in the store, with no row', async (_name, bad) => {
+    const { db, service } = build();
+    expect(
+      await refusalOf(
+        service.draft('drafter', content(1, { parameters: bad })),
+      ),
+    ).toMatchObject({ code: 'SECURITY.VERSION.INVALID', status: 422 });
+    expect(db.rows('security_profile_version_drafts')).toHaveLength(0);
+  });
+
   it('refuses to approve a stored draft that no longer parses', async () => {
     const { db, approve } = build();
+    // A setting that has since left the closed catalogue.
     const stored = db.seed('security_profile_version_drafts', {
       profile_id: PROFILE,
-      parameters: { entries: 'none' },
+      range_settings: ['bff.retired_setting'],
+      range_minimums: [1],
+      range_maximums: [2],
+      allowed_settings: [],
+      allowed_values: [],
+      required_provider_features: [],
       evidence_max_age_seconds: 60,
       base_version: 0,
       drafted_by: 'drafter',

@@ -85,6 +85,9 @@ describe('feature 33 FR-031security profile routes', () => {
   it('drafts, is approved by another operator and lists the version', async () => {
     await start(named);
     const draft = await http().post(`${BASE}/drafts`).send(body).expect(201);
+    expect((draft.body as { parameters: object }).parameters).toEqual(
+      body.parameters,
+    );
     const url = `${BASE}/drafts/${(draft.body as { id: string }).id}/publish`;
     const publication = { intent_id: INTENT, reason: 'approved' };
     await http().post(url).send(publication).expect(403);
@@ -108,6 +111,24 @@ describe('feature 33 FR-031security profile routes', () => {
     { ...body, intent_id: 'once' },
     { ...body, reason: ' ' },
     { ...body, approved_by: APPROVER },
+    {
+      ...body,
+      parameters: {
+        entries: {},
+        required_provider_features: ['x'.repeat(65)],
+      },
+    },
+    {
+      ...body,
+      parameters: {
+        entries: {
+          'auth.login.identifier_limit': {
+            allowed: Array.from({ length: 33 }, (_, i) => i),
+          },
+        },
+        required_provider_features: [],
+      },
+    },
   ])('refuses malformed draft %#', async (malformed) => {
     await start(named);
     await http().post(`${BASE}/drafts`).send(malformed).expect(400);

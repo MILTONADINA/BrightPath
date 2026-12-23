@@ -14461,16 +14461,21 @@ model security_retention_policy_publications {
 }
 
 model security_profile_version_drafts {
-  id                       String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  profile_id               String   @db.VarChar(100)
-  parameters               Json
-  evidence_max_age_seconds Int
-  base_version             Int
-  reason                   String   @db.VarChar(500)
-  drafted_by               String   @db.Uuid
-  intent_id                String   @unique(map: "security_profile_version_drafts_intent_key") @db.Uuid
-  request_digest           String   @db.VarChar(64)
-  created_at               DateTime @default(now()) @db.Timestamptz(6)
+  id                         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profile_id                 String   @db.VarChar(100)
+  range_settings             String[]
+  range_minimums             Int[]
+  range_maximums             Int[]
+  allowed_settings           String[]
+  allowed_values             Int[]
+  required_provider_features String[]
+  evidence_max_age_seconds   Int
+  base_version               Int
+  reason                     String   @db.VarChar(500)
+  drafted_by                 String   @db.Uuid
+  intent_id                  String   @unique(map: "security_profile_version_drafts_intent_key") @db.Uuid
+  request_digest             String   @db.VarChar(64)
+  created_at                 DateTime @default(now()) @db.Timestamptz(6)
 
   @@schema("public")
 }

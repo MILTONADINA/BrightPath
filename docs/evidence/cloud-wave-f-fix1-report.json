@@ -29,7 +29,7 @@
       "severity": "medium",
       "status": "closed",
       "test": "node scripts/check-applied-schema-deps.mjs; tertiary-engagement-compute.service.spec.ts \"J149 counts and totals read one identical source chain\"",
-      "failing_line": "gate reported tables counted, held, marks and qualifying in no migration; drift mutation of one SQL copy: 2 failed, 14 passed",
+      "failing_line": "gate reported tables counted, held, marks and qualifying in no migration; drift mutation of one SQL copy: 1 failed, 15 passed (restored)",
       "passing_line": "0 RPC / 0 table / 0 column unapplied ... PASS; docs/evidence/tertiary-attendance-store-r10-persistence.mjs: PASS r10 persistence: all checks",
       "commit": "ee79388b7",
       "why_left": ""
@@ -238,7 +238,7 @@
   "not_done": [
     "F5 approver-grants site and F6, as above.",
     "Broad run of src/lms, src/common and src/release-catalogue: 51 failures on base and 51 on head, no new ones (censuses and generated-file checks, plus one SEC-F18 test).",
-    "Static gates red on base and still red on head, with no new violation: container-iac-scan, cross-surface-source-proofs (error-contract-wave-f.spec.ts 1 > 0; in the lane, not a listed finding), domain-persistence-contract, edge-control-plane-rows, flutter-release-calls, migration-order, migration-review, migration-rls, mutation-score, release-catalogue, supply-chain-exceptions, wire-contract-roundtrip (stale on lines and counts this repair did not touch; its base run here was not comparable).",
+    "Static gates red on base and still red on head, with no new violation: container-iac-scan, cross-surface-source-proofs (error-contract-wave-f.spec.ts 1 > 0; in the lane, not a listed finding), domain-persistence-contract, edge-control-plane-rows, flutter-release-calls, migration-order, migration-review, migration-rls, mutation-score, release-catalogue, supply-chain-exceptions, wire-contract-roundtrip (committed inventory is stale; run on the base with this branch's schema.prisma, it regenerates the same counts, including handlersWithResponseDto 910, and the differing serializer files are none of this repair's).",
     "The full ci-local-gates.sh and the canonical Docker verification were not run (no Docker in this session). Coverage was not measured.",
     "No independent review of this repair; the advisor was rate-limited near the end."
   ]

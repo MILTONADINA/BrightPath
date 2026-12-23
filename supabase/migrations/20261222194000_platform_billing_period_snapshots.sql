@@ -5,6 +5,9 @@
 -- All tenant data is school (leaf organization) scoped. Browser roles get no
 -- direct access, including calendars; backend authorization remains independent.
 -- Existing feature-93 subscription_terms/collection_intents remain canonical.
+--   billing_term_calendars CONTROL_PLANE owner: platform billing
+-- Forward recovery: stop the billing period jobs. Periods, events and accounts
+-- are invoice history and stay.
 BEGIN;
 CREATE TABLE public.billing_term_calendars (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -89,17 +92,42 @@ LANGUAGE plpgsql SET search_path=public AS $$
 BEGIN
   RAISE EXCEPTION 'BILLING_IMMUTABLE: % on %', TG_OP, TG_TABLE_NAME USING ERRCODE='42501';
 END; $$;
-DO $$ DECLARE table_name text; BEGIN
-  FOREACH table_name IN ARRAY ARRAY['billing_term_calendars','platform_billing_accounts','platform_billing_periods','platform_billing_period_events'] LOOP
-    EXECUTE format('CREATE TRIGGER billing_period_no_mutation BEFORE UPDATE OR DELETE ON public.%I FOR EACH ROW EXECUTE FUNCTION public.bp_billing_period_append_only()',table_name);
-    EXECUTE format('CREATE TRIGGER billing_period_no_truncate BEFORE TRUNCATE ON public.%I FOR EACH STATEMENT EXECUTE FUNCTION public.bp_billing_period_append_only()',table_name);
-  END LOOP;
-  FOREACH table_name IN ARRAY ARRAY['billing_term_calendars','platform_billing_accounts','platform_billing_periods','platform_billing_period_events','platform_billing_standing_revisions'] LOOP
-    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY',table_name);
-    EXECUTE format('REVOKE ALL ON public.%I FROM PUBLIC,anon,authenticated,service_role',table_name);
-    EXECUTE format('GRANT SELECT,INSERT ON public.%I TO service_role',table_name);
-  END LOOP;
-END $$;
+CREATE TRIGGER billing_period_no_mutation BEFORE UPDATE OR DELETE ON public.billing_term_calendars
+  FOR EACH ROW EXECUTE FUNCTION public.bp_billing_period_append_only();
+CREATE TRIGGER billing_period_no_truncate BEFORE TRUNCATE ON public.billing_term_calendars
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_billing_period_append_only();
+CREATE TRIGGER billing_period_no_mutation BEFORE UPDATE OR DELETE ON public.platform_billing_accounts
+  FOR EACH ROW EXECUTE FUNCTION public.bp_billing_period_append_only();
+CREATE TRIGGER billing_period_no_truncate BEFORE TRUNCATE ON public.platform_billing_accounts
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_billing_period_append_only();
+CREATE TRIGGER billing_period_no_mutation BEFORE UPDATE OR DELETE ON public.platform_billing_periods
+  FOR EACH ROW EXECUTE FUNCTION public.bp_billing_period_append_only();
+CREATE TRIGGER billing_period_no_truncate BEFORE TRUNCATE ON public.platform_billing_periods
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_billing_period_append_only();
+CREATE TRIGGER billing_period_no_mutation BEFORE UPDATE OR DELETE ON public.platform_billing_period_events
+  FOR EACH ROW EXECUTE FUNCTION public.bp_billing_period_append_only();
+CREATE TRIGGER billing_period_no_truncate BEFORE TRUNCATE ON public.platform_billing_period_events
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_billing_period_append_only();
+ALTER TABLE public.billing_term_calendars ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.platform_billing_accounts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.platform_billing_periods ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.platform_billing_period_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.platform_billing_standing_revisions ENABLE ROW LEVEL SECURITY;
+CREATE POLICY billing_term_calendars_deny_direct
+  ON public.billing_term_calendars FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+CREATE POLICY platform_billing_accounts_deny_direct
+  ON public.platform_billing_accounts FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+CREATE POLICY platform_billing_periods_deny_direct
+  ON public.platform_billing_periods FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+CREATE POLICY platform_billing_period_events_deny_direct
+  ON public.platform_billing_period_events FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+CREATE POLICY platform_billing_standing_revisions_deny_direct
+  ON public.platform_billing_standing_revisions FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+REVOKE ALL ON public.billing_term_calendars, public.platform_billing_accounts, public.platform_billing_periods,
+  public.platform_billing_period_events, public.platform_billing_standing_revisions
+  FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT, INSERT ON public.billing_term_calendars, public.platform_billing_accounts, public.platform_billing_periods,
+  public.platform_billing_period_events, public.platform_billing_standing_revisions TO service_role;
 GRANT UPDATE(revision) ON public.platform_billing_standing_revisions TO service_role;
 GRANT USAGE, SELECT ON SEQUENCE public.platform_billing_period_events_revision_seq TO service_role;
 REVOKE ALL ON SEQUENCE public.platform_billing_period_events_revision_seq FROM PUBLIC,anon,authenticated;

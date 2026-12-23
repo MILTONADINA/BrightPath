@@ -1,5 +1,6 @@
 -- J164 / feature-17 FR-010: additive effective-dated, retained HR decisions.
 -- Existing assignments are not mapped, rewritten or imported.
+-- Forward recovery: withdraw the assignment revoke routes. Ending rows are history and stay.
 BEGIN;
 ALTER TABLE public.hr_staff_assignments
   ADD COLUMN actor_id uuid,

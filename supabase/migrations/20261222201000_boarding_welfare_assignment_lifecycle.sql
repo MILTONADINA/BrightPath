@@ -1,5 +1,6 @@
 -- J122 / feature-06 FR-009 / A2-A4: new decisions retain effective windows,
 -- actor, reason and evidence provenance. No existing row is mapped or rewritten.
+-- Forward recovery: withdraw the assignment revoke routes. Ending rows are history and stay.
 BEGIN;
 ALTER TABLE public.boarding_welfare_assignments
   ADD COLUMN effective_to timestamptz,

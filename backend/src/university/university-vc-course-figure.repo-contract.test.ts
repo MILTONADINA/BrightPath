@@ -1,0 +1,272 @@
+import { spawn, type ChildProcess } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { join, resolve } from 'node:path';
+import { createInterface } from 'node:readline';
+import { PrismaService } from '../prisma/prisma.service';
+import { CatalogueManifestKind } from './dto/tertiary-catalogue-publication.dto';
+import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
+import { TertiaryCapabilityGrants } from './university-capability-grants';
+import { UniversityCataloguePublicationService } from './university-catalogue-publication.service';
+import { UniversityCourseDraftService } from './university-course-draft.service';
+import { UniversityDashboardService } from './university-dashboard.service';
+
+/*
+ * FR-024 on real PostgreSQL semantics: PGlite holding the whole committed
+ * migration chain, served over the wire protocol, so the real PrismaService,
+ * the real course-draft and catalogue-publication writers and the real
+ * vice-chancellor read run unmodified. The server is the existing whole-chain
+ * profile of release-authority-pglite.server.mjs. This file reads supabase/,
+ * so it is a repo-contract test (gate [84]).
+ *
+ * The one test double is the capability source: production binds
+ * DenyAllTertiaryCapabilityGrants (OWNER-GRANT-001), so no school can draft a
+ * course yet. The load policy row is seeded directly: this tree has no writer.
+ */
+const REPO = resolve(__dirname, '../../..');
+const SERVER = join(
+  __dirname,
+  '../release-authority/testing/release-authority-pglite.server.mjs',
+);
+
+jest.setTimeout(300_000);
+
+class CurriculumEditorGrant extends TertiaryCapabilityGrants {
+  has(
+    _context: UniversityAuthorizationContext,
+    capability: string,
+  ): Promise<boolean> {
+    return Promise.resolve(capability === 'CURRICULUM_EDIT');
+  }
+}
+
+let server: ChildProcess;
+let prisma: PrismaService;
+
+beforeAll(async () => {
+  server = spawn(process.execPath, [SERVER], {
+    stdio: ['pipe', 'pipe', 'inherit'],
+    env: {
+      ...process.env,
+      RELEASE_AUTHORITY_PGLITE_PROFILE: 'boot-sign-in',
+      MIGRATIONS_DIR: join(REPO, 'supabase/migrations'),
+      PGLITE_REPLAY_MODULE: join(
+        REPO,
+        'scripts/lib/pglite-whole-chain-replay.mjs',
+      ),
+    },
+  });
+  const port = await new Promise<number>((done, fail) => {
+    server.once('exit', () => fail(new Error('PGlite server exited early')));
+    createInterface({ input: server.stdout! }).once('line', (line) =>
+      done((JSON.parse(line) as { port: number }).port),
+    );
+  });
+  process.env.DATABASE_URL = `postgresql://postgres@127.0.0.1:${port}/postgres`;
+  process.env.PG_POOL_MAX = '1';
+  prisma = new PrismaService();
+  await prisma.$connect();
+});
+
+afterAll(async () => {
+  await prisma?.$disconnect();
+  server.removeAllListeners('exit');
+  const closed = new Promise<void>((done) => server.once('exit', () => done()));
+  server.stdin!.end();
+  await closed;
+});
+
+async function newTenant(): Promise<string> {
+  const id = randomUUID();
+  await prisma.tenants.create({
+    data: {
+      id,
+      name: `Institution ${id}`,
+      type: 'university',
+      slug: id,
+      country_code: 'KE',
+    },
+  });
+  return id;
+}
+
+async function newSchool(tenantId: string): Promise<string> {
+  // A school leaf and its one profile must appear in the same transaction.
+  const id = randomUUID();
+  await prisma.$transaction(async (tx) => {
+    await tx.organizations.create({
+      data: { id, tenant_id: tenantId, name: 'School', type: 'school' },
+    });
+    await tx.schools.create({
+      data: { tenant_id: tenantId, organization_id: id, name: 'School' },
+    });
+  });
+  await prisma.tertiary_registration_policies.create({
+    data: {
+      tenant_id: tenantId,
+      organization_id: id,
+      version: 1,
+      load_limits: { credit: 30 },
+      effective_from: new Date('2026-01-01T00:00:00.000Z'),
+    },
+  });
+  return id;
+}
+
+/** A real user row: the writers' audit rows reference it. */
+async function actor(
+  tenantId: string,
+  role: string,
+): Promise<UniversityAuthorizationContext> {
+  const userId = randomUUID();
+  await prisma.public_users.create({
+    data: {
+      id: userId,
+      tenant_id: tenantId,
+      email: `${userId}@example.test`,
+      first_name: 'Test',
+      last_name: 'Actor',
+    },
+  });
+  return {
+    tenantId,
+    userId,
+    roleRows: [{ role, organization_id: null }],
+    organizationScope: { tenantWide: true, organizationIds: [] },
+  };
+}
+
+async function draft(tenantId: string, schoolId: string, keys: string[]) {
+  const service = new UniversityCourseDraftService(
+    prisma,
+    new CurriculumEditorGrant(),
+  );
+  const editor = await actor(tenantId, 'registrar');
+  for (const key of keys) {
+    await service.createVersion(editor, {
+      intent_id: randomUUID(),
+      organization_id: schoolId,
+      course_key: key,
+      base_version: 0,
+      load_units: { credit: 3 },
+    });
+  }
+}
+
+async function publish(tenantId: string, schoolId: string, keys: string[]) {
+  await new UniversityCataloguePublicationService(prisma).publish(
+    await actor(tenantId, 'vice_chancellor'),
+    {
+      intent_id: randomUUID(),
+      organization_id: schoolId,
+      items: keys.map((id) => ({
+        kind: CatalogueManifestKind.COURSE,
+        id,
+        reviewed: true,
+        depends_on: [],
+      })),
+    },
+  );
+}
+
+async function courses(tenantId: string): Promise<number> {
+  const stats = await new UniversityDashboardService(prisma).getVCStats(
+    tenantId,
+  );
+  return stats.courses;
+}
+
+describe('vice-chancellor course figure on the migration chain (FR-024)', () => {
+  it('counts the courses a school published, not the drafts it did not', async () => {
+    const tenant = await newTenant();
+    const school = await newSchool(tenant);
+    await draft(tenant, school, ['CS101', 'CS102', 'CS103']);
+    await expect(courses(tenant)).resolves.toBe(0);
+
+    await publish(tenant, school, ['CS101', 'CS102']);
+
+    await expect(courses(tenant)).resolves.toBe(2);
+  });
+
+  it('counts only the current publication of each school and sums the schools', async () => {
+    const tenant = await newTenant();
+    const first = await newSchool(tenant);
+    const second = await newSchool(tenant);
+    await draft(tenant, first, ['BIO101', 'BIO102', 'BIO103']);
+    await draft(tenant, second, ['BIO101']);
+    await publish(tenant, first, ['BIO101', 'BIO102', 'BIO103']);
+    await publish(tenant, second, ['BIO101']);
+    await expect(courses(tenant)).resolves.toBe(4);
+
+    await publish(tenant, first, ['BIO102']);
+
+    await expect(courses(tenant)).resolves.toBe(2);
+  });
+
+  it('counts manifest items of kind course only', async () => {
+    const tenant = await newTenant();
+    const school = await newSchool(tenant);
+    await prisma.tertiary_catalogue_publications.create({
+      data: {
+        tenant_id: tenant,
+        organization_id: school,
+        publication_version: 1,
+        item_count: 3,
+        manifest: [
+          { kind: 'programme', id: 'BSC', reviewed: true, depends_on: [] },
+          { kind: 'department', id: 'MTH', reviewed: true, depends_on: [] },
+          { kind: 'course', id: 'MTH101', reviewed: true, depends_on: [] },
+        ],
+        intent_id: randomUUID(),
+        actor_id: randomUUID(),
+      },
+    });
+
+    await expect(courses(tenant)).resolves.toBe(1);
+  });
+
+  it('neither counts nor changes an old university_courses row', async () => {
+    const tenant = await newTenant();
+    const school = await newSchool(tenant);
+    const faculty = await prisma.faculties.create({
+      data: {
+        tenant_id: tenant,
+        organization_id: school,
+        faculty_name: 'Science',
+        faculty_code: 'SCI',
+      },
+    });
+    const department = await prisma.academic_departments.create({
+      data: {
+        tenant_id: tenant,
+        faculty_id: faculty.id,
+        name: 'Physics',
+        code: 'PHY',
+      },
+    });
+    const old = await prisma.university_courses.create({
+      data: {
+        tenant_id: tenant,
+        department_id: department.id,
+        code: 'PHY100',
+        name: 'Old physics',
+      },
+    });
+
+    await expect(courses(tenant)).resolves.toBe(0);
+    await expect(
+      prisma.university_courses.findMany({ where: { tenant_id: tenant } }),
+    ).resolves.toEqual([old]);
+  });
+
+  it('never counts another institution and reads zero with no publication', async () => {
+    const publisher = await newTenant();
+    const school = await newSchool(publisher);
+    await draft(publisher, school, ['LAW101']);
+    await publish(publisher, school, ['LAW101']);
+    const other = await newTenant();
+    await newSchool(other);
+
+    await expect(courses(publisher)).resolves.toBe(1);
+    await expect(courses(other)).resolves.toBe(0);
+  });
+});

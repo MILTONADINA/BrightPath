@@ -14,6 +14,7 @@ import {
   universityResearchProjects,
   universityThesisSubmissions,
 } from './university-dvc-dashboard.helper';
+import { publishedCourseCount } from './university-vc-course-figure.helper';
 import type { ActorRoleRow } from '../common/organization-scope.helper';
 
 @Injectable()
@@ -43,9 +44,7 @@ export class UniversityDashboardService {
         this.prisma.academic_programs.count({
           where: { tenant_id: tenantId },
         }),
-        this.prisma.university_courses.count({
-          where: { tenant_id: tenantId },
-        }),
+        publishedCourseCount(this.prisma, tenantId),
       ]);
     return { students, staff, faculties, departments, programs, courses };
   }

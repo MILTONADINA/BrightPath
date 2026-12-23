@@ -970,7 +970,9 @@ describe('UniversityService', () => {
       // Tertiary tables the module's CRUD writes to, not the K-12 tables.
       mockPrismaService.academic_departments.count.mockResolvedValue(15);
       mockPrismaService.academic_programs.count.mockResolvedValue(20);
-      mockPrismaService.university_courses.count.mockResolvedValue(100);
+      // FR-024: the course figure is the published-catalogue read, not the
+      // old university_courses table.
+      mockPrismaService.$queryRaw.mockResolvedValue([{ courses: 100 }]);
 
       const result = await service.getVCStats(TENANT);
 

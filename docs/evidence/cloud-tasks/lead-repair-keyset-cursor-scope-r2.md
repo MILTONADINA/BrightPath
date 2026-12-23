@@ -17,7 +17,10 @@ is not found and the helper returns an empty page with `hasMore: false`: a cut l
 
 The rule: the lookup keeps ONLY what decides whose row it is (tenant, school, the caller's own scope) and drops every state or view filter, in
 any position of the `where`; or, if that cannot be decided safely from the shape, the page is an ERROR the caller sees, never an empty complete
-page. Failing tests first for each of the three shapes and for a cursor row that changes state between two pages; a foreign or sibling-school
+page. REQUIRED BY THE CTO: a failing test with each of the three exclusions (`is_archived`, `NOT { status }`, a `deleted_at` inside a relation filter) on a REAL
+list (the messages list), and a test for each of the seven reachable routes BY NAME: `GET /assessments`, `GET /enrollments/batches/options`, `GET /finance/students/list-for-statements`, `GET /messages/conversations`, `GET /notifications`, `GET /onboarding/state`, `GET /onboarding/status`
+(the three on the second branch are still open there: say so in the test name or the report, do not patch them here unless the helper covers them).
+Failing tests first for each of the three shapes and for a cursor row that changes state between two pages; a foreign or sibling-school
 cursor still answers like an unknown id. Run your tests, the specs of callers you touch, the type check, the paging census and the two check
 scripts. Also say, in one line, whether `GET /invitations` (`onboarding/onboarding-list-page.helper.ts` about line 19) still gives an unchecked
 cursor to Prisma. Your final message starts with `FOR VERDICT <head>`.

@@ -10,6 +10,7 @@ You are an independent, READ-ONLY verifier. Judge `git diff 1f956f0bbb..HEAD` ag
 `origin/feature/cloud-verify-keyset-cursor-scope-20261222:docs/evidence/cloud-verify-keyset-cursor-scope-report.json`: (1) no shape of `where`
 (state filters at any depth, `NOT`, `OR`, relation filters) turns a next page into an empty complete page; try callers, not only the helper;
 (2) what the lookup drops never drops an ownership term: a foreign or sibling-school cursor still behaves like an unknown one; (3) run the
-piece's tests; one mutation, restore. Report `verdict` (ACCEPT or FIX), `head`, `criteria`, `findings` (only HIGH or CRITICAL, a tenant or
+piece's tests; one mutation, restore; (4) the CTO requires the test to carry the three exclusions on the real messages list and each of
+the seven reachable routes by name (`GET /assessments`, `GET /enrollments/batches/options`, `GET /finance/students/list-for-statements`, `GET /messages/conversations`, `GET /notifications`, `GET /onboarding/state`, `GET /onboarding/status`): check each and say which the helper does not close. Report `verdict` (ACCEPT or FIX), `head`, `criteria`, `findings` (only HIGH or CRITICAL, a tenant or
 school boundary, a sign-in or permission bypass, or a list cut short and presented as complete), `follow_ups`, `not_done`. Your final message
 starts with the verdict line.

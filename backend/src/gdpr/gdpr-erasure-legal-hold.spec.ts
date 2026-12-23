@@ -99,7 +99,13 @@ function world() {
     staff: [] as Row[],
     guardians: [] as Row[],
     roles: [] as Row[],
-    profiles: [{ id: SUBJECT, tenant_id: TENANT, organization_id: SCHOOL }],
+    profiles: [
+      {
+        id: SUBJECT,
+        tenant_id: TENANT,
+        organization_id: SCHOOL as string | null,
+      },
+    ],
     visits: [] as Row[],
     holds: [] as Row[],
     completions: [] as Row[],
@@ -359,7 +365,7 @@ describe('feature 83 FR-013: a legal hold wins over erasure', () => {
       (w: ReturnType<typeof world>) => {
         w.data.students.length = 0;
         w.data.cases[0].organization_id = null;
-        w.data.profiles[0].organization_id = null as unknown as string;
+        w.data.profiles[0].organization_id = null;
       },
     ],
   ])('AC1 counts a hold at any school when %s', async (_name, arrange) => {

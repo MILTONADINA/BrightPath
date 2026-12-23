@@ -1,6 +1,6 @@
 /** Feature 55 GR-11: a legacy purge whose transaction fails after the delete. */
-import type { Logger } from '@nestjs/common';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import { Logger } from '@nestjs/common';
+import { createClient } from '@supabase/supabase-js';
 import { asPrisma } from '../../release-control/governed/testing/governed-memory.spec-helper';
 import {
   purgeExpiredFileObjects,
@@ -35,16 +35,19 @@ function setup(failingCommit: number) {
       return result;
     },
   });
-  const remove = jest.fn().mockResolvedValue({ error: null });
-  const client = {
-    storage: { from: () => ({ remove }) },
-  } as Pick<SupabaseClient, 'storage'> as SupabaseClient;
+  // A real client with its two storage calls replaced; nothing is reached.
+  const client = createClient('http://127.0.0.1:1', 'test-key');
+  const bucket = client.storage.from(BUCKET);
+  const remove = jest
+    .spyOn(bucket, 'remove')
+    .mockResolvedValue({ data: [], error: null });
+  jest.spyOn(client.storage, 'from').mockReturnValue(bucket);
   const logged: string[] = [];
-  const write = (line: string) => void logged.push(line);
-  const logger = { log: write, warn: write, error: write } as Pick<
-    Logger,
-    'log' | 'warn' | 'error'
-  > as Logger;
+  const logger = new Logger('LegacyPurge');
+  for (const level of ['log', 'warn', 'error'] as const)
+    jest
+      .spyOn(logger, level)
+      .mockImplementation((line: string) => void logged.push(line));
   return { prisma, client, logger, remove, logged, bucket: BUCKET };
 }
 

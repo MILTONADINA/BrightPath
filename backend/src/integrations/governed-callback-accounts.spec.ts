@@ -354,9 +354,10 @@ describe('J139 governed provider callback accounts', () => {
         organization_id: null,
         provider_account_ref: `legacy-${i}`,
         environment: 'sandbox',
-        key_refs: ['legacy-ref'],
+        // One key no longer resolves: the cut is by rows read all the same.
+        key_refs: i === 0 ? [] : ['legacy-ref'],
       });
-    expect(await routes(s)).toHaveLength(100);
+    expect(await routes(s)).toHaveLength(99);
     expect(logged).toHaveBeenCalledWith(expect.stringContaining(OPERATION));
     logged.mockRestore();
   });

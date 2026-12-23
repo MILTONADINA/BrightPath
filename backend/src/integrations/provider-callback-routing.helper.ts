@@ -8,6 +8,7 @@
  * row whose key verifies the signed bytes; the sender never names a tenant.
  * Every follow-on read or write is predicated on that row's tenant_id.
  */
+import { Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { ProviderOperationContract } from './provider-callback-contract.helper';
@@ -15,6 +16,8 @@ import type { ProviderCallbackKeyPort } from './provider-callback-receipt.helper
 import type { ProviderRoutingCandidate } from './provider-callback-verifier.helper';
 
 export const MAX_ROUTING_CANDIDATES = 100;
+
+const logger = new Logger('ProviderCallback');
 
 export async function loadRoutingCandidates(
   prisma: Pick<PrismaService, 'provider_callback_accounts'>,
@@ -33,6 +36,12 @@ export async function loadRoutingCandidates(
     orderBy: { id: 'asc' },
     take: MAX_ROUTING_CANDIDATES,
   });
+  // The read stops at the bound, so a full read may have left rows behind.
+  if (rows.length === MAX_ROUTING_CANDIDATES)
+    logger.error(
+      `legacy callback routing for ${contract.providerOperation} read ` +
+        `${MAX_ROUTING_CANDIDATES} rows, the bound; rows past it are not tried`,
+    );
   return resolveRoutingCandidates(keys, contract, rows);
 }
 

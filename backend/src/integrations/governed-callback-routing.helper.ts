@@ -32,8 +32,7 @@ export async function loadGovernedRoutingCandidates(
   const account = contract.headers.accountRef
     ? (header(headers, contract.headers.accountRef) ?? '')
     : undefined;
-  const read = await loadRoutingCandidates(prisma, keys, contract);
-  const legacy = read.filter(
+  const legacy = (await loadRoutingCandidates(prisma, keys, contract)).filter(
     (c) => account === undefined || c.providerAccountRef === account,
   );
   const published = await governed(contract.providerOperation);
@@ -61,11 +60,9 @@ export async function loadGovernedRoutingCandidates(
       (c) => !decided.has(`${c.environment}|${c.providerAccountRef}`),
     ),
   ];
-  // The legacy read stops at the bound itself, so reaching it counts.
   if (
     admitted.length > MAX_ROUTING_CANDIDATES ||
-    all.length > MAX_ROUTING_CANDIDATES ||
-    read.length === MAX_ROUTING_CANDIDATES
+    all.length > MAX_ROUTING_CANDIDATES
   )
     logger.error(
       `callback routing for ${contract.providerOperation} reached the bound of ` +

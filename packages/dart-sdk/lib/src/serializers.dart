@@ -2018,6 +2018,14 @@ import 'package:brightpath_api/src/model/finance_fee_policy_controller_list_fee_
 import 'package:brightpath_api/src/model/finance_fee_reminders_controller_list_logs200_response.dart';
 import 'package:brightpath_api/src/model/finance_fee_reminders_controller_list_rules200_response.dart';
 import 'package:brightpath_api/src/model/finance_generation_page_meta_dto.dart';
+import 'package:brightpath_api/src/model/finance_governance_controller_draft201_response.dart';
+import 'package:brightpath_api/src/model/finance_governance_controller_list_drafts200_response.dart';
+import 'package:brightpath_api/src/model/finance_governance_controller_publish201_response.dart';
+import 'package:brightpath_api/src/model/finance_governance_draft_dto.dart';
+import 'package:brightpath_api/src/model/finance_governance_draft_page_response_dto.dart';
+import 'package:brightpath_api/src/model/finance_governance_draft_response_dto.dart';
+import 'package:brightpath_api/src/model/finance_governance_publication_dto.dart';
+import 'package:brightpath_api/src/model/finance_governance_version_response_dto.dart';
 import 'package:brightpath_api/src/model/finance_invoices_controller_get_stats200_response.dart';
 import 'package:brightpath_api/src/model/finance_invoices_controller_get_summary_stats200_response.dart';
 import 'package:brightpath_api/src/model/finance_ledger_adjustment_decision_dto.dart';
@@ -2119,6 +2127,14 @@ import 'package:brightpath_api/src/model/generate_seating_dto.dart';
 import 'package:brightpath_api/src/model/generate_support_cue_dto.dart';
 import 'package:brightpath_api/src/model/generate_verification_dto.dart';
 import 'package:brightpath_api/src/model/get_parents_by_ids_dto.dart';
+import 'package:brightpath_api/src/model/governed_order_content_dto.dart';
+import 'package:brightpath_api/src/model/governed_order_line_dto.dart';
+import 'package:brightpath_api/src/model/governed_procurement_draft_dto.dart';
+import 'package:brightpath_api/src/model/governed_procurement_draft_page_response_dto.dart';
+import 'package:brightpath_api/src/model/governed_procurement_draft_response_dto.dart';
+import 'package:brightpath_api/src/model/governed_procurement_publish_dto.dart';
+import 'package:brightpath_api/src/model/governed_procurement_version_response_dto.dart';
+import 'package:brightpath_api/src/model/governed_supplier_content_dto.dart';
 import 'package:brightpath_api/src/model/gpa_projection_controller_publish201_response.dart';
 import 'package:brightpath_api/src/model/gpa_projection_dto.dart';
 import 'package:brightpath_api/src/model/gpa_projection_response_dto.dart';
@@ -3257,6 +3273,9 @@ import 'package:brightpath_api/src/model/process_requisition_dto.dart';
 import 'package:brightpath_api/src/model/processing_restrictions_controller_apply201_response.dart';
 import 'package:brightpath_api/src/model/processing_restrictions_controller_check200_response.dart';
 import 'package:brightpath_api/src/model/processing_restrictions_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/procurement_governance_controller_draft201_response.dart';
+import 'package:brightpath_api/src/model/procurement_governance_controller_list_drafts200_response.dart';
+import 'package:brightpath_api/src/model/procurement_governance_controller_publish201_response.dart';
 import 'package:brightpath_api/src/model/profile_claims_check_view.dart';
 import 'package:brightpath_api/src/model/profile_claims_controller_check200_response.dart';
 import 'package:brightpath_api/src/model/profile_claims_controller_read200_response.dart';
@@ -7249,6 +7268,14 @@ part 'serializers.g.dart';
   FinanceFeeRemindersControllerListLogs200Response,
   FinanceFeeRemindersControllerListRules200Response,
   FinanceGenerationPageMetaDto,
+  FinanceGovernanceControllerDraft201Response,
+  FinanceGovernanceControllerListDrafts200Response,
+  FinanceGovernanceControllerPublish201Response,
+  FinanceGovernanceDraftDto,
+  FinanceGovernanceDraftPageResponseDto,
+  FinanceGovernanceDraftResponseDto,
+  FinanceGovernancePublicationDto,
+  FinanceGovernanceVersionResponseDto,
   FinanceInvoicesControllerGetStats200Response,
   FinanceInvoicesControllerGetSummaryStats200Response,
   FinanceLedgerAdjustmentDecisionDto,
@@ -7350,6 +7377,14 @@ part 'serializers.g.dart';
   GenerateSupportCueDto,
   GenerateVerificationDto,
   GetParentsByIdsDto,
+  GovernedOrderContentDto,
+  GovernedOrderLineDto,
+  GovernedProcurementDraftDto,
+  GovernedProcurementDraftPageResponseDto,
+  GovernedProcurementDraftResponseDto,
+  GovernedProcurementPublishDto,
+  GovernedProcurementVersionResponseDto,
+  GovernedSupplierContentDto,
   GpaProjectionControllerPublish201Response,
   GpaProjectionDto,
   GpaProjectionResponseDto,
@@ -8488,6 +8523,9 @@ part 'serializers.g.dart';
   ProcessingRestrictionsControllerApply201Response,
   ProcessingRestrictionsControllerCheck200Response,
   ProcessingRestrictionsControllerList200Response,
+  ProcurementGovernanceControllerDraft201Response,
+  ProcurementGovernanceControllerListDrafts200Response,
+  ProcurementGovernanceControllerPublish201Response,
   ProfileClaimsCheckView,
   ProfileClaimsControllerCheck200Response,
   ProfileClaimsControllerRead200Response,

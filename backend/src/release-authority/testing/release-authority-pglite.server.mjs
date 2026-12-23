@@ -103,7 +103,13 @@ if (!wholeChain) {
   );
 }
 
-const server = new PGLiteSocketServer({ db, port: 0, host: '127.0.0.1' });
+// One client unless a suite boots an application that holds several.
+const server = new PGLiteSocketServer({
+  db,
+  port: 0,
+  host: '127.0.0.1',
+  maxConnections: Number(process.env.PGLITE_MAX_CONNECTIONS ?? 1),
+});
 await server.start();
 const port = Number(String(server.getServerConn()).split(':').pop());
 process.stdout.write(`${JSON.stringify({ port })}\n`);

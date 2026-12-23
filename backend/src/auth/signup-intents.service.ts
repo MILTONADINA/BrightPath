@@ -71,7 +71,10 @@ export class SignupIntentsService {
   async sendResume(email: string): Promise<{ success: boolean }> {
     const frontendUrl = this.config.get<string>('FRONTEND_URL')?.trim();
     if (!frontendUrl)
-      throw new ServiceUnavailableException('FRONTEND_NOT_CONFIGURED');
+      throw new ServiceUnavailableException({
+        code: 'FRONTEND_NOT_CONFIGURED',
+        message: 'FRONTEND_NOT_CONFIGURED',
+      });
     const now = new Date();
     const row = await this.prisma.signup_intents.findFirst({
       where: {

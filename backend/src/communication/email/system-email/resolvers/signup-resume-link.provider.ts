@@ -38,7 +38,10 @@ export const SIGNUP_RESUME_LINK_PROVIDERS: Provider[] = [
       new SignupResumeLinkResolver(prisma, redirects, () => {
         const url = config.get<string>('FRONTEND_URL')?.trim();
         if (!url)
-          throw new ServiceUnavailableException('FRONTEND_NOT_CONFIGURED');
+          throw new ServiceUnavailableException({
+            code: 'FRONTEND_NOT_CONFIGURED',
+            message: 'FRONTEND_NOT_CONFIGURED',
+          });
         return url;
       }),
   },

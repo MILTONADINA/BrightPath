@@ -46,12 +46,16 @@ const text = (config: ProviderConfig, ...keys: string[]): string | null => {
   return null;
 };
 
+/** The message names the missing setting; no setting value is ever in it. */
+const providerNotConfigured = (setting: string) =>
+  new ServiceUnavailableException({
+    code: 'PROVIDER_NOT_CONFIGURED',
+    message: `PROVIDER_NOT_CONFIGURED: ${setting}`,
+  });
+
 function requiredText(config: ProviderConfig, ...names: string[]): string {
   const value = text(config, ...names);
-  if (!value)
-    throw new ServiceUnavailableException(
-      `PROVIDER_NOT_CONFIGURED: ${names[0]}`,
-    );
+  if (!value) throw providerNotConfigured(names[0]);
   return value;
 }
 
@@ -75,7 +79,7 @@ function declaredEnvironment(
     (value !== 'sandbox' && value !== 'production') ||
     others.some((other) => other !== value)
   )
-    throw new ServiceUnavailableException(`PROVIDER_NOT_CONFIGURED: ${label}`);
+    throw providerNotConfigured(label);
   return value;
 }
 
@@ -290,7 +294,7 @@ export async function queryMtnWithConfig(
     'environment',
   );
   if (!apiKey || (!collectionUrl && (!subscriptionKey || !apiUser))) {
-    throw new ServiceUnavailableException('PROVIDER_NOT_CONFIGURED: mtn');
+    throw providerNotConfigured('mtn');
   }
 
   const providerBase =

@@ -28,7 +28,10 @@ export class InsightsGeminiService {
   async callGemini(data: Record<string, unknown>): Promise<Insight[]> {
     const apiKey = this.config.get<string>('GEMINI_API_KEY')?.trim();
     if (!apiKey) {
-      throw new ServiceUnavailableException('GEMINI_NOT_CONFIGURED');
+      throw new ServiceUnavailableException({
+        code: 'GEMINI_NOT_CONFIGURED',
+        message: 'GEMINI_NOT_CONFIGURED',
+      });
     }
 
     const { GoogleGenerativeAI } = await import('@google/generative-ai');

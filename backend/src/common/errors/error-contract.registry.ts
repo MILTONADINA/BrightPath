@@ -300,6 +300,30 @@ export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
     client_transition: 'show_field_errors',
     disclosure: 'opaque',
   }),
+  entry({
+    code: ErrorCode.SERVICE_NOT_CONFIGURED,
+    status: ERROR_STATUS_MAP[ErrorCode.SERVICE_NOT_CONFIGURED],
+    meaning:
+      'A required deployment setting is absent; only an operator can change the outcome',
+    message_key: 'error.service.not_configured',
+    details: [],
+    retryability: 'never',
+    reconciliation: 'none',
+    client_transition: 'unavailable',
+    disclosure: 'opaque',
+  }),
+  entry({
+    code: ErrorCode.ASSIGNMENT_APPROVER_REQUIRED,
+    status: ERROR_STATUS_MAP[ErrorCode.ASSIGNMENT_APPROVER_REQUIRED],
+    meaning: 'No person the school named for this kind of decision is acting',
+    message_key: 'error.assignment.named_approver_required',
+    // The screen offers to invite and name an approver from these two.
+    details: ['family', 'next_action'],
+    retryability: 'never',
+    reconciliation: 'none',
+    client_transition: 'unavailable',
+    disclosure: 'safe_fields_only',
+  }),
   ...FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS,
   ...AUTH_SIBLING_ERROR_ROWS,
 ]);
@@ -406,6 +430,38 @@ const APPROVER_AND_UNIVERSITY_ALIASES: Readonly<Record<string, string>> =
   ]);
 
 /**
+ * Boarding and HR assignment refusals and the configuration refusals, emitted
+ * under their own names and bound to a registered class. ASSIGNMENT_VERSION_
+ * CONFLICT is not bound here: LMS emits the same code with a current_version
+ * detail that the conflict class would drop.
+ */
+const ASSIGNMENT_AND_CONFIGURATION_ALIASES: Readonly<Record<string, string>> =
+  Object.fromEntries([
+    ...bind(ErrorCode.ASSIGNMENT_APPROVER_REQUIRED, [
+      'ASSIGNMENT_NAMED_APPROVER_REQUIRED',
+    ]),
+    ...bind(ErrorCode.OPERATION_NOT_PERMITTED, [
+      'ASSIGNMENT_SELF_APPROVAL_REFUSED',
+    ]),
+    ...bind(ErrorCode.RESOURCE_NOT_FOUND, [
+      'HR_ASSIGNMENT_TARGET_NOT_AVAILABLE',
+    ]),
+    ...bind(ErrorCode.VALIDATION_FAILED, [
+      'ASSIGNMENT_DECISION_INVALID',
+      'HR_ASSIGNMENT_DATE_REQUIRED',
+    ]),
+    ...bind(ErrorCode.SERVICE_NOT_CONFIGURED, [
+      'GEMINI_NOT_CONFIGURED',
+      'FRONTEND_NOT_CONFIGURED',
+      'SEARCH_NOT_CONFIGURED',
+      'PROVIDER_NOT_CONFIGURED',
+      'EMAIL_SENDER_NOT_CONFIGURED',
+      'SMS_SENDER_NOT_CONFIGURED',
+    ]),
+    ...bind(ErrorCode.PROVIDER_SERVICE_DEGRADED, ['GEMINI_UNAVAILABLE']),
+  ]);
+
+/**
  * Codes emitted today in legacy form, bound to their registered entry. A
  * client decodes both for one version window (mixed-version safe).
  */
@@ -431,6 +487,7 @@ export const LEGACY_CODE_ALIASES: Readonly<Record<string, string>> =
     FEATURE_NOT_ENTITLED: ErrorCode.OPERATION_NOT_PERMITTED,
     ...FIRST_SCHOOL_PORTAL_V1_LEGACY_ALIASES,
     ...APPROVER_AND_UNIVERSITY_ALIASES,
+    ...ASSIGNMENT_AND_CONFIGURATION_ALIASES,
   });
 
 const BY_CODE: ReadonlyMap<string, ErrorRegistryEntry> = new Map(

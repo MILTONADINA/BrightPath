@@ -22,11 +22,13 @@ const CLASSES: Readonly<Record<string, readonly string[]>> = {
     'QUALIFICATION_NAMED_APPROVER_REQUIRED',
     'TERTIARY_POLICY_AUTHORITY_REFUSED',
     'UNIVERSITY_POLICY_PROPOSER_REQUIRED',
+    'ASSIGNMENT_SELF_APPROVAL_REFUSED',
   ],
   'RESOURCE.NOT_FOUND': [
     'RESEARCH_GOVERNANCE_SUBJECT_NOT_FOUND',
     'RESEARCH_GOVERNANCE_NOT_FOUND',
     'QUALIFICATION_VERSION_NOT_FOUND',
+    'HR_ASSIGNMENT_TARGET_NOT_AVAILABLE',
   ],
   'VALIDATION.FAILED': [
     'RESEARCH_GOVERNANCE_INPUT_INVALID',
@@ -51,6 +53,8 @@ const CLASSES: Readonly<Record<string, readonly string[]>> = {
     'QUALIFICATION_CODE_NOT_PUBLISHED',
     'QUALIFICATION_EVIDENCE_NOT_CURRENT',
     'TERTIARY_POLICY_INVALID',
+    'ASSIGNMENT_DECISION_INVALID',
+    'HR_ASSIGNMENT_DATE_REQUIRED',
   ],
   'SYNC.CONFLICT': [
     'APPROVER_WINDOW_INVALID',
@@ -114,6 +118,16 @@ describe('wave c2 codes in the shared error registry (BP-ERROR-CONTRACT-001)', (
       );
     },
   );
+
+  it('keeps the invite-and-name prompt of the assignment refusal', () => {
+    expect(
+      registryEntryFor('ASSIGNMENT_NAMED_APPROVER_REQUIRED'),
+    ).toMatchObject({
+      code: 'ASSIGNMENT.APPROVER.REQUIRED',
+      status: 403,
+      details: ['family', 'next_action'],
+    });
+  });
 
   it('keeps the registry valid', () => {
     expect(registryProblems(ERROR_REGISTRY)).toEqual([]);

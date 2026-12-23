@@ -15,7 +15,10 @@ export function requirePortalUrl(configService: ConfigService): string {
   const url = configService.get<string>('FRONTEND_URL')?.trim();
   if (!url) {
     throw Object.assign(
-      new ServiceUnavailableException('FRONTEND_NOT_CONFIGURED'),
+      new ServiceUnavailableException({
+        code: 'FRONTEND_NOT_CONFIGURED',
+        message: 'FRONTEND_NOT_CONFIGURED',
+      }),
       { provenNoEffect: true as const },
     );
   }

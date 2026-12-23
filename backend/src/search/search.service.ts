@@ -79,7 +79,10 @@ export class SearchService implements OnModuleInit {
 
   getClient(): MeiliSearch {
     if (!this.client) {
-      throw new ServiceUnavailableException('SEARCH_NOT_CONFIGURED');
+      throw new ServiceUnavailableException({
+        code: 'SEARCH_NOT_CONFIGURED',
+        message: 'SEARCH_NOT_CONFIGURED',
+      });
     }
     return this.client;
   }

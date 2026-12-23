@@ -47,7 +47,10 @@ export class InsightsService {
 
   async getInsights(tenantId: string): Promise<Insight[]> {
     if (!this.config.get<string>('GEMINI_API_KEY')?.trim()) {
-      throw new ServiceUnavailableException('GEMINI_NOT_CONFIGURED');
+      throw new ServiceUnavailableException({
+        code: 'GEMINI_NOT_CONFIGURED',
+        message: 'GEMINI_NOT_CONFIGURED',
+      });
     }
     const cached = this.cache.get(tenantId);
     if (cached && cached.expiresAt > Date.now()) {
@@ -57,7 +60,10 @@ export class InsightsService {
     if (!this.checkRateLimit(tenantId)) {
       this.logger.warn(`Rate limit exceeded for tenant ${tenantId}`);
       if (this.failing.has(tenantId)) {
-        throw new ServiceUnavailableException('GEMINI_UNAVAILABLE');
+        throw new ServiceUnavailableException({
+          code: 'GEMINI_UNAVAILABLE',
+          message: 'GEMINI_UNAVAILABLE',
+        });
       }
       return cached?.insights ?? [];
     }
@@ -83,7 +89,10 @@ export class InsightsService {
       );
       // The response cannot mark an expired answer as stale, so none is served.
       this.failing.add(tenantId);
-      throw new ServiceUnavailableException('GEMINI_UNAVAILABLE');
+      throw new ServiceUnavailableException({
+        code: 'GEMINI_UNAVAILABLE',
+        message: 'GEMINI_UNAVAILABLE',
+      });
     }
   }
 

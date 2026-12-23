@@ -122,7 +122,10 @@ export class PaymentProviderQueryService {
       this.config.get<string>(name)?.trim() ||
       (alias && this.config.get<string>(alias)?.trim());
     if (!value) {
-      throw new ServiceUnavailableException(`PROVIDER_NOT_CONFIGURED: ${name}`);
+      throw new ServiceUnavailableException({
+        code: 'PROVIDER_NOT_CONFIGURED',
+        message: `PROVIDER_NOT_CONFIGURED: ${name}`,
+      });
     }
     return value;
   }
@@ -130,7 +133,10 @@ export class PaymentProviderQueryService {
   private requiredEnvironment(name: string, alias?: string): string {
     const value = this.requiredSetting(name, alias);
     if (value !== 'sandbox' && value !== 'production') {
-      throw new ServiceUnavailableException(`PROVIDER_NOT_CONFIGURED: ${name}`);
+      throw new ServiceUnavailableException({
+        code: 'PROVIDER_NOT_CONFIGURED',
+        message: `PROVIDER_NOT_CONFIGURED: ${name}`,
+      });
     }
     return value;
   }

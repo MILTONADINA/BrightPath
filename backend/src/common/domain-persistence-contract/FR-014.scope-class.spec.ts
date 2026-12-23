@@ -226,34 +226,26 @@ describe('FR-014 scope classes', () => {
     ).toEqual(['CLOSED_CLASS_CONTRACT_UNREVIEWED']);
   });
 
-  it('admits the two reviewed schema-variant tables as PLATFORM_CATALOGUE and not the shared intent table', () => {
-    const tables = LOCALE_SCHEMA_VARIANT_CONTRACTS.map((entry) => entry.table);
-    expect(tables).toEqual([
-      'institution_schema_variant_drafts',
-      'institution_schema_variant_publications',
+  it('admits the three reviewed schema-variant tables only under the class each was reviewed as', () => {
+    const reviewedAs = LOCALE_SCHEMA_VARIANT_CONTRACTS.map(
+      (entry) => [entry.table, entry.scopeClass] as const,
+    );
+    expect(reviewedAs).toEqual([
+      ['institution_schema_variant_drafts', 'PLATFORM_CATALOGUE'],
+      ['institution_schema_variant_publications', 'PLATFORM_CATALOGUE'],
+      ['locale_policy_control_intents', 'CONTROL_PLANE'],
     ]);
-    for (const table of tables) {
+    for (const [table, scopeClass] of reviewedAs) {
       const [model] = parsePrismaModels(
         `model ${table} {\n id String @id @db.Uuid\n @@schema("public")\n}`,
       );
+      expect(reviewModelScope(model, declare(table, scopeClass))).toEqual([]);
       expect(
-        reviewModelScope(model, declare(table, 'PLATFORM_CATALOGUE')),
-      ).toEqual([]);
-      expect(
-        reviewModelScope(model, declare(table, 'CONTROL_PLANE')).map(
+        reviewModelScope(model, declare(table, 'PROVISIONING')).map(
           (f) => f.reason,
         ),
       ).toEqual(['CLOSED_CLASS_CONTRACT_UNREVIEWED']);
     }
-    const [intents] = parsePrismaModels(
-      'model locale_policy_control_intents {\n id String @id @db.Uuid\n @@schema("public")\n}',
-    );
-    expect(
-      reviewModelScope(
-        intents,
-        declare('locale_policy_control_intents', 'CONTROL_PLANE'),
-      ).map((f) => f.reason),
-    ).toEqual(['CLOSED_CLASS_CONTRACT_UNREVIEWED']);
   });
 
   it('admits control_plane_pending_elevations as CONTROL_PLANE only through its independently reviewed contract', () => {

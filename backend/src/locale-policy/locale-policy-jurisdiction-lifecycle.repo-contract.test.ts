@@ -202,8 +202,8 @@ describe('J127 jurisdiction profile lifecycle on the migration chain', () => {
     expect(classOf('locale_policy_control_intents')).toEqual({
       declared: 'CONTROL_PLANE',
       tenant: null,
-      // The independent review of the platform-only table is recorded at the join.
-      findings: ['CLOSED_CLASS_CONTRACT_UNREVIEWED'],
+      // Independently reviewed at 358f7d1766, registered in scope-class.helper.
+      findings: [],
     });
   });
 

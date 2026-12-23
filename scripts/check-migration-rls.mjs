@@ -70,8 +70,10 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // (20261223000000_24_schema_variant_lifecycle.sql; unpublished proposals and publication record of the global
 // variant catalogue, no tenant data, deny-direct, anon/authenticated revoked; class reviewed independently in
 // docs/evidence/review-wave-a2-closed-classes-1739dcc14c.md) -> 125.
-export const ALLOWLIST_SIZE = 125;
-export const ALLOWLIST_SHA256 = 'a3f78001423167e33a4b3c38290cf2875fcf1d3b5478be337b492d7b029b2d47';
+// 2026-12-23 wiring wave a2 repair: +1 PLATFORM_CONTROL_PLANE locale_policy_control_intents (same migration; after
+// 358f7d1766 it holds platform-wide variant intents only, kept by a CHECK; same report, dated second look) -> 126.
+export const ALLOWLIST_SIZE = 126;
+export const ALLOWLIST_SHA256 = '9db8dbfbf3e2e5b31b57b49748da6f40712db4c8b178c1d05e7e82cb16e1464c';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

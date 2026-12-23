@@ -108,23 +108,35 @@ export const RELEASE_CONTROL_PENDING_ELEVATION_CONTRACTS: readonly ReviewedClose
 
 /**
  * Feature 24 schema-variant lifecycle (wiring wave a2): the drafts and publication record of the global variant
- * catalogue. An independent reviewer that wrote none of the code judged class, server-derived scope and grants at
- * 1739dcc14c, while no caller can pass the authority check; review again when a real control-plane authority is
- * bound. The third table of that migration, locale_policy_control_intents, was NOT accepted and is not listed.
+ * catalogue, and its platform-wide intent table. An independent reviewer that wrote none of the code judged class,
+ * server-derived scope and grants, while no caller can pass the authority check; review again when a real
+ * control-plane authority is bound. The intent table was refused at 1739dcc14c (it also held one tenant's
+ * jurisdiction rows) and accepted at repair commit 358f7d1766, where a CHECK keeps it to the variant operations.
  */
 export const LOCALE_SCHEMA_VARIANT_CONTRACTS: readonly ReviewedClosedCatalogueContract[] =
   [
-    'institution_schema_variant_drafts',
-    'institution_schema_variant_publications',
-  ].map((table) => ({
-    table,
-    scopeClass: 'PLATFORM_CATALOGUE',
-    contract:
-      'docs/database-schema.md#closed-catalogue-class-platform_catalogue-schema-variant-lifecycle-feature-24',
-    reviewedBy:
-      'independent reviewer agent, not the author (docs/evidence/review-wave-a2-closed-classes-1739dcc14c.md)',
-    reviewedOn: '2026-12-23',
-  }));
+    ...[
+      'institution_schema_variant_drafts',
+      'institution_schema_variant_publications',
+    ].map((table) => ({
+      table,
+      scopeClass: 'PLATFORM_CATALOGUE' as const,
+      contract:
+        'docs/database-schema.md#closed-catalogue-class-platform_catalogue-schema-variant-lifecycle-feature-24',
+      reviewedBy:
+        'independent reviewer agent, not the author (docs/evidence/review-wave-a2-closed-classes-1739dcc14c.md)',
+      reviewedOn: '2026-12-23',
+    })),
+    {
+      table: 'locale_policy_control_intents',
+      scopeClass: 'CONTROL_PLANE',
+      contract:
+        'docs/database-schema.md#closed-catalogue-class-control_plane-locale_policy_control_intents-feature-24',
+      reviewedBy:
+        'independent reviewer agent, not the author (docs/evidence/review-wave-a2-closed-classes-1739dcc14c.md, second look of 2026-12-23 on commit 358f7d1766)',
+      reviewedOn: '2026-12-23',
+    },
+  ];
 
 /** Only application tables are in scope; Supabase-owned `auth` tables are not. */
 export const SCOPE_CHECKED_SCHEMAS: readonly string[] = ['public'];

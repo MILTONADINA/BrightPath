@@ -73,3 +73,26 @@ Intents: `locale-policy-control-intent.helper.ts:37` and `:57` only, inside the 
 - Whether any release profile admits these routes (they have catalogue entries in `release-catalogue/fragments/wave-a2.entries.ts`).
 - The guards of the level-structure and subject write routes that reach `admittedVariant` were not traced; they read global rows only.
 - The jurisdiction tables themselves were not reviewed.
+
+## Second look, 2026-12-23 03:53 CST: repair commit `358f7d1766718ba5dad595139faf9562d832d011`
+
+Branch `fix/wave-a2-participation-inputs-20261223`, read-only through git; nothing executed. Neither intent migration is on `origin/dev`, so editing them in place is safe.
+
+### 1. `locale_policy_control_intents` (`CONTROL_PLANE`): REVIEWED-OK
+
+- **Class and scope.** It now holds platform-wide variant intents only. Its only reader and writer is `runWithControlIntent` (`locale-policy-control-intent.helper.ts:51`, `:56`), called only by the variant lifecycle (`locale-policy-variant-lifecycle.service.ts:47`, `:74`) with `LOCALE_VARIANT_DRAFT` and `_PUBLISH`. The jurisdiction service now calls `runWithTenantIntent`. The new CHECK (`20261223000000…sql`, `operation IN (…)`) refuses both jurisdiction operations, so no current path or operation name can put a one-tenant row here. The CHECK constrains the operation name only; it cannot see what a future variant operation targets.
+- **Row security and grants.** Unchanged and right for the class: enabled, one deny policy for `anon` and `authenticated`, `REVOKE ALL` from `PUBLIC`, `anon`, `authenticated`; `service_role` by platform default; append-only triggers.
+- **Content.** As before: operator id, operation, intent id, digest, record id of a variant record.
+
+### 2. `locale_policy_jurisdiction_intents` (tenant table, no registry entry needed)
+
+Both accesses carry `tenant_id` explicitly: the lookup key (`helper.ts:73`, key built at `:70` as `{ tenant_id, actor, operation, intent }`) and the insert (`:78`); `tenant_id` is NOT NULL with a foreign key and leads the unique key.
+Row security is enabled with a deny policy for `anon` and `authenticated`, and `PUBLIC`, `anon`, `authenticated` are revoked (`20261223000001…sql:89-95`); the tenant id is the operator's `dto.tenant_id`, behind the same guards and the deny-all authority port.
+
+### 3. `control_plane_audit_facts` holds jurisdiction record ids with no tenant column: FOLLOW-UP, not a blocker
+
+The table predates this wave and is already the audit record for operator actions that target one tenant (tenant provisioning, administrator invitation). It is operator-side, which fits CONTROL_PLANE. The gap: a jurisdiction fact does not say which tenant, so per-tenant audit export or erasure must join through `resource_id`. There is a precedent to copy: budget lockout facts carry the tenant in `details` and are read by it (`security-lockouts.service.ts:86`). The helper could write `details: { tenant_id }` for the tenant path.
+
+### Also noticed (follow-up)
+
+`tenant_id … REFERENCES public.tenants(id) ON DELETE CASCADE` on the new table, and on the jurisdiction drafts and publications (`:23`, `:40`, `:69`), meets a BEFORE DELETE trigger that always raises (`bp_locale_append_only_guard`). A tenant hard delete would fail with `locale.append_only` once such a row exists. Older locale tables have the same shape; I did not check the tenant deletion plan or run a delete.

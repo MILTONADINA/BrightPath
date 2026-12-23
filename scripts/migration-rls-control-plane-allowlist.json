@@ -184,6 +184,11 @@
       "reason": "Feature 24 publication record of the global schema variant catalogue; no tenant or school data; header class PLATFORM_CATALOGUE (20261223000000 header); append-only, deny-direct, anon/authenticated revoked. Class reviewed in docs/evidence/review-wave-a2-closed-classes-1739dcc14c.md; the wave verifier (cloud-verify-wave-a2-r2-report.json line 8) recorded the row but did not judge its class."
     },
     {
+      "table": "locale_policy_control_intents",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 24 operator idempotency record of platform-wide schema-variant writes only (CHECK on operation); no tenant data; header class CONTROL_PLANE (20261223000000 header); append-only, deny-direct, anon/authenticated revoked. Class reviewed at 358f7d1766, second look in docs/evidence/review-wave-a2-closed-classes-1739dcc14c.md; the wave verifier (cloud-verify-wave-a2-r2-report.json line 8) recorded the row but did not judge its class."
+    },
+    {
       "table": "job_retention_policies",
       "class": "PLATFORM_CONTROL_PLANE",
       "reason": "Feature 95 versioned per-queue retention policy for platform jobs; no tenant data; service_role only, deny-direct (20261110124412 header)."

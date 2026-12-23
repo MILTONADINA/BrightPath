@@ -1,0 +1,123 @@
+{
+  "verdict": "ACCEPT",
+  "head": "8a360fb7e85079418e85b636412b816458e0c8a6",
+  "reviewed": "616c58c53f59c4e93b7d5b46222f4bbe6f381a27...8a360fb7e85079418e85b636412b816458e0c8a6",
+  "criteria": [
+    {
+      "point": "money: judged by reading",
+      "result": "PASS",
+      "command": "git diff 616c58c53f...8a360fb7 -- backend apps ; read membership-facts.helper.ts, fee-roster.helper.ts, finance-obligation-capture.helper.ts, finance-obligation-issue.helper.ts",
+      "last_line": "For a learner with a legacy row the term run reads as enrolled: an open membership begun by the term end supersedes it and is billed; one begun later does neither, so the legacy row is billed (membership-facts.helper.ts:218-219); an ended membership still supersedes, so the run records withdrawn_membership_old_row_enrolled (:231). inTerm and begunBy use the same termEnd (both @db.Date, <=), so there is no gap and no double capture. Capture and issue both read through feeRoster. Callers that pass no begunBy behave as before. No query or predicate changed."
+    },
+    {
+      "point": "money: spec test",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/enrolment-read/fee-run.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "Tests:       4 passed, 4 total"
+    },
+    {
+      "point": "type error: spec test",
+      "result": "PASS",
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/pages/finance/collection/obligation-refusals.test.ts --no-coverage --maxWorkers=2",
+      "last_line": "Tests  1 passed (1)"
+    },
+    {
+      "point": "type error: portal type check",
+      "result": "PASS",
+      "command": "pnpm --filter @brightpath/portal typecheck",
+      "last_line": "portal typecheck: 0 errors (baseline 0, syntax-class 0) ... PASS"
+    },
+    {
+      "point": "backend type check",
+      "result": "PASS",
+      "command": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false",
+      "last_line": "exit 0, no output"
+    },
+    {
+      "point": "check: unbounded-queries",
+      "result": "PASS",
+      "command": "python3 scripts/code-quality-subgates.py unbounded-queries",
+      "last_line": "PASS: 8281 backend files, 1710 findMany calls, zero unbounded"
+    },
+    {
+      "point": "check: god-files",
+      "result": "PASS",
+      "command": "python3 scripts/code-quality-subgates.py god-files",
+      "last_line": "PASS: 8232 source files scanned with four per-tree floors"
+    },
+    {
+      "point": "extra: AC6 and AC10 fee roster unit tests (not named by the repair)",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/enrolment-read/readers.membership.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       10 passed, 10 total"
+    },
+    {
+      "point": "extra: unit tests of the changed facts helper (not named by the repair)",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/enrolment-read/membership-facts.helper.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       7 passed, 7 total"
+    },
+    {
+      "point": "extra: AC6 unlinked cohort fee run (not named by the repair)",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/enrolment-read/unlinked-cohort.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "Tests:       11 passed, 11 total"
+    },
+    {
+      "point": "extra: AC8 no stored row moved (not named by the repair)",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/enrolment-read/no-stored-row-moved.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "Tests:       2 passed, 2 total"
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    {
+      "kind": "scope of the point, for the lead to overrule if wrong",
+      "what": "The point was read as the repair brief's item 1 states it: a learner whose term legacy row was hidden by a membership that begins after the term. A learner with no such row and only a later membership is neither billed nor refused, by the term rule (a term run takes a membership that began by the term end)."
+    },
+    {
+      "kind": "money, predates the slice, owner question",
+      "file": "backend/src/finance-collection/obligations/finance-obligation-capture.helper.ts",
+      "line": 163,
+      "severity": "high",
+      "what": "A term run reads only legacy rows tagged with its term. The product enrolment routes leave term_id NULL (stated in enrollment-active-year-guard.ts:16; no create path read here sets it). So a learner whose only row is untagged is neither billed nor refused by any term run, with or without a later membership. The same filter is on the base before the slice (7a0113f30a), and this diff does not touch it. The repaired branch therefore acts on term-tagged (stored or imported) rows. Read, not run."
+    },
+    {
+      "kind": "money, not from this diff, owner question",
+      "file": "backend/src/enrolment-read/fee-roster.helper.ts",
+      "line": 95,
+      "severity": "medium",
+      "what": "unspokenFor counts a legacy row of any term of the year. An unplaced member (cohort not linked) whose only row is for another term or untagged is not captured and gets no refusal line in a term run. It matches FR-015's words (refused item for 'unplaced, no legacy row'), but the same learner would be billed if the cohort were linked, against 'no learner leaves ... a fee run ... because a link is unpublished'. The repair report lists it under not_done. Read, not run."
+    },
+    {
+      "kind": "money, spec behaviour, owner question",
+      "file": "backend/src/enrolment-read/membership-facts.helper.ts",
+      "line": 231,
+      "severity": "low",
+      "what": "A term run made after the term reads memberships not ended today. A membership-only learner whose membership ended after the term (also when placed again later) gets no line at all. FR-015 gives a withdrawn member with no legacy row no line; this repair does not change it. Read, not run."
+    },
+    {
+      "kind": "owner question and join step",
+      "file": "features/feature-96-workflow-identity-enrolment.md",
+      "line": 72,
+      "what": "Billed or refused when the membership begins after the term and the term's legacy row exists: the repair took billed. It raises a pending invoice, so it is not the 'moves no money' default; the point accepts either. If billed stands, the joiner adds to FR-015 the sentence in the repair report's join_steps."
+    },
+    {
+      "kind": "untested branch",
+      "file": "backend/src/enrolment-read/fee-run.repo-contract.test.ts",
+      "what": "A membership that began after the term and has since ended is refused as withdrawn (by reading). No test covers it; the new test's ended membership began before the term end. begunBy is exercised by this one database test and by no unit case."
+    },
+    {
+      "kind": "join step",
+      "file": "scripts/wire-contract-inventory.json",
+      "what": "Section [93] on enrolment_membership_ends.ended_on stays the joiner's step, as the repair brief says. Not run here."
+    }
+  ],
+  "not_done": [
+    "The failing-before-the-change lines are taken from the repair report; the old code was not re-run.",
+    "No mutants, probes, sweeps, gate sections or whole suites (owner order 05:45, 12-23).",
+    "No Docker and no real PostgreSQL: the database tests use PGlite. The fee run test logs 'Postgres idle client error: Connection terminated unexpectedly' and passes; the repair report says the same line appeared before its change.",
+    "No pull request, no merge, no MCP tool or connector call."
+  ]
+}

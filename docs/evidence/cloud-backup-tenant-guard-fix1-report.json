@@ -164,7 +164,7 @@
       "src/common/validation/dto-invariants.spec.ts": "Tests: 7 passed, 7 total",
       "src/departments/FR-004.family-surface-sweep.spec.ts": "Tests: 1 passed, 1 total"
     },
-    "tsc": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no output",
+    "tsc": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no output (backend/tsconfig.json excludes *.spec.ts, so the changed specs are not type checked by this run)",
     "eslint": "pnpm --filter backend exec eslint <file>, once for each of the 6 changed files: exit 0 (one Node synckit warning, no lint findings)",
     "openapi": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
     "tenancy": "436 findings; 114 current / 114 recorded identities",
@@ -188,13 +188,15 @@
   "process_notes": [
     "The tool instructions ask for the verify skill before each code commit. It was not run before these five commits; it was run after them and before this report.",
     "The project hook refuses git checkout; the branch was created with git switch -c, which the hook's own source names as the way to do it, on a clean tree.",
-    "Mutation proofs applied one edit at a time with a script that restored the original bytes; git status showed no source change afterwards."
+    "Mutation proofs applied one edit at a time with a script that restored the original bytes; git status showed no source change afterwards.",
+    "The 22 spec runs and the status-count, not-empty and retained-coverage mutants went through small scratchpad driver scripts, each still one jest command per spec file."
   ],
   "not_done": [
     "F6 (outside the lane).",
     "Canonical Docker backend verification and whole-backend coverage: the rules forbid Docker.",
     "Restore against real PostgreSQL: needs a database stack.",
-    "Module coverage percentage, base against head: needs a folder-wide coverage run; this round ran one spec file per command."
+    "Module coverage percentage, base against head: needs a folder-wide coverage run; this round ran one spec file per command.",
+    "scripts/semgrep-invariants-ratchet.sh and scripts/ci-local-gates.sh were not run."
   ],
   "failed_criteria_closed": [
     "Point 1 (payload with no tenantId at service level): closed with F1.",

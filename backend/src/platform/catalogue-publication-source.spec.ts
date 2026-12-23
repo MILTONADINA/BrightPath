@@ -1,3 +1,4 @@
+import { ContextIdFactory } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -256,17 +257,23 @@ describe('persisted authoritative catalogue sources', () => {
         { provide: PUBLICATION_REVIEW_PORT, useValue: f.review },
       ],
     }).compile();
-    const service = module.get(CataloguePublicationService);
+    const signedIn = (sub: string) => {
+      const context = ContextIdFactory.create();
+      module.registerRequestByContextId({ user: { sub } }, context);
+      return module.resolve(CataloguePublicationService, context);
+    };
     const current: CatalogueSourceDraft = {
       ...f.draft,
       effectiveFrom: new Date('2000-01-01'),
       effectiveTo: new Date('2100-01-01'),
     };
     f.rows.mockReturnValue([{ body: JSON.parse(JSON.stringify(current)) }]);
-    await expect(service.stageSource(AUTHOR, current)).resolves.toMatchObject({
+    const author = await signedIn(AUTHOR);
+    await expect(author.stageSource(AUTHOR, current)).resolves.toMatchObject({
       state: 'draft',
     });
-    await expect(service.decideSource(f.request)).resolves.toEqual(f.result);
+    const reviewer = await signedIn(REVIEWER);
+    await expect(reviewer.decideSource(f.request)).resolves.toEqual(f.result);
     expect(transaction).toHaveBeenCalledTimes(2);
     await module.close();
   });

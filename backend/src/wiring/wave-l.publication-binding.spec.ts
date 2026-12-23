@@ -203,7 +203,7 @@ async function built() {
     .useValue(db.prisma)
     .compile();
   /** One service per request context, as a route would receive it. */
-  const as = (user: NamedApproverRequest['user'] & { sub: string }) => {
+  const as = (user?: NamedApproverRequest['user'] & { sub: string }) => {
     const context = ContextIdFactory.create();
     module.registerRequestByContextId({ user }, context);
     return module.resolve(CataloguePublicationService, context, {
@@ -288,6 +288,58 @@ describe('wave l publication through the built module', () => {
       refused('CATALOGUE_SEPARATION_REQUIRED'),
     );
     expect(t.writes).toHaveLength(0);
+  });
+
+  it('refuses to stage under an id that is not the signed-in person', async () => {
+    const draft = draftOf(mapping());
+    const administrator = await t.signedIn(ADMIN);
+    await expect(
+      administrator.stageSource(AUTHOR_PERSON, draft),
+    ).rejects.toEqual(refused('CATALOGUE_ACTOR_MISMATCH'));
+    const nobody = await t.as(undefined);
+    await expect(nobody.stageSource(AUTHOR_PERSON, draft)).rejects.toEqual(
+      refused('CATALOGUE_ACTOR_MISMATCH'),
+    );
+    expect(t.locks).toHaveLength(0);
+  });
+
+  it('refuses to decide under an id that is not the signed-in person', async () => {
+    const draft = draftOf(mapping());
+    const author = await t.signedIn(AUTHOR_PERSON);
+    await author.stageSource(AUTHOR_PERSON, draft);
+    const administrator = await t.signedIn(ADMIN);
+    await expect(
+      administrator.decideSource(decisionOf(draft, REVIEWER_PERSON)),
+    ).rejects.toEqual(refused('CATALOGUE_ACTOR_MISMATCH'));
+    // One named approver cannot be both people by naming a colleague.
+    await expect(
+      author.decideSource(decisionOf(draft, REVIEWER_PERSON)),
+    ).rejects.toEqual(refused('CATALOGUE_ACTOR_MISMATCH'));
+    await expect(author.publish(requestOf(draft))).rejects.toEqual(
+      refused('CATALOGUE_SOURCE_UNAVAILABLE'),
+    );
+  });
+
+  it('refuses to publish under an id that is not the signed-in person', async () => {
+    const draft = draftOf(mapping());
+    t.seed(draft, REVIEWER_PERSON);
+    for (const sub of [ADMIN, REVIEWER_PERSON]) {
+      const other = await t.signedIn(sub);
+      await expect(other.publish(requestOf(draft))).rejects.toEqual(
+        refused('CATALOGUE_ACTOR_MISMATCH'),
+      );
+    }
+    expect(t.writes).toHaveLength(0);
+    expect(t.publications).toHaveLength(0);
+  });
+
+  it('matches the signed-in id exactly, so no other spelling passes the self-review check', async () => {
+    const lettered = '3abcdef0-0000-4000-8000-000000000009';
+    const draft = draftOf(mapping(), lettered);
+    const author = await t.signedIn(lettered);
+    await expect(
+      author.decideSource(decisionOf(draft, lettered.toUpperCase())),
+    ).rejects.toEqual(refused('CATALOGUE_ACTOR_MISMATCH'));
   });
 
   it('gives an unnamed administrator, an impersonation and a request without a tenant nothing', async () => {

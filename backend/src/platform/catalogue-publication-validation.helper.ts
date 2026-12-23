@@ -6,15 +6,20 @@ import type {
 } from './catalogue-publication.types';
 import { PUBLICATION_FAMILIES } from './catalogue-publication.types';
 
+const REFUSAL_MESSAGES: Readonly<Record<string, string>> = {
+  CATALOGUE_NAMED_APPROVER_REQUIRED:
+    'Not available until the institution invites and names a different approver for this family.',
+  CATALOGUE_ACTOR_MISMATCH: 'You can act only as the signed-in person.',
+};
+
 export function refusePublication(code: string): never {
   new Logger('CataloguePublication').warn(code);
   throw new HttpException(
     {
       code,
       message:
-        code === 'CATALOGUE_NAMED_APPROVER_REQUIRED'
-          ? 'Not available until the institution invites and names a different approver for this family.'
-          : 'Publication is not available until current independent source review is recorded.',
+        REFUSAL_MESSAGES[code] ??
+        'Publication is not available until current independent source review is recorded.',
       action:
         code === 'CATALOGUE_NAMED_APPROVER_REQUIRED'
           ? 'invite_named_approver'

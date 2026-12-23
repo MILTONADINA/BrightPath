@@ -1,4 +1,5 @@
-import { Test } from '@nestjs/testing';
+import { ContextIdFactory } from '@nestjs/core';
+import { Test, type TestingModule } from '@nestjs/testing';
 import { HttpException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -81,6 +82,12 @@ function fixture(p: CatalogueProjection = projectionFixtures()[0]) {
 
 const hasCode = (code: string) =>
   expect.objectContaining({ response: expect.objectContaining({ code }) });
+/** The service as the signed-in author's own request would receive it. */
+function authorService(module: TestingModule) {
+  const context = ContextIdFactory.create();
+  module.registerRequestByContextId({ user: { sub: AUTHOR } }, context);
+  return module.resolve(CataloguePublicationService, context);
+}
 describe('governed catalogue publication mechanism', () => {
   it.each(projectionFixtures())(
     'publishes the exact reviewed $family projection with independent review and provenance',
@@ -335,9 +342,8 @@ describe('governed catalogue publication mechanism', () => {
         { provide: PUBLICATION_REVIEW_PORT, useValue: f.review },
       ],
     }).compile();
-    await expect(
-      module.get(CataloguePublicationService).publish(requestFor(f.s)),
-    ).resolves.toEqual(f.receipt);
+    const service = await authorService(module);
+    await expect(service.publish(requestFor(f.s))).resolves.toEqual(f.receipt);
     expect(transaction).toHaveBeenCalledTimes(1);
     await module.close();
     const denied = await Test.createTestingModule({
@@ -346,9 +352,10 @@ describe('governed catalogue publication mechanism', () => {
         { provide: PrismaService, useValue: { $transaction: transaction } },
       ],
     }).compile();
-    await expect(
-      denied.get(CataloguePublicationService).publish(requestFor(f.s)),
-    ).rejects.toEqual(hasCode('CATALOGUE_SOURCE_UNAVAILABLE'));
+    const refusing = await authorService(denied);
+    await expect(refusing.publish(requestFor(f.s))).rejects.toEqual(
+      hasCode('CATALOGUE_SOURCE_UNAVAILABLE'),
+    );
     await denied.close();
     await expect(new NoPublicationSource().load()).resolves.toBeNull();
     await expect(new NoPublicationReview().isNamedApprover()).resolves.toBe(

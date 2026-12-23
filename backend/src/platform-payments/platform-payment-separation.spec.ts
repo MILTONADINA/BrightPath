@@ -47,6 +47,59 @@ describe('P8-72 school fee collection and platform payments import census', () =
       'finance/planted-fee-writer.ts',
       "import { x } from '../platform-payments/platform-payment-helper';\nprisma.payments.create({});",
     ],
+    ...(
+      [
+        [
+          'a dynamic import',
+          "export const x = () => import('../finance/manual-payment-create.helper');",
+        ],
+        [
+          'a require',
+          "const x = require('../finance/manual-payment-create.helper');",
+        ],
+        [
+          'an import-equals require',
+          "import x = require('../finance/manual-payment-create.helper');",
+        ],
+        [
+          'a src/ path',
+          "import { x } from 'src/finance/manual-payment-create.helper';",
+        ],
+        [
+          'a bracketed delegate',
+          "export const x = (tx) => tx['payments'].create({});",
+        ],
+        [
+          'createManyAndReturn',
+          'export const x = (tx) => tx.payments.createManyAndReturn({});',
+        ],
+        [
+          'lower-case SQL',
+          "export const x = 'insert into payments (id) values ($1)';",
+        ],
+        [
+          'quoted SQL',
+          'export const x = \'UPDATE "public"."payments" SET status = 1\';',
+        ],
+        [
+          'the fee structures table',
+          'export const x = (tx) => tx.fee_structures.update({});',
+        ],
+        [
+          'the M-Pesa fee table',
+          "export const x = 'DELETE FROM public.mpesa_transactions';",
+        ],
+      ] as const
+    ).map(([name, source]) => [
+      `a platform file with ${name}`,
+      'platform-payments/planted.ts',
+      source,
+    ]),
+    [
+      'a fee writer loading the platform path lazily',
+      'finance/planted-fee-writer.ts',
+      "export const x = (tx) => tx.payments.create({}) && import('../platform-payments/platform-payment-helper');",
+    ],
   ])('P8-72 INV-MONEY-271 the census refuses %s', (_, file, source) => {
     const planted = new Map(sources)
       .set(

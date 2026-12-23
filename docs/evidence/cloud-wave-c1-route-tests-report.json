@@ -62,8 +62,13 @@
     }
   ],
   "changed_assertions": [],
-  "commits": ["This report is the only commit on the branch."],
-  "owner_must_add": [],
+  "commits": [
+    "09b7def1 docs(evidence): report the wave c1 route tests J085 and J161 as blocked on family admission",
+    "one follow-up commit to this report only, filling commits and owner_must_add"
+  ],
+  "owner_must_add": [
+    "An admitted BP-TERTIARY release family: an admissible register state for it and a signed active release profile that enables it (signing is an owner act, backend/src/common/active-release-profile.ts:5-6)."
+  ],
   "not_done": [
     "J085: successful publication through the route (stopped at the missing binding)",
     "J161: successful publication through the route (stopped at the missing binding)"

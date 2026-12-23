@@ -6,15 +6,15 @@
   "criteria": {
     "AC1": "OPEN: 31 FR-027 and FR-029 are not proven. See items.",
     "AC2": "OPEN: 31 FR-038 is not proven. See items.",
-    "AC3": "PARTIAL: every open row is listed in docs/evidence/cloud-build-p5-47-criteria-map.json. Of 26 open rows with a requirement id, 1 is now proven (14 FR-002). 25, plus 6 rows with no requirement id, stay open."
+    "AC3": "PARTIAL: every open row is listed in docs/evidence/cloud-build-p5-47-criteria-map.json. Of 26 open rows with a requirement id, 14 FR-002 and 14 FR-003 now have a test. 24 rows with a requirement id and 6 without are open by the title rule. It is 25 if a spec owner rejects the F4 reading of 14:FR-002, and 26 if the reviewer also judges 14:FR-003 open because its backend half covers the sync paths only."
   },
   "items": {
-    "P5#47": "NOT CONNECTED. Missing: 31 FR-027 (backend/src/record-boundaries/messages/message-audience-revalidate.helper.ts:46-54 and features/feature-31-record-boundaries.md:122), 31 FR-029 (features/feature-31-record-boundaries.md:125), 31 FR-038 (backend/prisma/schema.prisma:21801, no consumer) and 25 open rows with a requirement id plus 6 without (docs/evidence/cloud-build-p5-47-criteria-map.json).",
+    "P5#47": "NOT CONNECTED. Missing: 31 FR-027 (backend/src/record-boundaries/messages/message-audience-revalidate.helper.ts:46-54 and features/feature-31-record-boundaries.md:122), 31 FR-029 (features/feature-31-record-boundaries.md:125), 31 FR-038 (backend/prisma/schema.prisma:21801, no consumer) and the other open rows (24 rows with a requirement id and 6 without are open by the title rule. It is 25 if a spec owner rejects the F4 reading of 14:FR-002, and 26 if the reviewer also judges 14:FR-003 open because its backend half covers the sync paths only) (docs/evidence/cloud-build-p5-47-criteria-map.json).",
     "P5#47 31:FR-027": "MISSING, outside the lane. (1) backend/src/record-boundaries/messages/message-audience-revalidate.helper.ts:46-54, direct branch of currentRecipients, does not apply user blocks, so a block made after a message is accepted does not stop dispatch or hide it at read. Found by reading the code; no test was run for it. (2) The row is disabled in V1 (OWNER-COMMS-001) and features/feature-31-record-boundaries.md:122 keeps its later-profile concurrency and read-history requirements open.",
     "P5#47 31:FR-029": "MISSING: waits for a product decision (features/feature-31-record-boundaries.md:125). No group model exists; record-boundaries-message-group.service.ts only refuses.",
     "P5#47 31:FR-038": "MISSING a prerequisite that is not on dev: no booking or timetable record references academic_resource_versions (backend/prisma/schema.prisma:21801), so invalidated future bookings cannot be reported (features/feature-31-record-boundaries.md:134).",
     "P5#47 14:FR-002": "SERVER HALF PROVEN by backend/src/sync/feature-14-fr-002-reconnect-authority.row-proof.spec.ts. Outstanding: spec-owner confirmation of the terminal-refusal reading of 'preserved' and a run of the Flutter client retention (see cloud-build-p5-47-fix1-report.json).",
-    "P5#47 other open rows": "MISSING: 14 FR-003 to FR-009 and FR-011; 15 FR-001 to FR-003, FR-005 to FR-007 and FR-009 to FR-014; 37 FR-005; 54 FR-003; and the no-id rows 14 FR-014 to FR-016 and 15 FR-016 to FR-018. File, line and reason per row are in the criteria map."
+    "P5#47 other open rows": "MISSING: 14 FR-004 to FR-009 and FR-011; 15 FR-001 to FR-003, FR-005 to FR-007 and FR-009 to FR-014; 37 FR-005; 54 FR-003; and the no-id rows 14 FR-014 to FR-016 and 15 FR-016 to FR-018. File, line and reason per row are in the criteria map."
   },
   "spec_map": [
     {
@@ -71,9 +71,10 @@
   ],
   "not_done": [
     "31 FR-027, FR-029, FR-038: no test added. A crediting title would have claimed behaviour that does not exist or cannot be built inside the lane.",
-    "25 rows with a requirement id and 6 without stay open (criteria map).",
-    "14 FR-005, in the lane but not built because it cannot prove the row: backend/src/sync/dto/sync-push-record.dto.ts:94 and sync-push-security-round.dto.ts:33 accept a round_time with no offset. Tightening it needs a check of what clients send.",
+    "24 rows with a requirement id and 6 without are open by the title rule. It is 25 if a spec owner rejects the F4 reading of 14:FR-002, and 26 if the reviewer also judges 14:FR-003 open because its backend half covers the sync paths only. See the criteria map.",
+    "14 FR-005 stays open. The repair made round_time require an explicit offset (see cloud-build-p5-47-fix1-report.json); that does not prove the row.",
     "The 14 FR-002 test uses a mocked Prisma client; no real database was used.",
-    "Only sections [36], [43] and [44] of scripts/ci-local-gates.sh were run; no Flutter or portal test was run."
+    "Only sections [36], [43] and [44] of scripts/ci-local-gates.sh were run; no Flutter or portal test was run.",
+    "spec_map and checks above record the original build run; cloud-build-p5-47-fix1-report.json supersedes them where they differ."
   ]
 }

@@ -15,7 +15,7 @@
         "name": "feature 14 BP-BLUEPRINT-0030-001 FR-002"
       },
       "code": "backend/src/sync/sync-operation-authority.helper.ts, backend/src/sync/sync-operation-validate.helper.ts, backend/src/sync/dto/",
-      "missing": "Server half proven on POST /sync/intents. Outstanding: a spec owner to confirm that a terminal refusal for the intent id satisfies 'preserved', and a run of the Flutter client retention."
+      "missing": "Server half proven on POST /sync/intents. NOT to be credited until a spec owner confirms that a terminal refusal for the intent id satisfies 'preserved'. A run of the Flutter client retention is also outstanding."
     },
     {
       "item": "P5#47",
@@ -26,7 +26,7 @@
         "name": "feature 14 BP-BLUEPRINT-0031-001 FR-003"
       },
       "code": "backend/src/sync/sync-operation-status.service.ts, the sync DTOs behind BrightPathValidationPipe, supabase/migrations (replayed)",
-      "missing": null
+      "missing": "Credited by the title rule. Limit: the backend half covers the sync paths only, although backend Prisma bypasses row security, so a reviewer may judge the row open for other surfaces."
     },
     {
       "item": "P5#47",
@@ -58,7 +58,7 @@
       "criterion": "AC3",
       "test": null,
       "code": null,
-      "missing": "Not built in this repair. It is NOT blocked by the environment: the whole chain replays into PGlite (scripts/lib/pglite-whole-chain-replay.mjs). Still to prove: a fixture table lacking RLS, WITH CHECK, a required index or a restore path fails migration review."
+      "missing": "Not attempted. The static half (missing RLS, WITH CHECK, index or restore note fails review) is tested in scripts/fixtures/migration-review/FR-007.migration-review.test.mjs, whose titles lack the row label and requirement id (outside the lane). No test exercises the policies of new tables under non-bypass roles."
     },
     {
       "item": "P5#47",
@@ -98,7 +98,7 @@
       "criterion": "AC3",
       "test": null,
       "code": null,
-      "missing": "Not built in this repair. Chain columns and the append-only guard exist (supabase/migrations/20261110124408_78_security_audit_evidence.sql); tamper evidence across export, backup and restore is not proven. NOT blocked by the environment: Postgres 16 with pg_dump is installed here."
+      "missing": "Not attempted. The product code is backend/src/audit (outside the lane). The row needs tamper detection across live storage, export, backup and restore plus separately authorised access audit, and no clause of it was verified here."
     },
     {
       "item": "P5#47",
@@ -210,7 +210,7 @@
       "criterion": "AC3",
       "test": null,
       "code": null,
-      "missing": "NOT blocked by the environment. NOT_PROVEN titles at backend/src/common/bp-37-row-proofs.spec.ts:151 and backend/src/common/rls-policy-review.row-proof-w15-37.spec.ts:4 are outside the lane, so they cannot be retired here."
+      "missing": "Not attempted. The static review is tested under NOT_PROVEN titles at backend/src/common/bp-37-row-proofs.spec.ts:151 and rls-policy-review.row-proof-w15-37.spec.ts:4 (outside the lane). Exercising write policies under client roles needs a spec decision: on the replayed chain those roles hold no schema USAGE on public."
     },
     {
       "item": "P5#47",

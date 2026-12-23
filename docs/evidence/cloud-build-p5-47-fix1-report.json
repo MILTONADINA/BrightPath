@@ -32,7 +32,7 @@
       "failing_line": "Temporary mutant migration (client grant and RLS disabled, scratch copy): Tests: 5 failed, 5 passed, 10 total. Tenant predicate removed from the status read: Tests: 1 failed, 9 passed, 10 total.",
       "passing_line": "Tests: 10 passed, 10 total",
       "commit": "1ced3685",
-      "why_left": "Only partly closed. One more row (14:FR-003) now has a test, so 24 rows with a requirement id and 6 without stay open. The backend half of the new test covers the sync paths only, not every surface."
+      "why_left": "Only partly closed. One more row (14:FR-003) now has a test. 24 rows with a requirement id and 6 without are open by the title rule. It is 25 if a spec owner rejects the F4 reading of 14:FR-002, and 26 if the reviewer also judges 14:FR-003 open because its backend half covers the sync paths only."
     },
     {
       "id": "F4",
@@ -100,7 +100,7 @@
       "status": "closed",
       "test": "one-off node check that every commits entry of docs/evidence/cloud-build-p5-47-report.json starts with a hash",
       "failing_line": "FAIL commits entries without a hash: [\"one last commit, the branch head, corrects this commit list\"]",
-      "passing_line": "PASS 5 commits entries each start with a hash",
+      "passing_line": "PASS 5 commits entries each start with a hash (rerun on both reports, see final_checks)",
       "commit": "2e954684",
       "why_left": ""
     }
@@ -129,7 +129,8 @@
   ],
   "needs_decision": [
     "F4, 14:FR-002: does 'legitimate intent MUST be preserved' allow a terminal CHANGED_AUTHORITY refusal of that intent id (server keeps ids, key and digest; the client keeps the payload and does not resend by itself)? Choices: confirm this reading, or specify a revalidate-and-replay path for the same intent, which changes 57:FR-013 behaviour and its pinned test.",
-    "31:FR-029: who manages a message group, what history a joining or removed member sees, and the removal rules."
+    "31:FR-029: who manages a message group, what history a joining or removed member sees, and the removal rules.",
+    "37:FR-005: what does 'exercised under the actual client and maintenance roles' require when client roles hold no schema USAGE on public?"
   ],
   "changed_assertions": [
     {
@@ -149,7 +150,9 @@
     "F7 SECURITY: apps/flutter/lib/core/services/file_upload_reconciler.dart:81-86 (_reconcileAvatar) PATCHes /users/me/profile with {'avatar_url': result.fileUrl}, a signed URL. Remove that PATCH (or attach by file id resolved by the server; needs schema). In backend/src/users/dto/update-profile.dto.ts:35-37 refuse token-bearing or signed URLs. users-profile.service.ts:64 stores the value and users-directory-page.helper.ts:25 returns it. Rows already stored may hold signed URLs; cleaning them rewrites stored data and is an owner decision.",
     "F8: in backend/src/record-boundaries/messages/message-audience-revalidate.helper.ts, direct branch of currentRecipients (about lines 46-54), use: const current = await directRecipientsInSchool(prisma, snapshot, related); const blocked = await findBlockedRecipientIds(prisma, snapshot.tenant_id, snapshot.sender_user_id, [...current]); for (const id of blocked) current.delete(id); return current; import findBlockedRecipientIds from '../../communication/user-block-rules.helper' and add comm_user_blocks.findMany to the mock in message-audience-revalidate.helper.spec.ts. Check first (read, not run): record-boundaries-message-direct.service.ts:84 calls currentRecipients before resolveBlockSuppression, so a send that is already blocked would answer not-found instead of 403 USER_BLOCK_RECIPIENT_UNAVAILABLE.",
     "31:FR-027, once proven, retire the NOT_PROVEN titles at record-boundaries/messages/FR-027.v1-disabled-guards.spec.ts:48, message-audience.row-proof-w15-31.spec.ts:47-48, message-v1-release-gate.spec.ts:95 and backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts:97 onwards.",
-    "15:FR-013, 15:FR-014 and 14:FR-004: existing titles lack the row label or requirement id (backend/src/messages/message-versions/fr-013-message-edit.spec.ts:106, fr-014-message-retract.spec.ts:115, backend/src/common/FR-004.decimal-roundtrip.spec.ts:25). They are outside the lane. Retitle only after checking that each covers its whole row. The three suites ran here: 3 suites, 29 tests passed."
+    "15:FR-013, 15:FR-014 and 14:FR-004: existing titles lack the row label or requirement id (backend/src/messages/message-versions/fr-013-message-edit.spec.ts:106, fr-014-message-retract.spec.ts:115, backend/src/common/FR-004.decimal-roundtrip.spec.ts:25). They are outside the lane. Retitle only after checking that each covers its whole row. The three suites ran here: 3 suites, 29 tests passed.",
+    "14:FR-007: scripts/fixtures/migration-review/FR-007.migration-review.test.mjs titles hold neither FR-007 nor BP-BLUEPRINT-0037-001. Retitling alone would credit the row without the non-bypass role half, so add that proof first.",
+    "37:FR-005: once the decision above is made, retire the NOT_PROVEN titles at backend/src/common/bp-37-row-proofs.spec.ts:151 and backend/src/common/rls-policy-review.row-proof-w15-37.spec.ts:4."
   ],
   "commits": [
     "2e954684 docs(evidence): end the p5-47 commit list with the head commit hash",
@@ -159,16 +162,19 @@
     "7d2c13ab test(sync): a refused reconnect send does not block the same work under current authority",
     "1ced3685 test(sync): prove feature 14 FR-003 foreign identifiers are denied by the backend and under row security",
     "8ec52590 docs(evidence): correct the p5-47 open-row reasons and record the FR-003 proof",
-    "this report is in the commit after 8ec52590, the branch head"
+    "ed6b980d docs(evidence): report the p5-47 repair as partial with each finding's status"
   ],
   "not_done": [
     "F1, F2, F3 (rest), F4, F7, F8: see each finding. The re-verify rule in the brief makes a left finding a FIX.",
-    "14:FR-007, 15:FR-002 and 37:FR-005 were not built. The environment does not block them (PGlite replay and a local Postgres 16 are available).",
+    "14:FR-007 not attempted: its static review half already has tests outside the lane, and no test exercises new tables' policies under non-bypass roles. Test #36 of that review file fails here and on the untouched base (38 of 39 pass; commit 68076acae8 is not in this shallow clone).",
+    "15:FR-002 not attempted: the product code is backend/src/audit (outside the lane), the row spans export, backup and restore tamper detection, and no clause of it was verified.",
+    "37:FR-005 not attempted: see needs_decision and owner_must_add.",
     "The other open rows are listed with reasons in docs/evidence/cloud-build-p5-47-criteria-map.json.",
     "Sibling instants not tightened: sync-operation-record.dto.ts:140 base_version; _base_updated_at in the attendance, clinic, grade, record and security-round DTOs; _client_created_at in the grade and record DTOs.",
     "No Flutter or portal test was run. No real database was used by the sync unit tests (mocked Prisma).",
     "Sections of scripts/ci-local-gates.sh not listed under gate_sections were not run: they need Docker or cover files this piece does not change (portal, Flutter, edge functions, migrations, hooks, workflows).",
-    "The repo's after-change commands for a controller or DTO were checked, not regenerated: gate [26] reports backend/openapi.json current and the operation catalogue check passes."
+    "The repo's after-change commands for a controller or DTO were checked, not regenerated: gate [26] reports backend/openapi.json current and the operation catalogue check passes.",
+    "The commits list ends one short of the branch head: a file cannot hold its own hash. The head is one evidence-only commit after ed6b980d."
   ],
   "gate_sections": {
     "[1]": "PASS (1329 files)",

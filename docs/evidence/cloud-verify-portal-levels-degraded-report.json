@@ -1,0 +1,104 @@
+{
+  "verdict": "FIX",
+  "head": "6c03e84ad27e07d59c24bc7bc52809446b138c59",
+  "judged": "git diff f0685cbb93..6c03e84ad2 only",
+  "paths": "Paths below are under apps/portal/src/. LP = pages/settings/locale-policy/.",
+  "criteria": [
+    {
+      "criterion": "An answer is current only if it was asked in the present online period, with the application client's query defaults",
+      "holds": true,
+      "evidence": "LP/useLevelReads.ts:28 and :37 stamp the period at request start; :47 and :57 compare it with the present one; :18-23 override the app defaults (lib/queryClient.ts:16-31: staleTime, refetchOnMount, retry). LP/degradedRules.ts:79-82 opens a new period on 'online'."
+    },
+    {
+      "criterion": "Three states for the in-force read (pending, answer, failed with cause and retry)",
+      "holds": false,
+      "evidence": "Pending LP/LevelStructuresPage.tsx:142-146, answer :135-141, failed :148-155; their tests pass. But a first read that is reused across a period change stays 'pending' for good: see finding F3. By reading, not run."
+    },
+    {
+      "criterion": "A stale row is never actionable",
+      "holds": false,
+      "evidence": "LP/LevelStructuresPage.tsx:117 and :191-192: the supersede action is built from reads.rows and gated on 'online' only, never on listCurrent. See finding F2. By reading, not run."
+    },
+    {
+      "criterion": "No claim from stale data",
+      "holds": true,
+      "evidence": "The in-force line (LP/LevelStructuresPage.tsx:135, useLevelReads.ts:47), the version list and its 'In force' labels (:168) and 'No levels yet' (:167) all require an answer from the present period. Outside this rule and unchanged by the diff: the institution-type banner (:129-134) is still drawn from cached data offline."
+    },
+    {
+      "criterion": "The shared rule move did not change the subject screen",
+      "holds": true,
+      "evidence": "useOnlinePeriod is moved verbatim to LP/degradedRules.ts:75-92; writeOutcomeUnknown (:95-98) has the body of the removed subjectOutcomeUnknown; LP/SubjectVersionsPage.tsx changes names only. BP-ACADEMIC-SUBJECT-001.AC-005.degraded.test.tsx: 21 passed. J050 is red both here and at f0685cbb93, so not from the move."
+    },
+    {
+      "criterion": "Locale screen tests and portal type check",
+      "holds": false,
+      "evidence": "Type check PASS. Two tests that pass at f0685cbb93 fail at the head: see finding F1. See 'tests'."
+    }
+  ],
+  "dialog_rating": {
+    "rating": "MEDIUM",
+    "reason": "LP/LocaleTransitionActions.tsx:9-18 treats only a lost response as unknown, so a 5xx gives 'The new version was refused' although the write may have happened (INV-TRUTH-001). pages/academic/versions/VersionTransitionAction.tsx:66-68 then unfreezes the fields, and an edit mints a new intent (:85). No second version results: an unchanged retry keeps the intent, and a new intent meets the server's base-version guard (backend/src/locale-policy/locale-policy-level-structure-effects.helper.ts:98-112). Both the level and subject supersede dialogs share it. Repair: use writeOutcomeUnknown in failure()."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "why_this_severity": "The head is red on two tests that were green on its parent.",
+      "title": "The diff breaks two existing locale screen tests",
+      "detail": "(a) tests/pages/settings/locale-policy/LocalePolicy.AC-005.test.tsx:112-125 '...a level-structure save the server refuses is a failure...' sends a 500 and expects 'was not saved'. The diff reverses that on purpose (correctly), and the assertion was not updated or reported. (b) tests/version-actions/portal-version-actions.test.tsx:138-140, J049 'keeps a revoked open draft...', seeds ['locale-level-structures', ORG] with the old bare-page shape; LP/useLevelReads.ts:56 then throws TypeError reading 'data'. A search of src found no other writer of that key, so this is a stale test seed, not a reachable product crash. The builder's 76 of 76 is the LP/ folder only (17+4+21+5+21+8).",
+      "repair": "(a) Assert the indeterminate message for the 500 and keep a 4xx case for 'was not saved'. (b) Seed the level key as { asked, page }. Adding '?.' alone leaves J049 failing, because the rows and the open draft would vanish."
+    },
+    {
+      "id": "F2",
+      "severity": "HIGH",
+      "why_this_severity": "Fails a criterion the brief names. No wrong write follows: the server refuses a stale base version.",
+      "title": "After reconnect, a cached row can still be superseded",
+      "detail": "Load the screen, go offline, come back. While the list re-read is pending, or after it fails with anything but a denial, reads.rows keeps the cached page (LP/useLevelReads.ts:56) and 'Supersede level structure' is enabled for it (LP/LevelStructuresPage.tsx:117, :191-192), beside 'Loading' or 'Something went wrong'; an open draft can be confirmed. The create form is the same case for a cached empty list: it needs only structures.isSuccess (:193) and Save only 'online' (:236). The new assertion at BP-ACADEMIC-LEVEL-001.AC-005.degraded.test.tsx:293 cannot catch this: that file's useAuth mock has no profile, so readProjection(null) is 'unavailable' and the button never renders there. The line that selects the row is older than this diff.",
+      "repair": "Disable both on !listCurrent while keeping them mounted, for example online={online && listCurrent} on LevelSupersedeAction, and the same condition on Save and in submit(). Test it with the operation admitted."
+    },
+    {
+      "id": "F3",
+      "severity": "HIGH",
+      "why_this_severity": "The screen says it is checking when nothing is in progress and offers no retry, on the slow network this piece is for. It fails closed.",
+      "title": "A first read reused across a period change leaves 'Checking' and 'Loading' for good",
+      "detail": "Two paths. (1) On a slow link, leave the screen before the first reads answer and come back. (2) The connection drops and returns while the first reads are in flight and the request survives. With no data yet, TanStack reuses the in-flight promise for both refetchOnMount and invalidateQueries (@tanstack/query-core 5.108.4, src/query.ts:720-727). It was stamped with the old period (LP/useLevelReads.ts:28, :37), so it succeeds with asked != period: answer and listCurrent stay false, failed stays false, no retry button is drawn (LP/LevelStructuresPage.tsx:142-166). It lasts until a reload, another offline/online cycle or a later remount. No test covers it: every reconnect case starts with data present. By reading, not run.",
+      "repair": "One option, not tried: in the period effect, cancelQueries for the two keys before invalidateQueries, so a new request is stamped with the present period."
+    }
+  ],
+  "follow_ups": [
+    "The two new buttons are size='small' (LP/LevelStructuresPage.tsx:151, :162), 32 px by theme/muiTheme/components.ts:53; the rules ask 48 px on new controls.",
+    "J050 'keeps a revoked open draft' (tests/version-actions/portal-version-actions.test.tsx) is already red at f0685cbb93 with the same old-shape seed at :138. It belongs to the subject repair, not to this verdict, but it keeps the branch red.",
+    "LP/useSubjectReads.ts (from f0685cbb93) stamps its reads the same way, so F3 applies to the subject screen; its row actions are also live on rows labelled out of date. For that screen's verifier.",
+    "Older than the diff: a pending or failed variants read shows 'No variant is available for this institution type yet.' (LP/LevelStructuresPage.tsx:68-74, :204), with no error or retry (INV-TRUTH-001).",
+    "Older than the diff: the supersede dialog does not re-read after success (VersionTransitionAction.tsx:60-64), so the list and in-force line keep the earlier answer."
+  ],
+  "six_points": "This diff changes screen states only. Point 1: the tests render the real page and hooks with the transport mocked, not through the route. Points 2 to 6 are not changed by the diff and were not judged.",
+  "tests": {
+    "command": "pnpm --filter @brightpath/portal exec vitest run <file> --no-coverage --maxWorkers=2, one file per run",
+    "passed": [
+      "LP/BP-ACADEMIC-LEVEL-001.AC-005.degraded.test.tsx: Tests 17 passed (17)",
+      "LP/BP-ACADEMIC-LEVEL-SUBJECT-001.wire.test.tsx: Tests 4 passed (4)",
+      "LP/BP-ACADEMIC-SUBJECT-001.AC-005.degraded.test.tsx: Tests 21 passed (21)",
+      "LP/BP-GLOBAL-AC-006.school-date.test.tsx: Tests 5 passed (5)",
+      "LP/LocalePolicy.FR-007.every-screen.test.tsx: Tests 21 passed (21)",
+      "LP/LocalePolicy.FR-007.test.tsx: Tests 8 passed (8)",
+      "tests/pages/settings/locale-policy/LocalePolicy.FR-006.test.tsx: Tests 6 passed (6)",
+      "routes/LocalePolicyRoutes.FR-005.test.tsx: Tests 5 passed (5)",
+      "routes/LocalePolicyRoutes.FR-007.test.tsx: Tests 9 passed (9)",
+      "tests/unsaved-input/locale-round2.test.tsx: Tests 2 passed (2)",
+      "tests/unsaved-input/pending-snapshots-round2.test.tsx: Tests 3 passed (3)",
+      "tests/version-actions/portal-version-actions-no-provider.test.tsx: Tests 2 passed (2)"
+    ],
+    "failed_at_head": [
+      "tests/pages/settings/locale-policy/LocalePolicy.AC-005.test.tsx: Tests 1 failed | 4 passed (5); at f0685cbb93: Tests 5 passed (5)",
+      "tests/version-actions/portal-version-actions.test.tsx: Tests 2 failed | 29 passed (31), Errors 1 error (J049, J050); at f0685cbb93: Tests 1 failed | 30 passed (31) (J050)"
+    ],
+    "typecheck": "pnpm --filter @brightpath/portal typecheck: portal typecheck: 0 errors (baseline 0); PASS"
+  },
+  "not_done": [
+    "The red-first run of the 8 new cases was not re-proved.",
+    "F2 and F3 rest on reading the code and the installed library: no probe test was written (owner order: spec tests only).",
+    "Nothing was run in a real browser. The rest of the portal suite was not run, including two files that only name the locale routes (BP-RELEASE-AC-001.FR-005.feature-24-navigation.test.ts, release-route-table.G5.5.test.tsx).",
+    "Checks before the push: unbounded-queries 'PASS: 8333 backend files, 1718 findMany calls, zero unbounded' (exit 0); god-files 'PASS: 8289 source files scanned with four per-tree floors' (exit 0)."
+  ]
+}

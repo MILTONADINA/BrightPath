@@ -695,6 +695,15 @@ describe('committed register read: who committed (J045)', () => {
     ).resolves.toBeNull();
   });
 
+  it('still counts the due instant when the employment was last written before it', async () => {
+    const endedEarlier = employmentRow({
+      updated_at: new Date('2019-01-01T00:00:00.000Z'),
+    });
+    await expect(
+      committedBy(exited(undefined, [endedEarlier])),
+    ).resolves.toBeNull();
+  });
+
   it('keeps the name of a grant made after the exit', async () => {
     const rehired = grant({ created_at: new Date('2025-06-01T00:00:00.000Z') });
     await expect(

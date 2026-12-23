@@ -28,7 +28,7 @@ An item is connected when its code is on your branch, registered, its approver o
 2. Keep each action shown only when its operation is admitted. Add no screen to the release enabled list. Do not regenerate inventories: report the portal release-call inventory as stale.
 3. Criteria-to-test map `docs/evidence/b86-wave-p-criteria-map.json`: one entry per item above with `item`, `clause`, `criterion`, `test` (file and name), `code`, and `missing` where something has no test or is not built.
 
-Move no pin, baseline, floor or count and regenerate no OpenAPI, operation catalogue or generated client: whoever merges this measures and regenerates. List every check that is red only for that reason under `owner_must_add`, with its command and last line.
+Move no pin, baseline, floor or count and regenerate no OpenAPI, operation catalogue or generated client. This wave becomes its own pull request: its freshness and unmapped-route checks stay red until somebody regenerates on the merge path, which is not your job. List every such check under `owner_must_add`, with its command and last line.
 
 ## Evidence (read by the batch planner on 2026-12-22; check each line again before you rely on it)
 

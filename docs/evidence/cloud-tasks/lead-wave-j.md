@@ -3,11 +3,11 @@
 > (3) Deliver ONE new branch `feature/cloud-wave-j-20261222`, cut from that base; push only that branch; open no pull request; merge nothing into any other branch.
 > (4) Commit the report file named at the end. In-process PostgreSQL tests run without Docker; anything needing Docker, staging or a device is listed as not done. (5) Nothing is admitted, enabled or activated.
 
-# Task: Wiring wave j: admissions policy publishers: connect J118, J119, J120, J121 to the application
+# Task: Wiring wave j: admissions policy publishers: connect J118, J119, J120 to the application
 
 Class: build.
 Earlier work: four builder rounds (report `docs/evidence/module-admissions-r4-20261222.md` on your base): accepted as PARTIAL, owed: publisher operations composed into the shared grant metadata registry, release bindings, the real-database contention proof.
-PREDECESSOR-ANSWERED: the publisher authority is the standing engineering answer A2 (a school-named approver), family names `admissions.evidence_criteria`, `admissions.offer_terms`, `admissions.expiry`, `admissions.capacity`. Public lead capture stays closed.
+PREDECESSOR-ANSWERED: the publisher authority is a school-named approver, family names `admissions.evidence_criteria`, `admissions.offer_terms`, `admissions.expiry`, `admissions.capacity`. J121 (lead policies) is not part of this wave: no publisher was built for it and public lead capture stays closed.
 LIST-C-AUTHORIZED: none. Nothing here enables, admits or activates a disabled row; every route stays refused in a release runtime.
 MERGE-AUTHORIZED: your first commits are merge commits (`--no-ff`) into YOUR branch of `origin/chore/b85-cloud-base-20261222` (so you build on the current code) then `origin/feature/approver-grants-20261222` (the approver grants adapter; it must contain 97bfc55314; do not change its files except where your lane lists them). Keep both sides' behaviour in a conflict and list every conflicted file. `backend/openapi.json` and `packages/**` take the base's content and are listed as stale.
 
@@ -16,7 +16,6 @@ MERGE-AUTHORIZED: your first commits are merge commits (`--no-ff`) into YOUR bra
 - J118: Supply the governed admission_policy_versions lifecycle
 - J119: Supply the governed admission_expiry_policy_versions lifecycle
 - J120: Supply the governed admission_capacity_versions lifecycle
-- J121: Supply the governed admission_lead_policies lifecycle
 
 An item is connected when its code is on your branch, registered, its approver or consumer is bound, its operations have their disposition and the criteria map names its tests. Anything left is named per item; nothing is rounded up.
 
@@ -24,12 +23,12 @@ An item is connected when its code is on your branch, registered, its approver o
 
 1. Run the tests your base branch brings for these items before any change of yours; keep the last line.
 2. Aggregate module `backend/src/wiring/wave-j.wiring.module.ts`: it imports the modules of this wave (and `ApproverGrantsModule` where a port needs it). It compiles with its real providers (a spec beside it).
-3. Approver bindings and consumers, inside this wave's own modules. Each of the four publications admits only a person the school named for its family, through `NamedApproverService`; compose the publisher operations into the shared grant metadata registry the branch found (cite it). Lead capture stays closed.
+3. Approver bindings and consumers, inside this wave's own modules. Each of the three publications admits only a person the school named for its family, through `NamedApproverService`; compose the publisher operations into the shared grant metadata registry the branch found (cite it). Lead capture stays closed. RULE (CTO standing answer): a person the school or institution has named as an approver for that family publishes, approves, appoints or verifies, through the existing school-named approver grant; administrators and platform operators get nothing automatically; nobody acts on themselves, and the server refuses it. Where no approver is named, refuse that step only, with a stable code. WARNING about `NamedApproverService` (checked at 97bfc55314, `backend/src/approver-grants/named-approver.service.ts:50` and `:67`): it is request-scoped, so its consumer becomes request-scoped, and it answers "not named" without a tenant on the request and under impersonation. A test through the DI container resolves it with a request context carrying the user and tenant. Where this wave has no HTTP route, say in the report that no production caller can reach the publication yet; do not work around the request.
 4. Release catalogue, everything unadmitted: put literal typed entries (a type-only import, no `boot_rule`) in `backend/src/release-catalogue/fragments/wave-j.entries.ts`, one for each operation of the wave that a requirement register row (`docs/product/PRODUCT_REQUIREMENT_REGISTER.csv`) describes; cite the row. A route no row describes gets no entry and is listed as "no row". This is listing, not enabling, and this brief authorises that one file although the rules file forbids catalogue changes. The branch adds no HTTP route, so the fragment may be empty; say so. `scripts/check-release-catalogue.mjs` refuses any runtime import in `release-catalogue.entries.ts`: do not add one and do not touch the checker; report the loader change needed and the routes the check will call unmapped.
 5. Criteria-to-test map `docs/evidence/b86-wave-j-criteria-map.json`: one entry per item above with `item`, `clause`, `criterion`, `test` (file and name), `code`, and `missing` where something has no test or is not built.
 6. Last, ONE commit of its own that only adds the aggregate module to `backend/src/app.module.ts`. No other shared file is touched.
 
-Move no pin, baseline, floor or count and regenerate no OpenAPI, operation catalogue or generated client: whoever merges this measures and regenerates. List every check that is red only for that reason under `owner_must_add`, with its command and last line.
+Move no pin, baseline, floor or count and regenerate no OpenAPI, operation catalogue or generated client. This wave becomes its own pull request: its freshness and unmapped-route checks stay red until somebody regenerates on the merge path, which is not your job. List every such check under `owner_must_add`, with its command and last line.
 
 ## Evidence (read by the batch planner on 2026-12-22; check each line again before you rely on it)
 
@@ -45,7 +44,7 @@ SPEC: features/feature-04-admissions.md | existing: FR-010, FR-018
 
 AC1. The module code of these items is on your branch and every test file it brings passes (command and last line); a test that no longer passes on the merged base is explained and repaired without loosening an expectation. The test fails before the code (or from a mutation) and passes after.
 AC2. The aggregate module compiles with its real providers and `AppModule` imports it; the spec that asserts the import fails before the module exists. The test fails before the code (or from a mutation) and passes after.
-AC3. For each of the four policy stores: a named approver other than the author publishes a version through the DI container and a reader gets it; the author, an un-named person, a sibling school and another tenant are refused; with no published version the dependent operation refuses with a stable code. The test fails before the code (or from a mutation) and passes after.
+AC3. For each of the three policy stores: a named approver other than the author publishes a version through the DI container and a reader gets it; the author, an un-named person, a sibling school and another tenant are refused; with no published version the dependent operation refuses with a stable code. The test fails before the code (or from a mutation) and passes after.
 AC4. Every HTTP route of this wave is refused in a release-restricted runtime (one test per route through the release guard decision), before and after the fragment exists; a planted admitted entry makes the test fail. A wave with no route says so. The test fails before the code (or from a mutation) and passes after.
 AC5. A spec loads the fragment and proves each entry names a route the built module serves and a register row, carries no `boot_rule`, and is absent from the admitted set; it fails before the fragment exists. The test fails before the code (or from a mutation) and passes after.
 AC6. The criteria map names every item above; a test reads it and fails when an item is missing or names a test file that does not exist. The test fails before the code (or from a mutation) and passes after.

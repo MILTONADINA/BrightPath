@@ -4,6 +4,7 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import { IDENTITY_RELATIONSHIPS_FLAG_ENV } from '../identity/learner-relationship-live-set.helper';
 import {
   declareDietLimit,
   listDietLimits,
@@ -44,7 +45,7 @@ const declare = (
   });
 
 afterEach(() => {
-  delete process.env.IDENTITY_RELATIONSHIPS;
+  delete process.env[IDENTITY_RELATIONSHIPS_FLAG_ENV];
 });
 
 describe('FR-014 DL-1 declare', () => {
@@ -102,7 +103,7 @@ describe('FR-014 DL-1 declare', () => {
   );
 
   it('needs a live guardian relationship while identity.relationships is on', async () => {
-    process.env.IDENTITY_RELATIONSHIPS = 'on';
+    process.env[IDENTITY_RELATIONSHIPS_FLAG_ENV] = 'on';
     const db = dietDb();
     await expect(declare(db)).rejects.toStrictEqual(
       new NotFoundException('Learner not found'),

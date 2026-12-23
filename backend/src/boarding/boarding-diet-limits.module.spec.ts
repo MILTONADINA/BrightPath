@@ -13,7 +13,9 @@ function load(env: Record<string, string>): Loaded & { family: string[] } {
   try {
     let loaded: (Loaded & { family: string[] }) | undefined;
     jest.isolateModules(() => {
-      const module = jest.requireActual<Loaded>('./boarding-diet-limits.module');
+      const module = jest.requireActual<Loaded>(
+        './boarding-diet-limits.module',
+      );
       const declared = jest
         .requireActual<Family>('../common/department-family-release.helper')
         .declaredFamilyControllers()

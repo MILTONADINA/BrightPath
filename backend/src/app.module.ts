@@ -94,6 +94,7 @@ import { RecruitmentModule } from './recruitment/recruitment.module';
 import { AlumniOutcomesModule } from './alumni-outcomes/alumni-outcomes.module';
 import { TertiaryModule } from './tertiary/tertiary.module';
 import { BoardingModule } from './boarding/boarding.module';
+import { BoardingDietLimitsModule } from './boarding/boarding-diet-limits.module';
 import { DisciplinaryModule } from './disciplinary/disciplinary.module';
 import { TvetModule } from './tvet/tvet.module';
 import { ActivitiesModule } from './activities/activities.module';
@@ -303,6 +304,7 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     RecruitmentModule,
     TertiaryModule,
     BoardingModule,
+    BoardingDietLimitsModule,
     DisciplinaryModule,
     TvetModule,
     ActivitiesModule,

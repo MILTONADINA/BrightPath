@@ -112,7 +112,7 @@ describe('FR-014 diet limits over HTTP', () => {
       .post(BASE)
       .send(body())
       .expect(404);
-    expect(refused.body.message).toBe('Learner not found');
+    expect(refused.body.error.message).toBe('Learner not found');
     expect(db.limits).toEqual([]);
   });
 });

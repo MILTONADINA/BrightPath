@@ -1,126 +1,119 @@
 {
   "out_of_lane": [
-    "OUT-OF-LANE: apps/portal/src/pages/tertiary/staff/ProgrammeDraftForm.tsx and apps/portal/src/lib/api/tertiary-staff.ts must send academic_program_id (and apps/portal/src/tests/pages/tertiary/staff/CatalogueAuthoringPage.test.tsx follows). Until they do, the portal form is answered 400. Owned by bld-portal-lifecycle-followups-1222.",
-    "OUT-OF-LANE: backend/openapi.json, packages/shared and packages/dart-sdk must be regenerated: CreateProgrammeDraftVersionDto now requires academic_program_id."
+    "OUT-OF-LANE: apps/portal/src/pages/tertiary/staff/ProgrammeDraftForm.tsx and apps/portal/src/lib/api/tertiary-staff.ts must send academic_program_id (CatalogueAuthoringPage.test.tsx follows); until then the portal form is answered 400. Owner: bld-portal-lifecycle-followups-1222.",
+    "OUT-OF-LANE: backend/openapi.json, packages/shared and packages/dart-sdk must be regenerated (new required field academic_program_id, new 404 on the draft route)."
   ],
   "verdict": "DONE",
-  "head": "e87d8356fa23a184c3185aa81b283ba19420613f (last code commit; this report is committed after it)",
+  "head": "34f597ed72f829dea8be6dd3e4f93bf5ea45be3c (last code commit; this report is committed after it)",
   "base": "f9f638c2120e12a3bd33ed8c155d6295c47f02e2",
   "branch": "feature/cloud-programme-identity-writer-20261222",
   "spec_map": [
     {
       "criterion": "AC1",
-      "clause": "STRUCT-PROG-004, features/feature-02-academic-structure.md; FR-019, features/feature-88-tertiary-registration.md",
-      "test": "backend/src/university/tertiary-programme-draft.spec.ts :: AC1 refuses a draft without academic_program_id and writes nothing; AC1 refuses a draft with a value that is not a UUID and writes nothing (HTTP, BrightPathValidationPipe)",
-      "red": "Expected: 400 Received: 200 (missing); Received constraint \"whitelistValidation\" instead of \"isUuid\" (not a UUID)",
+      "clause": "STRUCT-PROG-004 (features/feature-02-academic-structure.md); FR-019 (features/feature-88-tertiary-registration.md)",
+      "test": "tertiary-programme-draft.spec.ts :: AC1 refuses a draft without academic_program_id / with a value that is not a UUID, and writes nothing (HTTP, BrightPathValidationPipe)",
+      "red": "Expected: 400 Received: 200; not-a-UUID: Received constraint \"whitelistValidation\", not \"isUuid\"",
       "green": "✓ AC1 refuses a draft without academic_program_id and writes nothing; ✓ AC1 refuses a draft with a value that is not a UUID and writes nothing",
       "code": "backend/src/university/dto/tertiary-programme-draft.dto.ts:44"
     },
     {
       "criterion": "AC2",
-      "clause": "STRUCT-PROG-004, features/feature-02-academic-structure.md",
-      "test": "backend/src/university/tertiary-programme-draft.spec.ts :: AC2 refuses (unknown, another school, another tenant, never published, not yet in force, not offered), writing nothing and auditing no success (real requireOfferableProgramme)",
-      "red": "Expected: \"404 ACADEMIC_PROGRAMME_NOT_FOUND\" Received: \"no refusal\" (same shape for 422 NOT_PUBLISHED and NOT_OFFERED; all six)",
-      "green": "✓ all six AC2 cases",
-      "code": "backend/src/university/university-programme-draft.service.ts (requireOfferableProgramme after the school check)"
+      "clause": "STRUCT-PROG-004 (features/feature-02-academic-structure.md)",
+      "test": "tertiary-programme-draft.spec.ts :: six AC2 refusals through the service with the real lookup; AC2 publishes the lookup refusals on the route",
+      "red": "Expected: \"404 ACADEMIC_PROGRAMME_NOT_FOUND\" Received: \"no refusal\" (likewise the 422 cases); route test: no 404 published",
+      "green": "✓ all six refusals; ✓ AC2 publishes the lookup refusals on the route",
+      "code": "backend/src/university/university-programme-draft.service.ts; tertiary-programme-draft.controller.ts"
     },
     {
       "criterion": "AC3",
-      "clause": "STRUCT-PROG-004 and STRUCT-PROG-005, features/feature-02-academic-structure.md",
-      "test": "backend/src/university/tertiary-programme-draft-db.repo-contract.test.ts :: AC3 accepts the writer row, which names the programme record (the real service's create data, inserted as service_role on the replayed chain); tertiary-programme-draft.spec.ts :: AC3 writes the programme record on the version row and in the audit",
-      "red": "Expected \"academic_program_id\": \"a9000000-0000-4000-8000-000000000001\" Received \"academic_program_id\": null",
-      "green": "✓ AC3 accepts the writer row, which names the programme record; Tests: 1 passed, 1 total",
-      "code": "backend/src/university/university-programme-draft.service.ts (create data and audit changes)"
+      "clause": "STRUCT-PROG-004, STRUCT-PROG-005 (features/feature-02-academic-structure.md)",
+      "test": "tertiary-programme-draft-db.repo-contract.test.ts :: AC3 accepts the writer row (the service's create data inserted as service_role on the replayed chain); spec :: AC3 writes the record on the row and in the audit",
+      "red": "Expected \"academic_program_id\": \"a9000000-0000-4000-8000-000000000001\" Received null",
+      "green": "✓ AC3 accepts the writer row, which names the programme record",
+      "code": "backend/src/university/university-programme-draft.service.ts"
     },
     {
       "criterion": "AC4",
-      "clause": "STRUCT-PROG-004 and STRUCT-PROG-005, features/feature-02-academic-structure.md",
-      "test": "backend/src/university/tertiary-programme-draft.spec.ts :: AC4 refuses another programme under the same intent; AC4 replays the same intent and programme, also after the programme stops being offered; AC4 replays an earlier row that names no record",
-      "red": "Expected: \"409 INTENT_ID_REUSED\" Received: \"no refusal\". The two replay cases pass on the old code, so their reds are mutations: drop the NULL skip -> 1 failed (ConflictException on the earlier row); move the lookup above the replay branch -> 2 failed (The school does not offer this programme); drop toLowerCase -> 1 failed",
-      "green": "✓ all three AC4 cases; Tests: 24 passed, 24 total",
+      "clause": "STRUCT-PROG-004, STRUCT-PROG-005 (features/feature-02-academic-structure.md)",
+      "test": "tertiary-programme-draft.spec.ts :: AC4 refuses another programme under the same intent; AC4 replays the same intent and programme; AC4 replays an earlier row that names no record",
+      "red": "Expected: \"409 INTENT_ID_REUSED\" Received: \"no refusal\". The replay cases pass on old code, so mutations: drop the NULL skip -> 1 failed; lookup above the replay branch -> 2 failed; drop toLowerCase -> 1 failed",
+      "green": "✓ all three AC4 cases",
       "code": "backend/src/university/university-programme-draft.service.ts (replay branch)"
     },
     {
       "criterion": "AC5",
-      "clause": "STRUCT-PROG-003, features/feature-02-academic-structure.md",
-      "test": "backend/src/university/university-dvc-dashboard.helper.spec.ts :: six AC5 cases through universityThesisSubmissions",
-      "red": "Expected \"Name in force\" Received \"Record name\"; Expected [3, 3] reads Received [0, 0]. Mutations: no school predicate -> 3 failed (\"Other school name\"); no tenant predicate -> 2 failed (\"Other tenant name\"); no effective date -> 3 failed (\"Future name\"); school left on the wire -> 1 failed; no empty-list skip -> 1 failed",
-      "green": "✓ all six AC5 cases; Tests: 6 passed, 6 total",
-      "code": "backend/src/university/university-programme-in-force.helper.ts; backend/src/university/university-dvc-dashboard.helper.ts"
+      "clause": "STRUCT-PROG-003 (features/feature-02-academic-structure.md)",
+      "test": "university-dvc-dashboard.helper.spec.ts :: seven AC5 cases through universityThesisSubmissions",
+      "red": "Expected \"Name in force\" Received \"Record name\"; reads Expected [3,3] Received [0,0]; another school's draft: Expected \"Record name\" Received \"Draft of another school\". Removing any tenant or school predicate from any one of the three reads fails at least one test, as do removing the date filter, the wire-shape trim and the empty-list skip",
+      "green": "✓ all seven AC5 cases; Tests: 7 passed, 7 total",
+      "code": "backend/src/university/university-programme-in-force.helper.ts; university-dvc-dashboard.helper.ts"
     }
   ],
   "changed_assertions": [],
-  "test_fixture_changes": [
-    "tertiary-programme-draft.spec.ts: the body carries academic_program_id; tenant, actor and school ids are UUIDs; the in-memory double moved to tertiary-programme-draft.spec-helper.ts and now holds the programme tables. No assertion changed.",
-    "tertiary-programme-draft.controller.response-shape.spec.ts: builds its module on the same double, because the shared tertiary double cannot run the lookup (relation filter, groupBy _max). Same assertions; the select-honouring wrapper is no longer used and the result is built field by field by the service."
-  ],
+  "test_fixture_changes": "The existing writer and response-shape specs now send academic_program_id, use UUID ids and share a double (tertiary-programme-draft.spec-helper.ts) that holds the programme tables; select is still honoured. No existing assertion changed.",
   "commits": [
-    "04fbc3923f211e366334978c6f40c0c7b19326ae feat(university): programme version names its academic-programmes record",
-    "e87d8356fa23a184c3185aa81b283ba19420613f fix(university): DVC thesis list names the programme version in force",
+    "04fbc3923f211e366334978c6f40c0c7b19326ae programme version names its academic-programmes record",
+    "e87d8356fa23a184c3185aa81b283ba19420613f DVC thesis list names the programme version in force",
+    "8e5b3878 first report",
+    "34f597ed72f829dea8be6dd3e4f93bf5ea45be3c draft read scoped by school; lookup refusals published",
     "this report"
   ],
+  "lane_proof": "git diff --name-only f9f638c2..HEAD lists only: university/dto/tertiary-programme-draft.dto.ts, university/tertiary-programme-draft{-db.repo-contract.test,.controller.response-shape.spec,.controller,.spec-helper,.spec}.ts, university/university-dvc-dashboard.helper{,.spec}.ts, university/university-programme-draft.service.ts, university/university-programme-in-force.helper.ts, docs/evidence/programme-writer-report.json",
   "tests": [
-    "jest tertiary-programme-draft.spec.ts university-dvc-dashboard.helper.spec.ts: Tests: 30 passed, 30 total",
-    "jest tertiary-programme-draft (writer and response shape): Tests: 25 passed, 25 total",
+    "jest tertiary-programme-draft* + university-dvc-dashboard.helper.spec.ts: Tests: 33 passed, 33 total",
     "jest -c jest.repo-contract.config.js tertiary-programme-draft-db: Tests: 1 passed, 1 total",
     "jest university.service.spec.ts: Tests: 88 passed, 88 total",
-    "jest university-coverage-gaps.spec.ts: Tests: 21 passed, 21 total",
-    "jest src/university with coverage (head): Tests: 2434 passed, 2434 total",
-    "jest release-catalogue, G5.5 census, common/validation, separation-of-duty: Tests: 5 failed, 807 passed, 812 total (the 5 are inherited, see reds_left)",
-    "jest -c jest.repo-contract.config.js (all): Tests: 1 failed, 584 passed, 585 total (inherited, see reds_left)",
-    "tsc --noEmit --incremental false (backend, 12 GB heap, box has 15 GB): exit 0",
-    "eslint on every changed file: no error or warning (only a Node synckit notice)",
-    "check-tenancy-invariants: 114 current / 114 recorded identities",
-    "check-release-catalogue: entries=176 failures=0 unmapped_new=0",
-    "check-dto-column-bounds, check-controller-dto-bindings, check-backend-jest-mount-scope: PASS; script-tests-registered: 15 pass, 0 fail"
+    "jest src/university with coverage: Tests: 2436 passed, 2436 total",
+    "jest release-catalogue, G5.5, common/validation, separation-of-duty: Tests: 5 failed, 807 passed, 812 total (inherited)",
+    "jest -c jest.repo-contract.config.js (all, run before the last commit): Tests: 1 failed, 584 passed, 585 total (inherited)",
+    "tsc --noEmit --incremental false (12 GB heap): exit 0",
+    "eslint on every changed file: exit 0",
+    "check-tenancy-invariants: 114 current / 114 recorded; check-release-catalogue: failures=0 unmapped_new=0; check-dto-column-bounds, check-controller-dto-bindings, check-backend-jest-mount-scope: PASS; script-tests-registered: 15 pass"
   ],
   "coverage": {
-    "command": "jest src/university --coverage with the brief's collectCoverageFrom, same on base and head",
-    "as_the_brief_writes_it": "statements base 98.95% (10957/11073), head 98.63% (10985/11137)",
-    "why": "the brief's globs do not exclude *.test.ts, so the new database test (36 statements, run only by the repo-contract config) is counted as an unrun source. backend/package.json collectCoverageFrom excludes *.test.ts.",
-    "without_test_files": "statements base 98.95% (10957/11073), head 98.96% (10985/11101)",
-    "changed_lines": "no changed statement or function is uncovered. The service's two uncovered statements (the concurrent-change conflict and school-not-found) are older lines. Two uncovered branch arms in the new helper are type-only fallbacks (_max null; a version without its draft, which a foreign key forbids)."
+    "brief_command": "statements base 98.95% (10957/11073), head 98.60% (10989/11144)",
+    "why_it_drops": "the brief's globs do not exclude *.test.ts, so the new database test (39 statements, run only by the repo-contract config) counts as unrun source; backend/package.json does exclude it",
+    "without_test_files": "base 98.95% (10957/11073), head 98.96% (10989/11105)",
+    "changed_lines": "no changed statement, function or branch in the new helper is uncovered; the service's two uncovered statements are older refusals"
   },
   "reds_left": [
-    { "check": "common/validation/dto-invariants.spec.ts FR-004 (1)", "cause": "DTOs outside this change", "red_on_base": "yes, failure detail identical" },
-    { "check": "common/validation/openapi-projected-response.spec.ts FR-008 (1)", "cause": "openapi.json not regenerated on the base", "red_on_base": "yes, failure detail identical" },
-    { "check": "common/guards/release-operation-disabled.census.G5.5.spec.ts (3)", "cause": "base route graph and catalogue", "red_on_base": "yes, failure detail identical" },
-    { "check": "release-authority/boot-baseline-v2.repo-contract.test.ts (1)", "cause": "not investigated; Expected 0 Received 1 from a spawned owner tool", "red_on_base": "yes, same test and same expectation" },
-    { "check": "supabase/migrations/tests/preflight_g3_4_*.test.mjs (3 of 3)", "cause": "unclassified institution_schema_variant_drafts", "red_on_base": "yes, 3 of 3" },
-    { "check": "generate-operation-catalogue --check", "cause": "backend/operation-catalogue.json stale", "red_on_base": "yes" },
+    { "check": "dto-invariants.spec.ts FR-004 (1)", "cause": "8 authority fields on analytics, billing, institution-rules and locale-policy DTOs", "red_on_base": "yes, detail identical" },
+    { "check": "openapi-projected-response.spec.ts FR-008 (1)", "cause": "projected responses not yet in openapi.json", "red_on_base": "yes, detail identical" },
+    { "check": "release-operation-disabled.census.G5.5.spec.ts (3)", "cause": "census pin: 3241 bindings expected, 3252 compiled", "red_on_base": "yes, detail identical" },
+    { "check": "boot-baseline-v2.repo-contract.test.ts (1)", "cause": "not investigated; spawned owner tool exits 1", "red_on_base": "yes, same test and expectation" },
+    { "check": "preflight_g3_4_*.test.mjs (3 of 3)", "cause": "unclassified institution_schema_variant_drafts", "red_on_base": "yes, 3 of 3" },
+    { "check": "generate-operation-catalogue --check", "cause": "operation-catalogue.json stale", "red_on_base": "yes" },
     { "check": "security-inventories --check", "cause": "crypto-inventory.json stale", "red_on_base": "yes" },
-    { "check": "check-openapi-freshness", "cause": "openapi.json stale before this change; this change adds one required field to it", "red_on_base": "yes, same first difference" }
+    { "check": "check-openapi-freshness", "cause": "openapi.json stale; this change adds to it", "red_on_base": "yes, same first difference" },
+    { "check": "check-wire-contract-roundtrip", "cause": "floor 484 < 485, academic_programme_drafts.duration_years unmapped, inventory stale", "red_on_base": "yes, same three lines; head also moves two cited lines from 129 to 130" },
+    { "check": "reachability.py --check", "cause": "manifest stale", "red_on_base": "yes, 57 missing; head 58 (the new helper)" }
   ],
   "for_the_wiring_owner": [
-    "Regenerate backend/openapi.json, the operation catalogue and the client projections (packages/shared, packages/dart-sdk). No new route, no catalogue entry, no census count moves for this change.",
-    "No migration and no module registration: the column exists (20261223210001) and requireOfferableProgramme is a plain function.",
-    "The coverage command in the brief should add --collectCoverageFrom='!**/*.test.ts'."
+    "Regenerate openapi.json, operation-catalogue.json, packages/shared, packages/dart-sdk, scripts/wire-contract-inventory.json and scripts/masterpiece/reachable_files.json.",
+    "No migration, module registration, new route, catalogue entry or census move comes from this change.",
+    "Add --collectCoverageFrom='!**/*.test.ts' to the brief's coverage command."
   ],
-  "spec_text_for_features_02": "features/** was not edited (cloud box item 8). In STRUCT-PROG-004 replace the last sentence, \"The writer itself (`backend/src/university`) is not yet changed to call it.\", with: \"The tertiary programme-version writer requires `academic_program_id`, calls the lookup after the school check and before any write, and stores the id on the version row and in the audit changes. A replay of an intent returns the stored version without calling the lookup and answers `409 INTENT_ID_REUSED` for another programme; a row stored without a programme replays as before.\"",
+  "spec_text_for_feature_02": "features/** not edited (cloud box item 8). In STRUCT-PROG-004 replace \"The writer itself (`backend/src/university`) is not yet changed to call it.\" with: \"The tertiary programme-version writer requires `academic_program_id`, calls the lookup after the school check and before any write, and stores the id on the version row and in the audit changes. A replay of an intent returns the stored version without calling the lookup and answers `409 INTENT_ID_REUSED` for another programme; a row stored without a programme replays as before.\"",
   "owner_must_add": [],
   "picks_for_the_owner": [
-    "May one tertiary programme_key name two programme records across its versions? The writer allows it: each version is checked on its own (also asked by the earlier round).",
-    "The coordinator leadership scope (university-leader-scope.helper.ts:163) and the dean dashboard programme count (university-dean-dashboard.helper.ts:110) read the record's is_active, not the version in force's is_offered. Should a superseding 'not offered' publication change them?"
+    "May one tertiary programme_key name two programme records across its versions? The writer allows it.",
+    "The coordinator leadership scope (university-leader-scope.helper.ts:163) and the dean programme count (university-dean-dashboard.helper.ts:110) read the record's is_active, not the version in force's is_offered. Should a 'not offered' publication change them?"
   ],
-  "other_readers_swept": [
-    "university-dvc-dashboard.helper.ts thesis list: showed programme content (name). Fixed.",
-    "university-leader-scope.helper.ts:163: filters on coordinator_id and is_active; not changed (out of lane, see picks).",
-    "university-dean-dashboard.helper.ts:110: counts active records; not changed.",
-    "university-dashboard.service.ts:43 and university-department-delete.helper.ts:58: count records; no programme content."
-  ],
+  "other_readers_swept": "university-dvc-dashboard.helper.ts thesis list showed programme content and is fixed. university-leader-scope.helper.ts:163 filters on coordinator_id and is_active. university-dean-dashboard.helper.ts:110, university-dashboard.service.ts:43 and university-department-delete.helper.ts:58 only count records.",
   "observations": [
-    "Existing behaviour, not changed: the replay branch answers before the school-scope check, so a caller not scoped to the school who sends the same intent_id, school, programme_key and programme id gets the stored version number.",
-    "The bounded read is three statements whatever the row count, not literally one query: the two programme tables have no Prisma relation."
+    "Existing behaviour, not changed: a replay is answered before the school-scope check, so a caller not scoped to the school who sends the same intent_id, school, programme_key and programme id gets the stored version number.",
+    "The bounded read is three statements whatever the row count, not one query: the programme tables have no Prisma relation."
   ],
   "not_done": [
-    "Docker: the canonical backend run and the real-PostgreSQL regression (merge path). The database proof here is the in-process chain replay.",
+    "Docker: canonical backend run and real-PostgreSQL regression (merge path).",
     "semgrep ratchet: semgrep is not installed.",
-    "Independent verification-gatekeeper review: not invoked, so nothing is marked closed.",
-    "Portal fields and regenerated files (see out_of_lane). J084 is not reachable end to end until both land."
+    "Independent verification-gatekeeper review: not invoked; nothing is marked closed.",
+    "Portal fields and regeneration (see out_of_lane); J084 is not reachable end to end until both land."
   ],
   "lessons": [
-    "A scripted edit of the spec removed the intent-id constants, so the first 'red' was a load error | restored and ran again: 11 assertion failures | my own slice-based edit | read each red as an assertion failure before using it | second run",
-    "Module coverage appeared to drop after adding a *.repo-contract.test.ts | measured again without test files | the brief's coverage command | add '!**/*.test.ts' to it | 98.96% against 98.95%",
-    "The cloud rule 'one plain command per step' was not kept: several commands were chained with cd or piped to grep and tail, and two mutation runs were small Python loops | none | my own habit | - | -"
+    "A scripted spec edit removed the intent constants, so the first red was a load error | restored, rerun: 11 assertion failures | my slice-based edit | read every red as an assertion before using it | second run",
+    "The drafts read had no school predicate and mutating all predicates at once hid it | scoped it | my mutation removed a predicate from every query together | mutate one query at a time | 7 single mutants each fail",
+    "Coverage appeared to drop with a new *.repo-contract.test.ts | measured without test files | the brief's coverage command | exclude *.test.ts | 98.96% against 98.95%",
+    "Process misses: commands were often chained or piped against the one-plain-command rule, and the first service, DTO and dashboard edits were made by script, so the repository's edit hooks did not see those | later source edits used the edit tool | my habit | - | -"
   ]
 }

@@ -1,0 +1,74 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_scope": "The two HIGH of the second round are closed and no HIGH or CRITICAL finding was found. ACCEPT does not mean the item is finished under the six-point bar (see six_point_bar).",
+  "head": "afba8b4b7c",
+  "base_note": "fix/portal-subject-degraded-20261223 is at the pinned head afba8b4b7c. dev is at e686d7eb19; the subject screen folder, apps/portal/src/lib, pages/academic/versions, tests/version-actions and tests/pages/settings/locale-policy do not differ between d01e226abb and e686d7eb19.",
+  "method": "Read of the repair diff (f0685cbb93..afba8b4b7c), the page, degradedRules.ts, useSubjectReads.ts, the degraded test, query-core 5.108.4 in node_modules and the server compare-and-set. Ran the spec tests the brief names and the portal type check. Ran the degraded test once at the test-only commit 438574d1 to check the red-first claim. No probe, mutant or new test (owner order). No browser run. No MCP tool or connector call. Work was done in git worktrees because a repository hook refused 'git checkout --detach'.",
+  "criteria": [
+    {
+      "n": 1,
+      "question": "H1 closed: J050's forged-submission case passes with no assertion edited.",
+      "result": "MET",
+      "file_line": "apps/portal/src/pages/settings/locale-policy/degradedRules.ts:37, 54-61; apps/portal/src/tests/version-actions/portal-version-actions.test.tsx:131-144",
+      "detail": "The cached value is the server's page again; the period is held in a WeakMap beside it. tests/version-actions: 2 files, 33 of 33. git diff d01e226abb..afba8b4b7c changes no existing test file."
+    },
+    {
+      "n": 2,
+      "question": "H2 closed: an answer asked in an earlier online period is asked again by itself (reconnect during the first load; leave and return), red first.",
+      "result": "MET",
+      "file_line": "degradedRules.ts:53-69; BP-ACADEMIC-SUBJECT-001.AC-005.degraded.test.tsx:283-325",
+      "detail": "At 438574d1 (new cases, old code) exactly the two new cases fail: 'Tests  2 failed | 21 passed (23)', both 'Unable to find role=\"cell\" and name \"Yes\"'. At afba8b4b7c they pass. By reading: the observer's own fetch on reconnect or remount returns the older in-flight promise (queryObserver.ts #executeFetch, query.ts fetch); when it succeeds, asked differs from the period and the effect calls refetch. A single mounted holder per key settles after that one extra read."
+    },
+    {
+      "n": 3,
+      "question": "No earlier property lost: stale label until a current read succeeds; three states for the in-force read; a stale row never actionable.",
+      "result": "MET, with the server refusal carrying the third",
+      "file_line": "SubjectVersionsPage.tsx:153-177, 219-231; useSubjectReads.ts:29-51; backend/src/locale-policy/locale-policy-subject.helper.ts:98-119",
+      "detail": "The invalidate-on-period effect the second round credited is gone. Loaded data is now re-read on reconnect because the query is enabled again with staleTime 0, and the outdated effect covers an answer from an earlier period. The cases 'a loaded list goes stale offline ... then refreshed', 'back online within the stale time' (application client) and 're-read fails' pass. Current still requires online, success and asked in this period (degradedRules.ts:70). In-force stays Yes or No only from a current answer, else Checking, Unknown or Unknown offline. Two reconnects in a row has no case and holds by reading only. A stale row is still enabled online, as in both earlier rounds; the server closes only a row active at base_version_no, else STALE_BASE_VERSION. The label is shown only when there are rows (follow_ups)."
+    },
+    {
+      "n": 4,
+      "question": "No assertion edited to pass.",
+      "result": "MET",
+      "file_line": "BP-ACADEMIC-SUBJECT-001.AC-005.degraded.test.tsx",
+      "detail": "The only test file changed since d01e226abb is this new one. git diff fcee1034..afba8b4b7c on test files removes no line."
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "MEDIUM, carried from round 2, not introduced here: LocaleTransitionActions.tsx:9-17 - a 5xx on supersede says 'The new version was refused' although the outcome is unknown (BP-GLOBAL-AC-005). The intent is kept.",
+    "MEDIUM, not introduced here, not in the earlier reports: SubjectVersionsPage.tsx:88-94, 267 - while the locale-policy view read is pending, failed or never made (offline), the variant field says 'No variant is available for this institution type yet.', with no cause or retry (INV-TRUTH-001).",
+    "LOW, by reading: SubjectVersionsPage.tsx:153, 192 - a list last loaded as empty shows 'No subjects yet.' with no out-of-date label while offline or while the reconnect re-read is pending.",
+    "LOW, by reading, new in this commit: a reconnect no longer cancels a re-read still in flight; it waits for that request (client timeout 30 s by default) and then asks again if it succeeds. If it fails, the screen shows the failure and its retry and does not ask again by itself. Nothing false is claimed.",
+    "LOW, by reading, latent: degradedRules.ts:61-69 - two mounted holders of one query key would have different periods and re-ask each other without end. There is one holder today (SubjectVersionsPage.tsx:58). Fix before another screen shares these keys.",
+    "LOW, by reading: SubjectVersionsPage.tsx:243 - a failed re-read hides the create form until a reload succeeds. The typed values are kept in page state.",
+    "LOW, carried: after a create, the in-force answer from before it stays current while its refetch runs, so the new row can read No briefly. A supersede invalidates neither read (LocaleTransitionActions.tsx:49-67).",
+    "LOW, carried: SubjectVersionsPage.tsx:179 - an archive refusal is severity info, role status, not an alert.",
+    "LOW, carried: src/tests/pages/settings/locale-policy/LocalePolicy.FR-006.test.tsx:36-77 - the source scan reads none of useSubjectReads.ts, degradedRules.ts or subjectRefusals.ts (read by grep today: no storage or queue term).",
+    "LOW, test gaps, carried: the 're-read fails' case is titled 'with the cause and a retry' and asserts only the retry; the list-403 case asserts no denial message; no case for two reconnects or a 5xx supersede."
+  ],
+  "six_point_bar": {
+    "item": "BP-ACADEMIC-SUBJECT-001 AC-005, subject screen",
+    "1_real_route_or_routed_screen": "Does not hold for the degraded cases: they render the page component with backendApi mocked.",
+    "2_backend_admits_stored_holder": "Not examined: no backend change.",
+    "3_capability_id_emitted": "Not examined; the diff changes no capability id.",
+    "4_stored_record_by_product_routes": "Not examined.",
+    "5_way_in": "Holds by reading: apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:36, unchanged by this diff.",
+    "6_record_producible": "The create form is on this screen; backend admission not examined."
+  },
+  "checks": {
+    "locale_screen_tests": "vitest run src/pages/settings/locale-policy/: Test Files  6 passed (6) / Tests  70 passed (70). src/tests/pages/settings/locale-policy/: Test Files  2 passed (2) / Tests  11 passed (11).",
+    "version_actions": "vitest run src/tests/version-actions: Test Files  2 passed (2) / Tests  33 passed (33).",
+    "related_set": "vitest related over SubjectVersionsPage.tsx, degradedRules.ts, subjectRefusals.ts, useSubjectReads.ts: Test Files  21 passed (21) / Tests  175 passed (175). The log prints 'useAuth must be used within an AuthProvider' stacks from the SignedInOnly probe; no test fails on them.",
+    "red_first": "At 438574d1, BP-ACADEMIC-SUBJECT-001.AC-005.degraded.test.tsx: Test Files  1 failed (1) / Tests  2 failed | 21 passed (23).",
+    "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0); portal diagnostic identities: 0 occurrences, 0 identities; PASS",
+    "unbounded_queries": "PASS: 8333 backend files, 1718 findMany calls, zero unbounded",
+    "god_files": "PASS: 8288 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "No browser or device run.",
+    "The LOW items marked 'by reading' were not reproduced by a test (no verifier probes under the owner order).",
+    "Backend admission and capability emission (bar points 2 to 4) not examined.",
+    "The Class Levels screen is judged separately."
+  ]
+}

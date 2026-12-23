@@ -3,17 +3,24 @@
   "branch": "feature/cloud-routes-billing-periods-20261222",
   "base": "feature/cloud-billing-periods-r2-provisional-fix1-20261222 at 6362bb13da329b8c4854db6296328b84f4583e95",
   "verdict": "PARTIAL",
-  "summary": "One read route exists and passes its route test: a platform operator with a live PLATFORM grant reads one school's stored billing periods. None of J108 or J111 to J114 is CONNECTED. No portal screen. No write, bill, charge or price.",
+  "summary": "One read route exists and passes its route test: a platform operator with a live PLATFORM grant reads one school's stored billing periods. Nothing writes those periods yet, so in real wiring the list is empty. None of J108 or J111 to J114 is CONNECTED. No portal screen. No write, bill, charge or price.",
   "built": {
     "route": "GET /platform/tenants/{tenantId}/schools/{schoolId}/billing-periods",
     "clause": "features/feature-93-workflow-account-release-recovery.md, section 'Billing periods: operator read' (BPR-1 to BPR-5, PROVISIONAL)",
     "module": "backend/src/platform-billing/platform-billing.module.ts, mounted in backend/src/app.module.ts",
     "admits": "The stored grant written by bootstrapFirstPlatformOperator (local CLI ceremony). A role label alone is refused.",
     "limits": [
+      "In real wiring this route returns only an empty list (or 404). No product route writes platform_billing_periods: the only insert is backend/src/platform-billing/billing-period.store.ts:173, and BillingPeriodService is constructed only by specs, spec helpers and test runners. The periods the route test reads were produced by that service on spec-helper ports.",
       "Served in explicit development or test runtimes only. In a release or Vercel runtime, ReleaseOperationGuard (backend/src/common/guards/release-operation.guard.ts:100-105) refuses it because it is not a compiled catalogue entry. That includes a Vercel dev deployment.",
       "The route test replaces the database with an in-memory fake, so no SQL ran against PGlite or Postgres for this route.",
       "The route test mounts the billing module, not AppModule, so the global guards (including MfaPolicyGuard) did not run. By reading the code, the bootstrap operator is tenant-less (INV-AUTHZ-174) and so passes SubscriptionGuard and LifecycleBoundaryGuard. The full application was not booted."
     ]
+  },
+  "the_bar_for_the_operator_read": {
+    "a_real_route": "MET in a module test: the real controller, service, SupabaseGuard, SupabaseStrategy and PlatformOperatorGrantGuard. AppModule was not booted.",
+    "b_stored_holder": "MET in that module test for the bootstrapped operator. A role label without a grant and a revoked grant are refused.",
+    "c_capability_ids": "Not applicable: no screen asks for a capability id.",
+    "d_product_routes": "OPEN. The first operator's grant is written by a local CLI ceremony and not by an HTTP route (backend/src/auth/role-grants/platform-operator-bootstrap.helper.ts:23-30, by design). A product route, POST /access/role-grants/platform (backend/src/auth/role-grants/role-grants.controller.ts:103), lets a live operator grant a second one. The route test used only the CLI chain."
   },
   "items": {
     "J108": {
@@ -166,8 +173,8 @@
   ],
   "owner_questions": [
     {
-      "question": "Who on the school side may read billing periods?",
-      "default_taken": "Nobody. Only the platform operator."
+      "question": "Who on the school side may read billing periods? features/feature-93-workflow-account-release-recovery.md:188 says a school administrator views billing state, but no capability names that read.",
+      "default_taken": "Nobody. Not built."
     },
     {
       "question": "Who publishes country term calendars into billing_term_calendars?",
@@ -175,7 +182,7 @@
     },
     {
       "question": "May the platform operator read one school's billing periods (BPR-1 to BPR-5)?",
-      "default_taken": "Yes, read only, marked PROVISIONAL in feature 93."
+      "default_taken": "Yes, read only, marked PROVISIONAL in feature 93. This DEPARTS from the rule that the safest default admits nobody. Feature 93 line 188 gives the operator subscription actions but does not expressly grant this read. The reason for the departure: the brief asks for a route a stored holder can use, and the read moves no money and writes nothing. To admit nobody, remove PlatformBillingModule from backend/src/app.module.ts."
     },
     {
       "question": "Do the legacy plan_* tables still need lifecycles, or do the period model and the published price list replace them?",
@@ -191,8 +198,8 @@
   "owner_must_add": [
     "Regenerate backend/openapi.json (one new route and its DTOs).",
     "Then regenerate the operation catalogue (node scripts/generate-operation-catalogue.mjs) and the shared and Dart projections.",
-    "Add the release-catalogue entry for the new route. It stays refused in release runtimes until then.",
-    "Run the route censuses over the new controller. None was run here."
+    "Add an entry for 'GET /api/v1/platform/tenants/:tenantId/schools/:schoolId/billing-periods' in backend/src/release-catalogue/release-catalogue.entries.ts. The route stays refused in release runtimes until then.",
+    "Run the route censuses over the new controller, at least backend/src/common/validation/controller-response-schema-invariant.spec.ts and backend/src/common/validation/G3.6.release-route-validation-census.spec.ts. None was run here, so either may need an update."
   ],
   "not_done": [
     "J108, J111, J112, J113, J114 legacy table lifecycles.",

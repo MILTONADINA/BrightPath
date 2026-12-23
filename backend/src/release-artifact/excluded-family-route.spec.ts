@@ -71,6 +71,12 @@ describe('FR-003 release catalogue against the release build', () => {
   describe('an excluded-family operation that is enabled fails', () => {
     it.each<[string, Partial<SurvivalEntry>]>([
       ['a manifest-independent boot rule', { boot_rule: 'TCB_ONLY' }],
+      ['a pre-principal boot rule', { boot_rule: 'PRE_PRINCIPAL_THROTTLED' }],
+      ['a provider boot rule', { boot_rule: 'PROVIDER_AUTHENTICATED' }],
+      [
+        'a boot route',
+        { boot_route_kind: 'CALLBACK', boot_rule: 'MANIFEST_ADMITTED' },
+      ],
       [
         'a control-plane declaration',
         { control_plane: { kind: 'PREREQUISITE', bindings: [] } },

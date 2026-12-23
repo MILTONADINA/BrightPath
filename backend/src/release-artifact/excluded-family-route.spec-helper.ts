@@ -15,6 +15,7 @@ export type SurvivalEntry = Pick<
   | 'requirement_id'
   | 'dependencies'
   | 'boot_rule'
+  | 'boot_route_kind'
   | 'control_plane'
   | 'scheduled_control_plane'
 >;

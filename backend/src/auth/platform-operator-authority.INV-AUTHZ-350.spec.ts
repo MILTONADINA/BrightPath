@@ -16,9 +16,11 @@ import { APP_ROLES, type AppRole } from './app-roles';
 import { decideMfaPolicy } from './mfa-policy.guard';
 import { ASSESSED_PLATFORM_ROUTES } from './platform-operator-authority.routes.spec-helper';
 import {
+  isPlatformPath,
   LISTED_PLATFORM_ROUTES,
   PLATFORM_ROUTES_OUTSIDE_ROLES_GUARD,
   proveListedRoute,
+  unlistedPlatformRoutes,
 } from './platform-routes-outside-roles-guard.spec-helper';
 import {
   CALLER,
@@ -28,7 +30,9 @@ import {
   type CallerName,
 } from './platform-operator-authority.world.spec-helper';
 import { buildRequestAuthorizationSnapshot } from './request-authorization-snapshot.helper';
+import { IS_PUBLIC_KEY } from './public.decorator';
 import { ROLES_KEY } from './roles.decorator';
+import { SKIP_ROLES_KEY } from './skip-roles.decorator';
 import { RolesGuard } from './roles.guard';
 
 const reflector = new Reflector();
@@ -74,6 +78,50 @@ describe('INV-AUTHZ-350 every platform route', () => {
         .map((route) => route.binding)
         .filter((b) => !(b in LISTED_PLATFORM_ROUTES)),
     ).toEqual([]);
+  });
+
+  it('closes over every route under /platform/ by path, role marker or none', () => {
+    expect(compiled.filter(isPlatformPath).length).toBeGreaterThanOrEqual(118);
+    expect(unlistedPlatformRoutes(compiled)).toEqual([]);
+    // Planted: a handler under /platform/ with no guard and no role is red.
+    class PlantedController {
+      open(): void {}
+    }
+    const planted: CompiledRoute = {
+      ...compiled.filter(isPlatformPath)[0],
+      binding: 'GET /api/v1/platform/planted',
+      controller: PlantedController,
+      handler: PlantedController.prototype.open,
+    };
+    expect(unlistedPlatformRoutes([...compiled, planted])).toEqual([
+      'GET /api/v1/platform/planted',
+    ]);
+  });
+
+  it('pins the /platform/ routes where RolesGuard checks no role', () => {
+    // @SkipRoles or @Public passes the guard, so a new one is a new open door
+    // until its own check is read. These five: check-admin answers the caller's
+    // own flag, stripe-settings the publishable key, the two provisioning
+    // routes have their own guard, country-profiles asks for a catalogue
+    // operator in its service.
+    const skipped = compiled
+      .filter(isPlatformPath)
+      .filter((route) =>
+        [SKIP_ROLES_KEY, IS_PUBLIC_KEY].some((key) =>
+          reflector.getAllAndOverride<boolean>(key, [
+            route.handler,
+            route.controller,
+          ]),
+        ),
+      )
+      .map((route) => route.binding);
+    expect(skipped.sort()).toEqual([
+      'GET /api/v1/platform/check-admin/:userId',
+      'GET /api/v1/platform/stripe-settings',
+      'GET /api/v1/platform/tenants/provision/:intentId',
+      'POST /api/v1/platform/tenants/provision',
+      'PUT /api/v1/platform/country-profiles/:code',
+    ]);
   });
 
   it('keeps the list outside RolesGuard closed: each group names its ruling', () => {

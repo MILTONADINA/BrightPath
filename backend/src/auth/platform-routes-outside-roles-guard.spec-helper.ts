@@ -8,6 +8,7 @@ import {
   ForbiddenException,
   type CanActivate,
   type ExecutionContext,
+  type INestApplication,
   type Type,
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -18,6 +19,16 @@ import {
 } from '../common/testing/app-module-routes.spec-helper';
 import type { TenancyLifecycleCapability } from '../common/capabilities/tenancy-lifecycle.capabilities';
 import { TenancyLifecycleAuthority } from '../tenancy-lifecycle/tenancy-lifecycle-authority.port';
+import { PlatformInvitationGate } from '../identity/platform-administrator-invitations.controller';
+import { IdentityInvitationsService } from '../identity/identity-invitations.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { attachSnapshot } from '../auth-ceremonies/authorization-snapshot.helper';
+import {
+  CALLER,
+  platformAuthorityWorld,
+} from './platform-operator-authority.world.spec-helper';
+import { RecentReauthGuard } from './recent-reauth.guard';
+import type { RequestAuthorizationSnapshot } from './request-authorization-snapshot.helper';
 import { RolesGuard } from './roles.guard';
 import { SupabaseGuard } from './supabase.guard';
 
@@ -31,7 +42,21 @@ export type Admission =
   | {
       ownerAuthority: TenancyLifecycleCapability;
       asks: 'assert' | 'assertGranted';
-    };
+    }
+  /**
+   * After a recent sign-in the handler asks the lifecycle authority for this
+   * capability; the holder may act on any tenant, so no path check precedes it.
+   */
+  | {
+      handlerAuthority: TenancyLifecycleCapability;
+      asks: 'assert' | 'assertGranted';
+    }
+  /**
+   * The service admits: a second-factor session of a person, not a support
+   * session, holding a live platform operator grant. The named guard on the
+   * route is release admission only and decides nothing about the caller.
+   */
+  | { operatorGrantInService: Type<CanActivate> };
 
 export interface OutsideRolesGuardGroup {
   name: string;
@@ -73,8 +98,30 @@ export const OWNER_ADMITTED_PLATFORM_ROUTES: OutsideRolesGuardGroup = {
   },
 };
 
+export const SELF_GATED_PLATFORM_ROUTES: OutsideRolesGuardGroup = {
+  name: 'SELF_GATED_PLATFORM_ROUTES',
+  reason:
+    'Each admits by its own gate and no role label: the SAAS_ACTIVATE authority (feature 30 FR-050), or the live platform operator grant read by the invitation service (BP-INVITATION-ISSUE-001).',
+  ledger: 'Ledger BM-163',
+  review: 'merge-receipts/verifier-owner-admitted-platform-routes.json',
+  ruling: 'supervisor ruling 2026-12-23, owner confirms before main',
+  routes: {
+    'GET /api/v1/platform/tenants/:tenantId/activation-offers': {
+      handlerAuthority: 'saas.activate',
+      asks: 'assertGranted',
+    },
+    'POST /api/v1/platform/tenants/:tenantId/subscriptions': {
+      handlerAuthority: 'saas.activate',
+      asks: 'assert',
+    },
+    'POST /api/v1/platform/tenants/:tenantId/administrator-invitations': {
+      operatorGrantInService: PlatformInvitationGate,
+    },
+  },
+};
+
 export const PLATFORM_ROUTES_OUTSIDE_ROLES_GUARD: readonly OutsideRolesGuardGroup[] =
-  [OWNER_ADMITTED_PLATFORM_ROUTES];
+  [OWNER_ADMITTED_PLATFORM_ROUTES, SELF_GATED_PLATFORM_ROUTES];
 
 export const LISTED_PLATFORM_ROUTES: Readonly<Record<string, Admission>> =
   Object.assign(
@@ -97,11 +144,7 @@ async function proveOwnerAuthority(
   route: CompiledRoute,
   admission: Extract<Admission, { ownerAuthority: unknown }>,
 ): Promise<void> {
-  const refuse = () =>
-    jest
-      .fn()
-      .mockRejectedValue(new ForbiddenException('refused by the authority'));
-  const authority = { assert: refuse(), assertGranted: refuse() };
+  const authority = refusingAuthority();
   let tenant: string | null = OWN;
   const module = await Test.createTestingModule({
     controllers: [route.controller as Type<unknown>],
@@ -109,36 +152,19 @@ async function proveOwnerAuthority(
   })
     .useMocker(() => ({}))
     .overrideGuard(SupabaseGuard)
-    .useValue({
-      canActivate(context: ExecutionContext) {
-        Object.assign(context.switchToHttp().getRequest<object>(), {
-          user: {
-            sub: PERSON,
-            id: PERSON,
-            userId: PERSON,
-            tenant_id: tenant,
-          },
-        });
-        return true;
-      },
-    })
+    .useValue(
+      signedIn(() => ({
+        sub: PERSON,
+        id: PERSON,
+        userId: PERSON,
+        tenant_id: tenant,
+      })),
+    )
     .compile();
   const app = module.createNestApplication({ logger: false });
   await app.init();
   try {
-    const [method, pattern] = route.binding.split(' ');
-    const call = async (pathTenant: string) => {
-      const path = pattern
-        .replace('/api/v1', '')
-        .replace(':tenantId', pathTenant)
-        .replace(':planId', PLAN);
-      const server = app.getHttpServer() as Parameters<typeof request>[0];
-      const sent =
-        method === 'GET'
-          ? request(server).get(path)
-          : request(server).post(path).send({});
-      return (await sent).status;
-    };
+    const call = (pathTenant: string) => send(app, route, pathTenant);
     expect(await call(OTHER)).toBe(403);
     tenant = null;
     expect(await call(OWN)).toBe(403);
@@ -157,6 +183,157 @@ async function proveOwnerAuthority(
   }
 }
 
+/**
+ * The routes under /platform/, by their path and not by any role marker, that
+ * neither run RolesGuard nor are listed with what admits instead.
+ */
+export function unlistedPlatformRoutes(
+  routes: readonly CompiledRoute[],
+): string[] {
+  return routes
+    .filter((route) => isPlatformPath(route))
+    .filter((route) => !routeGuards(route).includes(RolesGuard))
+    .map((route) => route.binding)
+    .filter((binding) => !(binding in LISTED_PLATFORM_ROUTES));
+}
+
+export const isPlatformPath = (route: CompiledRoute): boolean =>
+  route.binding.split(' ')[1].startsWith('/api/v1/platform/');
+
+/** One request to the route with the given path tenant; answers the status. */
+async function send(
+  app: INestApplication,
+  route: CompiledRoute,
+  pathTenant: string,
+): Promise<number> {
+  const [method, pattern] = route.binding.split(' ');
+  const path = pattern
+    .replace('/api/v1', '')
+    .replace(':tenantId', pathTenant)
+    .replace(':planId', PLAN);
+  const server = app.getHttpServer() as Parameters<typeof request>[0];
+  const sent =
+    method === 'GET'
+      ? request(server).get(path)
+      : request(server).post(path).send({});
+  return (await sent).status;
+}
+
+const refusingAuthority = () => {
+  const refuse = () =>
+    jest
+      .fn()
+      .mockRejectedValue(new ForbiddenException('refused by the authority'));
+  return { assert: refuse(), assertGranted: refuse() };
+};
+
+/**
+ * A stale sign-in is refused before the authority is asked; after it the
+ * authority's refusal is the answer, asked for exactly this capability.
+ */
+async function proveHandlerAuthority(
+  route: CompiledRoute,
+  admission: Extract<Admission, { handlerAuthority: unknown }>,
+): Promise<void> {
+  const authority = refusingAuthority();
+  let recent = false;
+  const module = await Test.createTestingModule({
+    controllers: [route.controller as Type<unknown>],
+    providers: [{ provide: TenancyLifecycleAuthority, useValue: authority }],
+  })
+    .useMocker(() => ({}))
+    .overrideGuard(SupabaseGuard)
+    .useValue(signedIn(() => ({ sub: PERSON, tenant_id: null })))
+    .overrideGuard(RecentReauthGuard)
+    .useValue({ canActivate: () => recent })
+    .compile();
+  const app = module.createNestApplication({ logger: false });
+  await app.init();
+  try {
+    expect(await send(app, route, OTHER)).toBe(403);
+    expect(authority.assert).not.toHaveBeenCalled();
+    expect(authority.assertGranted).not.toHaveBeenCalled();
+    recent = true;
+    expect(await send(app, route, OTHER)).toBe(403);
+    expect(authority[admission.asks]).toHaveBeenCalledWith(
+      PERSON,
+      admission.handlerAuthority,
+      ...(admission.asks === 'assert' ? [expect.anything()] : []),
+    );
+  } finally {
+    await app.close();
+  }
+}
+
+/**
+ * The real service: a support session and a session without a second factor
+ * are refused before any grant is read; a person with the platform label and no
+ * grant is refused by that read; the live operator gets past it (404 here, the
+ * tenant does not exist).
+ */
+async function proveOperatorGrantInService(
+  route: CompiledRoute,
+  releaseGate: Type<CanActivate>,
+): Promise<void> {
+  const world = platformAuthorityWorld();
+  const prisma = Object.assign(world.prisma, {
+    tenants: { findUnique: jest.fn().mockResolvedValue(null) },
+  });
+  const grantRead = jest.spyOn(prisma.access_grants, 'findMany');
+  let session = { sub: CALLER.live, actorSub: 'support-1', secondFactor: true };
+  const module = await Test.createTestingModule({
+    controllers: [route.controller as Type<unknown>],
+    providers: [
+      IdentityInvitationsService,
+      { provide: PrismaService, useValue: prisma },
+    ],
+  })
+    .useMocker(() => ({}))
+    .overrideGuard(SupabaseGuard)
+    .useValue({
+      canActivate(context: ExecutionContext) {
+        const req = context.switchToHttp().getRequest<object>();
+        const { sub, actorSub, secondFactor } = session;
+        Object.assign(req, { user: { sub, actorSub: actorSub || undefined } });
+        attachSnapshot(req, {
+          kind: 'request',
+          subjectId: sub,
+          mfa: { sessionProven: secondFactor },
+        } as RequestAuthorizationSnapshot);
+        return true;
+      },
+    })
+    .overrideGuard(releaseGate)
+    .useValue({ canActivate: () => true })
+    .overrideGuard(RecentReauthGuard)
+    .useValue({ canActivate: () => true })
+    .compile();
+  const app = module.createNestApplication({ logger: false });
+  await app.init();
+  try {
+    expect(await send(app, route, OTHER)).toBe(403);
+    session = { sub: CALLER.live, actorSub: '', secondFactor: false };
+    expect([401, 403]).toContain(await send(app, route, OTHER));
+    expect(grantRead).not.toHaveBeenCalled();
+    session = { sub: CALLER.noGrant, actorSub: '', secondFactor: true };
+    expect(await send(app, route, OTHER)).toBe(403);
+    expect(grantRead).toHaveBeenCalled();
+    session = { sub: CALLER.live, actorSub: '', secondFactor: true };
+    expect(await send(app, route, OTHER)).toBe(404);
+  } finally {
+    await app.close();
+  }
+}
+
+const signedIn = (user: () => object): CanActivate => ({
+  canActivate(context: ExecutionContext) {
+    Object.assign(context.switchToHttp().getRequest<object>(), {
+      user: user(),
+    });
+    return true;
+  },
+});
+
 /** A listed route is outside RolesGuard and really has what it names. */
 export async function proveListedRoute(route: CompiledRoute): Promise<void> {
   const admission = LISTED_PLATFORM_ROUTES[route.binding];
@@ -164,6 +341,20 @@ export async function proveListedRoute(route: CompiledRoute): Promise<void> {
   expect(guards).not.toContain(RolesGuard);
   if ('guard' in admission) {
     expect(guards).toContain(admission.guard);
+    return;
+  }
+  if ('operatorGrantInService' in admission) {
+    expect(guards).toEqual([
+      SupabaseGuard,
+      admission.operatorGrantInService,
+      RecentReauthGuard,
+    ]);
+    await proveOperatorGrantInService(route, admission.operatorGrantInService);
+    return;
+  }
+  if ('handlerAuthority' in admission) {
+    expect(guards).toEqual([SupabaseGuard, RecentReauthGuard]);
+    await proveHandlerAuthority(route, admission);
     return;
   }
   expect(guards).toEqual([SupabaseGuard]);

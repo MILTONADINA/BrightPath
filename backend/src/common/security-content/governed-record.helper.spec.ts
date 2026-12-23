@@ -4,6 +4,7 @@ import {
   applyOnce,
   governedPageLimit,
   intentConflict,
+  pageByField,
   requireNamedApprover,
   requirePlatformOperator,
 } from './governed-record.helper';
@@ -120,5 +121,19 @@ describe('feature 33 governed lists are bounded (F2)', () => {
     [100000, 100],
   ])('a page asked for %s holds at most %s', (asked, held) => {
     expect(governedPageLimit(asked)).toBe(held);
+  });
+
+  it('asks storage for one row past the cap, whatever the caller asks', async () => {
+    const taken: number[] = [];
+    await pageByField(
+      { limit: 1000 },
+      'created_at',
+      () => Promise.resolve(null),
+      (_after, _orderBy, take) => {
+        taken.push(take);
+        return Promise.resolve([]);
+      },
+    );
+    expect(taken).toEqual([101]);
   });
 });

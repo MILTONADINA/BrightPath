@@ -81,32 +81,37 @@ export class GovernedFakeDb {
   readonly client: PrismaService;
 
   constructor() {
-    // An instance of the service it stands in for; no real client is built.
-    const service: unknown = Object.create(PrismaService.prototype);
-    if (!(service instanceof PrismaService)) throw new Error('not a service');
-    const root = Object.assign(service, {
-      $transaction: async <T>(work: (tx: unknown) => Promise<T>) => {
-        const before = Object.entries(this.tables).map(
-          ([name, rows]): [string, Row[]] => [name, [...rows]],
-        );
-        try {
-          return await work(this.client);
-        } catch (error) {
-          for (const name of Object.keys(this.tables)) this.tables[name] = [];
-          for (const [name, rows] of before) this.tables[name] = rows;
-          throw error;
-        }
-      },
-    });
-    this.client = new Proxy(root, {
-      get: (target, property) => {
-        if (Object.hasOwn(target, property) || property in Object.prototype) {
-          const own: unknown = Reflect.get(target, property);
-          return own;
+    const transaction = async <T>(work: (tx: unknown) => Promise<T>) => {
+      const before = Object.entries(this.tables).map(
+        ([name, rows]): [string, Row[]] => [name, [...rows]],
+      );
+      try {
+        return await work(this.client);
+      } catch (error) {
+        for (const name of Object.keys(this.tables)) this.tables[name] = [];
+        for (const [name, rows] of before) this.tables[name] = rows;
+        throw error;
+      }
+    };
+    // What a spec may replace (a spy) lives here, never on the service.
+    const own = new Map<PropertyKey, unknown>([['$transaction', transaction]]);
+    // A constructed service gives the fake its type; no property of it is
+    // reached, so nothing connects.
+    this.client = new Proxy(new PrismaService(), {
+      get: (_service, property) => {
+        if (own.has(property) || property in Object.prototype) {
+          const value: unknown = own.has(property)
+            ? own.get(property)
+            : Reflect.get(Object.prototype, property);
+          return value;
         }
         return property === 'then'
           ? undefined
           : this.delegate(String(property));
+      },
+      set: (_service, property, value: unknown) => {
+        own.set(property, value);
+        return true;
       },
     });
   }

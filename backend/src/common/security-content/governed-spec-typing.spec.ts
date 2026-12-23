@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import * as ts from 'typescript';
 
 /**
  * The specs of the governed record lifecycles (feature 33 FR-016..FR-020) are
@@ -20,15 +21,49 @@ const SPECS = [
   'security-ops/security-retention-policies.service.spec.ts',
 ];
 
-const ERASING = /\bas\s+(?:never|any|unknown)\b/;
+const ERASING = new Set([
+  ts.SyntaxKind.AnyKeyword,
+  ts.SyntaxKind.NeverKeyword,
+  ts.SyntaxKind.UnknownKeyword,
+]);
+
+/** One `line: text` entry for each assertion that erases a type. */
+function erasures(source: string): string[] {
+  const file = ts.createSourceFile('spec.ts', source, ts.ScriptTarget.Latest);
+  const found: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (
+      (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) &&
+      ERASING.has(node.type.kind)
+    ) {
+      const start = node.getStart(file);
+      const { line } = file.getLineAndCharacterOfPosition(start);
+      found.push(`${line + 1}: ${source.slice(start, node.end)}`);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return found;
+}
 
 describe('feature 33 governed specs keep their types (F3)', () => {
+  it('sees an erasing assertion however it is written', () => {
+    const sample = [
+      'const a = b as',
+      '  never;',
+      'const c = <any>d;',
+      'const e = f as unknown as G;',
+      "const text = 'h as never';",
+    ].join('\n');
+    expect(erasures(sample).map((entry) => entry.split(':')[0])).toEqual([
+      '1',
+      '3',
+      '4',
+    ]);
+  });
+
   it.each(SPECS)('%s asserts no type away', (spec) => {
-    const found = readFileSync(join(__dirname, '../..', spec), 'utf8')
-      .split('\n')
-      .flatMap((line, index) =>
-        ERASING.test(line) ? [`${index + 1}: ${line.trim()}`] : [],
-      );
-    expect(found).toEqual([]);
+    const source = readFileSync(join(__dirname, '../..', spec), 'utf8');
+    expect(erasures(source)).toEqual([]);
   });
 });

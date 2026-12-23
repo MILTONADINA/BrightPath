@@ -1,0 +1,149 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT at 7281aeee. Own tests PASS on this head; [36], [43], [44] PASS on the builder's run at 3281a7b2 (only the builder's report differs), not re-run; [6] is still red and [17]/[60] have not run: join steps below.",
+  "head": "7281aeeefe1a02641dece8f8151c1684f534d3de",
+  "brief": "lead-verify-auto-finance-governance-wiring",
+  "basis": "Merge bar of supervisor O83 under the owner order of 05:45 (spec tests only, no gate sections, sweeps, mutants or probes). The brief's 'only point to check' also names section [6]; that part is NOT met and is listed below rather than counted, because O83 leaves [6] out and what keeps it red is outside the repair lane.",
+  "criteria": [
+    {
+      "point": "Both governance controllers and services registered in FinanceModule, which AppModule imports (app.module.ts:241)",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/finance/finance.module.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 9 passed, 9 total"
+    },
+    {
+      "point": "Six catalogue entries DISABLED: literal copy equals fragment, bindings equal compiled routes, no manifest admits them",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/release-catalogue/release-catalogue-finance-governance.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 3 passed, 3 total"
+    },
+    {
+      "point": "Refusal of the six routes in a release runtime",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/finance/finance-governed-routes.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 8 passed, 8 total",
+      "read": "The test covers authority absent only. With authority present, release-authority-decision.helper.ts decideAdmission needs a trusted manifest that opens the id, and no file outside the catalogue names these ids or routes. Both guards are global (app.module.ts:425,431)."
+    },
+    {
+      "point": "Operation catalogue generator check",
+      "result": "PASS",
+      "command": "node scripts/generate-operation-catalogue.mjs --check",
+      "last_line": "sha256:f7da90094f0eaf0ffd94d6c30075be0c8c9bc37bedc698121cbd835458cc1c0b count=3332 unclassified=67 check"
+    },
+    {
+      "point": "Own test: fund and provider governance",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/finance/finance-governance.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 36 passed, 36 total"
+    },
+    {
+      "point": "Own test: procurement governance",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/finance/procurement-governance.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 64 passed, 64 total"
+    },
+    {
+      "point": "Own tests: other backend specs, one command each",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest <spec> --maxWorkers=2",
+      "last_line": "finance-subscription-catalog.service 13/13; finance-legacy-plan-table 3/3; finance-adjudication-writes 3/3; finance-platform-writes.service 30/30; module-build-finance-admission 18/18; openapi-nullable-string-contract 2/2; platform-route-operations.INV-AUTHZ-344 18/18"
+    },
+    {
+      "point": "Own tests: repo-contract files, one command each",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest --config jest.repo-contract.config.js <test> --maxWorkers=2",
+      "last_line": "module-build-finance.J106 1/1; module-build-finance.governance 1/1; module-build-finance.procurement 1/1; finance-legacy-plan-table 4/4"
+    },
+    {
+      "point": "Portal tests of the J055 files (in the piece when run; now also in dev)",
+      "result": "PASS",
+      "command": "pnpm --filter @brightpath/portal exec vitest run <test> --no-coverage --maxWorkers=2",
+      "last_line": "operatorJourney 17/17; operatorPageAdmission 7/7; FR-010.prototypeModulesAbsent 7/7; PlatformTenantLifecycle.US-36.3 5/5; admin-invitation.g52 10/10"
+    },
+    {
+      "point": "Backend type check",
+      "result": "PASS",
+      "command": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false",
+      "last_line": "tsc exit 0"
+    },
+    {
+      "point": "Portal type check",
+      "result": "PASS",
+      "command": "pnpm --filter @brightpath/portal typecheck",
+      "last_line": "PASS"
+    },
+    {
+      "point": "F5: restore notes for finance_governance_drafts and finance_governance_versions (20261222122000, lines 1-11)",
+      "result": "PASS",
+      "command": "node scripts/check-restore-note-dependencies.mjs --check",
+      "last_line": "PASS: restore-note dependencies - 293 notes, 0 problems"
+    },
+    {
+      "point": "Gate [36]",
+      "result": "PASS (builder's run, not re-run)",
+      "command": "builder's report, gates_run_at 3281a7b2",
+      "last_line": "PASS: 627 Flutter test files — 0 orphans"
+    },
+    {
+      "point": "Gate [43]",
+      "result": "PASS (builder's run, not re-run)",
+      "command": "builder's report, gates_run_at 3281a7b2",
+      "last_line": "PASS"
+    },
+    {
+      "point": "Gate [44]",
+      "result": "PASS (builder's run, not re-run)",
+      "command": "builder's report, gates_run_at 3281a7b2",
+      "last_line": "PASS"
+    },
+    {
+      "point": "Gate [6]",
+      "result": "FAIL (builder's run, not re-run)",
+      "command": "builder's report, gates_run_at 3281a7b2",
+      "last_line": "# duration_ms 18000.22818",
+      "note": "Builder's causes: HTTP census pin 158 should be 164; portal release-call inventory stale with the six new ids; initdb refuses to run as root."
+    },
+    {
+      "point": "Stands alone against origin/dev",
+      "result": "PASS",
+      "command": "git diff --shortstat origin/dev...HEAD ; git merge-tree --write-tree origin/dev HEAD",
+      "last_line": "39 commits, 60 files changed, 10966 insertions(+), 117 deletions(-); merge-tree exit 0",
+      "note": "Measured against dev 8578a2ca. PR #931 (J055) merged during this session (12:25:31Z); against the earlier dev a070271e the piece brought 50 commits and 79 files, J055 included."
+    },
+    {
+      "point": "Tenant and school scope of the six newly mounted routes (read, not probed)",
+      "result": "PASS",
+      "command": "code reading",
+      "last_line": "Tenant comes from the principal on all six. Fund/provider draft and publish check the school (finance-governance.controller.ts:72) and a current school grant (publish helper:55; drafter refused at :57); the list filters tenant, schools and grant (list helper:45-47). Procurement draft checks the school (service:62); publish loads the draft by tenant and school scope (publish helper:41) and refuses while no approver port is bound; the list filters tenant and schools (store helper pendingDrafts)."
+    },
+    {
+      "point": "Required pre-push check: unbounded queries",
+      "result": "PASS",
+      "command": "python3 scripts/code-quality-subgates.py unbounded-queries",
+      "last_line": "PASS: 8293 backend files, 1697 findMany calls, zero unbounded"
+    },
+    {
+      "point": "Required pre-push check: god files",
+      "result": "PASS",
+      "command": "python3 scripts/code-quality-subgates.py god-files",
+      "last_line": "PASS: 8235 source files scanned with four per-tree floors"
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "JOIN, blocks a green dev: gate [69] is expected to refuse the merged tree (not run). The piece adds 20261222122000_finance_governance_publication.sql, older than dev's newest 20261223042000_finance_generation_tenant_removal.sql (rule: scripts/check-migration-order.mjs:142). Renumber it, and the declarations entry and restore notes that name it, at the join.",
+    "JOIN: 8 suites (13 tests) were red in the builder's run at 3281a7b2 and were not re-run: separation-of-duty census, G5.5 census, G3.3 catalogue-scope census, G3.3 first half, production-mode admission census, FR-007, dto-invariants FR-004, SEC-F18 timing (builder says it also fails on the base). Apart from SEC-F18 they need the builder's owner_must_add entries, or dev goes red when this merges.",
+    "REVIEW for the two permission censuses: the organization_id fields of the three DTOs (dto-invariants) and the missing route-level grant guard (G3.3) are backed by the service or controller checks cited in criteria. Procurement draft and list rest on role plus school scope only, with no named grant.",
+    "JOIN: builder also reports [27] (packages/shared projection stale by 6 operations), [41], [48], [72] (four Json columns unregistered), [84], [93] and [99] red. Not re-run.",
+    "JOIN: dev changed backend/openapi.json, backend/prisma/schema.prisma and scripts/migration-review-declarations.json since the merge base; the merge is textually clean, so re-run the openapi freshness check and generators on the merged tree.",
+    "TEST GAP: no test asserts that a release runtime WITH release authority refuses these six routes.",
+    "OWNER: the six operation ids cannot be changed once published (builder's design_choices)."
+  ],
+  "owner_questions": [],
+  "not_done": [
+    "No gate section was run ([6], [36], [43], [44] included): owner order 05:45. Their states above are the builder's; git diff --stat 3281a7b2 7281aeee shows only docs/evidence/cloud-finance-governance-wiring-report.json.",
+    "[17] and [60] apply under O83 because the piece carries migrations; they need Docker and neither the builder nor this check completed them.",
+    "Nothing was run on the merged tree (piece plus dev 8578a2ca).",
+    "The routes were not exercised over HTTP against a database."
+  ]
+}

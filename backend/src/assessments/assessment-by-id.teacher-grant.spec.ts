@@ -114,6 +114,22 @@ describe('FR-004 one assessment for a grant-only teacher', () => {
     await expect(read(w, 'cross')).rejects.toThrow(NotFoundException);
   });
 
+  it.each([
+    ['in the sibling school', SCHOOL_A2],
+    ['tenant-wide', null],
+  ])(
+    'FR-004 a non-admitting label %s does not widen the grant',
+    async (_name, school) => {
+      const w = world();
+      seedLabel(w, 'librarian', school);
+      seedTeacherGrant(w);
+      await expect(read(w, 'own')).resolves.toMatchObject({ id: 'own' });
+      await expect(read(w, 'sibling-school')).rejects.toThrow(
+        NotFoundException,
+      );
+    },
+  );
+
   it('FR-004 a grant in the sibling school reads only that school', async () => {
     const w = world();
     seedTeacherGrant(w, { organization_id: SCHOOL_A2 });

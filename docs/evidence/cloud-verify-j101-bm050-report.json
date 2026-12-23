@@ -1,0 +1,99 @@
+{
+  "verdict": "ACCEPT",
+  "head": "d787a6c71fbdd24335bb73e766920301d1456644",
+  "judged_diff": "353eaf5c96..d787a6c71f",
+  "criteria": [
+    {
+      "id": 1,
+      "question": "A version is dated by the policy of the school it was filed in",
+      "result": "PASS",
+      "evidence": [
+        "FR-025 at head says it: features/feature-77-research-supervision.md:157. The dating sentence was changed in this same diff. Before, it said 'the school's latest research time policy', while the code took the zone from version 1's school and the day from the latest version.",
+        "Applied: backend/src/university/university-thesis-read.helper.ts:115-124 takes created_at and organization_id from the highest version and matches the policy on that school and the tenant.",
+        "The filing school is the programme's school at filing: university-research-submission.service.ts:51 and :127. The service only creates these rows; no product code that updates the column was found.",
+        "Tests 'a version filed after a move...' and 'a version filed before a move...' pass."
+      ]
+    },
+    {
+      "id": 2,
+      "question": "Research list, pending queue and both research counts are bounded by the current programme's school",
+      "result": "PASS",
+      "evidence": [
+        "One filter: university-research-project-scope.helper.ts:33-50.",
+        "GET /university/research: university-dvc-dashboard.helper.ts:78-81. Pending queue: university-dvc-pending.helper.ts:24-32. Both counts: university-dvc-dashboard.helper.ts:22-28 and :45-52.",
+        "Scope is server-derived from the rows that authorised the route (auth/roles.guard.ts, university-authorization-context.helper.ts). No caller input selects it.",
+        "The school is joined at read time, so after a move the old school loses these reads and the new school gains them. A caller with no school matches nothing.",
+        "FR-022 (line 153) says so. Independently of this diff, loadResearchProjectInScope (helper :52-68) and the FR-025 scope sentence already named the current programme's school at 353eaf5c96."
+      ]
+    },
+    {
+      "id": 3,
+      "question": "Changed SEC-F8-SIB-6 expectation: spec meaning or weakened test",
+      "result": "PASS",
+      "evidence": [
+        "university-dvc-pending.helper.spec.ts:96-132. The assertion is still an exact toEqual. The learner-school predicate is replaced by a programme-school predicate with its own tenant_id; no predicate is left open.",
+        "FR-022 says 'never by the learner's school alone', so the new value is the spec's meaning.",
+        "The thesis case in the same block changed its name only."
+      ]
+    },
+    {
+      "id": 4,
+      "question": "Can staff of a school still read a project outside their school's programme and their tenant-wide duty",
+      "result": "PASS (no path found)",
+      "evidence": [
+        "University lists and counts use the programme-school filter. Item reads under university/research load through loadResearchProjectInScope or loadProjectForCaller (programme school).",
+        "Assigned list: university-research-supervision-read.helper.ts:104-118. Academic list: academic/research-project-organization-scope.helper.ts, researchProjectScopeWhere. Both bound by programme school.",
+        "A role row with no school is tenant-wide by design (INV-TENANCY-002).",
+        "Within a school where the caller does hold a row, see findings[0]."
+      ]
+    },
+    {
+      "id": 5,
+      "question": "Counts bounded the same way as the lists",
+      "result": "PASS for school-scoped callers",
+      "evidence": [
+        "Research: counts and queue use the same filter and the same three pending statuses.",
+        "Theses: count and page share THESES and thesisWhere in university-thesis-read.helper.ts.",
+        "Tenant-wide callers only: see follow_ups[0]."
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "severity": "MEDIUM",
+      "category": "school boundary / permission",
+      "pre_existing": true,
+      "blocks_this_diff": false,
+      "file": "backend/src/university/university-dvc-dashboard.helper.ts:70-74 and :78-96",
+      "summary": "institutionalReader is true if ANY authorising row is admin, vice_chancellor, deputy_vice_chancellor or dean, while the school list is the union of all authorising rows. A dean of school A who is also a lecturer in school B reads B's projects on GET /university/research without the supervisor relationship (title, status, dates; newest 10).",
+      "proof": "Read from code, not run. The role test is unchanged by 353eaf5c96..d787a6c71f.",
+      "suggested_fix": "Compute the schools of the institutional rows apart from the schools of the lecturer rows, and apply the supervisor OR to the latter."
+    }
+  ],
+  "follow_ups": [
+    "LOW, pre-existing: for a tenant-wide caller the research queue filters on research_projects.tenant_id only (university-dvc-pending.helper.ts:24-25), while the counts and GET /university/research also require the enrolment and learner to be in the tenant. Totals differ only for a row whose enrolment points at another tenant.",
+    "Six-point bar (read scoping and version dating). 1: not held, the new tests call the helpers, not the HTTP routes. 2: not held by test, the caller context in these tests is hand-built. 3 and 5: not applicable, no screen changed. 4 and 6: not shown. The university family is also refused by the release gate (LATER_TRANCHE). The verdict accepts the scope fix, not the item as finished.",
+    "d787a6c71f moves GUARDED_HISTORY_JEST_TEST_FLOOR from 270 to 274 in scripts/run-r124-finance-postgres-regression.sh. It only tightens and matches four added tests, but the cloud rules bar builders from floor changes; the lead should confirm it at the join. The other eight files of that floor were not run.",
+    "Join: dev head 8dfddb4aa0 is ahead of the stack (merge base 4e2a458998). git log shows no dev change since then in backend/src/university, the feature-77 spec, the runner script or the academic research-project files."
+  ],
+  "spec_tests": [
+    {
+      "file": "backend/src/university/university-thesis-read.postgres.integration.spec.ts",
+      "last_line": "Tests:       30 passed, 30 total",
+      "environment": "Disposable local PostgreSQL 16.16, no Docker, bootstrap fixture plus 740 migrations; removed afterwards. The canonical runner uses PostgreSQL 17."
+    },
+    {
+      "file": "backend/src/university/university-dvc-pending.helper.spec.ts",
+      "last_line": "Tests:       4 passed, 4 total"
+    }
+  ],
+  "checks": [
+    "PASS: 8319 backend files, 1710 findMany calls, zero unbounded",
+    "PASS: 8282 source files scanned with four per-tree floors"
+  ],
+  "not_done": [
+    "No mutation or red-before-code run, no related-spec sweep, no whole suite, no gate section (owner order).",
+    "No type check: the verifier changed no code, and jest transpiles only.",
+    "No HTTP-route exercise of the research reads."
+  ]
+}

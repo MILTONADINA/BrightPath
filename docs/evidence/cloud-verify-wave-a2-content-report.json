@@ -14,15 +14,15 @@
         "analytics.participation_definition.draft_list",
         "analytics.participation_definition.version_list"
       ],
-      "what": "The claim 'admitted on the real guard chain' is not what runs. The rows run one route guard by hand (RolesGuard with @SkipRoles on publish, which returns true without reading anything; none for participation), then call the controller method. No global APP_GUARD runs and no HTTP request is made.",
+      "what": "The claim 'admitted on the real guard chain' is not what runs. The rows do run every route-level authorization guard (publish: RolesGuard with @SkipRoles, which returns true without reading anything; the participation routes carry only SupabaseGuard), then call the controller method. No global APP_GUARD runs and no HTTP request is made.",
       "where": [
         "backend/src/common/tenancy/G3.3.wave-a2-rows.spec-helper.ts:264-275 and 327 (programme publish), 471-520 (participation)",
         "backend/src/institution-rules/academic-programme.controller.spec.ts:49 (faked approver port), 73 (overrides RolesGuard)",
         "backend/src/analytics/participation-definition.controller.spec.ts:176-178 (approver and directory ports faked)",
         "participation-definition.wiring.spec.ts and academic-programme.wiring.spec.ts call the service, not the route"
       ],
-      "needed": "One HTTP case per route through the global and route guards, stubbing only SupabaseGuard, with the real NamedApproverService over store rows: a nomination, no user_roles row, and (with 1005) a live staff role grant.",
-      "limits": "Whether the real chain admits or refuses such a holder was not run, so no bypass or wrong refusal is claimed. The route bodies carry no name on the global authority-field list (authority-fields.helper.ts AUTHORITY_FIELD_CLASSES), by reading, except organization_id on programme publish, whose handler declares no AuthorityFieldPolicy."
+      "needed": "One HTTP case per route through the global and route guards, stubbing only SupabaseGuard, with the real NamedApproverService over store rows: a nomination, no user_roles row, and (with 1005) a live staff role grant. The case cannot pass on this head, so it belongs in the delta that carries 1005.",
+      "limits": "Whether the real chain admits or refuses such a holder was not run, so no bypass or wrong refusal is claimed. By reading, the global authority-field guard would not reject these bodies: the participation bodies carry no listed name, and programme publish (which sends organization_id) declares no AuthorityFieldPolicy."
     }
   ],
   "criteria": [
@@ -54,7 +54,7 @@
     {
       "criterion": "2a. Programme draft, draft_list and list are admitted only through a port source",
       "result": "STATED TRUTHFULLY",
-      "evidence": "Each of the three rows also records productionSource 403 (wave-a2-rows.spec-helper.ts:372-385). No non-spec code binds INSTITUTION_RULES_CAPABILITY_GRANTS, so nobody is admitted. The docblock's 'shipped source grants nothing' means no source is bound at all. They count for nothing."
+      "evidence": "Each of the three rows also records productionSource 403 (wave-a2-rows.spec-helper.ts:372-385). That 403 comes from the guard built in a bare test module with no provider (fromModule), not from InstitutionRulesModule, so it would stay 403 if a source were bound later. It is true today because no non-spec code binds INSTITUTION_RULES_CAPABILITY_GRANTS (by grep), so nobody is admitted. The docblock's 'shipped source grants nothing' means no source is bound at all. They count for nothing."
     },
     {
       "criterion": "2b. No remaining row is label-gated",
@@ -64,7 +64,7 @@
     {
       "criterion": "2c. 'Admitted once 1005 is on dev' and what the tests must drop",
       "result": "CONDITIONALLY TRUE, and dropping the row is not enough",
-      "evidence": "At 4807d15fae, schoolMember is a label row at the school OR isStaffMemberOfSchool: operational school, live profile and a live staff role grant (SCHOOL_ROLES) at that school. A nomination has role null and does not count. The rows must clear the user_roles rows that world() seeds (approver-grants.spec-helper.ts:139-146, used by approversOf at wave-a2-rows.spec-helper.ts:154) AND seed a live staff role grant for the publisher and drafter. Because 1005 tries the label row first, a restack that keeps the seeded row stays green without exercising the grant path. By reading; not run."
+      "evidence": "At 4807d15fae, schoolMember is a label row at the school OR isStaffMemberOfSchool: operational school, live profile and a live staff role grant (SCHOOL_ROLES) at that school. A nomination has role null and does not count. The rows must clear the user_roles rows that world() seeds (approver-grants.spec-helper.ts:139-146, used by approversOf at wave-a2-rows.spec-helper.ts:154) AND seed a live staff role grant for the publisher and drafter. Because 1005 tries the label row first, a restack that keeps the seeded row stays green without exercising the grant path. Even with 1005, programme publish has nothing to publish (drafting admits nobody), so four of the five become usable, not five. By reading; not run."
     },
     {
       "criterion": "2d. All eight routes DISABLED",
@@ -78,7 +78,7 @@
         "M-a academic-programme.service.ts:121, organization_id dropped from the publish draft lookup: 1 failed, 191 passed (university.programme.publish; siblingRecord ADMIT:version-1).",
         "M-b participation-definition-lifecycle.service.ts listVersions, assertApprover removed: 1 failed, 191 passed (version_list; siblingSchool ADMIT:sibling, impersonated and afterRevocation ADMIT).",
         "Both reversed by edit; git status --porcelain empty afterwards.",
-        "Commit 057dbcd370 records thirteen mutants without naming them; no committed text names fourteen."
+        "Commit 057dbcd370 and the body of pull request 999 record thirteen mutants without naming them; no text found names fourteen."
       ]
     },
     {
@@ -150,6 +150,7 @@
     "1005 joined with this head: not run.",
     "The preparer's 33 spec suites (653 tests) and tsc 0: not re-run; this branch changes no product file.",
     "Ratchets [36], [43], [44]: not run; they belong to the builder's restack on current dev.",
-    "PostgreSQL 17 and replay proofs: need Docker or a gate section."
+    "PostgreSQL 17 and replay proofs: need Docker or a gate section.",
+    "Enrolment term binding, the data-privacy hold check, the billing subject helper and insights: unchanged since the join verdict on 34454ac6da and not re-read. The dev merge e4685b999 has an empty remerge diff (no hand resolution)."
   ]
 }

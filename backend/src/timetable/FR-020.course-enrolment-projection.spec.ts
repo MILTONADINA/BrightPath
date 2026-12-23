@@ -105,7 +105,7 @@ describe('FR-020 the personal timetable reads course enrolments in force', () =>
   });
 
   it.each(['tertiary_course_enrolments', 'tertiary_course_enrolment_ends'])(
-    'AC6 while %s is not applied, the refusal names its own migration',
+    'AC7 while %s is not applied, the refusal names its own migration',
     async (table) => {
       const service = await build(table);
       await expect(

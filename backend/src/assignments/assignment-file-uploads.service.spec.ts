@@ -785,6 +785,7 @@ describe('BPB-LMS-ASSIGNMENT-MODEL D3 server primitives', () => {
     // assignment version, and file purposes are enabled in a TEST profile only.
     const enabled = { filePurposesEnabled: true };
     const { prisma: fake, tables } = buildFakePrisma();
+    staffedAt(fake, 'school-1', 'school-x');
     tables.profiles.rows.push({ id: 'u-teacher', tenant_id: 'tenant-1' });
     tables.user_roles.rows.push({
       user_id: 'u-teacher',

@@ -38,7 +38,8 @@ const operators: Record<string, (value: unknown, bound: unknown) => boolean> = {
     bound === null
       ? value === null
       : value !== null && matches(value as Row, bound as Row),
-  not: (value, bound) => value !== bound,
+  // As in SQL: a null column is not "different from" anything.
+  not: (value, bound) => value !== null && value !== bound,
   equals: (value, bound) => value === bound,
 };
 

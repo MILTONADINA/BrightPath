@@ -506,6 +506,7 @@ describe('TeacherService', () => {
         term_id: 'term-1',
         subject_id: 'subj-1',
         class_section_id: 'class-1',
+        class_sections: { classes: { organization_id: 'organization-1' } },
         max_marks: 100,
       });
       // $transaction receives an array of PrismaPromise and resolves them
@@ -541,6 +542,7 @@ describe('TeacherService', () => {
         term_id: 'term-1',
         subject_id: 'subj-1',
         class_section_id: 'class-1',
+        class_sections: { classes: { organization_id: 'organization-1' } },
         max_marks: 100,
       });
       mockPrismaService.class_subjects.findFirst.mockResolvedValue(null);
@@ -568,6 +570,7 @@ describe('TeacherService', () => {
         term_id: 'term-1',
         subject_id: 'subj-1',
         class_section_id: 'class-1',
+        class_sections: { classes: { organization_id: 'organization-1' } },
         max_marks: 100,
       });
       mockPrismaService.class_subjects.findFirst.mockResolvedValue(null);
@@ -672,8 +675,16 @@ describe('TeacherService', () => {
         { class_section_id: 'c2' },
       ]);
       mockPrismaService.timetable_entries.findMany.mockResolvedValue([
-        { class_section_id: 'c1', subject_id: 's1' },
-        { class_section_id: 'c2', subject_id: 's2' },
+        {
+          class_section_id: 'c1',
+          class_sections: { classes: { organization_id: 'organization-1' } },
+          subject_id: 's1',
+        },
+        {
+          class_section_id: 'c2',
+          class_sections: { classes: { organization_id: 'organization-1' } },
+          subject_id: 's2',
+        },
       ]);
       mockPrismaService.student_enrollments.count.mockResolvedValue(45);
       mockPrismaService.assignment_submissions.count.mockResolvedValue(3);
@@ -710,7 +721,11 @@ describe('TeacherService', () => {
       mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
       mockPrismaService.timetable_entries.groupBy.mockResolvedValue([]);
       mockPrismaService.timetable_entries.findMany.mockResolvedValue([
-        { class_section_id: 'c1', subject_id: 's1' },
+        {
+          class_section_id: 'c1',
+          class_sections: { classes: { organization_id: 'organization-1' } },
+          subject_id: 's1',
+        },
       ]);
       mockPrismaService.student_enrollments.count.mockResolvedValue(0);
       mockPrismaService.assignment_submissions.count.mockResolvedValue(0);
@@ -1038,6 +1053,7 @@ describe('TeacherService', () => {
       mockPrismaService.timetable_entries.findMany.mockResolvedValue([
         {
           class_section_id: 'class-1',
+          class_sections: { classes: { organization_id: 'organization-1' } },
           subject_id: 'subj-1',
           subjects: {
             id: 'subj-1',
@@ -1048,6 +1064,7 @@ describe('TeacherService', () => {
         },
         {
           class_section_id: 'class-2',
+          class_sections: { classes: { organization_id: 'organization-1' } },
           subject_id: 'subj-2',
           subjects: {
             id: 'subj-2',
@@ -1074,6 +1091,7 @@ describe('TeacherService', () => {
       mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
       const repeated = {
         class_section_id: 'class-1',
+        class_sections: { classes: { organization_id: 'organization-1' } },
         subject_id: 'subj-1',
         subjects: {
           id: 'subj-1',
@@ -1086,6 +1104,7 @@ describe('TeacherService', () => {
         ...Array.from({ length: 100 }, () => repeated),
         {
           class_section_id: 'class-after-prefix',
+          class_sections: { classes: { organization_id: 'organization-1' } },
           subject_id: 'subj-after-prefix',
           subjects: {
             id: 'subj-after-prefix',
@@ -1124,6 +1143,7 @@ describe('TeacherService', () => {
       mockPrismaService.timetable_entries.findMany.mockResolvedValue([
         {
           class_section_id: 'class-9',
+          class_sections: { classes: { organization_id: 'organization-1' } },
           subject_id: 'subj-9',
           subjects: null,
         },
@@ -1497,6 +1517,7 @@ describe('TeacherService', () => {
     it('should delete assessment scoped to tenant', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({
         class_section_id: 'class-1',
+        class_sections: { classes: { organization_id: 'organization-1' } },
         subject_id: 'subj-1',
       });
       mockPrismaService.grades.count.mockResolvedValue(0);
@@ -1521,6 +1542,7 @@ describe('TeacherService', () => {
     it('is blocked (no cascade) when grades exist', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({
         class_section_id: 'class-1',
+        class_sections: { classes: { organization_id: 'organization-1' } },
         subject_id: 'subj-1',
       });
       mockPrismaService.grades.count.mockResolvedValue(4);
@@ -1534,6 +1556,7 @@ describe('TeacherService', () => {
     it('counts ALL grades incl. tombstoned (no deleted_at filter)', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({
         class_section_id: 'class-1',
+        class_sections: { classes: { organization_id: 'organization-1' } },
         subject_id: 'subj-1',
       });
       mockPrismaService.grades.count.mockResolvedValue(0);
@@ -1551,6 +1574,7 @@ describe('TeacherService', () => {
     it('rejects a non-owner teacher caller (403) and never deletes', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({
         class_section_id: 'class-1',
+        class_sections: { classes: { organization_id: 'organization-1' } },
         subject_id: 'subj-1',
       });
       mockPrismaService.class_subjects.findFirst.mockResolvedValue(null);
@@ -1568,6 +1592,7 @@ describe('TeacherService', () => {
     it('allows an admin caller to delete even if unassigned', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({
         class_section_id: 'class-1',
+        class_sections: { classes: { organization_id: 'organization-1' } },
         subject_id: 'subj-1',
       });
       mockPrismaService.class_subjects.findFirst.mockResolvedValue(null);
@@ -1823,7 +1848,11 @@ describe('TeacherService', () => {
 
     it('getClassRoster: an OWNING teacher is allowed', async () => {
       mockPrismaService.timetable_entries.findMany.mockResolvedValue([
-        { class_section_id: 'own-class', subject_id: 'subject-1' },
+        {
+          class_section_id: 'own-class',
+          class_sections: { classes: { organization_id: 'organization-1' } },
+          subject_id: 'subject-1',
+        },
       ]);
       mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
       await expect(
@@ -1869,6 +1898,9 @@ describe('TeacherService', () => {
           return Promise.resolve([
             {
               class_section_id: 'cs-1',
+              class_sections: {
+                classes: { organization_id: 'organization-1' },
+              },
               subject_id: 'subj-1',
               _count: { _all: 1 },
             },
@@ -1877,6 +1909,7 @@ describe('TeacherService', () => {
         return Promise.resolve([
           {
             class_section_id: 'cs-1',
+            class_sections: { classes: { organization_id: 'organization-1' } },
             subject_id: 'subj-1',
             _avg: { percentage: 60 },
             _count: { _all: 2 },
@@ -1961,6 +1994,9 @@ describe('TeacherService', () => {
           return Promise.resolve([
             {
               class_section_id: 'cs-1',
+              class_sections: {
+                classes: { organization_id: 'organization-1' },
+              },
               subject_id: 'subj-1',
               _count: { _all: 2 },
             },
@@ -1969,12 +2005,14 @@ describe('TeacherService', () => {
         return Promise.resolve([
           {
             class_section_id: 'cs-1',
+            class_sections: { classes: { organization_id: 'organization-1' } },
             subject_id: 'subj-1',
             _avg: { percentage: 90 },
             _count: { _all: 3 },
           },
           {
             class_section_id: 'cs-2',
+            class_sections: { classes: { organization_id: 'organization-1' } },
             subject_id: 'subj-2',
             _avg: { percentage: 40 },
             _count: { _all: 5 },
@@ -2031,6 +2069,9 @@ describe('TeacherService', () => {
           return Promise.resolve([
             {
               class_section_id: 'cs-1',
+              class_sections: {
+                classes: { organization_id: 'organization-1' },
+              },
               subject_id: 'subj-1',
               _count: { _all: 4 },
             },
@@ -2039,6 +2080,7 @@ describe('TeacherService', () => {
         return Promise.resolve([
           {
             class_section_id: 'cs-1',
+            class_sections: { classes: { organization_id: 'organization-1' } },
             subject_id: 'subj-1',
             _avg: { percentage: 87.5 },
             _count: { _all: 4 },
@@ -2674,6 +2716,7 @@ describe('TeacherService', () => {
         .mockResolvedValueOnce([
           {
             class_section_id: 'c1',
+            class_sections: { classes: { organization_id: 'organization-1' } },
             subject_id: 's1',
             _avg: { percentage: null },
             _count: { _all: 4 },
@@ -2681,7 +2724,12 @@ describe('TeacherService', () => {
         ])
         // pass aggregate
         .mockResolvedValueOnce([
-          { class_section_id: 'c1', subject_id: 's1', _count: { _all: 1 } },
+          {
+            class_section_id: 'c1',
+            class_sections: { classes: { organization_id: 'organization-1' } },
+            subject_id: 's1',
+            _count: { _all: 1 },
+          },
         ]);
       mockPrismaService.grades.groupBy = groupBy;
 

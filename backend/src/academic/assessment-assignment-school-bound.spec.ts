@@ -48,6 +48,9 @@ function isNotFilter(value: unknown): value is { not: unknown } {
 function matches(row: Row, where: Row | undefined): boolean {
   if (!where) return true;
   return Object.entries(where).every(([key, expected]) => {
+    if (key === 'AND') {
+      return (expected as Row[]).every((part) => matches(row, part));
+    }
     if (key === 'OR') {
       return (expected as Row[]).some((branch) => matches(row, branch));
     }

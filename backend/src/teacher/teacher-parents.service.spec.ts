@@ -139,6 +139,7 @@ describe('TeacherParentsService INV-TRUTH-004 complete reads', () => {
       class_sections: {
         id: index === 100 ? 'class-late' : `class-${index}`,
         name: `Class ${index}`,
+        classes: { organization_id: 'school-a' },
         grade_levels: null,
         _count: { student_enrollments: 1 },
       },

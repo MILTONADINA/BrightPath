@@ -1,0 +1,75 @@
+{
+  "verdict": "PARTIAL",
+  "base": "feature/cloud-wave-o-fix1-20261222 at 7bd31e32b94262f1c8c3a5bdeccc1e1cecb99bcf",
+  "branch": "feature/cloud-wave-o-fix2-20261222",
+  "summary": "Neither finding is closed. Both need a file under scripts/, which the repair lane forbids. Both were reproduced on this head and the exact changes are under owner_must_add. This branch adds only this report: no product file, test or gate changed. F1 is medium, so the verdict is PARTIAL and a re-verify of this branch alone will still answer FIX.",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "status": "left",
+      "test": "gate [71] file-naming block of scripts/ci-local-gates.sh (lines 2472-2513), copied to a scratch folder and run from the repo root",
+      "failing_line": "FAIL: deploy/selfhost/tests/seed-publication-policy.test.mjs is not run by gate [71]; add it with its literal path. / gate71 naming fail=1",
+      "passing_line": "Not passing on this branch. On the scratch copy with the owner_must_add lines: 'gate71 naming fail=0' and 'PASS (6/6, floor 6)'",
+      "commit": "",
+      "why_left": "The fix is in scripts/ci-local-gates.sh, outside the lane. The two in-lane ways round it were not taken: renaming the test hides it from the check, and folding it into publication-driver.test.mjs leaves six tests of slack under that file's floor of 17, which may not be moved."
+    },
+    {
+      "id": "F2",
+      "severity": "low",
+      "status": "left",
+      "test": "node scripts/check-wire-contract-roundtrip.mjs",
+      "failing_line": "FAIL: committed scripts/wire-contract-inventory.json is stale: run node scripts/check-wire-contract-roundtrip.mjs --write",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "scripts/** is outside the lane and the file is an inventory, which may not be changed here. Regenerated in memory on this head, the only difference is line 9: handlersWithResponseDto 849 -> 850. This is the earlier report's F3."
+    }
+  ],
+  "spec_map": [],
+  "needs_decision": [],
+  "changed_assertions": [],
+  "sweep": [
+    "F1: with the one case arm added, the naming block passes, so no other file in deploy/selfhost/tests is unnamed. The other publication test in the lane, publication-driver.test.mjs, is named at line 2499 and has its floor at line 2544.",
+    "F2: the same new GET also leaves backend/openapi.json, backend/operation-catalogue.json and the release census pins stale (checked below, nothing changed)."
+  ],
+  "tests": [
+    "policy-signer.spec.ts: Tests: 25 passed, 25 total",
+    "policy-scope.spec.ts: Tests: 5 passed, 5 total",
+    "policy-refusal-codes.spec.ts: Tests: 4 passed, 4 total",
+    "academic-publication-policy-signing.spec.ts: Tests: 12 passed, 12 total",
+    "academic-publication-policy.controller.spec.ts: Tests: 8 passed, 8 total",
+    "academic-publication-policy-current.spec.ts: Tests: 4 passed, 4 total",
+    "academic-publication-policy.helper.cov.spec.ts: Tests: 3 passed, 3 total",
+    "error-contract-v1-reachable.spec.ts: Tests: 7 passed, 7 total",
+    "wave-o.wiring.module.spec.ts: Tests: 2 passed, 2 total",
+    "wave-o.release-refusal.spec.ts: Tests: 12 passed, 12 total",
+    "wave-o.release-authority.spec.ts: Tests: 15 passed, 15 total",
+    "app.module.spec.ts: Tests: 19 passed, 19 total",
+    "policy-signer-persistence.repo-contract.test.ts: Tests: 5 passed, 5 total",
+    "wave-o.entries.repo-contract.test.ts: Tests: 6 passed, 6 total",
+    "wave-o.criteria-map.repo-contract.test.ts: Tests: 4 passed, 4 total",
+    "seed-publication-policy.test.mjs: # pass 6, # fail 0",
+    "publication-driver.test.mjs: # pass 17, # fail 0",
+    "release-operation-disabled.census.G5.5.spec.ts: Tests: 3 failed, 3 passed, 6 total (disclosed in both earlier rounds)"
+  ],
+  "design_choices": [
+    "F1 is left open rather than worked round in the lane, for the reason in why_left."
+  ],
+  "owner_must_add": [
+    "F1, scripts/ci-local-gates.sh, gate [71] case list, new line after line 2499 (the publication-driver.test.mjs arm): `    deploy/selfhost/tests/seed-publication-policy.test.mjs) ;; # PPS-2 two-person policy seed, floor below`",
+    "F1, same file, two new lines after the publication-driver.test.mjs floor call and its fail line (lines 2544-2545 before the insertion above): `node_test_floor 'seed drafts and signs the publication policy as two people (PPS-2, PPS-5)' deploy/selfhost/tests/seed-publication-policy.test.mjs 6` and `[ $? -ne 0 ] && fail=1`",
+    "F2, scripts/wire-contract-inventory.json line 9: `\"handlersWithResponseDto\": 849` becomes `850`. Make it with `node scripts/check-wire-contract-roundtrip.mjs --write` after backend/openapi.json is regenerated, so the generator writes the file.",
+    "Still stale, from the earlier rounds: `node scripts/check-openapi-freshness.mjs` -> 'FAIL: backend/openapi.json is stale' (first difference at line 204916); `node scripts/generate-operation-catalogue.mjs --check` -> 'STALE: backend/operation-catalogue.json does not match source'; the census spec pins 3241 -> 3242, 3070 -> 3071, 3236 -> 3237.",
+    "The other owner_must_add entries of docs/evidence/cloud-wave-o-report.json (generated clients, catalogue loader, portal) still stand and were not re-run."
+  ],
+  "commits": [
+    "this report, in its own commit"
+  ],
+  "not_done": [
+    "F1 and F2 (both need scripts/**)",
+    "J004 and P1#58 are still not connected end to end: the portal change is outside the lane",
+    "No type check or lint: no source file changed",
+    "Full backend and repository-contract suites, the whole of scripts/ci-local-gates.sh, real PostgreSQL, Docker, staging, browser and device checks",
+    "Independent read-only verifier: owed before any merge"
+  ]
+}

@@ -12,3 +12,11 @@ export const EMITTABLE_CAPABILITY_IDS: ReadonlySet<string> = new Set(generated.c
 export function emittable(ids: Iterable<string>): Set<string> {
   return new Set([...ids].filter((id) => EMITTABLE_CAPABILITY_IDS.has(id)));
 }
+
+/**
+ * What GET /me/capabilities answers a role on a non-restricted stack. A stand-in
+ * for a person of that role admits nothing outside this set.
+ */
+export function stagingFor(role: keyof typeof generated.staging): Set<string> {
+  return new Set(generated.staging[role]);
+}

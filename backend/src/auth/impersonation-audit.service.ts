@@ -2,6 +2,7 @@ import {
   Injectable,
   Logger,
   InternalServerErrorException,
+  BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
@@ -91,6 +92,8 @@ export class ImpersonationAuditService {
         pageInfo: { hasMore: page.hasMore, nextCursor: page.nextCursor },
       };
     } catch (error) {
+      // A refused page cursor is the caller's 400, not a failed load.
+      if (error instanceof BadRequestException) throw error;
       this.logger.error('fetchLogs failed', (error as Error)?.message || error);
       throw new InternalServerErrorException(
         'Failed to load impersonation logs',

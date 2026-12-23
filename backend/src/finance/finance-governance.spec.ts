@@ -1337,7 +1337,10 @@ describe('FR-035 each governance guard refuses on its own', () => {
     const after = Buffer.from(
       JSON.stringify({ version: 2, id: 'cursor-1' }),
     ).toString('base64url');
-    await list({ limit: 500, after });
+    // INV-VERIFY-202: a catalogued list read states its paging mode.
+    await expect(list({ limit: 500, after })).resolves.toMatchObject({
+      pagination: 'LIVE_KEYSET',
+    });
     const rows = statements[1].text
       .replace(
         /\$(\d+)/g,

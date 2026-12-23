@@ -391,6 +391,8 @@ describe('FR-031/FR-032 drafting and publication', () => {
     });
     const page = await service.listDrafts(drafter, { limit: 1 });
     expect(page.meta).toMatchObject({ total: 3, limit: 1, hasMore: true });
+    // INV-VERIFY-202: a catalogued list read states its paging mode.
+    expect(page).toMatchObject({ pagination: 'LIVE_KEYSET' });
     await service.listDrafts(drafter, {
       limit: 500,
       after: page.meta.nextCursor as string,

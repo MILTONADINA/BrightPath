@@ -1,4 +1,8 @@
+import { FinanceGovernanceController } from './finance-governance.controller';
+import { FinanceGovernanceService } from './finance-governance.service';
 import { FinanceModule } from './finance.module';
+import { ProcurementGovernanceController } from './procurement-governance.controller';
+import { ProcurementGovernanceService } from './procurement-governance.service';
 
 // This is a module-metadata smoke test; loading the real reports controller
 // pulls ExcelJS -> ESM-only uuid into Jest's CommonJS runtime and crashes before
@@ -53,6 +57,23 @@ describe('FinanceModule', () => {
       typeof p === 'function' ? p.name : p,
     );
     expect(providerNames).toContain('PaymentsService');
+  });
+
+  it('FR-031/FR-032/FR-035 registers both governance controllers and their services', () => {
+    const controllers = Reflect.getMetadata('controllers', FinanceModule);
+    const providers = Reflect.getMetadata('providers', FinanceModule);
+    expect(controllers).toEqual(
+      expect.arrayContaining([
+        FinanceGovernanceController,
+        ProcurementGovernanceController,
+      ]),
+    );
+    expect(providers).toEqual(
+      expect.arrayContaining([
+        FinanceGovernanceService,
+        ProcurementGovernanceService,
+      ]),
+    );
   });
 
   it('should include FeeStructuresService in providers', () => {

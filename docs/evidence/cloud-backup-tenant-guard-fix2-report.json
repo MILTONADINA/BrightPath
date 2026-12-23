@@ -38,7 +38,7 @@
         "Delete blank line 3123 and the repeated sentence on line 3124 (\"delegation tests in `backend/src/common/request-identity.spec.ts`.\"), keeping \"The grades\".",
         "After line 3131, add the citation of backup-tenant-refusal.INV-TENANCY-012.spec.ts."
       ],
-      "apply_from_repo_root": "jq -r '.owner_must_add[0].patch_lines[]' docs/evidence/cloud-backup-tenant-guard-fix2-report.json | git apply",
+      "apply_from_repo_root": "git show origin/feature/cloud-backup-tenant-guard-fix2-20261222:docs/evidence/cloud-backup-tenant-guard-fix2-report.json | jq -r '.owner_must_add[0].patch_lines[]' | git apply",
       "then_run": "node scripts/check-spec-traceability.mjs",
       "why_the_blank_line_matters": "The checker reads an Enforced by field only up to the first blank line (scripts/check-spec-traceability.mjs, enforcedBy). Appending after line 3131 while line 3123 stays blank would leave the new citation unread.",
       "patch_lines": [
@@ -88,7 +88,7 @@
     "grep_edited_copy": "3137:`backend/src/backup/backup-tenant-refusal.INV-TENANCY-012.spec.ts`.",
     "spec_files_read_from_the_field": "head: 3; edited copy: 8 (adds grades-enrollments-tenancy, finance-subscriptions.service, finance-tenant-billing-refusal, auth-dev.controller and backup-tenant-refusal)",
     "mutation": "Citation pointed at a file that does not exist: \"FAIL: INV-TENANCY-012 cites backend/src/backup/backup-tenant-refusal.MISSING.spec.ts, which is not a repo-relative regular file.\" Restored: PASS.",
-    "wording_checked_against_code": "requireTenantId throws 403 for undefined, null and \"\"; an unnamed payload gets the existing 400 in assertBackupNamesCaller. The two backup functions that take a tenant id without their own check (assertColumnInTenant, rawTenantCount) are not exported."
+    "wording_checked_against_code": "requireTenantId throws 403 for undefined, null and \"\"; an unnamed payload gets the existing 400 in assertBackupNamesCaller. The five backup functions found that take a tenant id without their own check are private or not exported: assertColumnInTenant, rawTenantCount, readLedger, exportAll, validateEnvelope."
   },
   "sweep": [
     "No clause in the invariants spec cites any file under backend/src/backup/ on this head. Three backup spec files name a clause id in their text (backup-tenant-refusal: INV-TENANCY-012; backup-restore.service: INV-TENANCY-001 and -012; backup-restore-hardening.FR-003: INV-SEC-013). The patch adds the one citation F1 asks for and no other.",

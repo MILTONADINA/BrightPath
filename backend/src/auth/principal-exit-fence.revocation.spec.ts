@@ -185,3 +185,25 @@ describe('a nomination that cannot be ended (FR-013)', () => {
     expect(revokeAllUserSessions).not.toHaveBeenCalled();
   });
 });
+
+describe('the exit transactions (FR-036)', () => {
+  it('gives the removal steps a long timeout and the sessions step none', async () => {
+    const x = exit();
+    x.seed(teacher());
+    const options: unknown[] = [];
+    Object.assign(x.db, {
+      $transaction: jest.fn(
+        (fn: (tx: unknown) => Promise<void>, option?: unknown) => {
+          options.push(option);
+          return fn(x.db);
+        },
+      ),
+    });
+    await x.run();
+    expect(options).toEqual([
+      { timeout: 60_000 },
+      { timeout: 60_000 },
+      undefined,
+    ]);
+  });
+});

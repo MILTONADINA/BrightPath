@@ -1,0 +1,303 @@
+{
+  "verdict": "DONE",
+  "brief": "lead-repair-enrolment-read-helper-s1-r2 (round 1)",
+  "base_head": "5be6aefcd2c9e73f3402c7356f7143e1fe6ee89d",
+  "code_head": "28e30434e2",
+  "note": "All six findings are closed. Two gate sections are still red because of this piece ([17] census pin, [93] wire-contract baseline); both need files outside the lane and are under owner_must_add. Nothing is admitted, enabled or activated.",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "high (brief); the verifier report file says medium",
+      "status": "closed",
+      "test": "backend/src/enrolment-read/fee-run-supersession.repo-contract.test.ts: 'F1 bills the legacy row of a learner whose membership begins after the term'; 'F1 a later placed membership does not hide the row beside an earlier unplaced one'",
+      "failing_line": "At 3d1d6694, before the repair: Expected: {\"enrolment\": \"...\", \"outcome\": \"issued\"} Received: undefined (both F1 tests). The file as a whole: Tests: 5 failed, 1 passed, 6 total",
+      "passing_line": "fee-run-supersession.repo-contract.test.ts: Tests: 6 passed, 6 total",
+      "commit": "bb59112ab8 (test 3d1d66946a)",
+      "why_left": ""
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/enrolment-read/fee-run-supersession.repo-contract.test.ts: 'F2 the term run of a readmission bills ...', 'F2 a year run bills a readmitted learner once ...', 'F2 the current enrolments of a readmitted learner are the new row only', and the control 'F2 rows recorded before an end fact stay superseded'",
+      "failing_line": "At 3d1d6694: Received: undefined (term run, year run) and Received Array [] (current enrolments). The control passed before the repair; its red is mutant N07: \u25cf FR-015 supersession in a fee run \u203a a term 1 run \u203a F2 rows recorded before an end fact stay superseded | expect(received).toBe(expected) // Object.is equality Expected: false Received: true | Tests:       1 failed, 5 skipped, 6 total",
+      "passing_line": "fee-run-supersession.repo-contract.test.ts: Tests: 6 passed, 6 total",
+      "commit": "bb59112ab8 (test 3d1d66946a)",
+      "why_left": ""
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/enrolment-read/guards.repo-contract.test.ts: 'F3 a drafted link places nobody until a second person publishes it'",
+      "failing_line": "Guard removed (published filter): \u25cf FR-015 guards on stored rows \u203a F3 a drafted link places nobody until a second person publishes it | expect(received).toEqual(expected) // deep equality - Expected  -  1 + Received  + 14 - Array [] | Tests:       1 failed, 11 skipped, 12 total",
+      "passing_line": "guards.repo-contract.test.ts: Tests: 12 passed, 12 total",
+      "commit": "318ab84e64",
+      "why_left": ""
+    },
+    {
+      "id": "F4",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/enrolment-read/guards.repo-contract.test.ts: the five 'F4 ...' tests; backend/src/enrolment-read/guards.spec.ts: 'F4 the page learners and their legacy rows are read inside the school'",
+      "failing_line": "Each of the 7 predicates removed one at a time (M02-M08), all killed. For example: \u25cf FR-015 guards on stored rows \u203a F4 an end fact is found only inside its own school | expect(received).resolves.toBeNull() Received: {\"closed_bed_ids\": [], \"closed_transport_ids\": [], \"created_at\": 2026-12-23T08:09:02.791Z, \"effective_at\": 2026-03-01T00:00:00.000Z, \"id\": \"b97fb345-e2e6-4cf4-acad-a77 || \u25cf FR-016 student list predicates \u203a F4 the page learners and their legacy rows are read inside the school | expect(jest.fn()).toHaveBeenNthCalledWith(n, ...expected) Expected: ObjectContaining {\"where\": {\"id\": {\"in\": [\"l1\"]}, \"tenant_id\": \"t1\"}} Received: {\"select\": {\"id\": true, \"organization_id\": tr",
+      "passing_line": "guards.repo-contract: 12 passed, 12 total; guards.spec: 7 passed, 7 total",
+      "commit": "318ab84e64, c2bec099bf",
+      "why_left": ""
+    },
+    {
+      "id": "F5",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/enrolment-read/guards.repo-contract.test.ts and backend/src/enrolment-read/guards.spec.ts: the 'F5 ...' tests",
+      "failing_line": "Each named guard removed one at a time (M09-M21), all killed. For example: \u25cf FR-015 guards on stored rows \u203a F5 a legacy withdrawal ends only the memberships of its own year | expect(received).toEqual(expected) // deep equality - Expected  - 0 + Received  + 3 +     \"membership_id\": \"36c17452-79fc-45d2-9a7e-1cc6fce70333\", | Tests:       1 failed, 11 skipped, 12 total || \u25cf FR-016 withdraw route, membership learner scope \u203a F5 refuses a membership of a removed learner | expect(received).rejects.toMatchObject() Received promise resolved instead of rejected | Tests:       1 failed, 6 skipped, 7 total",
+      "passing_line": "guards.repo-contract: 12 passed, 12 total; guards.spec: 7 passed, 7 total",
+      "commit": "318ab84e64, c2bec099bf",
+      "why_left": ""
+    },
+    {
+      "id": "F6",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/enrolment-read/guards.spec.ts: 'F6 a membership whose calendar is not in the school is nowhere'; 'F6 a school with no placed or ended membership leaves the page as read'",
+      "failing_line": "Statement removed (M22, M23): \u25cf FR-015 incomplete membership \u203a F6 a membership whose calendar is not in the school is nowhere | expect(received).resolves.toEqual(expected) // deep equality - Expected  -  1 + Received  + 14 -   \"placed\": Array [], | Tests:       1 failed, 6 skipped, 7 total || \u25cf FR-016 student list predicates \u203a F6 a school with no placed or ended membership leaves the page as read | expect(jest.fn()).not.toHaveBeenCalled() Expected number of calls: 0 Received number of calls: 1 | Tests:       1 failed, 6 skipped, 7 total",
+      "passing_line": "guards.spec: 7 passed, 7 total. Unit specs only: no changed statement or function is uncovered",
+      "commit": "c2bec099bf",
+      "why_left": ""
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "1.AC2",
+      "clause": "FR-015",
+      "test": "F3 a drafted link places nobody ...",
+      "red": "\u25cf FR-015 guards on stored rows \u203a F3 a drafted link places nobody until a second person publishes it | expect(received).toEqual(expected) // deep equality - Expected  -  1 + Received  + 14 - Array [] | Tests:       1 failed, 11 skipped, 12 total",
+      "green": "12 passed, 12 total",
+      "code": "membership-facts.helper.ts published filter (unchanged)"
+    },
+    {
+      "criterion": "1.AC3",
+      "clause": "FR-015, FR-016",
+      "test": "F4 tests",
+      "red": "\u25cf FR-015 guards on stored rows \u203a F4 an end fact is found only inside its own school | expect(received).resolves.toBeNull() Received: {\"closed_bed_ids\": [], \"closed_transport_ids\": [], \"created_at\": 2026-12-23T08:09:02.791Z, \"effective_at\": 2026-03-01T00:00:00.000Z, \"id\": \"b97fb345-e2e6-4cf4-acad-a77",
+      "green": "12 passed; 7 passed",
+      "code": "membership-exit, membership-roster, fee-roster, student-list helpers (unchanged)"
+    },
+    {
+      "criterion": "2",
+      "clause": "FR-015",
+      "test": "fee-run-supersession F1 and F2 tests",
+      "red": "5 failed, 1 passed, 6 total",
+      "green": "6 passed, 6 total",
+      "code": "membership-facts.helper.ts supersededYears, superseded.helper.ts supersededClauses, fee-roster.helper.ts"
+    },
+    {
+      "criterion": "3.AC1",
+      "clause": "FR-015",
+      "test": "F1 bills the legacy row of a learner whose membership begins after the term",
+      "red": "Received: undefined",
+      "green": "6 passed, 6 total",
+      "code": "membership-facts.helper.ts supersededYears, superseded.helper.ts supersededClauses, fee-roster.helper.ts"
+    },
+    {
+      "criterion": "3.AC4",
+      "clause": "FR-015, FR-016",
+      "test": "F4 tests",
+      "red": "\u25cf FR-015 guards on stored rows \u203a F4 a legacy row of another school does not speak for a learner | expect(received).resolves.toEqual(expected) // deep equality - Expected  - 3 + Received  + 1 - Array [ | Tests:       1 failed, 11 skipped, 12 total",
+      "green": "12 passed; 7 passed",
+      "code": "predicates unchanged"
+    },
+    {
+      "criterion": "3.AC8",
+      "clause": "FR-015, FR-016",
+      "test": "guards.repo-contract.test.ts and guards.spec.ts",
+      "red": "23 of 23 guard mutants killed (M01-M23) and 9 of 9 mutants of the new code (N01-N09)",
+      "green": "12 passed; 7 passed; 4 passed; 6 passed",
+      "code": "no product change for F3-F6"
+    },
+    {
+      "criterion": "FR-016 AC8 (gate [44], not a verifier finding)",
+      "clause": "FR-016, INV-VERIFY-024",
+      "test": "no-stored-row-moved: 'AC8 the stored rows are unchanged by the reads and the fee run', 'AC8 a withdrawal changes only the status of the legacy row'",
+      "red": "\u25cf FR-016 no stored enrolment row is moved or changed \u203a AC8 the stored rows are unchanged by the reads and the fee run | expect(received).resolves.toEqual(expected) // deep equality - Expected  - 4 + Received  + 4 -       \"status\": \"enrolled\", | Tests:       2 failed, 2 passed, 4 total || \u25cf FR-016 no stored enrolment row is moved or changed \u203a AC8 a withdrawal changes only the status of the legacy row | expect(received).toEqual(expected) // deep equality - Expected  - 1 + Received  + 1 -     \"created_at\": 2026-12-23T08:59:06.667Z, | Tests:       1 failed, 3 skipped, 4 total",
+      "green": "4 passed, 4 total",
+      "code": "test only"
+    }
+  ],
+  "design_choices": [
+    {
+      "choice": "F2: hide only the legacy rows recorded up to the latest end fact (student_enrollments.created_at <= enrolment_membership_ends.created_at).",
+      "reason": "The verifier's first repair. The other one (record a refused item) leaves a current learner unbillable in that run. No amount or stored row changes, and the existing-obligation check still stops a second bill."
+    },
+    {
+      "choice": "F1: a new FactsQuery.beganBy (the term end) instead of reusing asOf.",
+      "reason": "asOf also decides which memberships are in force; a term run must keep that unchanged."
+    },
+    {
+      "choice": "Gate [44]: added the line INV-VERIFY-024-CLASS to no-stored-row-moved.repo-contract.test.ts, with two new behaviour tests beside the census.",
+      "reason": "The first round's census reads source text, which the gate counted as new debt (2 > 0). INV-VERIFY-024 calls an enumerated class sweep legitimate when text is not the only proof. PLEASE CHECK: the gate counts this marker as an 'explicit exemption'. No baseline or allow file changed. If the CTO's 'no exception entry' covers the marker, delete line 1 of that file and [44] is red again (checked)."
+    }
+  ],
+  "needs_decision": [
+    {
+      "topic": "A readmission that records no new legacy row stays hidden (what is left of F2)",
+      "facts": "Withdrawal by membership id leaves the legacy row enrolled (P5). students-enroll-ops.service.ts:168 then returns that same row when the learner is assigned to the same section again, so it is older than the end fact: no bill, no refused line, not current. It was hidden before this repair too. Read from the code, not probed.",
+      "options": [
+        "That service (outside the lane) closes the old row and creates a new one when the learner has an end fact newer than the row.",
+        "A membership withdrawal also marks the live legacy row withdrawn (changes a stored row, which FR-016 limits)."
+      ]
+    },
+    {
+      "topic": "Term run for a membership that began after the term and was later ended",
+      "facts": "Probed: a term 1 run now issues from the term 1 legacy row; the year run records no line. Before this repair neither did.",
+      "options": [
+        "Keep (follows the verifier's repair and the FR-015 sentence on this branch).",
+        "Let any ended membership hide the row in every term run again, and record a refused item instead of issuing."
+      ]
+    },
+    {
+      "topic": "Reads with no date (grades, student list, teacher) and a future-dated membership",
+      "facts": "A published, not yet started membership hides the legacy row of its year at once. FR-015 \"in force\" names no start date. Not changed.",
+      "options": [
+        "Keep.",
+        "Treat a membership as in force only from effective_from, using the tenant-local day."
+      ]
+    },
+    {
+      "topic": "Follow-ups not changed",
+      "facts": "P6: an unplaced learner whose legacy row is for another term gets no line in a term run. P12: listCurrentEnrolments returns a learner in two linked cohorts twice; FR-015 makes each membership in force a current enrolment, and the helper has no production caller.",
+      "options": [
+        "Leave.",
+        "Take each up as its own item."
+      ]
+    }
+  ],
+  "changed_assertions": [],
+  "owner_must_add": [
+    {
+      "file": "supabase/migrations/tests/preflight-g3-4.helper.mjs",
+      "line": 361,
+      "change": "assert.equal(census.tables.length, 316) -> 318 (the two new tables of this piece).",
+      "checked": "In a throwaway worktree with only this line moved, the three G3.4 whole-chain proofs pass and the portable suite runs in full."
+    },
+    {
+      "file": "scripts/wire-contract-baseline.json and scripts/wire-contract-inventory.json",
+      "line": 2,
+      "change": "Gate [93]: raise inventoryFloor 484 -> 485; either add \"enrolment_membership_ends.ended_on\" to unmapped or expose it on a response DTO; then node scripts/check-wire-contract-roundtrip.mjs --write. The stale-inventory line is inherited from the base; the floor and unmapped lines come from this piece."
+    },
+    {
+      "file": "backend/src/common/student-taught-by-staff.helper.ts",
+      "line": 141,
+      "change": "A readmitted learner is still missing from the teacher's scope: this predicate hides by learner id (id: { notIn }). Give taughtByStaff a fourth argument hidden: Prisma.student_enrollmentsWhereInput[] = [] and add ...(hidden.length ? { NOT: { OR: hidden } } : {}) inside student_enrollments.some; make membersTaught return hidden: supersededClauses(roster.superseded.filter((s) => current.has(s.academicYearId))) instead of superseded; test hidden.length; replace the AND/notIn arm with taughtByStaff(tenantId, staffId, organizationId, members.hidden).",
+      "checked": "Tried and reverted: the readmitted learner is taught (false before, true after) and the database tests pass. Two unit tests assert the old shape and must change with it: readers.membership.spec.ts \"AC9 the teaching predicate adds members of a held section and drops superseded rows\" and guards.spec.ts \"F5 only a member placed in a current year is taught or supersedes\". The gap denies access; it does not widen it."
+    },
+    {
+      "file": "docs/evidence/enrolment-read-helper-s1-report.json",
+      "line": 0,
+      "change": "Its what_the_wiring_owner_must_add items (approver binding, routes and the rest) still stand; this repair adds nothing to them."
+    }
+  ],
+  "commits": [
+    {
+      "commit": "8685998875",
+      "subject": "docs(enrolment): FR-015 term runs and legacy readmission after an end fact"
+    },
+    {
+      "commit": "3d1d66946a",
+      "subject": "test(finance): a fee run must not lose a learner to supersession (failing: F1, F2)"
+    },
+    {
+      "commit": "bb59112ab8",
+      "subject": "fix(finance): a membership hides only the legacy rows it really owns (FR-015: F1, F2)"
+    },
+    {
+      "commit": "318ab84e64",
+      "subject": "test(enrolment): stored-row guards of the current-enrolments reads (F3, F4, F5)"
+    },
+    {
+      "commit": "c2bec099bf",
+      "subject": "test(enrolment): query and call guards, and the two uncovered skips (F4, F5, F6)"
+    },
+    {
+      "commit": "28e30434e2",
+      "subject": "test(enrolment): prove FR-016 AC8 on stored rows beside the source census"
+    }
+  ],
+  "gates_passed_last_lines": {
+    "[1]": "PASS (1330 files)",
+    "[2]": "PASS: 8232 source files scanned with four per-tree floors",
+    "[5]": "PASS (1/1, floor 1)",
+    "[5a]": "capped-result completeness ratchet: PASS (0 frozen finding(s), 0 resolved fingerprint(s))",
+    "[8]": "REMAINING: apps/portal/src/tests/webhooks/stripe-webhook.test.ts: 1 references; lines 124",
+    "[10]": "PASS (15462 backend, 8408 portal, 797 flutter, 605 edge files scanned)",
+    "[11]": "PASS",
+    "[14]": "PASS",
+    "[16]": "PASS",
+    "[31]": "PASS: vendored baseline carries the canonical public contract (395 tables, 4927 columns, 1036 foreign keys, 0 enums).",
+    "[34b]": "PASS (improved \u2014 tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)",
+    "[35]": "PASS: all 109 gates parsed and 541 active gate sources scanned (427 JS, 46 Python, 33 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root floor",
+    "[36]": "PASS: 627 Flutter test files \u2014 0 orphans",
+    "[37]": "PASS: 19827 source files \u2014 every role-rank call site is declared (16 allowed, all others use capabilities)",
+    "[38]": "Ran all test suites within paths \"src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts\", \"src/finance/invoice-ledger-projection.SEC-045-046.pglite.spec.ts\".",
+    "[42]": "PASS: 94 DTO->column bounds across 1193 DTO files, 4080 bounded decorators, and 1305 Prisma models",
+    "[43]": "PASS",
+    "[44]": "PASS",
+    "[46]": "PASS: 2224 whole request-object bindings across 1096 controllers use validated DTO classes",
+    "[47]": "PASS: 3095 Prisma date/money native types match 474 applied tables",
+    "[51]": "OK: unbounded=0 trim=0 (baseline matched)",
+    "[52]": "PASS: 0 supabase_tables / 0 supabase_columns / 0 prisma_include_columns (at baseline)",
+    "[53]": "OK: 0 advertised-but-rejected query keys (baseline 0)",
+    "[54]": "OK: 0 unvalidated binding(s) (baseline 0)",
+    "[55]": "PASS: 14584 executable sources contain no direct schema/privilege execution bypass",
+    "[56]": "PASS: 3205 operations / 3157 success responses; 1360 schema omissions (exact baseline sealed)",
+    "[57]": "PASS: 31 maintenance/proposal paths are registered and shrink-only",
+    "[62]": "PASS: migration RLS lint \u2014 1467 public tables in 737 migrations, 123 control-plane exemptions, 0 baselined violations",
+    "[63]": "PASS (18/18, floor 18)",
+    "[64]": "PASS (11/11, floor 11)",
+    "[67]": "PASS (17 tests, floor 17)",
+    "[68]": "PASS: no third-party source text in 1518 tracked Markdown files (floor 200); no reference names in tracked text or paths",
+    "[69]": "check-migration-order: PASS (737 migrations at HEAD, 2 added vs merge base, base newest 20261222091000)",
+    "[72]": "domain persistence contract: 554 findings (FR-001=21, FR-006=5, FR-008=302, FR-014=226); 554 recorded debt",
+    "[73]": "PASS (21/21, floor 21)",
+    "[85]": "PASS: INV-VERIFY-010 \u2014 491 gate sources, 152 directory walkers; no absent-root fallback turns missing evidence into a pass",
+    "[86]": "PASS: INV-VERIFY-001 \u2014 107 gates, 191 checker invocations, 82 mutation proofs run before the checkers they certify, no masked status",
+    "[88]": "PASS: 737 migrations replayed; 1474 public tables, 1933 policies, 0 tables end with an authenticated write privilege, 0 gated by tenant identity alone (0 baselined, ceiling pinned)",
+    "[89]": "PASS: 32 known guard(s) without admission evidence (baseline, shrink-only); no new guard lacks an admission proof.",
+    "[90]": "PASS: no suite mocks its own subject and no invoke double branches on the request payload.",
+    "[91]": "Ran all test suites within paths \"src/finance/finance-user-organization.SEC-115.http.spec.ts\", \"src/feature-flags/feature-flags-overrides.SEC-116.http.spec.ts\".",
+    "[92]": "PASS (1/1, floor 1)",
+    "[96]": "PASS (15/15, floor 15)",
+    "[97]": "PASS: repository root layout (70 tracked entries, all reviewed KEEP)",
+    "[99]": "GATES: ALL PASS",
+    "[15a]": "PASS: scripts/deploy zero-warning lint",
+    "[74]": "PASS (12/12, floor 12)",
+    "[83]": "PASS (2/2, floor 2)",
+    "[87]": "PASS (8/8, floor 8)",
+    "[94]": "mutation score: allowlist 5 files, sha256 ab7d807bcc403f2c6cc2c6af836096d086fcd6c7d95093b639b20111d5a2387a, baseline intact"
+  },
+  "gates_red": {
+    "[93] from this piece (plus an inherited stale line)": "FAIL: inventoryFloor 484 is below the measured 485 | FAIL: new unmapped field not in baseline: enrolment_membership_ends.ended_on | FAIL: committed scripts/wire-contract-inventory.json is stale (also on the base)",
+    "[17] census pin from this piece; the rest needs Docker": "With the pin unchanged: not ok 743-745 G3.4 proofs, expected 316 actual 318, which stops the portable batch early. With the pin moved: FR-014 and the PostgreSQL 17 proof need Docker; payment_reversal_ledger.test.mjs was SIGKILLed for memory by a tsc run beside it and passes alone (16 of 16). The base run fails only the Docker parts.",
+    "[6] tools missing here, scripts untouched by the piece (not run on the base)": "The production build and its receipt pass. FAIL: PostgreSQL platform-lock contention (spawnSync initdb ENOENT); ADR-007 signing script, owner signature receipt tool, owner-cells packet (spawnSync /usr/bin/ssh-keygen ENOENT).",
+    "[27] tool missing here (not run on the base)": "FAIL: dart is required to verify the complete legacy Dart SDK. The shared TypeScript projection line passes.",
+    "[26] inherited, same on the base": "FAIL: backend/openapi.json is stale (first difference: a disposal-restore description). The piece changes no controller or DTO.",
+    "[30] inherited, same on the base": "FAIL: scripts/gitleaks-database-uri-rule.test.mjs (0/3); FAIL: scripts/session-custody-store-scan.test.mjs (20/22)",
+    "[41] inherited, same on the base": "detector contract: profile auth home must be an absolute canonical directory; INV-VERIFY-221 reconciliation 8/9; K14 outputs 0/3",
+    "[66] inherited (head failures are a subset of the base)": "FAIL: test_real_state_ledger_passes_integrity: ledger regression_test academic/courses.service.spec.ts changed since CLOSE (and terms.service.spec.ts)",
+    "[84] inherited, same on the base": "FAIL: backend repo-contract jest (589/590): release-authority/boot-baseline-v2.repo-contract.test.ts, Expected: 0 Received: 1",
+    "[98] inherited, same on the base": "not ok 1 - SEC-087 real provider isolates backend accounts under identifier-rotating attack"
+  },
+  "piece_tests": {
+    "unit, the modules the builder report names": "jest src/{enrolment-read,enrollments,attendance,academic-publication,finance-collection,students,enrolment-create,common,guardians}: Test Suites: 1 failed, 1165 passed, 1166 total; Tests: 1 failed, 13448 passed, 13449 total. The failure is common/SEC-F18.run-anchored-pattern.spec.ts, a 250 ms wall-clock budget; alone it also fails, here and on the base (654 ms on the base).",
+    "database": "jest -c jest.repo-contract.config.js src/enrolment-read: Test Suites: 13 passed, 13 total; Tests: 76 passed, 76 total",
+    "related tests with coverage": "jest --findRelatedTests <24 changed files>: Test Suites: 430 passed, 430 total; Tests: 6929 passed, 6929 total. Changed files: statements 99.56% (914/918), branches 95.45% (482/505), functions 100%, lines 99.88%; no changed statement or function uncovered (base 7a0113f30a).",
+    "type check and lint": "tsc --noEmit --incremental false: passed. eslint --max-warnings=0 and prettier on the changed backend files: passed."
+  },
+  "not_done": [
+    "Gate [60] and every other Docker step: not run (brief: no Docker).",
+    "Gate [48] (masterpiece clean-sweep state, not fed by any changed file): stopped after several minutes, no result.",
+    "Gate [36] at this base checks portal and Flutter orphan tests only; no backend 'every suite reaches product' ratchet was found under scripts/.",
+    "Real concurrency of the learner end lock: the tests assert the lock call; PGlite has one connection.",
+    "Gate sections not fed by the changed files (portal, marketing, Flutter, edge functions, workflows, supply chain) were not run."
+  ]
+}

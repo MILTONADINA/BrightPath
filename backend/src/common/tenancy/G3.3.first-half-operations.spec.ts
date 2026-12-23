@@ -116,6 +116,7 @@ import {
   proveTimetable,
 } from './G3.3.school-rows.spec-helper';
 import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
+import { proveLmsGoverned, proveLmsRefusal } from './G3.3.lms-rows.spec-helper';
 import {
   proveOpsSignal,
   provePlatformInvitation,
@@ -147,6 +148,8 @@ const PROVERS = {
   ACADEMIC_READ: proveAcademicRead,
   ROLE_GRANT: proveRoleGrant,
   APPROVER_NOMINATION: proveApproverNomination,
+  LMS_REFUSED: proveLmsRefusal,
+  LMS_GOVERNED: proveLmsGoverned,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
   RELEASE_CONTROL: proveReleaseControl,
@@ -338,6 +341,44 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'publication.grade.history.read',
   ],
   ROLE_GRANT: ['access.role_grant.issue', 'access.role_grant.revoke'],
+  // Staff draft; the school-named approver publishes and reads.
+  LMS_GOVERNED: [
+    'lms.discussion.hold.draft',
+    'lms.discussion.retention_plan.draft',
+    'lms.offline.quiz.proof.draft',
+    'lms.governed.record.publish',
+    'lms.governed.draft.read',
+    'lms.governed.current.read',
+    'lms.governed.versions.list',
+    'lms.governed.version.read',
+  ],
+  // Refused by the shipped LMS admission bindings, whoever calls.
+  LMS_REFUSED: [
+    'lms.access.policy.publish',
+    'lms.access.guardian.decide',
+    'lms.access.accommodation.decide',
+    'lms.access.guardian.read',
+    'lms.access.guardian.history.list',
+    'lms.access.guardian.history.read',
+    'lms.access.policy.current_read',
+    'lms.access.policy.versions.list',
+    'lms.access.policy.version.read',
+    'lms.access.accommodation.current_read',
+    'lms.access.accommodation.versions.list',
+    'lms.access.accommodation.version.read',
+    'lms.completion.evidence.record',
+    'lms.completion.evidence.current_read',
+    'lms.completion.evidence.versions.list',
+    'lms.completion.evidence.version.read',
+    'lms.media.representation.record',
+    'lms.media.representation.current_read',
+    'lms.media.representation.versions.list',
+    'lms.media.representation.version.read',
+    'lms.governance.version.publish',
+    'lms.governance.current_read',
+    'lms.governance.versions.list',
+    'lms.governance.version.read',
+  ],
   APPROVER_NOMINATION: [
     'access.named_approver.read',
     'access.named_approver.issue',

@@ -80,7 +80,7 @@
     {
       "file": "backend/src/university/university-thesis-read.postgres.integration.spec.ts",
       "last_line": "Tests:       30 passed, 30 total",
-      "environment": "Disposable local PostgreSQL 16.16, no Docker, bootstrap fixture plus 740 migrations; removed afterwards. The canonical runner uses PostgreSQL 17."
+      "environment": "Disposable local PostgreSQL 16.16, no Docker, bootstrap fixture plus 740 migrations. Server stopped afterwards; its data directory is still in the container at /var/lib/postgresql/bm050 (a repository hook refused the delete). The canonical runner uses PostgreSQL 17."
     },
     {
       "file": "backend/src/university/university-dvc-pending.helper.spec.ts",

@@ -185,8 +185,9 @@ async function roleGrant(
   principalId: string,
   role: 'school_administrator' | 'teacher',
   until: Date | null = null,
+  salt = '',
 ): Promise<void> {
-  const key = sha(`${principalId}:${organizationId}:${role}`);
+  const key = sha(`${principalId}:${organizationId}:${role}${salt}`);
   await prisma.access_grants.create({
     data: {
       tenant_id: tenantId,
@@ -360,6 +361,7 @@ const exit = (w: World) =>
         created_by: w.admin,
       },
       new Date(),
+      () => true,
     ),
   );
 
@@ -665,6 +667,7 @@ describe('FR-085 AS-CG3 an ended grant is gone and its history stays', () => {
           created_by: w.admin,
         },
         new Date(),
+        () => true,
       ),
     );
     await expect(holds(w, w.a, READ, w.staff)).resolves.toBe(false);
@@ -686,16 +689,35 @@ describe('FR-085 AS-CG3 an ended grant is gone and its history stays', () => {
 const until = (days: number) =>
   new Date(Date.now() + days * DAY).toISOString();
 
+/** An issuer whose administrator appointments at school A end at these. */
+async function appointedUntil(w: World, ...ends: Date[]): Promise<void> {
+  const issuer = await person(w.tenantId, []);
+  for (const [index, end] of ends.entries()) {
+    await roleGrant(
+      w.tenantId,
+      w.a,
+      issuer,
+      'school_administrator',
+      end,
+      `:${index}`,
+    );
+  }
+  await signIn(w.tenantId, issuer);
+}
+
+const refusedWindow = [409, 'CAPABILITY_GRANT_WINDOW_INVALID'];
+const answer = (response: { status: number; body: { code?: string } }) => [
+  response.status,
+  response.body.code,
+];
+
 describe('FR-081 the window has a maximum', () => {
   it.each([until(367), '9999-12-31T00:00:00.000Z'])(
-    'refuses an end at %s',
+    'refuses an end at %s and writes nothing',
     async (end) => {
       const w = await asAdmin();
       const response = await grant(w.a, w.staff, { effective_to: end });
-      expect([response.status, response.body.code]).toEqual([
-        409,
-        'CAPABILITY_GRANT_WINDOW_TOO_LONG',
-      ]);
+      expect(answer(response)).toEqual(refusedWindow);
       await expect(namedGrants(w, w.staff)).resolves.toBe(0);
     },
   );
@@ -705,23 +727,34 @@ describe('FR-081 the window has a maximum', () => {
     await grant(w.a, w.staff, { effective_to: until(365) }).expect(201);
   });
 
-  it("never runs past the issuer's own appointment", async () => {
+  it("refuses one second past the issuer's appointment end", async () => {
     const w = await world();
-    const acting_ = await person(w.tenantId, []);
-    await roleGrant(
-      w.tenantId,
-      w.a,
-      acting_,
-      'school_administrator',
-      new Date(until(10)),
-    );
-    await signIn(w.tenantId, acting_);
-    const response = await grant(w.a, w.staff, { effective_to: until(30) });
-    expect([response.status, response.body.code]).toEqual([
-      409,
-      'CAPABILITY_GRANT_BEYOND_APPOINTMENT',
-    ]);
-    await grant(w.a, w.staff, { effective_to: until(5) }).expect(201);
+    const end = new Date(until(10));
+    await appointedUntil(w, end);
+    const response = await grant(w.a, w.staff, {
+      effective_to: new Date(end.getTime() + 1000).toISOString(),
+    });
+    expect(answer(response)).toEqual(refusedWindow);
+    await expect(namedGrants(w, w.staff)).resolves.toBe(0);
+  });
+
+  it("admits an end exactly at the issuer's appointment end", async () => {
+    const w = await world();
+    const end = new Date(until(10));
+    await appointedUntil(w, end);
+    await grant(w.a, w.staff, { effective_to: end.toISOString() }).expect(201);
+  });
+
+  it('lets the later of two live appointments govern', async () => {
+    const w = await world();
+    const later = new Date(until(20));
+    await appointedUntil(w, new Date(until(10)), later);
+    await grant(w.a, w.staff, { effective_to: later.toISOString() }).expect(201);
+    const response = await grant(w.a, w.staff, {
+      capability: PREPARE,
+      effective_to: new Date(later.getTime() + 1000).toISOString(),
+    });
+    expect(answer(response)).toEqual(refusedWindow);
   });
 });
 

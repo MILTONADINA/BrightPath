@@ -62,8 +62,7 @@ export const proveSchoolCapabilityGrant: Prover = async (route) => {
     Object.assign(w.db.access_grants, {
       findFirstOrThrow: w.db.access_grants.findFirst,
     });
-    // A browser session with its role-grant step-up, not yet used elsewhere.
-    jest.spyOn(intake, 'hasValidatedBffPrincipal').mockReturnValue(true);
+    // The session's role-grant step-up, not yet used elsewhere.
     Object.assign(w.db, {
       session_elevations: {
         findFirst: () => Promise.resolve({ id: 'step-up' }),
@@ -136,9 +135,13 @@ export const proveSchoolCapabilityGrant: Prover = async (route) => {
             String(held?.id),
             { intent_id: randomUUID(), reason: 'Appointment ended' },
           ];
+    // A browser session, restored after the call: other rows prove Bearer.
+    const browser = jest
+      .spyOn(intake, 'hasValidatedBffPrincipal')
+      .mockReturnValue(true);
     const answer = await outcome(() =>
       Reflect.apply(route.handler, controller, args),
-    );
+    ).finally(() => browser.mockRestore());
     const effects =
       w.db.access_grants.rows.length -
       before.grants +

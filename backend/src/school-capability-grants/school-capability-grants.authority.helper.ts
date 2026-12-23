@@ -154,6 +154,7 @@ export function issuerAuthority(
   organizationId: string,
   capability: string,
   adminGrantIds: string[],
+  appointmentEnd: Date | null,
 ): DelegableSet {
   return {
     canIssue: true,
@@ -167,7 +168,7 @@ export function issuerAuthority(
         organizationId,
         forbiddenPurposes: [],
         purposes: [],
-        effectiveTo: null,
+        effectiveTo: appointmentEnd,
         mfaCondition: 'NONE',
         grantId: adminGrantIds[0],
       },

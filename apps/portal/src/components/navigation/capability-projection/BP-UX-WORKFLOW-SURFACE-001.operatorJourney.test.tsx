@@ -44,13 +44,14 @@ import AdministratorInvitationPage from '@/pages/identity/AdministratorInvitatio
 import PlatformTenantLifecyclePage from '@/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage';
 import { __resetProjectionStoreForTests } from './capabilityProjectionStore';
 import { grantHomeRoute } from './grantRouting';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const SIGNALS = '/platform-admin/signals';
 
 const projection = (ids: string[]) => ({
   data: {
     release_state: 'ADMITTED', reason_code: 'admitted', surface: 'portal',
-    items: ids.map((operation_id) => ({ operation_id, release_state: 'ADMITTED', reason_code: 'admitted' })),
+    items: [...emittable(ids)].map((operation_id) => ({ operation_id, release_state: 'ADMITTED', reason_code: 'admitted' })),
     meta: { limit: 100, has_more: false, next_cursor: null, complete: true },
   },
 });
@@ -235,7 +236,7 @@ describe('INV-AUTHZ-343 the first-administrator invitation page', () => {
   });
 
   it('is the home only of an operator admitted nothing bound before it', () => {
-    const ready = (ids: string[]) => ({ status: 'ready' as const, admitted: new Set(ids), fetchedAtMs: 10 });
+    const ready = (ids: string[]) => ({ status: 'ready' as const, admitted: emittable(ids), fetchedAtMs: 10 });
     expect(grantHomeRoute(ready([OPERATION]), undefined, 10)).toBe(INVITE);
     expect(grantHomeRoute(ready(['BP-TENANT-PROVISION-001', OPERATION]), undefined, 10))
       .toBe('/platform-admin/tenants/provisioning');

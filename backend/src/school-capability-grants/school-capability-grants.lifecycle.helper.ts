@@ -160,10 +160,12 @@ export async function grantCapability(
     const effectiveFrom = input.effectiveFrom ?? at;
     if (input.effectiveTo <= effectiveFrom)
       conflict('CAPABILITY_GRANT_WINDOW_INVALID');
-    if (input.effectiveTo.getTime() - effectiveFrom.getTime() > MAX_WINDOW_MS)
-      conflict('CAPABILITY_GRANT_WINDOW_TOO_LONG');
-    if (appointmentEnd && input.effectiveTo > appointmentEnd)
-      conflict('CAPABILITY_GRANT_BEYOND_APPOINTMENT');
+    // Instants, not days: the appointment's own end is the latest admitted.
+    if (
+      input.effectiveTo.getTime() - effectiveFrom.getTime() > MAX_WINDOW_MS ||
+      (appointmentEnd && input.effectiveTo > appointmentEnd)
+    )
+      conflict('CAPABILITY_GRANT_WINDOW_INVALID');
     // FR-084: one live or scheduled grant of a capability per person and school.
     const held = await nominations(tx, {
       tenantId: actor.tenantId,
@@ -195,6 +197,7 @@ export async function grantCapability(
       input.organizationId,
       input.capability,
       adminGrantIds,
+      appointmentEnd,
     );
     const { grant } = await issueGrantIn(
       { delegableSet: () => Promise.resolve(authority) },

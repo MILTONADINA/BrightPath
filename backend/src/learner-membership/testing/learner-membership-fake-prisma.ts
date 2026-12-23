@@ -16,6 +16,9 @@ export const FEATURE_22_TABLES = [
   'access_grants',
   'access_grant_events',
   'access_grant_revocations',
+  // Read by the school-named approver check (feature-82 FR-017): the pairs of
+  // duties one person may not hold together.
+  'access_duty_conflicts',
   'progression_policy_intents',
   'students',
   'student_guardians',

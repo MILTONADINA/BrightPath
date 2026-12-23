@@ -1,0 +1,62 @@
+{
+  "wave": "b86-wave-f",
+  "note": "The wave wires its own modules: the application imports wiring/wave-f.wiring.module.ts and the release catalogue holds its 76 entries, none named by any profile, admission set or manifest. What is left is measured or generated once per batch, or sits in a file another job owns.",
+  "connecting_commit": "wiring(wave-f): connecting lines (backend/src/app.module.ts: one import, one array element; backend/src/release-catalogue/release-catalogue.entries.ts: a literal copy of the fragment and one spread)",
+  "literal_copy_reason": "scripts/check-release-catalogue.mjs loadCatalogueEntries (lines 96-116) evaluates the entries file in a sandbox that refuses any runtime import, so an import of the fragment cannot be used: the run with one import and one spread failed with 'catalogue entries file must not import runtime code (./fragments/wave-f.entries)'. The fragment is kept; wave-f.entries.spec.ts holds copy and fragment equal. A script owner who teaches the loader to follow relative fragments can replace the copy by one import and one spread.",
+  "branches": [
+    {
+      "branch": "platform operations round 2 (40c3de2a12)",
+      "app_module_imports": "none beyond WaveFWiringModule (ProviderCallbackAccountsModule, EvidenceHoldsModule, OperationCatalogueEntriesModule, WebhookRetentionPoliciesModule, JobRetentionPoliciesModule, KcseResultsModule)",
+      "catalogue_entries": "18, ids integration.provider_callback_account.*, release.operation_catalogue_entry.*, platform.webhook_retention_policy.*, platform.job_retention_policy.*, files.evidence_hold.*, analytics.national_exam_result.*",
+      "allowlist_tables": "scripts/migration-rls-control-plane-allowlist.json: platform_record_drafts and platform_record_publications (CONTROL_PLANE)",
+      "persistence_contract_registrations": "platform_record_drafts and platform_record_publications as tenantless platform tables",
+      "json_column_registrations": "platform_record_drafts.content, school_record_drafts.content",
+      "migration_review": "delete the webhook_retention_policies STATE entry (now append-only) and re-pin",
+      "restore_notes": "20261110124412 and 20261110124433 must list 20261223002501 (check-restore-note-dependencies.mjs --write)"
+    },
+    {
+      "branch": "LMS wiring round 4 (32f381f907)",
+      "app_module_imports": "none (the four LMS lifecycle modules are imported by LmsModule)",
+      "catalogue_entries": "36, ids lms.access.*, lms.completion.evidence.*, lms.discussion.*, lms.media.representation.*, lms.governance.record.*, lms.governed.record.*, lms.offline.quiz.proof.draft",
+      "catalogue_id_note": "One route serves several families, so the catalogue id is per route. The LMS services ask their admission ports by family ids (for example lms.governance.lms_external_resource_registry.publish, lms.offline.quiz.proof.publish) that no route id equals; whoever binds admission must map them.",
+      "gate_28": "The branch added a jest run of twelve LMS specs to scripts/ci-local-gates.sh. The batch version of the script is kept. Its list named backend/src/approver-grants/approver-grants-transaction.spec.ts, now backend/src/lms/lms-approver-transaction.spec.ts.",
+      "allowlist_tables": "none",
+      "persistence_contract_registrations": "none reported by check-domain-persistence-contract beyond the JSON columns",
+      "json_column_registrations": "lms_access_policy_versions.values, lms_governance_versions.values, lms_governed_records.payload"
+    },
+    {
+      "branch": "tertiary attendance, rebuilt (5e0c9801d5)",
+      "app_module_imports": "none (both attendance modules are already imported)",
+      "catalogue_entries": "22, ids tertiary.capability.*, tertiary.policy_rule.*, tertiary.engagement.compute, tertiary.attendance.* (the last 15 are the capture routes that were unmapped before)",
+      "allowlist_tables": "none",
+      "purpose_key": "add ATTENDANCE_RECEIPT to the closed purpose-key catalogue and have tertiary-attendance-receipt-digest.helper.ts use purposeDigest",
+      "persistence_contract_registrations": "none reported by check-domain-persistence-contract beyond the JSON columns",
+      "json_column_registrations": "attendance_capture_signals.signal_data, attendance_nfc_batches.batch_data, attendance_policy_publications.evidence, attendance_qr_challenges.challenge_data, course_attendance.capture_time, course_attendance_corrections.capture_time, course_attendance_receipts.result, course_session_batches.publication_data, course_session_batches.sessions, course_sessions.session_data"
+    }
+  ],
+  "for_the_wiring_owner": [
+    "backend/src/common/errors/error-codes.ts and error-contract.registry.ts: the exact lines in docs/evidence/b86-wave-f-error-code-lines.txt (91 rows)",
+    "backend/src/approver-grants/approver-families.ts, the names this wave asks for that the list at 97bfc55314 does not carry: evidence_hold, national_exam_result, lms.transfer_limits, lms.measurement_evidence, lms.media_representations, lms.discussion_holds, lms.discussion_retention, lms.offline_quiz_proofs, attendance_session, attendance_unit, attendance_qr, attendance_remark, attendance_capture, attendance_card_revocation, tertiary_attendance_capability_grant, tertiary_attendance_rule",
+    "when those names are listed, delete the jest.mock blocks and backend/src/wiring/wave-f-families.spec-helper.ts: backend/src/lms/lms-lifecycle-wiring.spec.ts, backend/src/release-control/governed/school-record-authority.module.spec.ts, backend/src/attendance/tertiary-approver-binding.spec.ts",
+    "backend/src/messages/messages-sanitized-send.spec.ts: in the double of the versioned-edit test add `$queryRaw: jest.fn(async () => []),` beside `$transaction` (red from this wave's edit row lock; not run)",
+    "backend/src/communication/fr-016-report-rows.spec.ts: in the prisma double add `$queryRaw: jest.fn(async () => []),` (red since the platform-ops retraction lock; not run)",
+    "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts: add the 76 id to binding pairs",
+    "backend/src/common/separation-of-duty.census.spec.ts: classify the 76 ids"
+  ],
+  "joiner_regenerates_or_measures": [
+    "backend/operation-catalogue.json: node scripts/generate-operation-catalogue.mjs",
+    "backend/release-catalogue-unmapped.baseline: node scripts/check-release-catalogue.mjs --tighten removes the 15 tertiary capture rows (they are typed now)",
+    "release-operation-disabled.census.G5.5.spec.ts: COMPILED_BINDINGS 3241 to 3302, TYPED_CATALOGUE_BINDINGS 169 to 245",
+    "G3.4 census.operations.length pin in supabase/migrations/tests/preflight-g3-4.helper.mjs",
+    "backend/openapi.json (new routes, tertiary session page and roster gain pagination), then the shared TypeScript projection and the Dart SDK",
+    "node scripts/security-inventories.mjs --write (kept at the batch version on the platform-ops merge)",
+    "apps/portal/src/integrations/supabase/types.ts"
+  ],
+  "unbound_ports": [
+    "PLATFORM_OPERATOR_AUTHORITY (callback accounts, operation catalogue, webhook and job retention): platform operator grant owner; every operator is refused",
+    "COMPILED_OPERATION_SOURCE (operation catalogue): release authority owner; every operation is refused",
+    "SchoolRecordAuthority.canDraft (evidence holds, national exam results): no drafting capability exists; nobody can draft",
+    "LMS admission, source and storage ports (LMS_GOVERNANCE_ADMISSION, LMS_ACCESS_ADMISSION, evidence isOperationAdmitted): release authority owner; every operation is refused",
+    "Nothing yet issues a nomination over HTTP: no route names or withdraws an approver, so in a running system every family answers no until that route exists."
+  ]
+}

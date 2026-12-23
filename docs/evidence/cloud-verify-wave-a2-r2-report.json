@@ -59,13 +59,13 @@
     {
       "point": "2a route 4/11 POST university/programmes/drafts",
       "result": "PASS",
-      "command": "backend/src/institution-rules/academic-programme.controller.ts:76-77 capability guard, :89 rulesContextOf; institution-rules-scope.helper.ts:56-58 answers 404 for a school outside the granted scope; academic-programme.service.ts:45-48 and :73-78 carry tenant and school. Removing the school check turns academic-programme.controller.spec.ts red.",
+      "command": "backend/src/institution-rules/academic-programme.controller.ts:76-77 capability guard, :89 rulesContextOf; institution-rules-scope.helper.ts:56-58 answers 404 for a school outside the granted scope; academic-programme.service.ts:45-48 and :73-78 carry tenant and school; a named programme_id or department must belong to that school through department and faculty (academic-programme.helper.ts:94-101, :103-115, :118-126). Removing the school check turns academic-programme.controller.spec.ts red.",
       "last_line": "Tests: 1 failed, 14 passed, 15 total (mutant; restored)"
     },
     {
       "point": "2a route 5/11 POST university/programmes/drafts/:draftId/publish",
       "result": "PASS",
-      "command": "Read: academic-programme.controller.ts:95-97 (RolesGuard, @SkipRoles, authority is the named approver, tenant from the principal); academic-programme.service.ts:121 draft by id, tenant and organization_id; :128-129 isNamedApprover for that school.",
+      "command": "Read: academic-programme.controller.ts:95-97 (RolesGuard, @SkipRoles, authority is the named approver, tenant from the principal); academic-programme.service.ts:121 draft by id, tenant and organization_id; :128-129 isNamedApprover for that school. academic-programme-publish.helper.ts:19-22 scopes every version query to tenant and school; :85 finds the programme record only inside the school, and a new record is created under a department of that school, so another school's programme_id cannot be taken over (its primary key refuses).",
       "last_line": "scoped by draft predicate and per-school approver"
     },
     {
@@ -77,7 +77,7 @@
     {
       "point": "2a route 7/11 GET university/programmes",
       "result": "PASS",
-      "command": "academic-programme.controller.ts:130-131, :139 rulesContextOf; academic-programme-read.helper.ts:85 carries tenant_id with the school predicate. Same mutant as route 4.",
+      "command": "academic-programme.controller.ts:130-131, :139 rulesContextOf; academic-programme-read.helper.ts:85 tenant_id and :86 the school predicate (departmentInSchool: faculties.organization_id). Same mutant as route 4.",
       "last_line": "Tests: 1 failed, 14 passed, 15 total (mutant; restored)"
     },
     {
@@ -105,6 +105,12 @@
       "last_line": "Tests: 8 failed, 20 passed, 28 total (definitionLeaf mutant; restored)"
     },
     {
+      "point": "2b the eight fields are exactly the ones dto-invariants FR-004 refuses",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/common/validation/dto-invariants.spec.ts --maxWorkers=2: 'Tests: 1 failed, 6 passed, 7 total'; the 8 entries it reports as added are fields 1 to 8 below. The red is the unrecorded baseline, which the builder report lists.",
+      "last_line": "Ran all test suites matching src/common/validation/dto-invariants.spec.ts."
+    },
+    {
       "point": "2b field 1/8 subject-catalogue.dto.ts:18 organization_id - not trusted",
       "result": "PASS",
       "command": "Draft and list: assertSchool against the role scope. Publish: the draft must exist in that tenant and school and the actor must be that school's named approver.",
@@ -123,21 +129,21 @@
       "last_line": "follow-up only"
     },
     {
-      "point": "2b field 4/8 locale-policy-jurisdiction-lifecycle.dto.ts:30 tenant_id (draft) - not trusted",
+      "point": "2b field 4/8 locale-policy-jurisdiction-lifecycle.dto.ts:30 tenant_id (draft) - used as given, unreachable today",
       "result": "PASS",
-      "command": "Control-plane route: platform operator grant guard (control-routes decorator:31-34), then authority.mayDraft in the service (:43). The bound NoControlPlaneAuthority (authority.ports.ts:23-31) answers false.",
+      "command": "Control-plane route: platform operator grant guard (control-routes decorator:31-34), then authority.mayDraft in the service (:43). The bound NoControlPlaneAuthority (authority.ports.ts:23-31) answers false. This is a control-plane route: for a platform operator with authority the service would use the selector as given (:52); nobody passes the authority check today.",
       "last_line": "refuses every caller today"
     },
     {
-      "point": "2b field 5/8 locale-policy-jurisdiction-lifecycle.dto.ts:76 tenant_id (approve) - not trusted",
+      "point": "2b field 5/8 locale-policy-jurisdiction-lifecycle.dto.ts:76 tenant_id (approve) - used as given, unreachable today",
       "result": "PASS",
-      "command": "Same guards, then authority.mayApprove (service:70), which answers false.",
+      "command": "Same guards, then authority.mayApprove (service:70), which answers false. This is a control-plane route: for a platform operator with authority the service would use the selector as given (:86); nobody passes the authority check today.",
       "last_line": "refuses every caller today"
     },
     {
-      "point": "2b field 6/8 locale-policy-jurisdiction-lifecycle.dto.ts:82 tenant_id (page query) - not trusted",
+      "point": "2b field 6/8 locale-policy-jurisdiction-lifecycle.dto.ts:82 tenant_id (page query) - used as given, unreachable today",
       "result": "PASS",
-      "command": "Same guards; reads require mayDraft or mayApprove (service:121-122). Both answer false.",
+      "command": "Same guards; reads require mayDraft or mayApprove (service:121-122). Both answer false. This is a control-plane route: for a platform operator with authority the service would use the selector as given (:103 and :114); nobody passes the authority check today.",
       "last_line": "refuses every caller today"
     },
     {
@@ -155,7 +161,7 @@
     {
       "point": "2c participation_indicator_values.definition_id - follow-up, not blocking",
       "result": "PASS",
-      "command": "The database gap is real: the foreign key (migration 20261110124004:66-68) has id and tenant only. The only writer of the table is participation-indicator-prisma.store.ts:163-177; its definition id comes from findDefinition, filtered by id, tenant and organization_id, and clients are denied direct access by RLS. No route lets another school's definition in.",
+      "command": "The database gap is real: the foreign key (migration 20261110124004:66-68) has id and tenant only. The only writer of the table is participation-indicator-prisma.store.ts:163-200 (create at :191; a search of supabase/, backend/src and backend/scripts finds no other writer in SQL, edge functions or TypeScript); its definition id comes from findDefinition, filtered by id, tenant and organization_id, and clients are denied direct access by RLS. No route lets another school's definition in.",
       "last_line": "defence-in-depth gap only"
     },
     {
@@ -173,7 +179,7 @@
     {
       "point": "4 every catalogue entry of the wave is disabled and answers NOT_ADMITTED",
       "result": "PASS",
-      "command": "jest src/release-catalogue/fragments/wave-a2.entries.spec.ts (4 passed) and src/wiring/wave-a2.wiring.module.spec.ts (3 passed). 24 mounted routes match 24 entries; no manifest or profile names their operation ids; no new @Public. Dropping one entry from the catalogue spread turns the spec red: 'Tests: 2 failed, 2 passed, 4 total'.",
+      "command": "jest src/release-catalogue/fragments/wave-a2.entries.spec.ts (4 passed) and src/wiring/wave-a2.wiring.module.spec.ts (3 passed). 24 mounted routes match 24 entries; no manifest or profile names their operation ids; no new @Public. The 10 new locale-policy operation rows are all admitted: false. Dropping one entry from the catalogue spread turns the spec red: 'Tests: 2 failed, 2 passed, 4 total'.",
       "last_line": "Tests: 4 passed, 4 total"
     }
   ],
@@ -183,7 +189,7 @@
       "file": "backend/src/gdpr/gdpr-erasure.service.ts",
       "line": 31,
       "severity": "high",
-      "what": "No file under backend/src/gdpr reads privacy_legal_holds, so once holds can be published a held person can still be erased on this path. The new rights-case path does check holds. No hold can be published today (point 3), and the owner list already names this as code owed. Close it before the privacy.legal_hold family is listed."
+      "what": "No file under backend/src/gdpr reads privacy_legal_holds, so once holds can be published a held person can still be erased on this path. The rights-case path (locale-policy-erasure.helper.ts, executeItem) does check holds. No hold can be published today (point 3), and the owner list already names this as code owed. Close it before the privacy.legal_hold family is listed."
     },
     {
       "file": "supabase/migrations/20261110124004_19_20_engagement_recognition_persistence.sql",
@@ -220,6 +226,30 @@
       "line": 31,
       "severity": "low",
       "what": "This spec and locale-policy-legal-hold.wiring.spec.ts:24 mock the approver family list. Remove the mocks when the two families are listed."
+    },
+    {
+      "file": "backend/src/locale-policy/locale-policy-authority.ports.ts",
+      "line": 23,
+      "severity": "medium",
+      "what": "mayDraft and mayApprove take no tenant, while the jurisdiction routes use the caller's tenant_id as given. Before a real authority is bound, decide and enforce which tenants an operator may act on."
+    },
+    {
+      "file": "supabase/migrations/20261223210001_programme_version_programme_record.sql",
+      "line": 12,
+      "severity": "low",
+      "what": "The new programme foreign key is (tenant_id, academic_program_id), without the school. Nothing writes the column yet; the future writer must use requireOfferableProgramme (academic-programme-read.helper.ts:151), which is school-scoped."
+    },
+    {
+      "file": "supabase/migrations/20261223001001_enrolment_academic_period_version.sql",
+      "line": 19,
+      "severity": "low",
+      "what": "The enrolment period-version foreign key is tenant-only. The code binds only a version of the learner's own school (grades-enrollments-period.helper.ts schoolPeriod), so this is defence in depth."
+    },
+    {
+      "file": "backend/src/common/validation/dto-invariants.spec.ts",
+      "line": 140,
+      "severity": "low",
+      "what": "Red on this head for the eight fields of point 2b until whoever owns the baseline records them with their server-side deciders."
     }
   ],
   "not_done": [

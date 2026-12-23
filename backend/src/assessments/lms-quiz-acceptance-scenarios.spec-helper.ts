@@ -156,7 +156,8 @@ export function ac0642(makeDriver: DriverFactory): Promise<void> {
         subject_id: SUBJECT_X,
       }),
     );
-    expect(codeOf(foreign)).toBe(ErrorCode.QUIZ_ANCHOR_INVALID);
+    // The port is asked at the anchor's school, where this teacher holds nothing.
+    expect(codeOf(foreign)).toBe(ErrorCode.QUIZ_AUTHORITY_DENIED);
     // Then every request is rejected before any quiz row exists and no attempt is allocated.
     expect(world.rows('lms_quizzes')).toHaveLength(0);
     expect(world.rows('lms_quiz_audit_events')).toHaveLength(0);

@@ -39,6 +39,10 @@ import {
 } from './dto/lms-quiz-model-response.dto';
 import { AdmitsStaffByGrant } from '../auth/role-grants/staff-grant-route';
 import { quizAnchorSchool, quizSchool } from '../lms/lms-staff-route-schools';
+import {
+  ApiBindQuizPolicy,
+  ApiCreateDraftQuiz,
+} from './lms-quiz-model.controller.swagger';
 
 /** Provisional authoring limit (spec: 60/min per principal, LB-34 recalibrates). */
 const AUTHORING_LIMIT = { long: { limit: 60, ttl: 60000 } };
@@ -64,13 +68,7 @@ export class LmsQuizModelController {
   @AdmitsStaffByGrant(quizAnchorSchool)
   @Post()
   @Throttle(AUTHORING_LIMIT)
-  @ApiOperation({ summary: 'Create a draft quiz on exactly one anchor' })
-  @ApiResponse({
-    status: 201,
-    type: LmsQuizViewDto,
-    description: 'Draft quiz created; no attempt is allocated',
-  })
-  @ApiResponse({ status: 400, description: 'QUIZ_ANCHOR_INVALID' })
+  @ApiCreateDraftQuiz()
   create(@Body() dto: LmsQuizCreateDto, @Req() req: RoleScopedRequest) {
     return this.authoring.create(req.user.sub, dto);
   }
@@ -96,18 +94,7 @@ export class LmsQuizModelController {
   @AdmitsStaffByGrant(quizSchool)
   @Put(':id/policies')
   @Throttle(AUTHORING_LIMIT)
-  @ApiOperation({ summary: 'Bind an immutable policy version' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({
-    status: 409,
-    description:
-      'LMS.ACCOMMODATION_POLICY.NOT_CONFIGURED: this school has no accommodation partition (LB-07 open)',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'accommodation_policy_ref is not a partition of this school',
-  })
-  @ApiOkResponse({ type: LmsQuizPolicyVersionViewDto })
+  @ApiBindQuizPolicy()
   bindPolicy(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: LmsQuizPolicyBindDto,

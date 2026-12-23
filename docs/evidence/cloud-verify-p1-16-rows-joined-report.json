@@ -34,9 +34,10 @@
       "rows": {
         "G1.2": 1, "G1.6": 1, "G2.2": 1, "G3.1": 1, "G3.2": 1, "G3.3": 1, "G3.4": 1, "G3.5": 1, "G3.6": 1, "G4.5": 4, "G5.3": 1
       },
-      "also_against_the_builder_briefs": "G3.1, G3.2 (closer DOCKER), G3.5, G4.5 (closer OWNER) and G5.3 (closer BROWSER): the builder briefs for gates23 and gates45 say a row only an owner, host, device or Docker can prove gets no title.",
-      "where": "docs/architecture/PREFLIGHT_CHECKLIST.md:299-331 (row ledger); the 11 new test files",
-      "fix": "Title-only change: take the row label out of each of the 14 titles (keep the requirement id and the test), or mark it NOT_PROVEN, and do not add them to docs/evidence/cloud-build-p1-16-criteria-map.json."
+      "reach": "A counting title moves no disposition: all 11 rows stay PENDING and the ledger test refuses PASS. What it moves, once a join step lists it in the criteria map, is the count of rows that have a test title. The base already lists such titles for G2.5 and G5.2 while both are PENDING, and the ledger test requires them; this finding rests on this brief's all-or-nothing rule.",
+      "also_against_the_builder_briefs": "G3.1, G3.2 (closer DOCKER), G3.5 and G4.5 (closer OWNER): the builder briefs for gates23 and gates45 say a row only an owner, host, device or Docker can prove gets no title.",
+      "where": "docs/architecture/PREFLIGHT_CHECKLIST.md:301-331 (row ledger); the 11 new test files",
+      "fix": "Title-only change: take the row label out of each of the 14 titles (keep the requirement id and the test) and do not add them to docs/evidence/cloud-build-p1-16-criteria-map.json."
     },
     {
       "id": "F2",
@@ -90,6 +91,7 @@
   ],
   "environment_notes": [
     "Some shell steps were chained or piped, against the one-plain-command rule.",
-    "No MCP tool or connector was called."
+    "No MCP tool or connector was called.",
+    "The brief file is named lead-held-verify and the rules bar HELD briefs; it was worked because the request named it."
   ]
 }

@@ -1,0 +1,62 @@
+{
+  "verdict": "ACCEPT",
+  "head": "d5b279f0fb011218d62f5e3b6cb78ea910639c39",
+  "compared_with": "df4587799b",
+  "criteria": [
+    "Shared reader's membership rule: HOLDS for the decision, with a reservation on the school enumeration. Each candidate school is decided by isStaffMemberOfSchool (ict-ticket-access.helper.ts:141), and the revoked-grant route case depends on that call. The candidate read (lines 124-137) is the helper's own access_grants query that re-types the reader's role, scope, status and window conditions; see follow_ups 1.",
+    "Scoped to ONE school: HOLDS. A live staff record names its school (unchanged); without one, the result is that school only when exactly one candidate passes the reader, else null and 403 (lines 138-144, ict-ticket-create.helper.ts:45). The school never comes from the request body. Limit: the candidate read is capped, see follow_ups 1.",
+    "Sibling school refused: HOLDS. With no staff record, role grants at two schools give 403 and no row (route case). No request field can name a school. A person whose only role grant is at the sibling raises at the sibling, their own school (read from code, no route case).",
+    "Impersonated session refused: HOLDS. requireIctActor refuses before any read (ict-ticket-access.helper.ts:83-91, it-support.controller.routes.ts createTicket); route case gives 403 and writes nothing.",
+    "Other tenant refused: HOLDS. Tenant predicate in the candidate read and in every read of the shared reader; route case with a grant of another tenant gives 403.",
+    "Nothing else in the module changed behaviour: DOES NOT HOLD AS WORDED, no boundary change. resolveActorLeaf feeds all seven routes, so a holder with no staff record and one school now also sees their OWN tickets of that school on GET /it-support/tickets and GET /it-support/tickets/:ticketId (tenant, requested_by = actor, that school). Staff-record holders are unchanged. Capabilities, stats, assignment and status change do not read the leaf.",
+    "Admitting case on the real guard chain with access_grants rows only: HOLDS for the module chain. Only SupabaseGuard is stubbed (session), RolesGuard and IctReleaseGuard are the real ones, no user_roles row is seeded, the staff row is removed, and POST /it-support/tickets answers 201. PrismaService is an in-memory client; global APP_GUARDs of AppModule are not in this harness."
+  ],
+  "six_points": {
+    "item": "POST /it-support/tickets for a staff member by role grant with no staff record",
+    "1_real_route": "holds",
+    "2_stored_holder_admitted_in_real_wiring": "holds (real module bindings and guards over an in-memory database client)",
+    "3_bp_capability_ids": "not applicable: no screen in this change and raising asks for no capability",
+    "4_record_written_by_product_routes": "holds: writeRoleGrant (role-grant-issue.helper.ts) writes scope SCHOOL, role, status ACTIVE, from the role grant issue route and invitation acceptance; read from code, not run",
+    "5_way_in": "not applicable to this change: it ships no screen. The existing Help & Support button (HelpReportFAB, mounted in RoleBasedLayout) posts to this route; not judged further",
+    "6_record_producible_on_the_same_chain": "holds: the administrator issues the role grant, the holder raises the ticket"
+  },
+  "findings": [],
+  "follow_ups": [
+    "1. ict-ticket-access.helper.ts:124-137 (INV-TRUTH-004): findMany with take 100 and no completeness signal, filtered for revocation only afterwards. Revocation is an append-only fact, so revoked rows stay ACTIVE and use the cap. Past 100 such rows a second live school can be missed and 'exactly one' answers wrongly (the person is still admitted only where the reader confirms membership), or the only live school can be missed (403). StoredIctGrantSource reads cap+1 and decides nothing when over. Repair: enumerate with liveTenantSchoolRoleGrantRead (role-grant.resolver.ts:147), which filters revocations per page, and return null when complete is false.",
+    "2. No route case for a holder with no staff record reading their own ticket on the two GET routes, and the feature-20 table rows for those GETs do not mention it. Add the case and the sentence.",
+    "3. Unchanged by this commit but worth an owner decision: the staff-record path does not ask for a live role grant, so a person with a live staff row and ended or revoked role grants can still raise. New with this commit: a soft-deleted staff record no longer blocks a person whose role grant is still live (this matches FR-072).",
+    "4. Stale comments: ict-ticket-create.helper.ts header still says the leaf is the actor's live staff school."
+  ],
+  "spec_tests": {
+    "primary": "src/it-support/ict-ticket-stored-grants.FR-073.spec.ts: Tests: 56 passed, 56 total",
+    "other_specs_of_the_piece_one_file_each": [
+      "src/it-support/tickets/it-support-fr-001.spec.ts: 7 passed",
+      "src/it-support/tickets/it-support-fr-002.spec.ts: 12 passed",
+      "src/it-support/tickets/it-support-fr-003.spec.ts: 6 passed",
+      "src/it-support/tickets/it-support-fr-004.spec.ts: 2 passed",
+      "src/it-support/tickets/it-support-fr-009.spec.ts: 6 passed",
+      "src/it-support/tickets/it-support-fr-010.spec.ts: 13 passed",
+      "src/it-support/tickets/it-support-fr-015.spec.ts: 11 passed",
+      "src/it-support/tickets/it-support-us-20.1.spec.ts: 4 passed",
+      "src/it-support/tickets/it-support-us-20.3.spec.ts: 2 passed",
+      "src/it-support/tickets/ict-ticket-access-create.cov.spec.ts: 7 passed",
+      "src/it-support/tickets/ict-ticket-update.cov.spec.ts: 8 passed",
+      "src/it-support/tickets/ict-ticket-test-fixture.cov.spec.ts: 5 passed",
+      "src/it-support/it-support.service.spec.ts: 5 passed",
+      "src/it-support/it-support.controller.spec.ts: 3 passed",
+      "src/it-support/it-support-capabilities.spec.ts: 6 passed",
+      "src/it-support/it-support.controller.delegation.spec.ts: 7 passed",
+      "src/it-support/dto/create-ticket.dto.spec.ts: 8 passed",
+      "src/common/graph-ict-support-acceptance.spec.ts: 5 passed"
+    ]
+  },
+  "checks": {
+    "backend_type_check": "tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8334 backend files, 1714 findMany calls, zero unbounded",
+    "god_files": "PASS: 8284 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "No probe or mutant for the candidate-read cap (owner order: spec tests only); follow_ups 1 is from reading the code.",
+    "No run against a real database; global APP_GUARDs were not exercised."
+  ]
+}

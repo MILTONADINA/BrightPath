@@ -12,6 +12,7 @@ base head.
 You are an independent, READ-ONLY verifier. ONE verdict on wave c2 as it merges: (1) the families commit admits no wildcard, role
 label or operation and its test proves a stored nomination; (2) the listed findings of
 `origin/feature/cloud-verify-auto-wave-c2-r2-fix1-20261222:docs/evidence/cloud-verify-auto-wave-c2-r2-fix1-report.json` that are HIGH or
-touch money or a boundary; (3) the backend production build and the catalogue check pass. Run the wave's spec tests only.
+touch money or a boundary; (3) the backend production build and the catalogue check pass. (4) every census, pin or spec edit the generated-files step made weakens nothing (no expectation loosened to
+make a check pass). Run the wave's spec tests only.
 
 Report `verdict` (ACCEPT or FIX), `head`, `criteria` (command and last line), `findings` (only HIGH or CRITICAL in the piece, or what lets money be wrong, crosses a tenant or school boundary, or bypasses sign-in or permissions), `follow_ups`, `not_done`. Your final message starts with the verdict line. You change no product file.

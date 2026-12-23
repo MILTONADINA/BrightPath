@@ -1,0 +1,53 @@
+{
+  "verdict": "ACCEPT",
+  "head": "a453faa8320ccce97c74980929520f63b4d6fb68",
+  "base": "fix/keyset-cursor-bypass-r2-20261223 a453faa8320ccce97c74980929520f63b4d6fb68 (unchanged when re-fetched before the push)",
+  "judged": "git diff 7e83edfddf..a453faa832, the repair of findings F1 and F2 of docs/evidence/cloud-verify-keyset-cursor-bypass-report.json",
+  "criteria": [
+    {
+      "criterion": "F2: boarding reconciliation never skips items when the resume learner leaves the caller's set",
+      "holds": true,
+      "how": "callerPosition (backend/src/boarding/boarding-reconciliation-items.helper.ts:218-227) marks the caller cursor 'refuse'. createdAtCursorArgs carries the mark to the object Prisma receives, and keyset-cursor-scope.helper.ts:87-90 throws 400 Invalid pagination cursor before the source is read, so the scan cannot move to the next source. Real wiring read: PrismaService returns applyAssessmentSoftDelete(applyCallerCursorScope(this)) (prisma/prisma.service.ts:56), the assessments proxy passes the boarding delegates through, and the controller passes this.prisma with no catch. A foreign id and an unknown id get the same answer. A cursor row that left by status or sign_in_time still positions the page. When the caller has no placed learner left, the early empty page is truthful because no item is visible to them. Not run against PostgreSQL or through HTTP."
+    },
+    {
+      "criterion": "F1: the impersonation log cursor is resolved in the list's own scope",
+      "holds": true,
+      "how": "markerSql (backend/src/auth/impersonation-audit-query.helper.ts:60-74) joins the marker's target profile on id and tenant and applies the list's targetScopeSql; the pre-check and the row subquery use the same fragment, and the inner alias 'target' shadows the outer one. A cursor outside the scope is 400, the same as an unknown id, and ImpersonationAuditService rethrows it instead of turning it into a 500. started_at is NOT NULL (migration 20261110124442), so a marker row cannot null the row comparison. Portal: fetchAllRows throws on a failed page and both audit screens render an error state, so a mid-walk 400 does not show a partial list. SQL read, not executed."
+    }
+  ],
+  "spec_tests": [
+    "src/boarding/boarding-reconciliation-cursor.spec.ts: Tests: 3 passed, 3 total",
+    "src/common/keyset-cursor-impersonation.spec.ts: Tests: 2 passed, 2 total",
+    "src/common/keyset-cursor-callers.spec.ts: Tests: 14 passed, 14 total"
+  ],
+  "mutation": {
+    "change": "Removed the 'refuse' argument from callerPosition in boarding-reconciliation-items.helper.ts",
+    "red": [
+      "src/boarding/boarding-reconciliation-cursor.spec.ts: Tests: 3 failed, 3 total (Received promise resolved instead of rejected; Resolved to value: {\"data\": [], \"meta\": {\"hasMore\": false, \"limit\": 1, \"nextCursor\": null}, \"success\": true})",
+      "src/common/keyset-cursor-callers.spec.ts: Tests: 1 failed, 13 passed, 14 total"
+    ],
+    "restored": "Put the argument back; git status --porcelain was empty; reruns 3 passed of 3 and 14 passed of 14"
+  },
+  "changed_assertion_check": "keyset-cursor-callers.spec.ts, boarding case: the old assertion (foreign and unknown ids both answer an empty list) asserted the defect; the new one (both reject with 400) keeps the in-scope assertion. Correct.",
+  "findings": [],
+  "follow_ups": [
+    "Portal, ReconciliationPage.tsx: after the new 400 on page 2 or later the screen shows the load error, but Retry repeats the same cursor and Previous page is inside the hidden children, so the user has to leave the screen. Not a silent cut. Reset cursors to [] on an invalid-cursor 400.",
+    "Still open from the first verdict and not re-checked here: other patched lists whose cursor row leaves by an unnamed filter answer an empty page with no next cursor, which reads as the end of the list. The repair made the refusal opt-in for two lists only.",
+    "Not changed by the repair: the RETURN_DISCREPANCY query has no learner predicate, so a same-school discrepancy of a learner outside the caller's dormitories positions the page while an unknown id is 400. When the 1000-row scan budget ends on such a row, nextCursor also carries that row's id to the client. Dormitory level, not tenant or school.",
+    "Not changed by the repair: placedLearners reads at most 10000 rows with no overflow check, so learners beyond that would be left out without a signal.",
+    "Narrow windows between two reads of one request (impersonation pre-check then page; the server-built skip 1 cursor between two reconciliation batches) can still drop a row that changes in between. Read from the code, not executed."
+  ],
+  "six_points": {
+    "F1": "Point 1 does not hold (the tests drive the service over a double, not the HTTP route). Points 2 to 6 do not apply: no route, screen, capability or grant changes.",
+    "F2": "Point 1 does not hold (the tests drive listReconciliationItems over a double, not the HTTP route). Points 2 to 6 do not apply: no route, screen, capability or grant changes."
+  },
+  "check_lines": [
+    "PASS: 8329 backend files, 1714 findMany calls, zero unbounded",
+    "PASS: 8282 source files scanned with four per-tree floors"
+  ],
+  "not_done": [
+    "Nothing run against PostgreSQL or through an HTTP route.",
+    "No type check by this verifier (no product file changed here); the builder reports tsc exit 0, not re-run.",
+    "Only the three spec files above were run; the builder's other ten listed spec files were not."
+  ]
+}

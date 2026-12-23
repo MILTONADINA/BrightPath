@@ -340,11 +340,6 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic/resources/{resourceKey}/versions',
     tags: ['Academic versions'],
   },
-  AcademicResourceVersionController_invalidatedBookings: {
-    method: 'GET',
-    path: '/api/v1/academic/resources/{resourceKey}/versions/{versionNo}/invalidated-bookings',
-    tags: ['Academic versions'],
-  },
   AcademicResourceVersionController_list: {
     method: 'GET',
     path: '/api/v1/academic/resources',

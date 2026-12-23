@@ -16,6 +16,7 @@ import { projectResponse } from '../common/validation/response-projection';
 import { ApproverNominationPageDto } from './dto/approver-nominations.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { ApproverGrantsHttpModule } from './approver-grants-http.module';
+import { APPROVER_FAMILIES } from './approver-families';
 import {
   ADMIN,
   END,
@@ -140,6 +141,33 @@ const list = (query = '') =>
   request(app.getHttpServer()).get(`${BASE}${query}`);
 const named = () => w.db.access_grants.rows.filter((row) => row.role === null);
 
+describe('what the approvers screen reads (FR-073)', () => {
+  it('FR-073 (BP-GRANT-ISSUE-001, BP-GRANT-REVOKE-001): the list carries the closed family list and each named person by name, from this tenant only', async () => {
+    const profile = w.db.profiles.rows.find((row) => row.id === PERSON);
+    if (!profile) throw new Error('the world has no PERSON profile');
+    profile.full_name = 'Amina Nominee';
+    // First in the table, so a read without the tenant predicate meets it first.
+    w.db.profiles.rows.unshift({
+      id: PERSON,
+      tenant_id: FOREIGN,
+      full_name: 'Another Tenant Name',
+      status: 'active',
+    });
+    const made = await name().expect(201);
+    expect(made.body.person_name).toBe('Amina Nominee');
+    const page = await list().expect(200);
+    expect(page.body.families).toEqual([...APPROVER_FAMILIES]);
+    expect(page.body.items).toEqual([
+      expect.objectContaining({
+        person_id: PERSON,
+        person_name: 'Amina Nominee',
+      }),
+    ]);
+    const empty = await list('?family=security.round_assignments').expect(200);
+    expect(empty.body.families).toEqual([...APPROVER_FAMILIES]);
+  });
+});
+
 describe('naming and withdrawing an approver over HTTP (FR-030)', () => {
   it('names a colleague once, withdraws once, and answers only declared fields', async () => {
     const sent = body();
@@ -148,6 +176,7 @@ describe('naming and withdrawing an approver over HTTP (FR-030)', () => {
       id: named()[0].id,
       family: FAMILY,
       person_id: PERSON,
+      person_name: null,
       named_by: ADMIN,
       effective_from: NOW.toISOString(),
       effective_to: END.toISOString(),

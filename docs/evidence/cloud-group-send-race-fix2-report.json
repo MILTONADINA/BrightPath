@@ -12,7 +12,8 @@
       "failing_line": "this head: Tests: 10 failed, 167 passed, 177 total (TypeError: tx.$executeRaw is not a function)",
       "passing_line": "not on this branch. With group-send-race-fix1-out-of-lane.patch applied temporarily: Tests: 177 passed, 177 total",
       "commit": "",
-      "why_left": "The file is outside the lane, and the brief says such a file is reported and not edited. The cloud rules' allowance for existing tests does not override it: the brief is narrower, and lead-group-send-race.md makes its Lane binding over the cloud rules. The send transaction cannot lock and re-read without these calls, so there is no in-lane fix that does not weaken the guard."
+      "why_left": "The file is outside the lane, and the brief says such a file is reported and not edited. The cloud rules' allowance for existing tests does not override it: the brief is narrower, and lead-group-send-race.md makes its Lane binding over the cloud rules. The send transaction cannot lock and re-read without these calls, so there is no in-lane fix that does not weaken the guard.",
+      "earlier_report_id": "F2"
     },
     {
       "id": "F2",
@@ -22,7 +23,8 @@
       "failing_line": "this head: Tests: 3 failed, 5 passed, 8 total | Tests: 2 failed, 4 passed, 6 total",
       "passing_line": "not on this branch. With group-send-race-fix1-out-of-lane.patch applied temporarily: Tests: 8 passed, 8 total | Tests: 6 passed, 6 total",
       "commit": "",
-      "why_left": "FR-027.* is in the lane of lead-direct-message-proof.md, so the rules forbid touching it. messages-sanitized-send.spec.ts is outside this lane (the glob is messages-send*)."
+      "why_left": "FR-027.* is in the lane of lead-direct-message-proof.md, so the rules forbid touching it. messages-sanitized-send.spec.ts is outside this lane (the glob is messages-send*).",
+      "earlier_report_id": "F3"
     },
     {
       "id": "F3",
@@ -32,7 +34,8 @@
       "failing_line": "before the code: Tests: 6 failed, 32 passed, 38 total (\"Received promise resolved instead of rejected\" for a member added while the policy decides, before the lock, as the insert runs and after it; the retry case; a member added before the push was pushed to)",
       "passing_line": "with the code, race spec: Tests: 38 passed, 38 total. Not on this branch.",
       "commit": "c909f5c4 (the patch file only)",
-      "why_left": "The fix has to read the audience before the send policy decides, and adds one statement inside the transaction. With the code in place the related sweep went from 3 red suites and 15 red tests to 5 and 20. Four of the five new failures are in messages.service.spec.ts, outside the lane and green on this head: 'catches and warns when notifyConversationParticipants throws' (its mockRejectedValueOnce on conversation_participants.findMany is consumed by the new pre-check read), and 'should skip idempotency check when clientMessageId is absent', 'should create new message when existing message has different clientMessageId', 'should use \"someone\" when sender profile has no full_name' (rows left on the shared $queryRaw mock are read as an uncovered member). The fifth is the same ordering case in messages-send.service.spec.ts (in lane). The fix was removed rather than leave a green suite red."
+      "why_left": "The fix has to read the audience before the send policy decides, and adds one statement inside the transaction. With the code in place the related sweep went from 3 red suites and 15 red tests to 5 and 20. Four of the five new failures are in messages.service.spec.ts, outside the lane and green on this head: 'catches and warns when notifyConversationParticipants throws' (its mockRejectedValueOnce on conversation_participants.findMany is consumed by the new pre-check read), and 'should skip idempotency check when clientMessageId is absent', 'should create new message when existing message has different clientMessageId', 'should use \"someone\" when sender profile has no full_name' (rows left on the shared $queryRaw mock are read as an uncovered member). The fifth is the same ordering case in messages-send.service.spec.ts (in lane). The fix was removed rather than leave a green suite red.",
+      "earlier_report_id": "F8"
     }
   ],
   "spec_map": [
@@ -50,7 +53,7 @@
     "evidence": [
       "Mutants, each run on the race spec and restored: query without conversation_id: 2 failed; without tenant_id: 2 failed; without left_at: 1 failed; check removed: 5 failed; check moved before the insert: 1 failed; audience read moved after the policy: 1 failed; push not limited: 1 failed (all of 38).",
       "fix1 patch plus proposal: Test Suites: 49 passed; Tests: 1072 passed, 1072 total. eslint on the nine touched files, --max-warnings=0: exit 0. tsc --noEmit: exit 0. messages-send.service.ts 199 lines.",
-      "PostgreSQL 16, throwaway cluster, one minimal conversation_participants table (not the migration chain), the shipped helper through the real Prisma client: Tests: 1 passed (covered, one missing, none covered, 200000 covered, 200000 with one missing; rows of another tenant, another conversation and a departed member ignored). Source: group-send-race-fix2-pg-probe.spec.ts.txt."
+      "PostgreSQL 16, throwaway cluster, one minimal conversation_participants table (not the migration chain), the shipped helper through the real Prisma client: Tests: 1 passed (covered, one missing, none covered, 200000 covered, 200000 with one missing; rows of another tenant, another conversation and a departed member ignored). Source: group-send-race-fix2-pg-probe.spec.ts.txt. Cluster, table and rows: group-send-race-fix2-pg-probe.txt."
     ],
     "cost": "One more paged audience read per new send, and one single-row statement in the transaction.",
     "does_not_cover": "A member removed before the policy's own read and added back after it, within one send, counts as covered. A member added after the in-transaction check but before commit gets no realtime event (the trigger has run) and, with the proposal, no push; history access for new members is unchanged."

@@ -5764,6 +5764,63 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['PROFILE'],
     semantic_digest: 'sem.v1:identity.self.password_status.read',
   },
+  // PROVISIONAL (owner confirms before main; ledger BM-026): the two portal shell
+  // reads cite the catalogue-closure row, so no requirement's release list gains
+  // an id here. A tenantless operator stays refused (ADR-007 Amendment 9 draft).
+  {
+    catalogue_operation_id: 'identity.self.profile.read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/users/me/profile',
+    client_versions: [],
+    requirement_id: 'BP-RELEASE-OPERATIONS-001',
+    acceptance_ids: ['BP-RELEASE-AC-005'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'PRINCIPAL_PROFILE',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: ['supabase-session', 'own-principal', 'manifest-admission'],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the read; no state changes',
+    purpose: 'show the signed-in school principal their own profile',
+    resource_scope:
+      'profile id equals the authenticated subject; no caller-selected id',
+    duty_separation: 'read-only; no role, grant or profile is changed',
+    projection:
+      'the applied profile columns of that one row; no provider token',
+    effect_time_revalidation: ['PROFILE'],
+    semantic_digest: 'sem.v1:identity.self.profile.read',
+  },
+  {
+    catalogue_operation_id: 'identity.self.capabilities.read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/me/capabilities',
+    client_versions: [],
+    requirement_id: 'BP-RELEASE-OPERATIONS-001',
+    acceptance_ids: ['BP-RELEASE-AC-005'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'PRINCIPAL_AUTHORITY_METADATA',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: ['supabase-session', 'own-principal', 'manifest-admission'],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the read; no state changes',
+    purpose: 'tell the portal which operations the signed-in school principal is admitted to',
+    resource_scope:
+      'the session subject in the session tenant; no caller-selected id',
+    duty_separation: 'read-only; no role, grant or profile is changed',
+    projection:
+      'release state, reason code and one bounded page of admitted operation ids',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:identity.self.capabilities.read',
+  },
   // List A rows 2 and 46 use the existing manifest-gated operator publication
   // model of activation, not CONTROL_PLANE boot authority or a school profile.
   {

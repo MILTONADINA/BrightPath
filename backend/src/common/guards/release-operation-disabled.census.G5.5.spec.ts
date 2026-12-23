@@ -85,7 +85,8 @@ const COMPILED_BINDINGS = 3247;
 // The grant-only teacher's by-id assessment read types one existing compiled
 // binding: 172 -> 173, compiled total unchanged. Listing is not enabling.
 // Three operator draft bindings: 173 -> 176. Listing is not enabling.
-const TYPED_CATALOGUE_BINDINGS = 176;
+// The two portal shell reads (own profile, own capabilities) are typed: 176 -> 178.
+const TYPED_CATALOGUE_BINDINGS = 178;
 /**
  * Amendment 4 OD-RUNTIME-4 retains the release-control receipts as deny-only.
  * The three operator draft routes (feature 30 FR-062) are deny-only too, like

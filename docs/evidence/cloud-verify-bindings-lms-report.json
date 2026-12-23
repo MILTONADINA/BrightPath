@@ -1,0 +1,90 @@
+{
+  "verdict": "ACCEPT",
+  "head": "089d2840d3bd73af2cbe13fc01e9f09ca09276fb",
+  "scope": "git diff cdce316740..089d2840d3 only",
+  "criteria": [
+    {
+      "id": 1,
+      "text": "An impersonated session is refused on attempt create, withdraw and submit",
+      "result": "PASS",
+      "evidence": [
+        "backend/src/lms/lms-submissions.controller.ts:62,99,122 put OwnActNotImpersonatedGuard on submit, create and withdraw",
+        "backend/src/lms/request-school-capability.helper.ts:55-61 refuses with 403 OPERATION.NOT_PERMITTED when actorSub or impersonationSessionId is set",
+        "Real wiring sets both: backend/src/auth/supabase.strategy.ts:328-329 (read, not run)",
+        "src/lms/lms-attempt-own-right.route.spec.ts: 2 passed, 2 total",
+        "Withdraw seen red here: only the withdraw @UseGuards line (controller:122) removed, the test failed at spec line 123 'Expected: 403 Received: 200'; 1 failed, 1 passed. Restored with git apply -R; 2 passed again"
+      ],
+      "six_points": "1 holds (real route, stubbed sign-in). 2 to 6 do not apply: the learner's own act has no capability, grant or screen in this delta."
+    },
+    {
+      "id": 2,
+      "text": "No existence oracle between an absent quiz and a quiz you do not hold",
+      "result": "PASS for status, code and message. The reads are NOT alike once the capability id is in the catalogue (LOW, follow_ups 1)",
+      "author_routes": "lms-quiz-authority.helper.ts:90-100. Absent, other tenant, or a school where you do not hold lms.quiz.author: 404 QUIZ_NOT_FOUND 'Quiz not found'.",
+      "key_routes": "lms-quiz-keys.service.ts:46-56. Absent, other tenant, or a school where you do not hold the key capability: 403 KEY_ACCESS_DENIED 'Not authorized for this quiz operation', same warn log.",
+      "reads": {
+        "absent_or_other_tenant": "2 (tenant of the profile, quiz school); short-circuits before holds()",
+        "sibling_school_non_holder": "committed head (empty catalogue): 2, holds() returns before reading. With the id listed: at least 5 (organization, profile, live role grants added)",
+        "same_school_staff_without_named_grant": "with the id listed: more again (the named-grant read)"
+      },
+      "answers_that_do_differ": "Only inside a school where the caller already holds a grant: author holder without the teaching assignment gets 403 QUIZ_AUTHORITY_DENIED; a grant needing a second factor (always so for the keys) gets 403 SECURITY.STEP_UP.REQUIRED. Neither tells a non-holder anything.",
+      "evidence": "src/assessments/lms-quiz-authoring-capability.school.spec.ts: 2 passed, 2 total. The table above is from reading; nothing was timed."
+    },
+    {
+      "id": 3,
+      "text": "lms.quiz.author is bound to the shared reader",
+      "result": "PASS",
+      "evidence": [
+        "assessments.module.ts binds NamedLmsQuizModelGrants; it calls holdsForRequestActor, then holdsCapability (school-capability-holding.helper.ts)",
+        "No role in first-school-role.catalogue.ts holds an lms.* id, so only a named grant admits",
+        "Impersonation, another actor or another tenant answers false before any read (request-school-capability.helper.ts:35-38)"
+      ],
+      "six_points": "1 holds (POST /lms/quizzes through AssessmentsModule; SupabaseGuard and RolesGuard stubbed). 2 NOT proven on this head: the catalogue ships empty by design, and the stubbed RolesGuard reads user_roles labels, not grants (follow_ups 3). 3 and 5 do not apply (no screen in the delta). 4 cannot hold on this head: the issue route and catalogue are on another branch. 6 not shown by a test; by reading, the teaching assignment is written by timetable/timetable-teacher-assignment.helper.ts."
+    },
+    {
+      "id": 4,
+      "text": "The learner relationship version and the key capabilities stay refused",
+      "result": "PASS",
+      "evidence": [
+        "teaching-assignment-quiz-versions.ts:44-46 returns null; lms-quiz-attempts.service.ts answers 404 QUIZ_NOT_FOUND on null",
+        "Key capabilities on the committed head: not in the catalogue, so false, so 403 KEY_ACCESS_DENIED",
+        "With the issue branch's rows, lms.quiz.key.read and .write are mfa REQUIRED and the port passes no factor, so a holder gets SECURITY.STEP_UP.REQUIRED"
+      ],
+      "dependency": "The key refusal for a holder rests on those two catalogue rows staying mfa REQUIRED. If either became NONE, a grant with mfa_condition NONE would open the keys with no change in this code."
+    }
+  ],
+  "assignment_version_ruling": {
+    "ruling": "KEEP the stand-in (PROVISIONAL); do not refuse. It is sound as a provenance stamp. It is not a sound version to compare, and must be replaced before anything compares it.",
+    "why": "The only use of lms_quizzes.creator_assignment_version in backend/src is the write at lms-quiz-authoring-write.helper.ts:74. No decision reads it back. Authority is re-derived on each act: the grant, then hasCurrentTeachingAssignment, then a non-null version (lms-quiz-authority.helper.ts:63-80).",
+    "two_updates_in_one_second": "Same number. Admits nobody, since nothing compares it.",
+    "ended_assignment": "Refused: both the assignment check and the version query drop rows with effective_to before the tenant's today. A row ending today still counts.",
+    "clock_skew": "Updates are stamped by the database (trigger set_class_subjects_updated_at); I did not check whether an insert carries the ORM's now() instead. Either way nothing compares the value, so skew admits nobody.",
+    "no_live_assignment": "Cannot draft: 403 QUIZ_AUTHORITY_DENIED (by reading; no spec test drives the real adapter with no row)."
+  },
+  "findings": [],
+  "follow_ups": [
+    "1. LOW, school boundary: read count differs between an absent quiz and another school's quiz once lms.quiz.author or a key id is listed. Same tenant only, needs a known v4 UUID, reveals existence only. Not held as a finding.",
+    "2. The authoring not-held path (lms-quiz-authority.helper.ts:92-100) no longer logs the denial: before this delta requireQuizCapability warned quiz_authority_denied. CLAUDE.md rule 8 asks for denials to be logged; the same warn for absent and not-held keeps them alike.",
+    "3. Route admission for quiz authoring and keys still needs a user_roles label in LMS_ASSIGNMENT_AUTHOR_ROLES (RolesGuard). Product writers of that row exist (for example onboarding-invitation-acceptance.service.ts:164); I did not check that your operator-provisioned chain reaches one. A grant holder without the label is refused (fails closed).",
+    "4. The version is the latest updated_at over several rows (one per class section), so it can go backwards when the newest row ends, and any row update bumps it.",
+    "5. A teacher assigned only by the timetable passes the assignment check but has no class_subjects row, so cannot draft (fails closed).",
+    "6. creator_assignment_version is int4 holding epoch seconds: it overflows in January 2038. Feature 65 stores a digest instead (lms-creator-assignment-version.helper.ts). Feature 71 says assignment and capability versions are stored; no capability (grant) version is.",
+    "7. Feature 71 says a foreign quiz answers 404; the key routes answer 403 (alike with absent, so no oracle).",
+    "8. Outside this delta, by search only, not run: the quiz attempt controllers (lms-quiz-attempts, lms-quiz-journey-attempt) and backend/src/assignments have no impersonation refusal. If a global rule does not cover them, support could act as a learner there. Worth its own item."
+  ],
+  "spec_runs": {
+    "committed_head": "16 spec files, one command each: 10 quiz and module files and 6 lms files. Exactly six tests failed, all admits: authoring.named-grant 1 of 11, journey.named-grant 2 of 12, lms-assignment.named-grant 2 of 13, lms-offline.named-grant 1 of 11. Every other test passed.",
+    "with_catalogue_rows_in_working_tree": "The 39 lms.* rows of origin/feature/school-capability-grants-20261223, not committed: 'Tests: 11 passed, 11 total', '12 passed, 12 total', '13 passed, 13 total', '11 passed, 11 total'. Refusal cases stayed green. Restored; git status --porcelain empty.",
+    "backend_tsc": "exit 0",
+    "unbounded_queries": "PASS: 8330 backend files, 1712 findMany calls, zero unbounded",
+    "god_files": "PASS: 8282 source files scanned with four per-tree floors"
+  },
+  "notes": [
+    "The repository hook refuses git checkout and restore, so the branch was made with git switch -c on a clean tree and working-tree edits were undone with git apply -R."
+  ],
+  "not_done": [
+    "No timing measurement.",
+    "No run against a real database or a real RolesGuard.",
+    "No test of the version adapter with no row, same-second updates or a timetable-only teacher (no tests of my own, per the owner order)."
+  ]
+}

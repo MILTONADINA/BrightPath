@@ -59,8 +59,12 @@ function cond(value: unknown, c: unknown): boolean {
   }
   return (value ?? null) === c;
 }
-const matches = (row: Row, where: Row = {}) =>
-  Object.entries(where).every(([k, c]) => cond(row[k], c));
+const matches = (row: Row, where: Row = {}): boolean =>
+  Object.entries(where).every(([k, c]) =>
+    k === 'OR'
+      ? (c as Row[]).some((branch) => matches(row, branch))
+      : cond(row[k], c),
+  );
 
 /** Two schools, one tenant; every call is recorded for the predicate sweep. */
 function twoSchoolDb(seed: { records?: Row[]; entries?: Row[] } = {}) {

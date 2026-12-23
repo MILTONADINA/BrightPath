@@ -5,27 +5,26 @@ import { AssessmentsController } from './assessments.controller';
 import { AssessmentsReadController } from './assessments-read.controller';
 import { AssessmentsService } from './assessments.service';
 import {
-  DenyAllLmsQuizCapabilityGrants,
   LMS_QUIZ_AUTHORITY_VERSIONS,
   LMS_QUIZ_CAPABILITY_GRANTS,
-  UnresolvedLmsQuizAuthorityVersions,
 } from './lms-quiz-model-ports';
+import { NamedLmsQuizModelGrants } from './named-lms-quiz-model-grants';
+import { TeachingAssignmentQuizVersions } from './teaching-assignment-quiz-versions';
 
 const metadata = <T>(key: string) =>
   Reflect.getMetadata(key, AssessmentsModule) as T;
 
 describe('AssessmentsModule', () => {
-  // BPB-LMS-QUIZ-MODEL: until owner-approved sources exist the quiz grant and
-  // authority-version ports are bound to their deny/unresolved defaults.
-  it('binds the LMS quiz grant and authority-version ports deny-by-default', () => {
+  // BPB-LMS-QUIZ-MODEL: a named school grant and the live teaching assignment.
+  it('binds the LMS quiz grant and authority-version ports to their sources', () => {
     const providers = metadata<Provider[]>(MODULE_METADATA.PROVIDERS);
     expect(providers).toContainEqual({
       provide: LMS_QUIZ_CAPABILITY_GRANTS,
-      useClass: DenyAllLmsQuizCapabilityGrants,
+      useClass: NamedLmsQuizModelGrants,
     });
     expect(providers).toContainEqual({
       provide: LMS_QUIZ_AUTHORITY_VERSIONS,
-      useClass: UnresolvedLmsQuizAuthorityVersions,
+      useClass: TeachingAssignmentQuizVersions,
     });
   });
 

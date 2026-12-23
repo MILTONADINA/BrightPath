@@ -153,7 +153,16 @@ export function refusals(
       'an administrator without a named grant',
       { grants: [{ ...member, role: 'school_administrator' }] },
     ],
-    ['a grant of another capability', one({ operations: ['lms.quiz.author'] })],
+    [
+      'a grant of another capability',
+      one({
+        operations: [
+          capability === 'lms.quiz.author'
+            ? 'lms.quiz.publish'
+            : 'lms.quiz.author',
+        ],
+      }),
+    ],
     ['a grant at the sibling school', one({ organization_id: SIBLING })],
     ['a grant of another tenant', one({ tenant_id: 'tenant-2' })],
     ['an ended grant', one({ effective_to: at(-1) })],

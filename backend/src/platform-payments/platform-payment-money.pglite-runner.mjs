@@ -1414,6 +1414,42 @@ try {
       );
     },
   );
+  await section(
+    'a reused reservation is read back with the quote it already has',
+    async () => {
+      const bill = await h.invoice();
+      const paymentId = await h.quotes.reserve(bill);
+      const owner = {
+        tenantId: bill.tenantId,
+        schoolId: bill.schoolId,
+        paymentId,
+      };
+      assert.equal(await h.quotes.find(owner), null);
+      const first = h.scopeFor(bill, paymentId);
+      await h.quotes.publish(first);
+      // The same reservation comes back, and its quote stays as it was.
+      assert.equal(await h.quotes.reserve(bill), paymentId);
+      await assert.rejects(
+        h.quotes.publish({ ...first, quoteId: 'quote-again' }),
+        (error) => error.code === 'PLATFORM_PAYMENT_EXPECTATION_MISMATCH',
+      );
+      const { invoiceId, quoteId, country, currency, amountMinor } = first;
+      assert.deepEqual(await h.quotes.find(owner), {
+        ...owner,
+        invoiceId,
+        quoteId,
+        country,
+        currency,
+        amountMinor,
+      });
+      const other = await h.invoice();
+      for (const wrong of [
+        { ...owner, tenantId: other.tenantId },
+        { ...owner, schoolId: other.schoolId },
+      ])
+        assert.equal(await h.quotes.find(wrong), null);
+    },
+  );
 } finally {
   await h.db.close();
 }

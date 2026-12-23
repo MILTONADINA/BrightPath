@@ -208,6 +208,31 @@ describe('PostgreSQL journal transaction and scope transport', () => {
       }),
     ).rejects.toThrow(outcome);
   });
+  it('F12 reads back the quote a reservation has, or null', async () => {
+    const sql = new SqlSimulator(),
+      quotes = new PostgresPlatformPaymentQuotes(sql);
+    const owner = {
+      tenantId: expected.tenantId,
+      schoolId: expected.schoolId,
+      paymentId: expected.paymentId,
+    };
+    await expect(quotes.find(owner)).resolves.toBeNull();
+    sql.located = [
+      {
+        invoice_id: expected.invoiceId,
+        quote_id: expected.quoteId,
+        country: expected.country,
+        currency: expected.currency,
+        amount_minor: expected.amountMinor,
+      },
+    ];
+    await expect(quotes.find(owner)).resolves.toEqual(expected);
+    expect(sql.calls.at(-1)?.values).toEqual([
+      owner.tenantId,
+      owner.schoolId,
+      owner.paymentId,
+    ]);
+  });
   it('F6 finds a released attempt only under its own tenant, payment and account', async () => {
     const sql = new SqlSimulator(),
       journal = new PostgresPlatformPaymentJournal(sql);

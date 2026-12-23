@@ -66,6 +66,35 @@ export class PostgresPlatformPaymentQuotes implements PlatformPaymentQuotePort {
     }
   }
 
+  /**
+   * The quote a reservation already has, or null. A quote is never replaced, so
+   * a caller handed a reused reservation reads it here before publishing.
+   */
+  async find(scope: {
+    tenantId: string;
+    schoolId: string;
+    paymentId: string;
+  }): Promise<PlatformPaymentExpected | null> {
+    const result = await this.sql.query(
+      `SELECT invoice_id, quote_id, country, currency, amount_minor::text AS amount_minor
+       FROM public.platform_payment_quotes
+       WHERE tenant_id=$1::uuid AND school_id=$2::uuid AND payment_id=$3::uuid`,
+      [scope.tenantId, scope.schoolId, scope.paymentId],
+    );
+    const row = result.rows[0];
+    if (!row) return null;
+    return {
+      tenantId: scope.tenantId,
+      schoolId: scope.schoolId,
+      paymentId: scope.paymentId,
+      invoiceId: String(row.invoice_id),
+      quoteId: String(row.quote_id),
+      country: String(row.country),
+      currency: String(row.currency) as PlatformPaymentExpected['currency'],
+      amountMinor: String(row.amount_minor),
+    };
+  }
+
   async assertOutstanding(scope: PlatformPaymentScope): Promise<void> {
     const result = await this.sql.query(
       'SELECT public.platform_payment_covered($1::uuid,$2::uuid,$3::uuid) AS covered',

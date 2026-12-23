@@ -50,6 +50,7 @@ const SECTIONS = [
   'F5 reserve refuses an invoice with nothing to pay',
   'F2 a cancel is refused once anything may have been sent',
   'P8-72 INV-MONEY-271 a platform collection and a school fee collection write separate ledgers',
+  'a reused reservation is read back with the quote it already has',
 ];
 
 /** Host-only repository contract: money flows on the replayed chain. */

@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
   FACILITY_NOT_LINKED,
@@ -78,6 +79,12 @@ async function earlierDefinitions(
       orderBy: { version_no: 'desc' },
       take: DEFINITION_READ_SIZE,
     });
+    // A partial history would pass bookings: past the ceiling nothing is judged.
+    assertMaterializationWithinLimit(
+      all.length,
+      page.length,
+      'academic resource earlier versions',
+    );
     all.push(
       ...page.map((v) => ({ ...v, from: fromDbDate(v.effective_from) })),
     );
@@ -179,6 +186,17 @@ function reasons(
   return out;
 }
 
+/** The booking with its reasons, or nothing when the change leaves it valid. */
+function invalidated(
+  row: ReservationRow,
+  change: Judged,
+  earlier: Definition[],
+): AcademicResourceBookingDto[] {
+  const before = governing(row, earlier, change.effectiveFrom);
+  const why = reasons(row, change, before);
+  return why.length > 0 ? [toBooking(row, why)] : [];
+}
+
 /** Claims in force at the change's recorded instant, after `after`, in start order. */
 function bookingsInForce(
   tenantId: string,
@@ -274,7 +292,7 @@ export async function revalidationFor(
       ...earlier.flatMap((v) => (v.facility_id ? [v.facility_id] : [])),
     ]),
   ];
-  const found: AcademicResourceBookingDto[] = [];
+  let found: AcademicResourceBookingDto[] = [];
   let after = {
     startsAt: '-infinity',
     id: '00000000-0000-0000-0000-000000000000',
@@ -283,11 +301,10 @@ export async function revalidationFor(
     const rows = await db.$queryRaw<ReservationRow[]>(
       bookingsInForce(tenantId, organizationId, current.id, facilityIds, after),
     );
-    for (const row of rows) {
-      const before = governing(row, earlier, change.effectiveFrom);
-      const why = reasons(row, change, before);
-      if (why.length > 0) found.push(toBooking(row, why));
-    }
+    // Re-bounded as it grows: one past the bound is all `has_more` needs.
+    found = found
+      .concat(rows.flatMap((row) => invalidated(row, change, earlier)))
+      .slice(0, REVALIDATION_LIMIT + 1);
     if (found.length > REVALIDATION_LIMIT || rows.length < READ_SIZE) break;
     const last = rows[rows.length - 1];
     after = { startsAt: new Date(last.starts_at).toISOString(), id: last.id };

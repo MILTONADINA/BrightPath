@@ -404,6 +404,18 @@ describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: compared with what governed t
     });
     expect(listed(answer)).toEqual([[bookingId(1), ['CAPACITY_REDUCED']]]);
   });
+
+  it('refuses past the materialisation ceiling, never judging part of the history', async () => {
+    const w = world({ bookings: [booking(1)] });
+    // 2,000 full pages are exactly the 200,000-row ceiling; one more is past it.
+    const page = Array.from({ length: 100 }, () => storedVersion());
+    let reads = 0;
+    w.findMany.mockImplementation(() =>
+      Promise.resolve(++reads <= 2001 ? page : []),
+    );
+    await expect(change(w)).rejects.toThrow('materialisation ceiling');
+    expect(w.create).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: what counts as a future booking in force', () => {

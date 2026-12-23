@@ -349,6 +349,7 @@ export function world(
     versions,
     bookings,
     queries,
+    findMany,
     create,
     updateMany,
     facilities,

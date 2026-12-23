@@ -19174,7 +19174,9 @@ operator has neither a tenant nor a label, and the tenant redirect stopped it be
 any route guard ran.
 
 **Enforced by:**
-`apps/portal/src/components/navigation/capability-projection/BP-UX-WORKFLOW-SURFACE-001.operatorPageAdmission.test.tsx`,
+`apps/portal/src/components/navigation/capability-projection/BP-UX-WORKFLOW-SURFACE-001.operatorPageAdmission.test.tsx`
+and
+`apps/portal/src/components/navigation/capability-projection/BP-UX-WORKFLOW-SURFACE-001.operatorJourney.test.tsx`,
 collected by portal Vitest.
 
 ### INV-AUTHZ-344 — The platform projection MUST publish an operator route operation only from the release's own admission of that operation

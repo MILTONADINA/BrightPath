@@ -715,7 +715,3 @@ Requirement -> acceptance criterion -> decision -> implementation boundary -> in
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
 
 ---
-
-## PROVISIONAL 2026-12-23: validating a learner's option-group selection (J081) is not built
-
-Safest default, pending the owner: nobody is admitted and no route or screen is added. No requirement names who may validate a learner's selection, no capability id covers it, and no backend operation puts a subject into an option group (`subject_catalog.optional_group_id` has no writer). Details: `docs/evidence/cloud-screens-people-report.json`.

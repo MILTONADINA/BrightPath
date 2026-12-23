@@ -40,7 +40,7 @@
     }
   ],
   "spec_map": [
-    { "criterion": "J081", "clause": "none found; PROVISIONAL note in features/feature-02-academic-structure.md", "test": null, "red": null, "green": null, "code": null },
+    { "criterion": "J081", "clause": "none found; PROVISIONAL note in features/feature-24-locale-policy.md (it owns the /academic/subjects routes)", "test": null, "red": null, "green": null, "code": null },
     { "criterion": "J082", "clause": "features/feature-16-employment-protected-decisions.md, Screen Requirements 'Staff detail' (line 282); PROVISIONAL note at end of the file", "test": null, "red": null, "green": null, "code": null },
     { "criterion": "J172", "clause": "features/feature-43-work-and-leave.md O-43-1 (line 357); PROVISIONAL note at end of the file", "test": null, "red": null, "green": null, "code": null }
   ],
@@ -58,12 +58,13 @@
   "design_choices": [
     "No label-gated route was added: self sign-up is off on dev, so it would refuse everyone.",
     "The shared reader branch was not merged: none of these items has a grantable row to bind to it.",
-    "The PROVISIONAL notes are appended at the end of each spec so that cited line numbers do not move. No spec covers J081, so its note is in feature 02."
+    "The PROVISIONAL notes are appended at the end of each spec so that cited line numbers do not move. No spec covers J081, so its note is in feature 24, which owns the /academic/subjects routes."
   ],
   "changed_assertions": [],
   "commits": [
     "9befe2ff54 docs(specs): record the PROVISIONAL defaults for J081, J082 and J172",
-    "the commit that adds this report"
+    "5bac2fc027 docs(evidence): report J081, J082 and J172 as not connected, with the missing bindings",
+    "the commit that moves the J081 note to feature 24"
   ],
   "checks": {
     "unbounded-queries": "exit 0: PASS: 8322 backend files, 1710 findMany calls, zero unbounded",

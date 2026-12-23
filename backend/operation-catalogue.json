@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:5e60e710f19452dad2fef1c741ac6d2c4ecf8c97b43996d5c89fed374e8de1df",
+  "digest": "sha256:450710d00ad364c11d6fb94d2aa8c4729567243f6b7b4b316a976f0ceaa69342",
   "count": 3331,
   "unclassified_count": 67,
   "operations": [
@@ -4791,8 +4791,8 @@
       "owning_module": "attendance",
       "auth_class": "supabase-session",
       "guards": [
-        "SupabaseGuard",
-        "TeacherGrantReadGuard"
+        "RolesGuard",
+        "SupabaseGuard"
       ],
       "public_marker": false,
       "source": "backend/src/attendance/attendance-markable-classes.controller.ts"
@@ -15935,6 +15935,7 @@
       "owning_module": "platform",
       "auth_class": "supabase-session",
       "guards": [
+        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -15948,6 +15949,7 @@
       "owning_module": "tenancy-lifecycle",
       "auth_class": "supabase-session",
       "guards": [
+        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -21419,7 +21421,6 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -21434,7 +21435,6 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -21477,7 +21477,6 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -21562,7 +21561,6 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -21577,7 +21575,6 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -24888,6 +24885,36 @@
       ],
       "public_marker": false,
       "source": "backend/src/approver-grants/approver-nominations.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/access/schools/:organizationId/capabilities",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/access/schools/:organizationId/capabilities",
+      "owning_module": "school-capability-grants",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApproverPathSchoolGuard",
+        "RecentReauthGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/school-capability-grants/school-capability-grants.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/access/schools/:organizationId/capabilities/:id/withdrawals",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/access/schools/:organizationId/capabilities/:id/withdrawals",
+      "owning_module": "school-capability-grants",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApproverPathSchoolGuard",
+        "RecentReauthGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/school-capability-grants/school-capability-grants.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/activities",
@@ -29013,7 +29040,6 @@
       "owning_module": "communication",
       "auth_class": "supabase-session",
       "guards": [
-        "CommCapabilityRouteGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -29028,7 +29054,6 @@
       "owning_module": "communication",
       "auth_class": "supabase-session",
       "guards": [
-        "CommCapabilityRouteGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -29615,19 +29640,6 @@
       "guards": [],
       "public_marker": true,
       "source": "backend/src/app.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/control/manifest-drafts",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/control/manifest-drafts",
-      "owning_module": "cohort-profiles",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/cohort-profiles/operator-drafts.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/control/manifests",
@@ -36926,7 +36938,6 @@
       "owning_module": "notifications",
       "auth_class": "supabase-session",
       "guards": [
-        "CommCapabilityRouteGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -38365,6 +38376,7 @@
       "owning_module": "tenancy-lifecycle",
       "auth_class": "supabase-session",
       "guards": [
+        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -38378,6 +38390,7 @@
       "owning_module": "platform",
       "auth_class": "supabase-session",
       "guards": [
+        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -38391,6 +38404,7 @@
       "owning_module": "platform",
       "auth_class": "supabase-session",
       "guards": [
+        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -38956,19 +38970,6 @@
       ],
       "public_marker": false,
       "source": "backend/src/cohort-profiles/profile-evidence.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/profile/locales/:locale/evidence-submissions",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/profile/locales/:locale/evidence-submissions",
-      "owning_module": "cohort-profiles",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/cohort-profiles/operator-drafts.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/progression/batches",
@@ -44660,7 +44661,6 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -44675,7 +44675,6 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -44690,7 +44689,6 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -44733,7 +44731,6 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -44748,7 +44745,6 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -44763,7 +44759,6 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -44778,7 +44773,6 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -44877,7 +44871,6 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -44920,7 +44913,6 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -44935,7 +44927,6 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],

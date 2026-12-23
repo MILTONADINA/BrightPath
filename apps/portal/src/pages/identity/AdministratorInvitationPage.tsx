@@ -1,5 +1,6 @@
 /** INV-AUTHZ-044: the platform operator invites the first school administrator.
- * Target references come from provisioning, never the operator's school context.
+ * Target references come from provisioning, never the operator's school context
+ * and never a typed field (feature 41 FR-010.b).
  * Client guards are presentation only; the server checks live operator authority.
  */
 import { useRef, useState, type FormEvent } from 'react';
@@ -10,12 +11,14 @@ import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import { useLocation } from 'react-router-dom';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { InvitationLinkPanel } from '@/components/identity/InvitationLinkPanel';
 import { issueAdministratorInvitation, type AdministratorInvitationBody } from '@/lib/api/identity/administrator-invitation-api';
 import type { IdentityInvitationIssued } from '@/lib/api/identity/identity-api-types';
+import { AdministratorInvitationWithoutTenant } from './AdministratorInvitationWithoutTenant';
+import { invitationTargetOf, type AdministratorInvitationTarget } from './administrator-invitation-target';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 type Request = { tenantId: string; body: AdministratorInvitationBody };
 
 function uncertain(error: unknown): boolean {
@@ -25,17 +28,21 @@ function uncertain(error: unknown): boolean {
 }
 
 export default function AdministratorInvitationPage() {
+  const target = invitationTargetOf(useLocation().state);
+  if (!target) return <AdministratorInvitationWithoutTenant />;
+  // One form per school: nothing typed or receipted carries over to another.
+  return <InvitationForm key={`${target.tenantId}/${target.schoolId}`} {...target} />;
+}
+
+function InvitationForm({ tenantId, schoolId }: AdministratorInvitationTarget) {
   const online = useOnlineStatus();
-  const [tenantId, setTenantId] = useState('');
-  const [schoolId, setSchoolId] = useState('');
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<'unknown' | 'refused' | null>(null);
   const [issued, setIssued] = useState<IdentityInvitationIssued | null>(null);
   const [pending, setPending] = useState<Request | null>(null);
   const inFlight = useRef(false);
-  const valid = UUID.test(tenantId.trim()) && UUID.test(schoolId.trim()) &&
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) && email.trim().length <= 254;
+  const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) && email.trim().length <= 254;
 
   const send = async (request: Request) => {
     if (!navigator.onLine || inFlight.current) return;
@@ -63,8 +70,8 @@ export default function AdministratorInvitationPage() {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!valid || !online || busy || pending) return;
-    void send({ tenantId: tenantId.trim(), body: {
-      intent_id: crypto.randomUUID(), leaf_school_id: schoolId.trim(), contact_email: email.trim(),
+    void send({ tenantId, body: {
+      intent_id: crypto.randomUUID(), leaf_school_id: schoolId, contact_email: email.trim(),
     } });
   };
   const locked = busy || pending !== null;
@@ -73,16 +80,14 @@ export default function AdministratorInvitationPage() {
     <Paper sx={{ maxWidth: 720, mx: 'auto', p: { xs: 2, sm: 3 } }}>
       <Typography component="h1" variant="h5" gutterBottom>Invite school administrator</Typography>
       <Typography sx={{ mb: 2 }}>
-        Platform operator only. Use the tenant and leaf school references from provisioning.
-        The server checks that the school belongs to that tenant and fixes access to school administrator.
+        Platform operator only. The server checks that the school belongs to that tenant and fixes access
+        to school administrator.
       </Typography>
+      <Typography variant="body2">Tenant: {tenantId}</Typography>
+      <Typography variant="body2" sx={{ mb: 2 }}>School: {schoolId}</Typography>
       {!online && <Alert severity="warning">Online required. Nothing is queued.</Alert>}
       <Box component="form" onSubmit={submit}>
         <Stack spacing={2}>
-          <TextField label="Tenant ID" required value={tenantId} disabled={locked}
-            onChange={(event) => setTenantId(event.target.value)} />
-          <TextField label="Leaf school ID" required value={schoolId} disabled={locked}
-            onChange={(event) => setSchoolId(event.target.value)} />
           <TextField label="Administrator email" type="email" required autoComplete="off"
             value={email} disabled={locked} onChange={(event) => setEmail(event.target.value)}
             slotProps={{ htmlInput: { maxLength: 254 } }} />

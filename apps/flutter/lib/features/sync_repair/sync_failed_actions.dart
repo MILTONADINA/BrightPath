@@ -8,6 +8,7 @@ import '../../core/offline/sync_failed_operations_copy.dart';
 import '../../core/offline/sync_queue.dart';
 import '../../core/offline/sync_service.dart';
 import '../../l10n/l10n_context.dart';
+import '../../l10n/sync/sync_l10n.dart';
 import 'sync_repair_policy.dart';
 
 /// Failed-intent actions behind the production [SyncStatusBanner]. Extracted
@@ -45,8 +46,8 @@ Future<void> copyFailedSyncOperations(
   String? copied,
   String? unavailable,
 }) async {
-  final done = copied ?? context.l10n.syncBannerCopied;
-  final missing = unavailable ?? context.l10n.syncBannerCopyUnavailable;
+  final done = copied ?? context.syncL10n.syncBannerCopied;
+  final missing = unavailable ?? context.syncL10n.syncBannerCopyUnavailable;
   final auth = ref.read(authProvider);
   final userId = auth.user?.id;
   final tenantId = auth.tenantId;

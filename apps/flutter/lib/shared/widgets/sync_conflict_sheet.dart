@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/offline/sync_queue.dart';
-import '../../l10n/l10n_context.dart';
+import '../../l10n/sync/sync_l10n.dart';
 import 'sync_conflict_row.dart';
 
 enum SyncConflictResolution {
@@ -83,7 +83,7 @@ class _SyncConflictSheetState extends State<SyncConflictSheet> {
       case SyncConflictResolution.stays:
         setState(() {
           _resolvingId = null;
-          _notice = context.l10n.syncConflictStaysInReview;
+          _notice = context.syncL10n.syncConflictStaysInReview;
         });
         return;
     }

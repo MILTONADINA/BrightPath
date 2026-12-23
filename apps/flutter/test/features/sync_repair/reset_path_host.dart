@@ -20,6 +20,7 @@ import 'package:brightpath/features/sync_repair/data/sync_repair_api.dart';
 import 'package:brightpath/features/sync_repair/sync_repair_policy.dart';
 import 'package:brightpath/features/sync_repair/sync_routes.dart';
 import 'package:brightpath/l10n/app_localizations_generated/l10n/app_localizations.dart';
+import 'package:brightpath/l10n/sync/sync_l10n.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show User;
 
 import '../../core/offline/sync_service_test_helpers.dart';
@@ -194,8 +195,10 @@ Future<GoRouter> pumpBannerApp(
   required AdvisoryServer server,
   SyncRepairPolicy policy = permittingPolicy,
   AuthNotifier Function()? auth,
-  Iterable<LocalizationsDelegate<dynamic>> delegates =
-      AppLocalizations.localizationsDelegates,
+  Iterable<LocalizationsDelegate<dynamic>> delegates = const [
+    SyncLocalizations.delegate,
+    ...AppLocalizations.localizationsDelegates,
+  ],
 }) async {
   tester.view.physicalSize = const Size(800, 1600);
   tester.view.devicePixelRatio = 1;

@@ -122,19 +122,5 @@
   "payerFinish": "Gama kuma goge wannan allo",
   "payerClearedTitle": "An goge wannan allo",
   "payerClearedBody": "Ba a adana wani abu game da biyan kuɗinka a wannan na'ura ba.",
-  "payerAmountUnavailable": "Ba a samu adadin ba",
-  "syncRepairDeleteFailed": "Deleting failed. Nothing was deleted.",
-  "syncBannerFailedCount": "{count, plural, =1{1 change couldn't sync.} other{{count} changes couldn't sync.}}",
-  "syncBannerDismiss": "Dismiss",
-  "syncBannerReviewSemantics": "Review changes that need attention",
-  "syncBannerCopy": "Copy",
-  "syncBannerDiscard": "Discard",
-  "syncBannerCopied": "Failed change details copied",
-  "syncBannerCopyUnavailable": "Failed change details unavailable",
-  "syncResetWarningNothing": "No unsynced changes will be deleted.",
-  "syncResetWarningLoss": "{count, plural, =1{Warning: deleting permanently removes 1 unsynced change from this device. This cannot be undone.} other{Warning: deleting permanently removes {count} unsynced changes from this device. This cannot be undone.}}",
-  "syncResetWarningKept": "{count, plural, =1{1 other unsynced change stays queued on this device.} other{{count} other unsynced changes stay queued on this device.}}",
-  "syncResetWarningCopyFirst": "Copy the details first if you may need them.",
-  "syncRepairRpoStatement": "Changes that have not synced are stored only on this device. If the device is lost, or its local store is corrupted, before they sync, those changes cannot be recovered.",
-  "syncConflictStaysInReview": "This change stays in review. Nothing was changed."
+  "payerAmountUnavailable": "Ba a samu adadin ba"
 }

@@ -1,15 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/offline/sync_reset_disclosure.dart';
-import '../../../l10n/app_localizations_generated/l10n/app_localizations.dart';
 import '../../../l10n/l10n_context.dart';
+import '../../../l10n/sync/sync_l10n.dart';
 import '../data/sync_repair_scope.dart';
 
 /// What the user picked in the warning. Cancel and dismiss give null.
 enum SyncRepairResetChoice { export, delete }
 
 /// The loss, what stays queued, and the recovery limit, in the app's language.
-String _warningText(AppLocalizations l10n, ResetDisclosure disclosure) {
+String _warningText(SyncLocalizations l10n, ResetDisclosure disclosure) {
   if (!disclosure.requiresWarning) return l10n.syncResetWarningNothing;
   final sentences = [
     l10n.syncResetWarningLoss(disclosure.discardedCount),
@@ -29,7 +29,7 @@ Future<SyncRepairResetChoice?> showSyncRepairResetWarning(
 }) {
   final l10n = context.l10n;
   final warning = _warningText(
-    l10n,
+    context.syncL10n,
     resetDisclosure(scope.ownUnsynced, clearsAll: false),
   );
   return showDialog<SyncRepairResetChoice>(

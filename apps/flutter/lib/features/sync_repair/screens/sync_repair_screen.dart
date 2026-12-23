@@ -6,6 +6,7 @@ import '../../../core/offline/sync_operation.dart';
 import '../../../core/offline/sync_queue.dart' show SyncQueueScopedOps;
 import '../../../core/offline/sync_service.dart' show syncQueueProvider;
 import '../../../l10n/l10n_context.dart';
+import '../../../l10n/sync/sync_l10n.dart';
 import '../data/sync_repair_api.dart';
 import '../data/sync_repair_reset.dart';
 import '../providers/sync_repair_providers.dart';
@@ -43,6 +44,7 @@ class _SyncRepairScreenState extends ConsumerState<SyncRepairScreen> {
 
   Future<void> _reset() async {
     final l10n = context.l10n;
+    final syncL10n = context.syncL10n;
     // Read the queue again: the warning counts what is there now.
     ref.invalidate(syncRepairScopeProvider);
     final scope = ref.read(syncRepairScopeProvider);
@@ -100,7 +102,7 @@ class _SyncRepairScreenState extends ConsumerState<SyncRepairScreen> {
       SyncRepairResetOutcome.notAcknowledged => l10n.syncRepairAdvisoryFailed,
       SyncRepairResetOutcome.nothingToDelete => l10n.syncRepairNoAttention,
       SyncRepairResetOutcome.notPermitted => l10n.syncActionNotEnabled,
-      SyncRepairResetOutcome.deleteFailed => l10n.syncRepairDeleteFailed,
+      SyncRepairResetOutcome.deleteFailed => syncL10n.syncRepairDeleteFailed,
       SyncRepairResetOutcome.changed ||
       SyncRepairResetOutcome.principalChanged =>
         null,

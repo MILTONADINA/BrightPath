@@ -14,6 +14,9 @@ import { RedirectAllowlistLifecycleService } from '../common/security-content/re
 import { RedirectAllowlistService } from '../common/security-content/redirect-allowlist.service';
 import { SecurityProfileLifecycleService } from '../common/session-custody/security-profile-lifecycle.service';
 import { SecurityProfileVersionService } from '../common/session-custody/security-profile-version.service';
+import { SECURITY_PARAMETER_KEYS } from '../common/session-custody/security-profile.helper';
+import { SecurityProfileDraftView } from '../common/session-custody/security-profile-lifecycle.dto';
+import { projectResponse } from '../common/validation/response-projection';
 import { SecurityEntryProceduresService } from './security-entry-procedures.service';
 import { SecurityGovernanceAccess } from './security-governance-access.service';
 import { latestRetentionPolicy } from './security-incident-evidence.helper';
@@ -224,6 +227,134 @@ describe('feature 33 governed records on the whole migration chain', () => {
     ).toMatchObject({ version: 1, evidenceMaxAgeSeconds: 60 });
     const page = await service.listVersions(approverId, 'custody.test', {});
     expect(page.data.map((v) => v.version)).toEqual([2, 1]);
+  });
+
+  it("[FR-031] keeps a draft's parameters in typed columns and gives them back", async () => {
+    const service = new SecurityProfileLifecycleService(
+      prisma,
+      platform,
+      new SecurityProfileVersionService(prisma),
+    );
+    // Every setting of the closed catalogue: the database names them too.
+    const parameters = {
+      entries: Object.fromEntries(
+        SECURITY_PARAMETER_KEYS.map((key, i) => [
+          key,
+          i % 2 === 0 ? { min: 1, max: 2147483647 } : { allowed: [4, 3] },
+        ]),
+      ),
+      required_provider_features: ['mfa', 'refresh_reuse_window'],
+    };
+    const draft = await service.draft(drafterId, {
+      intent_id: randomUUID(),
+      reason: 'columns',
+      profile_id: 'custody.columns',
+      parameters,
+      evidence_max_age_seconds: 60,
+    });
+    expect(draft.parameters).toEqual(parameters);
+    const listed = await service.listDrafts(drafterId, 'custody.columns', {});
+    expect(listed.data.map((row) => row.parameters)).toEqual([parameters]);
+    // The route projects onto its view: the columns never reach the wire.
+    expect(projectResponse(SecurityProfileDraftView, draft)).toEqual({
+      id: draft.id,
+      profile_id: 'custody.columns',
+      parameters,
+      evidence_max_age_seconds: 60,
+      base_version: 0,
+      reason: 'columns',
+      drafted_by: drafterId,
+      created_at: expect.any(Date),
+    });
+  });
+
+  // A CHECK runs its function as the inserting role.
+  it('[FR-031] only the backend role may run the bounds check', async () => {
+    const roles = await prisma.$queryRawUnsafe<
+      Array<{ role: string; may: boolean }>
+    >(
+      `SELECT r.role, has_function_privilege(r.role,
+         'public.bpa_security_profile_parameters_valid(text[],integer[],integer[],text[],integer[],text[])',
+         'EXECUTE') AS may
+       FROM (VALUES ('anon'), ('authenticated'), ('service_role')) AS r(role)
+       ORDER BY r.role`,
+    );
+    expect(roles).toEqual([
+      { role: 'anon', may: false },
+      { role: 'authenticated', may: false },
+      { role: 'service_role', may: true },
+    ]);
+  });
+
+  const insertDraft = (over: Record<string, string> = {}) => {
+    const columns: Record<string, string> = {
+      profile_id: `'custody.raw'`,
+      range_settings: `ARRAY['bff.session.idle_seconds']`,
+      range_minimums: 'ARRAY[1]',
+      range_maximums: 'ARRAY[2]',
+      allowed_settings: `ARRAY['auth.login.identifier_limit']`,
+      allowed_values: 'ARRAY[3]',
+      required_provider_features: `ARRAY['mfa']`,
+      evidence_max_age_seconds: '60',
+      base_version: '0',
+      reason: `'r'`,
+      drafted_by: `'${drafterId}'`,
+      intent_id: `'${randomUUID()}'`,
+      request_digest: `'d'`,
+      ...over,
+    };
+    return refusal(
+      `INSERT INTO public.security_profile_version_drafts (${Object.keys(columns).join(', ')}) VALUES (${Object.values(columns).join(', ')})`,
+    );
+  };
+
+  it('[FR-031] the database accepts a draft inside the limits', async () => {
+    expect(await insertDraft()).toBe('accepted');
+  });
+
+  it.each([
+    [
+      '33 feature names',
+      {
+        required_provider_features: `ARRAY(SELECT 'f' || n FROM generate_series(1, 33) n)`,
+      },
+    ],
+    [
+      'a feature name of 65 characters',
+      { required_provider_features: `ARRAY[repeat('x', 65)]` },
+    ],
+    [
+      'two names joined by a newline',
+      { required_provider_features: `ARRAY[E'mfa\\npasskeys']` },
+    ],
+    [
+      '33 allowed values for one setting',
+      {
+        allowed_settings: `ARRAY(SELECT 'auth.login.identifier_limit' FROM generate_series(1, 33))`,
+        allowed_values: 'ARRAY(SELECT generate_series(1, 33))',
+      },
+    ],
+    ['an unknown setting', { range_settings: `ARRAY['made.up']` }],
+    ['a minimum above its maximum', { range_minimums: 'ARRAY[3]' }],
+    ['a negative value', { allowed_values: 'ARRAY[-1]' }],
+    ['a missing value', { allowed_values: 'ARRAY[NULL]::integer[]' }],
+    ['lists of different lengths', { range_maximums: 'ARRAY[2, 3]' }],
+    [
+      'one setting with both rules',
+      { allowed_settings: `ARRAY['bff.session.idle_seconds']` },
+    ],
+    [
+      'one range given twice',
+      {
+        range_settings: `ARRAY['bff.session.idle_seconds', 'bff.session.idle_seconds']`,
+        range_minimums: 'ARRAY[1, 1]',
+        range_maximums: 'ARRAY[2, 2]',
+      },
+    ],
+  ])('[FR-031] the database refuses %s', async (_name, over) => {
+    expect(await insertDraft(over)).toContain(
+      'security_profile_version_drafts_parameters_check',
+    );
   });
 
   it('puts an approved redirect version in force and refuses an inexact row', async () => {

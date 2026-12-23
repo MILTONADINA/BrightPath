@@ -8,6 +8,7 @@ import {
 } from '../security-content/governed-record.helper';
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
+import { profileParametersOf } from './security-profile-columns.helper';
 import { weakenedSettings } from './security-profile-strength.helper';
 import {
   parseSecurityProfileParameters,
@@ -123,7 +124,8 @@ export function publishSecurityProfile(
         if (prior) throw alreadyPublished();
         const latest = await latestProfileRow(tx, draft.profile_id);
         if ((latest?.version ?? 0) !== draft.base_version) throw stale();
-        const parsed = parseSecurityProfileParameters(draft.parameters);
+        const stored = profileParametersOf(draft);
+        const parsed = parseSecurityProfileParameters(stored);
         if (!parsed.ok) {
           throw versionRefusal('INVALID', 'The draft no longer parses', {
             errors: parsed.errors,
@@ -150,7 +152,7 @@ export function publishSecurityProfile(
           data: {
             profile_id: draft.profile_id,
             version,
-            parameters: draft.parameters as object,
+            parameters: stored,
             evidence_max_age_seconds: draft.evidence_max_age_seconds,
             approved_by: approverId,
             approved_at: now,

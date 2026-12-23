@@ -1,7 +1,7 @@
 {
   "verdict": "FIX",
   "head": "ef4cdee3abc71ca92682108f8e316355e7150b89",
-  "summary": "AC1 is not met: 54 of 58 rows have no counting test title, 33 of them not waiting on an owner decision. The ledger also states two things the tree contradicts (G3.1, G5.2) and names the wrong first blocker for G2.1 and G3.4. Nothing is admitted or enabled and no authority is widened, so FIX, not REJECT. Fixing the ledger does not close AC1: row proofs need a wider lane, Docker, a browser, a host, a device or a reviewer.",
+  "summary": "AC1 is not met: 54 of 58 rows have no counting test title, at least 24 of them not waiting on any owner decision. The ledger also states two things the tree contradicts (G3.1, G5.2) and names the wrong first blocker for G2.1, G3.4, G5.6, G5.7 and G6.6. Nothing is admitted or enabled and no authority is widened, so FIX, not REJECT. Fixing the ledger does not close AC1: row proofs need a wider lane, Docker, a browser, a host, a device or a reviewer.",
   "findings": [
     {
       "file": "docs/evidence/cloud-build-p1-16-report.json",
@@ -10,7 +10,7 @@
       "severity": "high",
       "command": "python3 -I <scratchpad>/titles.py <repo>  (own scan of 118538 test titles in 12171 files, builder's evidence files excluded)",
       "last_line": "rows with no such title: 54",
-      "what": "AC1 open. Only G2.6, G4.2, G4.3 and G4.4 have a title holding the row label and a BP- or API- id. Of the other 54, 21 have closer OWNER (reported, correct). The remaining 33 (ENG 10, DOCKER 8, REVIEW 7, HOST 5, DEVICE 2, BROWSER 1) got no counting test: the 58 new titles say NOT_PROVEN and carry no requirement id. The builder states this and reports PARTIAL."
+      "what": "AC1 open. Only G2.6, G4.2, G4.3 and G4.4 have a title holding the row label and a BP- or API- id. Of the other 54, 21 have closer OWNER (reported, correct). By the builder's closers the remaining 33 are ENG 10, DOCKER 8, REVIEW 7, HOST 5, DEVICE 2, BROWSER 1; the closer findings below dispute some of them. Even counting all 5 HOST rows and G2.2, G5.6, G5.7 and G6.6 as waiting on the owner, 24 rows wait on no owner decision. None of them got a counting test: the 58 new titles say NOT_PROVEN and carry no requirement id. The builder states this and reports PARTIAL."
     },
     {
       "file": "docs/architecture/PREFLIGHT_CHECKLIST.md",
@@ -47,6 +47,15 @@
       "command": "grep -n '| G3.4 |' docs/evidence/preflight-v1-classification-20261217.md",
       "last_line": "Service-role query-class census beyond the 200-table diagnostic and real-PG non-bypass denial outside it. | REVIEW of non-tenant classes",
       "what": "G3.4 names a missing query-class census (ENG) and a missing real-PostgreSQL denial run (DOCKER) but gives REVIEW as closer. An independent reviewer cannot act until those two exist."
+    },
+    {
+      "file": "docs/architecture/PREFLIGHT_CHECKLIST.md",
+      "line": 335,
+      "clause": "Ledger header: the closer is the first blocker; feature-12 rule 3",
+      "severity": "medium",
+      "command": "python3 -I <scratchpad>/closers.py <repo>  (every ledger closer against the class column of preflight-v1-classification-20261217.md)",
+      "last_line": "OWNER-ONLY in classification, not OWNER in ledger: [('G5.6', 'DEVICE'), ('G5.7', 'DEVICE'), ('G6.6', 'REVIEW')]",
+      "what": "G5.7 lacks owner-approved budgets before any device run; G6.6 lacks a selected candidate before any review; G5.6 comes after the G5.1 owner screen list. All three are OWNER first, by the ledger's own gap text and the dated classification. The reverse differences (G3.5, G5.1, G5.5, G5.8, G8.3 marked OWNER) each name an owner blocker in their gap text and are not disputed."
     },
     {
       "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
@@ -112,7 +121,7 @@
     "4 of 58 rows have a title with row label and requirement id; the map's existing_titles matches an independent scan on all 58 rows",
     "3066 unmapped bindings; 279 DTO/Swagger DEBT entries; 175 assertion-free blocks; 7 of 191 checker invocations unproven; 247 save units with 167 residue; 5 duty findings; 10 BINDING and 11 HYPOTHESIS entries; 2 known_open entries (both FIXED_NOT_LIVE)",
     "G4.2 paging census 17 passed; G5.2 receipt census 11 passed; G1.5 unmarked examples 0; G4.7 migration order PASS; security inventories current",
-    "features/check_specs.py: 19 problems on base and head, identical output",
+    "features/check_specs.py: 19 problems on base and head; the count and the six it lists are identical",
     "preflight_totals.py red (stale source evidence: apps/portal/e2e/pwa-disabled.spec.ts) is the same on base"
   ],
   "gate_sections": [

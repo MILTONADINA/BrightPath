@@ -16,6 +16,7 @@ import {
   actor,
   ACTOR,
   dto,
+  inOneYear,
   nominationFor,
   RECIPIENT,
   SCHOOL,
@@ -94,7 +95,7 @@ it('transports exact purpose issue/renew/withdraw DTOs, server identity and mini
         ...dto(),
         principal_id: RECIPIENT,
         partition: 'witness',
-        expires_at: '2027-12-31T00:00:00Z',
+        expires_at: inOneYear().toISOString(),
       })
       .expect(201);
     const id = String(issued.body.id);
@@ -104,7 +105,7 @@ it('transports exact purpose issue/renew/withdraw DTOs, server identity and mini
       .send({
         ...dto(2),
         expected_version: 1,
-        expires_at: '2028-01-31T00:00:00Z',
+        expires_at: inOneYear().toISOString(),
       })
       .expect(201);
     expect(renewed.body).toEqual({ id: expect.any(String), version: 2 });
@@ -195,7 +196,7 @@ it('DTOs reject unknown fields, spoofed actors, wrong types, unbounded versions 
     ...dto(),
     principal_id: RECIPIENT,
     partition: 'witness',
-    expires_at: '2027-12-31T00:00:00Z',
+    expires_at: inOneYear().toISOString(),
   };
   try {
     for (const changed of [

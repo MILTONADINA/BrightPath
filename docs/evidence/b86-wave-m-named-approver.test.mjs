@@ -55,7 +55,7 @@ async function nominate(db, f, family, overrides = {}) {
   return transaction(db, async () => {
     const grant = await insert(db, 'access_grants', { id: randomUUID(), tenant_id: f.tenant, organization_id: f.school,
       principal_id: f.actor, scope_kind: 'SCHOOL', operations: [`school.named_approver.${family}`], status: 'ACTIVE',
-      effective_from: from, effective_to: '2030-01-01T00:00:00Z', granted_by: f.admin, intent_id: intent,
+      effective_from: from, effective_to: new Date(Date.now() + 365 * 86_400_000).toISOString(), granted_by: f.admin, intent_id: intent,
       request_digest: hex, grant_key: randomUUID().replaceAll('-', '').padEnd(64, '0'), ...overrides });
     await parent(db, 'access_grant_events', { tenant_id: f.tenant, organization_id: f.school, grant_id: grant.id,
       kind: 'ISSUED', actor_id: f.admin, effective_at: from, intent_id: intent, request_digest: hex,
@@ -89,7 +89,7 @@ function step(db, f, [kind, , target], mandate) {
   return transaction(db, async () => {
     const row = kind === 'purpose.issue'
       ? await insert(db, 'conduct_purpose_grants', { tenant_id: f.tenant, organization_id: f.school, principal_id: f.recipient,
-          partition: target, reason_code: 'school_policy', granted_by: f.actor, expires_at: '2029-01-01T00:00:00Z',
+          partition: target, reason_code: 'school_policy', granted_by: f.actor, expires_at: new Date(Date.now() + 365 * 86_400_000).toISOString(),
           policy_version_id: f.policy, authority_grant_id: mandate.id })
       : await insert(db, 'conduct_safety_assignments', { tenant_id: f.tenant, organization_id: f.school, user_id: f.recipient,
           capability: target, granted_by: f.actor, policy_version_id: f.policy, authority_grant_id: mandate.id });

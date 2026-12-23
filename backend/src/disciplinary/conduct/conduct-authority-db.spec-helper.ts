@@ -49,6 +49,8 @@ export const KINDS = [
   'retention.reinstate',
 ] as const;
 export type Kind = (typeof KINDS)[number];
+/** Expiries are counted from the running clock, so no fixture dies on a date. */
+export const inOneYear = () => new Date(Date.now() + 365 * 86_400_000);
 export const dto = (n = 1): ConductAuthorityCeremonyDto => ({
   organization_id: SCHOOL,
   intent_id: uid(100 + n),
@@ -330,7 +332,7 @@ export function seedNomination(
     forbidden_purposes: [],
     version: 1,
     effective_from: new Date(0),
-    effective_to: new Date('2030-01-01T00:00:00Z'),
+    effective_to: inOneYear(),
     granted_by: uid(7),
     mfa_condition: 'NONE',
     ...overrides,

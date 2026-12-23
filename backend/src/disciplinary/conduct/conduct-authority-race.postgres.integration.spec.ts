@@ -178,7 +178,7 @@ describePg('Conduct authority against real PostgreSQL', () => {
           status: 'ACTIVE',
           operations: [`school.named_approver.conduct.${family}_appointments`],
           effective_from: from,
-          effective_to: new Date('2030-01-01T00:00:00Z'),
+          effective_to: new Date(Date.now() + 365 * 86_400_000),
           granted_by: recipientId,
           grant_key: 'b'.repeat(64),
           ...nomination,

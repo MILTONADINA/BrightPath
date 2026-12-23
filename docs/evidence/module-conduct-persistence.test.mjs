@@ -37,7 +37,7 @@ async function nominate(db, f, family) {
   await db.exec('BEGIN');
   await insert(db, 'access_grants', { id, tenant_id: f.tenant, organization_id: f.school, principal_id: f.actor,
     scope_kind: 'SCHOOL', operations: [`school.named_approver.${family}`], effective_from: from,
-    effective_to: '2030-01-01T00:00:00Z', status: 'ACTIVE', granted_by: f.recipient, intent_id: intent, request_digest: hex,
+    effective_to: new Date(Date.now() + 365 * 86_400_000).toISOString(), status: 'ACTIVE', granted_by: f.recipient, intent_id: intent, request_digest: hex,
     grant_key: id.replaceAll('-', '').padEnd(64, '0') });
   await parent(db, 'access_grant_events', { tenant_id: f.tenant, organization_id: f.school, grant_id: id, kind: 'ISSUED',
     actor_id: f.recipient, effective_at: from, intent_id: intent, request_digest: hex, reason: 'School appointment recorded',

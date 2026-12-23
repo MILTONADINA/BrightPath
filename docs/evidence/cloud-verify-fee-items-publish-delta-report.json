@@ -1,0 +1,96 @@
+{
+  "verdict": "ACCEPT",
+  "head": "526a45680d425f27fa72863b0027eb3a2a4fca63",
+  "delta": "3383a3f235..526a45680d",
+  "criteria": [
+    {
+      "criterion": "The any-version match is bounded to the same policy, learner and term: not wider, not narrower",
+      "result": "PASS",
+      "evidence": "backend/src/finance-collection/obligations/finance-obligation-issue.helper.ts:79-91. Predicates: tenant, school, student_id, fee_policy_versions.policy_id (:84), term_id (:85, a null matches only null), not deleted, not cancelled, void or refunded. Another policy is billed whatever its fee is, because no fee or amount is a key. A policy_id cannot span two academic years: scope is fixed at creation (backend/src/finance/dto/fee-policy.dto.ts:168) and the global pipe rejects unknown fields. It is a superset of the old exact-version match, so nothing refused before is billed now."
+    },
+    {
+      "criterion": "The check runs inside the same transaction and lock as the write, so two batches cannot both pass",
+      "result": "PASS (by reading; no live race was run)",
+      "evidence": "finance-obligation-batch-write.helper.ts:220 runs one transaction per item. finance-obligation-issue.helper.ts:111 takes the tenant finance writer advisory lock first (backend/src/finance/finance-exact-relation-guard.helper.ts:29), then checks (:136) and inserts (:149) on the same client. No isolation override was found in backend/src/prisma, backend/prisma.config.ts or supabase/migrations, so under the READ COMMITTED default the check made after the lock sees the other batch's committed invoice. A batch captured from v1 and resumed after a v2 run is refused by the same check."
+    },
+    {
+      "criterion": "A learner billed from v1 who withdrew and re-enrolled",
+      "result": "PASS (by reading; no test in the delta covers it)",
+      "evidence": "The match is keyed on student_id, not on the enrolment (finance-obligation-issue.helper.ts:83), and students/student-soft-delete.helper.ts does not touch invoices. So the v1 invoice stays and the learner is refused existing_obligation, from v2 too. The learner is billed again only if that invoice was cancelled or voided (only with nothing paid, backend/src/finance/invoice-cancel-guard.ts:58), refunded (finance/invoice-status.ts:75) or deleted. A learner re-admitted as a new student record is billed as a new learner."
+    },
+    {
+      "criterion": "The refusal carries no other learner's data",
+      "result": "PASS",
+      "evidence": "finance-obligation-issue.helper.ts:89 selects the id only and does not keep it, :91 returns a constant code, :139-140 stores only the outcome and reason on the caller's own batch item."
+    },
+    {
+      "criterion": "B: draft create, draft edit and publish refuse items of two terms, 400 FINANCE.FEE_POLICY.AMBIGUOUS, naming the term labels and no ids",
+      "result": "PASS",
+      "evidence": "backend/src/finance/fee-policy-items.helper.ts:64 and :90-97. Create and edit call it (finance/fee-policy.service.ts:77, :168); publish calls it again on locked item rows (finance/fee-policy-publish.service.ts:145). The message holds term names only and the details hold fields: ['fee_item_ids']. The route test asserts the code on create and the term names on create and publish; the edit case asserts status 400 only."
+    },
+    {
+      "criterion": "Real routes and the named spec files",
+      "result": "PASS, counts reproduced",
+      "evidence": "Route file 13 of 13 (jest.repo-contract.config.js, PGlite; full AppModule, real guards, grant-only holders; only SearchService is overridden; the one user_roles label belongs to the legacy bulk route holder). obligation-batch-issue.fr-019 11; obligation-batch-resume.us-19-3 6; proof/f19-provider-obligation.proof 21; finance-audit-atomicity.fr-004 30; fee-policy-publish.fr-016 10. Backend tsc --noEmit exit 0."
+    },
+    {
+      "criterion": "Mutants, then restored",
+      "result": "PASS",
+      "evidence": "Exact-version match restored: 1 failed, 12 passed; the A case got issued 2 and refused 2 instead of 1 and 3. Term limit raised from 1 to 2: 1 failed, 12 passed; the B case got 201 instead of 400. Both reverted; the tree matched 526a45680d before this report was added."
+    }
+  ],
+  "six_point_bar": {
+    "applies_to": "Items A and B alike",
+    "holds": [
+      "1 real route",
+      "2 real wiring admits a stored grant holder"
+    ],
+    "not_judged": [
+      "3 and 5: the delta has no screen",
+      "4: the test writes the access_grants rows itself; the product route that writes them is outside this delta",
+      "6: items and drafts are made through product routes, but the late learner and the enrolments are seeded directly"
+    ]
+  },
+  "ledger_ratings": [
+    {
+      "item": "The legacy bulk invoice route keys its duplicate check on learner, term, due date and fee set, so another due date bills again",
+      "rating": "HIGH",
+      "confirmed": "Read, not run: backend/src/finance/bulk-invoice-generation.helper.ts:138 (due_date in the duplicate lookup); bulk-invoice-idempotency.helper.ts:39 (due date in the stable invoice id).",
+      "why": "A second run with a corrected date is an ordinary act and doubles the charge. Exposure is limited: POST /finance/invoices/bulk asks for a role label (finance-invoice-ops.controller.ts:69-70) and is listed in backend/release-catalogue-unmapped.baseline:2131, so a release-restricted runtime refuses it. Close it before the route is mapped or used for a live school."
+    },
+    {
+      "item": "A batch refuses a learner the bulk route billed, but not the reverse",
+      "rating": "HIGH",
+      "confirmed": "Read, not run. The bulk route does find a batch invoice when term, due date and fee-structure set all match, and then writes nothing. It bills again when the due date or the fee subset differs.",
+      "why": "Same cause, exposure and fix as the item above: one policy-and-term check shared by both writers, under the same lock."
+    },
+    {
+      "item": "A year-wide charge and a term charge of one policy count as different terms, so both bill",
+      "rating": "HIGH",
+      "confirmed": "Run: the delta's route test pins it (fee-items-publish.FR-015a.route.repo-contract.test.ts:850). One 6.00 line with no term is billed year-wide and then again for term 1, and passes.",
+      "why": "Unlike the two above, this is on the obligation-batch route that a grant-only issuer can use, and nothing warns the issuer. It predates this delta (the exact-version match also separated terms), so it does not change the verdict. A related case: a line with no term sharing a version with a term item is charged again when a later version moves to the next term."
+    }
+  ],
+  "findings": [],
+  "owner_questions": [
+    {
+      "question": "Is a fee line with no term charged once a year, or once for each term run?",
+      "provisional_default": "Charge nothing extra: refuse a term batch when the learner holds a year-wide obligation of the policy, and a year-wide batch when the learner holds any term obligation of it. Nothing was changed; this verifier is read-only."
+    }
+  ],
+  "follow_ups": [
+    "FR-019.a now says a learner is never billed twice for the same policy and term. That holds for obligation batches, not for the legacy bulk route. Narrow the sentence or close the route.",
+    "When the year-wide ruling lands, change the expected 2 at the route test's line 850.",
+    "The 'another policy' assertion uses a different item and amount. Add the same fee under another policy, since the brief names that case.",
+    "Add a route case for withdraw then re-enrol, and assert the error code on the draft-edit refusal."
+  ],
+  "not_done": [
+    "No live two-batch race: judged by reading the lock and transaction.",
+    "Withdraw then re-enrol and the two bulk-route items were judged by reading, not run.",
+    "No whole suite, gate section or probe (owner order); the only mutants are the two the brief names."
+  ],
+  "checks": {
+    "unbounded_queries": "PASS: 8334 backend files, 1722 findMany calls, zero unbounded",
+    "god_files": "PASS: 8285 source files scanned with four per-tree floors"
+  }
+}

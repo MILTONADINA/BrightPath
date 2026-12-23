@@ -1,0 +1,451 @@
+{
+  "verdict": "FIX",
+  "head": "616c58c53f59c4e93b7d5b46222f4bbe6f381a27",
+  "reviewed": "5be6aefcd2..616c58c53f (one commit, 616c58c5)",
+  "criteria": [
+    {
+      "point": "0.baseline",
+      "result": "PASS",
+      "command": "cd backend && pnpm exec jest -c jest.repo-contract.config.js src/enrolment-read --maxWorkers=2 ; cd backend && pnpm exec jest src/enrolment-read ; pnpm --filter @brightpath/portal exec vitest run src/pages/finance/collection/obligation-refusals.test.ts --no-coverage",
+      "last_line": "database: Tests: 56 passed, 56 total ; unit: Tests: 30 passed, 30 total ; portal: Tests 1 passed (1)"
+    },
+    {
+      "point": "1.ruling-items",
+      "result": "PASS",
+      "command": "one in-place change per run, restored after each; fee-run + unlinked-cohort database tests and the unit specs of enrolment-read and obligations",
+      "last_line": "Each change reverted turns a test red: issue branch off (2 database tests fail), old reason string (2), withdrawn learners not listed at capture (2 database, 1 unit), withdrawn=superseded (4, 2), withdrawn empty (3, 1), roster drops the list (3, 1), legacy predicate dropped (1 unit), school predicate (1 unit AC10 and captureCohort), tenant predicate (captureCohort unit), DTO value (tsc TS2322), migration value (2 database), portal sentence (portal test).",
+      "note": "Three changes survive; listed in follow_ups: year filter on the withdrawn list, the predicate passed at issue, the two-rows-to-null rule."
+    },
+    {
+      "point": "2.both-timings",
+      "result": "PASS for the new refusal; see findings for a missing charge that remains from the earlier head",
+      "command": "temporary backend/src/enrolment-read/zz-probe-recheck.repo-contract.test.ts (deleted, not committed): jest -c jest.repo-contract.config.js, capture, change, issue twice, then a second run",
+      "last_line": "Refused withdrawn_membership_old_row_enrolled with 0 invoices: withdrawn before capture, between capture and issue, two legacy rows, unlinked withdrawn between. Billed exactly once across both runs: plain legacy, plain member, re-enrolled (linked and unlinked), ended membership of another year. Sibling school's withdrawn learner not listed. A withdrawn member with no legacy row gets no line (FR-015). 10 legacy rows still 'enrolled'."
+    },
+    {
+      "point": "3.tenant-and-school-predicates",
+      "result": "PASS",
+      "command": "read git diff 7a0113f30a..616c58c53f for the withdrawal, attendance, grade, fee and student-list queries ; then the earlier survivor mutants",
+      "last_line": "No missing predicate found on the head in the five journeys. withdrawnStillEnrolled reads through the run's legacy predicate (tenant, students tenant and school). Seven predicate removals still pass every enrolment-read test (follow_ups)."
+    },
+    {
+      "point": "4.no-stored-row-rewritten",
+      "result": "PASS for the head; the database test is PARTIAL",
+      "command": "cd backend && pnpm exec jest -c jest.repo-contract.config.js src/enrolment-read/no-stored-row-moved --maxWorkers=2, once per planted write ; git diff -G on writes to both stores",
+      "last_line": "No product write to either store is added by the slice. The test fails on a write planted in fee capture, in issue, in migration 20261223015001 and in 20261223015002. It stays green (2 passed) with an updated_at write planted on the new withdrawn path (fee-run.repo-contract also green) and in the grade roster read."
+    },
+    {
+      "point": "5.section-36",
+      "result": "PASS",
+      "command": "section [36] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS: 627 Flutter test files \u2014 0 orphans"
+    },
+    {
+      "point": "5.section-43",
+      "result": "PASS",
+      "command": "section [43] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS"
+    },
+    {
+      "point": "5.section-44",
+      "result": "PASS",
+      "command": "section [44] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS"
+    },
+    {
+      "point": "5.section-9",
+      "result": "FAIL",
+      "command": "section [9] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "FAIL: error count rose 0 -> 1. New errors (vs baseline):",
+      "note": "Caused by 616c58c5: obligation-refusals.test.ts(12,3) TS2353, 'payer_ref' does not exist in type 'ObligationBatchItem'. follow_ups[0]."
+    },
+    {
+      "point": "5.section-93",
+      "result": "FAIL",
+      "command": "section [93] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "FAIL: new unmapped field not in baseline: enrolment_membership_ends.ended_on",
+      "note": "Not from 616c58c5: the same three FAIL lines at 5be6aefcd2. New column enrolment_membership_ends.ended_on of this slice; inventory stale, floor 484 < 485."
+    },
+    {
+      "point": "5.section-41",
+      "result": "FAIL",
+      "command": "section [41] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "FAIL: detector execution contract proofs (exit 1, 141 tests, floor 136) ; FAIL: K14 subset reconciliation outputs are fresh (0/3) ; FAIL: pinned reconciliation tool refuses an implicit write (8/9)",
+      "note": "Not from this work: detector profile and K14 reconciliation tests; the same failures on the untouched base 7a0113f30a. The checklist checker itself passes."
+    },
+    {
+      "point": "5.section-6",
+      "result": "FAIL",
+      "command": "section [6] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "FAIL: hosted operator bootstrap PostgreSQL contention (initdb) ; signing script 5/13 ; receipt tool 8/35 ; owner-cells packet 2/12 (ssh-keygen ENOENT)",
+      "note": "Container limits: initdb and /usr/bin/ssh-keygen are absent (4 suites). The build and its receipt at 616c58c53f pass."
+    },
+    {
+      "point": "5.section-8",
+      "result": "PASS",
+      "command": "section [8] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "semgrep invariants: 0 findings / 0 fingerprints (baseline 0 / 0) ; section exit 0",
+      "note": "semgrep 1.172.0 installed in a scratch virtualenv."
+    },
+    {
+      "point": "5.section-15a",
+      "result": "PASS",
+      "command": "section [15a] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS: scripts/deploy zero-warning lint ; section exit 0",
+      "note": "Includes [15b] portal lint and [15c] script lint."
+    },
+    {
+      "point": "5.section-27",
+      "result": "FAIL",
+      "command": "section [27] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "FAIL: mobile Dart SDK freshness (exit 1) ; other lines PASS",
+      "note": "Dart 3.14.0 downloaded to scratch. In this run every part passed except the mobile SDK freshness step, which exited 1 with no output; run alone, bash scripts/mobile-dart-sdk.sh --check printed 'PASS: mobile Dart SDK matches backend/openapi.json'. The legacy SDK (the two changed Dart files) passed in the section. Cause of the first silent exit not established."
+    },
+    {
+      "point": "5.section-1",
+      "result": "PASS",
+      "command": "section [1] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS (1330 files)"
+    },
+    {
+      "point": "5.section-2",
+      "result": "PASS",
+      "command": "section [2] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS: 8232 source files scanned with four per-tree floors"
+    },
+    {
+      "point": "5.section-3",
+      "result": "PASS",
+      "command": "section [3] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS (5004 files)"
+    },
+    {
+      "point": "5.section-5",
+      "result": "PASS",
+      "command": "section [5] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS (1/1, floor 1)"
+    },
+    {
+      "point": "5.section-5a",
+      "result": "PASS",
+      "command": "section [5a] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "capped-result completeness ratchet: PASS (0 frozen finding(s), 0 resolved fingerprint(s))"
+    },
+    {
+      "point": "5.section-10",
+      "result": "PASS",
+      "command": "section [10] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS (15458 backend, 8409 portal, 797 flutter, 605 edge files scanned)"
+    },
+    {
+      "point": "5.section-11",
+      "result": "PASS",
+      "command": "section [11] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS"
+    },
+    {
+      "point": "5.section-14",
+      "result": "PASS",
+      "command": "section [14] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS"
+    },
+    {
+      "point": "5.section-16",
+      "result": "PASS",
+      "command": "section [16] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS"
+    },
+    {
+      "point": "5.section-25",
+      "result": "PASS",
+      "command": "section [25] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS (4/4, floor 4)"
+    },
+    {
+      "point": "5.section-26",
+      "result": "PASS",
+      "command": "section [26] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS: backend/openapi.json exactly matches a fresh deterministic export"
+    },
+    {
+      "point": "5.section-31",
+      "result": "PASS",
+      "command": "section [31] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS: vendored baseline carries the canonical public contract (395 tables, 4927 columns, 1036 foreign keys, 0 enums)."
+    },
+    {
+      "point": "5.section-33",
+      "result": "PASS",
+      "command": "section [33] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS (18/18 guard tests; 3388 test files clean)"
+    },
+    {
+      "point": "5.section-34",
+      "result": "PASS",
+      "command": "section [34] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "(87 detector selftest cases green)"
+    },
+    {
+      "point": "5.section-34b",
+      "result": "PASS",
+      "command": "section [34b] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS (improved \u2014 tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)"
+    },
+    {
+      "point": "5.section-39",
+      "result": "PASS",
+      "command": "section [39] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS"
+    },
+    {
+      "point": "5.section-42",
+      "result": "PASS",
+      "command": "section [42] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS: 94 DTO->column bounds across 1193 DTO files, 4080 bounded decorators, and 1305 Prisma models"
+    },
+    {
+      "point": "5.section-46",
+      "result": "PASS",
+      "command": "section [46] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS: 2224 whole request-object bindings across 1096 controllers use validated DTO classes"
+    },
+    {
+      "point": "5.section-47",
+      "result": "PASS",
+      "command": "section [47] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS: 3095 Prisma date/money native types match 474 applied tables"
+    },
+    {
+      "point": "5.section-49",
+      "result": "PASS",
+      "command": "section [49] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS: 2761 web TSX files; 61 grandfathered Tailwind initializers did not grow"
+    },
+    {
+      "point": "5.section-51",
+      "result": "PASS",
+      "command": "section [51] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "OK: unbounded=0 trim=0 (baseline matched)"
+    },
+    {
+      "point": "5.section-52",
+      "result": "PASS",
+      "command": "section [52] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS: 0 supabase_tables / 0 supabase_columns / 0 prisma_include_columns (at baseline)"
+    },
+    {
+      "point": "5.section-53",
+      "result": "PASS",
+      "command": "section [53] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "OK: 0 advertised-but-rejected query keys (baseline 0)"
+    },
+    {
+      "point": "5.section-54",
+      "result": "PASS",
+      "command": "section [54] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "OK: 0 unvalidated binding(s) (baseline 0)"
+    },
+    {
+      "point": "5.section-55",
+      "result": "PASS",
+      "command": "section [55] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS: 14584 executable sources contain no direct schema/privilege execution bypass"
+    },
+    {
+      "point": "5.section-56",
+      "result": "PASS",
+      "command": "section [56] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS: 3205 operations / 3157 success responses; 1360 schema omissions (exact baseline sealed)"
+    },
+    {
+      "point": "5.section-59",
+      "result": "PASS",
+      "command": "section [59] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS"
+    },
+    {
+      "point": "5.section-62",
+      "result": "PASS",
+      "command": "section [62] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS: migration RLS lint \u2014 1467 public tables in 738 migrations, 123 control-plane exemptions, 0 baselined violations"
+    },
+    {
+      "point": "5.section-63",
+      "result": "PASS",
+      "command": "section [63] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS (18/18, floor 18)"
+    },
+    {
+      "point": "5.section-64",
+      "result": "PASS",
+      "command": "section [64] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS (11/11, floor 11)"
+    },
+    {
+      "point": "5.section-67",
+      "result": "PASS",
+      "command": "section [67] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS (17 tests, floor 17)"
+    },
+    {
+      "point": "5.section-68",
+      "result": "PASS",
+      "command": "section [68] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS: no third-party source text in 1518 tracked Markdown files (floor 200); no reference names in tracked text or paths"
+    },
+    {
+      "point": "5.section-69",
+      "result": "PASS",
+      "command": "section [69] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "check-migration-order: PASS (738 migrations at HEAD, 3 added vs merge base, base newest 20261222091000)"
+    },
+    {
+      "point": "5.section-72",
+      "result": "PASS",
+      "command": "section [72] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "domain persistence contract: 554 findings (FR-001=21, FR-006=5, FR-008=302, FR-014=226); 554 recorded debt"
+    },
+    {
+      "point": "5.section-73",
+      "result": "PASS",
+      "command": "section [73] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS (21/21, floor 21)"
+    },
+    {
+      "point": "5.section-83",
+      "result": "PASS",
+      "command": "section [83] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS (2/2, floor 2)"
+    },
+    {
+      "point": "5.section-84",
+      "result": "PASS",
+      "command": "section [84] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS (572/572, floor 439) ; section exit 0"
+    },
+    {
+      "point": "5.section-85",
+      "result": "PASS",
+      "command": "section [85] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS: INV-VERIFY-010 \u2014 491 gate sources, 152 directory walkers; no absent-root fallback turns missing evidence into a pass"
+    },
+    {
+      "point": "5.section-88",
+      "result": "PASS",
+      "command": "section [88] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS: 738 migrations replayed; 1474 public tables, 1933 policies, 0 tables end with an authenticated write privilege, 0 gated by tenant identity alone (0 baselined, ceiling pinned)"
+    },
+    {
+      "point": "5.section-90",
+      "result": "PASS",
+      "command": "section [90] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS: no suite mocks its own subject and no invoke double branches on the request payload."
+    },
+    {
+      "point": "5.section-91",
+      "result": "PASS",
+      "command": "section [91] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "Tests: 17 passed, 17 total ; section exit 0"
+    },
+    {
+      "point": "5.section-92",
+      "result": "PASS",
+      "command": "section [92] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "PASS (1/1, floor 1)"
+    },
+    {
+      "point": "5.section-94",
+      "result": "PASS",
+      "command": "section [94] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "mutation score: allowlist 5 files, sha256 ab7d807bcc403f2c6cc2c6af836096d086fcd6c7d95093b639b20111d5a2387a, baseline intact"
+    },
+    {
+      "point": "5.section-99",
+      "result": "PASS",
+      "command": "section [99] of scripts/ci-local-gates.sh, extracted verbatim and run alone",
+      "last_line": "security inventories: current"
+    },
+    {
+      "point": "5.section-21",
+      "result": "FAIL",
+      "command": "section [21] of scripts/ci-local-gates.sh, extracted verbatim and run alone ; then the 8 failing portal files on 616c58c53f and on a worktree of 7a0113f30a",
+      "last_line": "portal Vitest: 29679 passed, 22 failed in 8 files; the same 8 files give 'Tests 22 failed | 44 passed (66)' on both the head and the untouched base. Production-PWA browser suite and marketing E2E did not start: chromium_headless_shell-1248 is not installed. Marketing typecheck, lint and build pass.",
+      "note": "No failure traced to this work."
+    }
+  ],
+  "findings": [
+    {
+      "kind": "money",
+      "file": "backend/src/enrolment-read/membership-facts.helper.ts",
+      "line": 244,
+      "severity": "medium",
+      "what": "Still open at 616c58c53f (earlier finding 1): a term fee run silently drops a learner. supersededYears ignores the term, so a placed membership that begins after the term ended hides the term-tagged legacy row of that year, and feeRoster (fee-roster.helper.ts:37-38) leaves the membership out of the term. The year counts as placed, so the new withdrawn list does not name the learner either. Probe at this head: legacy row for term 1 (ends 04-30), membership effective 05-04, link published: term-1 run has NO LINE and 0 invoices; the same learner with the cohort unlinked is billed. Reach: a grep of the enrolment writers found none that sets term_id on a legacy row, and no route publishes a link, so catalogued operations do not reach it today; stored rows of a real database were not checked. Smallest repair: in a term run, a membership that starts after the term end does not supersede that term's legacy row; add this case to fee-run.repo-contract.test.ts."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "apps/portal/src/pages/finance/collection/obligation-refusals.test.ts",
+      "line": 12,
+      "severity": "medium",
+      "what": "Gate [9] is red from this commit and web CI type-checks the same project: delete the line 'payer_ref: null,'. Checked in place and restored: portal typecheck exit 0, the test passes. The builder report records tsc exit 0, which was the backend only."
+    },
+    {
+      "file": "scripts/wire-contract-inventory.json",
+      "line": 1,
+      "severity": "medium",
+      "what": "Gate [93] is red at this head and at 5be6aefcd2: new unmapped field enrolment_membership_ends.ended_on, inventoryFloor 484 below 485, inventory stale. The brief does not list it among the join's pins and the earlier report did not run it. Whoever takes the census pin should decide the field and regenerate."
+    },
+    {
+      "earlier_finding": 1,
+      "closed": false,
+      "what": "Term run after the term: see findings."
+    },
+    {
+      "earlier_finding": 2,
+      "closed": true,
+      "what": "Legacy readmission after a withdrawal: no longer silent. Probe: the term-2 run records refused withdrawn_membership_old_row_enrolled. The learner is still not billed, which is the recorded decision of 2026-12-23 (FR-015). The portal sentence says 'an older enrolment record', which is wrong for a readmission row added after the withdrawal."
+    },
+    {
+      "earlier_finding": 3,
+      "closed": false,
+      "file": "backend/src/enrolment-read/membership-facts.helper.ts",
+      "what": "Removing status: 'published' from readPlacements still passes all 30 unit and 56 database tests of enrolment-read. The filter is present on the head."
+    },
+    {
+      "earlier_finding": 4,
+      "closed": false,
+      "what": "All 7 predicate removals still survive: findMembershipEnd school, openMembershipIds school, schoolOfClass tenant, fee term tenant, unspokenFor school, student-list students tenant, student-list legacy school. All predicates are present."
+    },
+    {
+      "earlier_finding": 5,
+      "closed": false,
+      "what": "All 9 other guards still survive: legacy exit year, learner end lock, grade assert exclusion, fee issue exclusion, removed-learner filter (roster and facts), unplaced-year filter, teacher current-year filter, membership withdraw learner scope. With finding 3 and 4 that is 17 of 17. Run here against the enrolment-read tests only; the earlier verifier ran the wider related specs, which this commit did not change."
+    },
+    {
+      "file": "backend/src/enrolment-read/fee-roster.helper.ts",
+      "line": 66,
+      "severity": "low",
+      "what": "No test fails without the academic-year filter on the withdrawn list. The head is right (a learner ended in another year is billed once). Add a two-year case."
+    },
+    {
+      "file": "backend/src/finance-collection/obligations/finance-obligation-issue.helper.ts",
+      "line": 70,
+      "severity": "low",
+      "what": "No test fails when issue passes an empty predicate to withdrawnStillEnrolled; the AC10 unit test asserts only the capture call."
+    },
+    {
+      "file": "backend/src/enrolment-read/no-stored-row-moved.repo-contract.test.ts",
+      "line": 120,
+      "severity": "low",
+      "what": "The fee run in AC8 has no withdrawn learner with a legacy row, and no grade journey runs, so a write on either path is not seen. The source census it replaced read the grade files. Seed one withdrawn learner before the run and call the grade roster."
+    }
+  ],
+  "not_done": [
+    "Sections [17] and [60] for the migration and the census pin: the join's, by the brief.",
+    "No Docker: canonical backend verification and real PostgreSQL regressions not run; database proofs use PGlite.",
+    "Sections judged not fed by the changed files were not run, and the whole script was not run as one.",
+    "No MCP tool or connector was called.",
+    "Section [32] portal Chromium E2E not run: it needs a Playwright browser, and section [21] found the pinned headless shell revision absent from this container.",
+    "Section [28] canonical backend receipt needs Docker."
+  ]
+}

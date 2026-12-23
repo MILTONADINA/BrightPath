@@ -3,6 +3,8 @@ import { fixture, scope, verified } from './billing-period.spec-helper';
 const TRIAL_END = '2026-01-31T00:00:00.000Z';
 const PAID_AT = '2026-01-10T12:00:00.000Z';
 const FIRST_END = '2026-02-28T00:00:00.000Z';
+/** The paid end plus the 14 days a missed renewal keeps. */
+const FIRST_GRACE_END = '2026-03-14T00:00:00.000Z';
 
 function trialFixture() {
   const f = fixture();
@@ -44,7 +46,7 @@ describe('early payment during a trial', () => {
     });
     expect(f.current).toMatchObject({
       standing: 'full',
-      validUntil: FIRST_END,
+      validUntil: FIRST_GRACE_END,
     });
   });
   it('replaying the payment during and after the trial opens no second period', async () => {
@@ -63,7 +65,7 @@ describe('early payment during a trial', () => {
     expect(kinds('paid')).toHaveLength(1);
     expect(f.current).toMatchObject({
       standing: 'full',
-      validUntil: FIRST_END,
+      validUntil: FIRST_GRACE_END,
     });
   });
   it('writes no payment for unverified or mismatched evidence', async () => {

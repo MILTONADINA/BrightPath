@@ -48,15 +48,16 @@ export function amountMinor(
     refuse('BILLING_AMOUNT_OUT_OF_RANGE');
   return amount.toString();
 }
-export function nextMonth(start: string): string {
+/** `day` is the anchor the schedule returns to after a shorter month. */
+export function nextMonth(start: string, day?: number): string {
   const date = instant(start);
-  const day = date.getUTCDate();
+  const anchor = day ?? date.getUTCDate();
   date.setUTCDate(1);
   date.setUTCMonth(date.getUTCMonth() + 1);
   const lastDay = new Date(
     Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0),
   ).getUTCDate();
-  date.setUTCDate(Math.min(day, lastDay));
+  date.setUTCDate(Math.min(anchor, lastDay));
   return date.toISOString();
 }
 export function decimalAmount(minor: string, currency: string): string {

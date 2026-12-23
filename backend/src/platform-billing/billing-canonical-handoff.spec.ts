@@ -14,6 +14,7 @@ import {
 } from '../subscriptions/lifecycle/saas-lifecycle-fixture.spec-helper';
 import type { BillingDatabase, BillingSql } from './billing-database';
 import { BillingPeriodService } from './billing-period.service';
+import type { BillingLifecyclePort } from './billing-period.ports';
 import { SaasBillingLifecycleAdapter } from './saas-billing-lifecycle.adapter';
 import { fixture, scope, verified } from './billing-period.spec-helper';
 
@@ -72,18 +73,20 @@ async function canonical(over: Record<string, unknown> = {}) {
       { provide: AuditService, useValue: life.audit },
     ],
   }).compile();
-  const renewals = module.get(SaasRenewalService);
-  let beforeRenewal = () => {};
+  let afterFreeze = () => {};
   const adapter = new SaasBillingLifecycleAdapter(
     db,
-    {
-      renew: (...args) => {
-        beforeRenewal();
-        return renewals.renew(...args);
-      },
-    },
+    module.get(SaasRenewalService),
     module.get(SaasCollectionService),
   );
+  const lifecycle: BillingLifecyclePort = {
+    renew: (period) => {
+      afterFreeze();
+      return adapter.renew(period);
+    },
+    reconcile: (period, link, payment) =>
+      adapter.reconcile(period, link, payment),
+  };
   const service = new BillingPeriodService(
     'practice',
     db,
@@ -91,7 +94,7 @@ async function canonical(over: Record<string, unknown> = {}) {
     f.counts,
     f.prices,
     f.numbers,
-    adapter,
+    lifecycle,
     f.payments,
     f.standing,
   );
@@ -124,8 +127,8 @@ async function canonical(over: Record<string, unknown> = {}) {
     open,
     pay,
     paid,
-    beforeRenewal: (hook: () => void) => {
-      beforeRenewal = hook;
+    afterFreeze: (hook: () => void) => {
+      afterFreeze = hook;
     },
   };
 }
@@ -184,7 +187,7 @@ describe('R-AC3: a term that canonical renewal would refuse', () => {
 describe('R-AC4: another term takes the number after the freeze', () => {
   it('still links the frozen period, with the next canonical number', async () => {
     const c = await canonical();
-    c.beforeRenewal(() => {
+    c.afterFreeze(() => {
       if (!c.life.terms.length)
         c.life.terms.push({
           id: 'operator-term',

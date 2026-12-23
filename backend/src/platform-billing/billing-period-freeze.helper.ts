@@ -8,9 +8,11 @@ import type { BillingPeriod, SchoolBillingScope } from './billing-period.types';
 import { refuse } from './billing-period.types';
 import {
   amountMinor,
+  decimalAmount,
   instant,
   nextMonth,
 } from './billing-period-policy.helper';
+import { evaluateRenewalRequest } from '../common/graph-workflow-account-release-recovery-policy-helper';
 import { BillingPeriodStore } from './billing-period.store';
 
 export interface FreezePorts {
@@ -52,6 +54,20 @@ export async function freezePeriod(
   const amount = amountMinor(price, learners, expectedStart);
   const calendar =
     price.cadence === 'term' ? await store.calendar(expectedStart, now) : null;
+  const anchor = instant(periods[0]?.snapshot.startsAt ?? scope.firstStartsAt);
+  const endsAt =
+    calendar?.endsAt ?? nextMonth(expectedStart, anchor.getUTCDate());
+  // Never number or invoice a term that canonical renewal would refuse.
+  const facts = await store.renewalFacts();
+  const [refusal] = evaluateRenewalRequest({
+    status: facts.status,
+    cancelAtPeriodEnd: facts.cancel_at_period_end === true,
+    previousEnd: facts.term_end ?? facts.current_period_end,
+    startsAt: instant(expectedStart),
+    endsAt: instant(endsAt),
+    amount: decimalAmount(amount, price.currency),
+  });
+  if (refusal) refuse(`BILLING_RENEWAL_${refusal}`);
   const allocated = await sql.query<{ id: string }>(
     'SELECT gen_random_uuid() AS id',
   );
@@ -74,7 +90,7 @@ export async function freezePeriod(
         ? { ...learners, countedAt: now.toISOString() }
         : learners,
       startsAt: expectedStart,
-      endsAt: calendar?.endsAt ?? nextMonth(expectedStart),
+      endsAt,
       calendarVersion: calendar?.version ?? null,
       amountMinor: amount,
       invoiceNumber: invoice.number,

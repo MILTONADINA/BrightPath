@@ -1,4 +1,5 @@
 import { fixture, price, scope, verified } from './billing-period.spec-helper';
+import { BillingPeriodStore } from './billing-period.store';
 import type { BillingPeriod, PriceSnapshot } from './billing-period.types';
 
 const FEB = '2026-02-01T00:00:00.000Z';
@@ -106,6 +107,13 @@ describe('R-AC8: guards', () => {
     f.prices.at.mockResolvedValue(outsideType(over));
     await expect(open()).rejects.toThrow('BILLING_PRICE_UNVERIFIABLE');
     expect(f.periods).toHaveLength(0);
+  });
+  it('reads no renewal facts of a subscription the tenant does not hold', async () => {
+    const { f } = paidSchool();
+    f.setSubscriptionExists(false);
+    await expect(
+      new BillingPeriodStore(f.sql, scope).renewalFacts(),
+    ).rejects.toThrow('BILLING_SUBSCRIPTION_NOT_FOUND');
   });
   it('refuses an empty invoice number', async () => {
     const { f, open } = paidSchool();

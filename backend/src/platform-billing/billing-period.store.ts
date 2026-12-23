@@ -1,5 +1,9 @@
 import type { BillingSql } from './billing-database';
-import type { BillingPeriod, SchoolBillingScope } from './billing-period.types';
+import type {
+  BillingPeriod,
+  SchoolBillingScope,
+  VerifiedPayment,
+} from './billing-period.types';
 import { refuse } from './billing-period.types';
 
 export class BillingPeriodStore {
@@ -7,7 +11,10 @@ export class BillingPeriodStore {
     readonly sql: BillingSql,
     readonly scope: SchoolBillingScope,
   ) {}
-  async lock(): Promise<Date> {
+  /** `operating` is false only where money already taken has to be recorded:
+   * the school must still belong to the tenant, but may have left operation.
+   */
+  async lock(operating = true): Promise<Date> {
     const result = await this.sql.query<{ id: string }>(
       'SELECT id FROM public.tenant_subscription WHERE tenant_id=$1 AND id=$2 FOR UPDATE',
       [this.scope.tenantId, this.scope.subscriptionId],
@@ -15,7 +22,7 @@ export class BillingPeriodStore {
     if (!result.rows.length) refuse('BILLING_SUBSCRIPTION_NOT_FOUND');
     const school = await this.sql.query<{ id: string }>(
       `SELECT id FROM public.organizations WHERE tenant_id=$1 AND id=$2
-       AND type='school' AND is_active=true AND archived_at IS NULL`,
+       AND type='school'${operating ? ' AND is_active=true AND archived_at IS NULL' : ''}`,
       [this.scope.tenantId, this.scope.schoolId],
     );
     if (!school.rows.length) refuse('BILLING_SCHOOL_NOT_FOUND');
@@ -44,6 +51,59 @@ export class BillingPeriodStore {
         [this.scope.tenantId, this.scope.schoolId, this.scope.subscriptionId],
       )
     ).rows;
+  }
+  /** The persisted facts canonical renewal (feature 93) judges a next term by. */
+  async renewalFacts(): Promise<{
+    status: string;
+    cancel_at_period_end: boolean | null;
+    current_period_end: Date | null;
+    term_end: Date | null;
+  }> {
+    const result = await this.sql.query<{
+      status: string;
+      cancel_at_period_end: boolean | null;
+      current_period_end: Date | null;
+      term_end: Date | null;
+    }>(
+      `SELECT s.status, s.cancel_at_period_end, s.current_period_end,
+         (SELECT t.ends_at FROM public.subscription_terms t
+          WHERE t.tenant_id=s.tenant_id AND t.subscription_id=s.id
+          ORDER BY t.term_no DESC LIMIT 1) AS term_end
+       FROM public.tenant_subscription s WHERE s.tenant_id=$1 AND s.id=$2`,
+      [this.scope.tenantId, this.scope.subscriptionId],
+    );
+    const facts = result.rows[0];
+    if (!facts) refuse('BILLING_SUBSCRIPTION_NOT_FOUND');
+    return facts;
+  }
+  /** Periods of this school for which this charge is already kept as excess. */
+  async excessPeriods(providerRef: string): Promise<string[]> {
+    return (
+      await this.sql.query<{ used_period_id: string }>(
+        `SELECT period_id AS used_period_id FROM public.platform_billing_excess_charges
+       WHERE tenant_id=$1 AND school_id=$2 AND provider_ref=$3`,
+        [this.scope.tenantId, this.scope.schoolId, providerRef],
+      )
+    ).rows.map((row) => row.used_period_id);
+  }
+  async recordExcess(
+    periodId: string,
+    payment: VerifiedPayment,
+  ): Promise<void> {
+    await this.sql.query(
+      `INSERT INTO public.platform_billing_excess_charges
+       (tenant_id, school_id, period_id, provider_ref, evidence_ref, amount_minor, currency)
+       VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (period_id, provider_ref) DO NOTHING`,
+      [
+        this.scope.tenantId,
+        this.scope.schoolId,
+        periodId,
+        payment.providerRef,
+        payment.evidenceRef,
+        payment.amountMinor,
+        payment.currency,
+      ],
+    );
   }
   async calendar(
     startsAt: string,

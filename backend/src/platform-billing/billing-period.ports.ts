@@ -36,15 +36,20 @@ export class PracticeInvoiceNumbers implements InvoiceNumberPort {
 export interface BillingLifecyclePort {
   /** Delegates to SaasRenewalService; never charges or activates on an invoice. */
   renew(period: BillingPeriod): Promise<RenewalLink>;
-  /** Delegates only verified, exact payment to SaasCollectionService. */
+  /** Delegates only verified, exact payment to SaasCollectionService. Answers
+   * with the provider reference the canonical intent holds afterwards.
+   */
   reconcile(
     period: BillingPeriod,
     link: RenewalLink,
     payment: VerifiedPayment,
-  ): Promise<void>;
+  ): Promise<string | null>;
 }
 export interface BillingPaymentPort {
-  /** Resolves server-verified provider evidence; redirects/invoice state are insufficient. */
+  /** Resolves server-verified provider evidence; redirects/invoice state are insufficient.
+   * `providerRef` is unique per provider charge, and `periodId` is the one period
+   * that charge was made for.
+   */
   verify(evidenceRef: string): Promise<VerifiedPayment | null>;
 }
 export interface BillingStandingPort {

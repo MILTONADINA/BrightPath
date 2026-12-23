@@ -18,15 +18,27 @@ export class SaasBillingLifecycleAdapter implements BillingLifecyclePort {
     private readonly collections: Pick<SaasCollectionService, 'reconcile'>,
   ) {}
   async renew(period: BillingPeriod): Promise<RenewalLink> {
-    const { scope, price, startsAt, endsAt, termNo, amountMinor } =
-      period.snapshot;
-    const version = await this.db.transaction(async (sql) => {
+    const { scope, price, startsAt, endsAt, amountMinor } = period.snapshot;
+    const { version, termNo } = await this.db.transaction(async (sql) => {
       const result = await sql.query<{ version: number }>(
         'SELECT version FROM public.tenant_subscription WHERE tenant_id=$1 AND id=$2',
         [scope.tenantId, scope.subscriptionId],
       );
       if (!result.rows[0]) refuse('BILLING_SUBSCRIPTION_NOT_FOUND');
-      return result.rows[0].version;
+      // The number is taken now, not at the freeze: another term may hold that
+      // one by this time. A replay keeps the number of its own term.
+      const next = await sql.query<{ renewal_term_no: number }>(
+        `SELECT COALESCE(
+           (SELECT term_no FROM public.subscription_terms
+            WHERE tenant_id=$1 AND subscription_id=$2 AND intent_id=$3),
+           (SELECT COALESCE(MAX(term_no),0)+1 FROM public.subscription_terms
+            WHERE tenant_id=$1 AND subscription_id=$2)) AS renewal_term_no`,
+        [scope.tenantId, scope.subscriptionId, period.id],
+      );
+      return {
+        version: result.rows[0].version,
+        termNo: next.rows[0].renewal_term_no,
+      };
     });
     const result = await this.renewals.renew(
       scope.subscriptionId,
@@ -54,7 +66,7 @@ export class SaasBillingLifecycleAdapter implements BillingLifecyclePort {
     period: BillingPeriod,
     link: RenewalLink,
     payment: VerifiedPayment,
-  ): Promise<void> {
+  ): Promise<string | null> {
     assertPayment(period, link, payment);
     await this.collections.reconcile(
       period.snapshot.scope.subscriptionId,
@@ -69,5 +81,16 @@ export class SaasBillingLifecycleAdapter implements BillingLifecyclePort {
       },
       { userId: null, kind: 'job' },
     );
+    // Canonical collection converges on an already settled intent without
+    // keeping the new charge, so read which charge the intent holds.
+    const { scope } = period.snapshot;
+    return this.db.transaction(async (sql) => {
+      const held = await sql.query<{ provider_ref: string | null }>(
+        `SELECT provider_ref FROM public.collection_intents
+         WHERE tenant_id=$1 AND subscription_id=$2 AND id=$3`,
+        [scope.tenantId, scope.subscriptionId, link.intentId],
+      );
+      return held.rows[0]?.provider_ref ?? null;
+    });
   }
 }

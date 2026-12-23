@@ -95,7 +95,11 @@ export function fixture() {
       ) {
         const period_id = String(values[2]);
         const provider_ref = String(values[3]);
-        if (!excess.some((e) => e.provider_ref === provider_ref))
+        if (
+          !excess.some(
+            (e) => e.period_id === period_id && e.provider_ref === provider_ref,
+          )
+        )
           excess.push({ period_id, provider_ref });
       } else if (text.includes('SELECT ends_at'))
         rows = calendar ? [calendar] : [];

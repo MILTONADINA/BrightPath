@@ -134,7 +134,7 @@ describe('paid school period/invoice/renewal', () => {
     expect(f.events.filter((e) => e.kind === 'paid')).toHaveLength(1);
     expect(f.current).toMatchObject({
       standing: 'full',
-      validUntil: p.snapshot.endsAt,
+      validUntil: '2026-02-15T00:00:00.000Z', // the paid end plus 14 days
     });
     await f.standing.apply(stale);
     expect(f.current?.standing).toBe('full');
@@ -184,6 +184,9 @@ describe('paid school period/invoice/renewal', () => {
       'payment-1',
     );
     expect(f.events.filter((e) => e.kind === 'paid')).toHaveLength(1);
+    expect(f.current?.standing).toBe('full'); // the next renewal is only now missed
+    f.setNow('2026-02-15T00:00:00.000Z');
+    await f.service.refreshStanding(scope.tenantId, scope.schoolId);
     expect(f.current?.standing).toBe('read_only'); // ended paid period cannot grant indefinite access
   });
   it('refuses cross-tenant/sibling scope, missing data, non-next/future periods and legal numbering', async () => {

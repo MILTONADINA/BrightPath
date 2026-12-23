@@ -1,6 +1,10 @@
 import type { BillingPeriodStore } from './billing-period.store';
 import type { StandingProjection } from './billing-period.types';
 
+const GRACE_MS = 14 * 86400000;
+const after = (instant: string, ms: number) =>
+  new Date(new Date(instant).getTime() + ms);
+
 /** No deletion/archive path exists here. An unpaid period retains export rights. */
 export async function projectStanding(
   store: BillingPeriodStore,
@@ -11,7 +15,12 @@ export async function projectStanding(
   const paid = new Set(
     events.filter((e) => e.kind === 'paid').map((e) => e.period_id),
   );
-  const due = periods.filter(
+  // Only a period the school could be asked to pay: its renewal was linked.
+  const linked = new Set(
+    events.filter((e) => e.kind === 'renewal_linked').map((e) => e.period_id),
+  );
+  const billed = periods.filter((p) => linked.has(p.id) || paid.has(p.id));
+  const due = billed.filter(
     (p) => new Date(p.snapshot.startsAt) <= now && !paid.has(p.id),
   );
   // Until the period that follows a trial is paid, access ends with the trial:
@@ -29,12 +38,20 @@ export async function projectStanding(
     });
   }
   const first = due[0];
-  const latest = periods.at(-1);
+  // A renewal that could not be issued yet is a missed renewal too: the same 14
+  // days run from the last billed end. A cancellation ends with that period.
+  const facts = await store.renewalFacts();
+  const ending =
+    facts.cancel_at_period_end === true || facts.status === 'cancelled';
+  const anchor =
+    billed.at(-1)?.snapshot.endsAt ?? periods[0]?.snapshot.startsAt;
   const deadline = unconverted
     ? new Date(trialEndsAt)
     : first
-      ? new Date(new Date(first.snapshot.startsAt).getTime() + 14 * 86400000)
-      : new Date(latest?.snapshot.endsAt ?? now);
+      ? after(first.snapshot.startsAt, GRACE_MS)
+      : anchor
+        ? after(anchor, ending ? 0 : GRACE_MS)
+        : now;
   const standing = now < deadline ? 'full' : 'read_only';
   if (first && standing === 'read_only') {
     await store.event(first.id, 'read_only', {

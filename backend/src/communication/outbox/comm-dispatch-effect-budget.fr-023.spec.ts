@@ -1,4 +1,7 @@
-import { isOutboxRowRestricted } from './comm-dispatch-effect-authority.helper';
+import {
+  isOutboxRowRestricted,
+  resolveOutboxBody,
+} from './comm-dispatch-effect-authority.helper';
 import { recheckOutboxRow } from './comm-outbox-recheck.helper';
 import { claimOutboxRows } from './comm-outbox-transition.helper';
 import { OUTBOX_LEASE_MS } from './comm-outbox-rules.helper';
@@ -306,5 +309,18 @@ describe('dispatch effect-time tenant and school predicates', () => {
     await expect(restricted()).resolves.toBe(false);
     f.messages[0] = { ...own, organization_id: OTHER };
     await expect(restricted()).resolves.toBe(false);
+  });
+
+  it(`${ROWS} reads the queued body only from the accepted message of its tenant and school`, async () => {
+    const f = await queued();
+    const [row] = await claim(f);
+    const own = { ...f.messages[0] };
+    const body = () => resolveOutboxBody(f.db, row);
+
+    await expect(body()).resolves.toBe('Meeting tomorrow');
+    f.messages[0] = { ...own, tenant_id: OTHER };
+    await expect(body()).resolves.toBeNull();
+    f.messages[0] = { ...own, organization_id: OTHER };
+    await expect(body()).resolves.toBeNull();
   });
 });

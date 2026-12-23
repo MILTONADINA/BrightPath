@@ -1,0 +1,1476 @@
+{
+ "verdict": "FIX",
+ "task": "verify-finance-r3-1222 (money, read-only)",
+ "head": "5bf16bb496c69dca8b4a0d9344379e99ab55b56c",
+ "round": "69939b1144..5bf16bb496",
+ "branch_base": "b2ccc8539c",
+ "summary": "Readers, separation of draft and publish, append-only storage and J106 invoice lines behave as claimed. Fix before joining a batch: money can be added to a retired fund through a correction (F1), republishing makes a second live fund (F2), three- and zero-decimal currencies are accepted (F4), the branch turns the migration-review gate red (F5), and the governance grant's conditions are largely untested (F3). Nothing was admitted, enabled or activated.",
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "high",
+   "file_line": "backend/src/finance/restricted-fund-allocation.helper.ts:257-367 (governed check exists only at :186-199)",
+   "failing_scenario": "A governed fund is retired or superseded. POST allocations/:id/corrections with a positive delta_minor adds money to it: correctFundAllocation never reads restricted_funds, so governedPublicationCurrent is never asked. Probe with stubbed Prisma: delta 4000 minor units ACCEPTED on the retired fund, 0 fund reads. Breaks FR-035 'a retired or superseded publication admits no new allocation'. The correction route is registered (finance.module.ts:154); governed funds can only exist once the governance routes are mounted, so it is latent today.",
+   "smallest_repair": "In correctFundAllocation, when deltaMinor > 0, read the original's fund inside the transaction and apply the same governedPublicationCurrent refusal; keep negative corrections allowed. Add one test each way."
+  },
+  {
+   "id": "F2",
+   "severity": "high",
+   "file_line": "backend/src/finance/finance-governance-publish.helper.ts:83-150",
+   "failing_scenario": "Publishing the same fund draft again (new intent, expected_previous_id = v1) is ACCEPTED as version 2 and inserts a SECOND restricted_funds row. Both rows stay ACTIVE with the same purpose; v1 is no longer current, so allocations already in the first fund sit in a fund that takes no new ones. A second subject_ref with identical content also yields another live fund. There is no other way to extend a fund's effective window, so a renewal does exactly this. Same code path creates a second provider decision row (read, not probed). Probed on the replayed migration chain.",
+   "smallest_repair": "Owner decision on what a renewal or new version of a fund is (same fund id or a new fund). Until then refuse PUBLISH when the latest version of the subject is a PUBLISH of a FUND (stable VERSION_CONFLICT), with a test."
+  },
+  {
+   "id": "F3",
+   "severity": "high",
+   "file_line": "backend/src/finance/finance-governance-store.helper.ts:30-61; finance-governance.controller.ts:49",
+   "failing_scenario": "The school grant is the only authority for publishing fund and provider rules, and most of it is unpinned. Removing, one at a time: the operation predicate (:37, any school grant would then publish), the grant's tenant or school predicate (:32-33), scope kind, status, purposes, forbidden purposes, MFA condition, effective from/to, org type, and the issuer's status/from/to/revocation/school conditions leaves every unit and chain test green. Making the controller report MFA proven always (:49) also stays green. The shipped code is correct; a regression would not be seen.",
+   "smallest_repair": "In the governance chain proof add one refused grant per condition (wrong operation, sibling-school grant, inactive, expired, future, REQUIRED MFA without proof, purpose-bound, revoked or expired issuer) and one controller test with an unproven session."
+  },
+  {
+   "id": "F4",
+   "severity": "high",
+   "file_line": "backend/src/finance/procurement-governance-contract.helper.ts:161,206; supabase/migrations/20261223205000_finance_procurement_governance.sql (drafts CHECK and total trigger)",
+   "failing_scenario": "AC2 says a three-decimal currency is refused. Orders in KWD 1.25, BHD 0.01, TND 1.25 and LYD 0.01 are drafted and published; so are UGX 0.50, JPY 0.50 and RWF 0.50 (zero-decimal currencies) and the non-existent ZZZ. They then appear in monthlySpendByCurrency. Only a price with three written decimals is refused. The repository already has the rule it should use: finance-adjustments/finance-adjustments-money.helper.ts:10 (ISO_4217_MINOR_EXPONENT) and :81 toMinorUnits, which refuses unknown currencies and unrepresentable amounts.",
+   "smallest_repair": "In orderContent, run each unit_price through toMinorUnits(unitPrice, currency) and refuse a currency whose exponent exceeds 2; add KWD/TND/UGX/ZZZ refusal tests."
+  },
+  {
+   "id": "F5",
+   "severity": "high",
+   "file_line": "supabase/migrations/20261222122000_finance_governance_publication.sql:1-5",
+   "failing_scenario": "node scripts/check-migration-review.mjs exits 1 on this head: RESTORE_PATH_MISSING for finance_governance_drafts and finance_governance_versions. The same command PASSES on b2ccc8539c, so the branch introduces the red; joining it to a batch turns that gate red.",
+   "smallest_repair": "Add a '-- Forward recovery:' note to that (not yet merged) migration, as 20261223205000 has, then rerun the check."
+  },
+  {
+   "id": "F6",
+   "severity": "medium",
+   "file_line": "backend/src/finance/procurement-governance-publish.helper.ts:75; finance-governance-publish.helper.ts:82",
+   "failing_scenario": "effective_from has no upper bound and a later version may not start earlier than the previous one. After publishing an amendment dated 9999-01-01, the approved order in force cannot be cancelled: WITHDRAW is refused VERSION_CONFLICT whether it names the future version or the one in force. Same for withdrawing a supplier and retiring a fund (probe: retire after a future v2 is VERSION_CONFLICT). One mistyped date freezes the record.",
+   "smallest_repair": "Apply the 'not earlier than previous' rule only when the previous version is already in force (readers already pick the highest version in force), or add an explicit way to supersede a not-yet-effective version; test the cancel case."
+  },
+  {
+   "id": "F7",
+   "severity": "medium",
+   "file_line": "backend/src/finance/procurement-governance-store.helper.ts:30,85-99,111-126; procurement-governance.spec.ts:451-512",
+   "failing_scenario": "No test fails when any of these is removed: latestVersion's effective_from<=at (an order could then be approved against a not-yet-effective supplier), 'is_active IS NOT FALSE' on a held supplier, the school lock call at publish and the lock's type/active/archived filters and FOR UPDATE. Deleting the tenant predicate of supplierInForce's held-row query outright also survives, so FR-033-AC-2 'removing any one predicate fails a test' is false. The predicate unit test counts bound values, not SQL: every predicate neutralised while its value stays bound ('$x::uuid IS NOT NULL') survives it, and for many no two-school data test notices either.",
+   "smallest_repair": "Add data cases to the chain proof (future supplier, inactive held supplier, inactive school at publish, cross-tenant cursor) and have the unit test assert each predicate's SQL text, including supplierInForce."
+  },
+  {
+   "id": "F8",
+   "severity": "medium",
+   "file_line": "supabase/migrations/20261223205000_finance_procurement_governance.sql; supabase/migrations/20261222122000_finance_governance_publication.sql",
+   "failing_scenario": "No test fails when the unique constraints on (record,version), draft_id, supersedes_id, intent, or the order-number index are dropped, nor the (version=1)=(supersedes_id IS NULL) check, nor the governance (subject,version) and supersedes uniques. These are the only defence against concurrent duplicates.",
+   "smallest_repair": "Insert one violating row per constraint in each chain proof and expect the refusal."
+  },
+  {
+   "id": "F9",
+   "severity": "medium",
+   "file_line": "backend/src/finance/finance-governance.service.ts:43; finance-governance-publish.helper.ts; finance-governance-store.helper.ts:100-126; finance-governance-list.helper.ts",
+   "failing_scenario": "Guards with no failing test: validateGovernanceContent at draft (a FUND_POLICY with unknown fields would be stored), subject_ref blank check, retire-without-policy, retire-of-non-published, the superseded-version id check and the RETIRE event check in governedPublicationCurrent (each masks the other; 'superseded' is never tested), latest-version effective date, policyAllows key count, family check, and the draft list's tenant, scope-required, limit and cursor-tenant guards.",
+   "smallest_repair": "One unit or chain case per guard; a superseded-fund allocation refusal covers the id check."
+  },
+  {
+   "id": "F10",
+   "severity": "low",
+   "file_line": "backend/src/finance/procurement-governance-publish.helper.ts:139-140",
+   "failing_scenario": "The school lock does not serialise two schools of one tenant. With the pre-check off (standing in for the race) the loser gets a raw 23505 from finance_procurement_order_number_key, not ORDER_NUMBER_TAKEN. No duplicate is stored.",
+   "smallest_repair": "Map that constraint violation to FINANCE.PROCUREMENT.ORDER_NUMBER_TAKEN."
+  },
+  {
+   "id": "F11",
+   "severity": "low",
+   "file_line": "backend/src/finance/procurement-governance.service.ts:93",
+   "failing_scenario": "A WITHDRAW draft copies content when drafted. Drafted while the order totalled 20.00, published after an approved amendment to 99.00: the append-only cancellation record says 20.00.",
+   "smallest_repair": "At publish, refuse a WITHDRAW draft whose content differs from the previous version."
+  },
+  {
+   "id": "F12",
+   "severity": "low",
+   "file_line": "backend/src/finance/procurement-governance-read.helper.ts:97,122",
+   "failing_scenario": "Once a supplier is withdrawn, its approved order (99.00) is listed with suppliers.name = null.",
+   "smallest_repair": "Resolve order supplier names from the latest published version even when withdrawn."
+  },
+  {
+   "id": "F13",
+   "severity": "low",
+   "file_line": "backend/src/finance/finance-legacy-plan-table.spec.ts:43-44; apps/portal/src/lib/api/platform/revenue.ts:253; supabase/functions/onboarding-standalone/entitlement-setup.ts:45",
+   "failing_scenario": "The FR-034 guard passes with a planted nested relation create, a destructured model create, raw UPDATE of \"public\".\"subscription_plans\" and raw DELETE (4 of 6 planted writers). The builder's legacy list misses a second portal caller of DELETE /finance/subscription-plans (revenue.ts:253) and an unimported edge helper that writes tenant_plans.plan_id.",
+   "smallest_repair": "Widen the regex (quoted schema, DELETE, nested relation) and add the two paths to the wiring owner's list."
+  },
+  {
+   "id": "F14",
+   "severity": "low",
+   "file_line": "backend/src/finance/finance-governance.controller.ts:87-97; finance-governance-list.helper.ts:30-51; procurement-governance.controller.ts:47",
+   "failing_scenario": "Without any school grant, an ADMIN, FINANCE or BURSAR in scope (every school for a tenant-wide scope) reads every fund/provider draft: family, subject_ref, created_by and the whole content (purpose_ref, custody_ref, retirement_rule_ref, currency; for providers account_ref, provider, product_version, environment, country, operation, evidence_state; for policies all rules). Separately, drafting suppliers and orders is authorised by role label plus school scope only, while FR-031 says 'the school's procurement capability' (same roles as the existing procurement controller).",
+   "smallest_repair": "Owner decision: require a governance grant for the list, or say in FR-035/FR-031 that the role suffices."
+  },
+  {
+   "id": "F15",
+   "severity": "low",
+   "file_line": "backend/src/finance/procurement-governance.spec.ts:73",
+   "failing_scenario": "A new 'as unknown as' cast in a test; the cloud rules forbid it. No cast or suppression in product code.",
+   "smallest_repair": "Type the fixture as Prisma.JsonObject."
+  }
+ ],
+ "criteria": {
+  "AC1": {
+   "result": "MET with findings (F6, F11)",
+   "evidence": "procurement-governance.spec.ts 29 passed and procurement chain 1 passed: default port refuses; drafter refused (mutant p-own killed); replay once and changed intent refused (p-digest, v-digest killed); cancelled order terminal (v-amend-withdrawn, p-withdrawn-order killed); UPDATE/DELETE/TRUNCATE refused in PGlite."
+  },
+  "AC2": {
+   "result": "NOT MET (F4)",
+   "evidence": "Met: database sums lines (mp-total-trigger, mp-line-regex killed), >2 written decimals, zero and >12 digits refused (c-price-regex, c-total-zero, c-total-max killed), spend per currency in Prisma.Decimal; no Number()/parseFloat on an amount in the new files. Not met: KWD/BHD/TND/LYD orders accepted."
+  },
+  "AC3": {
+   "result": "MET for behaviour, NOT MET for 'each predicate removed makes a test fail' (F7, F14)",
+   "evidence": "Drafts and future versions change no answer (r-at, r-event killed by the chain proof); cross-school and cross-tenant reader predicates removed: r-tenant killed against data, r-scope only by the unit count. supplierInForce tenant predicate deletion survives."
+  },
+  "AC4": {
+   "result": "MET: FR-034 is true in code",
+   "evidence": "Sweep of backend, portal, edge functions, migrations and prisma for subscription_plans/tenant_plans/plan_features: no create or update of subscription_plans; one delete (finance-platform-writes.service.ts:72), reads at finance-subscription-catalog.service.ts:34. List omissions and a weak guard: F13."
+  },
+  "AC5": {
+   "result": "PARTLY MET (F1, F2)",
+   "evidence": "J106 chain: parent and lines commit together, rollback on interruption, replay adds none, incoherent lines write nothing (j106-validate, j106-replay killed); planted standalone line route caught. Governed routes validate bodies, cap pages at 100 and are refused in a release runtime (6 passed). FR-035 'retired admits no new allocation' is broken on the correction path."
+  },
+  "AC6": {
+   "result": "MET for the 202612232050 migration; catalogue repair identified; F5 and F8 on tests and the round 2 migration",
+   "evidence": "PGlite: append-only triggers refuse UPDATE/DELETE/TRUNCATE; RLS on; anon/authenticated hold no privilege on the four new tables; held suppliers/purchase_orders rows unchanged (chain proof). service_role keeps all privileges from default grants; the triggers still refuse changes. Both catalogue checks exit 1 as reported.",
+   "catalogue_repair": "Add FinanceGovernanceController and ProcurementGovernanceController to WITHHELD_CONTROLLERS (scripts/generate-operation-catalogue.mjs:450) AND run node scripts/generate-operation-catalogue.mjs (the checked-in catalogue is already stale at b2ccc8539c). In scratch copies the regenerated catalogue of head+repair is byte-identical to the regenerated base one (count=3326), so it exposes no route; both checks then exit 0. Withholding exposes nothing. The builder's other option, registering the controllers in finance.module.ts, WOULD mount six routes (refused only in a release-restricted runtime until catalogued)."
+  },
+  "AC7": {
+   "result": "MET (note F15)",
+   "evidence": "git diff --name-status b2ccc8539c..HEAD: 35 files, all inside the builder's lanes (backend/src/finance/**, backend/prisma/schema.prisma, the two migrations, docs/evidence/module-build-finance-*, features/feature-19-finance-collection.md). Product files changed: schema.prisma (102 additions, 0 deletions), 3 DTOs, 19 finance source files, 2 migrations, 1 feature spec. No existing test file modified, no pin/baseline/floor/script moved, no cast or suppression in product code."
+  },
+  "AC8": {
+   "result": "NOT MET (F3, F7, F8, F9)",
+   "evidence": "See refusal_mutants."
+  },
+  "AC9": {
+   "result": "DONE",
+   "evidence": "See doubts."
+  }
+ },
+ "refusal_mutants": {
+  "method": "One mutant at a time, original bytes restored, git status --porcelain empty after each. 'neutralised' predicate mutants keep the value bound; the d-* ids delete the clause outright. A mutant was run against the unit suite first and the chain proof only if the unit suite stayed green. Kills that looked ambiguous were re-run and failed on a runtime assertion or database error, not a load or compile error.",
+  "suites": {
+   "proc": "procurement-governance.spec.ts",
+   "gov": "finance-governance.spec.ts",
+   "routes": "finance-governed-routes.spec.ts",
+   "adm": "module-build-finance-admission.spec.ts",
+   "cproc": "module-build-finance.procurement.repo-contract.test.ts",
+   "cgov": "module-build-finance.governance.repo-contract.test.ts",
+   "cj106": "module-build-finance.J106.repo-contract.test.ts"
+  },
+  "totals": {
+   "run": 237,
+   "guard_mutants": 231,
+   "killed": 151,
+   "survived": 80,
+   "planted_legacy_writers": {
+    "caught": [
+     "raw INSERT",
+     "prisma update"
+    ],
+    "missed": [
+     "nested relation create",
+     "destructured model create",
+     "quoted-schema raw UPDATE",
+     "raw DELETE"
+    ]
+   }
+  },
+  "survivors": [
+   {
+    "id": "c-object",
+    "file": "backend/src/finance/procurement-governance-contract.helper.ts",
+    "change": {
+     "removed": "if (!value || typeof value !== 'object' || Array.isArray(value))\n    invalidProcurement();",
+     "replaced_with": "if (false) invalidProcurement();"
+    },
+    "ran": [
+     "procurement-governance.spec.ts",
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "c-lines-empty",
+    "file": "backend/src/finance/procurement-governance-contract.helper.ts",
+    "change": {
+     "removed": "|| !lines.length",
+     "replaced_with": ""
+    },
+    "ran": [
+     "procurement-governance.spec.ts",
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "c-qty-regex",
+    "file": "backend/src/finance/procurement-governance-contract.helper.ts",
+    "change": {
+     "removed": "text(line.quantity, /^[1-9]\\d{0,8}$/)",
+     "replaced_with": "text(line.quantity, /^.*$/)"
+    },
+    "ran": [
+     "procurement-governance.spec.ts",
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "c-kind",
+    "file": "backend/src/finance/procurement-governance-contract.helper.ts",
+    "change": {
+     "removed": "!PROCUREMENT_KINDS.includes(input.kind) ||",
+     "replaced_with": "false ||"
+    },
+    "ran": [
+     "procurement-governance.spec.ts",
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "c-wd-currency",
+    "file": "backend/src/finance/procurement-governance-contract.helper.ts",
+    "change": {
+     "removed": "input.content !== undefined || input.currency",
+     "replaced_with": "input.content !== undefined"
+    },
+    "ran": [
+     "procurement-governance.spec.ts",
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "p-lock",
+    "file": "backend/src/finance/procurement-governance-publish.helper.ts",
+    "change": {
+     "removed": "await lockProcurementSchool(tx, tenantId, school);",
+     "replaced_with": "void lockProcurementSchool;"
+    },
+    "ran": [
+     "procurement-governance.spec.ts",
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "s-lock-type",
+    "file": "backend/src/finance/procurement-governance-store.helper.ts",
+    "change": {
+     "removed": "AND type = 'school' AND is_active",
+     "replaced_with": "AND is_active"
+    },
+    "ran": [
+     "procurement-governance.spec.ts",
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "s-lock-active",
+    "file": "backend/src/finance/procurement-governance-store.helper.ts",
+    "change": {
+     "removed": "AND is_active AND archived_at",
+     "replaced_with": "AND archived_at"
+    },
+    "ran": [
+     "procurement-governance.spec.ts",
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "s-lock-archived",
+    "file": "backend/src/finance/procurement-governance-store.helper.ts",
+    "change": {
+     "removed": "AND archived_at IS NULL FOR UPDATE",
+     "replaced_with": "FOR UPDATE"
+    },
+    "ran": [
+     "procurement-governance.spec.ts",
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "s-lock-forupdate",
+    "file": "backend/src/finance/procurement-governance-store.helper.ts",
+    "change": {
+     "removed": "FOR UPDATE`",
+     "replaced_with": "`"
+    },
+    "ran": [
+     "procurement-governance.spec.ts",
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "s-finddraft-tenant",
+    "file": "backend/src/finance/procurement-governance-store.helper.ts",
+    "change": {
+     "removed": "WHERE tenant_id = ${tenantId}::uuid AND id = ${draftId}::uuid",
+     "replaced_with": "WHERE ${tenantId}::uuid IS NOT NULL AND id = ${draftId}::uuid"
+    },
+    "ran": [
+     "procurement-governance.spec.ts",
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "s-dintent-tenant",
+    "file": "backend/src/finance/procurement-governance-store.helper.ts",
+    "change": {
+     "removed": "WHERE tenant_id = ${tenantId}::uuid",
+     "replaced_with": "WHERE ${tenantId}::uuid IS NOT NULL"
+    },
+    "ran": [
+     "procurement-governance.spec.ts",
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "s-vintent-tenant",
+    "file": "backend/src/finance/procurement-governance-store.helper.ts",
+    "change": {
+     "removed": "WHERE tenant_id = ${tenantId}::uuid",
+     "replaced_with": "WHERE ${tenantId}::uuid IS NOT NULL"
+    },
+    "ran": [
+     "procurement-governance.spec.ts",
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "s-vintent-school",
+    "file": "backend/src/finance/procurement-governance-store.helper.ts",
+    "change": {
+     "removed": "AND organization_id = ${organizationId}::uuid",
+     "replaced_with": "AND ${organizationId}::uuid IS NOT NULL"
+    },
+    "ran": [
+     "procurement-governance.spec.ts",
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "s-latest-tenant",
+    "file": "backend/src/finance/procurement-governance-store.helper.ts",
+    "change": {
+     "removed": "WHERE tenant_id = ${tenantId}::uuid",
+     "replaced_with": "WHERE ${tenantId}::uuid IS NOT NULL"
+    },
+    "ran": [
+     "procurement-governance.spec.ts",
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "s-published-tenant",
+    "file": "backend/src/finance/procurement-governance-store.helper.ts",
+    "change": {
+     "removed": "WHERE tenant_id = ${tenantId}::uuid",
+     "replaced_with": "WHERE ${tenantId}::uuid IS NOT NULL"
+    },
+    "ran": [
+     "procurement-governance.spec.ts",
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "s-published-school",
+    "file": "backend/src/finance/procurement-governance-store.helper.ts",
+    "change": {
+     "removed": "AND organization_id = ${organizationId}::uuid",
+     "replaced_with": "AND ${organizationId}::uuid IS NOT NULL"
+    },
+    "ran": [
+     "procurement-governance.spec.ts",
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "s-dintent-user",
+    "file": "backend/src/finance/procurement-governance-store.helper.ts",
+    "change": {
+     "removed": "AND created_by = ${userId}::uuid AND intent_id = ${intentId}::uuid`);",
+     "replaced_with": "AND ${userId}::uuid IS NOT NULL AND intent_id = ${intentId}::uuid`);"
+    },
+    "ran": [
+     "procurement-governance.spec.ts",
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "s-vintent-user",
+    "file": "backend/src/finance/procurement-governance-store.helper.ts",
+    "change": {
+     "removed": "AND created_by = ${userId}::uuid AND intent_id = ${intentId}::uuid`);",
+     "replaced_with": "AND ${userId}::uuid IS NOT NULL AND intent_id = ${intentId}::uuid`);"
+    },
+    "ran": [
+     "procurement-governance.spec.ts",
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "s-latest-kind",
+    "file": "backend/src/finance/procurement-governance-store.helper.ts",
+    "change": {
+     "removed": "AND kind = ${kind} AND record_id = ${recordId}::uuid",
+     "replaced_with": "AND ${kind}::text IS NOT NULL AND record_id = ${recordId}::uuid"
+    },
+    "ran": [
+     "procurement-governance.spec.ts",
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "s-latest-at",
+    "file": "backend/src/finance/procurement-governance-store.helper.ts",
+    "change": {
+     "removed": "${at ? Prisma.sql`AND effective_from <= ${at}` : Prisma.empty}",
+     "replaced_with": "${at ? Prisma.sql`AND ${at}::timestamptz IS NOT NULL` : Prisma.empty}"
+    },
+    "ran": [
+     "procurement-governance.spec.ts",
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "s-force-held-tenant",
+    "file": "backend/src/finance/procurement-governance-store.helper.ts",
+    "change": {
+     "removed": "WHERE tenant_id = ${tenantId}::uuid",
+     "replaced_with": "WHERE ${tenantId}::uuid IS NOT NULL"
+    },
+    "ran": [
+     "procurement-governance.spec.ts",
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "s-force-held-active",
+    "file": "backend/src/finance/procurement-governance-store.helper.ts",
+    "change": {
+     "removed": "AND id = ${supplierId}::uuid AND is_active IS NOT FALSE`;",
+     "replaced_with": "AND id = ${supplierId}::uuid`;"
+    },
+    "ran": [
+     "procurement-governance.spec.ts",
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "s-num-legacy-tenant",
+    "file": "backend/src/finance/procurement-governance-store.helper.ts",
+    "change": {
+     "removed": "WHERE tenant_id = ${tenantId}::uuid AND po_number = ${poNumber}",
+     "replaced_with": "WHERE ${tenantId}::uuid IS NOT NULL AND po_number = ${poNumber}"
+    },
+    "ran": [
+     "procurement-governance.spec.ts",
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "s-cursor-tenant",
+    "file": "backend/src/finance/procurement-governance-store.helper.ts",
+    "change": {
+     "removed": "WHERE c.tenant_id = ${tenantId}::uuid AND c.id",
+     "replaced_with": "WHERE ${tenantId}::uuid IS NOT NULL AND c.id"
+    },
+    "ran": [
+     "procurement-governance.spec.ts",
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "s-pending-tenant",
+    "file": "backend/src/finance/procurement-governance-store.helper.ts",
+    "change": {
+     "removed": "WHERE d.tenant_id = ${tenantId}::uuid",
+     "replaced_with": "WHERE ${tenantId}::uuid IS NOT NULL"
+    },
+    "ran": [
+     "procurement-governance.spec.ts",
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "s-pending-vtenant",
+    "file": "backend/src/finance/procurement-governance-store.helper.ts",
+    "change": {
+     "removed": "WHERE v.tenant_id = ${tenantId}::uuid AND v.draft_id = d.id",
+     "replaced_with": "WHERE ${tenantId}::uuid IS NOT NULL AND v.draft_id = d.id"
+    },
+    "ran": [
+     "procurement-governance.spec.ts",
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "d-force-held-tenant",
+    "file": "backend/src/finance/procurement-governance-store.helper.ts",
+    "change": {
+     "removed": "WHERE tenant_id = ${tenantId}::uuid AND organization_id = ${organizationId}::uuid",
+     "replaced_with": "WHERE organization_id = ${organizationId}::uuid"
+    },
+    "ran": [
+     "procurement-governance.spec.ts",
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gp-retire-nopolicy",
+    "file": "backend/src/finance/finance-governance-publish.helper.ts",
+    "change": {
+     "removed": "if (!policyId) governanceConflict();",
+     "replaced_with": ""
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gp-retire-prev",
+    "file": "backend/src/finance/finance-governance-publish.helper.ts",
+    "change": {
+     "removed": "previous.event_kind !== 'PUBLISH' ||",
+     "replaced_with": "false ||"
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gs-grant-tenant",
+    "file": "backend/src/finance/finance-governance-store.helper.ts",
+    "change": {
+     "removed": "WHERE g.tenant_id = ${actor.tenantId}::uuid\n        AND",
+     "replaced_with": "WHERE"
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gs-grant-school",
+    "file": "backend/src/finance/finance-governance-store.helper.ts",
+    "change": {
+     "removed": "AND g.organization_id = ${actor.organizationId}::uuid",
+     "replaced_with": ""
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gs-grant-scopekind",
+    "file": "backend/src/finance/finance-governance-store.helper.ts",
+    "change": {
+     "removed": "AND g.scope_kind = 'SCHOOL' AND g.role IS NULL",
+     "replaced_with": "AND g.role IS NULL"
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gs-grant-status",
+    "file": "backend/src/finance/finance-governance-store.helper.ts",
+    "change": {
+     "removed": "AND g.status = 'ACTIVE' AND g.granted_by",
+     "replaced_with": "AND g.granted_by"
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gs-grant-operation",
+    "file": "backend/src/finance/finance-governance-store.helper.ts",
+    "change": {
+     "removed": "AND g.operations @> ARRAY[${operation}]::text[]",
+     "replaced_with": "AND ${operation}::text IS NOT NULL"
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gs-grant-purposes",
+    "file": "backend/src/finance/finance-governance-store.helper.ts",
+    "change": {
+     "removed": "AND cardinality(g.purposes) = 0",
+     "replaced_with": ""
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gs-grant-forbidden",
+    "file": "backend/src/finance/finance-governance-store.helper.ts",
+    "change": {
+     "removed": "AND cardinality(g.forbidden_purposes) = 0",
+     "replaced_with": ""
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gs-grant-mfa",
+    "file": "backend/src/finance/finance-governance-store.helper.ts",
+    "change": {
+     "removed": "(g.mfa_condition = 'REQUIRED' AND ${actor.mfaVerified})",
+     "replaced_with": "(g.mfa_condition = 'REQUIRED' AND (${actor.mfaVerified} OR true))"
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gs-grant-from",
+    "file": "backend/src/finance/finance-governance-store.helper.ts",
+    "change": {
+     "removed": "AND g.effective_from <= ${now}",
+     "replaced_with": "AND ${now}::timestamptz IS NOT NULL"
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gs-grant-to",
+    "file": "backend/src/finance/finance-governance-store.helper.ts",
+    "change": {
+     "removed": "AND (g.effective_to IS NULL OR g.effective_to > ${now})",
+     "replaced_with": ""
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gs-grant-orgtype",
+    "file": "backend/src/finance/finance-governance-store.helper.ts",
+    "change": {
+     "removed": "AND o.type = 'school' AND o.is_active AND o.archived_at IS NULL\n        AND NOT",
+     "replaced_with": "AND NOT"
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gs-issuer-status",
+    "file": "backend/src/finance/finance-governance-store.helper.ts",
+    "change": {
+     "removed": "AND issuer.status = 'ACTIVE'",
+     "replaced_with": ""
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gs-issuer-from",
+    "file": "backend/src/finance/finance-governance-store.helper.ts",
+    "change": {
+     "removed": "AND issuer.effective_from <= ${now}",
+     "replaced_with": ""
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gs-issuer-to",
+    "file": "backend/src/finance/finance-governance-store.helper.ts",
+    "change": {
+     "removed": "AND (issuer.effective_to IS NULL OR issuer.effective_to > ${now})",
+     "replaced_with": ""
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gs-issuer-revoked",
+    "file": "backend/src/finance/finance-governance-store.helper.ts",
+    "change": {
+     "removed": "AND NOT EXISTS (SELECT 1 FROM public.access_grant_revocations ir\n              WHERE ir.tenant_id = ${actor.tenantId}::uuid\n                AND ir.grant_id = issuer.id))",
+     "replaced_with": ")"
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gs-issuer-school",
+    "file": "backend/src/finance/finance-governance-store.helper.ts",
+    "change": {
+     "removed": "AND issuer.organization_id = ${actor.organizationId}::uuid",
+     "replaced_with": ""
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gs-lock-school",
+    "file": "backend/src/finance/finance-governance-store.helper.ts",
+    "change": {
+     "removed": "AND type = 'school' AND is_active AND archived_at IS NULL FOR UPDATE",
+     "replaced_with": "FOR UPDATE"
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gs-lock-call-forupdate",
+    "file": "backend/src/finance/finance-governance-store.helper.ts",
+    "change": {
+     "removed": "FOR UPDATE`",
+     "replaced_with": "`"
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gs-latest-at",
+    "file": "backend/src/finance/finance-governance-store.helper.ts",
+    "change": {
+     "removed": "AND effective_from <= ${at}",
+     "replaced_with": "AND ${at}::timestamptz IS NOT NULL"
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gs-cur-event",
+    "file": "backend/src/finance/finance-governance-store.helper.ts",
+    "change": {
+     "removed": "current.event_kind === 'PUBLISH' &&",
+     "replaced_with": "true &&"
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gs-cur-id",
+    "file": "backend/src/finance/finance-governance-store.helper.ts",
+    "change": {
+     "removed": "current?.id === versionId &&",
+     "replaced_with": "!!current &&"
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gv-validate",
+    "file": "backend/src/finance/finance-governance.service.ts",
+    "change": {
+     "removed": "validateGovernanceContent(input.family, input.content);",
+     "replaced_with": "void validateGovernanceContent;"
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gv-subject",
+    "file": "backend/src/finance/finance-governance.service.ts",
+    "change": {
+     "removed": "!input.subject_ref.trim() ||",
+     "replaced_with": "false ||"
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gc-family",
+    "file": "backend/src/finance/finance-governance-contract.helper.ts",
+    "change": {
+     "removed": "if (!FINANCE_GOVERNANCE_FAMILIES.includes(family)) invalidGovernance();",
+     "replaced_with": ""
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gc-allows-keys",
+    "file": "backend/src/finance/finance-governance-contract.helper.ts",
+    "change": {
+     "removed": "Object.keys(rule).length === Object.keys(content).length &&",
+     "replaced_with": "true &&"
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gl-tenant",
+    "file": "backend/src/finance/finance-governance-list.helper.ts",
+    "change": {
+     "removed": "WHERE d.tenant_id = ${tenantId}::uuid",
+     "replaced_with": "WHERE ${tenantId}::uuid IS NOT NULL"
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gl-scope-required",
+    "file": "backend/src/finance/finance-governance-list.helper.ts",
+    "change": {
+     "removed": "procurementOrganizationWhere(scope); // refuses an absent scope",
+     "replaced_with": "void procurementOrganizationWhere;"
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gl-limit",
+    "file": "backend/src/finance/finance-governance-list.helper.ts",
+    "change": {
+     "removed": "Math.min(Math.max(query.limit ?? 20, 1), 100)",
+     "replaced_with": "Math.max(query.limit ?? 20, 1)"
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "gl-cursor-tenant",
+    "file": "backend/src/finance/finance-governance-list.helper.ts",
+    "change": {
+     "removed": "WHERE c.tenant_id = ${tenantId}::uuid AND c.id",
+     "replaced_with": "WHERE c.id"
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "pc-uuidpipe",
+    "file": "backend/src/finance/procurement-governance.controller.ts",
+    "change": {
+     "removed": "@Param('draftId', ParseUUIDPipe) draftId: string,",
+     "replaced_with": "@Param('draftId') draftId: string,"
+    },
+    "ran": [
+     "finance-governed-routes.spec.ts",
+     "procurement-governance.spec.ts"
+    ]
+   },
+   {
+    "id": "gcx-mfa",
+    "file": "backend/src/finance/finance-governance.controller.ts",
+    "change": {
+     "removed": "return snapshot.subjectId === userId && snapshot.mfa.sessionProven === true;",
+     "replaced_with": "return true;"
+    },
+    "ran": [
+     "finance-governed-routes.spec.ts",
+     "finance-governance.spec.ts"
+    ]
+   },
+   {
+    "id": "dto-lines-max",
+    "file": "backend/src/finance/dto/procurement-governance.dto.ts",
+    "change": {
+     "removed": "@ArrayMaxSize(100)",
+     "replaced_with": ""
+    },
+    "ran": [
+     "finance-governed-routes.spec.ts",
+     "procurement-governance.spec.ts"
+    ]
+   },
+   {
+    "id": "dto-qty",
+    "file": "backend/src/finance/dto/procurement-governance.dto.ts",
+    "change": {
+     "removed": "@Matches(/^[1-9]\\d{0,8}$/)\n  quantity",
+     "replaced_with": "@IsString()\n  quantity"
+    },
+    "ran": [
+     "finance-governed-routes.spec.ts",
+     "procurement-governance.spec.ts"
+    ]
+   },
+   {
+    "id": "dto-price",
+    "file": "backend/src/finance/dto/procurement-governance.dto.ts",
+    "change": {
+     "removed": "@Matches(/^(0|[1-9]\\d{0,9})(\\.\\d{1,2})?$/)\n  unit_price",
+     "replaced_with": "@IsString()\n  unit_price"
+    },
+    "ran": [
+     "finance-governed-routes.spec.ts",
+     "procurement-governance.spec.ts"
+    ]
+   },
+   {
+    "id": "dto-intent",
+    "file": "backend/src/finance/dto/procurement-governance.dto.ts",
+    "change": {
+     "removed": "@IsUUID()\n  intent_id!: string;\n}\n\nexport class GovernedProcurementPublishDto",
+     "replaced_with": "@IsString()\n  intent_id!: string;\n}\n\nexport class GovernedProcurementPublishDto"
+    },
+    "ran": [
+     "finance-governed-routes.spec.ts",
+     "procurement-governance.spec.ts"
+    ]
+   },
+   {
+    "id": "dto-eff",
+    "file": "backend/src/finance/dto/procurement-governance.dto.ts",
+    "change": {
+     "removed": "@IsISO8601({ strict: true })",
+     "replaced_with": "@IsString()"
+    },
+    "ran": [
+     "finance-governed-routes.spec.ts",
+     "procurement-governance.spec.ts"
+    ]
+   },
+   {
+    "id": "dto-reason",
+    "file": "backend/src/finance/dto/procurement-governance.dto.ts",
+    "change": {
+     "removed": "@MaxLength(500)\n  reason",
+     "replaced_with": "reason"
+    },
+    "ran": [
+     "finance-governed-routes.spec.ts",
+     "procurement-governance.spec.ts"
+    ]
+   },
+   {
+    "id": "mp-drafts_no_truncate",
+    "file": "supabase/migrations/20261223205000_finance_procurement_governance.sql",
+    "change": {
+     "removed": "CREATE TRIGGER finance_procurement_drafts_no_truncate BEFORE TRUNCATE\n  ON public.finance_procurement_drafts FOR EACH STATEMENT EXECUTE FUNCTION public.finance_procurement_append_only();",
+     "replaced_with": ""
+    },
+    "ran": [
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "mp-check-supersede",
+    "file": "supabase/migrations/20261223205000_finance_procurement_governance.sql",
+    "change": {
+     "removed": "CHECK ((version = 1) = (supersedes_id IS NULL)),",
+     "replaced_with": ""
+    },
+    "ran": [
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "mp-uq-version",
+    "file": "supabase/migrations/20261223205000_finance_procurement_governance.sql",
+    "change": {
+     "removed": "UNIQUE (tenant_id, organization_id, record_id, version),",
+     "replaced_with": ""
+    },
+    "ran": [
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "mp-uq-draft",
+    "file": "supabase/migrations/20261223205000_finance_procurement_governance.sql",
+    "change": {
+     "removed": "UNIQUE (draft_id),",
+     "replaced_with": ""
+    },
+    "ran": [
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "mp-uq-supersedes",
+    "file": "supabase/migrations/20261223205000_finance_procurement_governance.sql",
+    "change": {
+     "removed": "UNIQUE (draft_id),\n  UNIQUE (supersedes_id)",
+     "replaced_with": "UNIQUE (draft_id)"
+    },
+    "ran": [
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "mp-uq-vintent",
+    "file": "supabase/migrations/20261223205000_finance_procurement_governance.sql",
+    "change": {
+     "removed": "UNIQUE (tenant_id, organization_id, created_by, intent_id),\n  UNIQUE (draft_id)",
+     "replaced_with": "UNIQUE (draft_id)"
+    },
+    "ran": [
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "mp-uq-ponumber",
+    "file": "supabase/migrations/20261223205000_finance_procurement_governance.sql",
+    "change": {
+     "removed": "CREATE UNIQUE INDEX finance_procurement_order_number_key\n  ON public.finance_procurement_versions(tenant_id,po_number)\n  WHERE kind = 'PURCHASE_ORDER' AND version = 1;",
+     "replaced_with": ""
+    },
+    "ran": [
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "mp-revoke",
+    "file": "supabase/migrations/20261223205000_finance_procurement_governance.sql",
+    "change": {
+     "removed": "REVOKE ALL ON public.finance_procurement_drafts, public.finance_procurement_versions FROM anon, authenticated;",
+     "replaced_with": ""
+    },
+    "ran": [
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "mp-grant-all",
+    "file": "supabase/migrations/20261223205000_finance_procurement_governance.sql",
+    "change": {
+     "removed": "GRANT SELECT, INSERT ON public.finance_procurement_drafts, public.finance_procurement_versions TO service_role;",
+     "replaced_with": "GRANT SELECT, INSERT ON public.finance_procurement_drafts, public.finance_procurement_versions TO service_role;\nGRANT SELECT ON public.finance_procurement_drafts TO anon;"
+    },
+    "ran": [
+     "module-build-finance.procurement.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "mg-drafts_no_truncate",
+    "file": "supabase/migrations/20261222122000_finance_governance_publication.sql",
+    "change": {
+     "removed": "CREATE TRIGGER finance_governance_drafts_no_truncate BEFORE TRUNCATE\n  ON public.finance_governance_drafts FOR EACH STATEMENT EXECUTE FUNCTION public.finance_governance_append_only();",
+     "replaced_with": ""
+    },
+    "ran": [
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "mg-revoke",
+    "file": "supabase/migrations/20261222122000_finance_governance_publication.sql",
+    "change": {
+     "removed": "REVOKE ALL ON public.finance_governance_drafts, public.finance_governance_versions FROM anon, authenticated;",
+     "replaced_with": ""
+    },
+    "ran": [
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "mg-uq-version",
+    "file": "supabase/migrations/20261222122000_finance_governance_publication.sql",
+    "change": {
+     "removed": "UNIQUE (tenant_id,organization_id,family,subject_ref,version),",
+     "replaced_with": ""
+    },
+    "ran": [
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "mg-uq-supersedes",
+    "file": "supabase/migrations/20261222122000_finance_governance_publication.sql",
+    "change": {
+     "removed": "UNIQUE (supersedes_id),",
+     "replaced_with": ""
+    },
+    "ran": [
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   }
+  ],
+  "killed": {
+   "c-unknown-key": "procurement-governance.spec.ts",
+   "c-text-shape": "procurement-governance.spec.ts",
+   "c-day-valid": "procurement-governance.spec.ts",
+   "c-supplier-name": "procurement-governance.spec.ts",
+   "c-lines-array": "procurement-governance.spec.ts",
+   "c-lines-max": "procurement-governance.spec.ts",
+   "c-price-regex": "procurement-governance.spec.ts",
+   "c-total-zero": "procurement-governance.spec.ts",
+   "c-total-max": "procurement-governance.spec.ts",
+   "c-delivery": "procurement-governance.spec.ts",
+   "c-event": "procurement-governance.spec.ts",
+   "c-wd-record": "procurement-governance.spec.ts",
+   "c-wd-content": "procurement-governance.spec.ts",
+   "c-supplier-currency": "procurement-governance.spec.ts",
+   "c-currency-regex": "procurement-governance.spec.ts",
+   "p-reason": "procurement-governance.spec.ts",
+   "p-own": "procurement-governance.spec.ts",
+   "p-named": "procurement-governance.spec.ts",
+   "p-digest": "procurement-governance.spec.ts",
+   "p-already-published": "procurement-governance.spec.ts",
+   "p-from-past": "procurement-governance.spec.ts",
+   "p-from-nan": "procurement-governance.spec.ts",
+   "p-expected-prev": "procurement-governance.spec.ts",
+   "p-from-before-prev": "procurement-governance.spec.ts",
+   "p-withdrawn-order": "procurement-governance.spec.ts",
+   "p-publishable": "procurement-governance.spec.ts",
+   "p-supplier-force": "procurement-governance.spec.ts",
+   "p-order-number": "procurement-governance.spec.ts",
+   "p-audit": "module-build-finance.procurement.repo-contract.test.ts",
+   "v-scope": "procurement-governance.spec.ts",
+   "v-digest": "procurement-governance.spec.ts",
+   "v-prev-missing": "procurement-governance.spec.ts",
+   "v-amend-kind": "procurement-governance.spec.ts",
+   "v-amend-withdrawn": "procurement-governance.spec.ts",
+   "v-amend-number": "procurement-governance.spec.ts",
+   "v-limit": "procurement-governance.spec.ts",
+   "v-audit": "procurement-governance.spec.ts",
+   "s-lock-tenant": "module-build-finance.procurement.repo-contract.test.ts",
+   "s-finddraft-scope": "procurement-governance.spec.ts",
+   "s-dintent-school": "module-build-finance.procurement.repo-contract.test.ts",
+   "s-latest-school": "module-build-finance.procurement.repo-contract.test.ts",
+   "s-latest-record": "module-build-finance.procurement.repo-contract.test.ts",
+   "s-force-event": "procurement-governance.spec.ts",
+   "s-force-held-school": "module-build-finance.procurement.repo-contract.test.ts",
+   "s-force-held-id": "module-build-finance.procurement.repo-contract.test.ts",
+   "s-num-gov-tenant": "module-build-finance.procurement.repo-contract.test.ts",
+   "s-num-self": "module-build-finance.procurement.repo-contract.test.ts",
+   "s-pending-scope": "procurement-governance.spec.ts",
+   "s-pending-unpublished": "module-build-finance.procurement.repo-contract.test.ts",
+   "r-scope-required": "procurement-governance.spec.ts",
+   "r-tenant": "module-build-finance.procurement.repo-contract.test.ts",
+   "r-kind": "module-build-finance.procurement.repo-contract.test.ts",
+   "r-at": "module-build-finance.procurement.repo-contract.test.ts",
+   "r-scope": "procurement-governance.spec.ts",
+   "r-event": "module-build-finance.procurement.repo-contract.test.ts",
+   "r-unapplied-throw": "procurement-governance.spec.ts",
+   "r-ceiling": "procurement-governance.spec.ts",
+   "r-month-low": "procurement-governance.spec.ts",
+   "r-month-high": "procurement-governance.spec.ts",
+   "l-names-tenant": "procurement-governance.spec.ts",
+   "l-names-scope": "procurement-governance.spec.ts",
+   "d-dintent-tenant": "procurement-governance.spec.ts",
+   "d-vintent-tenant": "procurement-governance.spec.ts",
+   "d-latest-tenant": "procurement-governance.spec.ts",
+   "d-published-tenant": "procurement-governance.spec.ts",
+   "d-published-school": "procurement-governance.spec.ts",
+   "d-vintent-school": "procurement-governance.spec.ts",
+   "d-finddraft-tenant": "procurement-governance.spec.ts",
+   "d-num-legacy-tenant": "procurement-governance.spec.ts",
+   "d-cursor-tenant": "procurement-governance.spec.ts",
+   "d-pending-tenant": "procurement-governance.spec.ts",
+   "d-pending-vtenant": "procurement-governance.spec.ts",
+   "gp-input-window": "finance-governance.spec.ts",
+   "gp-input-blank": "finance-governance.spec.ts",
+   "gp-input-long": "finance-governance.spec.ts",
+   "gp-draft-tenant": "finance-governance.spec.ts",
+   "gp-draft-school": "finance-governance.spec.ts",
+   "gp-grant": "module-build-finance.governance.repo-contract.test.ts",
+   "gp-self": "finance-governance.spec.ts",
+   "gp-digest": "finance-governance.spec.ts",
+   "gp-replay-tenant": "finance-governance.spec.ts",
+   "gp-replay-user": "finance-governance.spec.ts",
+   "gp-from-past": "finance-governance.spec.ts",
+   "gp-expected-prev": "finance-governance.spec.ts",
+   "gp-from-before-prev": "finance-governance.spec.ts",
+   "gp-policy-event": "finance-governance.spec.ts",
+   "gp-policy-window": "finance-governance.spec.ts",
+   "gp-policy-content": "finance-governance.spec.ts",
+   "gp-retire-draft": "finance-governance.spec.ts",
+   "gp-unknown": "finance-governance.spec.ts",
+   "gp-audit": "finance-governance.spec.ts",
+   "gs-grant-impersonated": "finance-governance.spec.ts",
+   "gs-grant-principal": "module-build-finance.governance.repo-contract.test.ts",
+   "gs-grant-rolenull": "finance-governance.spec.ts",
+   "gs-grant-selfgrant": "finance-governance.spec.ts",
+   "gs-grant-revoked": "module-build-finance.governance.repo-contract.test.ts",
+   "gs-issuer-all": "module-build-finance.governance.repo-contract.test.ts",
+   "gs-issuer-role": "finance-governance.spec.ts",
+   "gs-latest-school": "finance-governance.spec.ts",
+   "gs-cur-expiry": "finance-governance.spec.ts",
+   "gs-cur-unknown": "finance-governance.spec.ts",
+   "gs-cur-school": "finance-governance.spec.ts",
+   "gv-subject-policy": "finance-governance.spec.ts",
+   "gv-grant": "module-build-finance.governance.repo-contract.test.ts",
+   "gv-digest": "finance-governance.spec.ts",
+   "gv-audit": "finance-governance.spec.ts",
+   "gc-text": "finance-governance.spec.ts",
+   "gc-policy-extra": "finance-governance.spec.ts",
+   "gc-allowed": "finance-governance.spec.ts",
+   "gc-fund-currency": "finance-governance.spec.ts",
+   "gc-money-op": "finance-governance.spec.ts",
+   "gc-len": "finance-governance.spec.ts",
+   "gc-env": "finance-governance.spec.ts",
+   "gc-country": "finance-governance.spec.ts",
+   "gc-tokenize": "finance-governance.spec.ts",
+   "gc-evidence": "finance-governance.spec.ts",
+   "gl-scope": "module-build-finance.governance.repo-contract.test.ts",
+   "gr-fund-alloc": "finance-governance.spec.ts",
+   "gr-provider-store": "finance-governance.spec.ts",
+   "gr-admission-status": "finance-governance.spec.ts",
+   "gc-policy-max": "finance-governance.spec.ts",
+   "pc-guards": "finance-governed-routes.spec.ts",
+   "pc-roles-list": "finance-governed-routes.spec.ts",
+   "pc-roles-draft": "finance-governed-routes.spec.ts",
+   "pc-roles-widen": "finance-governed-routes.spec.ts",
+   "gcx-guards": "finance-governed-routes.spec.ts",
+   "gcx-roles-list": "finance-governed-routes.spec.ts",
+   "gcx-roles-draft": "finance-governed-routes.spec.ts",
+   "gcx-roles-widen": "finance-governed-routes.spec.ts",
+   "pc-mismatch": "finance-governed-routes.spec.ts",
+   "pc-principal": "finance-governed-routes.spec.ts",
+   "gcx-scope": "finance-governed-routes.spec.ts",
+   "gcx-list-principal": "finance-governed-routes.spec.ts",
+   "dto-lines-nested": "finance-governed-routes.spec.ts",
+   "mp-total-trigger": "module-build-finance.procurement.repo-contract.test.ts",
+   "mp-copy-trigger": "module-build-finance.procurement.repo-contract.test.ts",
+   "mp-line-regex": "module-build-finance.procurement.repo-contract.test.ts",
+   "mp-drafts_immutable": "module-build-finance.procurement.repo-contract.test.ts",
+   "mp-versions_immutable": "module-build-finance.procurement.repo-contract.test.ts",
+   "mp-versions_no_truncate": "module-build-finance.procurement.repo-contract.test.ts",
+   "mp-check-self": "module-build-finance.procurement.repo-contract.test.ts",
+   "mp-rls-drafts": "module-build-finance.procurement.repo-contract.test.ts",
+   "mp-rls-versions": "module-build-finance.procurement.repo-contract.test.ts",
+   "mg-drafts_immutable": "module-build-finance.governance.repo-contract.test.ts",
+   "mg-versions_immutable": "module-build-finance.governance.repo-contract.test.ts",
+   "mg-versions_no_truncate": "module-build-finance.governance.repo-contract.test.ts",
+   "mg-rls-drafts": "module-build-finance.governance.repo-contract.test.ts",
+   "mg-rls-versions": "module-build-finance.governance.repo-contract.test.ts",
+   "j106-validate": "module-build-finance.J106.repo-contract.test.ts",
+   "j106-replay": "module-build-finance.J106.repo-contract.test.ts",
+   "fr036-ac2-planted-route": "module-build-finance-admission.spec.ts"
+  },
+  "layered_note": "Some survivors are masked by a second layer and carry little risk alone: c-object, c-lines-empty (total<=0), c-qty-regex (DB trigger), c-kind, c-wd-currency, dto-lines-max/qty/price/eff/reason (contract helper), *drafts_no_truncate (TRUNCATE CASCADE hits the versions trigger), mp-revoke/mg-revoke (the replayed chain grants client roles nothing by default), neutralised tenant predicates on statements already keyed by a globally unique school or row id."
+ },
+ "doubts": [
+  {
+   "doubt": "Currency exponent is not enforced",
+   "test": "probe on replayed chain",
+   "result": "CONFIRMED (F4)"
+  },
+  {
+   "doubt": "Positive correction reaches a retired fund",
+   "test": "stubbed-Prisma probe of correctFundAllocation",
+   "result": "CONFIRMED (F1)"
+  },
+  {
+   "doubt": "Same draft published twice makes two ACTIVE funds",
+   "test": "probe",
+   "result": "CONFIRMED (F2)"
+  },
+  {
+   "doubt": "Future-dated version blocks cancel/retire",
+   "test": "probe",
+   "result": "CONFIRMED (F6)"
+  },
+  {
+   "doubt": "Future-dated fund row is inserted ACTIVE",
+   "test": "probe",
+   "result": "row ACTIVE, governedPublicationCurrent false until effective; allocation is the only reader found and checks it: no defect there beyond F1"
+  },
+  {
+   "doubt": "Order-number race across schools",
+   "test": "pre-check removed, probe",
+   "result": "index holds; raw error (F10)"
+  },
+  {
+   "doubt": "Order approved against inactive or future supplier",
+   "test": "probe",
+   "result": "refused correctly; neither has a test (F7)"
+  },
+  {
+   "doubt": "Inactive school can draft or publish",
+   "test": "probe",
+   "result": "both 404; untested (F7)"
+  },
+  {
+   "doubt": "Replay or response leaks request_digest/reason/evidence",
+   "test": "probe plus response-projection.ts read",
+   "result": "service returns them, the DTO allow-list strips them at HTTP: no defect"
+  },
+  {
+   "doubt": "Malformed cursor gives a 500",
+   "test": "probe",
+   "result": "400 'Invalid pagination cursor': no defect"
+  },
+  {
+   "doubt": "Replaying a committed allocation after retirement is refused",
+   "test": "code read restricted-fund-allocation.helper.ts",
+   "result": "replay returns before the governed check: no defect"
+  },
+  {
+   "doubt": "Stale withdrawal draft",
+   "test": "probe",
+   "result": "CONFIRMED (F11)"
+  },
+  {
+   "doubt": "Order of a withdrawn supplier loses its name",
+   "test": "probe",
+   "result": "CONFIRMED (F12)"
+  },
+  {
+   "doubt": "Governed supplier/order ids break a foreign key",
+   "test": "pg_constraint query",
+   "result": "only purchase_orders references suppliers and nothing writes it: no defect"
+  },
+  {
+   "doubt": "Builder's coverage claim",
+   "test": "ran the brief's selector on head and base",
+   "result": "head 15518/15725 (98.68%) vs base 14843/15021 (98.81%); the 29 extra uncovered statements are the three *.repo-contract.test.ts files the command does not exclude. Without them head is 98.87%: no drop. Changed product lines: 683 statements and 98 functions, 0 uncovered"
+  },
+  {
+   "doubt": "Governed order rows change wire shape or order",
+   "test": "probe",
+   "result": "same keys as held rows; governed orders are listed first in random record-id order, held rows keep newest-first (cosmetic)"
+  }
+ ],
+ "commands": [
+  {
+   "command": "git rev-parse HEAD",
+   "last_line": "5bf16bb496c69dca8b4a0d9344379e99ab55b56c"
+  },
+  {
+   "command": "CI=true pnpm install --frozen-lockfile --prefer-offline",
+   "last_line": "Done in 1m 18s"
+  },
+  {
+   "command": "jest finance-governance.spec.ts",
+   "last_line": "Tests: 10 passed, 10 total"
+  },
+  {
+   "command": "jest finance-governed-routes.spec.ts",
+   "last_line": "Tests: 6 passed, 6 total"
+  },
+  {
+   "command": "jest module-build-finance-admission.spec.ts",
+   "last_line": "Tests: 18 passed, 18 total"
+  },
+  {
+   "command": "jest procurement-governance.spec.ts",
+   "last_line": "Tests: 29 passed, 29 total"
+  },
+  {
+   "command": "jest finance-legacy-plan-table.spec.ts",
+   "last_line": "Tests: 2 passed, 2 total"
+  },
+  {
+   "command": "jest -c jest.repo-contract.config.js <J106|governance|procurement>",
+   "last_line": "Tests: 1 passed, 1 total (each; J106 replay migrations=737 failures=0)"
+  },
+  {
+   "command": "npm run lint:ci (backend)",
+   "last_line": "eslint --max-warnings=0: no findings"
+  },
+  {
+   "command": "jest src/release-catalogue + the three census/projection specs",
+   "last_line": "Tests: 2 failed, 457 passed (row 41 and INV-VERIFY-202 list paging; the same two fail on b2ccc8539c: INHERITED)"
+  },
+  {
+   "command": "jest -c jest.repo-contract.config.js (all)",
+   "last_line": "Tests: 8 failed, 511 passed, 519 total; the same 8 (surface-repo-conformance, three release-authority suites) fail on b2ccc8539c: INHERITED"
+  },
+  {
+   "command": "node --test supabase/migrations/tests/preflight_g3_4_*.test.mjs",
+   "last_line": "fail 3 of 3 on GET /api/v1/academic-publication/policy/current, same on b2ccc8539c: INHERITED"
+  },
+  {
+   "command": "node --test scripts/script-tests-registered.test.mjs",
+   "last_line": "pass 15, fail 0"
+  },
+  {
+   "command": "node scripts/check-tenancy-invariants.mjs",
+   "last_line": "114 current / 114 recorded identities, exit 0"
+  },
+  {
+   "command": "node scripts/security-inventories.mjs --check",
+   "last_line": "crypto-inventory.json is stale, exit 1; same on b2ccc8539c: INHERITED"
+  },
+  {
+   "command": "node scripts/check-backend-jest-mount-scope.mjs",
+   "last_line": "PASS: 7076 backend jest specs read only inside backend/"
+  },
+  {
+   "command": "node scripts/check-spec-traceability.mjs",
+   "last_line": "PASS"
+  },
+  {
+   "command": "node scripts/check-migration-review.mjs",
+   "last_line": "head: FAIL RESTORE_PATH_MISSING (F5); b2ccc8539c: PASS"
+  },
+  {
+   "command": "node scripts/generate-operation-catalogue.mjs --check",
+   "last_line": "exit 1 (head and base: STALE; head also refuses the unregistered controllers)"
+  },
+  {
+   "command": "node scripts/check-release-catalogue.mjs",
+   "last_line": "head: ERROR controller FinanceGovernanceController is not registered, exit 1"
+  },
+  {
+   "command": "jest src/finance --coverage (head)",
+   "last_line": "Tests: 22 failed, 6857 passed; Statements 98.68% (15518/15725), Branches 89.94%, Functions 98.76%, Lines 98.94%"
+  },
+  {
+   "command": "jest src/finance --coverage (b2ccc8539c)",
+   "last_line": "Tests: 22 failed, 6792 passed; Statements 98.81% (14843/15021). Failing names identical to head (real-PostgreSQL SEC-119 spec, finance.controller findAllInvoices x2, SEC-046): INHERITED"
+  }
+ ],
+ "could_not_check": [
+  "Concurrent transactions (PGlite is one connection): school-lock serialisation, allocation racing a retirement, two schools taking one order number",
+  "HTTP behaviour through the real guards and global filter (including the status a raw 23505 returns)",
+  "The exact 'relation does not exist' message of a real Prisma/PostgreSQL client for the unapplied-table fallback",
+  "Default privileges of the hosted database (REVOKE has no observable effect on the replayed chain)",
+  "A second provider decision from republishing (F2) was read, not probed"
+ ],
+ "not_done": [
+  "Docker and scripts/run-r124-finance-postgres-regression.sh: real PostgreSQL has been run by neither the builder nor this verifier on a MONEY migration",
+  "Staging, any device, mem-guard.py, the RAG index, tools or queues outside the repository",
+  "Whole-backend type check (the brief forbids it)",
+  "The Mac reviews/ copy of this report (this file replaces it)"
+ ],
+ "process_notes": [
+  "The repository guard hook refused a Bash command containing 'git checkout --' as a restore. Before that refusal my mutant script had restored files by calling git checkout -- from inside Python, which the hook does not inspect; each call restored only the one file just mutated on a clean tree, so nothing was lost. From then on originals were restored from saved bytes.",
+  "Base comparisons used a temporary detached git worktree at b2ccc8539c and scratch copies outside the checkout, removed afterwards (except coverage and log files in the session scratch folder)."
+ ]
+}

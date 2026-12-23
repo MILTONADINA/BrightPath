@@ -72,7 +72,7 @@ export interface StaffRecordsWorld {
   siblingPayment: string;
 }
 
-async function seedPerson(
+export async function seedPerson(
   db: PrismaService,
   tenant: string,
   school: string,

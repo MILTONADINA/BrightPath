@@ -5579,7 +5579,9 @@ as pre-filters; the transaction's confirmed-address check is authoritative.
 supervisor, co-supervisor, examiner, reviewer, approver, or into any other role
 whose holder gains authority over other people or their records MUST refuse
 when that person is the caller, before any write, with
-`403 ACCESS.GRANT.SELF_ESCALATION`. The appointer and the appointee MUST be
+`403 ACCESS.GRANT.SELF_ESCALATION`; where a feature requirement already names
+its own refusal code for that case (feature 77 FR-024:
+`RESEARCH.CONFLICT.OF_INTEREST`), that code stands. The appointer and the appointee MUST be
 compared as one canonical identity: every account the appointee's record links
 (for staff, `user_id` and `profile_id`), read inside the caller's tenant, and the
 session account, all lower-cased, so another spelling of an id is refused. A later edit that repeats a role already

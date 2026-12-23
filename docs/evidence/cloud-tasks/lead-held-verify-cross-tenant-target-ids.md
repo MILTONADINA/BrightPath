@@ -6,6 +6,10 @@
 > branch `feature/cloud-verify-cross-tenant-target-ids-20261222` cut from that head, holding ONLY
 > `docs/evidence/cloud-verify-cross-tenant-target-ids-report.json`; push only that branch; open no pull request; merge nothing. Call no MCP tool.
 
+FIRST: the builder may still be working. Run `git fetch origin fix/cross-tenant-target-ids-20261223`; if that branch does not yet carry
+`docs/evidence/cross-tenant-target-ids-report.json`, sleep 10 minutes and fetch again (repeat up to 12 times) before judging anything. Judge
+only a head that carries the report.
+
 You are an independent, READ-ONLY verifier of tenant isolation. Each with its own line in `criteria`, with file and line:
 1. On each of `POST /assets/custody-handovers`, `/assets/ownership-transfers`, `/assets/ownership-transfers/:id/approval`,
    `/library/licences/:id/seats`, `/library/resources/permissions`: a foreign-tenant id is refused BEFORE any write, and the answer is the

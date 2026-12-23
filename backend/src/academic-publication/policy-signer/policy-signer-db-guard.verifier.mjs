@@ -5,13 +5,14 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import process from 'node:process';
+import {
+  MIGRATION_FILE,
+  replayChain,
+} from '../../../../scripts/lib/pglite-whole-chain-replay.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
-const { replayChain, MIGRATION_FILE } = await import(
-  pathToFileURL(join(root, 'scripts/lib/pglite-whole-chain-replay.mjs')).href
-);
 // Stop after the drafter column, so a signed row with no drafter can be written
 // as the previous release left it; the rest of the chain applies after that.
 const DRAFTER_MIGRATION = '20261223013000_publication_policy_drafter.sql';

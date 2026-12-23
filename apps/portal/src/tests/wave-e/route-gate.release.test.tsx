@@ -27,7 +27,6 @@ const h = vi.hoisted(() => {
   return { state, refresh, page, fixtures };
 });
 
-const DECLARATIONS = '@/components/navigation/capability-projection/teacherDeclarations';
 vi.mock('@/components/navigation/capability-projection/teacherDeclarations.teaching', async (original) => {
   const mod = await original<Record<string, never>>();
   return { TEACHING_DECLARATIONS: h.fixtures(mod.TEACHING_DECLARATIONS) };

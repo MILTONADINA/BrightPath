@@ -6,7 +6,7 @@ Proposed list A requirement membership only; NOT signed operation admission. The
 
 Declaration-level import graph, named/barrel re-exports, lazy imports, runtime module effects and shared shell. All branches and object members of reached declarations are included conservatively; these are potential calls, not observed network requests. Dynamic path segments expand against generated method/path operations; unresolved paths remain findings, including generic transport forwarding sites. Third-party implementation internals are excluded. The explicit scope mapping is a reviewed static analysis input, not an automatically inferred activation manifest.
 
-Counts: OK=87 UNCATALOGUED=4425 NOT-ENABLED=621; unsuppressed failures=5046. Counts are screen/call-site/generated-operation rows, not unique operations.
+Counts: OK=89 UNCATALOGUED=4425 NOT-ENABLED=621; unsuppressed failures=5046. Counts are screen/call-site/generated-operation rows, not unique operations.
 
 Shared shell rows apply to every screened route. Scope mappings and reasons are retained in portal-release-calls.scope.json. No route mapping enables a backend operation.
 
@@ -1526,6 +1526,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ConfiguredSessionMark / /attendance/configured/mark | UxJourneysCapabilitiesController_project | GET /api/v1/me/capabilities | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81 |
 | ConfiguredSessionMark / /attendance/configured/mark | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111 |
 | ConfiguredSessionMark / /attendance/configured/mark | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
+| ConfiguredSessionMark / /attendance/configured/mark | AttendanceCommitReadController_committed | GET /api/v1/attendance/configured-sessions/:id/commit | attendance.commit.read | yes | OK | apps/portal/src/lib/api/attendance-configured-register.ts:22 |
 | ConfiguredSessionMark / /attendance/configured/mark | AttendancePolicyController_current | GET /api/v1/attendance/policies/current | attendance.policy.current | yes | OK | apps/portal/src/lib/api/attendance-configured.ts:157 |
 | ConfiguredSessionMark / /attendance/configured/mark | AttendanceConfiguredSessionController_open | POST /api/v1/attendance/configured-sessions | attendance.session.open | yes | OK | apps/portal/src/lib/api/attendance-configured.ts:190 |
 | ConfiguredSessionMark / /attendance/configured/mark | AttendanceConfiguredSessionController_get | GET /api/v1/attendance/configured-sessions/:id | attendance.session.read | yes | OK | apps/portal/src/lib/api/attendance-configured.ts:211 |
@@ -4788,6 +4789,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ConfiguredSessionMark / /teacher/attendance/configured | UxJourneysCapabilitiesController_project | GET /api/v1/me/capabilities | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81 |
 | ConfiguredSessionMark / /teacher/attendance/configured | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111 |
 | ConfiguredSessionMark / /teacher/attendance/configured | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
+| ConfiguredSessionMark / /teacher/attendance/configured | AttendanceCommitReadController_committed | GET /api/v1/attendance/configured-sessions/:id/commit | attendance.commit.read | yes | OK | apps/portal/src/lib/api/attendance-configured-register.ts:22 |
 | ConfiguredSessionMark / /teacher/attendance/configured | AttendancePolicyController_current | GET /api/v1/attendance/policies/current | attendance.policy.current | yes | OK | apps/portal/src/lib/api/attendance-configured.ts:157 |
 | ConfiguredSessionMark / /teacher/attendance/configured | AttendanceConfiguredSessionController_open | POST /api/v1/attendance/configured-sessions | attendance.session.open | yes | OK | apps/portal/src/lib/api/attendance-configured.ts:190 |
 | ConfiguredSessionMark / /teacher/attendance/configured | AttendanceConfiguredSessionController_get | GET /api/v1/attendance/configured-sessions/:id | attendance.session.read | yes | OK | apps/portal/src/lib/api/attendance-configured.ts:211 |

@@ -32,7 +32,7 @@ const spec = JSON.parse(readFileSync(resolve(process.cwd(), '../../backend/opena
 
 const ID = '11111111-1111-4111-8111-111111111111';
 const CALLS: [string, () => Promise<unknown>][] = [
-  ['createPolicyDraft', () => configured.createPolicyDraft({ sessions: [{ id: 'morning' }], statuses: ['PRESENT'] })],
+  ['createPolicyDraft', () => configured.createPolicyDraft(ID, { sessions: [{ id: 'morning' }], statuses: ['PRESENT'] })],
   ['publishPolicy', () => configured.publishPolicy(ID, ID)],
   ['getCurrentPolicy', () => configured.getCurrentPolicy()],
   ['fetchCurrentAttendancePolicy', () => configured.fetchCurrentAttendancePolicy()],

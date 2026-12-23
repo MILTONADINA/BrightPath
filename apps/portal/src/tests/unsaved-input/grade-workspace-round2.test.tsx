@@ -3,6 +3,8 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GradeLifecycleWorkspace } from '@/components/grades/lifecycle-publication/GradeLifecycleWorkspace';
 import { mountGuarded } from './guard-test-helper';
+// FR-020: this user is admitted for publish.
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({ useIsOperationAdmitted: () => true }));
 vi.mock('@/components/grades/lifecycle-publication/PublishedGradesTable', () => ({ PublishedGradesTable: () => <p>Published projection</p> }));
 vi.mock('@/components/grades/lifecycle-publication/GradeHistoryPanel', async () => {
   const { useState } = await import('react');

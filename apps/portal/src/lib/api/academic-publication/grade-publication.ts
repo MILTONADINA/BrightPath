@@ -192,6 +192,34 @@ export async function listPublishedGrades(params: {
   };
 }
 
+/** What a publisher reads of one version waiting for publication (FR-020). */
+export type AwaitingPublicationRow = Pick<
+  GradeVersionView,
+  'id' | 'assessment_id' | 'learner_id' | 'version' | 'state' | 'value' | 'value_status' | 'max_value'
+>;
+
+/** One keyset page of approved, unpublished versions of one assessment. */
+export async function listGradesAwaitingPublication(params: {
+  assessmentId: string;
+  cursor?: string | null;
+  limit?: number;
+}): Promise<{ items: AwaitingPublicationRow[]; next_cursor: string | null }> {
+  const { data } = await backendApi.get<{ items: AwaitingPublicationRow[]; next_cursor: string | null }>(
+    `${BASE}/awaiting-publication`,
+    {
+      params: {
+        assessment_id: params.assessmentId,
+        ...(params.cursor ? { cursor: params.cursor } : {}),
+        ...(params.limit !== undefined ? { limit: clampLimit(params.limit) } : {}),
+      },
+    },
+  );
+  return {
+    items: Array.isArray(data?.items) ? data.items : [],
+    next_cursor: data?.next_cursor ?? null,
+  };
+}
+
 /** One keyset page (newest first) of a learner's authorized version history. */
 export async function fetchGradeHistory(params: {
   learnerId: string;

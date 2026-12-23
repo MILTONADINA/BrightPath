@@ -24,10 +24,13 @@ import { AUDIENCE_LABEL } from './PublishGradeDialog.helpers';
 
 interface Props {
   open: boolean;
-  version: GradeVersionView | null;
+  version: PublishableVersion | null;
   onClose: () => void;
   onPublished: (published: GradeVersionView) => void;
 }
+
+/** The dialog needs only these, so a history version or an FR-020 row fits. */
+type PublishableVersion = Pick<GradeVersionView, 'id' | 'version' | 'state' | 'value' | 'max_value'>;
 
 export function PublishGradeDialog({ open, version, onClose, onPublished }: Props) {
   const run = useCallback(

@@ -71,6 +71,16 @@ function publishedRows() {
   }];
 }
 
+/** The latest version, only while it is approved (FR-020). */
+function awaitingRows() {
+  const latest = versions[0];
+  if (latest?.state !== 'APPROVED') return [];
+  return [{
+    id: latest.id, assessment_id: ASSESSMENT, learner_id: LEARNER, version: latest.version,
+    state: 'APPROVED', value: latest.value, value_status: 'ENTERED', max_value: '100',
+  }];
+}
+
 function refused() {
   const config = { headers: new AxiosHeaders() };
   return new AxiosError('refused', 'ERR_BAD_REQUEST', config, {}, {
@@ -99,6 +109,10 @@ function signIn(name: string, roles: string[], operations: string[], held = oper
     }
     if (url === '/assessments') {
       return Promise.resolve({ data: [{ id: ASSESSMENT, name: 'Midterm', type: 'exam', max_marks: 100, status: 'published' }] });
+    }
+    if (url === `${BASE}/awaiting-publication`) {
+      if (!held.includes(PUBLISH)) return Promise.reject(refused());
+      return Promise.resolve({ data: { items: awaitingRows(), pagination: 'LIVE_KEYSET', next_cursor: null } });
     }
     if (url === `${BASE}/published`) {
       if (!held.includes(PUBLISH)) return Promise.reject(refused());
@@ -236,9 +250,37 @@ describe('J052 BP-GRADE-PUBLISH-001 feature 01: publish through /grades/manager'
     expect(screen.queryByTestId('history-version-3')).toBeNull();
     expect(post).toHaveBeenCalledTimes(1);
   }, SLOW);
+
+  it('J052 BP-GRADE-PUBLISH-001 FR-020: a publisher publishes a first version from the list without typing a learner id', async () => {
+    signIn('publisher-only', [], [PUBLISH]);
+    await openWorkspace();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Awaiting publication' }));
+
+    const row = await screen.findByTestId(`awaiting-row-${LEARNER}`);
+    expect(row).toHaveTextContent('70 / 100');
+    fireEvent.click(within(row).getByRole('button', { name: 'Publish' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Publish to authorized staff' }));
+
+    expect(await screen.findByText('No approved grade on this assessment is waiting for publication.')).toBeInTheDocument();
+    expectOneWrite(`${BASE}/${VERSION_2}/publication`, { audience: 'AUTHORIZED_STAFF' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    fireEvent.click(screen.getByRole('tab', { name: 'Published' }));
+    expect(await screen.findByTestId(`published-row-${LEARNER}`)).toHaveTextContent('70 / 100');
+    expect(get.mock.calls.map(([url]) => url)).not.toContain(`${BASE}/history/${LEARNER}`);
+  }, SLOW);
+
+  it('J052 BP-GRADE-PUBLISH-001 FR-020: without the publish operation there is no awaiting-publication list', async () => {
+    signIn('admin-without-publish', ['admin'], [WITHDRAW]);
+    await openWorkspace();
+    await projectionAnswered();
+
+    expect(screen.getByRole('tab', { name: 'History' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Awaiting publication' })).toBeNull();
+    expect(get.mock.calls.map(([url]) => url)).not.toContain(`${BASE}/awaiting-publication`);
+  }, SLOW);
 });
 
-describe('J053 BP-GRADE-CORRECT-001 feature 01: correct through /grades/manager', () => {
+describe('J053BP-GRADE-CORRECT-001 feature 01: correct through /grades/manager', () => {
   async function correct() {
     await openWorkspace();
     const panel = await openHistoryFromPublished();

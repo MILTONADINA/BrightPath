@@ -9,6 +9,7 @@ import { REQUEST } from '@nestjs/core';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { approverOperation } from './approver-families';
+import { holdsForbiddenDuty } from './approver-grants-duty.helper';
 import { canonicalId, checkedIds } from './approver-grants-ids.helper';
 import {
   assertTransaction,
@@ -85,15 +86,16 @@ export class NamedApproverService implements NamedApproverPort {
     });
     if (!school || !(await activePerson(client, tenantId, ids.personId)))
       return 'APPROVER_NOT_NAMED';
-    const rows = await nominations(client, {
-      tenantId,
-      organizationId: schoolId,
-      family,
-      at,
-    });
+    const held = { tenantId, organizationId: schoolId, family, at };
+    const rows = await nominations(client, held);
     if (rows.some((row) => row.principal_id === ids.personId))
-      // A nomination outlives a departure; approval does not (FR-022).
-      return (await schoolMember(client, tenantId, schoolId, ids.personId))
+      // A nomination outlives a departure or a forbidden duty given later;
+      // approval does not (FR-022, FR-037).
+      return (await schoolMember(client, tenantId, schoolId, ids.personId)) &&
+        !(await holdsForbiddenDuty(client, {
+          ...held,
+          personId: ids.personId,
+        }))
         ? 'NAMED_APPROVER'
         : 'APPROVER_NOT_NAMED';
     // "Not named yet" when nobody named could still approve (FR-027).

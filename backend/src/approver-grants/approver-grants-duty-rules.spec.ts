@@ -3,6 +3,7 @@ import * as grantStore from '../auth/principal-grant.store';
 import { ErrorCode } from '../common/errors/error-codes';
 import { approverOperation } from './approver-families';
 import { ApproverGrantsService } from './approver-grants.service';
+import { NamedApproverService } from './named-approver.service';
 import {
   actor,
   FAMILY,
@@ -33,6 +34,75 @@ beforeAll(() => {
   jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
 });
 afterEach(() => jest.restoreAllMocks());
+
+/** feature-30 FR-037: the pair can also be made in the other order. */
+describe('a forbidden duty granted after the nomination (FR-037)', () => {
+  type World = ReturnType<typeof world>;
+  const admits = (w: World) =>
+    new NamedApproverService(w.prisma, {
+      user: { tenant_id: TENANT },
+    }).isNamedApprover(SCHOOL, FAMILY, PERSON);
+  function namedWithPair(organizationId: string | null = null) {
+    const w = world();
+    w.nominated();
+    w.db.access_duty_conflicts.rows.push({
+      ...PAIR,
+      tenant_id: TENANT,
+      organization_id: organizationId,
+    });
+    return w;
+  }
+  const grantTenantWide = (w: World, over: Record<string, unknown> = {}) =>
+    w.seed({
+      scope_kind: 'TENANT',
+      organization_id: null,
+      role: null,
+      principal_id: PERSON,
+      operations: [HELD],
+      ...over,
+    });
+
+  it.each([
+    ['a tenant-wide pair', null],
+    ['a pair recorded for the school', SCHOOL],
+  ])('stops admitting the person under %s', async (_label, organizationId) => {
+    const w = namedWithPair(organizationId);
+    await expect(admits(w)).resolves.toBe(true);
+    grantTenantWide(w);
+    await expect(admits(w)).resolves.toBe(false);
+  });
+
+  it.each([
+    ['not started', { effective_from: new Date('2027-01-01T00:00:00.000Z') }],
+    ['ended', { effective_to: new Date('2026-12-01T00:00:00.000Z') }],
+    ['revoked', { status: 'REVOKED' }],
+  ])('keeps admitting while the other duty is %s', async (_label, over) => {
+    const w = namedWithPair();
+    grantTenantWide(w, over);
+    await expect(admits(w)).resolves.toBe(true);
+  });
+
+  it('stops admitting when the other duty is given at the school', async () => {
+    const w = namedWithPair();
+    w.seed({ role: 'teacher', principal_id: PERSON, operations: [HELD] });
+    await expect(admits(w)).resolves.toBe(false);
+  });
+
+  it('takes the person lock before it reads any duty', async () => {
+    const w = world();
+    await new ApproverGrantsService(w.prisma).issue(actor(), input());
+    const key = `access-duty:${TENANT}:${PERSON}`;
+    const locks = w.db.$executeRaw.mock.calls.map(
+      ([query]) => (query as { values: unknown[] }).values[0],
+    );
+    expect(locks).toContain(key);
+    expect(
+      w.db.$executeRaw.mock.invocationCallOrder[locks.indexOf(key)],
+    ).toBeLessThan(
+      w.db.access_duty_conflicts.findMany.mock.invocationCallOrder[0],
+    );
+  });
+});
 
 describe('duty rules in force and nominations (FR-024)', () => {
   it('refuses a nomination that a rule only the grant store knows forbids', async () => {
@@ -144,6 +214,29 @@ describe('duty rules in force and nominations (FR-024)', () => {
       });
     }
     await expect(name(w)).resolves.toMatchObject({ principal_id: PERSON });
+  });
+
+  it('finds a live duty behind a long revoked history', async () => {
+    const { w } = tenantWide({ id: 'z-live' });
+    for (let index = 0; index < 201; index++) {
+      const id = `a-${String(index).padStart(3, '0')}`;
+      w.seed({
+        id,
+        scope_kind: 'TENANT',
+        organization_id: null,
+        role: null,
+        principal_id: PERSON,
+        operations: ['access.grant.read'],
+      });
+      w.db.access_grant_revocations.rows.push({
+        id: `fact-${index}`,
+        tenant_id: TENANT,
+        grant_id: id,
+      });
+    }
+    await expect(name(w)).rejects.toMatchObject({
+      code: ErrorCode.ACCESS_GRANT_DUTY_CONFLICT,
+    });
   });
 
   it('refuses when the tenant-wide read is past its cap', async () => {

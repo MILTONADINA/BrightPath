@@ -1,0 +1,155 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: the declarations, predicates and named specs hold, but none of the five routes said to admit a grant-only holder has the admitting case the CTO rule requires (the rows call the controller directly and no global guard runs). No HIGH or CRITICAL finding.",
+  "head": "95bd2d8cc85275e3a8f4ec07929249250358b1a6",
+  "dev_head_seen": "e686d7eb190cc8599f5221ef47436c226555529b (does not contain pull request 1005)",
+  "fix_items": [
+    {
+      "id": "A1",
+      "rule": "b86-cloud-RULES.md, THE ADMITTING CASE: run the REAL guard chain with a grant-only holder; calling the controller directly, overriding RolesGuard or seeding a user_roles row is a FIX in a verdict. The brief excuses only the seeded row.",
+      "routes": [
+        "university.programme.publish",
+        "analytics.participation_definition.draft",
+        "analytics.participation_definition.publish",
+        "analytics.participation_definition.draft_list",
+        "analytics.participation_definition.version_list"
+      ],
+      "what": "The claim 'admitted on the real guard chain' is not what runs. The rows run one route guard by hand (RolesGuard with @SkipRoles on publish, which returns true without reading anything; none for participation), then call the controller method. No global APP_GUARD runs and no HTTP request is made.",
+      "where": [
+        "backend/src/common/tenancy/G3.3.wave-a2-rows.spec-helper.ts:264-275 and 327 (programme publish), 471-520 (participation)",
+        "backend/src/institution-rules/academic-programme.controller.spec.ts:49 (faked approver port), 73 (overrides RolesGuard)",
+        "backend/src/analytics/participation-definition.controller.spec.ts:176-178 (approver and directory ports faked)",
+        "participation-definition.wiring.spec.ts and academic-programme.wiring.spec.ts call the service, not the route"
+      ],
+      "needed": "One HTTP case per route through the global and route guards, stubbing only SupabaseGuard, with the real NamedApproverService over store rows: a nomination, no user_roles row, and (with 1005) a live staff role grant.",
+      "limits": "Whether the real chain admits or refuses such a holder was not run, so no bypass or wrong refusal is claimed. The route bodies carry no name on the global authority-field list (authority-fields.helper.ts AUTHORITY_FIELD_CLASSES), by reading, except organization_id on programme publish, whose handler declares no AuthorityFieldPolicy."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "1a. ParticipationDefinitionSchoolQueryDto.schoolId (authority-field-denylist.ts:460)",
+      "result": "TRUE",
+      "evidence": "All four handlers go through definitionContext (participation-definition-request.helper.ts: tenant from the principal, assertSchoolOfTenant). assertApprover runs in all four service methods (participation-definition-lifecycle.service.ts:42, 51, 60, 76, again on the writing transaction at 96). Every read and write in the reads helper and Prisma store predicates definitionLeaf."
+    },
+    {
+      "criterion": "1b. SubjectCatalogueSchoolDto.organization_id (:623)",
+      "result": "TRUE for what it states; incomplete (follow-up U2)",
+      "evidence": "billing/subject-catalogue.service.ts:102-121: draft found by tenant + leaf, approver of that leaf asked on the writing transaction. No controller imports the DTO; the service is a provider only (billing.module.ts)."
+    },
+    {
+      "criterion": "1c. AcademicProgrammeSchoolDto.organization_id (:830)",
+      "result": "TRUE",
+      "evidence": "academic-programme.controller.ts: draft, drafts and list call rulesContextOf, which answers 404 for a leaf the guard did not grant (institution-rules-scope.helper.ts). publish: academic-programme.service.ts:120-137, draft by tenant + leaf, then the named approver for that leaf inside the transaction."
+    },
+    {
+      "criterion": "1d. Three jurisdiction tenant_id declarations (:981, :987, :993)",
+      "result": "TRUE",
+      "evidence": "locale-policy-jurisdiction-lifecycle.service.ts:43 mayDraft, :71 mayApprove, :103 and :116 requireReader. CONTROL_PLANE_AUTHORITY is bound to NoControlPlaneAuthority (locale-policy-lifecycle.module.ts:28), which answers false to both (locale-policy-authority.ports.ts:23-31). The tenant id is used as given, as stated. No controller uses the DTOs."
+    },
+    {
+      "criterion": "1e. Two legal-hold organization_id declarations (:999, :1005)",
+      "result": "TRUE",
+      "evidence": "locale-policy-legal-hold.service.ts: draft -> write -> assertSchoolInScope (:130); listDrafts and list -> scoped -> assertSchoolInScope (:113) with tenant + leaf. No controller uses the DTOs."
+    },
+    {
+      "criterion": "2a. Programme draft, draft_list and list are admitted only through a port source",
+      "result": "STATED TRUTHFULLY",
+      "evidence": "Each of the three rows also records productionSource 403 (wave-a2-rows.spec-helper.ts:372-385). No non-spec code binds INSTITUTION_RULES_CAPABILITY_GRANTS, so nobody is admitted. The docblock's 'shipped source grants nothing' means no source is bound at all. They count for nothing."
+    },
+    {
+      "criterion": "2b. No remaining row is label-gated",
+      "result": "HOLDS for guards; the membership lookup still reads user_roles",
+      "evidence": "No role label decides. approver-grants-read.helper.ts schoolMember (from :176) requires a user_roles row to exist at the school, which refuses a grant-only nominee on this head."
+    },
+    {
+      "criterion": "2c. 'Admitted once 1005 is on dev' and what the tests must drop",
+      "result": "CONDITIONALLY TRUE, and dropping the row is not enough",
+      "evidence": "At 4807d15fae, schoolMember is a label row at the school OR isStaffMemberOfSchool: operational school, live profile and a live staff role grant (SCHOOL_ROLES) at that school. A nomination has role null and does not count. The rows must clear the user_roles rows that world() seeds (approver-grants.spec-helper.ts:139-146, used by approversOf at wave-a2-rows.spec-helper.ts:154) AND seed a live staff role grant for the publisher and drafter. Because 1005 tries the label row first, a restack that keeps the seeded row stays green without exercising the grant path. By reading; not run."
+    },
+    {
+      "criterion": "2d. All eight routes DISABLED",
+      "result": "HOLDS, by reading",
+      "evidence": "git grep of the eight operation ids outside docs/evidence finds the catalogue entries, specs and admission census files only; no manifest or profile."
+    },
+    {
+      "criterion": "3. Mutants: two repeated and restored",
+      "result": "HOLDS for the two; the count of 14 could not be matched to any list",
+      "evidence": [
+        "M-a academic-programme.service.ts:121, organization_id dropped from the publish draft lookup: 1 failed, 191 passed (university.programme.publish; siblingRecord ADMIT:version-1).",
+        "M-b participation-definition-lifecycle.service.ts listVersions, assertApprover removed: 1 failed, 191 passed (version_list; siblingSchool ADMIT:sibling, impersonated and afterRevocation ADMIT).",
+        "Both reversed by edit; git status --porcelain empty afterwards.",
+        "Commit 057dbcd370 records thirteen mutants without naming them; no committed text names fourteen."
+      ]
+    },
+    {
+      "criterion": "4. Named specs",
+      "result": "HOLD, matching the preparer's counts",
+      "evidence": [
+        "authority-field-declaration-truth.spec.ts: Tests: 252 passed, 252 total",
+        "G3.3.first-half-operations.spec.ts: Tests: 192 passed, 192 total",
+        "participation-definition-db.repo-contract: Tests: 9 passed, 9 total",
+        "nb-academic-structure-db.repo-contract: Tests: 16 passed, 16 total",
+        "academic-programme-db.repo-contract: Tests: 17 passed, 17 total",
+        "locale-policy-jurisdiction-lifecycle.repo-contract: Tests: 21 passed, 21 total",
+        "locale-policy-legal-hold.repo-contract: Tests: 11 passed, 11 total",
+        "locale-policy-lifecycle.repo-contract: Tests: 3 passed, 3 total",
+        "locale-policy-variant-lifecycle.repo-contract: Tests: 13 passed, 13 total",
+        "release-list-cites-registered-rows.repo-contract: Tests: 14 passed, 14 total (these eight total 104)",
+        "Also run while identifying the eight: feature-24-fr-008-applicability 1, FR-014.scope-class 1 and wire-contract-roundtrip 6 passed."
+      ]
+    }
+  ],
+  "six_points": [
+    {
+      "item": "university.programme.publish",
+      "1_real_route_test": "partly: HTTP spec exists with RolesGuard overridden",
+      "2_stored_holder_admitted": "no on this head; approver yes after 1005 with a staff role grant (by reading)",
+      "3_bp_capability_ids": "not applicable, no screen",
+      "4_record_from_product_chain": "not judged for the nomination and role grant",
+      "5_way_in": "no screen",
+      "6_record_producible": "no: drafts come only from university.programme.draft (academic-programme.service.ts:59), which admits nobody"
+    },
+    {
+      "item": "university.programme.draft, draft_list, list",
+      "1_real_route_test": "partly: HTTP spec with a faked grant source",
+      "2_stored_holder_admitted": "no",
+      "3_bp_capability_ids": "no screen; the routes ask university.curriculum_rule.version and .read, which are not BP ids",
+      "4_record_from_product_chain": "no",
+      "5_way_in": "no screen",
+      "6_record_producible": "no"
+    },
+    {
+      "item": "analytics.participation_definition (four routes)",
+      "1_real_route_test": "partly: HTTP spec with faked approver ports",
+      "2_stored_holder_admitted": "no on this head; yes after 1005 with a staff role grant (by reading)",
+      "3_bp_capability_ids": "not applicable, no screen",
+      "4_record_from_product_chain": "not judged",
+      "5_way_in": "no screen",
+      "6_record_producible": "by design, with two named people (drafter and publisher); not run through product routes"
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "U1 (latent, matters before any programme grant source is bound): InstitutionRulesCapabilityGuard reads sub only, so an impersonated session drafts with drafted_by = the target (the row records 'impersonated: ADMIT'). The same real person could then publish as themselves if named, passing the drafter-never-publishes check. Unreachable today: no source is bound. The binding piece should refuse actorSub and impersonationSessionId. Whether another global control already blocks impersonated writes was not checked.",
+    "U2: SubjectCatalogueService.draft and list hold no authority check (it left with the deleted controller), and the SubjectCatalogueSchoolDto declaration, inherited by the Draft and List DTOs, describes publish only. Unreachable today. A remount must add the check, and the truth spec would not notice its absence.",
+    "U3: programme publish (mounted, disabled) answers 403 for a real sibling-school draft and 404 for an unknown one to a tenant user who is not named there (academic-programme.service.ts:120-134); needs both ids. Carried from the join report (F3), unchanged.",
+    "U4: the subject-catalogue cursor issue (join report F2) is unreachable now but the code is unchanged (subject-catalogue.service.ts:137).",
+    "U5: wave-a2-rows.spec-helper.ts:4 says each scenario runs the real route guard; the participation rows run none.",
+    "U6: the SCHOOL family gates in wave-a2.entries.ts name neither the capability guard nor the named approver.",
+    "U7: merge-tree with dev e686d7eb19 shows nine conflicts: operation-catalogue.json, G3.3.catalogue-scope-census.spec.ts, both copies of production-mode-admission-census .json and .md, PROFILE-R2-PER-ID-TRACEABILITY.md, portal-release-calls.json and wire-contract-inventory.json. The pins need remeasuring in the delta.",
+    "Carried, not re-judged: erasure ignores legal holds (HIGH); no privacy.legal_hold operation may be admitted until fixed."
+  ],
+  "check_lines": [
+    "python3 scripts/code-quality-subgates.py unbounded-queries: PASS: 8388 backend files, 1741 findMany calls, zero unbounded",
+    "python3 scripts/code-quality-subgates.py god-files: PASS: 8295 source files scanned with four per-tree floors"
+  ],
+  "owner_questions": [],
+  "not_done": [
+    "The other mutants; the fourteenth could not be identified.",
+    "Real global guard chain with a grant-only holder: not run.",
+    "1005 joined with this head: not run.",
+    "The preparer's 33 spec suites (653 tests) and tsc 0: not re-run; this branch changes no product file.",
+    "Ratchets [36], [43], [44]: not run; they belong to the builder's restack on current dev.",
+    "PostgreSQL 17 and replay proofs: need Docker or a gate section."
+  ]
+}

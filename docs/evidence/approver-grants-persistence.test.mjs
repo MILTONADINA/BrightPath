@@ -85,7 +85,13 @@ function transport(sql, rootDb = sql) {
     };
   }
   client.$executeRaw = async (query) => { await sql.query(query.text, query.values); return 1; };
-  client.$queryRaw = async (query) => (await sql.query(query.text, query.values)).rows;
+  client.$queryRaw = async (query, ...values) => {
+    // Prisma.sql objects and tagged templates both reach the database.
+    const text = Array.isArray(query)
+      ? query.reduce((built, part, index) => `${built}$${index}${part}`)
+      : query.text;
+    return (await sql.query(text, Array.isArray(query) ? values : query.values)).rows;
+  };
   client.$transaction = (fn) => rootDb.transaction((tx) => fn(transport(tx, rootDb)));
   return client;
 }

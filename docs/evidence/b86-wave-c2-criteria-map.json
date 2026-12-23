@@ -1,5 +1,5 @@
 {
-  "head_of_code": "05d45c0756",
+  "head_of_code": "a309905917",
   "note": "Each passing line is the last one read for that file this round. Paths are under backend/src unless they start otherwise. These rows prove the backend slice; no browser or native screen is claimed.",
   "items": [
     {"id": "J016", "criterion": "A school-named approver appoints and ends a research panel; the subject and an unnamed person are refused; every route isolates tenant and school", "test": "university/university-governance-http.spec.ts", "title": "research appoint: named approver only, self refused, exact record retained, every route isolates tenant and school", "passing": "Tests: 7 passed, 7 total"},
@@ -30,11 +30,12 @@
     {"id": "F2", "criterion": "The invite-and-name prompt reaches the wire", "test": "university/university-approver-prompt.spec.ts", "title": "the invite-and-name prompt on the production error envelope", "passing": "Tests: 4 passed, 4 total"},
     {"id": "F3", "criterion": "Self-decision subject comes from the database", "test": "university/panels/research-governance.service.spec.ts", "title": "decides self from the stored id, not the spelling the caller sent", "passing": "Tests: 45 passed, 45 total"},
     {"id": "F4", "criterion": "Each school lock is taken before the first ledger read", "test": "university/university-school-lock.spec.ts", "title": "the school lock comes before the first ledger read (F4)", "passing": "Tests: 8 passed, 8 total"},
-    {"id": "F5-F6", "criterion": "Deterministic refusals are neither retryable nor conflicts", "test": "common/errors/error-contract-wave-c2.spec.ts", "title": "%s is never advertised as retryable or a conflict", "passing": "Tests: 85 passed, 85 total"},
+    {"id": "F5-F6", "criterion": "Deterministic refusals are neither retryable nor conflicts", "test": "common/errors/error-contract-wave-c2.spec.ts", "title": "%s is never advertised as retryable or a conflict", "passing": "Tests: 86 passed, 86 total"},
     {"id": "F7", "criterion": "A lock wait past the transaction time is a stable refusal", "test": "university/university-school-lock.spec.ts", "title": "a lock wait past the transaction time is a stable refusal (F7)", "passing": "Tests: 8 passed, 8 total"},
     {"id": "F8", "criterion": "Nobody publishes their own qualification policy", "test": "university/qualifications/university-qualifications.service.spec.ts", "title": "refuses the drafter as publisher, another content and a draft of another scope", "passing": "Tests: 55 passed, 55 total"},
     {"id": "F10", "criterion": "Typed doubles in the two published-policy reader specs", "test": "university/university-published-policy-readers.spec.ts; university/university-research-policy-readers.spec.ts", "title": "whole files", "passing": "Tests: 14 passed; 13 passed"},
-    {"id": "WIRE-MODULE", "criterion": "The aggregate module boots and resolves each provider and controller", "test": "wiring/wave-c2.wiring.spec.ts", "title": "boots and resolves every provider and controller of the wave", "passing": "Tests: 5 passed, 5 total"},
-    {"id": "WIRE-CATALOGUE", "criterion": "One valid entry per route, held by the application catalogue", "test": "wiring/wave-c2.wiring.spec.ts", "title": "every route of the wave has exactly one entry, and every entry a route; the entries pass the catalogue's own validation; the application catalogue holds each entry once, as written in the fragment", "passing": "Tests: 5 passed, 5 total"}
+    {"id": "WIRE-MODULE", "criterion": "The aggregate module boots and resolves each provider and controller", "test": "wiring/wave-c2.wiring.spec.ts", "title": "boots and resolves every provider and controller of the wave", "passing": "Tests: 6 passed, 6 total"},
+    {"id": "AC8-ALL-ROUTES", "criterion": "All 29 routes refuse through the composed authority gate of a restricted runtime", "test": "wiring/wave-c2.wiring.spec.ts", "title": "every wave route refuses under the release guards and authority gate of a restricted runtime", "passing": "Tests: 6 passed, 6 total"},
+    {"id": "WIRE-CATALOGUE", "criterion": "One valid entry per route, held by the application catalogue", "test": "wiring/wave-c2.wiring.spec.ts", "title": "every route of the wave has exactly one entry, and every entry a route; the entries pass the catalogue's own validation; the application catalogue holds each entry once, as written in the fragment", "passing": "Tests: 6 passed, 6 total"}
   ]
 }

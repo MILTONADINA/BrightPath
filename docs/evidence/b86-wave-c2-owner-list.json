@@ -25,6 +25,8 @@
     "backend/src/common/validation/dto-invariants authority-field baseline: ResearchDecisionView.organization_id, LifecycleSchoolQueryDto.organization_id",
     "backend/src/common/fr-020-no-direct-secret-env.spec.ts: drop the stale entry auth/auth.module.ts::SUPABASE_SERVICE_ROLE_KEY"
   ],
+  "boarding_conflict": "FR-003.release-catalogue-route-survival requires every catalogued HTTP route to exist in the release build. The boarding welfare and placement assignment controllers are family controllers (BP-DEPT-BOARDING-001) and are left out of it. Either keep the four entries and change the rule or the build, or remove them from the fragment and the catalogue and add their four bindings to backend/release-catalogue-unmapped.baseline, which is otherwise only allowed to shrink.",
+  "confirm_before_pinning": "operation ids, requirement rows, data_class TENANT_RECORD for welfare and HR, effect_class ZERO_OR_ONE",
   "security_decision": "G3.3 requires every catalogued tenant operation to be decided by a current-grant guard, or by a named in-handler decider. The 29 wave routes decide inside their services (school-named approver, proposer role, or school scope for the four research and registration policy reads), so the census lists them as NONE. A reviewer has to accept a new decider with per-operation proofs, or the routes need a guard. This wave changed neither the census nor the routes.",
   "registrations": {
     "control_plane_allowlist": "billing_term_calendars in scripts/migration-rls-control-plane-allowlist.json, with its pins (check-migration-rls: unclassified-no-tenant-id)",

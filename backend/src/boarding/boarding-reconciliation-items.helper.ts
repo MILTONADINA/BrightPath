@@ -17,6 +17,10 @@ import {
   type BoardingReconciliationSource,
 } from './dto/reconciliation-item.dto';
 import { BOARDING_RECONCILIATION_RESOLUTIONS } from './dto/resolve-reconciliation.dto';
+import {
+  callerCursor,
+  createdAtCursorArgs,
+} from '../common/keyset-pagination.helper';
 
 /**
  * GET /boarding/reconciliation-items (BP-BOARDING-OCCUPANCY-001 and
@@ -206,15 +210,19 @@ function notRecorded(kind: string): BoardingReconciliationObservationDto {
   return recorded(kind, null, null, null);
 }
 
-type Cursor = { id: string; skip: number } | null;
+/** Prisma cursor args; one non-union shape, so findMany infers one type. */
+type Cursor = { cursor?: { id: string }; skip?: number };
 
-/** One non-union shape, so Prisma infers a single findMany argument type. */
-function cursorArgs(cursor: Cursor): {
-  cursor?: { id: string };
-  skip?: number;
-} {
-  if (!cursor) return {};
-  return { cursor: { id: cursor.id }, skip: cursor.skip };
+/** The position a caller's page cursor names, resolved in the source's scope. */
+function callerPosition(position: ReconciliationPosition): Cursor {
+  return createdAtCursorArgs(
+    callerCursor(
+      position.id,
+      position.exclusive ? undefined : true,
+      // A recorded return takes a leave off the overdue source.
+      ['sign_in_time'],
+    ),
+  );
 }
 
 const OBSERVATION_SELECT = {
@@ -466,7 +474,7 @@ async function fetchSourceBatch(
       },
       select: OBSERVATION_SELECT,
       orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
-      ...cursorArgs(cursor),
+      ...cursor,
       take: SCAN_BATCH,
     });
     return { ids: rows.map((r) => r.id), drafts: observationDrafts(ctx, rows) };
@@ -478,7 +486,7 @@ async function fetchSourceBatch(
       where: { tenant_id: ctx.tenantId, organization_id: orgs, status: 'open' },
       select: DISCREPANCY_SELECT,
       orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
-      ...cursorArgs(cursor),
+      ...cursor,
       take: SCAN_BATCH,
     });
     return {
@@ -497,7 +505,7 @@ async function fetchSourceBatch(
     },
     select: LEAVE_SELECT,
     orderBy: [{ leave_end: 'asc' }, { id: 'asc' }],
-    ...cursorArgs(cursor),
+    ...cursor,
     take: SCAN_BATCH,
   });
   return {
@@ -702,9 +710,7 @@ export async function listReconciliationItems(
   scan: for (let i = start; i < SOURCE_ORDER.length; i += 1) {
     const source = SOURCE_ORDER[i];
     let cursor: Cursor =
-      position && i === start
-        ? { id: position.id, skip: position.exclusive ? 1 : 0 }
-        : null;
+      position && i === start ? callerPosition(position) : {};
     for (;;) {
       if (scanned >= SCAN_BUDGET) {
         // Budget spent: continue after the last row inspected.
@@ -744,7 +750,7 @@ export async function listReconciliationItems(
         lastScanned = { source, id: ids[ids.length - 1], exclusive: true };
       }
       if (ids.length < SCAN_BATCH) break;
-      cursor = { id: ids[ids.length - 1], skip: 1 };
+      cursor = { cursor: { id: ids[ids.length - 1] }, skip: 1 };
     }
   }
   await Promise.all(out.map((d) => attachCounterpart(db, tenantId, d)));

@@ -1,0 +1,46 @@
+{
+  "verdict": "FOR VERDICT (final; replaces 8a2ae57436 and 318cd10c7d)",
+  "piece": "bind the locale-policy capability source to the shared reader (J049, J050); J086 stopped",
+  "branch": "feature/bindings-locale-timetable-20261223",
+  "stacked_on": "feature/shared-capability-grant-reader-20261223 @ 1f8c47a031 (merged; started at b729ca2410)",
+  "provisional": "OWNER-GRANT-001 provisional table (4b9c5b52fe); owner confirms before main",
+  "what": [
+    "Seven routes admit the school administrator's current role grant carrying the requirement their release entry cites: level create, supersede, in force (BP-ACADEMIC-LEVEL-001); subject create, supersede, archive, in force (BP-ACADEMIC-SUBJECT-001). No named grant is read for them. A read is role-held on its in-force handler only.",
+    "Every other act of the module still reads a stored named grant through the one reader; the guard takes the real person and refuses impersonation.",
+    "spec rows LG-1 to LG-5 in feature 24, PROVISIONAL"
+  ],
+  "red_by_design": "none: the route test is green with the catalogue empty",
+  "tests": [
+    "locale-policy-role-grant.route.spec.ts 74 passed (red first: the administrator refused on each route before it moved)",
+    "locale-policy-capability.service.spec.ts 3 passed (catalogue stood in)",
+    "locale-policy.FR-001.spec.ts 6; v1-effect-fence.G2-6.spec.ts 17; G3.3.first-half-operations.spec.ts 184; feature-24 fr-002 and fr-005 1 each"
+  ],
+  "changed_assertions": [
+    "G3.3 LOCALE rows: impersonated now expects 403, was ADMIT (stricter)",
+    "FR-001: the source takes the store (double holds no grant), its context now names a handler, two titles reworded; assertions otherwise as before",
+    "G2-6: the source takes the store; title reworded"
+  ],
+  "red_on_the_base_not_mine": "G3.3.catalogue-scope-census.spec.ts 2 failed: 122 catalogued tenant routes against a pin of 119; this piece changes no catalogue entry",
+  "type_check": "backend tsc --noEmit (12288 MB heap) exit 0",
+  "J049": "gives the act its holder: the school administrator's role grant. Still refused by release admission: in dev and test the flag admitted is false; in a release-restricted runtime the signed manifest decides.",
+  "J050": "the same, and BP-ACADEMIC-SUBJECT-001 has two PENDING register cells, so it is refused in every runtime.",
+  "J086": "not built: the provisional table lists no timetable capability; timetable.module.ts stays DENY_ALL. Check the student projection for a learner or guardian own-right before treating it as a staff grant.",
+  "also": "Second-factor capabilities answer step-up on these routes: no session proof is passed.",
+  "other_rows": {
+    "no release entry, so not moved (named capability)": [
+      "GET /academic/level-structures",
+      "GET /academic/level-structures/:id",
+      "GET /academic/subject-versions",
+      "GET /academic/subject-versions/:id"
+    ],
+    "no route": [
+      "LOCALE_POLICY_READ"
+    ],
+    "privacy, no role holder, refused": [
+      "PRIVACY_RIGHTS_CASE_OPEN (no capability id): data subject, authorized guardian or school privacy contact, feature-24:38 and :172; one school, mostly an own right, not a staff grant",
+      "PRIVACY_RIGHTS_CASE_READ (privacy.case.read): school privacy contact or platform operator, feature-24:143 and :174; the contact part is inside one school",
+      "PRIVACY_ERASURE_PLAN_APPROVE (privacy.erasure.approve): school privacy contact and platform operator, distinct from the executor, feature-24:48 and :173; the contact part is inside one school",
+      "PRIVACY_ERASURE_PLAN_EXECUTE (privacy.erasure.execute): the same, feature-24:49 and :173"
+    ]
+  }
+}

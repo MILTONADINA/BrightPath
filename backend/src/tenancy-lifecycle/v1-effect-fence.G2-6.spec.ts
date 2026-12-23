@@ -804,9 +804,9 @@ describe('PREFLIGHT G2.6 grant revocation (BP-GRANT-REVOKE-001)', () => {
     }
   });
 
-  it('the shipped locale-policy capability source grants nothing (no grant can outlive revocation)', async () => {
+  it('the locale-policy capability source answers no school for an unlisted capability', async () => {
     await expect(
-      new LocalePolicyCapabilityService().organizationsWith(
+      new LocalePolicyCapabilityService({} as never).organizationsWith(
         TENANT_A,
         PRINCIPAL_A1,
         'x' as never,

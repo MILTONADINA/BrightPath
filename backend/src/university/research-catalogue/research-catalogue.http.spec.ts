@@ -94,7 +94,9 @@ describe('feature 77 research catalogue over HTTP', () => {
     for (const res of [
       await http().get(BASE),
       await http().post(BASE).send(BODY),
-      await http().post(`${BASE}/${intent(5)}/revoke`).send({}),
+      await http()
+        .post(`${BASE}/${intent(5)}/revoke`)
+        .send({}),
     ]) {
       expect(res.status).toBe(404);
       expect(res.body.code).toBe('RELEASE.OPERATION.DISABLED');

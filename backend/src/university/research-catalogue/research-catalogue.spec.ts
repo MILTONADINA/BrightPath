@@ -196,9 +196,9 @@ describe('feature 77 research catalogue lifecycle', () => {
 
     it('leaves another school free to activate the same family', async () => {
       await activate(1);
-      await expect(
-        activate(2, '2027.1', OTHER_SCHOOL),
-      ).resolves.toMatchObject({ live: true });
+      await expect(activate(2, '2027.1', OTHER_SCHOOL)).resolves.toMatchObject({
+        live: true,
+      });
     });
   });
 
@@ -305,13 +305,15 @@ describe('feature 77 research catalogue lifecycle', () => {
       const first = await activate(1);
       await revoke(first.id, 2);
       expect(
-        jest.mocked(writeAuditWithFact).mock.calls.map(([tx, args]) => [
-          tx,
-          args.data.action,
-          args.data.school_id,
-          args.data.tenant_id,
-          args.data.user_id,
-        ]),
+        jest
+          .mocked(writeAuditWithFact)
+          .mock.calls.map(([tx, args]) => [
+            tx,
+            args.data.action,
+            args.data.school_id,
+            args.data.tenant_id,
+            args.data.user_id,
+          ]),
       ).toEqual([
         [db, 'research.family.activated', SCHOOL, TENANT, APPROVER],
         [db, 'research.family.revoked', SCHOOL, TENANT, APPROVER],

@@ -13,7 +13,11 @@ export const intent = (n: number) =>
 
 export type Row = Record<string, unknown> & { id: string };
 
-function matches(row: Row, where: Record<string, unknown>, db: FakeDb): boolean {
+function matches(
+  row: Row,
+  where: Record<string, unknown>,
+  db: FakeDb,
+): boolean {
   return Object.entries(where).every(([key, expected]) => {
     if (key === 'OR') {
       return (expected as Record<string, unknown>[]).some((part) =>
@@ -25,7 +29,11 @@ function matches(row: Row, where: Record<string, unknown>, db: FakeDb): boolean 
       return !db.revocations.some((r) => r.activation_id === row.id);
     }
     const actual = row[key];
-    if (expected && typeof expected === 'object' && !(expected instanceof Date)) {
+    if (
+      expected &&
+      typeof expected === 'object' &&
+      !(expected instanceof Date)
+    ) {
       const { gt, lte } = expected as { gt?: Date; lte?: Date };
       if (!(actual instanceof Date)) return false;
       return gt ? actual > gt : actual <= (lte as Date);
@@ -54,7 +62,8 @@ export class FakeDb {
   }
 
   private hydrate(row: Row, args: ReadArgs) {
-    if (!args.include?.research_family_activation_revocations) return { ...row };
+    if (!args.include?.research_family_activation_revocations)
+      return { ...row };
     return {
       ...row,
       research_family_activation_revocations:
@@ -88,7 +97,13 @@ export class FakeDb {
         Promise.resolve(this.read(rows(), args)),
       ),
       create: jest.fn(
-        ({ data, include }: { data: object; include?: ReadArgs['include'] }) => {
+        ({
+          data,
+          include,
+        }: {
+          data: object;
+          include?: ReadArgs['include'];
+        }) => {
           const row = { revoked_at: null, ...data, id: this.id() } as Row;
           rows().push(row);
           return Promise.resolve(this.hydrate(row, { where: {}, include }));

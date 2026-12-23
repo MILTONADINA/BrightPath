@@ -108,12 +108,7 @@ export function activateFamily(
       },
       include: WITH_REVOCATION,
     });
-    await auditCatalogueChange(
-      tx,
-      scope,
-      'research.family.activated',
-      created,
-    );
+    await auditCatalogueChange(tx, scope, 'research.family.activated', created);
     return activationView(created);
   });
 }
@@ -129,10 +124,9 @@ export function revokeActivation(
   const school = { tenant_id: tenantId, organization_id: organizationId };
   const intentId = dto.intent_id.toLowerCase();
   return change(deps, scope, async (tx) => {
-    const replayed =
-      await tx.research_family_activation_revocations.findFirst({
-        where: { tenant_id: tenantId, intent_id: intentId },
-      });
+    const replayed = await tx.research_family_activation_revocations.findFirst({
+      where: { tenant_id: tenantId, intent_id: intentId },
+    });
     if (
       replayed &&
       !(

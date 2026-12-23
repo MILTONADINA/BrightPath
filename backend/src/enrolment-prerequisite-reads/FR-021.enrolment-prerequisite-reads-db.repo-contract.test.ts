@@ -19,6 +19,9 @@ import { seedTestCursorRoot } from './enrolment-prerequisite-reads.spec-helper';
  * migration chain, through the real Prisma client: the reads' SQL (tenant,
  * school, learner, unconsumed and kind predicates, uuid keyset) and the real
  * create operation, with its database triggers, on every record listed.
+ * The (tenant, school, learner) foreign key already keeps a record of another
+ * tenant or school from naming this learner, so the tenant and school
+ * predicates are proven by rows written with that check switched off.
  * Reads supabase/migrations, so it is a repo-contract test (gate [84]).
  * One connection: interleaving only, not multi-connection locking. The audit
  * writer is a stub.
@@ -300,6 +303,35 @@ describe('FR-021 prerequisite reads on the committed migration chain', () => {
       next_cursor: null,
       complete: true,
     });
+  });
+
+  it('leaves out another tenant’s and another school’s record by its own predicates', async () => {
+    const child = await learner(home);
+    const own = await authorize(home, child, 'ACCEPTED_OFFER');
+    const row = {
+      tenant_id: home.tenantId,
+      organization_id: home.organizationId,
+      learner_id: child,
+      prerequisite_kind: 'ACCEPTED_OFFER',
+      authorized_by: home.actorId,
+    };
+    // Each row differs from a listable one in one column only.
+    const outside = [
+      { ...row, id: randomUUID(), tenant_id: abroad.tenantId },
+      { ...row, id: randomUUID(), organization_id: abroad.organizationId },
+    ];
+    await db.prisma.$transaction([
+      db.prisma.$executeRaw`SET LOCAL session_replication_role = replica`,
+      db.prisma.enrolment_prerequisite_records.createMany({ data: outside }),
+    ]);
+    await expect(
+      db.prisma.enrolment_prerequisite_records.count({
+        where: { learner_id: child },
+      }),
+    ).resolves.toBe(3);
+
+    const page = await list(home, child);
+    expect(page.data.map((record) => record.id)).toEqual([own]);
   });
 
   it('refuses another school’s holder and reads nothing of another tenant', async () => {

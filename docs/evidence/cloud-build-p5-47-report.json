@@ -30,7 +30,9 @@
   "commits": [
     "bc8bd1b36 docs(evidence): map p5-47 open spec rows to tests and blockers",
     "26e77ef0b test(sync): prove feature 14 FR-002 offline-changed state is not authority on reconnect",
-    "this report is the commit after 26e77ef0b"
+    "d707d9739 docs(evidence): report p5-47 as partial with the open rows and owner actions",
+    "e3a62e4aa docs(evidence): add the intent-retention red run and exact lines to the p5-47 report",
+    "one last commit, the branch head, corrects this commit list"
   ],
   "checks": {
     "jest src/sync/feature-14-fr-002-reconnect-authority.row-proof.spec.ts": "Tests: 5 passed, 5 total",

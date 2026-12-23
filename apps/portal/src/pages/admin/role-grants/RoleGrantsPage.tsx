@@ -6,10 +6,11 @@ import { useCapabilityProjection } from '@/components/navigation/capability-proj
 import { useStepUp } from '@/components/web-session/useStepUp';
 
 import { newIntentId } from '@/lib/domain-persistence/intent-id';
-import { grantAdmission, soleGrantSchool } from './grant-access';
+import { grantAdmission } from './grant-access';
+import { useGrantSchool } from './grant-school';
+import { NamedApproversLink } from './NamedApproversLink';
 import {
   fetchGrantCandidates,
-  fetchGrants,
   grantError,
   isDefiniteGrantRefusal,
   sendGrantRequest,
@@ -27,21 +28,12 @@ import { EMPTY_GRANT_ISSUE, hasGrantIssueInput } from './grant-issue-draft';
 import { useRevocationDraft } from './useRevocationDraft';
 
 export default function RoleGrantsPage() {
-  const { profile, getCurrentOrganizationId } = useAuth();
+  const { profile } = useAuth();
   const projection = useCapabilityProjection();
   const access = grantAdmission(projection);
-  const profileSchool = getCurrentOrganizationId();
   const admitted = access.issue || access.revoke;
-  // An invited administrator's profile names no school: read the caller's own ACTIVE grants (guarded) instead.
-  const ownGrants = useQuery({
-    queryKey: ['grant-own-school', profile?.tenant_id, profile?.id],
-    queryFn: () =>
-      fetchGrants({ page: 1, limit: 100, principalId: profile?.id ?? '', status: 'active' }),
-    enabled: admitted && !profileSchool && !!profile?.id,
-    staleTime: 0,
-  });
-  const school = profileSchool ?? (ownGrants.data ? soleGrantSchool(ownGrants.data.data) : null);
-  if (projection.status === 'loading' || (admitted && !profileSchool && ownGrants.isLoading)) {
+  const { school, loading } = useGrantSchool(admitted);
+  if (projection.status === 'loading' || loading) {
     return <Skeleton aria-label="Loading access" />;
   }
   if (!admitted || !school) {
@@ -177,6 +169,7 @@ function GrantWorkspace({
           You can grant only what you can do yourself within your delegation authority. Access
           changes need a connection.
         </Typography>
+        <NamedApproversLink />
         {!online && (
           <Alert severity="warning">
             Access changes need a connection. Reconnect before retrying.

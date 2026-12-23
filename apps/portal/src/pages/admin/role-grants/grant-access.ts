@@ -2,12 +2,17 @@ import type { CapabilityProjection } from '@/components/navigation/capability-pr
 import { isProjectionStale } from '@/components/navigation/capability-projection/capabilityProjectionStore';
 
 export const GRANTS_PATH = '/admin/role-grants';
+export const NAMED_APPROVERS_PATH = `${GRANTS_PATH}/approvers`;
 export const ISSUE_OPERATION = 'BP-GRANT-ISSUE-001';
 export const REVOKE_OPERATION = 'BP-GRANT-REVOKE-001';
 
 /** A ready, fresh projection (GET /me/capabilities) that admits `operation`. */
 export function projectionAdmits(projection: CapabilityProjection, operation: string): boolean {
-  return projection.status === 'ready' && !isProjectionStale(projection, Date.now()) && projection.admitted.has(operation);
+  return (
+    projection.status === 'ready' &&
+    !isProjectionStale(projection, Date.now()) &&
+    projection.admitted.has(operation)
+  );
 }
 
 /**
@@ -16,7 +21,10 @@ export function projectionAdmits(projection: CapabilityProjection, operation: st
  * every call.
  */
 export function grantAdmission(projection: CapabilityProjection) {
-  return { issue: projectionAdmits(projection, ISSUE_OPERATION), revoke: projectionAdmits(projection, REVOKE_OPERATION) };
+  return {
+    issue: projectionAdmits(projection, ISSUE_OPERATION),
+    revoke: projectionAdmits(projection, REVOKE_OPERATION),
+  };
 }
 
 /**
@@ -24,7 +32,11 @@ export function grantAdmission(projection: CapabilityProjection) {
  * (a server-authorized read, the same rule the backend applies when a profile names no school). Zero or several
  * schools fail closed: choosing among several is the feature-41 context switch.
  */
-export function soleGrantSchool(grants: readonly { school_id: string | null; state: string }[]): string | null {
-  const schools = new Set(grants.filter((g) => g.state === 'ACTIVE' && g.school_id).map((g) => g.school_id as string));
+export function soleGrantSchool(
+  grants: readonly { school_id: string | null; state: string }[]
+): string | null {
+  const schools = new Set(
+    grants.filter((g) => g.state === 'ACTIVE' && g.school_id).map((g) => g.school_id as string)
+  );
   return schools.size === 1 ? [...schools][0] : null;
 }

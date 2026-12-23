@@ -939,7 +939,7 @@ These rows are NOT in `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json` and are
 | FR-036: no permission read decides on part of a list | FR-036 | `JEST-CASE backend/src/auth/bounded-permission-reads.spec.ts::refuses at 201 and writes nothing` |
 | FR-036: an exit removes everything, whatever its size | FR-036 | `JEST-CASE backend/src/auth/principal-exit-fence.revocation.spec.ts::ends a grant that has not started, so it never becomes live` |
 | FR-036: a long history does not stop an exit | FR-036 | `JEST-CASE backend/src/auth/principal-exit-fence.nomination.spec.ts::completes for a leaver with 200 withdrawn nominations, and ends the role grant` |
-| FR-040: the administrator names an approver from School access | FR-040 | `VITEST-CASE apps/portal/src/pages/admin/role-grants/approvers/FR-040.named-approvers.test.tsx::names a picked colleague from School access after step-up and reads the list again` |
+| FR-040: the administrator names an approver from School access | FR-040 | `VITEST-CASE apps/portal/src/tests/pages/admin/role-grants/FR-040.named-approvers.test.tsx::names a picked colleague from School access after step-up and reads the list again` |
 
 ---
 

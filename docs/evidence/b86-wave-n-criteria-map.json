@@ -33,6 +33,14 @@
         "name": "pages the list at most 100 at a time and reads one version by id"
       },
       {
+        "file": "backend/src/learner-membership/progression-policies.http.spec.ts",
+        "name": "lets two school-named people draft, list, read and approve with no older operation grant"
+      },
+      {
+        "file": "backend/src/learner-membership/progression-policy-tenancy.spec.ts",
+        "name": "lists and reads only the own school"
+      },
+      {
         "file": "backend/src/learner-membership/progression-policy-publication.spec.ts",
         "name": "answers not named yet, then not named, and grants nothing to the drafting grant"
       },
@@ -47,6 +55,10 @@
       {
         "file": "backend/src/learner-membership/progression-policies.release-gate.spec.ts",
         "name": "release guard refuses %s with the compiled catalogue, and would admit a planted entry"
+      },
+      {
+        "file": "backend/src/learner-membership/progression-policies.release-gate.spec.ts",
+        "name": "answers disabled to %s %s"
       },
       {
         "file": "backend/src/wiring/wave-n.wiring.module.spec.ts",
@@ -75,7 +87,7 @@
       "Release catalogue entries: no requirement register row describes policy publication, so all four routes are listed as \"no row\".",
       "Public contracts: backend/openapi.json and the generated TypeScript and Dart projections are stale and were not regenerated.",
       "Screens: none in this round.",
-      "Drafting and reading need the school-issued progression.policy.approve grant, whose issuer has no bootstrap path and no HTTP route."
+      "No HTTP route appoints a school-named approver at this head (backend/src/approver-grants has no controller), so no production caller can be named for progression.policy yet."
     ]
   }
 ]

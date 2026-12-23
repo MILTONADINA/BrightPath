@@ -2,6 +2,24 @@
   "first_line": "SCHEMA VERSION 10 TAKEN BY THIS BRANCH",
   "verdict": "DONE on the host: AC1 to AC6, FR-030 and the FR-016 and FR-017 native row proofs pass; no device proof and no independent review yet",
   "base": "44978dfb4c",
+  "repair_round_2": {
+    "verifier_report": "verifier-flutter-pull-projection-d0fd45890e.json",
+    "B2": {"red": "capacity refusal labelling a revoked lease or scope: Expected: 'LEASE_REVOKED' / Actual: <null> (overtaken) and 'PARTITION_FENCED' (switched); renewal: Expected: locked / Actual: failed", "mutant": "a label counts only under 403: five tests fail"},
+    "sign_in_rule": {"red": "expired token: Expected: signInRequired / Actual: locked; 401 after sign-out: Expected: empty / a lock record", "mutants": "a 401 locks again: five tests fail; a sign-in step locks: one test fails"},
+    "what_still_locks": "locking codes under any status, a label with an ended lease or scope, and a forbidding 403 (the server states lost school scope that way: sync-helper.service.ts resolvePullScope)",
+    "closed": ["FU1 an expired token locks the partition", "FU2 a 401 after sign-out writes a lock record"],
+    "covering_run": "+1124: All tests passed!",
+    "screen": "one wording line, SIGN_IN_REQUIRED; /offline/preload stays refused under the default rules",
+    "open": [
+      "preload status can read complete after a resync removed the rows (must close before the pull is wired)",
+      "rows under a later-narrowed approval stay (before a second approval version)",
+      "F4: a first activation removes other owners' rows but keeps their cursor",
+      "FU3: a locked record with no descriptor is labelled DESCRIPTOR_UNREADABLE, not the revocation",
+      "FU4: a renewal answered ACTIVE after a revocation reports renewed while the partition stays locked",
+      "each FR-031 (AC-n) title credits the whole row alone; one title naming both ids should prove it and the others drop the label",
+      "unchanged from base: the retained-report client purges its copy on any server error, a 401 included, which the sign-in rule would call a loss"
+    ]
+  },
   "repair_round_1_school_change": {
     "source": "verifier probes on fdc8f7bf3d, relayed by the CTO",
     "a_first_pull_across_a_school_change": {"red": "Expected: PullOutcome.fenced / Actual: PullOutcome.applied", "cause": "hydration wipes the old school's data before it publishes the new school; the held fence still named the old school and the wiped copy looked untouched", "fix": "the fence is held in the same tick a re-hydration starts and released by the next activation", "mutant": "hold() does not hold: AC-7 and the reload test fail"},

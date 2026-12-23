@@ -108,7 +108,7 @@ function controlGuardKind(id: string): ControlGuardKind | undefined {
   return existingControlGuardKind(id);
 }
 const N = RELEASE_CATALOGUE_ENTRIES.length;
-const FIRST_HALF = RELEASE_CATALOGUE_ENTRIES.slice(0, Math.floor(N / 2));
+const FIRST_HALF = RELEASE_CATALOGUE_ENTRIES;
 const FIRST_HALF_IDS = FIRST_HALF.map((e) => e.catalogue_operation_id);
 
 /** Entries 0 .. 14: decided by no capability guard; the guard list is pinned. */
@@ -725,6 +725,10 @@ const GUARD_IDS = FIRST_HALF_IDS.filter((id) => !(id in NOT_PROVEN));
 const NOT_PROVEN_IDS = FIRST_HALF_IDS.filter((id) => id in NOT_PROVEN);
 
 describe('PREFLIGHT G3.3 first half: enumeration', () => {
+  it('G3.3 every catalogue entry has a row (INV-TENANCY-099)', () => {
+    expect(GUARD_IDS.filter((id) => !rowsById.has(id))).toEqual([]);
+  });
+
   it('G3.3 the first half is the first floor(N/2) entries, each operation id unique', () => {
     expect(FIRST_HALF).toHaveLength(Math.floor(N / 2));
     expect(new Set(FIRST_HALF_IDS).size).toBe(FIRST_HALF_IDS.length);

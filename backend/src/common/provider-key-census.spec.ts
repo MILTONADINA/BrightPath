@@ -41,18 +41,8 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-function repositorySources(): CustodySources {
-  const source = new Map<string, string>();
-  for (const file of walk(SRC)) {
-    const rel = relative(SRC, file).split(sep).join('/');
-    if (!RECORD_FILES.includes(rel))
-      source.set(rel, readFileSync(file, 'utf8'));
-  }
-  const templates = TEMPLATES.map((file) =>
-    readFileSync(join(SRC, '..', file), 'utf8'),
-  );
-  return { source, templates };
-}
+const moduleName = (file: string): string =>
+  relative(SRC, file).split(sep).join('/');
 
 const entry = (over: Partial<ProviderKeyEntry> = {}): ProviderKeyEntry => ({
   name: 'ACME_API_KEY',
@@ -83,7 +73,17 @@ const sources = (
 const READS_ACME = { 'acme/acme.client.ts': 'const k = env.ACME_API_KEY;' };
 
 describe('FR-023 provider key census (feature 80)', () => {
-  const real = repositorySources();
+  // The shipped text goes straight into the analyser that the seeded cases prove.
+  const real: CustodySources = {
+    source: new Map<string, string>(
+      walk(SRC)
+        .filter((file) => !RECORD_FILES.includes(moduleName(file)))
+        .map((file) => [moduleName(file), readFileSync(file, 'utf8')]),
+    ),
+    templates: TEMPLATES.map((file) =>
+      readFileSync(join(SRC, '..', file), 'utf8'),
+    ),
+  };
   const gaps = custodyGaps(
     real,
     SECRET_INVENTORY,

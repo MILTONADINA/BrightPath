@@ -1,0 +1,377 @@
+{
+  "brief": "docs/evidence/cloud-tasks/lead-repair-direct-message-proof.md (repair round 1)",
+  "base": "feature/cloud-direct-message-proof-20261222 @ 5657c8c02b5a7cc3b3ff40bb8ba95824bcea725c",
+  "branch": "feature/cloud-direct-message-proof-fix1-20261222",
+  "verdict": "PARTIAL",
+  "verdict_reason": "F1 to F6 (four high, two medium) need files outside the lane, so they are open. F11 and F15 too. Closed: F7, F8, F9, F10, F12, F13, F14. Nothing is admitted, enabled or activated.",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "high",
+      "status": "left",
+      "test": "owner test (text in owner_must_add, not committed): F1a a direct conversation takes no third member; F1b a direct conversation holding three members sends nothing",
+      "failing_line": "probe at 5657c8c0: Tests:       12 failed, 1 passed, 13 total (this test among the 12)",
+      "passing_line": "Not committed. Green only with the owner_must_add patch applied in the working tree.",
+      "commit": "",
+      "why_left": "The fix is in conversation-participants.service.ts and conversation-send-policy.service.ts, both outside the lane (the first is held by another cloud agent)."
+    },
+    {
+      "id": "F2",
+      "severity": "high",
+      "status": "left",
+      "test": "owner test (text in owner_must_add, not committed): F2a parent to an unrelated parent is refused; F2b (4 pairs with an unrelated student)",
+      "failing_line": "probe at 5657c8c0: Tests:       12 failed, 1 passed, 13 total (this test among the 12)",
+      "passing_line": "Not committed. Green only with the owner_must_add patch applied in the working tree.",
+      "commit": "",
+      "why_left": "The fix is in conversation-send-policy.helper.ts and .service.ts, outside the lane. Which relationship-bound pairs may message also needs a decision (needs_decision)."
+    },
+    {
+      "id": "F3",
+      "severity": "high",
+      "status": "left",
+      "test": "owner test (text in owner_must_add, not committed): F3 a recipient with every role revoked is refused",
+      "failing_line": "probe at 5657c8c0: Tests:       12 failed, 1 passed, 13 total (this test among the 12)",
+      "passing_line": "Not committed. Green only with the owner_must_add patch applied in the working tree.",
+      "commit": "",
+      "why_left": "The fix is in conversation-send-policy.service.ts, outside the lane."
+    },
+    {
+      "id": "F4",
+      "severity": "high",
+      "status": "left",
+      "test": "owner test (text in owner_must_add, not committed): F4a no role here; F4b a role row here",
+      "failing_line": "probe at 5657c8c0: Tests:       12 failed, 1 passed, 13 total (this test among the 12)",
+      "passing_line": "Not committed. Green only with the owner_must_add patch applied in the working tree.",
+      "commit": "",
+      "why_left": "The fix is in conversation-send-policy.service.ts, outside the lane."
+    },
+    {
+      "id": "F5",
+      "severity": "medium",
+      "status": "left",
+      "test": "owner test (text in owner_must_add, not committed): F5 a direct send with no remaining counterpart is refused",
+      "failing_line": "probe at 5657c8c0: Tests:       12 failed, 1 passed, 13 total (this test among the 12)",
+      "passing_line": "Not committed. Green only with the owner_must_add patch applied in the working tree.",
+      "commit": "",
+      "why_left": "The fix is in conversation-send-policy.service.ts, outside the lane."
+    },
+    {
+      "id": "F6",
+      "severity": "medium",
+      "status": "left",
+      "test": "owner test (text in owner_must_add, not committed): F6 an admin of one school cannot message a parent of another",
+      "failing_line": "probe at 5657c8c0: Tests:       12 failed, 1 passed, 13 total (this test among the 12)",
+      "passing_line": "Not committed. Green only with the owner_must_add patch applied in the working tree.",
+      "commit": "",
+      "why_left": "The fix is in the send policy, outside the lane, and staff cross-school reach is a product decision (needs_decision)."
+    },
+    {
+      "id": "F7",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts: FR-027: a parent sending to a teacher with no school relationship is refused before any write, notification or conversation touch (and the narrowed describe title)",
+      "failing_line": "Tests:       1 failed, 8 skipped, 9 total (relationship refusal disabled in the policy service)",
+      "passing_line": "Tests:       8 skipped, 1 passed, 9 total",
+      "commit": "31a34944",
+      "why_left": "",
+      "note": "Titles narrowed to what is proven. Red before the rename for the new title filter: Tests:       9 skipped, 9 total (no test carried the narrower statement)."
+    },
+    {
+      "id": "F8",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/messages/direct-message-proof.repo-contract.test.ts: revoked participant: a sender who was never in this conversation is refused although they are in another one",
+      "failing_line": "Tests:       1 failed, 121 skipped, 122 total (conversation_id removed from verifyParticipant)",
+      "passing_line": "Tests:       121 skipped, 1 passed, 122 total",
+      "commit": "5a4c4623",
+      "why_left": "",
+      "note": ""
+    },
+    {
+      "id": "F9",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/messages/direct-message-proof.repo-contract.test.ts: a send decides on its own tenant's rows only (restriction, role matrix, settings, fresh attachment URL, notification sender name)",
+      "failing_line": "Tests:       1 failed, 121 skipped, 122 total for each of the five tenant predicates removed",
+      "passing_line": "Tests:       121 skipped, 1 passed, 122 total for each",
+      "commit": "5a4c4623",
+      "why_left": "",
+      "note": ""
+    },
+    {
+      "id": "F10",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts: attachment file id test now asserts the sender school read is { id, tenant_id }",
+      "failing_line": "Tests:       1 failed, 8 skipped, 9 total (tenant_id removed in messages-attachment.helper.ts)",
+      "passing_line": "Tests:       8 skipped, 1 passed, 9 total",
+      "commit": "31a34944",
+      "why_left": "",
+      "note": "A query-shape assertion: a foreign sender cannot be built behaviourally because the file query that follows is tenant and school scoped."
+    },
+    {
+      "id": "F11",
+      "severity": "low",
+      "status": "left",
+      "test": "temporary query-shape test in FR-027.BP-MESSAGE-DIRECT-001.spec.ts, not committed: \"the conversation timestamp update carries the tenant\" (source under F1-F6, F11 patch note: add it with the fix)",
+      "failing_line": "Tests:       1 failed, 9 skipped, 10 total (at 5657c8c0 code, missing tenant_id)",
+      "passing_line": "Not committed. With the owner patch and profiles.findMany added to the mock: Tests:       10 passed, 10 total",
+      "commit": "",
+      "why_left": "messages-send.service.ts is outside the lane and held by another cloud agent. No behavioural test can fail: the database trigger \"Conversation message tenant does not match its conversation\" already refuses a foreign conversation, so this is defence in depth and its proof is a query-shape test that must land with the fix."
+    },
+    {
+      "id": "F12",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/record-boundaries/messages/FR-027.v1-disabled-guards.spec.ts: the block read runs inside the writing transaction (root client mock asserted not called)",
+      "failing_line": "Tests:       1 failed, 5 skipped, 6 total (block read moved to this.prisma)",
+      "passing_line": "Tests:       5 skipped, 1 passed, 6 total",
+      "commit": "6d216518",
+      "why_left": "",
+      "note": ""
+    },
+    {
+      "id": "F13",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/messages/direct-message-proof.repo-contract.test.ts: with the grant source the product binds, no send is accepted (4 sends and the module binding)",
+      "failing_line": "capability check removed: Tests:       4 failed, 118 skipped, 122 total; module binding changed: Tests:       1 failed, 121 skipped, 122 total",
+      "passing_line": "Tests:       118 skipped, 4 passed, 122 total; binding restored: Tests:       121 skipped, 1 passed, 122 total",
+      "commit": "5a4c4623, 8382c211",
+      "why_left": "",
+      "note": "The wrong sentence at docs/evidence/cloud-direct-message-proof-report.json:183 is corrected in 8382c211; the tests pin the fact it states."
+    },
+    {
+      "id": "F14",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/messages/direct-message-proof.repo-contract.test.ts: suite title now ends \"(guard proofs only; disabled in V1 per OWNER-COMMS-001, built and enabled is not proven)\"",
+      "failing_line": "jest -t \"disabled in V1 per OWNER-COMMS-001\" before the rename: Tests:       98 skipped, 98 total",
+      "passing_line": "after the rename: Tests:       98 passed (of the 98 then present)",
+      "commit": "5a4c4623",
+      "why_left": "",
+      "note": "A title change has no guard to mutate; the red line is that no test name carried the statement."
+    },
+    {
+      "id": "F15",
+      "severity": "low",
+      "status": "left",
+      "test": "gate [84] of scripts/ci-local-gates.sh",
+      "failing_line": "scripts/ci-local-gates.sh:2817 still reads jest_repo_contract_floor 439",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "A floor in a script; the rules forbid moving it. Exact change under owner_must_add."
+    }
+  ],
+  "criteria": {
+    "AC1": "still open: revoked role, unrelated pairs and a third party in a direct thread have no guard (F1 to F4)",
+    "AC2": "passed in the earlier report; the PostgreSQL suite still passes",
+    "AC3": "open in part: the unnoticed predicates of F8 and F9 and F10 now each have a failing test; unguarded pairs still reach another school (F2, F6) until the owner patch lands",
+    "AC4": "closed: titles narrowed (F7) and the disabled statement is in the suite title (F14)"
+  },
+  "spec_map": [
+    {
+      "clause": "FR-027 revoked participant",
+      "tests": [
+        "backend/src/messages/direct-message-proof.repo-contract.test.ts: a sender who was never in this conversation is refused"
+      ],
+      "open": [
+        "F3 recipient with no role"
+      ]
+    },
+    {
+      "clause": "FR-027 server-derived two-party audience",
+      "tests": [],
+      "open": [
+        "F1",
+        "F5"
+      ]
+    },
+    {
+      "clause": "FR-027 unrelated relationship",
+      "tests": [
+        "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts: parent to teacher with no school relationship"
+      ],
+      "open": [
+        "F2",
+        "F6"
+      ]
+    },
+    {
+      "clause": "tenant predicates on the send path",
+      "tests": [
+        "backend/src/messages/direct-message-proof.repo-contract.test.ts: a send decides on its own tenant's rows only; only what is in force for this send decides it"
+      ],
+      "open": [
+        "F4",
+        "F11"
+      ]
+    },
+    {
+      "clause": "FR-027 block read inside the writing transaction",
+      "tests": [
+        "backend/src/record-boundaries/messages/FR-027.v1-disabled-guards.spec.ts"
+      ]
+    },
+    {
+      "clause": "FR-027 disabled in V1 (OWNER-COMMS-001)",
+      "tests": [
+        "backend/src/messages/direct-message-proof.repo-contract.test.ts: with the grant source the product binds, no send is accepted"
+      ]
+    }
+  ],
+  "owner_patch_verification": {
+    "owner_tests_at_head": "Tests:       12 failed, 12 total",
+    "with_patch": "owner tests plus the piece PostgreSQL suite: Tests:       134 passed, 134 total",
+    "type_check_with_patch": "tsc exit 0",
+    "lint_with_patch": "eslint exit 0 on the five service and helper files and the owner test file",
+    "state": "Reversed after each run. None of it is committed."
+  },
+  "sibling_sweep": {
+    "result": "31 predicate removals on the send path, each failed at least one test; 0 survivors.",
+    "covered": "membership (user, tenant, left_at), audience (conversation, tenant, left_at), recipient and sender role tenant, block tenant and state, restriction (scope, subject, conversation, expiry, start), replay lookups (conversation, sender, tenant; before and after the unique violation), attachment check (tenant, school, uploader, category, deleted, lifecycle), fresh URL (category, deleted, entity type, entity id)",
+    "first_pass": "Before the sibling tests, block state, restriction scope/subject/expiry, the replay sender after a unique violation, the attachment deleted and lifecycle filters and four fresh-URL filters were not noticed.",
+    "not_swept": "the identity.relationships fragment (flag off) and the relationship directory queries (the earlier round removed 58 predicates there)"
+  },
+  "needs_decision": [
+    {
+      "finding": "F2",
+      "question": "Which relationship-bound pairs may send a direct message?",
+      "recommended": "Fail closed: only parent and educator with a proven school relationship (what the patch does; FR-027 says an unrelated relationship MUST NOT disclose).",
+      "alternative": "Also allow pairs that share a school. That is wider than the spec text."
+    },
+    {
+      "finding": "F6",
+      "question": "May staff whose role removes the relationship check message a person in another school of the same group?",
+      "recommended": "No: the recipient must hold a role in a school the sender's roles cover (what the patch does).",
+      "alternative": "Keep tenant-wide reach for named roles by an explicit grant, not by a role label."
+    }
+  ],
+  "design_choices": [
+    "F11 is proven by query shape only, because the database already refuses the write.",
+    "In the patch the new audience checks run after the relationship refusals, so existing refusal messages do not change.",
+    "buildSendPath takes the grant source as an argument with the previous always-granted stub as its default, so the product binding can be tested.",
+    "The unsafe-content input moved to a JSON fixture so the FR-018 source scan no longer matches a test file."
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts",
+      "what": "describe title",
+      "old": "BP-MESSAGE-DIRECT-001 FR-027 (two-party audience NOT_PROVEN: a send with no related counterpart in this tenant is not refused; disabled in V1 per OWNER-COMMS-001) a direct message never duplicates or fabricates delivery",
+      "new": "BP-MESSAGE-DIRECT-001 FR-027 (two-party audience NOT_PROVEN: only parent-educator pairs are relationship checked, a direct thread can hold a third party, and a send with no remaining counterpart is not refused; disabled in V1 per OWNER-COMMS-001) a replayed or refused direct message stores and delivers nothing new"
+    },
+    {
+      "file": "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts",
+      "what": "test title",
+      "old": "FR-027: an unrelated relationship is refused before any write, notification or conversation touch",
+      "new": "FR-027: a parent sending to a teacher with no school relationship is refused before any write, notification or conversation touch"
+    },
+    {
+      "file": "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts",
+      "what": "added assertion",
+      "old": "",
+      "new": "expect(prisma.profiles.findFirst.mock.calls[0][0].where).toEqual({ id: 'parent-1', tenant_id: 't1' })"
+    },
+    {
+      "file": "backend/src/record-boundaries/messages/FR-027.v1-disabled-guards.spec.ts",
+      "what": "added assertion",
+      "old": "",
+      "new": "expect(rootBlockFind).not.toHaveBeenCalled()"
+    },
+    {
+      "file": "backend/src/messages/direct-message-proof.repo-contract.test.ts",
+      "what": "suite title",
+      "old": "BP-MESSAGE-DIRECT-001 FR-027",
+      "new": "BP-MESSAGE-DIRECT-001 FR-027 (guard proofs only; disabled in V1 per OWNER-COMMS-001, built and enabled is not proven)"
+    },
+    {
+      "file": "backend/src/messages/direct-message-proof.repo-contract.test.ts",
+      "what": "unsafe content assertion, stricter",
+      "old": "not.toMatch(/<script|onerror|alert/i)",
+      "new": "not.toMatch(/script|onerror|alert/i)"
+    }
+  ],
+  "found_outside_the_findings": [
+    {
+      "what": "The base head failed an existing test because of the piece: communication/communication-disclosure-minimisation.spec.ts matched the literal markup in direct-message-proof.repo-contract.test.ts.",
+      "base_last_line": "Tests:       1 failed, 13 passed, 14 total",
+      "head_last_line": "Tests:       14 passed, 14 total",
+      "commit": "5a4c4623"
+    }
+  ],
+  "commits": [
+    {
+      "sha": "31a34944",
+      "subject": "test(messages): FR-027 titles name the unproven pairs and gaps; assert the sender school read is tenant scoped"
+    },
+    {
+      "sha": "6d216518",
+      "subject": "test(record-boundaries): FR-027 block read is seen only through the writing transaction"
+    },
+    {
+      "sha": "5a4c4623",
+      "subject": "test(messages): FR-027 non-participant, send-path predicates, product grant source; keep attack text out of the FR-018 source scan"
+    },
+    {
+      "sha": "8382c211",
+      "subject": "docs(evidence): FR-027 report states the send-policy gaps are latent behind the deny-all grant"
+    },
+    {
+      "sha": "(this commit)",
+      "subject": "the fix1 report"
+    }
+  ],
+  "gates": {
+    "how": "Each section was run from a scratch copy of its own block in scripts/ci-local-gates.sh.",
+    "[5]": "PASS: 8270 backend files, 1693 findMany calls, zero unbounded",
+    "[5a]": "capped-result completeness ratchet: PASS (0 frozen finding(s), 0 resolved fingerprint(s))",
+    "[6]": "RED here. Build PASS and the retained build receipt is CURRENT. Four sub-checks fail: hosted operator concurrency (spawnSync initdb ENOENT); ADR-007 Amendment 4 signing script and owner signature receipt tool (spawnSync /usr/bin/ssh-keygen ENOENT); owner-cells packet (ssh-keygen ENOENT, and \"the receipt's last commit d4c7d411d50f is not an ordinary one-parent commit\"). The piece changes no script or receipt. The edge and control-plane rows check failed first because origin/dev was not fetched; after git fetch origin dev: 18 of 18 pass.",
+    "[8]": "PASS: portal export boundary guard (the section's last line). Its TypeScript semgrep ratchet was SKIPPED: semgrep not installed.",
+    "[10]": "PASS (15432 backend, 8408 portal, 797 flutter, 605 edge files scanned)",
+    "[11]": "PASS",
+    "[14]": "PASS",
+    "[15a]": "PASS (backend lint:ci). The portal half, 15b, was cut off by this session's time limit; the piece changes no portal file.",
+    "[34b]": "PASS (improved \u2014 tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update); baseline not touched",
+    "[35]": "PASS: all 109 gates parsed and 541 active gate sources scanned; every tree walk has a non-empty per-root floor",
+    "[36]": "PASS: 7163 backend suites \u2014 0 orphans; last line PASS: 627 Flutter test files \u2014 0 orphans",
+    "[43]": "PASS (29 selftest cases, then the tree)",
+    "[44]": "PASS (behavioural proofs and cross-surface source proofs)",
+    "[64]": "PASS (11/11, floor 11)",
+    "[68]": "PASS: no third-party source text in 1518 tracked Markdown files (floor 200); no reference names in tracked text or paths",
+    "[84]": "PASS (638/638, floor 439); section last line PASS: 7072 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+    "[85]": "PASS: INV-VERIFY-010 \u2014 491 gate sources, 152 directory walkers; no absent-root fallback turns missing evidence into a pass",
+    "[89]": "PASS: 32 known guard(s) without admission evidence (baseline, shrink-only); no new guard lacks an admission proof.",
+    "[90]": "PASS: no suite mocks its own subject and no invoke double branches on the request payload.",
+    "[91]": "tenancy invariants: 114 current / 114 recorded identities; last suite Tests: 17 passed, 17 total",
+    "[92]": "PASS (1/1, floor 1)",
+    "[97]": "PASS: repository root layout (70 tracked entries, all reviewed KEEP)",
+    "[99]": "security inventories: current"
+  },
+  "piece_tests": {
+    "FR-027.BP-MESSAGE-DIRECT-001.spec.ts": "Tests:       9 passed, 9 total",
+    "FR-027.v1-disabled-guards.spec.ts": "Tests:       6 passed, 6 total",
+    "direct-message-proof.repo-contract.test.ts": "Tests:       122 passed, 122 total",
+    "communication-disclosure-minimisation.spec.ts": "Tests:       14 passed, 14 total"
+  },
+  "full_suites": {
+    "default": "Test Suites: 2 failed, 7070 passed, 7072 total; Tests: 1 failed, 74933 passed, 74934 total. learner-membership/progression-batch-run-ceiling.spec.ts ran out of worker memory and passes when run alone. common/SEC-F18.run-anchored-pattern.spec.ts is a timing budget that also fails alone here (Expected: < 250, Received: 658.421743); backend/src/common is unchanged from the base.",
+    "repo_contract": "First run Tests: 1 failed, 637 passed, 638 total: a release-authority test loads backend/dist, which did not exist yet. After the build: 638 of 638."
+  },
+  "type_check_and_lint": {
+    "tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no output",
+    "eslint": "the four changed .ts test and helper files: no finding"
+  },
+  "operation_catalogue_check": "sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf count=3326 unclassified=67 check (exit 0)",
+  "harness_notes": [
+    "A repository guard hook refused a shell command containing git restore. It was not worked around with checkout: only this session's temporary edits were reversed, with git apply -R of its own patch and a file edit.",
+    "One test inserts a moderation restriction for another tenant with SET LOCAL session_replication_role = replica, inside the in-process PostgreSQL only, to reach a state the foreign keys forbid.",
+    "feature/cloud-group-send-race-fix1-20261222 also edits messages-send.service.ts and conversation-participants.service.ts. Read as it stood here, it closes neither F1 nor F11; expect to merge the two by hand."
+  ],
+  "not_done": [
+    "F1 to F6, F11, F15 (see findings).",
+    "The mocked specs that the candidate patch turns red were not updated.",
+    "Gate [6] is not green in this container (initdb and ssh-keygen are not installed; one receipt history refusal).",
+    "The semgrep ratchet of gate [8] was not evaluated (semgrep not installed).",
+    "The gate [6] failures and the SEC-F18 timing failure were not compared on a separate checkout of the base; the files they exercise are unchanged by this branch."
+  ]
+}

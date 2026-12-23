@@ -60,3 +60,29 @@ changed hunk.
   20261208-185614 ("the sanctioned operation is to RE-CLOSE the entry with evidence"), and on this batch
   dfb49663ed, ba74516d1a and c1017d8dae among others.
 - Path taken: **A**.
+
+## 4. Revert proofs on this head
+
+Product code equal to 584e3b74ee. Each mutation was made and undone by exact edit; `git status --short` printed
+nothing after each restore. Command:
+`nice -n 15 pnpm --dir <checkout> --filter backend exec jest src/academic/<spec> --maxWorkers=2`.
+
+academic-6, `courses.service.ts` `findAll` returning `result.data` when no page or limit is given (pre-ba1803c7e7):
+
+    ● CoursesService › findAll › INV-TRUTH-004: a call without page/limit returns the paged envelope, never a 100-row bare array
+    ● CoursesService › findAll › should return flattened courses with programs
+    ● CoursesService › findAll › should return null programs when course has no program_courses
+    Tests:       3 failed, 20 passed, 23 total
+    restored, three fresh processes, each:  Tests:       23 passed, 23 total
+
+academic-11, `terms.service.ts` `findAll` returning the ascending `take: 100` array (pre-ba1803c7e7):
+
+    ● TermsService › findAll › should return terms for tenant
+    ● TermsService › findAll › INV-TRUTH-004: 101 terms give a newest-first page of 100 with hasMore
+    Tests:       2 failed, 32 passed, 34 total
+    restored, three fresh processes, each:  Tests:       34 passed, 34 total
+
+## 5. After the re-binding
+
+    ledger_integrity.py:  PASS: ledger integrity derivation holds (INV-VERIFY-066..075 ledger rules)
+    loop.py status:       ledger_integrity: PASS (0 reasons)

@@ -1,0 +1,117 @@
+{
+  "path_taken": "A",
+  "why": "INV-VERIFY-075 allows a changed closed-finding test when there is a new revert-proven test; the repository practice is a two-field re-close in state.json (no write tool exists). The 19:07 CST order switches to path B only when no permitted re-binding is already passing; this one was committed and passing.",
+  "ledger_entries": [
+    {
+      "index": 6,
+      "id": "academic-6",
+      "path": "backend/src/academic/courses.service.spec.ts",
+      "body_sha256_before": "224a4d158614a0ad68c5b7552b95bda999090e47cce06d3bba8673a145f2d04d",
+      "body_sha256_after": "7954fa19ab525593c6189242d42272de6ded5388e6d1e28bd360c1181a03427a",
+      "revert_proof_appended": "re-pinned 2026-12-22 (ad0f20b679); replayed on 584e3b74ee product code: 3 failed, 20 passed; restored 23 passed, 3 fresh processes"
+    },
+    {
+      "index": 11,
+      "id": "academic-11",
+      "path": "backend/src/academic/terms.service.spec.ts",
+      "body_sha256_before": "476fb1d4812ba84570e5e7eea019f0c935dd51899f9aa0cd12d3741bcfaa0435",
+      "body_sha256_after": "29ca591b08f65b74516b2d09de0dcd1bafc928109aaa2ba4819d4b5bb4485c77",
+      "revert_proof_appended": "re-pinned 2026-12-22 (ad0f20b679); replayed on 584e3b74ee product code: 2 failed, 32 passed; restored 34 passed, 3 fresh processes"
+    }
+  ],
+  "revert_proofs": [
+    {
+      "finding": "academic-6",
+      "command": "pnpm --dir <checkout> --filter backend exec jest src/academic/courses.service.spec.ts --maxWorkers=2",
+      "red": "Tests:       3 failed, 20 passed, 23 total",
+      "green": "Tests:       23 passed, 23 total"
+    },
+    {
+      "finding": "academic-11",
+      "command": "pnpm --dir <checkout> --filter backend exec jest src/academic/terms.service.spec.ts --maxWorkers=2",
+      "red": "Tests:       2 failed, 32 passed, 34 total",
+      "green": "Tests:       34 passed, 34 total"
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "INV-VERIFY-075, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "test": "scripts/masterpiece/ledger_integrity.py on the unchanged head",
+      "red": "FAIL: ledger[6] ... changed since CLOSE; FAIL: ledger[11] ... changed since CLOSE",
+      "green": "findings committed before the change in a86ba6574b",
+      "code": "docs/evidence/b85-ledger-48-evidence.md"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "INV-VERIFY-075",
+      "test": "ledger_integrity.py, loop.py status, and test_ledger_integrity + test_convergence_decision + test_anchor_invalidation",
+      "red": "ERROR: ledger integrity failed: ledger[6] ...; ledger[11] ...",
+      "green": "PASS: ledger integrity derivation holds; Ran 71 tests ... OK",
+      "code": "scripts/masterpiece/state.json"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "INV-VERIFY-075",
+      "test": "courses.service.spec.ts :: findAll; terms.service.spec.ts :: findAll",
+      "red": "3 failed, 20 passed; 2 failed, 32 passed",
+      "green": "23 passed; 34 passed",
+      "code": "backend/src/academic/courses.service.ts and terms.service.ts, mutated and restored"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "INV-VERIFY-075",
+      "test": "the two spec files unchanged from 584e3b74ee; scripts/assertion-free-spec-ratchet.sh",
+      "red": "not applicable: no test file changed",
+      "green": "23 passed; 34 passed; assertion-free spec blocks: 175 (baseline 175) PASS",
+      "code": "none"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "INV-VERIFY-075",
+      "test": "section [48] and [66] commands and the two spec files",
+      "red": "not applicable",
+      "green": "see section_commands",
+      "code": "none"
+    }
+  ],
+  "section_commands": {
+    "reachability.py --check": "reachable manifest: exact current-tree match",
+    "test_coverage_contract.py": "Ran 10 tests, OK",
+    "test_loop_learning.py": "Ran 27 tests, OK",
+    "test_reachability.py": "Ran 10 tests, OK",
+    "test_fix_waves.py": "Ran 4 tests, OK",
+    "recover-clause-workflow.test.mjs (dot reporter)": "..... (exit 0)",
+    "loop.py --self-test": "SELF-TEST PASS: 10 qualification/ledger checks",
+    "loop.py status": "ledger_integrity: PASS (0 reasons)",
+    "g62-audit-controls.test.mjs": "pass 3, fail 0",
+    "ledger_integrity.py": "PASS: ledger integrity derivation holds (INV-VERIFY-066..075 ledger rules)",
+    "[66] three python modules": "Ran 71 tests, OK",
+    "test_control_plane.py": "NOT COMPLETED: stopped after about 18 minutes at 9 of 114 dots, no failure printed",
+    "run-round.test.mjs": "NOT RUN"
+  },
+  "commits": [
+    "a86ba6574b evidence before the change",
+    "764fa100e9 ledger re-pin",
+    "this report and the revert-proof output (the commit that adds this file)"
+  ],
+  "files_changed": [
+    "scripts/masterpiece/state.json",
+    "docs/evidence/b85-ledger-48-evidence.md",
+    "docs/evidence/b85-ledger-48-report.json"
+  ],
+  "sections_to_rerun": [
+    "[48] loop status and reachability manifest; also holds the two suites not completed here",
+    "[66] ledger integrity",
+    "[92] skip ratchet, which reads state.json"
+  ],
+  "not_done": [
+    "section [48]: test_control_plane.py (floor 114) not completed and run-round.test.mjs (floor 54) not run; both build their own fixture state.json",
+    "independent verification-gatekeeper review asked for by the verify skill: not run from this builder job",
+    "INV-VERIFY-075 also says the closed test passes three times in fresh processes: done for both specs; the clause's skip ratchet was not run here"
+  ],
+  "brief_corrections": [
+    "the diff base 4469c7f68e is older than the pins; the files matched the pins at c1017d8dae and the only later commit touching them is ad0f20b679",
+    "the check is reached from section [48] (loop.py status) and section [66] (ledger_integrity.py)"
+  ]
+}

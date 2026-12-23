@@ -7,17 +7,6 @@ import {
 import { schoolsHolding } from '../auth/role-grants/school-capability-schools.helper';
 import type { LocalePolicyCapabilityId } from '../common/capabilities/locale-policy.capabilities';
 import { PrismaService } from '../prisma/prisma.service';
-import type { LocalePolicyOperationId } from './locale-policy-operations.catalogue';
-
-/**
- * Acts the first-school role catalogue already gives a holder (the school
- * administrator), under the requirement their release entries cite.
- */
-const ROLE_HELD_ACTS: Partial<Record<LocalePolicyOperationId, RoleCapability>> =
-  {
-    LOCALE_LEVEL_STRUCTURE_SUPERSEDE: 'BP-ACADEMIC-LEVEL-001',
-    LOCALE_SUBJECT_SUPERSEDE: 'BP-ACADEMIC-SUBJECT-001',
-  };
 
 /**
  * Source of locale-policy capabilities (features/feature-24 LG-1 to LG-5,
@@ -38,15 +27,14 @@ export class LocalePolicyCapabilityService {
     actorId: string,
     capability: LocalePolicyCapabilityId,
     secondFactorVerified = false,
-    operation?: LocalePolicyOperationId,
+    roleHeld?: RoleCapability,
   ): Promise<string[]> {
-    const held = operation ? ROLE_HELD_ACTS[operation] : undefined;
-    if (held)
+    if (roleHeld)
       return grantSchools(
         await schoolCapabilityGrants(this.prisma, {
           tenantId,
           principalId: actorId,
-          capabilities: [held],
+          capabilities: [roleHeld],
         }),
       );
     return schoolsHolding(

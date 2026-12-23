@@ -6,6 +6,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import type { RoleCapability } from '../auth/role-grants/first-school-role.catalogue';
 import { requestGrantPrincipalId } from '../common/request-identity';
 import { requireTenantId } from '../common/require-tenant-id';
 import { LOCALE_POLICY_OPERATION_KEY } from './locale-policy-admission.guard';
@@ -15,6 +16,26 @@ import {
   type LocalePolicyOperationId,
 } from './locale-policy-operations.catalogue';
 import type { LocalePolicyRequest } from './locale-policy-request';
+
+/**
+ * LG-5: the acts whose release entry cites a requirement the first-school role
+ * catalogue already gives the school administrator. A read shares its operation
+ * id with the list and by-id routes, which no release entry names, so only the
+ * `inForce` handler is role-held.
+ */
+const LEVEL = 'BP-ACADEMIC-LEVEL-001';
+const SUBJECT = 'BP-ACADEMIC-SUBJECT-001';
+const ROLE_HELD: Partial<
+  Record<LocalePolicyOperationId, { role: RoleCapability; handler?: string }>
+> = {
+  LOCALE_LEVEL_STRUCTURE_CREATE: { role: LEVEL },
+  LOCALE_LEVEL_STRUCTURE_SUPERSEDE: { role: LEVEL },
+  LOCALE_LEVEL_STRUCTURE_READ: { role: LEVEL, handler: 'inForce' },
+  LOCALE_SUBJECT_CREATE: { role: SUBJECT },
+  LOCALE_SUBJECT_SUPERSEDE: { role: SUBJECT },
+  LOCALE_SUBJECT_ARCHIVE: { role: SUBJECT },
+  LOCALE_SUBJECT_READ: { role: SUBJECT, handler: 'inForce' },
+};
 
 /**
  * FR-001: authority is the operation's catalogue capability held in a school of
@@ -42,15 +63,22 @@ export class LocalePolicyCapabilityGuard implements CanActivate {
     // LG-4: the real person; an impersonated request is refused before any read.
     const actorId = requestGrantPrincipalId(req);
     const needed = id ? localePolicyOperation(id).capability : null;
-    const schools = needed
-      ? await this.capability.organizationsWith(
-          tenantId,
-          actorId,
-          needed,
-          false,
-          id,
-        )
-      : [];
+    const act = id ? ROLE_HELD[id] : undefined;
+    const roleHeld =
+      act && (!act.handler || act.handler === context.getHandler().name)
+        ? act.role
+        : undefined;
+    let schools: string[] = [];
+    if (needed)
+      schools = roleHeld
+        ? await this.capability.organizationsWith(
+            tenantId,
+            actorId,
+            needed,
+            false,
+            roleHeld,
+          )
+        : await this.capability.organizationsWith(tenantId, actorId, needed);
     if (schools.length === 0) {
       this.logger.warn(`capability_denied op=${id ?? 'undeclared'}`);
       throw new ForbiddenException(

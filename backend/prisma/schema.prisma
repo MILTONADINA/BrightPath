@@ -25750,6 +25750,7 @@ model lms_media_representations {
   alternative_ref          String?   @db.VarChar(128)
   created_at               DateTime  @default(now()) @db.Timestamptz(6)
 
+  @@unique([tenant_id, organization_id, material_id, profile_id, version_no], map: "lms_media_representations_version_key")
   @@index([tenant_id, organization_id, material_id], map: "idx_lms_media_rep_material")
   @@schema("public")
 }

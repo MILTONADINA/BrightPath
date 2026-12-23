@@ -1,3 +1,4 @@
+import type { ApproverFamily } from '../../approver-grants/approver-families';
 import type { Prisma } from '@prisma/client';
 
 export const LMS_GOVERNED_FAMILIES = [
@@ -9,8 +10,7 @@ export type GovernedFamily = (typeof LMS_GOVERNED_FAMILIES)[number];
 
 /**
  * Stored family, the approver family a school names for it and the operation id.
- * The approver families are not yet on the issuer's closed list, so the real
- * grant check refuses them until the approver-grants owner adds them.
+ * The three approver families are on the issuer's closed list.
  */
 export const GOVERNED = {
   'discussion-holds': {
@@ -61,7 +61,7 @@ export interface LmsGovernedAuthority {
   /** Throws a stable refusal unless the school named this person. */
   requireNamedApprover(
     schoolId: string,
-    family: string,
+    family: ApproverFamily,
     personId: string,
     transaction?: Prisma.TransactionClient,
   ): Promise<void>;

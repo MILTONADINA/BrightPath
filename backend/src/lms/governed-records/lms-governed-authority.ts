@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
+import type { ApproverFamily } from '../../approver-grants/approver-families';
 import { NamedApproverService } from '../../approver-grants/named-approver.service';
 import { currentStaffAuthorityVersion } from '../lms-staff-authority.helper';
 import type { LmsGovernedAuthority } from './lms-governed-records.contract';
 
 /**
- * Publication authority is the school-named grant; a family the issuer does not
- * list yet is refused. A drafter needs current staff authority in the school.
+ * Publication authority is the school-named grant for a listed family. A drafter needs current staff authority in the school.
  */
 @Injectable()
 export class LmsGovernedAuthorityService implements LmsGovernedAuthority {
@@ -14,7 +14,7 @@ export class LmsGovernedAuthorityService implements LmsGovernedAuthority {
 
   async requireNamedApprover(
     schoolId: string,
-    family: string,
+    family: ApproverFamily,
     personId: string,
     transaction?: Prisma.TransactionClient,
   ): Promise<void> {

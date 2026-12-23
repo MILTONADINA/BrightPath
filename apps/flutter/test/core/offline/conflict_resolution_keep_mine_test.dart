@@ -213,6 +213,17 @@ void main() {
       expect(kept.enqueueSequence, sequence);
     });
 
+    test('a requeue that names no person records no choice', () async {
+      final run = await _conflictedGrade();
+
+      await run.queue.requeueConflicted();
+
+      final row = run.queue.all.single;
+      expect(storedConflict(row.toJson())['resolution'], isNull);
+      expect(row.data.containsKey('_client_intent'), isFalse);
+      expect(row.data['_base_updated_at'], run.t0);
+    });
+
     test('another person cannot record the choice', () async {
       final run = await _conflictedGrade();
       final stored = run.queue.all.single.toJson()['conflictStrategy'];
@@ -251,7 +262,8 @@ void main() {
       expect(server.sent.last.containsKey('_client_intent'), isFalse);
       expect(server.effects, 1);
       expect(server.rows['visit-1']!.fields['complaint'], 'mine');
-      expect(queue.all, isEmpty);
+      // A clinic create is held until the read model shows it, never resent.
+      expect(queue.all.single.status, SyncStatus.committed);
     });
 
     test('attendance keep mine is accepted without a re-conflict loop',

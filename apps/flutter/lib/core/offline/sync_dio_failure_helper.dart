@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../api/error_envelope_contract.dart';
+import 'conflict_resolution_keep_mine.dart';
 import 'lost_response_identity.dart';
 import 'sync_attention_state.dart';
 import 'profile_unavailable_outcome.dart';
@@ -95,6 +96,7 @@ Future<bool> handleSyncDioFailure(
       dataPatch: {
         if (tombstoneToken != null) '_tombstone_token': tombstoneToken,
       },
+      server: serverVersionOfRefusal(error.response?.data, op),
     );
     return false;
   }

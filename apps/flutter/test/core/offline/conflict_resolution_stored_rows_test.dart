@@ -110,6 +110,7 @@ void main() {
       final row = queue.all.single;
       expect(row.status, SyncStatus.conflicted);
       expect(row.data, _oldKeptGrade());
+      expect(row.lastError, contains('could not be confirmed'));
       expect(await storedValues(), ['clientWins']);
     });
   }
@@ -204,6 +205,10 @@ void main() {
       expect(
         row.status,
         old == 'clientWins' ? SyncStatus.conflicted : SyncStatus.pending,
+      );
+      expect(
+        row.lastError,
+        old == 'clientWins' ? contains('could not be confirmed') : isNull,
       );
     });
   }

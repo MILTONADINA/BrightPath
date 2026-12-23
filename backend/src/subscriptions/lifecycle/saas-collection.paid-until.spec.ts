@@ -1,5 +1,6 @@
 // Feature 93 PBR-4: the paid-until date never moves back. The real renewal and
 // collection services over their in-memory Prisma fixture.
+import { Test } from '@nestjs/testing';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../../audit/audit.service';
 import { SaasRenewalService } from './saas-renewal.service';
@@ -15,10 +16,16 @@ const SECOND = ['2027-02-28T00:00:00.000Z', '2027-03-31T00:00:00.000Z'];
 
 async function twoPendingTerms() {
   const life = makeTx(makeSubscription());
-  const prisma = life.prisma as unknown as PrismaService;
-  const audit = life.audit as unknown as AuditService;
-  const renewals = new SaasRenewalService(prisma, audit);
-  const collections = new SaasCollectionService(prisma, audit);
+  const module = await Test.createTestingModule({
+    providers: [
+      SaasRenewalService,
+      SaasCollectionService,
+      { provide: PrismaService, useValue: life.prisma },
+      { provide: AuditService, useValue: life.audit },
+    ],
+  }).compile();
+  const renewals = module.get(SaasRenewalService);
+  const collections = module.get(SaasCollectionService);
   for (const [index, [starts_at, ends_at]] of [FIRST, SECOND].entries())
     await renewals.renew(
       SUB_ID,

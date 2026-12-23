@@ -1,8 +1,7 @@
 {
   "verdict": "PARTIAL",
-  "why_partial": "Every finding and item in this job's lane is coded and tested. Left open: the N2 patch is not applied (files outside the lane), the joiner's pins keep gates red, the catalogue fragment is not connected (the checker refuses the import), and this round's specs use casts for test doubles against the no-cast limit.",
+  "why_partial": "Every finding and item in this lane is coded and tested, N2 included. Left for the joiner: the pins keep gates red and the catalogue fragment is not connected (the checker refuses the import).",
   "out_of_lane": [
-    "OUT-OF-LANE: backend/src/university/university-research-examiner.service.ts and university-research-supervisor.service.ts (N2): apply docs/evidence/auth-authority-sources-n2-self-appointment.patch before SCHOOL_NOMINATION_SOURCE is bound",
     "OUT-OF-LANE: scripts/migration-rls-control-plane-allowlist.json and scripts/check-migration-rls.mjs (two new control-plane tables)",
     "OUT-OF-LANE: backend/src/common/domain-persistence-contract/scope-class.helper.ts (two reviewed contracts)",
     "OUT-OF-LANE: supabase/migrations/tests/preflight-g3-4.helper.mjs:348 and :361 (census operations and tables)",
@@ -85,11 +84,13 @@
       "green": "17 passed"
     },
     "N2": {
-      "status": "PATCH ONLY, not in the tree: both services are outside the lane",
-      "commit": "edacdb41df",
-      "test": "university-research-self-appointment.spec.ts inside docs/evidence/auth-authority-sources-n2-self-appointment.patch",
-      "red": "5 failed, 5 total",
-      "green": "35 passed in 7 suites with the patch applied"
+      "status": "coded and tested (FR-069, AS-R4-AC8); awaits the re-check",
+      "commit": "9002092381",
+      "test": "university-research-examiner.service.spec.ts and university-research-supervisor.service.spec.ts, \"N2 nobody appoints themselves\"",
+      "red": "before the fix: examiner 7 failed, 9 passed; supervisor 3 failed, 15 passed",
+      "green": "examiner 16 passed; supervisor 18 passed; research-supervision-row-proof-fr016-023.spec.ts 8 passed",
+      "mutants": "examiner staff comparison removed: 3 failed, 13 passed; examiner id not lower-cased: 2 failed, 14 passed; supervisor comparison removed: 3 failed, 15 passed",
+      "also_found": "the supervisor staff id written in capitals passed \"the supervisor cannot be the examiner\" (a plain string comparison, older than this branch) and was then stored as the examiner; the service now lower-cases the id once"
     },
     "N3": {
       "status": "coded and tested; decided by FR-059 (it names approval only) with feature 77 FR-007, written as feature 30 FR-064",
@@ -121,14 +122,17 @@
     "cohort-profiles.module.spec.ts: four controllers to five",
     "deletion-plan.controller.spec.ts: doubles answer items: [] because the owner view maps them; the expected bodies gain items: []",
     "university-research-ethics.intent.spec.ts: requireCapability to requireIndependentApproval, with the researcher account as drafter",
-    "other specs: doubles for the step-up, the drafter store and the researcher lookup; no assertion removed"
+    "other specs: doubles for the step-up, the drafter store and the researcher lookup; no assertion removed",
+    "repair: admitted cases over doubled services now assert that the effect was reached (rejects with a marker) where they asserted an empty result",
+    "repair: university-research-supervisor.service.spec.ts and research-supervision-row-proof-fr016-023.spec.ts staff doubles gain user_id (the second file is beyond the two spec files named; the new comparison reads that column)",
+    "repair: authority-source.capabilities.spec.ts \"first-school grant list unchanged\" hashes the exported lists and the grant functions answers instead of the source bytes (gate 44); a comment-only edit no longer fails it; one extra grant on a list does"
   ],
   "items": {
     "J005": "FULLY CODED; needs the roster binder",
     "J011": "FULLY CODED; needs the school nomination binder",
-    "J012": "FULLY CODED; needs the school nomination binder and the N2 patch",
+    "J012": "FULLY CODED; needs the school nomination binder",
     "J013": "FULLY CODED; needs the school nomination binder",
-    "J014": "FULLY CODED; needs the school nomination binder and the N2 patch",
+    "J014": "FULLY CODED; needs the school nomination binder",
     "J015": "FULLY CODED; needs the school nomination binder",
     "J023": "FULLY CODED; needs the roster binder; a read admits only a roster a write path has recorded",
     "J024": "FULLY CODED; needs the roster binder",
@@ -171,7 +175,7 @@
     },
     {
       "port": "SCHOOL_NOMINATION_SOURCE",
-      "state": "unbound, refuses; N1 and F7 are closed, N2 is a patch; signature is now nominationsFor(tenantId, schoolId, family, personId, tx)"
+      "state": "unbound, refuses; N1, N2 and F7 are coded (N2 awaits the re-check); signature is nominationsFor(tenantId, schoolId, family, personId, tx)"
     },
     {
       "port": "COHORT_PROFILE_STEP_UP",
@@ -245,11 +249,11 @@
     },
     {
       "criterion": "N2",
-      "clause": "standing answer A2 (nobody appoints themselves)",
-      "test": "university-research-self-appointment.spec.ts (inside the patch)",
-      "red": "5 failed, 5 total (self-appointment admitted)",
-      "green": "Test Suites: 7 passed; Tests: 35 passed, 35 total, with the patch applied",
-      "code": "docs/evidence/auth-authority-sources-n2-self-appointment.patch"
+      "clause": "FR-069 / AS-R4-AC8",
+      "test": "examiner and supervisor service specs, \"N2 nobody appoints themselves\"",
+      "red": "7 failed, 9 passed; 3 failed, 15 passed",
+      "green": "16 passed; 18 passed",
+      "code": "university-research-examiner.service.ts, university-research-supervisor.service.ts"
     },
     {
       "criterion": "N3",
@@ -319,7 +323,10 @@
     "backend/src/auth/role-grants/role-grant-module-adapters.ts: platformGranted takes drafterId",
     "backend/prisma/schema.prisma: one new model block at the end",
     "Elevation branch: its brief names four consumers of PLATFORM_TENANT_LIFECYCLE; this branch adds the nine cohort writes",
-    "Nomination binder: the port is now nominationsFor(tenantId, schoolId, family, personId, tx); an implementation written with fewer parameters still compiles and would then answer for the wrong arguments, which refuses silently"
+    "Nomination binder: the port is now nominationsFor(tenantId, schoolId, family, personId, tx); an implementation written with fewer parameters still compiles and would then answer for the wrong arguments, which refuses silently",
+    "Approver grants: this branch calls nominationsFor with all five arguments (authority-source.resolver.ts, the only caller); the only implementation here is the refusing default",
+    "Approver grants: no caller of the source passes a transaction, and the examiner and supervisor capability checks run before their transaction opens, so no school lock follows a check",
+    "Approver grants: an id that is not a UUID will answer \"not named\"; specs here use short ids only against their own port doubles"
   ],
   "lessons": [
     "A mutation edit in a tracked file is visible to a concurrent scanner | restored by file tool and grep before every commit | no scratch-copy path for jest | grep for the mutant marker before commit | grep empty before each commit",
@@ -328,7 +335,9 @@
     "A .test.ts that imports a role-grant adapter outside auth/role-grants fails the rebinding ratchet | moved the chain test | the ratchet counts .test.ts | role-grant-rebinding.spec.ts already catches it | 1 failed then 0",
     "My cast search looked only for 'as any' and 'as unknown as' and reported none | searched ' as ' on added lines; removed the product cast | search pattern narrower than the limit | the job's cast check should grep added lines for ' as ' | found 35 spec lines and 1 product cast",
     "A fragment spec that unions the catalogue with the fragment fails as soon as the fragment is connected | filter identical entries | written only for the unconnected state | rehearse the connection before reporting | 26-line duplicate failure then 2 passed",
-    "Module wiring had no failing test | asserted both providers | specs built the access service by hand | a module spec per new binding | 1 failed with the bindings removed"
+    "Module wiring had no failing test | asserted both providers | specs built the access service by hand | a module spec per new binding | 1 failed with the bindings removed",
+    "Spec files are outside the type check (tsconfig excludes them, jest only transpiles), so two wrong request bodies passed | type-checked the changed specs with a scratch config | nothing compiles specs | a spec type check in the gates | 2 errors found, then none",
+    "An N2 fix verified only against ids without letters would have missed the capitals form | ids with letters and a case-blind fake | digit-only fixture ids | letter ids in any case test | the capitals test failed before the fix"
   ],
   "commits": [
     "cb9d24dbab spec (FR-060 to FR-066)",
@@ -349,7 +358,11 @@
     "7df6db551b first report",
     "8d8c98479c product cast removed, module bindings pinned, lookup reason",
     "d5f5f309bd fragment collision check holds once connected",
-    "plus this final report and criteria map"
+    "471aea9ca7 report before the repair round",
+    "9002092381 N2 (FR-069)",
+    "692b6ae42c typed doubles for this round casts",
+    "3815fde744 gate 44 source-only assertion",
+    "plus the repair report and criteria map, with the applied N2 patch file removed"
   ],
   "catalogue_fragment": "backend/src/release-catalogue/fragments/authority-sources.entries.ts (profile.locale.evidence_submit, operations.signal_inventory.draft, release.manifest.draft; nothing admitted or enabled)",
   "criteria_map": "docs/evidence/auth-authority-sources-criteria-map.json",
@@ -371,7 +384,8 @@
     "module_binding_mutation": "both providers removed from cohort-profiles.module.ts: cohort-profiles.module.spec.ts 1 failed, 3 passed; restored: 4 passed"
   },
   "deviations_from_the_brief": [
-    "Casts in specs: this round's specs add 35 lines with `as never` for test doubles, as the earlier rounds' specs on this branch do. The limit says no cast in specs too. Not removed. The casts added in product code were removed (8d8c98479c)",
+    "Casts that remain are from rounds 1-3 of this branch: 41 added \"as never\" lines in specs (counted against 6224309197) and 3 narrowing casts in product code (authority-source.resolver.ts twice, tenancy-lifecycle-authority.port.ts). Not changed in this repair",
+    "The doubles enter Nest useValue, which does not check their shape. Service doubles are checked against the class through double(); Prisma delegate doubles are not checked",
     "No wiring(authority-sources) commit: the only connecting line would be the catalogue import, which the checker refuses"
   ],
   "backup_question_from_the_coordinator": {
@@ -381,8 +395,6 @@
     "no_tenant_id": "absent tenantId is refused by the DTO (backend/src/backup/dto/restore-backup.dto.ts:78-81, pipe at backend/src/app-setup.ts:155); tenantId \"\" passes it and the falsy check at backend/src/backup/backup-restore.service.ts:163 then skips the cross-tenant comparison. Outside this lane; not changed; no test written. For the backup owner"
   },
   "not_done": [
-    "N2 is a patch in docs/evidence, not applied: the two services are outside the lane",
-    "Spec casts (see deviations_from_the_brief)",
     "No wiring commit (see deviations_from_the_brief)",
     "real-PostgreSQL regression: merge path (scripts/run-r124-finance-postgres-regression.sh)",
     "Base-commit module coverage not measured",
@@ -390,9 +402,19 @@
     "Concurrent raises and concurrent draft writes are not proven on PGlite (one connection); the round 3 verifier proved concurrent raises on real PostgreSQL",
     "No operator route reads the timeline or deletion plans; adding one needs a new operator read capability",
     "/verify and the canonical Docker battery not run (builder job, no Docker); nothing here closes a register finding",
-    "The agent-lessons.jsonl line was not appended: changes were allowed only in this checkout. The lessons are in this report"
+    "The agent-lessons.jsonl line was not appended: changes were allowed only in this checkout. The lessons are in this report",
+    "Repair round: only the changed test files were run, as instructed; other specs that construct the examiner and supervisor services (response shape, delegation) take the replay path or a double and were checked by reading, not run",
+    "Repair round: check-migration-rls, domain persistence, new-table, operation catalogue, G3.4 and G5.5 were not rerun; their red state is the joiner list above",
+    "Changed-line coverage was not measured again after the repair"
   ],
   "other_notes": [
     "Temporary edits for mutation proofs and the joiner rehearsal were made in tracked files and restored with the file tool (the inventory with cp from a saved copy); the tree was clean afterwards and none is committed"
-  ]
+  ],
+  "repair_round": {
+    "added_cast_lines_since_4868f00032": "before: 35 \"as never\" lines and 4 other casts (1 \"as unknown\", 3 \"as object/number/string\"); after: 0 (the 4 remaining search matches are 3 \"as const\" assertions and the word \"as\" in a description string)",
+    "spec_typecheck": "the changed test files compile under a scratch tsconfig that includes them: exit 0",
+    "whole_backend_typecheck": "exit 0 after the last product change",
+    "changed_test_files": "each run on its own and green; the chain test 19 passed; six converted specs still fail when the guard they cover is removed (writes 16, no-drafter 6, transition 6, ethics 7, plan view 1, timeline view 1)",
+    "gates": "check-portal-orphan-tests PASS; check-applied-schema-deps PASS (0/0/0); check-behavioural-proofs PASS; check-cross-surface-source-proofs FAIL once (authority-source.capabilities.spec.ts:139 from an earlier round), PASS after 3815fde744"
+  }
 }

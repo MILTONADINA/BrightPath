@@ -56,6 +56,12 @@
         "test_file": "backend/src/auth/role-grants/authority-source.research.spec.ts",
         "test_title": "AS-R3-AC4 research.supervisor.assign is held through a live nomination of this school only",
         "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.research.spec.ts :: AS-R3-AC4 research.supervisor.assign is held through a live nomination of this school only"
+      },
+      {
+        "criterion": "nobody assigns themselves (FR-069)",
+        "test_file": "backend/src/university/university-research-supervisor.service.spec.ts",
+        "test_title": "FR-004 / FR-018 / US-77.2 supervisor assignment (UniversityResearchSupervisorService) N2 nobody appoints themselves N2 refuses an assigner who names their own staff row as supervisor",
+        "last_passing_line": "PASS backend/src/university/university-research-supervisor.service.spec.ts :: FR-004 / FR-018 / US-77.2 supervisor assignment (UniversityResearchSupervisorService) N2 nobody appoints themselves N2 refuses an assigner who names their own staff row as supervisor"
       }
     ]
   },
@@ -80,6 +86,18 @@
         "test_file": "backend/src/auth/role-grants/authority-source.research.spec.ts",
         "test_title": "AS-R3-AC4 research.examiner.appoint is held through a live nomination of this school only",
         "last_passing_line": "PASS backend/src/auth/role-grants/authority-source.research.spec.ts :: AS-R3-AC4 research.examiner.appoint is held through a live nomination of this school only"
+      },
+      {
+        "criterion": "nobody appoints themselves (FR-069)",
+        "test_file": "backend/src/university/university-research-examiner.service.spec.ts",
+        "test_title": "FR-012 / FR-013 examiner appointment (UniversityResearchExaminerService) N2 nobody appoints themselves N2 refuses an appointer who names their own staff row as examiner",
+        "last_passing_line": "PASS backend/src/university/university-research-examiner.service.spec.ts :: FR-012 / FR-013 examiner appointment (UniversityResearchExaminerService) N2 nobody appoints themselves N2 refuses an appointer who names their own staff row as examiner"
+      },
+      {
+        "criterion": "the supervisor in capitals is still refused",
+        "test_file": "backend/src/university/university-research-examiner.service.spec.ts",
+        "test_title": "FR-012 / FR-013 examiner appointment (UniversityResearchExaminerService) N2 nobody appoints themselves N2 refuses the supervisor written in capitals as examiner",
+        "last_passing_line": "PASS backend/src/university/university-research-examiner.service.spec.ts :: FR-012 / FR-013 examiner appointment (UniversityResearchExaminerService) N2 nobody appoints themselves N2 refuses the supervisor written in capitals as examiner"
       }
     ]
   },

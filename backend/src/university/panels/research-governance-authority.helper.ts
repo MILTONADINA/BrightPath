@@ -16,8 +16,15 @@ export async function requireGovernanceApprover(
     });
   }
   assertScopeCoversOrganization(context.organizationScope, c.organizationId);
-  // The subject id comes from the request: a uuid has several spellings.
-  if (context.userId.toLowerCase() === c.subjectUserId.toLowerCase()) {
+  // The subject id comes from the request and a uuid has several spellings:
+  // compare the stored id, and without case. Someone who has left the school
+  // has no membership row; their request id is compared as it came.
+  const stored = await tx.user_roles.findFirst({
+    where: { tenant_id: context.tenantId, user_id: c.subjectUserId },
+    select: { user_id: true },
+  });
+  const subject = stored?.user_id ?? c.subjectUserId;
+  if (context.userId.toLowerCase() === subject.toLowerCase()) {
     throw new ForbiddenException({ code: 'RESEARCH_GOVERNANCE_SELF_DECISION' });
   }
   const grant = await requireSchoolNamedApproverForWrite(tx, {

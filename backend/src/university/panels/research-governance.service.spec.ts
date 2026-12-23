@@ -340,6 +340,32 @@ describe('J016/J017 independent research governance under A2/A3', () => {
     expect(f.db.access_grants.findMany).not.toHaveBeenCalled();
   });
 
+  it('refuses self appointment under an upper-case spelling of the own id', async () => {
+    await expect(
+      service.decide(context, {
+        ...command(),
+        subjectUserId: context.userId.toUpperCase(),
+      }),
+    ).rejects.toMatchObject({
+      response: { code: 'RESEARCH_GOVERNANCE_SELF_DECISION' },
+    });
+    expect(f.db.access_grants.findMany).not.toHaveBeenCalled();
+  });
+
+  it('decides self from the stored id, not the spelling the caller sent', async () => {
+    // PostgreSQL also reads a uuid without hyphens or in braces.
+    f.db.user_roles.findFirst.mockResolvedValue({
+      id: 'membership-1',
+      user_id: context.userId,
+    });
+    await expect(
+      service.decide(context, { ...command(), subjectUserId: 'appointer1' }),
+    ).rejects.toMatchObject({
+      response: { code: 'RESEARCH_GOVERNANCE_SELF_DECISION' },
+    });
+    expect(f.db.research_governance_decisions.create).not.toHaveBeenCalled();
+  });
+
   it.each(['appoint', 'issue'] as const)(
     'a platform or admin role cannot %s without a school-named grant',
     async (action) => {

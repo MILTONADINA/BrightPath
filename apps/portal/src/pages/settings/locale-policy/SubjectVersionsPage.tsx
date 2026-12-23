@@ -58,6 +58,11 @@ export default function SubjectVersionsPage() {
   const reads = useSubjectReads(organizationId, includeHistory);
   const { online, list: subjects, inForce } = reads;
 
+  const reread = () => {
+    void queryClient.invalidateQueries({ queryKey: ['locale-subjects', organizationId] });
+    void queryClient.invalidateQueries({ queryKey: ['locale-subjects-in-force', organizationId] });
+  };
+
   const archive = useMutation({
     mutationFn: (subject: LocalePolicySubject) => {
       const intentId = intents[subject.id] ?? newLocalePolicyIntentId();
@@ -71,11 +76,11 @@ export default function SubjectVersionsPage() {
         return next;
       });
       setMessage('Subject archived. Existing grades and assignments still show it.');
-      void queryClient.invalidateQueries({ queryKey: ['locale-subjects', organizationId] });
-      void queryClient.invalidateQueries({ queryKey: ['locale-subjects-in-force', organizationId] });
+      reread();
     },
     onError: (error) => {
       if (writeOutcomeUnknown(error)) {
+        reread();
         setMessage(
           'We could not confirm whether the subject was archived. Press Archive again to check. Nothing is archived twice.',
         );
@@ -103,11 +108,11 @@ export default function SubjectVersionsPage() {
     onSuccess: (row) => {
       setCreateIntent(newLocalePolicyIntentId());
       setMessage(`Subject ${row.code} created as version ${row.version_no}.`);
-      void queryClient.invalidateQueries({ queryKey: ['locale-subjects', organizationId] });
-      void queryClient.invalidateQueries({ queryKey: ['locale-subjects-in-force', organizationId] });
+      reread();
     },
     onError: (error) => {
       if (writeOutcomeUnknown(error)) {
+        reread();
         setCreateUnconfirmed(true);
         return;
       }
@@ -218,7 +223,7 @@ export default function SubjectVersionsPage() {
                 <TableCell>{reads.inForceCell(s.id)}</TableCell>
                 <TableCell>
                   {s.status === 'active' && organizationId && <SubjectSupersedeAction row={s}
-                    organizationId={organizationId} online={online} variants={available} />}
+                    organizationId={organizationId} online={online} variants={available} onUnknown={reread} />}
                   {s.status === 'active' && (
                     <Button
                       size="small"

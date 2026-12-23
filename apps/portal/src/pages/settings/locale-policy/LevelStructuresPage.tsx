@@ -19,10 +19,10 @@ import {
   createLevelStructure,
   fetchLocalePolicyView,
   localePolicyErrorKind,
-  localePolicyResponseLost,
   newLocalePolicyIntentId,
 } from '@/lib/api/locale-policy';
 import { EmptyState, FailureState, LoadingState, OfflineBanner } from './LocalePolicyScreenState';
+import { writeOutcomeUnknown } from './degradedRules';
 import { useLevelReads } from './useLevelReads';
 import { LevelSupersedeAction } from './LocaleTransitionActions';
 
@@ -73,17 +73,22 @@ export default function LevelStructuresPage() {
   });
   const available = (view.data?.variants ?? []).filter((v) => v.availability === 'available');
 
+  const reread = () => {
+    void queryClient.invalidateQueries({ queryKey: ['locale-level-structures', organizationId] });
+    void queryClient.invalidateQueries({ queryKey: ['locale-level-in-force', organizationId] });
+  };
+
   const create = useMutation({
     mutationFn: createLevelStructure,
     onSuccess: (row) => {
       setIntentId(newLocalePolicyIntentId());
       setSavedVersion(row.version_no);
-      void queryClient.invalidateQueries({ queryKey: ['locale-level-structures', organizationId] });
-      void queryClient.invalidateQueries({ queryKey: ['locale-level-in-force', organizationId] });
+      reread();
     },
     onError: (error) => {
-      if (localePolicyResponseLost(error)) {
+      if (writeOutcomeUnknown(error)) {
         setSaveUnconfirmed(true);
+        reread();
         return;
       }
       // A refusal names its own cause; "check the values" is only for an invalid entry.
@@ -190,7 +195,7 @@ export default function LevelStructuresPage() {
       )}
       {/* Outside the list, which is hidden offline: an open draft must stay on screen. */}
       {current && organizationId && <LevelSupersedeAction key={current.id} row={current}
-        organizationId={organizationId} online={listCurrent} variants={available} />}
+        organizationId={organizationId} online={listCurrent} variants={available} onUnknown={reread} />}
       {structures.isSuccess && rows.length === 0 && (
         <Box component="form" noValidate onSubmit={submit} aria-labelledby="create-structure-title" sx={{ mt: 3 }}>
           <Typography id="create-structure-title" component="h2" variant="h6" gutterBottom>

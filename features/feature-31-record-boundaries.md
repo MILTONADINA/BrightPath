@@ -133,6 +133,30 @@
 - **FR-037** (BP-ACADEMIC-RESOURCE-VERSION-001): A bookable room/resource definition MUST be one effective-dated, stable-identity version within one operational school leaf with exact versioned capacity, availability/calendar and accessibility/safety attributes and evidence provenance; defining a resource MUST NOT reserve capacity, grant access or certify physical safety.
 - **FR-038** (BP-ACADEMIC-RESOURCE-VERSION-001): An in-use change MUST preserve historical timetable/booking references and report invalidated future bookings for explicit revalidation; an unverified or expired safety assertion MUST remain labelled and MUST NOT satisfy the separate booking/publication safety gate; wrong-school references, invalid values and stale edits MUST refuse and a retry after response loss returns the same version.
 
+  **Invalidated future bookings (FR-038 clause, CTO decision 2026-12-22).**
+
+  - *Link.* The room record is `facilities`, which timetable reservations already carry. A resource version MAY carry `facility_id`; the writer MUST refuse a facility that is not of the same tenant and school, and writes nothing. A superseding edit that omits `facility_id` keeps the current link; a link can be moved, never removed. Defining or linking a resource still reserves nothing.
+  - *Booking.* A booking is a timetable reservation of kind `room` or `resource` whose `resource_id` is the linked facility, in the same tenant and school. Cohort and staff reservations are not bookings of a resource.
+  - *Instant.* Every answer is bounded by the recorded instant of the resource change (`published_at` of the new version), never by the time of the request. A booking is listed only when, at that instant, it existed, was not released, had no withdrawal both recorded and effective, had not ended, and ran on or after the new version's `effective_from` in the timetable's own timezone. Past and released bookings are never listed. Bookings made after the change are outside the list by definition. Nothing is stored: the same change computes the same list again.
+  - *Changes that invalidate, and how each is judged* (compared with the version superseded):
+    - availability: the booking's whole school-local interval, margins included, does not fit the new weekday windows; a version that declares no window cannot be judged, so every booking is listed;
+    - capacity: a lower capacity lists every booking, because a booking records no headcount and needs revalidation rather than passing;
+    - kind: a changed `resource_kind` lists every booking, because a booking records no required kind;
+    - safety assertion: any assertion of the new version lists every booking, as expired when its day is before the booked day and as unverified otherwise, because no assertion is ever verified. A removed assertion lists nothing, because it never satisfied a gate;
+    - facility link: a new or moved link lists every booking of the new facility and of the one left behind, because those bookings were not made against this definition;
+    - status: only `published` and `superseded` exist and a superseding edit always publishes, so no status change can invalidate today. A withdraw or retire state must be specified here before it is added.
+  - *Truth.* A resource with no facility link MUST NOT answer an empty list: it answers `NOT_DETERMINABLE` with the code `ACADEMIC_RESOURCE_FACILITY_NOT_LINKED` and no list. An empty list means a linked resource where the change invalidates nothing.
+  - *Bound.* At most 100 bookings are returned, ordered by start; `has_more` says when there are more.
+  - *No rewrite.* No reservation, timetable version or slot is updated or deleted.
+
+  Acceptance criteria:
+  1. A facility of another tenant or school is refused with no write; an omitted `facility_id` on a superseding edit keeps the link.
+  2. Each invalidating change above lists the affected future, unreleased bookings with timetable version, slot and interval; a past or released booking and a cohort or staff reservation are never listed.
+  3. A change that invalidates nothing returns an empty list; an unlinked resource returns `NOT_DETERMINABLE` and no list.
+  4. A replay of the same intent returns the same version and the same list, also after a later booking is made or a listed one is released.
+  5. Another tenant's or another school's booking is never listed, and a list longer than 100 is bounded and says so.
+  6. The change writes no reservation, timetable version or slot.
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.

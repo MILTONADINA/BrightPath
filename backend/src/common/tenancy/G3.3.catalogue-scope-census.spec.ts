@@ -40,6 +40,8 @@ import {
   type RoleCapability,
 } from '../../auth/role-grants/first-school-role.catalogue';
 import { RoleGrantsController } from '../../auth/role-grants/role-grants.controller';
+import { RolesGuard } from '../../auth/roles.guard';
+import { PlatformPaymentController } from '../../platform-payment-api/platform-payment.controller';
 import { FinanceCollectionCapabilityGuard } from '../../finance-collection/finance-collection-capability.guard';
 import { FinanceAdjustmentsAdmissionGuard } from '../../finance-adjustments/finance-adjustments-admission.guard';
 import { LocalePolicyCapabilityGuard } from '../../locale-policy/locale-policy-capability.guard';
@@ -87,7 +89,10 @@ type Decider =
   | 'AssetJourneyHandlerAdmission' // admission guard, then service's current admin role scope
   | 'AssetCapabilityHandler' // resolveAssetCapability: school-scoped role rows for one named capability
   | 'LegacyRefundDelegation' // LEGACY_REFUND_CAPABILITY grant-store source
-  | 'CommDispatchCapabilityGuard'; // exact per-request source, denies all until admitted
+  | 'CommDispatchCapabilityGuard' // exact per-request source, denies all until admitted
+  // Feature 93 R-2: RolesGuard's current role rows, then the server-held quote
+  // limited to the schools those rows cover (PlatformPaymentSchoolService).
+  | 'PlatformPaymentSchoolScope';
 // Merged-tree measurement: the original 89 tenant routes plus one dispatch
 // and 13 timetable routes; this suite verifies the entire decider partition.
 const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
@@ -104,13 +109,15 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   SchoolCapabilityGuard: 42,
   CommDispatchCapabilityGuard: 1,
   TimetableCapabilityGuard: 13,
+  PlatformPaymentSchoolScope: 3,
 };
 // asset.alert.list adds one TENANT_SCHOOL_RESOURCE read to the catalogue census.
 // Draft #872 rebuild adds twelve SchoolCapabilityGuard TENANT_SCHOOL_RESOURCE
 // bindings (three grade writes, three enrolment prerequisite writes, six
 // attendance reads).
 // Composed measurement: the quarantine effect adds one school-scoped route.
-const CATALOGUED_TENANT_ROUTES = 119;
+// Feature 93 adds the three school platform payment routes: 119 -> 122.
+const CATALOGUED_TENANT_ROUTES = 122;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');
@@ -144,6 +151,8 @@ function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'LegacyRefundDelegation';
   if (guards.includes(CommDispatchCapabilityGuard))
     return 'CommDispatchCapabilityGuard';
+  if (r.controller === PlatformPaymentController && guards.includes(RolesGuard))
+    return 'PlatformPaymentSchoolScope';
   return 'NONE';
 }
 

@@ -326,6 +326,14 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'asset.alert.list',
   // FR-012 quarantines one expired lot; it names no approving second actor.
   'asset.stock.lot.quarantine_expired',
+  // Feature 93 R-1..R-7: a school pays its own quote, a provider calls back and
+  // an operator reads; no route names an approving second actor.
+  'platform.payment.school_start',
+  'platform.payment.school_status',
+  'platform.payment.card_checkout',
+  'platform.payment.mpesa_callback',
+  'platform.payment.stripe_callback',
+  'platform.payment.review_list',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

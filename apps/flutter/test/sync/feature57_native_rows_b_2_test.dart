@@ -152,7 +152,7 @@ void main() {
       final h = Harness(active: partitionB);
       // The offline stores are real SQLite tables in the one app database,
       // not preferences or a key-value blob.
-      expect(h.db.schemaVersion, 9);
+      expect(h.db.schemaVersion, 10);
       expect(
         h.db.allTables.map((t) => t.actualTableName),
         containsAll([

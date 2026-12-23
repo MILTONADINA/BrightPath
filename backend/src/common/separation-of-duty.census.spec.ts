@@ -69,6 +69,8 @@ const ROLE_GRANT_PROOFS = [
 const APPROVER_PROOF = 'src/approver-grants/approver-grants.spec.ts';
 const SECTION_LINK_PROOF =
   'src/enrolment-read/cohort-section-link.service.spec.ts';
+const CAPABILITY_PROOF =
+  'src/school-capability-grants/school-capability-grants.repo-contract.test.ts';
 
 /**
  * Feature 89's author/publisher restriction is policy-dependent, not approved:
@@ -155,6 +157,9 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   { id: 'access.named_approver.withdraw', proofs: [APPROVER_PROOF] },
   // Feature 96 FR-013: the drafter of a link cannot publish it.
   { id: 'enrolment.cohort_section_link.publish', proofs: [SECTION_LINK_PROOF] },
+  // Feature 30 FR-082: nobody grants to, or withdraws from, themselves.
+  { id: 'access.school_capability.issue', proofs: [CAPABILITY_PROOF] },
+  { id: 'access.school_capability.withdraw', proofs: [CAPABILITY_PROOF] },
 ];
 
 /** Open rules and policy-dependent principal separation. Printed, not failed. */

@@ -6,7 +6,7 @@
     "mappedFields": 34,
     "mappings": 37,
     "unmapped": 451,
-    "handlersWithResponseDto": 852
+    "handlersWithResponseDto": 858
   },
   "mapped": [
     {
@@ -751,7 +751,7 @@
       "table": "asset_scan_intents",
       "field": "quantity",
       "kind": "Decimal",
-      "serializer": "backend/src/assets/journeys/asj-scan-intents.service.ts:134"
+      "serializer": "backend/src/assets/journeys/asj-scan-intents.service.ts:136"
     },
     {
       "model": "assets",
@@ -800,7 +800,7 @@
       "table": "assignment_versions",
       "field": "max_score",
       "kind": "Decimal",
-      "serializer": "backend/src/assignments/journey/lms-assignment-lateness-facts.helper.ts:69"
+      "serializer": "backend/src/assignments/journey/lms-assignment-lateness-facts.helper.ts:70"
     },
     {
       "model": "attachment_logbooks",
@@ -1381,21 +1381,21 @@
       "table": "finance_writeoffs",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts:100"
+      "serializer": "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts:101"
     },
     {
       "model": "finance_writeoffs",
       "table": "finance_writeoffs",
       "field": "basis_amount_paid",
       "kind": "Decimal",
-      "serializer": "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts:100"
+      "serializer": "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts:101"
     },
     {
       "model": "finance_writeoffs",
       "table": "finance_writeoffs",
       "field": "basis_total_amount",
       "kind": "Decimal",
-      "serializer": "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts:100"
+      "serializer": "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts:101"
     },
     {
       "model": "fuel_logs",
@@ -2319,7 +2319,7 @@
       "table": "payments",
       "field": "payment_date",
       "kind": "Date",
-      "serializer": "backend/src/billing/bank-transfer-review-projection.helper.ts:73"
+      "serializer": "backend/src/billing/bank-transfer-review-projection.helper.ts:74"
     },
     {
       "model": "payroll_calculations",
@@ -2697,14 +2697,14 @@
       "table": "recruitment_requisitions",
       "field": "compensation_max",
       "kind": "Decimal",
-      "serializer": "backend/src/recruitment/recruitment-application-inbox.service.ts:78"
+      "serializer": "backend/src/recruitment/recruitment-application-inbox.service.ts:79"
     },
     {
       "model": "recruitment_requisitions",
       "table": "recruitment_requisitions",
       "field": "compensation_min",
       "kind": "Decimal",
-      "serializer": "backend/src/recruitment/recruitment-application-inbox.service.ts:78"
+      "serializer": "backend/src/recruitment/recruitment-application-inbox.service.ts:79"
     },
     {
       "model": "refunds",

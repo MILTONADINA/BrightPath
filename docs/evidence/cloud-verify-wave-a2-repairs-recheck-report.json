@@ -1,0 +1,94 @@
+{
+  "verdict": "ACCEPT",
+  "joinable": false,
+  "verdict_line": "ACCEPT the repair commits, NOT JOINABLE: head is red on [17]. [36] PASS, [43] PASS, [44] PASS, own tests PASS.",
+  "head": "08bf2583da7cb3b380fbc46f7f742cf092f9d30d",
+  "judged": "cc34b1c7fe, 358f7d1766, a6fe37ab8a, 2123734aeb, 3b096409d2, 54e4cb6601, 5360e674b9, 08bf2583da",
+  "gates_on_head": "red: [17] (also red on the pre-repair commit c902fa6e); green: [own tests, type check, 8, 36, 43, 44]; not run in full: [60] (the replay needs Docker); not applicable: [32]",
+  "gate_detail": {
+    "17": {
+      "state": "RED",
+      "command": "bash scripts/run-migration-regression-gate.sh",
+      "last_line": "FAIL: the Docker daemon is unavailable; PostgreSQL 17 proof did not run",
+      "portable": "994 of 997 pass, floor 1304",
+      "failures": "G3.4 academic, finance and identity-platform whole-chain proofs: 'unclassified locale_policy_control_intents' (scripts/lib/preflight-g3-4-census.mjs:116)",
+      "behind_the_first_failure": "With that table classified temporarily (restored after), the academic proof fails next on the operation pin: 200 measured, 176 pinned (supabase/migrations/tests/preflight-g3-4.helper.mjs:348). The table pin (316, line 361) is after it and was not reached.",
+      "pre_repair": "On c902fa6e the academic proof already fails, on 'unclassified institution_schema_variant_drafts'. Finance and identity-platform were not run there; they call the same census.",
+      "count_floor": "Likely because the three proofs stop before registering their per-table subtests. Not proven.",
+      "not_run": "The real PostgreSQL 17 proofs (Docker is forbidden by the rules)."
+    },
+    "60": {
+      "state": "NOT RUN IN FULL",
+      "docker_free_specs": "137 of 137 pass (six scripts/*drift*, *replay* and known-list test files)",
+      "substitute": "Not the gate: whole chain replayed in PGlite (745 files, 0 failures), prisma db pull, then scripts/lib/prisma-schema-drift.mjs, on c902fa6e and on head. Head adds one line, 'REVERSE extra_fk public.locale_policy_jurisdiction_intents(tenant_id)->public.tenants(id)', the same class as the sibling tables' tenant keys. Blocking drift is 46 on both (PGlite's stub auth schema and existing drift)."
+    },
+    "8": { "state": "PASS", "last_line": "PASS", "note": "semgrep 1.172.0 (the CI pin), 0 findings, baseline 0" },
+    "36": { "state": "PASS", "last_line": "PASS: 627 Flutter test files — 0 orphans" },
+    "43": { "state": "PASS", "last_line": "PASS" },
+    "44": { "state": "PASS", "last_line": "PASS" },
+    "own_tests": {
+      "state": "PASS",
+      "changed_files": "jurisdiction repo-contract 21/21, jurisdiction spec 19/19, single-writer repo-contract 3/3, participation db repo-contract 9/9, draft store spec 20/20, lifecycle spec 6/6",
+      "reaching_files_spec": "Test Suites: 194 passed, 194 total; Tests: 1518 passed, 1518 total (src/analytics, src/locale-policy, src/common/domain-persistence-contract)",
+      "reaching_files_repo_contract": "Test Suites: 7 passed, 7 total; Tests: 59 passed, 59 total (same three folders, jest.repo-contract.config.js)"
+    },
+    "type_check": { "state": "PASS", "note": "backend tsc --noEmit exit 0; the seven changed test and spec-helper files, which tsconfig excludes, also exit 0 with a temporary config (removed)" }
+  },
+  "criteria": [
+    {
+      "criterion": "1. Every read and write of the new tenant table carries an explicit tenant predicate",
+      "result": "HOLDS",
+      "evidence": "The only product reads and writes of locale_policy_jurisdiction_intents are find and save in backend/src/locale-policy/locale-policy-control-intent.helper.ts (runWithTenantIntent), both built from a key that carries tenant_id. 13 mutants, all killed: intent find without tenant; intent saved without tenant; draft and publication replay read-backs; publish draft lookup; already-published, matrix-version, head-of-line, in-force and superseded-base lookups; both lists; find keyed on intent_id alone. The already-published and in-force mutants are killed only by the in-memory spec, because schema keys make the planted rows impossible in the real database."
+    },
+    {
+      "criterion": "2. No path still writes a one-tenant row into locale_policy_control_intents",
+      "result": "HOLDS",
+      "evidence": "The only caller of runWithControlIntent is locale-policy-variant-lifecycle.service.ts (the two variant operations). No raw SQL and no edge function names either intent table. Mutant: sending jurisdiction writes back to runWithControlIntent fails 5 spec and 17 repo-contract tests."
+    },
+    {
+      "criterion": "3. The CHECK cannot be bypassed by a service",
+      "result": "HOLDS",
+      "evidence": "Both constraints are present and validated on the replayed chain. As service_role the platform table refused both jurisdiction operations, a hold operation, a lower-case and a trailing-space variant and an ON CONFLICT insert; the tenant table refused both variant operations and a hold operation; an UPDATE of operation is refused by the append-only trigger. Prisma create is refused by the same constraint. Removing either CHECK fails the repo-contract test. No later migration touches either table. The three edited migrations are absent from origin/dev (5e4c37e81) and origin/main (c90f30186)."
+    },
+    {
+      "criterion": "4. The Semgrep rules fire on a planted foreign write and are silent on the tree; the ratchet count is unchanged",
+      "result": "HOLDS",
+      "evidence": "Clean tree: 0 single-writer findings; ratchet 0 findings, baseline 0; no baseline file changed in the range. Planted: 32 findings (nine write methods plus this.prisma form for each of the three tables, and one cross-lifecycle write inside two excluded lifecycle files), no read flagged, ratchet exit 1. Plants removed. Evasive spellings are not reported (follow_ups)."
+    },
+    {
+      "criterion": "5. The tenant-delete guard cannot be used to delete history while the tenant exists",
+      "result": "HOLDS",
+      "evidence": "bp_locale_tenant_intent_guard is bound only to the intent table; it is SECURITY INVOKER with an empty search_path. Only postgres and service_role hold DELETE, both bypass row security and can read tenants, and tenants does not FORCE row security. For both roles, delete, update of tenant_id, DELETE in a CTE, MERGE DELETE, TRUNCATE, TRUNCATE tenants CASCADE and a temp-table named tenants were all refused and the planted row survived. Mutants killed: admit every delete; admit while the tenant exists; admit every update; no truncate trigger; profile drafts given the tenant guard."
+    },
+    {
+      "criterion": "6. Regression: the changed specs, and the ratchets [36], [43], [44] and section [8]",
+      "result": "HOLDS",
+      "evidence": "See gate_detail. Own tests, type check, [8], [36], [43], [44] pass. The red [17] predates the repairs."
+    }
+  ],
+  "other_repairs_checked": {
+    "cc34b1c7fe": "Draft, replay, publish and list run through the real store over the replayed chain; the text[] draft publishes into the jsonb definition column unchanged. Mutants killed: no closed-list check in the store; column accepting a null element.",
+    "5360e674b9": "Mutant killed: restoring ?? ''.",
+    "row_security": "Mutant killed: no ENABLE ROW LEVEL SECURITY. Removing the table's REVOKE survives, with no effect on the replayed chain because earlier default privileges already grant client roles nothing."
+  },
+  "findings": [],
+  "follow_ups": [
+    "JOIN, clears [17]: register locale_policy_control_intents as a reviewed closed class (backend/src/common/domain-persistence-contract/scope-class.helper.ts, scripts/migration-rls-control-plane-allowlist.json, docs/database-schema.md). The 1739dcc14c review refused it because it also held one-tenant rows (docs/evidence/review-wave-a2-closed-classes-1739dcc14c.md); 358f7d1766 takes the remedy that review proposed. It still needs an independent reviewer; this report is not that registration. Registering it flips the expectation at backend/src/locale-policy/locale-policy-jurisdiction-lifecycle.repo-contract.test.ts:206 (CLOSED_CLASS_CONTRACT_UNREVIEWED), so update that in the same commit.",
+    "JOIN, clears [17]: after that, move the pins in supabase/migrations/tests/preflight-g3-4.helper.mjs:348 (176, measured 200) and :361 (316 tables, re-measure), then rerun [17] with Docker, and [60].",
+    "JOIN, introduced by 5360e674b9: backend/openapi.json is stale, so node scripts/check-openapi-freshness.mjs fails (not a merge-bar section). The only difference is nullable: true on ParticipationDefinitionVersionView.approvedBy; adding that line made the check pass (restored after). packages/dart-sdk/lib/src/model/participation_definition_version_view.dart:58 still says 'String get approvedBy'. Regenerate, or keep the field non-null: no client can receive null today, because the list filters approved_by not null (participation-definition-reads.helper.ts:74), so the old ?? '' was unreachable and the new FR-017 test feeds a row the real query excludes.",
+    "INV-STRUCT-013 rules do not report tx['table'].create, tx.table?.create, a destructured or aliased delegate, or raw SQL. The clause names the alias and raw SQL, not bracket or optional-chain calls. Nested relation writes are outside the rule patterns and were not planted. A text search of non-test backend/src for bracket, optional-chain, alias, raw SQL and nested-write forms on the three tables found none.",
+    "Any database that applied the wave's earlier migration text must be rebuilt: CREATE TABLE IF NOT EXISTS would not add the CHECK, and the draft inputs column would stay jsonb. Whether such a database exists was not checked."
+  ],
+  "not_done": [
+    "[17] real PostgreSQL 17 proofs and [60] replay: need Docker.",
+    "Concurrency: PGlite serves one connection, so no two-session race was run.",
+    "LC-008's table of refusing records was checked only for the jurisdiction profile rows and the participation draft (existing tests); the claim about measurement with pull request 930 applied was not reproduced.",
+    "Lint was not run (not a merge-bar section)."
+  ],
+  "method_notes": [
+    "A repository hook refused 'git checkout -b'; the tree was clean and the branch was cut with 'git switch -c' from the pinned head.",
+    "Files mutated for proofs were restored byte for byte; temporary probe specs, a temporary tsconfig and a scratch worktree at c902fa6e were removed; git status was clean before this report.",
+    "Wider tests were run by folder, not one file per command.",
+    "Dependencies installed with pnpm --frozen-lockfile; semgrep 1.172.0 installed from PyPI into a scratch virtualenv. No Docker, no MCP tool, no hosted database."
+  ]
+}

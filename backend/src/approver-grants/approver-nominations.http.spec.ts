@@ -227,7 +227,7 @@ describe('naming and withdrawing an approver over HTTP (FR-030)', () => {
   });
 
   it('serves a browser session that stepped up by purpose elevation, and no other', async () => {
-    // A browser step-up leaves no session reauth proof behind.
+    // No session reauth proof: the elevation alone must carry the step-up.
     caller.sessionId = 'session-old';
     const browser = (elevated: string) =>
       name().set('x-test-channel', 'bff').set('x-test-elevated', elevated);

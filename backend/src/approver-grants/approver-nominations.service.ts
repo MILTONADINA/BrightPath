@@ -31,7 +31,8 @@ export class ApproverNominationsService {
 
   /** Identity and step-up freshness from the session; never a role claim. A
    * browser session steps up by purpose elevation, which RecentReauthGuard
-   * requires on both write routes and which leaves no session reauth proof.
+   * requires on both write routes (as on the role-grant routes, which rest on
+   * that guard alone). The session reauth proof is the other channel's.
    */
   private async actorOf(req: AuthenticatedRequest): Promise<PrincipalActor> {
     const user = req.user;

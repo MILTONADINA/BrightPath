@@ -19,6 +19,7 @@ const { APPROVER_FAMILIES } = require(join(root, 'backend/src/approver-grants/ap
 const source = (path) => require(join(root, 'backend/src', path));
 const { endErasedTenantGrants } = source('gdpr/gdpr-canonical-membership.helper.ts');
 const { runExitFence } = source('auth/principal-exit-fence.helper.ts');
+const { nominationPage } = source('approver-grants/approver-nominations-read.helper.ts');
 const replay = replayChain(join(root, 'supabase/migrations'));
 after(async () => (await replay).db.close());
 
@@ -36,6 +37,7 @@ function filter(where, values) {
           const parameters = bound.map((value) => { values.push(value); return `$${values.length}`; });
           return `${quote(name)} IN (${parameters.join(',')})`;
         }
+        if (op === 'hasSome') { values.push(bound); return `${quote(name)} && $${values.length}`; }
         if (op === 'not' && bound === null) return `${quote(name)} IS NOT NULL`;
         const operator = { lte: '<=', gt: '>', equals: '=', not: '<>' }[op];
         assert.ok(operator, `unmodelled operator ${op}`);
@@ -229,6 +231,19 @@ test('database rejects missing history, invalid shape, self naming and an unrevo
     revoked_by: f.admin, revoked_at: f.at, intent_id: randomUUID(), request_digest: 'test-digest-1', reason: 'Ended',
   } }), /reasoned same-scope event/);
   console.log('PASS database refusals: missing/blank history, self naming, invalid shape, unrevoked predecessor');
+});
+
+test('a nomination with no start is admitted at once, a retry returns it, and the list reads it', async () => {
+  const { db } = await replay; const f = await fixture(db);
+  const body = { ...f.body, effectiveFrom: undefined, intentId: randomUUID() };
+  const grant = await f.service.issue(f.actor, body);
+  assert.equal(await f.check.isNamedApprover(f.school, body.family, f.person), true);
+  assert.equal((await f.service.issue(f.actor, body)).id, grant.id);
+  const scope = { tenantId: f.tenant, organizationId: f.school };
+  const page = await nominationPage(f.client, scope, {}, await databaseTime(db));
+  assert.deepEqual(page.items.map((item) => [item.id, item.family, item.state]), [[grant.id, body.family, 'ACTIVE']]);
+  assert.equal(page.next_cursor, null);
+  console.log('PASS start now: admitted at once, retry returns the same row, the list reads it from the real schema');
 });
 
 /** A nomination plus everything needed to show the row never changed. */

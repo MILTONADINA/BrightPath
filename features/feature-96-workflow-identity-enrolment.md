@@ -76,6 +76,7 @@
 - A successful enrolment clears what it sent. A prerequisite record authorized while that enrolment was pending, and its learner, stay in the form.
 - A write disables its control while pending, is refused offline, and changes nothing on screen before the server answers. A refusal is shown in plain words with its server code.
 - An unknown outcome (no answer, 408, 429, 5xx, a generic in-progress conflict) keeps the intent id, so sending again cannot act twice. A definite refusal takes a new intent id on the next send, because the server holds a refused key as indeterminate. `IDEMPOTENCY_OUTCOME_INDETERMINATE` keeps the key and offers an explicit "start a new request" action.
+- Both writes are sent from the one place that mints their intent id, and that unit is in the INV-VERIFY-217 receipt census with a G5.2 suite (INV-VERIFY-191): after a 5xx, a 408 or no answer the outcome is shown as unknown and the retry reuses the intent; nothing shows as done before a 2xx.
 - Every control has an accessible name, headings run in order (page, then panel), the flow works by keyboard, and a field error is tied to its field.
 - Not published by the server today, so typed by hand: the list of authorized prerequisite records and the published policy's kinds.
 

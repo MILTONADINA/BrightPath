@@ -1,0 +1,244 @@
+{
+  "verdict": "FIX",
+  "head": "8cff87ccc1b85607ccda7e4fc396f8cc9735d7db",
+  "summary": "The three listed findings are fixed and each fails its own test when the repair is removed. The regression test files pass except restore_note_dependencies.test.mjs. No new money, tenant or sign-in/permission defect was found. The verdict is FIX only because of the Join checks and Gate sections of the brief: the piece itself turns gate sections [6], [17], [48], [62], [72] and [93] red (all green on the merge base for these failures), and its three new modules are not registered. Most of the cures are outside the builder's lane and need the joiner or owner, not another product repair; [48] and [93] are not declared in any builder report.",
+  "reading_for_the_supervisor": "The brief says a new finding blocks only for money, tenant or sign-in/permission, and also says the Join checks are 'part of the fixed list' and that a failure or red the piece causes is a finding or failure. This report applies the second to the join checks and gates. If piece-caused gate reds are meant to be non-blocking follow-ups, the same evidence gives ACCEPT.",
+  "criteria": [
+    {
+      "finding": "F1",
+      "earlier_id": "F14",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/security-ops/security-governance-persistence.repo-contract.test.ts --maxWorkers=2 ; then with one guard of migration 20261223002007 removed at a time",
+      "last_line": "At head: Tests: 64 passed, 64 total. Each of 3 triggers removed: killed (3, 5 and 3 failed). Each of 10 key columns of the claim predicate replaced by TRUE: killed. Retention two-person CHECK forced true: killed. Retention draft foreign key narrowed to draft_id: killed.",
+      "note": "Re-probed independently: a bare insert into each of the three version tables, autocommit and under service_role, is refused ('<table> has a row no publication claims') and leaves 0 rows (3 passed). The three publishers are the only product writers, and each writes the version row and its publication in one transaction. origin/dev holds no writer of these tables."
+    },
+    {
+      "finding": "F2",
+      "earlier_id": "F15",
+      "result": "PASS",
+      "command": "one guard removed at a time: profile stale check, redirect stale check, page cap, cap bypass in pageByField, each of the four draft-table no_truncate triggers; jest on the spec of each",
+      "last_line": "profile stale: 1 failed, 29 passed; redirect stale: 1 failed, 35 passed; page cap: 3 failed, 15 passed; cap bypass: 1 failed, 17 passed; each of the four triggers: 1 failed, 63 passed"
+    },
+    {
+      "finding": "F3",
+      "earlier_id": "F16",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/common/security-content/governed-spec-typing.spec.ts --maxWorkers=2 ; then with one 'as never' put back in security-retention-policies.service.spec.ts",
+      "last_line": "At head: Tests: 12 passed, 12 total. Cast put back: Tests: 1 failed, 11 passed, 12 total.",
+      "note": "No 'as never', 'as any', suppression or skip is left in the piece's specs except as sample strings inside the scan's own control test. The piece's specs type-check under a temporary tsconfig held outside the repository (tsc exit 0); Jest and the backend tsconfig would not show this. Commit 631997db (not re-reviewed by the builder's gatekeeper): dropping the deleteProperty handler fails governed-record.helper.spec.ts (1 failed, 17 passed)."
+    },
+    {
+      "finding": "join-module-registration",
+      "result": "FAIL",
+      "command": "git grep -n \"RedirectAllowlistLifecycleModule\\|SecurityProfileLifecycleModule\\|SecurityGovernanceModule\" -- backend/src ':!*.spec.ts' ; node scripts/generate-operation-catalogue.mjs --check",
+      "last_line": "Each name appears only at its own class declaration ; STALE: backend/operation-catalogue.json does not match source"
+    },
+    {
+      "finding": "gate-sections",
+      "result": "FAIL",
+      "command": "sections of scripts/ci-local-gates.sh run from an extracted copy on the head, then the red ones on merge base 62243091976b9788543117113de7b8bbf48514aa",
+      "last_line": "Piece-caused red: [6], [17], [48], [62], [72], [93]. [36], [43], [44] are green."
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/app.module.ts",
+      "line": 0,
+      "severity": "medium",
+      "what": "Join check 'its module is registered': SecurityGovernanceModule, SecurityProfileLifecycleModule and RedirectAllowlistLifecycleModule are imported by nothing, so the new routes are not served. Declared in the round 1 owner_must_add; the original lane forbade the builder to register them, and lead-build-bind-security-ops.md owes the binding."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/operation-catalogue.json",
+      "line": 0,
+      "severity": "medium",
+      "what": "Gate [6]: FAIL: operation catalogue completeness (exit 1, 22/24, floor 24). The committed catalogue does not list the new source routes. Green on the merge base. Declared (round 1 owner_must_add, 'Operation and release catalogue')."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "supabase/migrations/tests/preflight-g3-4.helper.mjs",
+      "line": 0,
+      "severity": "medium",
+      "what": "Gate [17]: the three G3.4 preflight suites stop early with 'unclassified redirect_allowlist_version_drafts', so 319 tests become 3 failures and the portable run counts 997 against a floor of 1304 (1313 of 1313 pass on the merge base). Declared (census pins and table classification)."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "scripts/migration-review-declarations.json",
+      "line": 0,
+      "severity": "medium",
+      "what": "Gate [17]: restore_note_dependencies.test.mjs fails 2 of 7 at head and passes on the merge base. 'node scripts/check-restore-note-dependencies.mjs --write' changes two revert-first lines and the test then passes 7 of 7 (run in a throwaway worktree). Declared in the repair report."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "scripts/masterpiece/reachable_files.json",
+      "line": 0,
+      "severity": "medium",
+      "what": "Gate [48]: RuntimeError 'reachable manifest is stale', 25 paths missing, first backend/src/common/security-content/governed-record.helper.ts. Green on the merge base. 'python3 scripts/masterpiece/reachability.py --write' adds the 25 paths and --check then passes (throwaway worktree). NOT declared in any builder report."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "scripts/migration-rls-control-plane-allowlist.json",
+      "line": 0,
+      "severity": "medium",
+      "what": "Gate [62]: migration RLS lint, unclassified-no-tenant-id for redirect_allowlist_version_drafts, redirect_allowlist_version_publications, security_profile_version_drafts, security_profile_version_publications. A classification red, not a tenant crossing: the four tables enable RLS and deny anon and authenticated. Green on the merge base. Declared; needs a reviewed owner decision."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/common/domain-persistence-contract",
+      "line": 0,
+      "severity": "medium",
+      "what": "Gate [72]: FR-008 UNREGISTERED_JSON_EXTENSION security_profile_version_drafts.parameters, and FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED for the same four control-plane tables. Green on the merge base. Declared; needs an independent authorization review."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "scripts/wire-contract-inventory.json",
+      "line": 10,
+      "severity": "low",
+      "what": "Gate [93]: committed inventory is stale. 'node scripts/check-wire-contract-roundtrip.mjs --write' changes handlersWithResponseDto 849 to 869 and nothing else, and the check then passes (throwaway worktree). Green on the merge base. NOT declared in any builder report."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "docs/evidence/cloud-verify-auto-security-ops-fix1-report.json",
+      "line": 0,
+      "severity": "low",
+      "what": "The five follow_ups of the fix1 report were outside the listed findings, were not touched by the repair and were not re-tested here; they stay open."
+    },
+    {
+      "file": "supabase/migrations/20261223002007_governed_version_publication_required.sql",
+      "line": 17,
+      "severity": "info",
+      "what": "From reading, and stated by the builder: the guard proves a publication of the same key exists; it does not compare the version row's content with the draft, so a service_role writer who forges draft, publication and row together is not stopped. FR-016 as amended asks only for the claim."
+    },
+    {
+      "file": "backend/src/common/security-content/governed-spec-typing.spec.ts",
+      "line": 10,
+      "severity": "info",
+      "what": "The assertion scan reads a hand-written file list; a new governed spec is not scanned until it is added."
+    }
+  ],
+  "regression": [
+    { "command": "jest src/common/security-content/governed-record.helper.spec.ts", "exit": 0, "last": "18 passed, 18 total" },
+    { "command": "jest src/common/security-content/governed-spec-typing.spec.ts", "exit": 0, "last": "12 passed, 12 total" },
+    { "command": "jest src/common/security-content/redirect-allowlist-lifecycle.http.spec.ts", "exit": 0, "last": "18 passed, 18 total" },
+    { "command": "jest src/common/security-content/redirect-allowlist-lifecycle.service.spec.ts", "exit": 0, "last": "36 passed, 36 total" },
+    { "command": "jest src/common/security-content/fr-008-redirect-allowlist.service.spec.ts", "exit": 0, "last": "3 passed, 3 total" },
+    { "command": "jest src/common/security-content/fr-008-redirect-allowlist.spec.ts", "exit": 0, "last": "23 passed, 23 total" },
+    { "command": "jest src/common/session-custody/security-profile-lifecycle.http.spec.ts", "exit": 0, "last": "12 passed, 12 total" },
+    { "command": "jest src/common/session-custody/security-profile-lifecycle.service.spec.ts", "exit": 0, "last": "30 passed, 30 total" },
+    { "command": "jest src/common/session-custody/security-profile.helper.spec.ts", "exit": 0, "last": "15 passed, 15 total" },
+    { "command": "jest src/common/session-custody/security-profile.cov.spec.ts", "exit": 0, "last": "3 passed, 3 total" },
+    { "command": "jest src/security-ops/security-entry-procedures.service.spec.ts", "exit": 0, "last": "13 passed, 13 total" },
+    { "command": "jest src/security-ops/security-retention-policies.service.spec.ts", "exit": 0, "last": "18 passed, 18 total" },
+    { "command": "jest src/security-ops/security-governance.http.spec.ts", "exit": 0, "last": "17 passed, 17 total" },
+    { "command": "jest src/security-ops/security-governance-projection.spec.ts", "exit": 0, "last": "8 passed, 8 total" },
+    { "command": "jest src/security-ops/security-incident-evidence.service.spec.ts", "exit": 0, "last": "7 passed, 7 total" },
+    { "command": "jest src/security-ops/security-incident-evidence.service.cov.spec.ts", "exit": 0, "last": "6 passed, 6 total" },
+    { "command": "jest -c jest.repo-contract.config.js src/security-ops/security-governance-persistence.repo-contract.test.ts", "exit": 0, "last": "64 passed, 64 total" },
+    { "command": "jest src/auth-ceremonies/G3.2.secret-authority-census.spec.ts", "exit": 0, "last": "10 passed, 10 total" },
+    { "command": "jest -c jest.repo-contract.config.js src/release-authority/boot-baseline-v2.repo-contract.test.ts", "exit": 0, "last": "32 passed, 32 total (the earlier reports recorded one failure here; it did not occur)" },
+    { "command": "node --test supabase/migrations/tests/restore_note_dependencies.test.mjs", "exit": 1, "last": "tests 7, pass 5, fail 2 (piece-caused, see findings)" },
+    { "command": "jest src/security-ops src/common/session-custody src/common/security-content src/security", "exit": 0, "last": "171 suites, 1778 tests passed" },
+    { "command": "jest src/onboarding src/auth/signup-intents src/communication/email/system-email src/queues src/release-catalogue release-operation-disabled src/common/validation separation-of-duty app.module src/common/errors", "exit": 0, "last": "222 suites, 2267 tests passed" },
+    { "command": "tsc --noEmit --incremental false (backend)", "exit": 0, "last": "exit 0" },
+    { "command": "eslint --max-warnings=0 on the 8 backend files the repair changed", "exit": 0, "last": "exit 0" },
+    { "command": "round 1 guard removals re-run against the rewritten fake database: list, cursor, surface and profile predicates, both taken-intent refusals, the lost-race path in four lifecycles", "exit": 0, "last": "14 of 14 killed" }
+  ],
+  "weakening_check": "Every removed line of the repair's spec changes was read. Apart from the rewritten fake database (same behaviour, checked by the 14 re-run mutants), the changes to existing lines are type-only, plus one retention fixture whose version row now travels with its publication; its two_people and draft_fk expectations are unchanged and each still fails when its constraint is weakened. The repair changed no product TypeScript, script, baseline, floor or pin.",
+  "gates": {
+    "green_last_lines": {
+      "1": "PASS (1335 files)",
+      "2": "PASS: 8241 source files scanned with four per-tree floors",
+      "5": "PASS (1/1, floor 1)",
+      "5a": "capped-result completeness ratchet: PASS",
+      "7": "PASS",
+      "7b": "PASS: advisory applicability guard found no affected APIs",
+      "7c": "PASS: exact override maps and 9 consumer smokes",
+      "8": "PASS: portal export boundary guard (the semgrep ratchet part was skipped, see not_done)",
+      "10": "PASS (15465 backend, 8408 portal, 797 flutter, 605 edge files scanned)",
+      "14": "PASS",
+      "15a": "PASS: scripts/deploy zero-warning lint",
+      "16": "PASS",
+      "26": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+      "31": "PASS: vendored baseline carries the canonical public contract",
+      "34b": "PASS",
+      "35": "PASS: all 109 gates parsed",
+      "36": "PASS: 7172 backend suites, 0 orphans; PASS: 627 Flutter test files, 0 orphans",
+      "37": "PASS: every role-rank call site is declared",
+      "38": "Tests: 41 passed, 41 total",
+      "42": "PASS: 94 DTO->column bounds",
+      "43": "PASS: 29 selftest cases; PASS",
+      "44": "PASS: 32 shapes classified; PASS; PASS: 34 cross-surface selftest cases; PASS",
+      "45": "OK: 0 unchecked (baseline 0)",
+      "45a": "PASS",
+      "46": "PASS: 2242 whole request-object bindings use validated DTO classes",
+      "47": "PASS: 3098 native types match 474 applied tables",
+      "52": "PASS",
+      "53": "OK: 0 (baseline 0)",
+      "54": "OK: 0 (baseline 0)",
+      "55": "PASS",
+      "56": "PASS: 1360 schema omissions (exact baseline)",
+      "57": "PASS",
+      "64": "PASS (11/11, floor 11)",
+      "66": "PASS (27/27, floor 27)",
+      "67": "PASS (17 tests, floor 17)",
+      "69": "check-migration-order: PASS (743 migrations at HEAD, 8 added vs merge base)",
+      "73": "PASS (21/21, floor 21)",
+      "74": "PASS (12/12, floor 12)",
+      "78": "override-consistency: PASS",
+      "83": "PASS (2/2, floor 2)",
+      "84": "PASS: 7081 backend jest specs read only inside backend/",
+      "85": "PASS",
+      "87": "PASS (8/8, floor 8)",
+      "88": "PASS: 743 migrations replayed; 0 tables gated by tenant identity alone",
+      "90": "PASS",
+      "91": "Tests: 17 passed, 17 total",
+      "92": "PASS (1/1, floor 1)",
+      "94": "PASS: mutation-score selftest (29 cases)",
+      "96": "PASS (15/15, floor 15)",
+      "97": "PASS: repository root layout",
+      "99": "PASS (21/21, floor 21)"
+    },
+    "red_because_of_the_piece": {
+      "6": "FAIL: operation catalogue completeness (exit 1, 22/24, floor 24)",
+      "17": "FAIL: discovered 997 portable migration tests; minimum is 1304 ; FAIL: only 992/997 portable migration tests passed",
+      "48": "RuntimeError: reachable manifest is stale (missing 25)",
+      "62": "FAIL: migration RLS lint",
+      "72": "NEW FR-008 and FR-014 entries for the piece's tables",
+      "93": "FAIL: committed scripts/wire-contract-inventory.json is stale"
+    },
+    "red_on_the_merge_base_too_with_the_same_failure_lines": {
+      "11": "assertion-free detector floor",
+      "27": "dart is not installed",
+      "30": "gitleaks is not installed",
+      "41": "detector profile proofs",
+      "51": "two pager sites outside the piece",
+      "63": "published API breaking changes outside the piece",
+      "68": "2 findings in documents outside the piece (the same count at head and base)",
+      "77": "semgrep missing and a dependency advisory; the piece changes no lockfile",
+      "89": "a finance guard outside the piece",
+      "also": "[6] hosted operator bootstrap and owner signing suites; [17] Docker parts"
+    }
+  },
+  "join": {
+    "origin_dev": "08ccbd0afd75604e142a47bab732f16e9ca61044",
+    "brings": "29 commits, 56 files against origin/dev (merge base 6224309197; dev is 75 commits ahead of it)",
+    "merge": "git merge-tree: clean; no migration version collision (dev's newest is 20261222091000, the piece's are 20261223002000-002007)",
+    "merged_tree": "backend tsc exit 0; 171 suites, 1778 tests passed; persistence proof 64 passed",
+    "registration": "three modules not registered (see findings)"
+  },
+  "method_notes": [
+    "Guard proofs are targeted mutants, one at a time, each file written back byte for byte with git status empty after it. No product file, test or check is changed on this branch.",
+    "Gate sections ran from a copy of the script text held outside the repository, so the script's preflight and its graph proof did not run. Sections not run as fed by no changed file or needing Docker or a full client build: 3, 4, 9, 12, 13, 18, 19, 19b, 20-25, 28, 28b, 29, 32, 33, 34, 39, 40, 49, 50, 58, 59, 65, 70, 71, 75, 76, 79-82, 86, 95, 98.",
+    "Merge-base comparison, generator proofs and the merge probe used throwaway worktrees outside the repository."
+  ],
+  "not_done": [
+    "Docker: canonical backend verification, gate [60], the PostgreSQL parts of gate [17], and the finance PostgreSQL regression.",
+    "Gate [8]: semgrep is not installed, so the invariant ratchet was not evaluated (the section still reports no failure). The semgrep test inside [77] did not run either.",
+    "Gate [27]: dart is not installed, so SDK freshness was not evaluated.",
+    "Gate [30]: gitleaks is not installed.",
+    "Real PostgreSQL concurrency, staging and hosted services: database proofs ran on PGlite.",
+    "Coverage was not re-measured."
+  ]
+}

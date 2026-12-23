@@ -812,3 +812,41 @@ describe('FR-031/FR-032 a version dated ahead does not freeze the record', () =>
     ).rejects.toMatchObject(conflict);
   });
 });
+
+describe('FR-032 an order is money the finance ledger can hold', () => {
+  const orderIn = (currency: string, unit_price: string) => () =>
+    validateProcurementDraft(
+      input({
+        kind: 'PURCHASE_ORDER',
+        currency,
+        content: { ...order, lines: [{ ...line, unit_price }] },
+      }),
+    );
+  const refusedAs = 'FINANCE.PROCUREMENT.INVALID';
+
+  it.each([
+    ['KWD', '1.25'],
+    ['BHD', '0.01'],
+    ['TND', '1.25'],
+    ['LYD', '0.01'],
+    ['KWD', '1'],
+    ['TND', '1'],
+    ['UGX', '0.50'],
+    ['RWF', '0.50'],
+    ['JPY', '0.50'],
+    ['ZZZ', '1'],
+  ])('refuses %s %s', (currency, price) => {
+    expect(orderIn(currency, price)).toThrow(
+      expect.objectContaining({ response: { code: refusedAs } }),
+    );
+  });
+
+  it.each([
+    ['KES', '0.01'],
+    ['UGX', '1'],
+    ['UGX', '1.00'],
+    ['RWF', '5000'],
+  ])('accepts %s %s', (currency, price) => {
+    expect(orderIn(currency, price)().currency).toBe(currency);
+  });
+});

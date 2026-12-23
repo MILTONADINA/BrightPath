@@ -1064,3 +1064,30 @@ describe('FR-035 a version dated ahead does not freeze the record', () => {
     expect(await current(f, v.id)).toBe(false);
   });
 });
+
+describe('FR-035 governed money is in a currency the ledger can hold', () => {
+  const contents = (currency: string) =>
+    [
+      ['FUND', { ...fund, currency }],
+      ['FUND_POLICY', { rules: [{ ...fund, currency }] }],
+      ['PROVIDER', { ...provider, currency }],
+    ] as const;
+
+  it.each(['ZZZ', 'KWD', 'TND', 'BHD', 'LYD', 'JPY'])(
+    'refuses %s in fund and provider content',
+    (currency) => {
+      for (const [family, content] of contents(currency))
+        expect(() => validateGovernanceContent(family, content)).toThrow(
+          expect.objectContaining({
+            response: { code: 'FINANCE.GOVERNANCE.INVALID' },
+          }),
+        );
+    },
+  );
+
+  it('keeps zero and two decimal ledger currencies', () => {
+    for (const currency of ['KES', 'UGX', 'RWF'])
+      for (const [family, content] of contents(currency))
+        validateGovernanceContent(family, content);
+  });
+});

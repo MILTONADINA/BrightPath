@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { MONEY_OPERATIONS } from '../common/graph-provider-money-messages-identity-policy-helper';
+import { isGovernedCurrency } from './governed-money.helper';
 
 /** J175/J196, standing answers A1–A4: values belong to an institution, not seeds. */
 export const FINANCE_GOVERNANCE_FAMILIES = [
@@ -117,7 +118,7 @@ export function validateGovernanceContent(
   governanceText(content.retirement_rule_ref);
   if (family === 'FUND') {
     governanceText(content.purpose_ref);
-    if (!/^[A-Z]{3}$/.test(governanceText(content.currency)))
+    if (!isGovernedCurrency(governanceText(content.currency)))
       invalidGovernance();
     return;
   }
@@ -139,7 +140,7 @@ export function validateGovernanceContent(
   if (!/^[A-Z]{2}$/.test(governanceText(content.country))) invalidGovernance();
   if (content.operation === 'TOKENIZE') {
     if (content.currency !== null) invalidGovernance();
-  } else if (!/^[A-Z]{3}$/.test(governanceText(content.currency)))
+  } else if (!isGovernedCurrency(governanceText(content.currency)))
     invalidGovernance();
   if (!['CLEAR', 'UNKNOWN'].includes(governanceText(content.evidence_state)))
     invalidGovernance();

@@ -1,6 +1,10 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  isExactGovernedAmount,
+  isGovernedCurrency,
+} from './governed-money.helper';
 
 /** Feature 19 FR-031/FR-032: governed suppliers and purchase orders. */
 export const PROCUREMENT_KINDS = ['SUPPLIER', 'PURCHASE_ORDER'] as const;
@@ -149,7 +153,7 @@ function supplierContent(value: unknown): Prisma.JsonObject {
 }
 
 /** Exact decimal text only; the database computes the stored total. */
-function orderContent(value: unknown): Prisma.JsonObject {
+function orderContent(value: unknown, currency: string): Prisma.JsonObject {
   const input = record(value, ORDER_FIELDS);
   const lines = input.lines;
   if (!Array.isArray(lines) || !lines.length || lines.length > 100)
@@ -159,6 +163,7 @@ function orderContent(value: unknown): Prisma.JsonObject {
     const line = record(entry, LINE_FIELDS);
     const quantity = text(line.quantity, /^[1-9]\d{0,8}$/);
     const unitPrice = text(line.unit_price, /^(0|[1-9]\d{0,9})(\.\d{1,2})?$/);
+    if (!isExactGovernedAmount(unitPrice, currency)) invalidProcurement();
     total = total.plus(new Prisma.Decimal(unitPrice).times(quantity));
     return {
       description: text(line.description, /^(?=.*\S).{1,200}$/),
@@ -201,8 +206,7 @@ export function validateProcurementDraft(input: ProcurementDraftInput): {
     if (input.currency) invalidProcurement();
     return { content: supplierContent(input.content), currency: null };
   }
-  return {
-    content: orderContent(input.content),
-    currency: text(input.currency, /^[A-Z]{3}$/),
-  };
+  const currency = text(input.currency, /^[A-Z]{3}$/);
+  if (!isGovernedCurrency(currency)) invalidProcurement();
+  return { content: orderContent(input.content, currency), currency };
 }

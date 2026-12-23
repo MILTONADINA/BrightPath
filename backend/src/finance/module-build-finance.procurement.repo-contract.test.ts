@@ -181,16 +181,16 @@ try {
   const unpublished = await supplierDraft(drafter, O, { name: 'Never published' });
   const noSupplier = await orderDraft(drafter, O, order(unpublished.record_id, 'PO-2', lines));
   await refusal(() => publish(approver, noSupplier), 'FINANCE.PROCUREMENT.SUPPLIER_NOT_IN_FORCE');
-  const onLegacy = await orderDraft(drafter, O, order(LEGACY_SUPPLIER, 'PO-3', [lines[0]]), { currency: 'UGX' });
+  const onLegacy = await orderDraft(drafter, O, order(LEGACY_SUPPLIER, 'PO-3', [{ ...lines[0], unit_price: '12' }]), { currency: 'UGX' });
   await publish(approver, onLegacy);
   assert.ok((await orders()).some((r) => r[0] === 'PO-3' && r[2] === 'UGX' && r[4] === 'Legacy supplier'));
   console.log('J109 publish: PASS supplier in force required, order number unique against both stores');
 
   // FR-033-AC-3: each currency separately, exact.
   const spend = (await readers.stats(DRAFTER, wide));
-  assert.deepEqual(spend.monthlySpendByCurrency, [{ currency: 'KES', amount: '47.57' }, { currency: 'UGX', amount: '37.50' }]);
+  assert.deepEqual(spend.monthlySpendByCurrency, [{ currency: 'KES', amount: '47.57' }, { currency: 'UGX', amount: '36.00' }]);
   assert.equal(spend.activePOs, before.stats.activePOs + 2);
-  console.log('J109 spend: PASS KES 47.57 and UGX 37.50 kept apart, active orders counted');
+  console.log('J109 spend: PASS KES 47.57 and UGX 36.00 kept apart, active orders counted');
 
   // FR-032-AC-3: supersede keeps the number; cancel is terminal.
   const renumber = await orderDraft(drafter, O, order(sv.record_id, 'PO-9', lines), { record_id: ov.record_id }).then(() => null, (e) => e.getResponse().code);

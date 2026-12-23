@@ -73,6 +73,10 @@ void main() {
   test('no production rule carries a guessed catalogue operation id', () {
     // Only the traced timetable read and the stored-grant attendance class
     // list (feature 31 FR-040) have a published projection binding.
+    // '/attendance' entry: the screen is admitted on the capability its first
+    // read requires. Ledger BM-114; review
+    // merge-receipts/verifier-class-names-b1381a0371.json; supervisor ruling
+    // 2026-12-23, owner confirms before main.
     // Pin the effective rules, not just a fixture or a copied constant.
     final container = ProviderContainer();
     addTearDown(container.dispose);

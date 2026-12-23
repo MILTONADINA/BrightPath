@@ -111,6 +111,8 @@ describe('BP-ATTENDANCE-CORRECT-001 FR-010 a correction appends one reasoned ver
       delete: jest.fn(),
     },
     classes: { findFirst: jest.fn() },
+    // The staff record must be live on the school day (feature 31 FR-041).
+    tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
     staff: { findFirst: jest.fn() },
     class_sections: { findFirst: jest.fn() },
   };

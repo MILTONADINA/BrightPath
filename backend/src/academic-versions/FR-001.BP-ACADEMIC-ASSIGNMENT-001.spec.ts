@@ -214,6 +214,8 @@ describe('BP-ACADEMIC-ASSIGNMENT-001 FR-001 attendance commit revalidates the cu
     capability: 'BP-ATTENDANCE-SESSION-001',
   } as SchoolCapabilityGrant;
   const prisma = () => ({
+    // The staff record must be live on the school day (feature 31 FR-041).
+    tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
     classes: {
       findFirst: jest
         .fn()

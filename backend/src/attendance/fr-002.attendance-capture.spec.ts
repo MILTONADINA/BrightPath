@@ -188,6 +188,8 @@ describe('FR-002 attendance capture', () => {
     const grant = (role: string, organizationId = ORG) =>
       ({ organizationId, role, capability: 'x' }) as never;
     const db = (homeroom: string | null, staffId: string | null) => ({
+      // The staff record must be live on the school day (feature 31 FR-041).
+      tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
       classes: {
         findFirst: jest.fn().mockResolvedValue({
           organization_id: ORG,

@@ -15,7 +15,9 @@ const mockGet = vi.fn();
 const mockPost = vi.fn();
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
-    get: (url: string, ...args: unknown[]) => url === '/academic/staff-choices'
+    get: (url: string, ...args: unknown[]) => url === '/academic/class-teachers'
+      ? Promise.resolve(envelope({ data: [], meta: { limit: 100, hasMore: false, nextCursor: null } }))
+      : url === '/academic/staff-choices'
       ? Promise.resolve(envelope({ data: [{ id: STAFF, display_name: 'Amina Otieno' }], meta: { limit: 100, hasMore: false } }))
       : url === '/academic/cohorts'
       ? Promise.resolve(envelope({ data: [{ id: COHORT, name: 'Grade 7 East', level_code: 'G7', version_no: 1, status: 'published' }], meta: { limit: 100, hasMore: false } }))

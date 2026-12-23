@@ -91,6 +91,7 @@ function admits(ids: string[]) {
     if (url === '/academic/level-structures/in-force' && config?.params?.organization_id === SCHOOL)
       return envelope({ on_date: '2027-01-04', version: school.levels && { levels: school.levels } });
     if (url === '/academic/assignments') return listed(school.assignments);
+    if (url === '/academic/class-teachers') return listed([]);
     // Seeded: the staff record is made by the "hire an existing member" piece.
     if (url === '/academic/staff-choices') return listed([{ id: STAFF, display_name: 'Amina Otieno' }]);
     throw new Error(`unexpected GET ${url}`);

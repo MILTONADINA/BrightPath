@@ -37,6 +37,7 @@ import {
 import { useOnline } from './academic-version-helpers';
 import { AssignmentEndAction, AssignmentSupersedeAction } from './AcademicTransitionActions';
 import { CohortChoiceField, StaffChoiceField } from './AssignmentChoices';
+import { ClassTeachersPanel } from './ClassTeachersPanel';
 
 const SUBJECT_CODE = /^[A-Za-z0-9_-]{1,32}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -171,6 +172,7 @@ export default function StaffAssignmentsPage() {
           </Button>
         </Stack>
       </Box>
+      <ClassTeachersPanel online={online} />
     </Box>
   );
 }

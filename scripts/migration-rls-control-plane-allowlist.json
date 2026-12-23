@@ -321,9 +321,39 @@
       "reason": "Platform-level payment provider settings owned by platform administrators."
     },
     {
+      "table": "platform_price_approvals",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 36 second-operator approval facts of platform prices; no tenant data; append-only; written only through approval. Review: docs/evidence/cloud-verify-price-list-school-recheck-report.json (SAFE). supervisor ruling 2026-12-23, owner confirms before main."
+    },
+    {
+      "table": "platform_price_drafts",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 36 platform price drafts of operators; no tenant data; append-only; written only through the draft function. Review: docs/evidence/cloud-verify-price-list-school-recheck-report.json (SAFE). supervisor ruling 2026-12-23, owner confirms before main."
+    },
+    {
+      "table": "platform_price_list_versions",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 36 platform price list versions; global, no tenant data; append-only; backend service_role read only. Review: docs/evidence/cloud-verify-price-list-school-recheck-report.json (SAFE). supervisor ruling 2026-12-23, owner confirms before main."
+    },
+    {
+      "table": "platform_pricing_publications",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 36 audit fact of each platform price publication; no tenant data; append-only; service_role read only. Review: docs/evidence/cloud-verify-price-list-school-recheck-report.json (SAFE). supervisor ruling 2026-12-23, owner confirms before main."
+    },
+    {
+      "table": "platform_region_map_versions",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 36 platform country-to-region map versions; global, no tenant data; append-only; backend service_role read only. Review: docs/evidence/cloud-verify-price-list-school-recheck-report.json (SAFE). supervisor ruling 2026-12-23, owner confirms before main."
+    },
+    {
       "table": "platform_settings",
       "class": "PLATFORM_CONTROL_PLANE",
       "reason": "Singleton platform configuration owned by platform administrators."
+    },
+    {
+      "table": "platform_trial_term_versions",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 36 platform trial term versions; global, no tenant data; append-only; backend service_role read only. Review: docs/evidence/cloud-verify-price-list-school-recheck-report.json (SAFE). supervisor ruling 2026-12-23, owner confirms before main."
     },
     {
       "table": "policy_templates",

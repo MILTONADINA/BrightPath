@@ -1,3 +1,5 @@
+--   platform_price_drafts  PLATFORM_CATALOGUE  owner: platform-pricing
+--   platform_price_approvals  PLATFORM_CATALOGUE  owner: platform-pricing
 -- Feature 36 FR-031..FR-033: two-operator draft and approve for platform pricing.
 -- platform_price_drafts, platform_price_approvals: closed class
 -- PLATFORM_CATALOGUE, global server-selected scope, never caller tenant scope.

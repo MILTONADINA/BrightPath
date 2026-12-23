@@ -1,3 +1,7 @@
+--   platform_price_list_versions  PLATFORM_CATALOGUE  owner: platform-pricing
+--   platform_region_map_versions  PLATFORM_CATALOGUE  owner: platform-pricing
+--   platform_trial_term_versions  PLATFORM_CATALOGUE  owner: platform-pricing
+--   platform_pricing_publications  PLATFORM_CATALOGUE  owner: platform-pricing
 -- Practice-only candidate for G11 / BP-SAAS-CATALOG-001; no release admission.
 -- platform_price_list_versions, platform_region_map_versions,
 -- platform_trial_term_versions, platform_pricing_publications: closed class
@@ -167,23 +171,35 @@ CREATE TRIGGER pricing_publication_audit AFTER INSERT ON public.platform_trial_t
 -- its audit. A failed audit rolls back the publication. No draft/edit API exists.
 CREATE FUNCTION public.platform_pricing_publish(kind text, effective timestamptz, payload jsonb, actor text)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog SET timezone = 'UTC' AS $$
-DECLARE target text; last_version integer; last_effective timestamptz; result jsonb;
+DECLARE last_version integer; last_effective timestamptz; result jsonb;
 BEGIN
-  target := CASE kind WHEN 'price_list' THEN 'platform_price_list_versions'
-    WHEN 'region_map' THEN 'platform_region_map_versions'
-    WHEN 'trial_terms' THEN 'platform_trial_term_versions' ELSE NULL END;
-  IF target IS NULL OR effective IS NULL OR NOT isfinite(effective) OR effective < statement_timestamp()
+  IF kind IS NULL OR kind NOT IN ('price_list','region_map','trial_terms') OR effective IS NULL OR NOT isfinite(effective) OR effective < statement_timestamp()
     OR actor IS NULL OR length(actor) NOT BETWEEN 1 AND 200 THEN
     RAISE EXCEPTION 'Invalid pricing publication';
   END IF;
   PERFORM pg_advisory_xact_lock(135000, 1);
-  EXECUTE format('SELECT version, effective_at FROM public.%I ORDER BY version DESC LIMIT 1', target)
-    INTO last_version, last_effective;
-  IF effective <= last_effective THEN RAISE EXCEPTION 'Pricing effective dates must increase'; END IF;
-  EXECUTE format('INSERT INTO public.%I(version,effective_at,published_by,payload,tax)
-    VALUES ($1,$2,$3,$4,NULL) RETURNING jsonb_build_object(''id'',id,''version'',version,
-      ''effective_at'',effective_at)', target)
-    INTO result USING coalesce(last_version, 0) + 1, effective, actor, payload;
+  IF kind = 'price_list' THEN
+    SELECT v.version, v.effective_at INTO last_version, last_effective
+      FROM public.platform_price_list_versions v ORDER BY v.version DESC LIMIT 1;
+    IF effective <= last_effective THEN RAISE EXCEPTION 'Pricing effective dates must increase'; END IF;
+    INSERT INTO public.platform_price_list_versions(version,effective_at,published_by,payload,tax)
+      VALUES (coalesce(last_version, 0) + 1, effective, actor, payload, NULL)
+      RETURNING jsonb_build_object('id',id,'version',version,'effective_at',effective_at) INTO result;
+  ELSIF kind = 'region_map' THEN
+    SELECT v.version, v.effective_at INTO last_version, last_effective
+      FROM public.platform_region_map_versions v ORDER BY v.version DESC LIMIT 1;
+    IF effective <= last_effective THEN RAISE EXCEPTION 'Pricing effective dates must increase'; END IF;
+    INSERT INTO public.platform_region_map_versions(version,effective_at,published_by,payload,tax)
+      VALUES (coalesce(last_version, 0) + 1, effective, actor, payload, NULL)
+      RETURNING jsonb_build_object('id',id,'version',version,'effective_at',effective_at) INTO result;
+  ELSE
+    SELECT v.version, v.effective_at INTO last_version, last_effective
+      FROM public.platform_trial_term_versions v ORDER BY v.version DESC LIMIT 1;
+    IF effective <= last_effective THEN RAISE EXCEPTION 'Pricing effective dates must increase'; END IF;
+    INSERT INTO public.platform_trial_term_versions(version,effective_at,published_by,payload,tax)
+      VALUES (coalesce(last_version, 0) + 1, effective, actor, payload, NULL)
+      RETURNING jsonb_build_object('id',id,'version',version,'effective_at',effective_at) INTO result;
+  END IF;
   RETURN result;
 END $$;
 

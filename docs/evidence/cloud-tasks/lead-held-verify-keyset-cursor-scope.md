@@ -19,5 +19,7 @@ You are an independent, READ-ONLY verifier of tenant and school isolation. Each 
    `GET /finance/students/list-for-statements`, `GET /messages/conversations`, `GET /notifications`, `GET /onboarding/state`,
    `GET /onboarding/status`.
 
+NOTE: callers that BYPASS the helper (the report's `bypassing_callers`) are being patched on a second branch: list what you see, do not hold this verdict on them.
+
 Run the piece's tests only. Report `verdict` (ACCEPT or FIX), `head`, `criteria`, `findings` (only HIGH or CRITICAL, a tenant or school
 boundary, or a sign-in or permission bypass), `follow_ups`, `not_done`. Your final message starts with the verdict line.

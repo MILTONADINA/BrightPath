@@ -13,13 +13,17 @@ import { ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
+import { AdmitsStaffByGrant } from '../auth/role-grants/staff-grant-route';
+import { pathSchool } from '../auth/role-grants/staff-route-schools';
+import { schoolNotFound } from '../auth/authorization-snapshot.helper';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import { BoardingApiController } from './boarding-api-controller.decorator';
 import { type BoardingRequest } from './boarding-request-scope.helper';
 import {
   assignmentHttpContext,
   assignmentHttpDecision,
+  ASSIGNMENT_ROUTE_ROLES,
 } from './assignment-http.helper';
 import { AssignmentHistoryService } from './assignment-history.service';
 import { DutyAssignmentListQueryDto } from './dto/assignment-decision.dto';
@@ -34,7 +38,7 @@ import { BoardingWelfareAssignmentsService } from './boarding-welfare-assignment
 @BoardingApiController()
 @Controller('boarding/schools/:schoolId/welfare-assignments')
 @UseGuards(SupabaseGuard, RolesGuard)
-@Roles(...Object.values(UserRole))
+@Roles(...ASSIGNMENT_ROUTE_ROLES)
 @ApiParam({ name: 'schoolId', format: 'uuid' })
 @ApiResponse({
   status: 403,
@@ -54,6 +58,7 @@ export class BoardingWelfareAssignmentsController {
   ) {}
 
   @Post('decisions')
+  @AdmitsStaffByGrant(pathSchool('schoolId'), schoolNotFound)
   @Throttle({ long: { ttl: 60000, limit: 10 } })
   @ApiOperation({
     summary:
@@ -83,6 +88,7 @@ export class BoardingWelfareAssignmentsController {
   }
 
   @Get()
+  @AdmitsStaffByGrant(pathSchool('schoolId'), schoolNotFound)
   @Throttle({ long: { ttl: 60000, limit: 60 } })
   @ApiOperation({
     summary:

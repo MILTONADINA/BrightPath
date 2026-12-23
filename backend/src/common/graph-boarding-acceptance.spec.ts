@@ -178,6 +178,15 @@ class MemoryDb {
           (r) => r[fk] === row.id && this.matches(key, r, cond.some as Where),
         );
       }
+      // `endings` of an assignment row, by the assignment they end.
+      if (isPlainObject(cond) && 'none' in cond && !(key in row)) {
+        const child = `${table.slice(0, -1)}_${key}`;
+        return !this.rows(child).some(
+          (r) =>
+            r.assignment_id === row.id &&
+            this.matches(child, r, cond.none as Where),
+        );
+      }
       if (key in RELATION_FK && isPlainObject(cond) && !(key in row)) {
         const target = this.related(table, row, key);
         return target !== null && this.matches(key, target, cond);

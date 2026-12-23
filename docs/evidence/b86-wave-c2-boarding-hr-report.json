@@ -1,7 +1,7 @@
 {
   "verdict": "PARTIAL",
   "piece": "wave c2 slice: boarding and HR staff assignments (J122, J123, J164)",
-  "tested_head": "b399dbed37",
+  "tested_head": "the commit that carries this report, on dev b1381a0371 and staff admission 143e8b0e42",
   "status": "PROVISIONAL, ledger BM-152; no roadmap credit until the tests are green with a mutation proof",
   "rows": [
     "features/feature-06-boarding.md FR-019, FR-020, AS-BA-AC1..AC9",
@@ -11,24 +11,48 @@
   "tests": [
     {
       "file": "backend/src/boarding/assignment-routes.repo-contract.test.ts",
-      "grant_only": "24 failed, 3 passed, 27 total",
+      "grant_only": "27 passed, 27 total on the staff admission delta (before it: 24 failed, 3 passed)",
       "control_with_role_rows": "27 passed, 27 total",
-      "mutation": "self check removed: 3 failed (AC9), 24 passed"
+      "mutation": "self check removed: 3 failed (AC9), 24 passed; admission declaration removed from the welfare controller: 8 failed (welfare), 19 passed"
     },
     {
       "file": "backend/src/boarding/placement-route-scope.repo-contract.test.ts",
       "result": "1 failed: 404 'Student not found'",
       "control_with_scope_supplied": "1 passed"
+    },
+    {
+      "file": "backend/src/boarding/assignment-approver.repo-contract.test.ts",
+      "result": "1 passed with access_grants rows only; it calls the service, not the route"
+    },
+    {
+      "step": "related and catalogue specs, 207 files",
+      "result": "200 passed, 7 failed; see reds_left"
     }
   ],
   "reds_left": [
     {
-      "check": "assignment-routes, 24 cases",
-      "cause": "RolesGuard 403 'No roles assigned'; waits for the hook's membership declaration. The sibling-school cases also need the declared 404 'School not found' body"
-    },
-    {
       "check": "placement-route-scope, 1 case",
       "cause": "POST /boarding/placements is @SkipRoles, so nothing sets the school scope; no fix until ruled"
+    },
+    {
+      "check": "G3.6 release route census",
+      "cause": "the six assignment routes have no OpenAPI operation until openapi.json is exported (integration)"
+    },
+    {
+      "check": "production-mode admission census",
+      "cause": "matrix rows for the six assignment operations and the operator draft operations are not written (integration and the admission owner)"
+    },
+    {
+      "check": "G3.3 first half, G2-6 effect fence",
+      "cause": "operator draft entries of the staff admission branch have no row or pin; named in the failure, none is from this slice"
+    },
+    {
+      "check": "INV-AUTHZ-350 and 353 platform route censuses",
+      "cause": "tenant lifecycle routes with no role-name gate are missing from the assessed population; none is from this slice"
+    },
+    {
+      "check": "staging release catalogue adapter",
+      "cause": "cause not traced; no operation of this slice appears by name in the failure"
     }
   ],
   "read_not_run": {
@@ -44,8 +68,8 @@
     ]
   },
   "not_done": [
-    "routes are not declared to the hook's census (the hook's owner sends the head)",
     "eight boarding capabilities named by feature-06 have no catalogue id; the request goes to the catalogue's owner",
-    "assignment-approver.repo-contract.test.ts, its runner and the G3.3 assignment rows still seed role rows; assignment-http.spec.ts stubs RolesGuard"
+    "assignment-http.spec.ts stubs RolesGuard and the G3.3 assignment rows seed role rows and call the service; neither is an admitting case",
+    "the app-wide guards (release, BFF intake, throttle) are not mounted in the route proof"
   ]
 }

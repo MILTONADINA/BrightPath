@@ -45,12 +45,18 @@ const { ApproverGrantsService } = source(
   'approver-grants/approver-grants.service.ts',
 );
 const { PrismaService } = source('prisma/prisma.service.ts');
-const { BoardingAssignmentsModule } = require('./boarding-assignments.module.ts');
+const {
+  BoardingAssignmentsModule,
+} = require('./boarding-assignments.module.ts');
 const { HrStaffAssignmentsModule } = source(
   'staff/hr-staff-assignments.module.ts',
 );
-const { BoardingWelfareAssignmentsService } = require('./boarding-welfare-assignments.service.ts');
-const { BoardingPlacementAssignmentsService } = require('./boarding-placement-assignments.service.ts');
+const {
+  BoardingWelfareAssignmentsService,
+} = require('./boarding-welfare-assignments.service.ts');
+const {
+  BoardingPlacementAssignmentsService,
+} = require('./boarding-placement-assignments.service.ts');
 const { HrStaffAssignmentsService } = source(
   'staff/hr-staff-assignments.service.ts',
 );
@@ -107,12 +113,23 @@ try {
       'INSERT INTO public.profiles(id,tenant_id,organization_id) VALUES ($1,$2,$3) ON CONFLICT(id) DO NOTHING',
       [id, tenant, organization],
     );
-    await prisma.user_roles.create({
+    // Membership as an invited staff member holds it: a school role grant and
+    // no role label.
+    await prisma.access_grants.create({
       data: {
         tenant_id: tenant,
         organization_id: organization,
-        user_id: id,
+        principal_id: id,
+        scope_kind: 'SCHOOL',
+        status: 'ACTIVE',
         role: 'teacher',
+        granted_by: id === issuer ? unnamed : issuer,
+        operations: ['BP-ATTENDANCE-MARK-001'],
+        effective_from: new Date('2000-01-01Z'),
+        mfa_condition: 'NONE',
+        intent_id: crypto.randomUUID(),
+        request_digest: 'test-membership',
+        grant_key: `test-teacher-${id}`,
       },
     });
   }
@@ -217,10 +234,7 @@ try {
     .compile();
   app = module;
   const contextId = ContextIdFactory.create();
-  module.registerRequestByContextId(
-    { user: { tenant_id: tenant } },
-    contextId,
-  );
+  module.registerRequestByContextId({ user: { tenant_id: tenant } }, contextId);
   const resolved = (service) =>
     module.resolve(service, contextId, { strict: false });
   const welfare = await resolved(BoardingWelfareAssignmentsService);
@@ -302,10 +316,7 @@ try {
       kind.decide(subject, school, home, subject),
       refusal('ASSIGNMENT_SELF_APPROVAL_REFUSED'),
     );
-    await assert.rejects(
-      kind.decide(unnamed, school, home, subject),
-      notNamed,
-    );
+    await assert.rejects(kind.decide(unnamed, school, home, subject), notNamed);
     assert.equal(await count(kind.table), 0);
     const row = await kind.decide(named, school, home, subject);
     assert.equal(row.organization_id, school);
@@ -359,7 +370,9 @@ try {
     await assert.rejects(kind.decide(named, school, home, subject), notNamed);
     assert.equal(await count(kind.table), 1);
   }
-  console.log('PASS revocation: each withdrawn nomination refuses, no row added');
+  console.log(
+    'PASS revocation: each withdrawn nomination refuses, no row added',
+  );
   console.log('ASSIGNMENT APPROVER RESULT: PASS');
 } finally {
   if (app) await app.close();

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { approverOperation } from './approver-families';
 import { ApproverGrantsService } from './approver-grants.service';
 import { NamedApproverService } from './named-approver.service';
@@ -7,13 +8,15 @@ import {
   OTHER,
   PERSON,
   SCHOOL,
+  SIBLING,
   TENANT,
   world,
 } from './approver-grants.spec-helper';
 
 /** Every family a lifecycle asks a school to name a person for, written out here
  * and not derived from the list under test (collected 2026-12-22; the port and
- * branch of each are in docs/evidence/approver-grants-r4-report.json).
+ * branch of each are in docs/evidence/approver-grants-r4-report.json). Wave c2's
+ * own university names arrive with that branch and are not repeated here.
  */
 const ASKED = [
   // wire wave a1
@@ -39,46 +42,18 @@ const ASKED = [
   // wire wave c1
   'tvet.competency_rules',
   'tvet.evidence_invalidation',
-  'tvet.assessor_qualifications',
-  'tvet.placement_records',
+  'competency_assessor_qualifications',
+  'placement_records',
   'alumni.quiet_hours',
   'alumni.directory_disclosure',
   'alumni.cost_owner',
-  'alumni.metric_values',
-  'alumni.geography',
-  'alumni.journey',
-  'alumni.wire_prerequisite',
+  'METRIC_VALUES',
+  'GEOGRAPHY',
+  'JOURNEY',
+  'WIRE_PREREQUISITE',
   // wire wave c2
   'university.research_panels',
   'university.research_capabilities',
-  'decision_vocabularies',
-  'examiner_rules',
-  'supervision_rules',
-  'capstone_rules',
-  'tertiary.policy.workload',
-  'tertiary.policy.section',
-  'tertiary.policy.browse',
-  'tertiary.policy.waitlist',
-  'tertiary.policy.registration',
-  'tertiary.policy.late_transition',
-  'staff_research_qualification',
-  'staff_research_qualification.policy',
-  'staff_research_qualification.read',
-  'supervisor_conflict',
-  'supervisor_conflict.policy',
-  'supervisor_conflict.read',
-  'lecturer_qualification',
-  'lecturer_qualification.policy',
-  'lecturer_qualification.read',
-  'delivery_provider',
-  'delivery_provider.policy',
-  'delivery_provider.read',
-  'achievement',
-  'achievement.policy',
-  'achievement.read',
-  'prerequisite_waiver',
-  'prerequisite_waiver.policy',
-  'prerequisite_waiver.read',
   // wire wave d
   'access.duty_conflicts',
   'communication.audience',
@@ -113,9 +88,11 @@ const ASKED = [
   // platform operations round 2
   'national_exam_result',
   'evidence_hold',
+  // boarding and staff assignment routes
+  'employment.assignments',
 ] as const;
 
-/** Second spellings a consumer must drop, and authorities no school can name. */
+/** Second spellings a consumer must map, and authorities no school can name. */
 const REFUSED = [
   'academic_programme',
   'subject_catalogue',
@@ -123,12 +100,8 @@ const REFUSED = [
   'security.entry_procedure',
   'competency_rule_versions',
   'competency_outcome_invalidations',
-  'competency_assessor_qualifications',
-  'placement_records',
-  'METRIC_VALUES',
-  'GEOGRAPHY',
-  'JOURNEY',
-  'WIRE_PREREQUISITE',
+  'boarding.welfare.assignments',
+  'boarding.placement.assignments',
   'platform.security_profile',
   'platform.redirect_allowlist',
   'release.profile_cells',
@@ -141,9 +114,16 @@ const REFUSED = [
 
 describe('the families the lifecycles ask for (FR-029)', () => {
   it.each(ASKED)(
-    '%s: the named person passes and a second person does not',
+    '%s: the named person passes; a second person, family or school does not',
     async (family) => {
       const w = world();
+      // A member of both schools: only the nomination's scope can refuse.
+      w.db.user_roles.rows.push({
+        id: randomUUID(),
+        user_id: PERSON,
+        tenant_id: TENANT,
+        organization_id: SIBLING,
+      });
       await new ApproverGrantsService(w.prisma).issue(
         actor(),
         input({ family }),
@@ -151,12 +131,19 @@ describe('the families the lifecycles ask for (FR-029)', () => {
       const check = new NamedApproverService(w.prisma, {
         user: { tenant_id: TENANT },
       });
+      const another = ASKED[(ASKED.indexOf(family) + 1) % ASKED.length];
       await expect(check.isNamedApprover(SCHOOL, family, PERSON)).resolves.toBe(
         true,
       );
       await expect(check.isNamedApprover(SCHOOL, family, OTHER)).resolves.toBe(
         false,
       );
+      await expect(
+        check.isNamedApprover(SCHOOL, another, PERSON),
+      ).resolves.toBe(false);
+      await expect(
+        check.isNamedApprover(SIBLING, family, PERSON),
+      ).resolves.toBe(false);
     },
   );
 

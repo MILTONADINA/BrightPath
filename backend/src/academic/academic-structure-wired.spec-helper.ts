@@ -148,7 +148,7 @@ export function makeTx(seed: Seed) {
       },
     ),
     create: jest.fn(async ({ data }: { data: Row }) => {
-      const row = {
+      const row: Row = {
         id: `version-${seed.versions.length + 1}`,
         ...data,
         max_score: new Prisma.Decimal(String(data.max_score)),

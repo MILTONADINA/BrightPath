@@ -131,7 +131,7 @@
     "G2.6 a real-PostgreSQL fence spec exists and gate [17] runs it",
     "G4.2 paging census passes 17/17 at this base",
     "G4.4 reversal-race and cross-currency specs are written (not run here)",
-    "G5.2 receipt census passes 11/11; 167 of 247 save units are unreviewed residue",
+    "G5.2 receipt census passes 11/11; 167 of 247 save units have no receipt suite: 125 are not yet reviewed and 42 were reviewed on 2026-12-18",
     "G6.2 7 of 191 checker invocations lack an in-gate mutation proof",
     "G6.4 assertion-free baseline is 175"
   ],

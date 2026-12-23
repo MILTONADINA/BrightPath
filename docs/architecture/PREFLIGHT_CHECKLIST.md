@@ -327,7 +327,7 @@ device run; `OWNER` an owner decision or signature. The closer is the first bloc
 | G4.6 | PENDING | The read-path exclusions and any signed-URL exposure acceptance are not signed. | `docs/product/receipts/PROFILE-EXCLUSIONS-FIRST_SCHOOL_PORTAL_V1-DRAFT.md:3` | source | OWNER |
 | G4.7 | PENDING | No real-PostgreSQL replay, compatibility and backfill evidence per migration class. The migration order check passes at this commit. | `docs/evidence/preflight-v1-classification-20261217.md:89` | record | DOCKER |
 | G5.1 | PENDING | No owner-approved enabled-screen list, so the state matrix has no denominator. | `docs/evidence/preflight-v1-classification-20261217.md:90` | record | OWNER |
-| G5.2 | PENDING | 167 of 247 portal save units are unreviewed residue with no receipt suite. | `apps/portal/src/tests/receipts/receipt-census.json:16` | source | ENG |
+| G5.2 | PENDING | 167 of 247 portal save units have no receipt suite: 125 are not yet reviewed and 42 were reviewed on 2026-12-18. | `apps/portal/src/tests/receipts/receipt-census.json:16` | source | ENG |
 | G5.3 | PENDING | No production-build browser purge and no-business-cache run. | `docs/evidence/preflight-v1-classification-20261217.md:92` | record | BROWSER |
 | G5.4 | PENDING | No signed attendance and bulk policy and no 50-learner measurement on a device. | `docs/product/owner-decisions/LB-07-SCHOOL-POLICY.md:7` | source | OWNER |
 | G5.5 | PENDING | No runtime revocation run against a built artifact; it waits on a catalogue decision and the boot policy. | `docs/evidence/preflight-v1-classification-20261217.md:94` | record | OWNER |

@@ -9,11 +9,11 @@
       "file_line": [
         "backend/src/release-catalogue/release-catalogue.entries.ts:492 and :5638-5660",
         "backend/src/timetable/dto/assign-teacher-options.dto.ts:51,58,65,72",
-        "backend/src/release-catalogue/release-catalogue-list-paging.census.spec.ts:175 and :206",
+        "backend/src/release-catalogue/release-catalogue-list-paging.census.spec.ts:137 and :206",
         "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:19812 (INV-VERIFY-202)"
       ],
       "holds": "Ids, bindings, pins and counts agree with each other and with the source. Against an operation catalogue generated from this head, scripts/check-release-catalogue.mjs reports 0 failures, and generation adds exactly the four routes. Pins: release-catalogue-fr-007.spec.ts:282-289. Separation of duty: separation-of-duty.census.spec.ts:332-335. G3.3: first-half-operations.spec.ts:282-285, catalogue-scope-census.spec.ts:111 and :122. G5.5: census spec :61 and :86.",
-      "fails": "None of the four page DTOs carries the required `pagination` field that INV-VERIFY-202 demands of a catalogued GET list taking `after`. censusOf returns null for a path absent from openapi.json (census spec :175), so the check is vacuous at this head: 17 of 17 pass. In a scratch worktree with openapi.json and operation-catalogue.json regenerated from this head it gave: 'GET /api/v1/timetables/assign-teacher/options/{assignments,class-sections,subjects,teachers}: NO_MODE', 1 failed, 16 passed.",
+      "fails": "None of the four page DTOs carries the required `pagination` field that INV-VERIFY-202 demands of a catalogued GET list taking `after`. censusOf returns null for a path absent from openapi.json (census spec :137), so the check is vacuous at this head: 17 of 17 pass. In a scratch worktree with openapi.json and operation-catalogue.json regenerated from this head it gave: 'GET /api/v1/timetables/assign-teacher/options/{assignments,class-sections,subjects,teachers}: NO_MODE', 1 failed, 16 passed.",
       "repair": "Add a required `pagination` property with enum ['LIVE_KEYSET'] to the four page DTOs, return it from the four helper functions, and update the exact page equality assertions in the route test (the cursor test expects {items, next_cursor} only). Then regenerate."
     },
     "2_tenant_and_school_on_each_read": {

@@ -1,0 +1,78 @@
+{
+  "verdict": "FIX",
+  "head": "7e49be0f2e48702042be6202ba90621ceab790ae",
+  "base_note": "fix/portal-levels-degraded-20261223 is at the pinned head. Against b1381a0371 the delta is 9 files. origin/dev has moved to e42243e27c; the locale screens, academic/versions, the locale API wrapper, the shared transport, the locale tests and feature-24 do not differ between b1381a0371 and it. The verdict is on 7e49be0f2e.",
+  "verdict_basis": "The stale row of 150d18b068 is closed. One named criterion does not hold (the Subjects screen states 'No subjects yet.' from a list that is not current) and one holds only in part. Both are below HIGH and both predate this delta, so findings is empty.",
+  "method": "Read of the diff against b1381a0371, both screens, degradedRules.ts, the two read hooks, the supersede dialog, the locale API wrapper, the shared transport, the server intent and compare-and-set code, and query-core 5.108.4. Ran the locale screen tests, one file per command, and the portal type check. No probe, mutant or new test (owner order), so every statement about behaviour that no listed test covers is by reading. No MCP tool or connector call. No product file, test or check changed.",
+  "criteria": [
+    {
+      "criterion": "No action on either screen can be taken from stale data (every button and form; a re-read in flight and a failed re-read)",
+      "result": "HOLDS IN PART",
+      "holds_for": "The repaired fault. After a reconnect or a return to the screen (re-read in flight) and after a failed re-read, listCurrent is false (degradedRules.ts:70; a failed refetch sets status 'error', query-core query.ts:1015). Gated on it: level supersede opener, Confirm and dialog submit (LevelStructuresPage.tsx:197-198); first-version Save and its submit handler (:108, :242); subject supersede opener, Confirm and dialog submit (SubjectVersionsPage.tsx:226); Archive (:231); Create and its submit handler (:127, :291). 'Reload the list' and 'Check in force again' only read. 'Show history' stays on online, as the brief says.",
+      "does_not_hold_for": "Re-reads inside one online period and a confirmed supersede. (a) listCurrent does not look at isFetching, so during the re-read after a write the buttons stay live on the pre-write rows. The 'press again to check' retry uses this. (b) A confirmed supersede starts no re-read at all: LocaleTransitionActions.tsx passes only onUnknown, and VersionTransitionAction has no success callback. On Subjects the superseded version stays listed 'Active', 'In force today: Yes', with Archive enabled, until a remount, reconnect or history toggle. The server refuses the archive (closeActiveVersion compare-and-set on status 'active' and base_version_no), so nothing wrong is written. Predates this delta."
+    },
+    {
+      "criterion": "The write-outcome rule is applied everywhere it says, and a retry after 'could not confirm' cannot create a second record",
+      "result": "HOLDS",
+      "evidence": "All writes of the two screens use writeOutcomeUnknown (degradedRules.ts:77-80) and re-read on unknown: level create (LevelStructuresPage.tsx:89-92), level and subject supersede (LocaleTransitionActions.tsx reportingUnknown), subject create (SubjectVersionsPage.tsx:114-117), archive (:82-84). Each sends intent_id and Idempotency-Key (lib/api/locale-policy.ts). The shared transport does not replay a write on timeout (backend-api-client.ts pre-marks __coldStartRetry) and mutation retry is false. The server stores the intent in the effect's transaction and replays it, or refuses a changed body (locale-policy-intent.helper.ts). Level and subject create keep the intent until success; the dialog locks its fields while unconfirmed; archive keeps one intent per subject. An intent lost by a remount is still covered by the duplicate, STRUCTURE_EXISTS and base-version checks. The FR-006 amendment matches the code for lost response, 5xx and refusal bodies; see follow_ups 5 for the edges. Judged as the deliberate BM-141 ruling."
+    },
+    {
+      "criterion": "The changed pin loses no assertion",
+      "result": "HOLDS",
+      "evidence": "Against b1381a0371 the only lines removed from any test file are one import (replaced, adds waitFor) and the mock status 500 -> 400 in LocalePolicy.AC-005.test.tsx. The old case keeps both assertions ('was not saved' shown, 'could not confirm' absent). The new 500 case asserts 'could not confirm', no 'was not saved', the list read again and one POST."
+    },
+    {
+      "criterion": "No claim from stale data",
+      "result": "DOES NOT HOLD (by reading; no listed test covers it)",
+      "evidence": "SubjectVersionsPage.tsx:197 shows 'No subjects yet.' on subjects.isSuccess && rows.length === 0. A cached empty list keeps status success while offline, while the reconnect re-read is in flight and on a return to the screen. The 'as it was last loaded' label (:158) needs rows.length > 0, so the sentence stands unlabelled, although another session may have added subjects. The level screen gates the same sentence on listCurrent (LevelStructuresPage.tsx:173). A failed re-read is correct (the sentence is hidden). Carried as LOW in subject-degraded r3. Separately, after a confirmed supersede both screens keep the pre-write in-force claims (see criterion 1 (b)). The reconnect claims of the level screen and the in-force claims of both after a reconnect hold."
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "1. (closes criterion 4) SubjectVersionsPage.tsx:197: use listCurrent && rows.length === 0, as the level screen does. The existing case 'back online, nothing can be created until the list is read again' holds an empty list and can assert that 'No subjects yet.' is absent before release(). Untested suggestion.",
+    "2. (closes criterion 1 (b)) Re-read, or mark the list not current, after a confirmed supersede. A plain re-read is not enough: the level dialog is keyed by current.id (LevelStructuresPage.tsx:197) and the subject dialog lives in the superseded row, so both 'version N confirmed' panels would unmount. VersionTransitionAction is shared and outside this piece.",
+    "3. Both create forms, with their 'could not confirm' warning, render only while the list query isSuccess (LevelStructuresPage.tsx:199, SubjectVersionsPage.tsx:248). A lost save followed by a failed re-read, likely on a bad connection, hides the warning until 'Reload the list' succeeds. On the level screen, if the write committed, the reload shows the version and the warning does not return. The level screen's re-read on a lost response is new here. Likewise 'Press Archive again to check' remains after the re-read has removed the row.",
+    "4. Predates for lost response and 5xx: SubjectVersionsPage.tsx:105-109 renews createIntent only on success. If the unconfirmed create committed and the person then edits the form to another subject, the server answers 409 IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST and the screen says 'A subject with this code or name already exists at this school.', for every further create until the screen is left. Nothing is written twice, but the stated cause is false.",
+    "5. writeOutcomeUnknown reads every answered status other than 408 and 5xx as a refusal, including a 200 non-JSON body (response-shape-guard.ts:133-144 throws with the response attached) and a 4xx with no refusal body; FR-006 says '4xx answer with a refusal body'. A 409 LOCALE.INTENT_IN_FLIGHT, which the server words as 'already being saved', is shown as a refusal. No case covers 408.",
+    "6. docs/evidence/p1-academic-005-006-remeasure.md:379 records sha256 0b78abf3... for LocalePolicy.AC-005.test.tsx; the file is now efac7025.... git grep finds no script, workflow or hook that reads that record. A remeasurement is a join note, not an edit of the old record.",
+    "7. Predates, carried: a failed or unmade variants read shows 'No variant is available for this institution type yet.' on both screens (INV-TRUTH-001); another session's supersede remounts the level dialog and drops its draft."
+  ],
+  "tests_run": {
+    "command": "pnpm --filter @brightpath/portal exec vitest run <file> --no-coverage --maxWorkers=2",
+    "total": "10 files, 132 tests, all passed",
+    "files": {
+      "src/pages/settings/locale-policy/BP-ACADEMIC-LEVEL-001.AC-005.degraded.test.tsx": "Tests 22 passed (22)",
+      "src/pages/settings/locale-policy/BP-ACADEMIC-SUBJECT-001.AC-005.degraded.test.tsx": "Tests 27 passed (27)",
+      "src/pages/settings/locale-policy/BP-ACADEMIC-LEVEL-SUBJECT-001.wire.test.tsx": "Tests 4 passed (4)",
+      "src/pages/settings/locale-policy/BP-GLOBAL-AC-006.school-date.test.tsx": "Tests 5 passed (5)",
+      "src/pages/settings/locale-policy/LocalePolicy.FR-007.test.tsx": "Tests 8 passed (8)",
+      "src/pages/settings/locale-policy/LocalePolicy.FR-007.every-screen.test.tsx": "Tests 21 passed (21)",
+      "src/tests/pages/settings/locale-policy/LocalePolicy.AC-005.test.tsx": "Tests 6 passed (6)",
+      "src/tests/pages/settings/locale-policy/LocalePolicy.FR-006.test.tsx": "Tests 6 passed (6)",
+      "src/tests/version-actions/portal-version-actions.test.tsx": "Tests 31 passed (31)",
+      "src/tests/version-actions/portal-version-actions-no-provider.test.tsx": "Tests 2 passed (2)"
+    }
+  },
+  "six_points": {
+    "item": "Class Levels and Subjects screens, stale-row and write-outcome delta",
+    "1_test_through_routed_screen": "holds: the tests render the two routed page components (routes/locale-policy.routes.tsx:42-43); backendApi and the admission hook are mocked, no backend route is exercised",
+    "2_stored_holder_in_real_wiring": "not judged: no backend or grant change",
+    "3_capability_ids_emitted": "holds for BP-ACADEMIC-LEVEL-001 and BP-ACADEMIC-SUBJECT-001: the test stand-in drops ids outside the generated emittable list and the actions still render",
+    "4_admitting_record_written_by_product": "not judged: no grant or role change",
+    "5_way_in": "not judged: unchanged in this delta",
+    "6_record_producible_through_product": "not judged: unchanged in this delta"
+  },
+  "changed_assertions": [
+    "LocalePolicy.AC-005.test.tsx: the refused-save case now mocks 400 instead of 500 (assertions unchanged); the 500 behaviour moved to a new case."
+  ],
+  "owner_questions": [
+    "Does a named criterion that fails below HIGH make the verdict FIX when findings holds only HIGH or CRITICAL? Default taken, as in the levels r2 verdict: yes. If the criteria are read as covering only data from an earlier online period with rows on screen, this delta does what it claims and the open points are follow-ups."
+  ],
+  "not_done": [
+    "The builder's '2 cases red first' was not reproduced: no revert or mutant was run.",
+    "The builder's 'vitest related: 22 files, 202 pass' was not reproduced: the owner order forbids related sweeps.",
+    "No probe test for criteria 1 (b) and 4 or for the follow-ups; they are by reading.",
+    "Three ratchets [36], [43], [44] not run: this session neither built nor joined.",
+    "No browser, device or Docker run. No backend test."
+  ]
+}

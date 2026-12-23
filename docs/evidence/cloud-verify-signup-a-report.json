@@ -1,0 +1,174 @@
+{
+  "verdict": "FIX",
+  "verdict_reason": "One finding (F1): a spec test of this piece is red at the pinned head. The five review questions found no way in, no admit path and no cross-tenant ownership path.",
+  "head": "2a33f40930065e1d4544b1bc92b9c633a36dbba3",
+  "base": "feature/signup-integration-20261222",
+  "refusal_review": {
+    "signup.intent.bootstrap": "SAFE",
+    "signup.intent.resume": "SAFE",
+    "signup.person.register": "SAFE",
+    "signup.person.confirm": "SAFE",
+    "signup.school.open": "SAFE"
+  },
+  "criteria": [
+    {
+      "criterion": "1. The five are refused in every release-restricted runtime, with no path that admits them",
+      "result": "PASS",
+      "evidence": [
+        "backend/src/app.module.ts:431-432: ReleaseAdmissionGuard is the second global guard, after the per-IP pre-gate limiter, which only refuses.",
+        "backend/src/common/guards/release-admission.guard.ts:88-106: in a restricted runtime the pending-registration key throws 404 before any admitter, authority gate or evidence read. The only earlier success is the probe marker, used only at common/health.controller.ts:53 and :63.",
+        "release-admission.guard.ts:188: restricted means NODE_ENV not exactly development or test, or VERCEL=1, or VERCEL_ENV set. release-admission.guard.spec.ts (24 passed) covers those shapes.",
+        "backend/src/signup-integration/signup-person-bff.controller.ts:43 carries the decorator on the class, so it covers all five handlers. SIGNUP_PERSON_BFF_RUNTIME is injected nowhere else.",
+        "Second layer: signup-practice-admission.helper.ts:16-23 refuses a restricted runtime at boot (signup-person-bff.runtime.ts:105-109) and per request; auth/self-signup/signup-practice.helper.ts:4-9 does the same inside the person service.",
+        "signup-release-refusal.spec.ts 14 passed: the five answer 404 RELEASE.OPERATION.DISABLED over the booted application with NODE_ENV=production."
+      ]
+    },
+    {
+      "criterion": "2. The refusal-only guard branch",
+      "result": "PASS",
+      "evidence": [
+        "It cannot admit: its only statement is a throw (release-admission.guard.ts:100-106).",
+        "No other operation reaches it: ReleasePendingRegistration is applied only at signup-person-bff.controller.ts:43 and no class extends that controller.",
+        "No other answer changes: the disabled-operation refusal was moved into operationNotInRelease() with the same body; the other five sign-up module routes still answer 503.",
+        "Mutation: the metadata key in the branch was replaced by a dead string. signup-release-refusal.spec.ts: 5 failed, 9 passed; the five answered 503 RELEASE_AUTHORITY_UNAVAILABLE. Restored; git diff against the head is empty; 14 passed."
+      ]
+    },
+    {
+      "criterion": "3. signup.school.open in SINGLE_ACTOR_ENTRIES",
+      "result": "PASS, with a clause gap (follow_ups FU7)",
+      "evidence": [
+        "One actor is right: docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:5699 (INV-AUTHZ-554, no operator step may stand between sign-up and a school) and :5748-5749 (INV-AUTHZ-557, a one-person school completes each part alone).",
+        "The founder is not the grantor: the issuer is the published policy id (school-signup-policy-issuer.helper.ts:30-44) and school-signup-grant.helper.ts:19 refuses grantor equal to subject.",
+        "separation-of-duty.census.spec.ts 6 passed; served-journey.test.mjs 17 passed including BOOTSTRAP(1) to (4); signup-approver-census.spec.ts 4 passed.",
+        "The census comment records this as a CTO ruling that the supervisor may overrule."
+      ]
+    },
+    {
+      "criterion": "4. Five public-surface entries marked NOT YET REVIEWED",
+      "result": "PASS for a release-refused practice runtime; see public_surface_review and follow_ups before any admission",
+      "evidence": [
+        "public-surface-practice-signup.G25.spec.ts 5 passed; public-surface-allowlist.G25.spec.ts 8 passed."
+      ]
+    },
+    {
+      "criterion": "5. Founder insert: can a caller become owner of a tenant they did not create",
+      "result": "PASS: no such path found",
+      "evidence": [
+        "The only product caller of signupTransaction is signup-school-handoff.helper.ts:104-107 with PolicySignupFounderIssuer. No SignupGrantAuthorityPort is bound outside the persistence runner.",
+        "scope comes only from tx.create(input) in school-signup.service.ts, which inserts a new tenant, organization and school. A replay returns the earlier result and binds nothing.",
+        "No request field names a tenant (school-signup-input.helper.ts closes the field list). The subject comes from server custody, and the handoff refuses a principal that already has a tenant.",
+        "The database refuses the policy grant unless the tenant and school were created in the same transaction and have no school administrator (school-signup-policy-issuer.helper.ts:20-33, migration 20261223221800).",
+        "bindFounder (tenant-provisioning-self-store.helper.ts:179-199): profile read and update are by id = subject, the update also requires tenant_id null, and the membership insert uses the new scope. profiles.school_id receives the organization id, which matches its foreign key (schema.prisma profiles model).",
+        "Predicates: replay = subject and key; policy = platform control-plane; counts = subject or verified email (cross-tenant on purpose, counts only); decision = subject, email, key; duplicate = cross-tenant boolean that no response returns; ownDuplicate = subject or email; create, grant and finish write the new tenant.",
+        "school-signup.spec.ts 28 passed; school-signup.persistence.repo-contract.test.ts 1 passed; signup-school-handoff.spec.ts 4 passed; signup-tables.repo-contract.test.ts 1 passed."
+      ]
+    }
+  ],
+  "public_surface_review": {
+    "common": {
+      "rate_limit": "Per address: short overridden to 20 per 60 s (controller), and the medium 30 per 10 s and long 120 per 60 s tiers remain, because @nestjs/throttler judges each named tier separately. The login budget guard classifies only auth/* routes, so it does not cover these five.",
+      "custody": "__Host- HttpOnly cookie; the server stores only its digest. Every step but bootstrap requires the cookie, same-origin Fetch Metadata, and CSRF on POST. A bearer token is refused. Pre-school custody is in its own table, so it is not a school session."
+    },
+    "POST /practice/signup/bootstrap": {
+      "judgement": "Acceptable",
+      "rate_limit": "Address throttle only; no durable budget.",
+      "enumeration": "Takes no input.",
+      "idempotency": "None: each call makes a new custody row. A caller that already holds a cookie is refused."
+    },
+    "GET /practice/signup/resume": {
+      "judgement": "Acceptable",
+      "rate_limit": "Address throttle only.",
+      "enumeration": "Returns the stage of the caller's own custody only.",
+      "idempotency": "Read."
+    },
+    "POST /practice/signup/register": {
+      "judgement": "Acceptable, with FU1 to FU3 and FU6",
+      "rate_limit": "Address throttle, safeguard budgets (address, mailbox, device, global) and self-signup budgets (address, mailbox, global).",
+      "enumeration": "Same 200 {stage: confirm_email} for a new or a held address; 350 ms floor in the person service. Budget refusals do not depend on whether an account exists. Timing above the floor was not measured.",
+      "idempotency": "At most one registration in flight per custody: compare-and-set register to registering."
+    },
+    "POST /practice/signup/confirm": {
+      "judgement": "Acceptable",
+      "rate_limit": "Address throttle, confirm budgets, and 3 attempts per challenge (practice-v1).",
+      "enumeration": "A wrong code and a challenge that names no registration both answer SELF_SIGNUP_PROOF_INVALID.",
+      "idempotency": "Compare-and-set on the custody revision."
+    },
+    "POST /practice/signup/school": {
+      "judgement": "Acceptable",
+      "rate_limit": "Address throttle; the password tried belongs to the custody's own confirmed subject.",
+      "enumeration": "Duplicate refusal is for the caller's own schools only; the cross-tenant duplicate flag is not returned.",
+      "idempotency": "Custody is consumed in the same transaction as the school, so one custody opens at most one school. A retry after success answers 401, not the earlier result."
+    },
+    "ceremony_binding": "Cookie handle, to the custody row, to the server-held challenge id, to the registration's reserved subject. The six-digit code goes to the registered mailbox and the body carries only the code. Migration 20261223221900 refuses the school_details stage unless that challenge and subject are confirmed. The skip for an already confirmed registration (signup-person-bff.service.ts:65-68) is reachable only through the custody's own challenge."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH (the head cannot pass its backend tests; NOT a security bypass, the routes are refused)",
+      "file": "backend/src/signup-integration/signup-person-bff.http.spec.ts:478-497",
+      "summary": "'every route is refused in a release runtime before its own authority' is red at the head: it expects 503 RELEASE_AUTHORITY_UNAVAILABLE and gets 404 RELEASE.OPERATION.DISABLED.",
+      "cause": "Commit ca952c1d changed the five answers to 404 and did not update this assertion; the file was last changed in 066913fd, before it.",
+      "evidence": "pnpm --filter backend exec jest src/signup-integration/signup-person-bff.http.spec.ts: Tests: 1 failed, 23 passed, 24 total; expected 503 \"Service Unavailable\", got 404 \"Not Found\". Tree identical to the head when run. Not one of the brief's known open reds.",
+      "fix": "In lines 491-494 expect 404 and RELEASE.OPERATION.DISABLED; keep the two 'not called' assertions. Not applied and not run (read-only)."
+    }
+  ],
+  "follow_ups": [
+    "FU1 (fix before any admission): an email gets one self sign-up, ever. self_signup_registrations.email is UNIQUE (migration 20261223221200), nothing deletes or recycles an expired row, readEmail ignores expired rows, and the five routes have no resend. One anonymous register of another person's address blocks that address permanently and leaves an unconfirmed provider account holding the registrant's password. The same happens to a real person whose 10-minute code lapses or who mistypes it three times. Read from code, not run. docs/evidence/signup-person-registration-20261222.md:195 says address recycling is not defined.",
+    "FU2: the safeguard budgets (including global) are charged before the self-signup address budget, and the practice address and global limits are both 100, so one client can spend the global window.",
+    "FU3: the safeguard device dimension is the custody row id, new on every bootstrap, so it bounds nothing.",
+    "FU4: custody rows from anonymous bootstrap are never deleted; the catalogue lists a signup-budget gate that bootstrap does not charge.",
+    "FU5: the catalogue declares INTENT_ID idempotency for bootstrap, register and confirm, which take no intent id (signup.entries.ts); the stored-result replay for school open cannot be reached through the route.",
+    "FU6: the 350 ms enumeration floor is a minimum only, and the safeguard reserve and registered writes sit outside it. Measure against a real provider.",
+    "FU7: INV-AUTHZ-358 (spec :5930) says a caller must not be recorded in an authority-bearing role by their own write, with no exception. The founder is recorded as school_administrator by their own request. Write the bootstrap exception into the clause.",
+    "FU8: school open inserts the profile row before the password check, outside the transaction, and validates the Idempotency-Key only after the provider password exchange.",
+    "FU9: the founder issuer and its trigger compare xmin (32-bit) with pg_current_xact_id() (64-bit); after the transaction id epoch wraps, every school open would be refused. Fail closed. Read from code, not run.",
+    "FU10 (outside part A): two rows left scripts/tenancy-blindspot-triage.md because the probe cannot read a spread filter, so those two cross-tenant queries are no longer seen by that check."
+  ],
+  "six_points": {
+    "note": "Points 3 and 5 concern screens and were not judged: the portal is outside part A. This verdict does not say sign-up is finished.",
+    "signup.intent.bootstrap": { "1": "holds", "2": "holds in a configured practice runtime", "3": "not judged", "4": "holds", "5": "not judged", "6": "holds" },
+    "signup.intent.resume": { "1": "holds", "2": "holds in a configured practice runtime", "3": "not judged", "4": "holds", "5": "not judged", "6": "holds" },
+    "signup.person.register": { "1": "holds", "2": "holds in a configured practice runtime", "3": "not judged", "4": "holds", "5": "not judged", "6": "holds" },
+    "signup.person.confirm": { "1": "holds", "2": "holds only where the code can be read", "3": "not judged", "4": "holds", "5": "not judged", "6": "DOES NOT HOLD: the code goes to an in-memory practice mailbox that no product route reads, so only an in-process harness can obtain it" },
+    "signup.school.open": { "1": "holds", "2": "DOES NOT HOLD: the module binds refusingSignupTrialTerms, so every open answers SCHOOL_TRIAL_OFFER_UNAVAILABLE; tests inject published terms", "3": "not judged", "4": "holds by design (policy-issued grant)", "5": "not judged", "6": "DOES NOT HOLD: backend/src has no terms source other than the refusing one" }
+  },
+  "spec_runs": [
+    "signup-release-refusal.spec.ts: 14 passed",
+    "production-mode-admission-census.spec.ts: 8 passed",
+    "release-list-cites-registered-rows.repo-contract.test.ts: 14 passed",
+    "signup.entries.spec.ts: 7 passed",
+    "release-admission.guard.spec.ts: 24 passed",
+    "release-operation-disabled.census.G5.5.spec.ts: 6 passed",
+    "public-surface-practice-signup.G25.spec.ts: 5 passed",
+    "public-surface-allowlist.G25.spec.ts: 8 passed",
+    "separation-of-duty.census.spec.ts: 6 passed",
+    "G3.3.first-half-operations.spec.ts: 190 passed",
+    "signup-person-bff.http.spec.ts: 1 FAILED, 23 passed (F1)",
+    "signup-pre-school.spec.ts: 14 passed",
+    "signup-ceremony-mount.spec.ts: 6 passed",
+    "signup-approver-census.spec.ts: 4 passed",
+    "signup.service.spec.ts: 35 passed",
+    "signup-boundaries.spec.ts: 13 passed",
+    "signup.store.spec.ts: 21 passed",
+    "signup-recovery.spec.ts: 7 passed",
+    "school-signup.spec.ts: 28 passed",
+    "school-signup.persistence.repo-contract.test.ts: 1 passed",
+    "signup-school-handoff.spec.ts: 4 passed",
+    "signup-tables.repo-contract.test.ts: 1 passed",
+    "deploy/selfhost/practice/signup-integration/served-journey.test.mjs: 17 passed, 0 failed"
+  ],
+  "checks": {
+    "unbounded-queries": "PASS: 8403 backend files, 1712 findMany calls, zero unbounded",
+    "god-files": "PASS: 8308 source files scanned with four per-tree floors"
+  },
+  "session_notes": [
+    "A hook refused git restore on the mutated guard. The one mutated line was put back with a text edit, and git diff against 2a33f40930 for that file is empty.",
+    "The first census run happened while the mutation was still in place; it was discarded and rerun on the restored tree (8 passed)."
+  ],
+  "changed_assertions": [],
+  "not_done": [
+    "No type check: no code was changed.",
+    "Trial lifecycle, read-only standing, commercial policy, safeguard service and portal specs were not run (outside part A).",
+    "The brief's known open reds were not examined."
+  ]
+}

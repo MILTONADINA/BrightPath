@@ -1,0 +1,91 @@
+{
+  "verdict": "FIX",
+  "head": "2f1efcff5a63ece6b3c7b7245acd899e46996286",
+  "base_note": "One commit on bda4527579, judged as pinned. dev is at c2d77b06ce; it was not merged or judged.",
+  "reason": "Criterion 1 fails: the four catalogued list reads break INV-VERIFY-202. The census passes today only because backend/openapi.json lacks the four paths. It goes red on all four once the reads integration regenerates, and regeneration cannot cure it. No tenant, school, sign-in or permission defect was found.",
+  "criteria": {
+    "1_catalogue_rows_pins_classifications": {
+      "result": "FIX",
+      "file_line": [
+        "backend/src/release-catalogue/release-catalogue.entries.ts:492 and :5638-5660",
+        "backend/src/timetable/dto/assign-teacher-options.dto.ts:51,58,65,72",
+        "backend/src/release-catalogue/release-catalogue-list-paging.census.spec.ts:175 and :206",
+        "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:19812 (INV-VERIFY-202)"
+      ],
+      "holds": "Ids, bindings, pins and counts agree with each other and with the source. Against an operation catalogue generated from this head, scripts/check-release-catalogue.mjs reports 0 failures, and generation adds exactly the four routes. Pins: release-catalogue-fr-007.spec.ts:282-289. Separation of duty: separation-of-duty.census.spec.ts:332-335. G3.3: first-half-operations.spec.ts:282-285, catalogue-scope-census.spec.ts:111 and :122. G5.5: census spec :61 and :86.",
+      "fails": "None of the four page DTOs carries the required `pagination` field that INV-VERIFY-202 demands of a catalogued GET list taking `after`. censusOf returns null for a path absent from openapi.json (census spec :175), so the check is vacuous at this head: 17 of 17 pass. In a scratch worktree with openapi.json and operation-catalogue.json regenerated from this head it gave: 'GET /api/v1/timetables/assign-teacher/options/{assignments,class-sections,subjects,teachers}: NO_MODE', 1 failed, 16 passed.",
+      "repair": "Add a required `pagination` property with enum ['LIVE_KEYSET'] to the four page DTOs, return it from the four helper functions, and update the exact page equality assertions in the route test (the cursor test expects {items, next_cursor} only). Then regenerate."
+    },
+    "2_tenant_and_school_on_each_read": {
+      "result": "PASS",
+      "file_line": "backend/src/timetable/assign-teacher-options.helper.ts",
+      "class_sections": ":45-66 tenant_id plus classSectionOrganizationWhere(granted schools) plus current year; the cursor lookup uses the same predicate.",
+      "subjects": ":107-111 tenant_id plus subjectOrganizationWhere(granted schools); the cursor lookup uses the same predicate.",
+      "teachers": "section looked up under tenant and school; school taken only from the granted set, else 404; candidates :160-165 tenant_id + organization_id + SCHOOL; accounts :191-195 tenant_id and not deleted; each person decided by isStaffMemberOfSchool(tenant, school) :205; the cursor is looked up among the same candidates.",
+      "assignments": ":231-236 tenant_id plus current sections of granted schools; the cursor lookup uses the same predicate.",
+      "scope_source": "The scope is the guard's grant schools (school-capability.guard.ts, req.organizationScope; request-identity.ts requestRoleScope falls back to an empty scope)."
+    },
+    "3_department_less_subject_tenant_wide": {
+      "result": "PASS",
+      "file_line": [
+        "backend/src/timetable/timetable-organization-scope.helper.ts subjectOrganizationWhere",
+        "backend/src/academic/subjects-admin.controller.ts:47-80"
+      ],
+      "answer": "Safe for a two-school tenant. It exposes id, name and code of tenant catalogue rows, no person or school record. It is the predicate the write uses and what FR-047 states. The one product route that creates such a row (POST /academic/subjects) requires a tenant-wide ADMIN role row, so a school-scoped administrator cannot put one into the shared list. A subject in the sibling school's department is excluded (route test, 'Latin')."
+    },
+    "4_impersonated_administrator": {
+      "result": "PASS",
+      "file_line": [
+        "backend/src/timetable/assign-teacher-options.ACADEMIC-ASSIGNMENT.repo-contract.test.ts:711-732",
+        "backend/src/auth/role-grants/school-capability.guard.ts:83-86",
+        "backend/src/auth/role-grants/grant-review.GRANT-REV-F1-F7-F8.spec.ts:88"
+      ],
+      "answer": "Yes, the refusal is proven on all four reads (403 MFA_REQUIRED, with a control showing the same session is past two-step as itself). It proves the two-step rule, not the grant guard: the guard's impersonation branch is never reached by these routes' test, and removing it would leave this test green. That branch is covered for SchoolCapabilityGuard by GRANT-REV-F1-1 (cited, not run). The only role holding BP-ACADEMIC-ASSIGNMENT-001 is school_administrator (first-school-role.catalogue.ts:208)."
+    },
+    "5_stored_teacher_shown": {
+      "result": "PASS (the read does what the brief describes; see stale_teacher_note)",
+      "file_line": "backend/src/timetable/assign-teacher-options.helper.ts:223-275"
+    },
+    "6_admitting_case_real_guard_chain": {
+      "result": "PASS",
+      "file_line": "backend/src/timetable/assign-teacher-options.ACADEMIC-ASSIGNMENT.repo-contract.test.ts:519-525, :467, :533",
+      "answer": "Full AppModule with its global guards; no guard is overridden. Only PrismaService (a real PostgreSQL over PGlite) and SearchService are replaced, and only the identity provider's HTTP API is faked. The admitted administrator is given an access_grants row and no user_roles row; the one user_roles row belongs to the support actor. The seeded grant has the shape role-grant-issue.helper.ts:120-137 writes."
+    }
+  },
+  "stale_teacher_note": "The assignments read names class_subjects.teacher_id filtered only by tenant, current section of a granted school and effective_to (a @db.Date; helper :231-236). It checks no grant, staff row, profile status or account deletion. A reader could wrongly conclude that the class subject is covered and that the named person still teaches there and can act, although their grant was revoked, they were suspended or archived, or they left the school. The same person is absent from the teachers list, so a screen can show a current teacher it would not offer. FR-047's 'revoking the person's staff grant ends their teaching' is not reflected in this list. The per-school 'still teaching' rule (a live staff row or a live staff grant at that school) is in the unmerged feature/assignment-by-grant-holder-20261223 (e984a801, backend/src/teacher/teaching-assignee.helper.ts).",
+  "findings": [],
+  "follow_ups": [
+    "Join order, before any screen ships: at this head the teachers read offers live grant holders, but the write requires a staff row (timetable-teacher-assignment.helper.ts:31-39 and :58) and answers 404 'Staff profile not found' without one. The routes found that create staff rows are all gated by RolesGuard, which reads user_roles only (staff.controller.ts:44-52, misc-staff-import.controller.ts, import/bulk-import controller :43-45, onboarding invitations :50), so on the operator chain an offered teacher is refused. The route test seeds no staff row and never POSTs an offered choice. e984a801 (unmerged) lets the write accept a live staff grant.",
+    "Bar point 6 does not hold for the assignment at this head: besides the staff row, the class section (classes.controller.ts:35, @Roles) and the subject (subjects-admin.controller.ts, @Roles) are created by role-label routes, which a grant-only chain cannot call.",
+    "A red not named in the brief: at this head `node scripts/check-release-catalogue.mjs` (scripts/ci-local-gates.sh:461) exits with 4 UNRECOGNIZED_BINDING for the new rows. Regenerating backend/operation-catalogue.json cures it.",
+    "release-catalogue.entries.ts:525 gives all four rows the resource_scope 'current academic year'; subjects carry no academic year.",
+    "assign-teacher-options.helper.ts:178-219: one teachers request keeps reading batches until it has 50 members or runs out, with several queries per candidate, so a school with many ended grants has no cap on work per request. The paging test gives each person one grant only."
+  ],
+  "bar_points": {
+    "1_real_route_test": "holds",
+    "2_binding_admits_stored_holder": "holds",
+    "3_screen_capability_ids": "not applicable: no screen in this commit",
+    "4_stored_record_by_product_chain": "holds in shape (the test inserts directly the row the grant issue route writes)",
+    "5_way_in": "not applicable: no screen in this commit",
+    "6_record_the_act_needs": "does not hold (see follow_ups)"
+  },
+  "tests": [
+    "backend: jest --config jest.repo-contract.config.js src/timetable/assign-teacher-options.ACADEMIC-ASSIGNMENT.repo-contract.test.ts -> Tests: 9 passed, 9 total",
+    "src/release-catalogue/release-catalogue-fr-007.spec.ts -> Tests: 6 passed, 6 total",
+    "src/common/separation-of-duty.census.spec.ts -> Tests: 6 passed, 6 total",
+    "src/common/tenancy/G3.3.catalogue-scope-census.spec.ts -> Tests: 10 passed, 10 total",
+    "src/common/tenancy/G3.3.first-half-operations.spec.ts -> Tests: 188 passed, 188 total",
+    "src/common/guards/release-operation-disabled.census.G5.5.spec.ts -> Tests: 6 passed, 6 total",
+    "criterion 1 only, src/release-catalogue/release-catalogue-list-paging.census.spec.ts at this head -> Tests: 17 passed, 17 total",
+    "criterion 1 only, the same spec in a scratch worktree with regenerated openapi.json and operation-catalogue.json -> Tests: 1 failed, 16 passed, 17 total"
+  ],
+  "checks": [
+    "unbounded-queries: PASS: 8330 backend files, 1719 findMany calls, zero unbounded (exit 0)",
+    "god-files: PASS: 8284 source files scanned with four per-tree floors (exit 0)"
+  ],
+  "not_done": [
+    "The 'failed first, 404' claim was not reproduced.",
+    "The production-mode admission census and openapi freshness were not run (declared known reds).",
+    "GRANT-REV-F1-1 was cited by reading, not run."
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "verdict": "ACCEPT",
+  "head": "8ce9897de7d52a2a908ca7820ce8223ba015fbf6",
+  "point": "No cross-tenant read selects the response of the account status change.",
+  "summary": "The point holds. reachesElsewhere is gone and nothing replaces it: the shipped custody source returns false without touching the database. Each application read on the applied and routed paths is either filtered to the caller's tenant, keyed on the actor's own platform authority, or a row lock whose result is discarded. No invariant, gate, baseline, allowlist, generated file or migration changed. The three spec test files pass, the backend type check exits 0 and both check scripts pass.",
+  "reads_judged": [
+    "identity-account-status-transition.helper.ts: profiles.findFirst (id + tenant_id) and the replay audit_logs.findFirst (tenant_id).",
+    "identity-account-status-check.helper.ts (routed refusal): profiles.findFirst (id + tenant_id), then the tenant-scoped actor and subject reads; no custody source is consulted and nothing is written.",
+    "identity-account-status-authority.helper.ts: actor role rows and canonical school grants (tenant_id + actor); subject user_roles and access_grants (tenant_id on both branches); organizations page, successor profiles and school-admin grants (tenant_id); both owner reads (tenant_id). auth.users FOR UPDATE has no tenant predicate; it is a lock on an id already proven in the caller's tenant and its result is not used.",
+    "grantorAuthorized: the school branch carries tenant and school. The platform branch reads the ACTOR's own platform grant (tenant_id null), its revocation facts and the actor's own profile liveness. No row about the subject or another tenant is read there.",
+    "Effects (session revocation, trusted devices, provider revoke, authority bump, notice, audit) run only after the custody source says true; none of them feeds a field of the response."
+  ],
+  "criteria": [
+    {
+      "command": "git rev-parse origin/feature/cloud-account-status-effects-fix2-20261222",
+      "last_line": "8ce9897de7d52a2a908ca7820ce8223ba015fbf6"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/identity/identity-account-status-authority.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       41 passed, 41 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/identity/identity-account-status-transition.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       59 passed, 59 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js identity-account-status.pglite --maxWorkers=2",
+      "last_line": "Tests:       29 passed, 29 total"
+    },
+    {
+      "command": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false",
+      "last_line": "(no output) exit 0"
+    },
+    {
+      "command": "python3 scripts/code-quality-subgates.py unbounded-queries",
+      "last_line": "PASS: 8276 backend files, 1694 findMany calls, zero unbounded"
+    },
+    {
+      "command": "python3 scripts/code-quality-subgates.py god-files",
+      "last_line": "PASS: 8231 source files scanned with four per-tree floors"
+    },
+    {
+      "command": "grep -rn 'reachesElsewhere\\|reaches_elsewhere' backend/src",
+      "last_line": "(no match)"
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    {
+      "severity": "info",
+      "file": "backend/src/auth/role-grants/role-grant.resolver.ts",
+      "line": 200,
+      "what": "Unchanged by this repair. The platform-operator liveness read (profiles.findMany by id, no tenant predicate) is reached from the status change when the subject holds a school_administrator grant. It is keyed on the actor's id only and is already recorded in scripts/tenancy-invariants-baseline.json (TENANCY-001, role-grant.resolver.ts, profiles.findMany, where:id). By reading."
+    },
+    {
+      "severity": "info",
+      "file": "supabase/migrations/20261207010000_provisioning_identity_custody_fence.sql",
+      "what": "Unchanged by this repair. The BEFORE UPDATE trigger on profiles looks up provisioning attempts by identity id in any tenant and can refuse the write. INV-TENANCY-001 requires this fence of every profile attachment writer. The status write reaches it only once a custody source answers true. By reading."
+    },
+    {
+      "severity": "low",
+      "file": "backend/src/identity/identity-account-status.spec-helper.ts",
+      "line": 143,
+      "what": "The in-memory fake answers any unrecognised raw query with tenant-filtered rows, so the AC8 'answers and writes the same' cases would not notice a cross-tenant raw query added later. The PGlite cases run real SQL and cover a role row and a grant in another tenant; they have no platform-role or platform-grant case. By reading, not executed."
+    },
+    {
+      "severity": "low",
+      "file": "backend/src/identity/identity-account-status-edges.token.ts",
+      "what": "Tenant safety now rests entirely on whatever source is later bound: with a source answering true, the change applies to an account with rows elsewhere and ends its sessions in every tenant. The source is handed the tenant request's transaction, and the tenancy gate does not judge raw SQL, so binding one needs its own review of how it proves custody."
+    },
+    {
+      "severity": "info",
+      "file": "docs/evidence/account-status-effects-spec.md",
+      "what": "AC8 was rewritten by the builder: no status change applies for anybody until the owner decides what proves custody. This is fail-closed and already listed by the builder under owner_questions and join_steps."
+    }
+  ],
+  "not_done": [
+    "No mutants, probes or red-before-green reproduction (owner order 05:45, 12-23); the builder's failing lines were not re-run",
+    "Only the three spec test files were run; other specs that import the changed service or module were not",
+    "No full suite, gate sections, ESLint, semgrep or Docker verification",
+    "No real PostgreSQL server; nothing hosted or staging was contacted"
+  ]
+}

@@ -17,7 +17,7 @@
 --   payment_methods_tokens, operation_effect_transitions, operation_effects, operation_intents,
 --   provider_operation_decisions, then the function operation_effect_transitions_append_only().
 --   Revert first the later migrations that mention these objects
---   (20261222122000_finance_governance_publication,
+--   (20261223204000_finance_governance_publication,
 --   20261127010100_gate73_guarded_history_payouts_provider_callbacks,
 --   20261126235000_scoped_access_path_indexes, 20261110124557_75_provider_operation_reservations).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they

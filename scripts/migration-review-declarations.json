@@ -2,7 +2,7 @@
   "version": 1,
   "note": "Reviewed gate [73] declarations (INV-TENANCY-030, feature 14 FR-007/FR-014) for migrations that have never been released. scripts/add-migration-review-declarations.mjs writes them into the creating migration as comment lines only; --check proves the files match. restore: one note per creating file, classified from its SQL (additive or non-additive). scope: feature-14 closed class and owner per table, mapped from scripts/migration-rls-control-plane-allowlist.json. undeclared: tables left without a class on purpose, with the reason.",
   "restore": {
-    "20261222122000_finance_governance_publication.sql": {
+    "20261223204000_finance_governance_publication.sql": {
       "classification": "additive",
       "lines": [
         "Restore path: additive. This file adds two tables, one nullable column on each of two existing tables, indexes and append-only triggers. No existing row is changed.",
@@ -2174,7 +2174,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables payouts, mandates, payment_methods_tokens, operation_effect_transitions, operation_effects, operation_intents, provider_operation_decisions, then the function operation_effect_transitions_append_only().",
-        "Revert first the later migrations that mention these objects (20261222122000_finance_governance_publication, 20261127010100_gate73_guarded_history_payouts_provider_callbacks, 20261126235000_scoped_access_path_indexes, 20261110124557_75_provider_operation_reservations).",
+        "Revert first the later migrations that mention these objects (20261223204000_finance_governance_publication, 20261127010100_gate73_guarded_history_payouts_provider_callbacks, 20261126235000_scoped_access_path_indexes, 20261110124557_75_provider_operation_reservations).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -2437,7 +2437,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables alumni_event_thanks_dispatches, alumni_event_thanks, alumni_event_feedback_responses, alumni_event_feedback_grants, alumni_event_media_versions, alumni_event_ops_attendance_decisions, alumni_event_ops_check_ins, alumni_event_invitations, alumni_event_publications, alumni_service_completion_evidence, alumni_service_schedules, alumni_service_acceptances, alumni_fund_allocations, restricted_funds, alumni_invitations, alumni_identity_bindings, alumni_eligibility, then the functions bpb_alumni_fund_allocation_guard(), bpb_alumni_append_only_reject().",
-        "Revert first the later migrations that mention these objects (20261222122000_finance_governance_publication, 20261110124502_48_alumni_event_media_uniques).",
+        "Revert first the later migrations that mention these objects (20261223204000_finance_governance_publication, 20261110124502_48_alumni_event_media_uniques).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },

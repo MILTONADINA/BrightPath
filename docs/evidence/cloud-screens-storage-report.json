@@ -1,0 +1,131 @@
+{
+  "verdict": "PARTIAL",
+  "brief": "docs/evidence/cloud-tasks/lead-build-screens-storage.md (J069, J070)",
+  "base": "b197fcd8c6 (dev)",
+  "head_of_product_code": "b09b0e30c8",
+  "summary": "Neither item is CONNECTED under THE BAR. Both census rows ask for a route the specs do not allow, so no route or screen was built. The two dead portal callers were removed. Nothing is admitted, enabled or activated.",
+  "items": {
+    "J069": {
+      "status": "NOT CONNECTED. Client writer retired; no route built.",
+      "census": "Portal call POST /api/v1/security/login-attempts (logLoginAttempt) had no handler and no caller.",
+      "why_no_route": "A login attempt is a server fact: failed rows count toward account lockout, so a client-written row is forged evidence and a way to lock out another person. See features/feature-05-auth-ceremonies.md O-05-3 and features/feature-15-durable-process.md:221 (client-authored audit entries are not evidence).",
+      "why_no_screen": "The per-user read is gated by role labels that an operator-provisioned school never writes, and the BFF sign-in writes no login_attempts row. A screen would be closed to everyone, or would show an empty list that is not true."
+    },
+    "J070": {
+      "status": "NOT CONNECTED. Listing call retired; no route built.",
+      "census": "Portal call GET /api/v1/storage/list (listFiles, client-chosen bucket and path) had no handler and no caller.",
+      "why_no_route": "Feature 26 FR-012 forbids a client-chosen bucket path, INV-AUTHZ-055 forbids caller path input selecting an object, features/feature-15-durable-process.md:271 says no listing, and BP-BLUEPRINT-0010-R01-AC-001 requires a Storage listing call to be denied."
+    }
+  },
+  "spec_map": [
+    {
+      "criterion": "J069 AC1: every exported login-attempt function calls a published method and path",
+      "clause": "features/feature-05-auth-ceremonies.md:1360 (PROVISIONAL)",
+      "test": "apps/portal/src/tests/cloud-screens-storage/J069.login-attempts-published.test.ts :: J069 AC1",
+      "red": "AssertionError: expected [ { method: 'post', …(1) } ] to deeply equal [] (POST /security/login-attempts)",
+      "green": "Test Files 1 passed (1); Tests 2 passed (2)",
+      "code": "apps/portal/src/lib/api/sessions/mfa-and-devices.ts:163"
+    },
+    {
+      "criterion": "J069 AC2: the sessions API exports no login-attempt writer",
+      "clause": "features/feature-05-auth-ceremonies.md:1360 (PROVISIONAL)",
+      "test": "apps/portal/src/tests/cloud-screens-storage/J069.login-attempts-published.test.ts :: J069 AC2",
+      "red": "AssertionError: expected [ 'clearLoginAttempts', …(3) ] to deeply equal [ 'clearLoginAttempts', …(2) ] (extra: logLoginAttempt)",
+      "green": "Test Files 1 passed (1); Tests 2 passed (2)",
+      "code": "apps/portal/src/lib/api/sessions/mfa-and-devices.ts:163"
+    },
+    {
+      "criterion": "J070 AC1: every exported storage function calls a published method and path",
+      "clause": "features/feature-54-api-file-issuance.md:536 (PROVISIONAL); feature 26 FR-012",
+      "test": "apps/portal/src/tests/cloud-screens-storage/J070.storage-published.test.ts :: J070 AC1",
+      "red": "AssertionError: expected [ { method: 'get', …(1) } ] to deeply equal [] (GET /storage/list)",
+      "green": "Test Files 1 passed (1); Tests 2 passed (2)",
+      "code": "apps/portal/src/lib/api/storage.ts:49"
+    },
+    {
+      "criterion": "J070 AC2: the storage API exports no listing",
+      "clause": "features/feature-54-api-file-issuance.md:536 (PROVISIONAL); feature 26 FR-012",
+      "test": "apps/portal/src/tests/cloud-screens-storage/J070.storage-published.test.ts :: J070 AC2",
+      "red": "AssertionError: expected [ 'createSignedUrl', …(3) ] to deeply equal [ 'createSignedUrl', …(2) ] (extra: listFiles)",
+      "green": "Test Files 1 passed (1); Tests 2 passed (2)",
+      "code": "apps/portal/src/lib/api/storage.ts:49"
+    }
+  ],
+  "the_bar": {
+    "note": "Not met for either item. The tests above check the portal callers against backend/openapi.json. They are not tests through a real route or a routed screen.",
+    "a_real_route_or_screen_test": false,
+    "b_stored_holder": false,
+    "c_capability_id": false,
+    "d_product_written_record": false
+  },
+  "changed_assertions": [
+    {
+      "file": "apps/portal/src/tests/lib/api/sessions.test.ts",
+      "old": "logLoginAttempt posts the attempt to /security/login-attempts",
+      "new": "Removed. Replaced by J069 AC1 and AC2: no export calls an unpublished route and no writer is exported."
+    },
+    {
+      "file": "apps/portal/src/tests/lib/api/storage.test.ts",
+      "old": "listFiles calls GET /storage/list with bucket and path params",
+      "new": "Removed. Replaced by J070 AC1 and AC2: no export calls an unpublished route and no listing is exported."
+    }
+  ],
+  "test_runs": [
+    "J069.login-attempts-published.test.ts: Tests 2 passed (2)",
+    "J070.storage-published.test.ts: Tests 2 passed (2)",
+    "src/tests/lib/api/sessions.test.ts: Tests 76 passed (76)",
+    "src/tests/lib/api/storage.test.ts: Tests 4 passed (4)"
+  ],
+  "checks": {
+    "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0) ... PASS",
+    "unbounded_queries": "PASS: 8322 backend files, 1710 findMany calls, zero unbounded",
+    "god_files": "PASS: 8282 source files scanned with four per-tree floors"
+  },
+  "commits": [
+    "130341ba83 fix(portal): retire the client login-attempt writer, which no route publishes (J069)",
+    "b09b0e30c8 fix(portal): retire the storage listing call, which the specs forbid (J070)",
+    "this report"
+  ],
+  "design_choices": [
+    "J069 and J070: retire the unpublished caller instead of building its route. The specs do not support either route, and retiring admits nobody and can be undone.",
+    "No screen was built over the published login-attempt reads, for the reason given under J069 why_no_screen."
+  ],
+  "owner_questions": [
+    {
+      "id": "J069",
+      "question": "Should anyone see login attempts in the portal?",
+      "default_taken": "No screen and no client writer (PROVISIONAL, feature 05).",
+      "needed_to_build": "A named holder for the per-user read, and a server writer on the BFF sign-in path."
+    },
+    {
+      "id": "J070",
+      "question": "Is a list of stored files wanted at all?",
+      "default_taken": "No listing (PROVISIONAL, feature 54).",
+      "needed_to_build": "An approved profile that enables files, then a paged list of server file records by id."
+    }
+  ],
+  "missing_bindings": [
+    {
+      "item": "J069",
+      "binding": "@Roles(...ADMINS) on GET /security/login-attempts/:userId",
+      "where": "backend/src/security/security-login-attempts.controller.ts:57",
+      "gap": "Role labels only (admin, principal, owner). No grant can admit a holder, and OWNER-GRANT-001 provisional lists no login-attempts capability. DELETE on the same path is gated the same way at backend/src/security/security-write.controller.ts:127."
+    },
+    {
+      "item": "J069",
+      "binding": "server writer of login_attempts on the portal sign-in",
+      "where": "backend/src/auth/bff-web-session.controller.ts:95",
+      "gap": "No file of the BFF sign-in calls recordLoginAttempt. The only callers are POST /auth/session/login (backend/src/auth/auth-session.controller.ts:80), which the portal wrapper apps/portal/src/contexts/auth-login-recording.ts:12 reaches but which itself has no caller, and the internal auth hook, which feature 05 O-05-3 leaves out of release 1. Read from source; not proven by a run."
+    }
+  ],
+  "owner_must_add": [
+    "Join step: run node scripts/check-portal-release-calls.mjs --write. docs/security/inventories/portal-release-calls.{json,md} still list POST /api/v1/security/login-attempts, and line numbers in mfa-and-devices.ts and storage.ts moved. Not run here (generated inventory).",
+    "Join step: mark census jobs J069 and J070 as retired (docs/evidence/unbuilt-product-audit-20261221 is on feature/cloud-build-unbuilt-product-audit-20261222).",
+    "Overlap: the HELD brief b86-cloud-dead-unpublished-calls.md plans the same listFiles removal. Drop that part of it, or merge with this branch first."
+  ],
+  "not_done": [
+    "J069: no route or screen. Not CONNECTED; see owner_questions and missing_bindings.",
+    "J070: no route or screen. Not CONNECTED; see owner_questions.",
+    "No backend code changed, so no backend test or backend type check was run."
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "verdict": "ACCEPT",
+  "head": "ee6f4088d1047ff4350701394b983747bcf2438e",
+  "findings": [
+    {
+      "file": "docs/evidence/tenant-delete-finance-blockers.md",
+      "line": 44,
+      "clause": "Builder brief step 4; FR-019 (BP-TENANT-DELETE-001)",
+      "severity": "low",
+      "command": "node <probe>: replayChain(supabase/migrations); insert tenant + user; insert a chained platform_audit_log row (principal_type 'PLATFORM_OPERATOR', chain_scope 'platform', sequence 1, two 64-hex hashes, chain_origin 'APPEND') with user_id = that user; DELETE FROM public.tenants WHERE id = <tenant>",
+      "last_line": "23514 platform_audit_log: platform audit facts are append-only | SQL statement \"UPDATE ONLY \"public\".\"platform_audit_log\" SET \"user_id\" = NULL ...\"",
+      "what": "A proven blocker is missing from the list. platform_audit_log.user_id is ON DELETE SET NULL (supabase/migrations/20261117190000_platform_audit_log.sql:25) and its append-only guard (line 77) refuses the UPDATE on a sealed row, so the removal of a tenant whose user is named by a sealed platform audit fact fails. The TSV has no row for this table. The doc says UPDATE triggers reached by SET NULL are not listed, and justifies it by no UPDATE firing on the fifteen trigger tables, which says nothing about other tables. Narrow case (the tenant holding a platform operator account). An unsealed row, and sealed or unsealed audit_logs rows naming the user, did not block. Repair: add the row to the list."
+    },
+    {
+      "file": "docs/evidence/tenant-delete-finance-blockers.md",
+      "line": 31,
+      "clause": "Builder brief step 4",
+      "severity": "low",
+      "command": "awk -F'\\t' '$1==\"inner-key\"{split($7,a,\"/\"); print a[1]==\"never\"?\"child-outside-cascade\":\"child-in-cascade\"}' docs/evidence/tenant-delete-finance-blockers.tsv | sort | uniq -c",
+      "last_line": "108 child-outside-cascade (14 child-in-cascade)",
+      "what": "Wrong description. inner-key is described as 'a non-cascading key between cascaded tables', but 108 of the 122 rows have a child table outside the cascade. The doc also does not say that the other 1,272 non-cascading keys between these tables are left out as safe by cascade depth. The rows themselves are complete against my catalog query: 110/110 tenant keys, and every a/r key whose child is deeper than its parent or outside the cascade."
+    },
+    {
+      "file": "backend/src/platform/finance-generation-tenant-removal.repo-contract.test.ts",
+      "line": 175,
+      "clause": "FR-019; gate [84]",
+      "severity": "low",
+      "command": "printf \"ALTER FUNCTION public.lock_finance_tenant_writer(uuid) SET statement_timeout = '30s';\\n\" > supabase/migrations/20261231000000_tmp_verifier_probe.sql; pnpm --filter backend exec jest -c jest.repo-contract.config.js src/platform/finance-generation-tenant-removal --maxWorkers=2 (temporary file removed after)",
+      "last_line": "Tests:       1 failed, 7 passed, 8 total",
+      "what": "The test will go red on unrelated future work. The 'before' database (runner lines 19 and 496) leaves out every migration that sorts after 202612230420, not only this fix, and the test demands the lock function, the trigger set and all write results at HEAD equal that 'before' for ever. Any later legitimate change to one of them fails gate [84]. Check this when merging with other migration blocks. Repair: build 'before' from the whole chain minus this one block."
+    }
+  ],
+  "criteria": [
+    {
+      "id": "AC1",
+      "result": "PASS",
+      "proof": "Migration reverted to the original body: 4 failed, 4 passed (the three AC1 removal tests and AC4), with 23503 finance_materialization_generations_tenant_id_fkey. Restored: 8 passed, 8 total. My own run of the runner: all three removals fail before and succeed after. The 'names the other blockers' test passes without the change by design; making those two keys ON DELETE CASCADE turns it red (1 failed)."
+    },
+    {
+      "id": "AC2",
+      "result": "PASS",
+      "proof": "Both runs, 55 writes each, identical (home/away): 1/0 x33, 1/1 x6, 0/0:23503 x2, 3/0, 2/0, 2/0, 1/0 x7, 2/0, 1/0 x3. Passes without the change by design. Teeth: live deletes and updates not counted (EXISTS replaced by false): 1 failed (AC2). Old tenant not counted on a move: 1 failed (AC2)."
+    },
+    {
+      "id": "AC3",
+      "result": "PASS",
+      "proof": "Catalog, before and after: definer=true, search_path=\"\", acl {postgres=X/postgres,service_role=X/postgres}. Each of SECURITY INVOKER, search_path removed, and GRANT EXECUTE TO authenticated: 1 failed (AC3). Direct call: anon and authenticated 42501, service_role '0A000 trigger functions can only be called as triggers'."
+    },
+    {
+      "id": "AC4",
+      "result": "PASS",
+      "proof": "Mutant that bumps other tenants during a removal: 1 failed (AC4). Original body: AC4 also red."
+    },
+    {
+      "id": "check 1: each test fails without the change",
+      "result": "PASS",
+      "proof": "See AC1 to AC4. Commit 480f2a8b adds only the test and runner. One surviving mutant of mine, an EXISTS guard added to the unchanged new-tenant branch, is equivalent: all fifteen tables have a validated, non-deferrable key to tenants, so a write naming an unknown tenant is still refused."
+    },
+    {
+      "id": "check 2: tenant predicate",
+      "result": "PASS",
+      "proof": "The one new query is EXISTS on public.tenants by v_old_tenant. Removing 'WHERE tenant.id = v_old_tenant': 4 failed, 4 passed."
+    },
+    {
+      "id": "check 3: a role name grants nothing",
+      "result": "PASS",
+      "proof": "No role name is read and no GRANT or REVOKE is added. Executors are unchanged."
+    },
+    {
+      "id": "check 4: unbound or erroring source refuses",
+      "result": "PASS",
+      "proof": "The change turns a refusal into a skip only when the old tenant is not visible. All fifteen tables have validated tenant keys (catalog query), so no live row can name a missing tenant. tenants is owned by the function owner and RLS is not forced on it (PGlite catalog; not confirmed on a real server)."
+    },
+    {
+      "id": "check 5: nobody acts on themselves",
+      "result": "PASS",
+      "proof": "Not applicable: no actor, subject, route or service is added."
+    },
+    {
+      "id": "check 6: stable refusal codes",
+      "result": "PASS",
+      "proof": "Not applicable: no refusal is added."
+    },
+    {
+      "id": "check 7: no cast, suppression, skip or lowered floor",
+      "result": "PASS",
+      "proof": "Diff grep for as any, as unknown, eslint-disable, ts-ignore, ts-expect, skip, only, todo: none. The diff only adds lines. eslint on the test file exit 0; tsc on the test file alone exit 0; whole-backend tsc exit 0. eslint on the .mjs runner gives the same parsing error as the existing backend/src/queues/scale-pglite-runner.mjs, and lint:ci lints *.ts only."
+    },
+    {
+      "id": "check 8: nothing admitted or enabled",
+      "result": "PASS",
+      "proof": "Six added files; no catalogue, release profile, capability, role, flag or route file."
+    },
+    {
+      "id": "check 9: additive migration",
+      "result": "PASS",
+      "proof": "CREATE OR REPLACE of one function inside one transaction; no table, trigger or row change. check-migration-order, check-migration-rls, check-migration-only-ddl, migration-credential-scan, check-migration-review, check-restore-note-dependencies, add-migration-review-declarations --check, check-backend-jest-mount-scope, security-inventories --check and check-tenancy-invariants all passed (114 current / 114 recorded identities)."
+    },
+    {
+      "id": "check 10: every file inside the Lane",
+      "result": "PASS",
+      "proof": "git diff --name-only lists one migration in block 202612230420, two backend/src/platform/finance-generation-tenant-removal* files and three docs/evidence/tenant-delete-finance-* files."
+    },
+    {
+      "id": "other claims tested",
+      "result": "PASS",
+      "proof": "All 588 TSV rows cite a file and line that names the key or trigger, or sits in the named table's DDL. lock_finance_tenant_writer is named only by credit_invoice_amount_paid and settle_mobile_money_fee_payment, and no trigger function calls them. Shared suites: pglite-whole-chain-replay 5/5, history_append_only_guards 7/7, preflight_g3_4_* 319/319. I count 1,169 tables cascading from tenants; the doc says 1,170."
+    }
+  ],
+  "not_done": [
+    "Real PostgreSQL: no Docker. Not run: scripts/run-r124-finance-postgres-regression.sh and the real-server migration replay. r124_finance_relation_coherence.test.mjs loads only 20260826090000 by name, so it does not exercise the new function body.",
+    "Function and tenants table ownership on a real or hosted server: checked only on the PGlite replay.",
+    "Concurrent tenant removal against a live finance write: PGlite has one connection.",
+    "The builder's probe counts (45 tenant keys refused; 91 delete triggers refused, 7 allowed) and the throwaway-database claims about bp_native_session_custody_on_delete and bff_end_support_on_session_change were not reproduced; the script that produced the list is not committed.",
+    "Other SET NULL paths into column-specific UPDATE triggers (for example transport_trips) were not probed.",
+    "Whole scripts/ci-local-gates.sh not run. Gate [84] repo-contract floor (439) was not raised for the 8 new tests; that file is outside the builder's Lane."
+  ]
+}

@@ -130,6 +130,35 @@ describe('INV-MONEY-271 what frees a claim', () => {
     expect(journal.events.at(-1)).toMatchObject({ operator });
   });
 
+  it('F2 cancels a never-claimed reservation with actor and evidence', async () => {
+    const { service, journal } = fixture();
+    const operator = { actorId: 'operator-1', evidence: 'billing withdrew it' };
+    await expect(
+      service.cancelReservation(expected, 'stripe', operator),
+    ).resolves.toMatchObject({ released: 'cancelled', status: 'failed' });
+    expect(kinds(journal)).toEqual(['reserved', 'released']);
+    expect(journal.events.at(-1)).toMatchObject({
+      reason: 'cancelled',
+      operator,
+    });
+  });
+
+  it('F2 refuses to cancel a quote of another school', async () => {
+    const { service, journal, quotes } = fixture();
+    jest
+      .mocked(quotes.load)
+      .mockResolvedValueOnce({ ...expected, schoolId: kenya.paymentId });
+    await expect(
+      service.cancelReservation(expected, 'stripe', {
+        actorId: 'operator-1',
+        evidence: 'x',
+      }),
+    ).rejects.toMatchObject({
+      code: 'PLATFORM_PAYMENT_EXPECTATION_MISMATCH',
+    });
+    expect(journal.events).toEqual([]);
+  });
+
   it('names a reference held elsewhere and keeps the claim', async () => {
     const { service, ledger } = fixture();
     jest

@@ -2050,6 +2050,13 @@ claim and the dispatch, under the finance writers' tenant lock: a quote whose
 amount exceeds the invoice total less its completed payments is refused with
 `PLATFORM_PAYMENT_QUOTE_STALE` and sends nothing; it records no dispatch and no
 provider outcome, and a claim already committed is released.
+The platform MUST NOT reserve an amount its provider cannot take (a fraction of
+a shilling or more than 10,000,000 KES on M-Pesa, more than 999,999.99 USD on a
+card), or for an invoice with a completed payment in another currency: both are
+refused with `PLATFORM_PAYMENT_NOT_PAYABLE` or, at claim and dispatch, with
+`PLATFORM_PAYMENT_QUOTE_STALE`, before anything is sent. A platform reservation
+never claimed MUST be cancellable by a recorded decision with actor and
+evidence; a claimed one is never cancelled.
 A school MUST NOT be left charged, or with its claim used up, without a payment
 going out. A refusal decided before the claim consumes nothing. A failure after
 the claim where nothing was sent, and a definitive provider rejection, MUST
@@ -2110,7 +2117,9 @@ after a dispatch; a claim released by age alone; a stuck attempt retired after
 money was reported for it; a success after a release read as anything but
 quarantined; a reference held by another reservation row being bound; a
 platform collection writing a school fee table, or either side importing the
-other's writer.
+other's writer; a reservation made for an amount its provider cannot take, or
+while another currency has completed money on the invoice; a claimed attempt
+cancelled, or a cancel without actor and evidence.
 
 **Why:** the Daraja callback is unsigned and its status query carries no amount,
 so trusting the delivery would let anyone who holds the callback URL open a

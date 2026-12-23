@@ -13,6 +13,10 @@ import {
   validateExpected,
 } from './platform-payment-helper';
 import { assertNotStranded, releaseFor } from './platform-payment-failure';
+import {
+  cancelUnclaimed,
+  type PlatformPaymentOperator,
+} from './platform-payment-operator';
 import { reconcileUnbound } from './platform-payment-recovery';
 import { assertRecord, assertScope } from './platform-payment-scope';
 
@@ -113,12 +117,28 @@ export class PlatformPaymentService {
   async retireStranded(
     scope: PlatformPaymentScope,
     providerId: string,
-    operator: { actorId: string; evidence: string },
+    operator: PlatformPaymentOperator,
   ) {
     const provider = this.provider(providerId);
     assertRecord(scope, await this.ledger.get(scope), provider);
     await this.ledger.release(scope, 'operator_no_intent', operator);
     return this.ledger.get(scope);
+  }
+
+  /** Withdraw a never-claimed reservation; the host admits who may call it. */
+  async cancelReservation(
+    scope: PlatformPaymentScope,
+    providerId: string,
+    operator: PlatformPaymentOperator,
+  ) {
+    const provider = this.provider(providerId);
+    return cancelUnclaimed(
+      this.ledger,
+      this.quotes,
+      provider,
+      scope,
+      operator,
+    );
   }
 
   async callback(

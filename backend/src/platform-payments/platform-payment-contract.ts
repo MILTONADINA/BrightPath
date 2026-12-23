@@ -76,7 +76,8 @@ export type PlatformPaymentReleaseReason =
   | 'rejected'
   | 'stale_quote'
   | 'terminal_failure'
-  | 'operator_no_intent';
+  | 'operator_no_intent'
+  | 'cancelled';
 
 export interface PlatformPaymentProvider {
   readonly id: string;

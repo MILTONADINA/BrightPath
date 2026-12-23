@@ -727,6 +727,95 @@ try {
       assert.equal((await row(scope)).status, 'pending');
     },
   );
+  const notPayable = (error) =>
+    error.code === 'PLATFORM_PAYMENT_NOT_PAYABLE';
+  const invoiceFor = async (country, total) => {
+    const bill = await h.invoice(country);
+    await h.db.query(
+      `UPDATE public.subscription_invoices SET amount=$2,total_amount=$2 WHERE id=$1`,
+      [bill.invoiceId, total],
+    );
+    return bill;
+  };
+  await section(
+    'a reservation no provider can take is refused before it is made',
+    async () => {
+      for (const [country, total] of [
+        ['KE', '100.50'],
+        ['KE', '10000001.00'],
+        ['GH', '1000000.00'],
+      ]) {
+        const bill = await invoiceFor(country, total);
+        await assert.rejects(h.quotes.reserve(bill), notPayable, total);
+        assert.equal(await pendingRows(bill), 0);
+        // The school-finance card path keeps working for that invoice.
+        const made = await financeReserve(bill, 'stripe');
+        assert.equal(made.outcome, 'reserved', total);
+      }
+      // The largest amounts each provider takes are still reserved.
+      for (const [country, total] of [
+        ['KE', '10000000.00'],
+        ['GH', '999999.99'],
+      ])
+        assert.ok(await h.quotes.reserve(await invoiceFor(country, total)));
+    },
+  );
+  await section(
+    'a never-claimed reservation is cancelled on a recorded decision',
+    async () => {
+      const bill = await h.invoice('GH');
+      const scope = await h.platform(bill);
+      const transport = h.stripeStub();
+      const { service } = h.stripeService(transport);
+      const cancel = (operator = OPERATOR, of = scope) =>
+        service.cancelReservation(of, 'stripe', operator);
+      for (const operator of [
+        { actorId: '', evidence: 'x' },
+        { actorId: 'operator-1', evidence: '' },
+      ])
+        await assert.rejects(
+          cancel(operator),
+          /PLATFORM_PAYMENT_RELEASE_REFUSED/,
+        );
+      assert.equal((await cancel()).released, 'cancelled');
+      assert.equal((await row(scope)).status, 'failed');
+      assert.deepEqual(await kinds(scope), ['reserved', 'released:cancelled']);
+      await assert.rejects(service.collect(scope, 'stripe'));
+      assert.equal(transport.posts, 0);
+      assert.equal(
+        (await financeReserve(bill, 'stripe')).outcome,
+        'reserved',
+      );
+      // A claimed attempt may have been sent: it is never cancelled.
+      const sent = await seed();
+      await h.ledger.reserve(sent, 'stripe', 'acct_test1');
+      await h.ledger.claim(sent);
+      await assert.rejects(
+        cancel(OPERATOR, sent),
+        /PLATFORM_PAYMENT_RELEASE_REFUSED/,
+      );
+      assert.equal((await row(sent)).status, 'pending');
+    },
+  );
+  await section(
+    'a completed payment in another currency makes the invoice not payable',
+    async () => {
+      const bill = await h.invoice('GH');
+      const stale = await h.platform(bill);
+      await h.completed({ ...stale, currency: 'KES' }, 60);
+      const transport = h.stripeStub();
+      const { service } = h.stripeService(transport);
+      await assert.rejects(
+        service.collect(stale, 'stripe'),
+        (error) => error.code === 'PLATFORM_PAYMENT_QUOTE_STALE',
+      );
+      assert.equal(transport.posts, 0);
+      await assert.rejects(h.quotes.reserve(bill), notPayable);
+      const fresh = await h.invoice('GH');
+      await h.completed({ ...fresh, currency: 'KES' }, 60);
+      await assert.rejects(h.quotes.reserve(fresh), notPayable);
+    },
+  );
   const {
     settleFeePaymentInTransaction,
   } = require('../finance/mobile-money-settlement.queries.ts');

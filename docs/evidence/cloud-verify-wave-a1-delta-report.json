@@ -11,7 +11,7 @@
       "evidence": [
         "The wave adds four versions GET routes (diff of @Get lines in *.controller.ts from the dev merge base b197fcd8c6). They serve six record families, and all four are switched.",
         "Department membership, subject assignment and milestone definition lists pass requireReader(req) to the service (department-membership.controller.ts:81, subject-assignment.controller.ts:81, milestone-definition.controller.ts:83). requireReader throws SCHOOL_RECORD.READ_NOT_ALLOWED before requireActor (school-record-actor.helper.ts:18-22).",
-        "The learner list spreads inPerson(req) into lists.list (learner-record.controller.ts:129); it throws LEARNER_RECORD.AUTHORITY.NOT_GRANTED. In all four the throw happens while the arguments are evaluated, so the list service is never called. The global guards that run before any handler are not changed by this delta.",
+        "The learner list spreads inPerson(req) into lists.list (learner-record.controller.ts:129); it throws LEARNER_RECORD.AUTHORITY.NOT_GRANTED. In all four the throw happens while the arguments are evaluated, so the list service is never called. Each of the four controllers carries only @UseGuards(SupabaseGuard). The global guards that run before any handler are not changed by this delta.",
         "wave-a1.drafting-routes.http.spec.ts: 15 passed, including the 6 list cases (200 in person, 403 impersonated). The session is stubbed at SupabaseGuard; the drafting ports are faked because no source is shipped.",
         "G3.3.first-half-operations.spec.ts: 198 passed. Its list rows call the real controllers with the impersonation fields on the request; impersonatedDrafter changed from 'ADMIT rows=1 own=1' and 'ADMIT A' to refused."
       ]
@@ -28,7 +28,8 @@
         "Every hunk of the 12 files belongs to the list refusal, the registration of APPROVER_SCOPE_INVALID, or the leave list 200.",
         "backend/openapi.json: 3 lines, the 200 of GET /api/v1/principal/approvals/leave-requests. At b197fcd8c6 and at origin/dev that 200 was {description: ''} with no schema, at 3819d26702 it was missing, at the head it is description only. No schema is lost. openapi-success-response.spec.ts: 16 passed.",
         "The delta does not touch backend/src/approver-grants. No route, guard, role, catalogue entry, capability or migration moves.",
-        "Backend tsc --noEmit --incremental false: exit 0."
+        "Backend tsc --noEmit --incremental false: exit 0.",
+        "Pins the new ErrorCode member could move: error-contract-unregistered.ratchet.spec.ts (2 passed), errors/index.spec.ts (15 passed) and error-contract-rows.spec.ts (13 passed). A search of scripts, .github and baseline files found no count or digest of error-codes.ts."
       ]
     }
   ],
@@ -50,7 +51,7 @@
   ],
 
   "not_done": [
-    "The builder's total of 37 suites and 543 tests was not re-run. Run here, one file per command: wave-a1.drafting-routes.http (15), error-contract-wave-a1 (64), openapi-success-response (16), G3.3.first-half-operations (198).",
+    "The builder's total of 37 suites and 543 tests was not re-run. Run here, one file per command: wave-a1.drafting-routes.http (15), error-contract-wave-a1 (64), openapi-success-response (16), G3.3.first-half-operations (198), and the three error registry files named under criterion 3.",
     "Red first was not re-run by reverting code; the old 'ADMIT' expectations removed from G3.3.record-rows.spec-helper.ts show what the lists answered before.",
     "'Dart regenerated with no diff' and OpenAPI freshness were not re-checked.",
     "Gate sections [36], [43] and [44] were not run: they are asked of builders and joiners, and the owner order limits a verifier to the spec tests."

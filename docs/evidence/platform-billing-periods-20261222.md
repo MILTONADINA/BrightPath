@@ -298,3 +298,40 @@ Files are under `backend/src/platform-billing/`. SPEC = `billing-period.service.
 - `TenantTrialService.start` writes only `tenant_trials`; it creates no `tenant_subscription` row, and billing refuses without one.
 - `SaasCollectionService.applyTermOutcome` (`backend/src/subscriptions/lifecycle/saas-collection.service.ts`) marks the term `cancelled` on a non-active subscription, and on an active one moves `current_period_start/end` to the future term at once. The subscription guard's behaviour during the trial must be checked when this is wired.
 - A prepared, unpaid early period keeps the count and price of the day it was prepared; students added before the trial end are charged from the next period.
+
+## Repair round 1 after independent verification (FIX verdict on f98ec0c86a)
+
+Source: `docs/evidence/cloud-verify-billing-periods-r2-report.json` (findings F1-F14) on
+`origin/feature/cloud-verify-billing-periods-r2-20261222`. Nothing below admits, enables or activates anything.
+
+### Clauses (written before the code; the owning spec `features/feature-93-workflow-account-release-recovery.md` is outside this lane)
+
+- **BILL-R1 (under FR-007, FR-008, `BP-SAAS-RENEW-001`).** A verified provider charge is never dropped. If the period's canonical collection intent was settled by another charge, the new charge is recorded append-only as an excess charge and refused `BILLING_EXCESS_CHARGE`. The same charge replayed converges.
+- **BILL-R2 (under FR-007 "exactly one reconcilable collection intent per term", FR-012).** The collection intent of a billing period cannot be closed `failed`: a declined or cancelled attempt is not the outcome of the term's collection.
+- **BILL-R3 (under FR-007, FR-008).** A period is frozen, numbered and invoiced only if canonical renewal would accept its term now; otherwise `BILLING_RENEWAL_<canonical refusal>` and nothing is written.
+- **BILL-R4 (under FR-007).** The canonical term number is taken when the term is created, from the canonical terms, so another term cannot strand a frozen period by taking its number.
+- **BILL-R5 (under FR-009).** A period whose renewal was never linked is never dunned; the scheduler entry retries the link.
+- **BILL-R6 (under FR-010).** A verified payment is recorded for a school that was deactivated or archived after its invoice.
+- **BILL-R7 (order of 2026-12-22: a missed renewal gives 14 days of full access; FR-011).** With no unpaid due period, access ends 14 days after the latest billed period ends; after a cancellation it ends with that period. The scheduler entry delivers a standing even when opening refuses.
+- **BILL-R8 (INV-VERIFY-013 spirit).** Every billing guard has a test that fails without it.
+- **BILL-R9 (under FR-007).** The database refuses overlapping periods of one subscription, a JSON null or non-number count, a non-string rate, minimum or cut-off, and a standing revision that does not advance.
+- **BILL-R10 (order of 2026-12-22: USD 2 per month).** A monthly period keeps the anchor day of the school's first period.
+- **BILL-R11 (under FR-008).** One provider reference marks at most one period paid. Port contract: `BillingPaymentPort.verify` returns a `providerRef` that is unique per provider charge and the one `periodId` that charge was made for.
+
+### Criteria to tests
+
+| Criterion | Clause | Finding | Test file |
+|---|---|---|---|
+| R-AC1 | BILL-R1 | F2 | billing-canonical-handoff.spec.ts, billing-repair.repo-contract.test.ts |
+| R-AC2 | BILL-R2 | F3 | billing-repair.repo-contract.test.ts |
+| R-AC3 | BILL-R3 | F5 | billing-canonical-handoff.spec.ts, billing-repair.repo-contract.test.ts |
+| R-AC4 | BILL-R4 | F5 | billing-canonical-handoff.spec.ts |
+| R-AC5 | BILL-R5 | F5 | billing-period-repair.spec.ts |
+| R-AC6 | BILL-R6 | F7 | billing-repair.repo-contract.test.ts |
+| R-AC7 | BILL-R7 | F8, F1 (standing part) | billing-period-repair.spec.ts |
+| R-AC8 | BILL-R8 | F11 | billing-period-repair.spec.ts, billing-repair.repo-contract.test.ts |
+| R-AC9 | BILL-R9 | F12 | billing-repair.repo-contract.test.ts |
+| R-AC10 | BILL-R10 | F13 | billing-period-repair.spec.ts |
+| R-AC11 | BILL-R11 | F14 | billing-period-repair.spec.ts, billing-repair.repo-contract.test.ts |
+
+Not decided here (money rules, left as built): F1 (price and end of a first period that starts inside or between terms), F4 (which count and price an early payer pays), F6 (per-school or per-tenant accounts), F9 and F10 (allocation of payments across unpaid periods). Options are in `docs/evidence/cloud-billing-periods-r2-fix1-report.json`.

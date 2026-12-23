@@ -7,6 +7,15 @@
 import { ContextIdFactory } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import type { Type } from '@nestjs/common';
+import { artifactDigest } from '../audit/api-provider-observability.helper';
+import { AuditModule } from '../audit/audit.module';
+import {
+  OPERATION_EVIDENCE_PIPELINE,
+  type OperationEvidencePipeline,
+} from '../audit/operation-evidence-collectors.helper';
+import { OperationEvidencePublicationReader } from '../audit/operation-evidence-publication-reader.service';
+import type { OperationEvidencePublication } from '../audit/operation-evidence-publication.helper';
+import { OperationEvidencePublicationService } from '../audit/operation-evidence-publication.service';
 import { approverOperation } from '../approver-grants/approver-families';
 import {
   ADMIN,
@@ -21,12 +30,26 @@ import {
 } from '../approver-grants/approver-grants.spec-helper';
 import { GovernedFakeDb } from '../common/security-content/governed-fake-db.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { LifecycleDb } from './security-governed-lifecycle.spec-helper';
 import { SecurityEntryProceduresService } from './security-entry-procedures.service';
 import { SecurityGovernanceModule } from './security-governance.module';
 import { SecurityOpsFakeDb } from './security-ops-fake-db.spec-helper';
 import { SecurityOpsModule } from './security-ops.module';
 import { SecurityRetentionPoliciesService } from './security-retention-policies.service';
 import { SecurityRoundAssignmentLifecycleService } from './security-round-assignment-lifecycle.service';
+
+// The closed list gains these two names with the approver-grants round 4. Delete
+// this mock when that branch is joined (feature 30 FR-019).
+jest.mock('../approver-grants/approver-families', () => ({
+  APPROVER_FAMILIES: [
+    'security.entry_procedures',
+    'security.round_assignments',
+    'security.retention_policy',
+    'operation_evidence_collection',
+  ],
+  APPROVER_OPERATION_PREFIX: 'school.named_approver.',
+  approverOperation: (family: string) => `school.named_approver.${family}`,
+}));
 
 const DRAFT = '40000000-0000-4000-8000-000000000001';
 const ROUND = '80000000-0000-4000-8000-000000000001';
@@ -194,7 +217,7 @@ describe('AC3 entry procedure publication is bound to the named approver grant',
     );
   });
 
-  it('keeps a retention policy refused: no grant family names its approver', async () => {
+  it('keeps a retention policy refused without its own nomination', async () => {
     const grants = world();
     const domain = new GovernedFakeDb();
     nomination(grants, 'security.entry_procedures');
@@ -211,6 +234,232 @@ describe('AC3 entry procedure publication is bound to the named approver grant',
       }),
     ).rejects.toMatchObject(refused);
     expect(domain.calls).toEqual([]);
+  });
+});
+
+/** The school grant lock: only a check on the writing transaction takes it. */
+const lockedSchool = (grants: ReturnType<typeof world>) =>
+  grants.db.$executeRaw.mock.calls.some(([query]) => {
+    // A tagged-template call passes its strings here, which carry no values.
+    const values: unknown = query?.values;
+    return (
+      Array.isArray(values) &&
+      values.includes(`access-role-grants:${TENANT}:${SCHOOL}`)
+    );
+  });
+
+describe('AC2 retention policy publication is bound to the named approver grant', () => {
+  async function setup() {
+    const grants = world();
+    const domain = new GovernedFakeDb();
+    domain.seed('security_retention_policy_drafts', {
+      id: DRAFT,
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      base_version: 0,
+      record_kind: 'visitor_entry',
+      retention_class: 'class-a',
+      period_days: 7,
+      drafted_by: OTHER,
+    });
+    let writes = 0;
+    let revokeAtWrite: string | undefined;
+    const service = await resolve(
+      SecurityGovernanceModule,
+      SecurityRetentionPoliciesService,
+      joined(domain.client, grants.db, () => {
+        writes += 1;
+        if (revokeAtWrite)
+          grants.db.access_grant_revocations.rows.push({
+            tenant_id: TENANT,
+            organization_id: SCHOOL,
+            grant_id: revokeAtWrite,
+          });
+      }),
+      { tenant_id: TENANT },
+    );
+    const publish = (userId: string, n = 1) =>
+      service.publish(actor(userId), DRAFT, {
+        intent_id: intent(n),
+        reason: 'reviewed',
+      });
+    return {
+      grants,
+      domain,
+      publish,
+      writes: () => writes,
+      revokeAtWrite: (id: string) => (revokeAtWrite = id),
+    };
+  }
+  const refused = { response: { code: 'SECURITY.VERSION.APPROVER_REQUIRED' } };
+
+  it('a named person publishes; a person nobody named is refused', async () => {
+    const f = await setup();
+    nomination(f.grants, 'security.retention_policy');
+    await expect(f.publish(ADMIN)).rejects.toMatchObject(refused);
+    expect(f.domain.rows('security_retention_policies')).toHaveLength(0);
+    await expect(f.publish(PERSON, 2)).resolves.toMatchObject({
+      published_by: PERSON,
+      drafted_by: OTHER,
+    });
+    expect(f.domain.rows('security_retention_policies')).toHaveLength(1);
+    expect(lockedSchool(f.grants)).toBe(true);
+  });
+
+  it('refuses the drafter even when the school named them', async () => {
+    const f = await setup();
+    nomination(f.grants, 'security.retention_policy', OTHER);
+    await expect(f.publish(OTHER)).rejects.toMatchObject({
+      response: { code: 'SECURITY.VERSION.SELF_APPROVAL' },
+    });
+    expect(f.domain.rows('security_retention_policies')).toHaveLength(0);
+  });
+
+  it('writes nothing when the nomination is withdrawn before the write', async () => {
+    const f = await setup();
+    const grant = nomination(f.grants, 'security.retention_policy');
+    f.revokeAtWrite(String(grant.id));
+    await expect(f.publish(PERSON)).rejects.toMatchObject(refused);
+    // The first check passed, so the refusal came from the writing transaction.
+    expect(f.writes()).toBe(1);
+    expect(f.domain.rows('security_retention_policies')).toHaveLength(0);
+    expect(
+      f.domain.rows('security_retention_policy_publications'),
+    ).toHaveLength(0);
+  });
+});
+
+describe('AC2 operation evidence collection is bound to the named approver grant', () => {
+  const artifact = {
+    treeHash: 'a'.repeat(40),
+    catalogueDigest: 'b'.repeat(64),
+    environment: 'test',
+  };
+  // No pipeline validator exists in the product; the test stands in for it.
+  const pipeline: OperationEvidencePipeline = {
+    currentBinding: () => artifact,
+    validateEvidence: () => Promise.resolve('passed'),
+  };
+  const command: OperationEvidencePublication = {
+    id: intent(20),
+    operationId: 'school.operation-1',
+    linkKind: 'requirement',
+    evidenceKind: null,
+    declaredEvidenceKinds: [],
+    reference: 'requirement-1',
+    artifactDigest: artifactDigest(artifact)!,
+    producerId: OTHER,
+    supersedesId: null,
+    reasonReference: 'collection-1',
+    provenanceReference: 'pipeline-run-1',
+    effectiveFrom: '2026-12-22T08:00:00Z',
+    effectiveTo: '2027-01-01T00:00:00Z',
+  };
+  const now = new Date('2026-12-22T09:00:00Z');
+
+  async function setup(bound: OperationEvidencePipeline | null = pipeline) {
+    const grants = world();
+    for (const profile of grants.db.profiles.rows)
+      profile.organization_id = SCHOOL;
+    const domain = new LifecycleDb();
+    let revokeAtWrite: string | undefined;
+    const client = joined(domain, grants.db, () => {
+      if (revokeAtWrite)
+        grants.db.access_grant_revocations.rows.push({
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          grant_id: revokeAtWrite,
+        });
+    });
+    const builder = Test.createTestingModule({
+      imports: [AuditModule],
+    })
+      .overrideProvider(PrismaService)
+      .useValue(client);
+    if (bound)
+      builder.overrideProvider(OPERATION_EVIDENCE_PIPELINE).useValue(bound);
+    const testing = await builder.compile();
+    const contextId = ContextIdFactory.create();
+    testing.registerRequestByContextId(
+      { user: { tenant_id: TENANT } },
+      contextId,
+    );
+    const writer = await testing.resolve(
+      OperationEvidencePublicationService,
+      contextId,
+      { strict: false },
+    );
+    const reader = await testing.resolve(
+      OperationEvidencePublicationReader,
+      contextId,
+      { strict: false },
+    );
+    return {
+      grants,
+      domain,
+      record: (userId: string, schoolId = SCHOOL) =>
+        writer.record(actor(userId, schoolId), command, now),
+      list: (userId: string) => reader.list(actor(userId), {}),
+      revokeAtWrite: (id: string) => (revokeAtWrite = id),
+    };
+  }
+  const code = (value: string) => ({ response: { code: value } });
+  const required = code('OPERATION_EVIDENCE_COLLECTOR_REQUIRED');
+  const notNamed = code('OPERATION_EVIDENCE_COLLECTOR_NOT_NAMED');
+
+  it('a named collector publishes and lists; a person nobody named does neither', async () => {
+    const f = await setup();
+    nomination(f.grants, 'operation_evidence_collection');
+    await expect(f.record(ADMIN)).rejects.toMatchObject(required);
+    await expect(f.list(ADMIN)).rejects.toMatchObject(required);
+    expect(f.domain.rows('operation_evidence_publications')).toHaveLength(0);
+    await expect(f.record(PERSON)).resolves.toMatchObject({
+      publication: {
+        collector_id: PERSON,
+        producer_id: OTHER,
+        result: 'passed',
+      },
+    });
+    await expect(f.list(PERSON)).resolves.toMatchObject({
+      data: [{ id: command.id }],
+    });
+    expect(lockedSchool(f.grants)).toBe(true);
+  });
+
+  it('refuses the producer even when the school named them', async () => {
+    const f = await setup();
+    nomination(f.grants, 'operation_evidence_collection', OTHER);
+    await expect(f.record(OTHER)).rejects.toMatchObject(required);
+    expect(f.domain.rows('operation_evidence_publications')).toHaveLength(0);
+  });
+
+  it('writes nothing when the nomination is withdrawn before the write', async () => {
+    const f = await setup();
+    const grant = nomination(f.grants, 'operation_evidence_collection');
+    f.revokeAtWrite(String(grant.id));
+    await expect(f.record(PERSON)).rejects.toMatchObject(notNamed);
+    expect(f.domain.rows('operation_evidence_publications')).toHaveLength(0);
+    expect(f.domain.rows('operation_evidence_links')).toHaveLength(0);
+  });
+
+  it('says the school has named nobody, for another school and for another family', async () => {
+    const f = await setup();
+    nomination(f.grants, 'security.retention_policy');
+    await expect(f.record(PERSON)).rejects.toMatchObject(notNamed);
+    await expect(f.list(PERSON)).rejects.toMatchObject(notNamed);
+    nomination(f.grants, 'operation_evidence_collection');
+    await expect(f.record(PERSON, SIBLING)).rejects.toMatchObject(notNamed);
+    expect(f.domain.rows('operation_evidence_publications')).toHaveLength(0);
+  });
+
+  it('with no pipeline bound nothing is published, while a named collector lists', async () => {
+    const f = await setup(null);
+    nomination(f.grants, 'operation_evidence_collection');
+    await expect(f.record(PERSON)).rejects.toMatchObject(
+      code('OPERATION_EVIDENCE_PUBLICATION_NOT_AVAILABLE'),
+    );
+    expect(f.domain.rows('operation_evidence_publications')).toHaveLength(0);
+    await expect(f.list(PERSON)).resolves.toMatchObject({ data: [] });
   });
 });
 

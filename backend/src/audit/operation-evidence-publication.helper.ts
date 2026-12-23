@@ -22,12 +22,16 @@ export const OPERATION_EVIDENCE_COLLECTORS = 'OPERATION_EVIDENCE_COLLECTORS';
 export const requireSomeCollector = (
   collectors: NamedApproverDirectory,
   schoolId: string,
+  personId: string,
+  tx?: Prisma.TransactionClient,
 ) =>
   requireSomeoneNamed(
     collectors,
     schoolId,
     'operation_evidence_collection',
     'OPERATION_EVIDENCE_COLLECTOR_NOT_NAMED',
+    personId,
+    tx,
   );
 
 /** A validated publication seals the legacy link's effect-defining fields.
@@ -73,7 +77,7 @@ export interface OperationEvidencePublication {
   effectiveTo: string;
 }
 /** Server-owned pipeline bridge, NOT a caller's success flag or role map.
- * The shared grant builder owns the issuer and the production binding.
+ * Who may collect is the school-named grant; a writer passes its transaction.
  * Validation must inspect the retained result for the exact artifact/reference.
  */
 export interface OperationEvidenceCollectors extends NamedApproverDirectory {
@@ -81,6 +85,7 @@ export interface OperationEvidenceCollectors extends NamedApproverDirectory {
     schoolOrInstitutionId: string,
     family: 'operation_evidence_collection',
     personId: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean>;
   currentBinding(): ArtifactBinding | null;
   validateEvidence(

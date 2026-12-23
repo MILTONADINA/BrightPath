@@ -62,7 +62,12 @@ export class OperationEvidencePublicationService {
           tenant_id: actor.tenantId,
           organization_id: actor.schoolId,
         };
-        await requireSomeCollector(collectors, actor.schoolId);
+        await requireSomeCollector(
+          collectors,
+          actor.schoolId,
+          actor.userId,
+          tx,
+        );
         const collector = await tx.profiles.findFirst({
           where: { ...scope, id: actor.userId },
           select: { id: true },
@@ -79,6 +84,7 @@ export class OperationEvidencePublicationService {
             actor.schoolId,
             'operation_evidence_collection',
             actor.userId,
+            tx,
           ))
         ) {
           new Logger('OperationEvidencePublication').warn(

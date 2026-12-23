@@ -15,6 +15,10 @@ import { APP_GUARD, ContextIdFactory } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AuditModule } from '../audit/audit.module';
+import {
+  ABSENT_OPERATION_EVIDENCE_PIPELINE,
+  OPERATION_EVIDENCE_PIPELINE,
+} from '../audit/operation-evidence-collectors.helper';
 import { OPERATION_EVIDENCE_COLLECTORS } from '../audit/operation-evidence-publication.helper';
 import { OperationEvidencePublicationsController } from '../audit/operation-evidence-publications.controller';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -125,11 +129,24 @@ describe('AC3 a port with no owner stays refusing', () => {
     );
   });
 
+  it('keeps the absent evidence pipeline behind the bound collectors', async () => {
+    const testing = await compile(AuditModule);
+    expect(testing.get(OPERATION_EVIDENCE_PIPELINE, { strict: false })).toBe(
+      ABSENT_OPERATION_EVIDENCE_PIPELINE,
+    );
+    const contextId = ContextIdFactory.create();
+    testing.registerRequestByContextId({ user: {} }, contextId);
+    await expect(
+      testing.resolve(OPERATION_EVIDENCE_COLLECTORS, contextId, {
+        strict: false,
+      }),
+    ).resolves.toMatchObject({ isNamedApprover: expect.any(Function) });
+  });
+
   it.each([
     [SecurityOpsModule, SECURITY_LIFECYCLE_AUTHORITY],
     [SecurityOpsModule, SECURITY_CAPABILITY_GRANTS],
     [SecurityGovernanceModule, SECURITY_CAPABILITY_GRANTS],
-    [AuditModule, OPERATION_EVIDENCE_COLLECTORS],
   ])('%p binds no %s', async (module, token) => {
     const testing = await compile(module);
     expect(() => testing.get(token, { strict: false })).toThrow(

@@ -15,6 +15,14 @@ import {
   UnverifiedAuditIntegritySource,
 } from './audit-integrity-verdict.helper';
 import { PrismaModule } from '../prisma/prisma.module';
+import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
+import { NamedApproverService } from '../approver-grants/named-approver.service';
+import {
+  ABSENT_OPERATION_EVIDENCE_PIPELINE,
+  OPERATION_EVIDENCE_PIPELINE,
+  operationEvidenceCollectorsFrom,
+} from './operation-evidence-collectors.helper';
+import { OPERATION_EVIDENCE_COLLECTORS } from './operation-evidence-publication.helper';
 import { ProductionSignalService } from './production-signal.service';
 import { ApiProviderObservabilityService } from './api-provider-observability.service';
 import { ApiProviderObservabilityController } from './api-provider-observability.controller';
@@ -42,7 +50,7 @@ import {
 
 @Global()
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, ApproverGrantsModule],
   // Feature 15 (FR-002): GET /audit/events and GET /platform/audit/integrity.
   controllers: [
     AuditController,
@@ -57,7 +65,17 @@ import {
     OperationEvidencePublicationsController,
   ],
   providers: [
-    // Feature 55 FR-014: OPERATION_EVIDENCE_COLLECTORS is deliberately unbound.
+    // Feature 55 FR-014: collectors are the school-named people. No pipeline
+    // is bound, so publication is refused; a named collector may list.
+    {
+      provide: OPERATION_EVIDENCE_PIPELINE,
+      useValue: ABSENT_OPERATION_EVIDENCE_PIPELINE,
+    },
+    {
+      provide: OPERATION_EVIDENCE_COLLECTORS,
+      useFactory: operationEvidenceCollectorsFrom,
+      inject: [NamedApproverService, OPERATION_EVIDENCE_PIPELINE],
+    },
     OperationEvidencePublicationService,
     OperationEvidencePublicationReader,
     AuditService,

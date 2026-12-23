@@ -83,10 +83,12 @@ describe('J140 school-named artifact-bound collection', () => {
     });
     expect(source.validateEvidence).toHaveBeenCalledTimes(1);
     expect(source.validateEvidence).toHaveBeenCalledWith(db, ACTOR, command);
+    // The writer asks on its own transaction.
     expect(source.isNamedApprover).toHaveBeenCalledWith(
       ACTOR.schoolId,
       'operation_evidence_collection',
       ACTOR.userId,
+      db,
     );
     await expect(
       service.record(ACTOR, { ...command, reference: 'changed' }, NOW),

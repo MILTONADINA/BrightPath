@@ -68,7 +68,12 @@ async function main() {
     const binding = { treeHash: 'a'.repeat(40), catalogueDigest: 'b'.repeat(64), environment: 'test' };
     let result = 'passed';
     const source = {
-      isNamedApprover: async (...args) => { assert.deepEqual(args, [actor.schoolId, 'operation_evidence_collection', actor.userId]); return true; },
+      // The writer asks on its own transaction.
+      isNamedApprover: async (...args) => {
+        assert.equal(args.length, 4);
+        assert.equal(typeof args[3].$executeRaw, 'function');
+        assert.deepEqual(args.slice(0, 3), [actor.schoolId, 'operation_evidence_collection', actor.userId]); return true;
+      },
       currentBinding: () => binding,
       validateEvidence: async (_tx, incoming, command) => { assert.deepEqual(incoming, actor); assert.equal(command.artifactDigest, artifactDigest(binding)); return result; },
     };

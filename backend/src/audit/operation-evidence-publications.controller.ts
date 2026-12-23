@@ -32,8 +32,8 @@ import {
 import { ProjectedResponse } from '../common/validation/response-projection';
 
 /**
- * Restricted evidence publication (feature 55 FR-014, FR-017). No collector
- * binding exists, so both routes refuse until one is provided.
+ * Restricted evidence publication (feature 55 FR-014, FR-017). The school's
+ * named collectors may list; no pipeline is bound, so publication refuses.
  */
 @ApiTags('Operations evidence')
 @ApiBearerAuth('supabase-jwt')

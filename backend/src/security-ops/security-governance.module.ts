@@ -20,10 +20,10 @@ export const SECURITY_GOVERNANCE_CONTROLLERS = familyControllersInBuild(
 
 /**
  * Feature 33 FR-029/FR-030. Part of the security department family. The entry
- * procedure approver is the school-named grant; retention policies have no
- * grant family and stay refused. This module has its own injection scope: a
- * SECURITY_CAPABILITY_GRANTS source must be bound here to reach it, and none
- * exists yet, so drafting refuses (OWNER-GRANT-001).
+ * procedure and retention policy publishers are the school-named grants. This
+ * module has its own injection scope: a SECURITY_CAPABILITY_GRANTS source must
+ * be bound here to reach it, and none exists yet, so drafting refuses
+ * (OWNER-GRANT-001).
  */
 @Module({
   imports: [PrismaModule, ApproverGrantsModule],

@@ -54,7 +54,7 @@ export class OperationEvidencePublicationReader {
     query: { limit?: number; cursor?: string },
   ) {
     if (!this.collectors) evidencePublicationUnavailable();
-    await requireSomeCollector(this.collectors, actor.schoolId);
+    await requireSomeCollector(this.collectors, actor.schoolId, actor.userId);
     const scope = {
       tenant_id: actor.tenantId,
       organization_id: actor.schoolId,

@@ -3135,6 +3135,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/boarding/occupancy-observations',
     tags: ['Boarding'],
   },
+  BoardingPlacementAssignmentsController_decide: {
+    method: 'POST',
+    path: '/api/v1/boarding/schools/{schoolId}/placement-assignments/decisions',
+    tags: ['Boarding'],
+  },
+  BoardingPlacementAssignmentsController_list: {
+    method: 'GET',
+    path: '/api/v1/boarding/schools/{schoolId}/placement-assignments',
+    tags: ['Boarding'],
+  },
   BoardingPlacementListController_listPlacements: {
     method: 'GET',
     path: '/api/v1/boarding/placements',
@@ -3238,6 +3248,16 @@ export const API_OPERATIONS = {
   BoardingWardenController_transitionAllocation: {
     method: 'PATCH',
     path: '/api/v1/boarding/warden/allocations/{id}',
+    tags: ['Boarding'],
+  },
+  BoardingWelfareAssignmentsController_decide: {
+    method: 'POST',
+    path: '/api/v1/boarding/schools/{schoolId}/welfare-assignments/decisions',
+    tags: ['Boarding'],
+  },
+  BoardingWelfareAssignmentsController_list: {
+    method: 'GET',
+    path: '/api/v1/boarding/schools/{schoolId}/welfare-assignments',
     tags: ['Boarding'],
   },
   BoardingWelfareEventController_listWelfareEvents: {
@@ -7014,6 +7034,16 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/hod/grades/verify',
     tags: ['HOD'],
+  },
+  HrStaffAssignmentsController_decide: {
+    method: 'POST',
+    path: '/api/v1/staff/schools/{schoolId}/hr-assignments/decisions',
+    tags: ['Boarding'],
+  },
+  HrStaffAssignmentsController_list: {
+    method: 'GET',
+    path: '/api/v1/staff/schools/{schoolId}/hr-assignments',
+    tags: ['Boarding'],
   },
   IctIntegrationChangesController_apply: {
     method: 'POST',
@@ -15981,6 +16011,41 @@ export const API_OPERATIONS = {
     path: '/api/v1/university/professional-registration/cases/{id}/readiness',
     tags: ['University professional registration preparation'],
   },
+  UniversityQualificationFactsController_current: {
+    method: 'GET',
+    path: '/api/v1/university/governance/qualifications/{family}/facts/current',
+    tags: ['University qualification evidence'],
+  },
+  UniversityQualificationFactsController_record: {
+    method: 'POST',
+    path: '/api/v1/university/governance/qualifications/{family}/facts',
+    tags: ['University qualification evidence'],
+  },
+  UniversityQualificationFactsController_version: {
+    method: 'GET',
+    path: '/api/v1/university/governance/qualifications/{family}/facts/versions/{id}',
+    tags: ['University qualification evidence'],
+  },
+  UniversityQualificationPoliciesController_current: {
+    method: 'GET',
+    path: '/api/v1/university/governance/qualifications/{family}/policies/current',
+    tags: ['University qualification policies'],
+  },
+  UniversityQualificationPoliciesController_draft: {
+    method: 'POST',
+    path: '/api/v1/university/governance/qualifications/{family}/policies/drafts',
+    tags: ['University qualification policies'],
+  },
+  UniversityQualificationPoliciesController_publish: {
+    method: 'POST',
+    path: '/api/v1/university/governance/qualifications/{family}/policies',
+    tags: ['University qualification policies'],
+  },
+  UniversityQualificationPoliciesController_version: {
+    method: 'GET',
+    path: '/api/v1/university/governance/qualifications/{family}/policies/versions/{id}',
+    tags: ['University qualification policies'],
+  },
   UniversityRegistrarController_getLecturerCourses: {
     method: 'GET',
     path: '/api/v1/university/lecturer/courses',
@@ -16010,6 +16075,31 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/university/registration/coverage/classify',
     tags: ['University'],
+  },
+  UniversityRegistrationPoliciesController_current: {
+    method: 'GET',
+    path: '/api/v1/university/governance/registration-policies/{family}/current',
+    tags: ['University registration policy lifecycles'],
+  },
+  UniversityRegistrationPoliciesController_draft: {
+    method: 'POST',
+    path: '/api/v1/university/governance/registration-policies/{family}/drafts',
+    tags: ['University registration policy lifecycles'],
+  },
+  UniversityRegistrationPoliciesController_publish: {
+    method: 'POST',
+    path: '/api/v1/university/governance/registration-policies/{family}/publications',
+    tags: ['University registration policy lifecycles'],
+  },
+  UniversityRegistrationPoliciesController_version: {
+    method: 'GET',
+    path: '/api/v1/university/governance/registration-policies/{family}/versions/{id}',
+    tags: ['University registration policy lifecycles'],
+  },
+  UniversityRegistrationPoliciesController_withdraw: {
+    method: 'POST',
+    path: '/api/v1/university/governance/registration-policies/{family}/withdrawals',
+    tags: ['University registration policy lifecycles'],
   },
   UniversityResearchAccessController_readProject: {
     method: 'GET',
@@ -16045,6 +16135,36 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/university/research/{id}/corrections',
     tags: ['University'],
+  },
+  UniversityResearchDecisionsController_appoint: {
+    method: 'POST',
+    path: '/api/v1/university/governance/research-decisions/appointments',
+    tags: ['University research panel and capability decisions'],
+  },
+  UniversityResearchDecisionsController_current: {
+    method: 'GET',
+    path: '/api/v1/university/governance/research-decisions/current',
+    tags: ['University research panel and capability decisions'],
+  },
+  UniversityResearchDecisionsController_end: {
+    method: 'POST',
+    path: '/api/v1/university/governance/research-decisions/endings',
+    tags: ['University research panel and capability decisions'],
+  },
+  UniversityResearchDecisionsController_issue: {
+    method: 'POST',
+    path: '/api/v1/university/governance/research-decisions/capability-issues',
+    tags: ['University research panel and capability decisions'],
+  },
+  UniversityResearchDecisionsController_revoke: {
+    method: 'POST',
+    path: '/api/v1/university/governance/research-decisions/capability-revocations',
+    tags: ['University research panel and capability decisions'],
+  },
+  UniversityResearchDecisionsController_version: {
+    method: 'GET',
+    path: '/api/v1/university/governance/research-decisions/versions/{id}',
+    tags: ['University research panel and capability decisions'],
   },
   UniversityResearchDefenceController_issueDecision: {
     method: 'POST',
@@ -16100,6 +16220,31 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/university/research/{id}/grants/{grantId}/revoke',
     tags: ['University'],
+  },
+  UniversityResearchPoliciesController_current: {
+    method: 'GET',
+    path: '/api/v1/university/governance/research-policies/{family}/current',
+    tags: ['University research policy lifecycles'],
+  },
+  UniversityResearchPoliciesController_draft: {
+    method: 'POST',
+    path: '/api/v1/university/governance/research-policies/{family}/drafts',
+    tags: ['University research policy lifecycles'],
+  },
+  UniversityResearchPoliciesController_publish: {
+    method: 'POST',
+    path: '/api/v1/university/governance/research-policies/{family}/publications',
+    tags: ['University research policy lifecycles'],
+  },
+  UniversityResearchPoliciesController_version: {
+    method: 'GET',
+    path: '/api/v1/university/governance/research-policies/{family}/versions/{id}',
+    tags: ['University research policy lifecycles'],
+  },
+  UniversityResearchPoliciesController_withdraw: {
+    method: 'POST',
+    path: '/api/v1/university/governance/research-policies/{family}/withdrawals',
+    tags: ['University research policy lifecycles'],
   },
   UniversityResearchProgressController_createCheckIn: {
     method: 'POST',

@@ -19130,6 +19130,98 @@ reads as complete while proving less.
 `backend/src/release-authority/production-mode-admission-census.spec.ts`
 (the same INV-AUTHZ-341/342 test), discovered by backend Jest.
 
+### INV-AUTHZ-343 — An operator control-plane page MUST NOT be admitted by an operation a school role holds
+
+**Applies to:** every `/platform-admin/` entry of
+`apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts`,
+the grant admission that reads it (`grantRouting.ts`, `useCapabilities.ts`,
+`RBACRoute.tsx`, `ProtectedRoute.tsx`) and controls that lead to an operator page —
+feature 41 FR-009 / FR-010, feature 30 FR-001 / FR-002.
+
+**Normative:** A grant binding of a `/platform-admin/` route MUST name an operation
+only a platform operator can hold: one the `platform_operator` list of
+`first-school-role.catalogue.ts` holds and no school-scoped role holds, or one of the
+operator's own route operations (`PLATFORM_ROUTE_OPERATION_IDS`, INV-AUTHZ-344). An
+operator page without such an operation MUST have no grant binding: the grant
+admission tests an operation id only, never a scope, so a shared id admits every
+school holder. The first-administrator invitation page
+(`/platform-admin/administrator-invitations`) MUST be bound to
+`identity.platform_administrator.invitation_issue`; no role label MUST open it, and a
+control that leads to it MUST be shown only while the projection admits that
+operation. A principal without a tenant MUST pass the portal's tenant and onboarding
+redirects for a `/platform-admin/` page that a ready, fresh projection admits, with
+or without a role label; an empty, loading, unavailable or stale projection MUST NOT
+pass them. A tenant-less principal that holds a role label MUST have its projection
+read, and routing MUST wait for it. While the projection is loading, unavailable,
+failed or stale, no operator page MUST mount by grant.
+
+**Known limits (recorded, not claimed):** other operator pages keep their legacy
+`platform_admin` route ownership. A grant-only operator still meets the tenant
+redirect on a page outside `/platform-admin/`, including `/dashboard`. The server,
+not the portal, refuses a call without a live grant.
+
+**Falsified by:** a `/platform-admin/` binding naming an operation a school role
+holds or a platform operator cannot hold; a school administrator's grant or a role
+label alone mounting the invitation page; a grant-only operator redirected to
+`/setup-required` from an operator page its projection admits; a tenant-less
+principal with an empty or unavailable projection passing that redirect; an operator
+page mounted by grant while the projection is loading, unavailable or stale.
+
+**Why:** commit `85a0dbd731` bound the operator's invitation page to
+`BP-INVITATION-ISSUE-001`, which opened it to every school administrator and to no
+operator. The CLI bootstrap writes an access grant and no role row, so the first
+operator has neither a tenant nor a label, and the tenant redirect stopped it before
+any route guard ran.
+
+**Enforced by:**
+`apps/portal/src/components/navigation/capability-projection/BP-UX-WORKFLOW-SURFACE-001.operatorPageAdmission.test.tsx`
+and
+`apps/portal/src/components/navigation/capability-projection/BP-UX-WORKFLOW-SURFACE-001.operatorJourney.test.tsx`,
+collected by portal Vitest.
+
+### INV-AUTHZ-344 — The platform projection MUST publish an operator route operation only from the release's own admission of that operation
+
+**Applies to:** `backend/src/ux-journeys/platform-operator-operations.helper.ts`,
+`verified-release-catalogue.adapter.ts`, `staging-release-catalogue.adapter.ts` and
+`backend/src/release-authority/release-authority-profile-read.service.ts`
+(`publicationOpens`) — OWNER-INVITE-002, feature 30 FR-001, feature 41 FR-009.
+
+**Normative:** An operator route operation (today only
+`identity.platform_administrator.invitation_issue`) MUST be published only when the
+ENABLED, cohort-free PUBLICATION signed profile, other than the boot baseline, lists
+the execution id `backend:<binding>` of that operation's release-catalogue entry. It
+MUST NOT be derived from a requirement id, including the
+`BP-INVITATION-ISSUE-001` it shares with the school invitation. It MUST appear only
+in the tenant-less platform projection, only for a principal with a live platform
+grant, and on the portal surface. It MUST be published even when no tenant or school
+profile is installed. A failed release read MUST publish nothing; a failed grant read
+MUST fail the request and publish nothing. Publication MUST admit nothing: the
+release gate and the handler's live grant check decide every request. The staging
+projection publishes no operator route operation.
+
+**Known limits (recorded, not claimed):** the read is the publication tier without a
+request (`profileOpensOperation`); dependencies, surface and fence are decided by
+the gate on the request. A runtime with no installed release authority (a local
+staging stack, plain development) therefore shows no entry to this page, although
+its server route admits the school requirement outside a release-restricted
+runtime.
+
+**Falsified by:** the operation published from a profile's requirement ids, to a
+tenant principal, without a live platform grant, from a STAGED, expired, cohort or
+boot-baseline manifest, or published while the gate would refuse the same publication
+tier; a release with an ENABLED publication profile listing it and no scoped profile
+publishing nothing.
+
+**Why:** the projection speaks requirement ids, and the operator's act shared one
+with the school act, so no id a platform operator alone holds named it and the
+operator could not reach the page that invites a school's first administrator.
+
+**Enforced by:**
+`backend/src/ux-journeys/platform-route-operations.INV-AUTHZ-344.spec.ts` and
+`backend/src/release-authority/signed-profile-opens.point10.spec.ts` (the
+publication-tier read refuses the boot-installed baseline and two ENABLED
+publication manifests), discovered by backend Jest.
+
 ### INV-AUTHZ-170 — First-school setup MUST accept only its own durable claim subject and remain signature-gated
 
 **Applies to:** OWNER-INVITE-002 platform administrator invitations, Amendment 5
@@ -20130,9 +20222,12 @@ sent, queued, replayed or stored.
 ### INV-AUTHZ-322 — A refused or lost platform invitation issue MUST stop the operator driver visibly
 
 **Applies to:** the operator's API driver
-(`deploy/selfhost/seed/first-school-onboarding.mjs`), the only client of
+(`deploy/selfhost/seed/first-school-onboarding.mjs`), a client of
 `BP-INVITATION-ISSUE-001` (POST `/platform/tenants/:tenantId/administrator-invitations`)
-in FIRST_SCHOOL_PORTAL_V1, which has no portal screen for it.
+in FIRST_SCHOOL_PORTAL_V1. The portal has a page for the same route
+(`/platform-admin/administrator-invitations`, INV-AUTHZ-343), which opens only while
+the release publishes the operator's own operation (INV-AUTHZ-344); this clause
+governs the driver.
 
 **Normative:** A refused issue (for example 404 `RELEASE.OPERATION.DISABLED`)
 or a lost response MUST end the driver with an explicit refusal before setup or
@@ -20144,9 +20239,9 @@ single-use elevation, and a replay without the one-time link MUST refuse.
 automatic retry; a retry with a different intent or body; a replay without the
 link treated as success.
 
-**Why:** `BP-GLOBAL-AC-005` for this row has no UI half in the profile (row 10
-has no portal caller); its degraded behavior lives in the operator's driver and
-the server's same-intent replay, and must be proven there.
+**Why:** `BP-GLOBAL-AC-005` for the operator's route was recorded against the
+driver, when row 10 had no operator screen; the driver's degraded behavior and the
+server's same-intent replay must be proven there.
 
 **Enforced by:** `deploy/selfhost/tests/first-school-onboarding.test.mjs` (gate `[71]` floor).
 

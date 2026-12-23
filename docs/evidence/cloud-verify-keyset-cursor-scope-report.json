@@ -24,7 +24,7 @@
     {
       "criterion": "3. No list route hands a caller's cursor to Prisma around the helper",
       "result": "NOT MET; excused from the verdict by the brief's NOTE (bypassing callers go to a second branch)",
-      "evidence": "The open sites are those in the builder's bypassing_callers. A search for literal `cursor: {` lines fed by request-named values found no request-fed site outside that list. See not_done for what that search does not cover."
+      "evidence": "The open sites are those in the builder's bypassing_callers. A search for literal `cursor: {` lines fed by request-named values found no request-fed site outside that list. The builder's has_own_scoped_lookup_or_signed_cursor sites were checked by reading and hold: the finance and ledger lists use an unkeyed report cursor but resolve its id under the list's scope before the page read (common/scoped-pagination-anchor.helper.ts:14-24); audit search and security lockouts use keyed (purposeDigest) cursors, the platform-operator audit lane going through the marked decoder; admissions and counselling lists resolve the id in scope first. See not_done for what the search does not cover."
     },
     {
       "criterion": "4. No row skipped or repeated when rows are deleted or share a timestamp; old cursor versions still behave",
@@ -50,13 +50,44 @@
       "result": "4 closed, 3 not closed",
       "how": "Throwaway spec, not committed: HTTP through the real controller to the real list helper, PrismaService-equivalent wrappers over an in-memory Prisma double, guards stubbed. Each foreign id was compared by status and body with an unknown id, with an own-scope id as control.",
       "routes": [
-        { "route": "GET /assessments", "closed": true, "cases": "foreign tenant, sibling school" },
-        { "route": "GET /enrollments/batches/options", "closed": false, "cases": "foreign tenant and sibling school ids both returned rows where an unknown id returned none", "code": "enrollments/learner-batch/learner-batch-options-helper.ts:56" },
-        { "route": "GET /finance/students/list-for-statements", "closed": true, "cases": "foreign tenant, sibling school" },
-        { "route": "GET /messages/conversations", "closed": true, "cases": "foreign tenant, another user in the tenant" },
-        { "route": "GET /notifications", "closed": true, "cases": "foreign tenant, another user; unreadOnly false and true" },
-        { "route": "GET /onboarding/state", "closed": false, "cases": "another user's id returned the caller's rows positioned by it; an unknown id returned none", "code": "onboarding/onboarding-list-page.helper.ts:19" },
-        { "route": "GET /onboarding/status", "closed": false, "cases": "same as state", "code": "onboarding/onboarding-list-page.helper.ts:19" }
+        {
+          "route": "GET /assessments",
+          "closed": true,
+          "cases": "foreign tenant, sibling school"
+        },
+        {
+          "route": "GET /enrollments/batches/options",
+          "closed": false,
+          "cases": "foreign tenant and sibling school ids both returned rows where an unknown id returned none",
+          "code": "enrollments/learner-batch/learner-batch-options-helper.ts:56"
+        },
+        {
+          "route": "GET /finance/students/list-for-statements",
+          "closed": true,
+          "cases": "foreign tenant, sibling school"
+        },
+        {
+          "route": "GET /messages/conversations",
+          "closed": true,
+          "cases": "foreign tenant, another user in the tenant"
+        },
+        {
+          "route": "GET /notifications",
+          "closed": true,
+          "cases": "foreign tenant, another user; unreadOnly false and true"
+        },
+        {
+          "route": "GET /onboarding/state",
+          "closed": false,
+          "cases": "another user's id returned the caller's rows positioned by it; an unknown id returned none",
+          "code": "onboarding/onboarding-list-page.helper.ts:19"
+        },
+        {
+          "route": "GET /onboarding/status",
+          "closed": false,
+          "cases": "same as state",
+          "code": "onboarding/onboarding-list-page.helper.ts:19"
+        }
       ]
     }
   ],
@@ -70,12 +101,12 @@
       "reproduced": [
         "GET /messages/conversations (one of the seven): where has is_archived: false (messages/messages-conversation-list-page.helper.ts:143). The close route (messages/conversations-parent-teacher.service.ts:166) sets is_archived: true. Page 1 = 01,02; close 03; page 2 = [] with hasMore=false, total=4. Base: 04,05.",
         "GET /communications: where is NOT { status: 'deleted' } (communication/communications-pages.service.ts:25). DELETE /communications/:id sets status 'deleted' (communication/communications-compose.service.ts:142). Same result: page 2 = []; base 04,05.",
-        "Boarding exeat list (GET /boarding/leave-requests): students.deleted_at: null is a relation filter (boarding/boarding-operational-list.helper.ts, listExeatRequests). Soft-delete the first unseen row's student between pages: page 2 = []; base 04,05."
+        "Boarding exeat list (GET /boarding/leave-requests): students.deleted_at: null is a relation filter (boarding/boarding-operational-list.helper.ts, listExeatRequests; route traced: boarding/boarding-exeat-mess.controller.ts:56 and :80, boarding.service.ts:141, boarding-exeat.service.ts:56-64). Soft-delete the first unseen row's student between pages: page 2 = []; base 04,05."
       ],
       "reproduction_basis": "Real list functions with applyCallerCursorScope against the same in-memory double without it (the base). The state change was applied to the row directly; the close, delete and student-removal routes were read, not called, and their admission in this runtime was not checked. Not run on PostgreSQL.",
       "also_likely_by_reading_not_run": "Other lists with a relation or non-listed removal filter, for example disciplinary/conduct/conduct-case-list.service.ts (students.deleted_at), grades/grades-reads.service.ts:66 and academic/program-enrollments.service.ts:59.",
-      "spec": "API-PAGE-AC-002 as written in this piece says a cursor row that is soft-deleted or changes state between two pages still positions the next page and no row is skipped. The builder's not_done states the gap; the clause does not.",
-      "suggested_fix": "Have the lookup use only the tenant, school, resource and owner predicates, declared by the list, instead of deriving them by removing field names. A narrower fix that treats is_archived, NOT status and relation deleted_at as lifecycle also works if each affected list gets its own page-change test. Do not strip membership predicates such as left_at from the returned rows."
+      "spec": "API-PAGE-AC-002 as written here defines the lifecycle filters as top-level and AND predicates on deleted_at, is_active and status (marked PROVISIONAL), and the builder's not_done states the gap. That definition misses the product's own soft-delete marker NOT { status: 'deleted' } (communication/communications-pages.service.ts:25), so the clause's promise that a soft-deleted cursor row still positions the next page fails, and so does the brief's criterion 4 (rows are deleted). is_archived is the instance on one of the seven reachable routes; /communications is not among the seven.",
+      "suggested_fix": "Have the lookup use only the tenant, school, resource and owner predicates, declared by the list, instead of deriving them by removing field names. A narrower fix that treats is_archived, NOT status and relation deleted_at as lifecycle also works if each affected list gets its own page-change test. Do not strip membership predicates such as left_at from the lookup."
     }
   ],
   "follow_ups": [

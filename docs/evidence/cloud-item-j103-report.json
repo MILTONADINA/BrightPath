@@ -1,69 +1,87 @@
 {
   "item": "J103",
   "verdict": "PARTIAL",
-  "why_partial": "One reader now reads published courses. The item is not Finished: on a real school nobody can draft a course (the capability source denies everyone), dev has no writer of the load policy a draft needs, and the department-scoped readers cannot be served from a published course version, which has no department, title or credit value.",
-  "base": "origin/dev at 08ccbd0afd75604e142a47bab732f16e9ca61044. The brief named 44978dfb4c; dev had moved, so current dev was used. Dev moved again during the job (5e4c37e812, PR 934), touching only four Flutter test files.",
+  "join_consequence": "Merged alone, the vice-chancellor course figure reads 0 for every real institution until a CURRICULUM_EDIT capability source exists, while the dean and department-chair figures still count the old university_courses table. Both are 0 where nobody imported rows, because no route writes that table. Any imported or seeded row would stop counting in the vice-chancellor figure only. The CTO decides whether to join now or with the rest.",
+  "why_partial": "One reader now reads published courses. The item is not Finished: nobody can draft a course on a real school (the capability source denies everyone), dev has no writer of the load policy a draft needs, and the department-scoped readers cannot be served from a published course version, which has no department, title or credit value.",
+  "base": "origin/dev at 08ccbd0afd75604e142a47bab732f16e9ca61044. The brief named 44978dfb4c; dev had moved, so current dev was used. Dev moved again during the job (5e4c37e812, PR 934) with no change under backend, features, scripts, supabase or apps/portal.",
   "branch": "feature/cloud-item-j103-20261222",
   "wave_c2": "Not used as the base. The course draft and catalogue publication lifecycle (FR-020, FR-021) is already on dev. Wave c2 changes no dean, chair or vice-chancellor course reader and does not change the DenyAll capability binding.",
   "items": [
-    "GET /api/v1/university/vc/stats field courses counts the course items of each school's current catalogue publication.",
-    "Old university_courses rows are neither mapped, counted nor changed by this read (O81). No migration, route, DTO, OpenAPI, catalogue or portal change."
+    "GET /api/v1/university/vc/stats field courses counts the course items of each school's current catalogue publication, over the schools the caller's role rows cover.",
+    "Old university_courses rows are neither mapped, counted nor changed by this read (O81). No migration, new route, DTO, OpenAPI, catalogue or portal change."
   ],
   "brief_and_decision": "The brief says 'university_courses lifecycle'; O81 says forward-only with no mapping. No new create or edit operation on university_courses was built: it would be a second course store beside the published versions.",
   "design_choices": [
     "Current publication means the highest publication_version per school, the rule university-offering-publication.helper.ts already uses.",
-    "The figure stays institution-wide, as before; no scope was widened or narrowed.",
+    "A role row bound to no school counts every school; rows bound to schools count those only; an empty scope counts nothing.",
     "The read is one SQL aggregate in a private method of the dashboard service. A separate helper file added an import line that moved the call pinned at university-dashboard.service.ts:40 in scripts/wire-contract-inventory.json and turned gate [93] red."
   ],
   "spec_map": [
-    {"criterion": "AC1 published courses, not drafts", "clause": "FR-024", "test": "university-vc-course-figure.repo-contract.test.ts :: counts the courses a school published, not the drafts it did not", "red": "Expected: 2 / Received: 0", "green": "Tests: 5 passed, 5 total", "code": "backend/src/university/university-dashboard.service.ts publishedCourseCount"},
-    {"criterion": "AC2 current publication per school, summed", "clause": "FR-024", "test": "same file :: counts only the current publication of each school and sums the schools", "red": "Expected: 4 / Received: 0; mutant oldest publication: Expected: 2 / Received: 4", "green": "Tests: 5 passed, 5 total", "code": "backend/src/university/university-dashboard.service.ts publishedCourseCount"},
-    {"criterion": "AC3 kind course only", "clause": "FR-024", "test": "same file :: counts manifest items of kind course only", "red": "Expected: 1 / Received: 0; mutant no kind filter: Expected: 1 / Received: 3", "green": "Tests: 5 passed, 5 total", "code": "backend/src/university/university-dashboard.service.ts publishedCourseCount"},
-    {"criterion": "AC4 old rows neither counted nor changed", "clause": "FR-024", "test": "same file :: neither counts nor changes an old university_courses row", "red": "Expected: 0 / Received: 1", "green": "Tests: 5 passed, 5 total", "code": "backend/src/university/university-dashboard.service.ts getVCStats"},
-    {"criterion": "AC5 tenant isolation; zero with no publication", "clause": "FR-024", "test": "same file :: never counts another institution and reads zero with no publication; university-vc-course-figure.spec.ts :: binds only the caller tenant into the published read", "red": "Expected number of calls: 1 / Received number of calls: 0; mutant no tenant predicate: Expected: 1 / Received: 8", "green": "Tests: 5 passed, 5 total; Tests: 91 passed, 91 total (with university.service.spec.ts)", "code": "backend/src/university/university-dashboard.service.ts publishedCourseCount"},
-    {"criterion": "AC6 failed read refuses", "clause": "FR-024, INV-TRUTH-001", "test": "university-vc-course-figure.spec.ts :: refuses the request instead of showing zero when the published read fails", "red": "Received promise resolved instead of rejected (before the code, and again with a mutant that catches the error)", "green": "Tests: 91 passed, 91 total", "code": "backend/src/university/university-dashboard.service.ts publishedCourseCount"}
+    {"criterion": "AC1 published courses, not drafts", "clause": "FR-024", "test": "university-vc-course-figure.repo-contract.test.ts :: counts the courses a school published, not the drafts it did not", "red": "Expected: 2 / Received: 0", "green": "Tests: 6 passed, 6 total", "code": "backend/src/university/university-dashboard.service.ts publishedCourseCount"},
+    {"criterion": "AC2 current publication per school, summed", "clause": "FR-024", "test": "same file :: counts only the current publication of each school and sums the schools", "red": "Expected: 4 / Received: 0; mutant oldest publication: Expected: 2 / Received: 4", "green": "Tests: 6 passed, 6 total", "code": "backend/src/university/university-dashboard.service.ts publishedCourseCount"},
+    {"criterion": "AC3 kind course only", "clause": "FR-024", "test": "same file :: counts manifest items of kind course only", "red": "Expected: 1 / Received: 0; mutant no kind filter: Expected: 1 / Received: 3", "green": "Tests: 6 passed, 6 total", "code": "backend/src/university/university-dashboard.service.ts publishedCourseCount"},
+    {"criterion": "AC4 old rows neither counted nor changed", "clause": "FR-024", "test": "same file :: neither counts nor changes an old university_courses row", "red": "Expected: 0 / Received: 1", "green": "Tests: 6 passed, 6 total", "code": "backend/src/university/university-dashboard.service.ts getVCStats"},
+    {"criterion": "AC5 tenant isolation; zero with no publication", "clause": "FR-024", "test": "same file :: never counts another institution and reads zero with no publication", "red": "Expected: 1 / Received: 0; mutant no tenant predicate: Expected: 1 / Received: 8", "green": "Tests: 6 passed, 6 total", "code": "backend/src/university/university-dashboard.service.ts publishedCourseCount"},
+    {"criterion": "AC6 failed read refuses", "clause": "FR-024, INV-TRUTH-001", "test": "university-vc-course-figure.spec.ts :: refuses the request instead of showing zero when the published read fails", "red": "Received promise resolved instead of rejected (before the code, and again with a mutant that catches the error)", "green": "Tests: 346 passed, 346 total (four specs)", "code": "backend/src/university/university-dashboard.service.ts publishedCourseCount"},
+    {"criterion": "AC7 school scope from the caller's role rows", "clause": "FR-024", "test": "repo-contract :: counts only the schools a school-bound caller covers; spec :: passes an institution-wide role as every school; passes a school-bound role as its own schools only; binds the caller tenant and schools into the published read", "red": "Expected: 2 / Received: 3; Tests: 3 failed, 2 passed, 5 total; mutant no school predicate: Expected: 2 / Received: 3", "green": "Tests: 6 passed, 6 total; Tests: 346 passed, 346 total", "code": "backend/src/university/university.controller.ts getVCStats; university-dashboard.service.ts publishedCourseCount"}
   ],
+  "roadmap_row_credit": "None. The test titles carry FR-024 and no BP or INV id, and FR-024 has no register row. It is a new uncredited requirement line in feature 88.",
   "changed_assertions": [
-    {"file": "backend/src/university/university.service.spec.ts", "test": "getVCStats should return all VC dashboard stats", "old": "university_courses.count mocked to 100, expect courses 100", "new": "$queryRaw mocked to [{ courses: 100 }], expect courses 100; failed before the code with Expected: 100 / Received: undefined"}
+    {"file": "backend/src/university/university.service.spec.ts", "test": "getVCStats should return all VC dashboard stats", "old": "university_courses.count mocked to 100; getVCStats(TENANT)", "new": "$queryRaw mocked to [{ courses: 100 }]; getVCStats(TENANT, null); failed before the code with Expected: 100 / Received: undefined"},
+    {"file": "backend/src/university/university.controller.spec.ts", "test": "two getVCStats cases", "old": "toHaveBeenCalledWith('tenant-1')", "new": "toHaveBeenCalledWith('tenant-1', null)"}
   ],
   "lane": [
     "features/feature-88-tertiary-registration.md",
     "backend/src/university/university-dashboard.service.ts",
+    "backend/src/university/university.service.ts",
+    "backend/src/university/university.controller.ts",
     "backend/src/university/university.service.spec.ts",
+    "backend/src/university/university.controller.spec.ts",
     "backend/src/university/university-vc-course-figure.spec.ts",
     "backend/src/university/university-vc-course-figure.repo-contract.test.ts",
     "docs/evidence/cloud-item-j103-criteria-map.json",
     "docs/evidence/cloud-item-j103-report.json"
   ],
   "waits_on": [
-    "A source for the CURRICULUM_EDIT capability. backend/src/university/university.module.ts and university-structure-versions.module.ts bind DenyAllTertiaryCapabilityGrants, on dev and on wave c2 (OWNER-GRANT-001). Until then no course draft can be made, so the figure reads 0 on a real school.",
-    "A writer of tertiary_registration_policies, which a course draft requires. Dev has none; wave c2 has backend/src/university/registration-policies/policy-projection.helper.ts."
+    "A source for the CURRICULUM_EDIT capability. backend/src/university/university.module.ts:272 and university-structure-versions.module.ts:47 bind DenyAllTertiaryCapabilityGrants, on dev and on wave c2 (OWNER-GRANT-001). Until then no course draft can be made.",
+    "A writer of tertiary_registration_policies, which a course draft requires. Dev has none; wave c2 has backend/src/university/registration-policies/policy-projection.helper.ts:38."
   ],
   "not_done": [
-    "Dean stats courses (university-dean-dashboard.helper.ts:102), dean sections (:186), chair stats and chair course list (university-chair-dashboard.helper.ts:27,67), chair course page (university-chair-page.helper.ts:50,72), lecturer courses, course reads and chair section creation (university-chair-sections.service.ts:38) still use university_courses, which nothing writes.",
+    "Dean stats courses (university-dean-dashboard.helper.ts:102) and dean sections (:186), chair stats and chair course list (university-chair-dashboard.helper.ts:27,67), chair course page (university-chair-page.helper.ts:50,72), lecturer courses, course reads and chair section creation (university-chair-sections.service.ts:38) still use university_courses.",
     "Needed first: an approved requirement that gives a published course a title, a credit value and an owning academic department, and gives a course section a published-course parent. course_sections.course_id is a foreign key to university_courses (supabase/migrations/20260117000000_baseline.sql:11436); tertiary_course_versions has none of those facts.",
-    "Until then the vice-chancellor figure (published) and the dean and chair figures (old table) come from different stores.",
+    "The other five figures of vc/stats are still institution-wide for a school-bound caller: university-dashboard.service.ts:25 (students), :32 (staff), :39 (faculties), :40 (departments), :43 (programmes). Not changed here. A school-bound caller therefore sees one school-scoped figure beside five institution-wide ones.",
     "vc/stats, course-drafts and catalogue-publications are all in backend/release-catalogue-unmapped.baseline: no typed release entry, so this is not admitted anywhere.",
-    "No real-PostgreSQL run. No screen proof. Base-side module coverage was not measured."
+    "No real-PostgreSQL run and no screen proof. Base-side module coverage was not measured."
   ],
-  "owner_must_add": [],
+  "owner_must_add": [
+    "Capability grant owner: bind a CURRICULUM_EDIT source at university.module.ts:272 (and university-structure-versions.module.ts:47 for its operations).",
+    "Hook owner: .claude/hooks/guard-dangerous-bash.mjs:1473 treats 'git grep ... supabase/functions deploy/...' as hosted access. Require supabase as the command word (not a path segment) and test both that grep (allowed) and 'supabase functions deploy' (refused).",
+    "Gate owner: scripts/wire-contract-inventory.json:432 pins university-dashboard.service.ts:40, so one added import line turns [93] red. No edit is needed for this branch.",
+    "Gate owner, optional: the [84] floor at scripts/ci-local-gates.sh:2817 (439) may rise by 6. It has no file list; the new suite is collected automatically.",
+    "Portal owner, optional: apps/portal/src/pages/university/vc/Dashboard.tsx:46 labels the figure 'Active Courses'; it now means published courses."
+  ],
   "join_must_run": [
-    "Gate [84] (it runs jest.repo-contract.config.js, which picks up the new suite; about 25 seconds).",
+    "Gate [84] (it runs jest.repo-contract.config.js, which picks up the new suite).",
     "One GET /api/v1/university/vc/stats against real PostgreSQL on a local stack."
   ],
-  "gates_on_head": "green: [36], [43], [44], [93]; the Semgrep invariant ratchet; generate-operation-catalogue --check; security-inventories --check; tenancy invariants; backend jest mount scope. Not run: every other section, and gate [84] as a whole.",
+  "gates_on_head": "green: [36], [43], [44], [93], run on 84cf27563f; also code-quality-subgates unbounded-queries and god-files, generate-operation-catalogue --check, security-inventories --check, tenancy invariants, backend jest mount scope. Not run: every other section, and gate [84] as a whole. The Semgrep ratchet passed on e2e214bd3e and was not repeated after the school-scope commit.",
   "checks": {
-    "module_tests": "npx jest src/university with coverage: Test Suites: 276 passed, 276 total; Tests: 2418 passed, 2418 total; statements 98.95%, branches 86.4%, functions 99.94%, lines 99.27%. The changed service has no unhit statement or function; its one unhit branch is at line 21, the constructor.",
-    "type_check": "npx tsc --noEmit --incremental false: 0 errors",
-    "lint": "eslint on the changed files: no findings",
+    "after_the_scope_fix_on_84cf27563f": "four affected specs: Tests: 346 passed, 346 total; contract suite: Tests: 6 passed, 6 total; tsc --noEmit --incremental false: exit 0; eslint on the seven changed code files: no findings",
+    "module_tests_on_e2e214bd3e": "npx jest src/university with coverage, BEFORE the scope fix: Test Suites: 276 passed, 276 total; Tests: 2418 passed, 2418 total; statements 98.95%, branches 86.4%, functions 99.94%, lines 99.27%. Not repeated after the fix.",
+    "tenancy_checker_limit": "Its PASS does not cover this read: it counts Prisma delegate calls, and its scanned total fell from 9291 to 9290 when the count became raw SQL. The school and tenant predicates are proved by the contract suite and mutants instead.",
     "operation_catalogue_last_line": "sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf count=3326 unclassified=67 check"
   },
   "incidents": [
-    "A read-only git grep was refused by .claude/hooks/guard-dangerous-bash.mjs:1473 because the path arguments supabase/functions and deploy/... read as 'supabase ... functions deploy'. It was not retried or reworded. The result for backend/src on dev had already been read: no writer of university_courses."
+    "A read-only git grep was refused by the guard hook (see owner_must_add). It was not retried or reworded. The backend/src result on dev had already been read: no writer of university_courses.",
+    "The first version of the read had no school predicate. A review caught it before delivery; fixed in 61c131f199 and 84cf27563f.",
+    "CTO load rule received mid-job: no run was in progress; nothing ran until the 1-minute load was under 60."
   ],
   "commits": [
     "dc5b638211 docs(feature-88): FR-024",
     "934911adf2 fix(university): read published courses (FR-024)",
-    "e2e214bd3e fix(university): keep the pinned wire-contract line"
+    "e2e214bd3e fix(university): keep the pinned wire-contract line",
+    "a32390a306 docs(evidence): first report",
+    "61c131f199 docs(feature-88): FR-024 school scope",
+    "84cf27563f fix(university): school scope"
   ]
 }

@@ -58,3 +58,9 @@ Commit `docs/evidence/cloud-verify-auto-resource-change-invalidated-bookings-r2-
 Exactly ONE verdict. ACCEPT: every criterion proven and no finding above low. FIX: defects that a further round can
 repair. REJECT: the approach is wrong, or the work widens authority or breaks tenant isolation. Your final message starts
 with that verdict line.
+
+## Join checks (CTO 12-23, part of the fixed list)
+
+When the piece adds files under `backend/src`, run the ratchet sections [43] and [44] of `scripts/ci-local-gates.sh`. Check
+that the piece stands alone against `origin/dev` (say how many commits and files it brings) and that its module is
+registered. A failure the piece causes is a finding.

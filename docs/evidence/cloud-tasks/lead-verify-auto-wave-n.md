@@ -72,3 +72,9 @@ with that verdict line.
     manifest and with a manifest that does not list the route, and shows that only a signed manifest listing it admits.
     Otherwise it is a finding.
 (iv) Run the sections of `scripts/ci-local-gates.sh` that the piece's NEW files feed (read the script for them), at least section [43] for any new file under `backend/src` that creates a table. A red there that the piece causes is a finding.
+
+## Join checks (CTO 12-23, part of the fixed list)
+
+When the piece adds files under `backend/src`, run the ratchet sections [43] and [44] of `scripts/ci-local-gates.sh`. Check
+that the piece stands alone against `origin/dev` (say how many commits and files it brings) and that its module is
+registered. A failure the piece causes is a finding.

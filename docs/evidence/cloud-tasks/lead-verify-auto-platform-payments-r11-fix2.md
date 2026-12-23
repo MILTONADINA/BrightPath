@@ -54,3 +54,9 @@ Commit `docs/evidence/cloud-verify-auto-platform-payments-r11-fix2-report.json`:
 ```
 
 `findings` holds only what makes the verdict FIX. Exactly ONE verdict; your final message starts with that verdict line.
+
+## Join checks (CTO 12-23, part of the fixed list)
+
+When the piece adds files under `backend/src`, run the ratchet sections [43] and [44] of `scripts/ci-local-gates.sh`. Check
+that the piece stands alone against `origin/dev` (say how many commits and files it brings) and that its module is
+registered. A failure the piece causes is a finding.

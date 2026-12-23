@@ -1,0 +1,135 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: the commit turns one committed backend spec red (sync-helper.service.spec.ts, 1 of 41); no money, tenant/school-boundary or permission defect found.",
+  "head": "e287477774",
+  "judged": "commit e287477774 only, on branch feature/cohort-derives-class-20261223",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH (merge-blocking)",
+      "category": "Regression in a committed test. It is not money, a tenant/school boundary or a permission bypass; it is listed here because the backend unit suite is red with this commit.",
+      "file": "backend/src/sync/sync-helper.service.spec.ts:405",
+      "failing_line": "TypeError: tx.classes.findFirst is not a function (at classes/class-soft-delete.helper.ts:20), 'REGRESSION: soft-deletes a class through the SAME cascade the REST path uses', Tests: 1 failed, 40 passed, 41 total",
+      "cause": "softDeleteClassCascade now reads tx.classes.findFirst (backend/src/classes/class-soft-delete.helper.ts:20-24). The transaction double in this spec (lines 48-51) has only update and updateMany.",
+      "proof_of_cause": "With the added read and guard removed: 41 passed, 41 total. Restored afterwards.",
+      "product_impact": "None seen: a real Prisma transaction has classes.findFirst. The test double is stale.",
+      "repair": "Add findFirst: jest.fn().mockResolvedValue({ source_cohort_key: null }) to tx.classes in that spec, then rerun that one file. Tried here temporarily: 41 passed, 41 total. Restored; this branch changes no test."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "1. Tenant and school on the derive and on both unique indexes",
+      "result": "HOLDS",
+      "evidence": "backend/src/academic-versions/academic-cohort-class-derive.helper.ts:36-42 (school on period and level reads), :93 (section retire, tenant plus classes relation), :109-111 (class key), :146 (section update, classes relation). supabase/migrations/20261223224000_cohort_derived_class_source.sql:21-27: class index has tenant and school; section index has tenant only, because class_sections has no school column. cohort_key is a server randomUUID and supersede reads the current version under tenant and school, so school A cannot reach or take over a row of school B or of another tenant.",
+      "note": "Names are unique per tenant and year, not per school (baseline 20260117000000_baseline.sql:7954, :7990). See follow-up U1."
+    },
+    {
+      "criterion": "2. Supersede reuses the same class row; two publishes racing",
+      "result": "HOLDS for reuse and no duplicate. Race not reproduced.",
+      "evidence": "academic-cohort-class-derive.helper.ts:109-135 and :140-150 find then update; partial unique indexes at migration :21-27; version write and derive share one serializable transaction (academic-cohort-version-write.helper.ts:47-54). Spec tests 2 and 3 pass. Supersede takes an advisory lock (academic-cohort-version.service.ts:82).",
+      "note": "By reading, the losing request of a race can get a serialization failure that is answered 500, not 409 (common/filters/prisma-error.mapper.ts:83-86). See follow-up U8."
+    },
+    {
+      "criterion": "3. Migration against gate [72] and row security; no stored row rewritten",
+      "result": "HOLDS",
+      "evidence": "Migration lines 15-27: two nullable columns with no default and two partial unique indexes; no UPDATE, no policy or grant change. scripts/check-domain-persistence-contract.mjs exit 0 (554 findings, 554 recorded debt). scripts/check-migration-review.mjs: PASS. Direct authenticated writes to public tables are revoked (20260817011500_close_department_postgrest_bypass.sql:6)."
+    },
+    {
+      "criterion": "4. Four dotted refusal codes in the error contract",
+      "result": "HOLDS",
+      "evidence": "backend/src/common/errors/error-codes.ts:130-133 and :1765-1768 (422, 409, 409, 409); error-contract-cohort-class-rows.ts registered in error-contract.registry.ts. Spec test 6 shows name and academic_year survive redaction. src/common/errors/error-contract*: 7 suites, 73 tests pass."
+    },
+    {
+      "criterion": "5. No other column of a derived row changes through any class or section write route",
+      "result": "HOLDS",
+      "walk": [
+        "POST /classes: creates a typed row only; source_cohort_key is not on CreateClassDto and unknown fields are refused",
+        "PATCH /classes/:id: class-derived.guard.ts:25-39 writes only class_teacher_id and room_number (class-scoped-write.helper.ts:60-89)",
+        "DELETE /classes/:id and offline record delete: both reach softDeleteClassCascade, refused at class-soft-delete.helper.ts:20-24",
+        "Sync push upsert: writes attendance_records, grades, security_rounds only; the sync touch sets updated_at only",
+        "Staff assignment (staff/staff-assignments.service.ts:63): class_teacher_id only",
+        "Staff import class teacher (misc/misc-staff-assignment-write.helper.ts:55): section class_teacher_id only",
+        "Offboarding (staff-offboarding.helper.ts:454, staff-offboarding-exit-report.helper.ts:122): class_teacher_id only",
+        "Backup restore: RESTORE_ORDER has neither classes nor class_sections",
+        "No SQL function, edge function or portal direct write of either table found"
+      ],
+      "portal": "components/academic/ClassSectionsTab.tsx:99-108 sends name, capacity, academic_year_id, grade_level_id, room_number, class_teacher_id; unchanged values pass. Judged by reading; the portal was not run."
+    },
+    {
+      "criterion": "6a. Learner batch records TARGET_INVALID for a derived section",
+      "result": "HOLDS",
+      "evidence": "learner-batch-item-commit.helper.ts:279, learner-batch-validate.helper.ts:184, learner-batch-options-helper.ts:46. Spec test 8."
+    },
+    {
+      "criterion": "6b. Class and section read responses carry source_cohort_key",
+      "result": "PARTIAL",
+      "evidence": "Reads returning whole class rows carry it. GET /classes/sections does not: SECTION_SELECT (classes/classes-sections-pagination.helper.ts:18-26) omits it, so the commit message's claim is not true for the section list. No spec row requires it."
+    },
+    {
+      "criterion": "6c. A derived class is markable only when its academic year is current",
+      "result": "PARTIAL",
+      "evidence": "Enforced on the markable list (attendance/attendance-markable-classes.service.ts:75). The write path (attendance-leaf-scope.helper.ts resolveMarkableClassLeaf) has no year check. Same for typed classes and not changed by this commit."
+    },
+    {
+      "criterion": "FR-005.b (feature 31)",
+      "result": "HOLDS",
+      "evidence": "feature31-FR-005b.cohort-class.repo-contract.test.ts tests 1-7 pass; deriveCohortClass is called in the publishing transaction (academic-cohort-version-write.helper.ts:47-54)."
+    },
+    {
+      "criterion": "FR-016.a (feature 96)",
+      "result": "HOLDS",
+      "evidence": "Every backend creator of student_enrollments passes a guard: enrollment-capacity-guard.ts:50 (create, transfer, student assign, student create), enrollment-bulk-capacity-guard.ts:44 (bulk, promotion); the learner batch excludes derived sections. Spec test 8 passes."
+    }
+  ],
+  "six_points": {
+    "1_real_route_test": "NOT HELD for the new behaviour: the new test calls the service and helpers, not the route. It mocks assertLearnerBatchAuthority; it is not an admitting case.",
+    "2_stored_holder_admitted": "Unchanged by this commit. BP-ACADEMIC-COHORT-001.admission.spec.ts calls SchoolCapabilityGuard with a grant-only holder on a fake store; not rerun here and not a route test.",
+    "3_bp_capability_ids": "Not applicable: no screen added.",
+    "4_designed_chain": "Unchanged; not checked.",
+    "5_way_in": "No new screen. The existing class edit is reached from the academic structure page.",
+    "6_record_producible": "Publication produces the class and section. A roster also needs the FR-013 cohort-to-section link; not checked through the product."
+  },
+  "mutants": [
+    { "mutant": "M1 school term of the section collision check (classes: school removed, derive helper :146)", "result": "SURVIVED, 8/8 pass" },
+    { "mutant": "M1b school term of the retire step (classes update, derive helper :97-101)", "result": "SURVIVED, 8/8 pass" },
+    { "mutant": "M2 derived-row write guard (class-scoped-write.helper.ts:60)", "result": "KILLED, 1 failed (label routes set only the teacher and room)" },
+    { "mutant": "M3 year term of the class lookup key (derive helper, findFirst and updateMany)", "result": "KILLED, 1 failed (supersede into another year)" }
+  ],
+  "tests": [
+    "jest -c jest.repo-contract.config.js feature31-FR-005b.cohort-class.repo-contract.test.ts: Tests: 8 passed, 8 total",
+    "FR-005.BP-ACADEMIC-COHORT-001.spec.ts: Tests: 15 passed, 15 total",
+    "FR-005.cohort-versions.spec.ts: Tests: 6 passed, 6 total",
+    "academic-cohort-version.service.spec.ts: Tests: 12 passed, 12 total",
+    "learner-batch-options.INV-AUTHZ-046.spec.ts: Tests: 8 passed, 8 total",
+    "src/common/errors/error-contract*: Tests: 73 passed, 73 total",
+    "src/sync/sync-helper.service.spec.ts: Tests: 1 failed, 40 passed, 41 total"
+  ],
+  "checks": [
+    "backend tsc --noEmit: exit 0",
+    "unbounded-queries: PASS: 8349 backend files, 1735 findMany calls, zero unbounded",
+    "god-files: PASS: 8286 source files scanned with four per-tree floors",
+    "scripts/scan-unapplied-schema-deps.mjs (gate [52], whole chain): PASS"
+  ],
+  "follow_ups": [
+    "U1. In a tenant with several schools, one school's class name blocks a sibling school's cohort of that name in the same year (409; nothing is read or overwritten). The FR-005.b sentence 'Academic years are creatable only for a standalone root school' is false: POST academic/years (academic.controller.ts:46) and POST academic-years (academic/academic-years-compat.controller.ts:32) create years for any tenant with a tenant-wide admin role and no root check. Only the calendar-years capability route checks. Release admission of those two routes was not checked. Correct the sentence before the owner confirms.",
+    "U2. An inactive holder keeps its name. A retired derived row can never be renamed or deleted, so its name is blocked in that year for good. A school that already typed a class named like its cohort will have every supersede of that cohort refused, capacity changes included, until the typed class is renamed.",
+    "U3. A derived class always shows 0 students: GET /classes _count (classes-list-query.helper.ts:36) and GET /classes/:id/student-count (class-scoped-read.helper.ts:90) count legacy enrolments only, which a derived section refuses. The portal Classes tab shows that 0 even when memberships exist.",
+    "U4. GET /classes/sections omits source_cohort_key, so legacy enrolment pickers can offer a derived section that then refuses with 409.",
+    "U5. The portal edit dialog has no room input. The class teacher and room are not copied to the derived section, and a move to another year carries neither.",
+    "U6. A supersede that moves a cohort from the current year to another leaves the retired current-year class in the markable list (no is_active filter).",
+    "U7. Outside this commit: the markable-class rule reads user_roles only (common/organization-scope.helper.ts:72), so a grant-only holder can mark no class, derived or typed.",
+    "U8. Race losers can receive 500 instead of 409 (by reading, not reproduced).",
+    "U9. The new test seeds one school, so dropping the school terms goes unnoticed (M1, M1b). The code has the terms.",
+    "U10. Nothing ties the FR-013 link of a derived section to its own cohort; no rule asks for it.",
+    "U11. Core class reads select the new column: apply 20261223224000 before this code is deployed."
+  ],
+  "owner_questions": [
+    "PROVISIONAL default kept: a name held anywhere in the tenant in that year refuses the publication (admits nobody, rewrites nothing). Should sibling schools be able to use the same class name? That needs a change to the two existing tenant-wide unique constraints."
+  ],
+  "not_done": [
+    "The whole backend suite was not run, nor other specs that import the changed helpers (for example classes.service.spec.ts and the enrolment specs). Only sync-helper.service.spec.ts was found by reading to break; run the suite in CI to confirm there is no other.",
+    "Concurrent publish and supersede were not reproduced.",
+    "Gate [17] and the full gate run were not run; gate [73] only its migration-review checker.",
+    "The portal and the FR-013 link were not exercised."
+  ]
+}

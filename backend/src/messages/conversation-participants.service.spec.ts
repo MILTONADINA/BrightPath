@@ -28,7 +28,9 @@ describe('ConversationParticipantsService', () => {
         findFirst: jest.fn().mockResolvedValue({ role: 'admin' }),
       },
       conversations: {
-        findFirst: jest.fn().mockResolvedValue({ created_by: 'creator' }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ created_by: 'creator', type: 'group' }),
       },
       // By default every requested id resolves to an in-tenant profile.
       profiles: {

@@ -79,7 +79,9 @@ function build(opts: {
       ),
     },
     conversations: {
-      findFirst: jest.fn().mockResolvedValue({ created_by: 'creator' }),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ created_by: 'creator', type: 'group' }),
     },
     profiles: {
       findMany: jest.fn(

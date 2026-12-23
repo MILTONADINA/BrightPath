@@ -12,6 +12,8 @@ describe('ConversationSendPolicyService', () => {
     user_roles: { findMany: jest.Mock };
     communication_role_permissions: { findMany: jest.Mock };
     conversation_participants: { findMany: jest.Mock };
+    conversations: { findFirst: jest.Mock };
+    profiles: { findMany: jest.Mock };
     comm_user_blocks: { findMany: jest.Mock };
     comm_moderation_restrictions: { findMany: jest.Mock };
     $queryRaw: jest.Mock;
@@ -37,6 +39,16 @@ describe('ConversationSendPolicyService', () => {
         findMany: jest
           .fn()
           .mockResolvedValue([{ id: 'participant-1', user_id: 'recipient-1' }]),
+      },
+      // Read only when a send has more than one recipient.
+      conversations: {
+        findFirst: jest.fn().mockResolvedValue({ type: 'group' }),
+      },
+      // Every addressed account belongs to this tenant.
+      profiles: {
+        findMany: jest.fn(async ({ where }) =>
+          where.id.in.map((id: string) => ({ id })),
+        ),
       },
       // FR-001: no active block between the sender and the recipient.
       comm_user_blocks: { findMany: jest.fn().mockResolvedValue([]) },

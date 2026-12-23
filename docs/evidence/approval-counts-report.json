@@ -2,12 +2,15 @@
   "verdict": "DONE",
   "out_of_lane": [
     "MERGE ORDER: apps/portal/src/hooks/usePrincipalDashboard.ts:105-107 sums the counts with `?? 0`, so a null figure drops silently out of the pending total. Join this change with or after the portal follow-up (bld-portal-lifecycle-followups-1222).",
-    "backend/openapi.json must be regenerated: PrincipalApprovalCountsDto is not published yet (openapi-projected-response.spec.ts FR-008, already red on the base for six other DTOs)."
+    "backend/openapi.json must be regenerated: PrincipalApprovalCountsDto is not published. openapi-projected-response.spec.ts FR-008 was already red on the base for six other DTOs, and will STAY red because of this branch after those six are fixed, until openapi.json carries this DTO."
   ],
-  "head": "dc01e8ad40e799cb9e587dc25b266a49df6370a1",
+  "head": "c4cb127747b517e4313b7ba375b3f9a7270439da",
   "base": "9b3cb2198b63583b7ff5065871d074b5035353f1",
   "branch": "feature/cloud-approval-counts-per-section-20261222",
-  "standing_answers_applied": ["A2: refuse only the step that needs the approver", "A6: nothing catalogued or admitted"],
+  "standing_answers_applied": [
+    "A2: refuse only the step that needs the approver",
+    "A6: nothing catalogued or admitted"
+  ],
   "spec_map": [
     {
       "criterion": "AC1",
@@ -65,26 +68,97 @@
   "commits": [
     "92893a63 docs(principal): the aggregate approval counts answer each section on its own (DLP-3a)",
     "dc01e8ad fix(principal): refuse only the leave figure when no leave approver is named, never publish an uncounted figure as zero",
-    "this report (follows head)"
+    "e6681f2b docs(evidence): approval counts per section report",
+    "c4cb1277 test(principal): drop a type assertion from the counts wire test",
+    "the corrected report (follows head)"
   ],
   "tests": [
-    { "command": "pnpm --filter backend exec jest src/principal --coverage (principal/** only)", "last_line": "Tests: 192 passed, 192 total; statements 94.83% (477/503), base 94.7% (465/491), base run 177 passed; uncovered changed statements, functions and branches: none" },
-    { "command": "pnpm --filter backend exec jest src/common/validation src/common/guards/release-operation-disabled.census.G5.5.spec.ts", "last_line": "Tests: 5 failed, 357 passed, 362 total; the same five fail with the same messages on the base" },
-    { "command": "pnpm --filter backend exec jest src/common/fr-002-operator-content-denied.spec.ts", "last_line": "passed" },
-    { "command": "pnpm --filter backend exec jest src/assessments/assessment-delete-responses.decorator.spec.ts", "last_line": "passed" },
-    { "command": "pnpm --filter backend exec jest src/grades/FR-006.grade-max-exact.spec.ts", "last_line": "passed" },
-    { "command": "NODE_OPTIONS=--max-old-space-size=12288 pnpm --filter backend exec tsc --noEmit --incremental false", "last_line": "exit 0" },
-    { "command": "eslint --max-warnings=0 and prettier --check on the 8 changed backend files", "last_line": "eslint exit 0; All matched files use Prettier code style!" },
-    { "command": "node scripts/check-release-catalogue.mjs", "last_line": "entries=176 failures=0 unmapped_new=0" },
-    { "command": "node scripts/check-backend-jest-mount-scope.mjs", "last_line": "PASS: 7105 backend jest specs read only inside backend/ (INV-VERIFY-097)" }
+    {
+      "command": "pnpm --filter backend exec jest src/principal --coverage (principal/** only)",
+      "last_line": "Tests: 192 passed, 192 total; statements 94.83% (477/503), base 94.7% (465/491), base run 177 passed; uncovered changed statements, functions and branches: none"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/common/validation src/release-catalogue src/common/guards/release-operation-disabled.census.G5.5.spec.ts src/common/separation-of-duty.census.spec.ts src/auth/platform-admin-school-content-denial.spec.ts src/openapi --maxWorkers=2",
+      "last_line": "Test Suites: 3 failed, 63 passed, 66 total; Tests: 5 failed, 1125 passed, 1130 total (the five are listed in reds_left)"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/common/validation src/common/guards/release-operation-disabled.census.G5.5.spec.ts",
+      "last_line": "Tests: 5 failed, 357 passed, 362 total; the same five fail with the same messages on the base"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/common/fr-002-operator-content-denied.spec.ts",
+      "last_line": "Tests: 185 passed, 185 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/assessments/assessment-delete-responses.decorator.spec.ts",
+      "last_line": "Tests: 71 passed, 71 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/grades/FR-006.grade-max-exact.spec.ts",
+      "last_line": "Tests: 10 passed, 10 total"
+    },
+    {
+      "command": "NODE_OPTIONS=--max-old-space-size=12288 pnpm --filter backend exec tsc --noEmit --incremental false",
+      "last_line": "exit 0 (rerun after the last code commit)"
+    },
+    {
+      "command": "eslint --max-warnings=0 and prettier --check on the 8 changed backend files",
+      "last_line": "eslint exit 0; All matched files use Prettier code style!"
+    },
+    {
+      "command": "node scripts/check-release-catalogue.mjs",
+      "last_line": "entries=176 failures=0 unmapped_new=0"
+    },
+    {
+      "command": "node scripts/check-backend-jest-mount-scope.mjs",
+      "last_line": "PASS: 7105 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    },
+    {
+      "command": "pnpm exec jest -c jest.repo-contract.config.js wire-contract-roundtrip (from backend)",
+      "last_line": "Tests: 6 passed, 6 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/principal/principal-approvals-counts.http.spec.ts (after the cast fix)",
+      "last_line": "Tests: 3 passed, 3 total"
+    }
   ],
   "reds_left": [
-    { "check": "openapi-projected-response.spec.ts FR-008", "cause": "openapi.json not regenerated; this branch adds PrincipalApprovalCountsDto to six DTOs already missing on the base", "red_on_base": true },
-    { "check": "authority-field DTO census (FR-004)", "cause": "departments/school-records DTOs", "red_on_base": true },
-    { "check": "release-operation-disabled.census.G5.5 (3 tests)", "cause": "compiled binding count differs from the pin by 5; this branch adds no route", "red_on_base": true },
-    { "check": "generate-operation-catalogue.mjs --check", "cause": "operation-catalogue.json stale; its generated output does not differ because of this branch", "red_on_base": true },
-    { "check": "check-tenancy-invariants.mjs", "cause": "triage row TENANCY-001 cites principal-approvals.service.ts:32", "red_on_base": true },
-    { "check": "security-inventories.mjs --check", "cause": "crypto-inventory.json stale; generated inventories do not differ because of this branch", "red_on_base": true }
+    {
+      "check": "openapi-projected-response.spec.ts FR-008",
+      "cause": "openapi.json not regenerated. Six DTOs are missing on the base; this branch adds a seventh, PrincipalApprovalCountsDto, which keeps it red on its own",
+      "red_on_base": true,
+      "also_caused_by_this_branch": true
+    },
+    {
+      "check": "authority-field DTO census (FR-004)",
+      "cause": "departments/school-records DTOs",
+      "red_on_base": true,
+      "also_caused_by_this_branch": false
+    },
+    {
+      "check": "release-operation-disabled.census.G5.5 (3 tests)",
+      "cause": "compiled binding count differs from the pin by 5; this branch adds no route",
+      "red_on_base": true,
+      "also_caused_by_this_branch": false
+    },
+    {
+      "check": "generate-operation-catalogue.mjs --check",
+      "cause": "operation-catalogue.json stale; its generated output does not differ because of this branch",
+      "red_on_base": true,
+      "also_caused_by_this_branch": false
+    },
+    {
+      "check": "check-tenancy-invariants.mjs",
+      "cause": "triage row TENANCY-001 cites principal-approvals.service.ts:32",
+      "red_on_base": true,
+      "also_caused_by_this_branch": false
+    },
+    {
+      "check": "security-inventories.mjs --check",
+      "cause": "crypto-inventory.json stale; generated inventories do not differ because of this branch",
+      "red_on_base": true,
+      "also_caused_by_this_branch": false
+    }
   ],
   "for_the_wiring_owner": [
     "Regenerate backend/openapi.json, then the shared and Dart projections (expenses and leaveRequests are nullable integers).",
@@ -103,7 +177,7 @@
   "not_done": [
     "Real-PostgreSQL regression (merge path); no Docker in the cloud. No query shape, schema or migration changed.",
     "Canonical whole-backend verification and coverage.",
-    "jest.repo-contract config and the G3.4 preflight migration tests: the cloud rules limit runs to what changed; no migration or catalogue entry changed.",
+    "The full jest.repo-contract config (only wire-contract-roundtrip was run) and the G3.4 preflight migration tests: the cloud rules limit runs to what changed; no migration or catalogue entry changed.",
     "Staging, devices, mem-guard.py and the RAG index.",
     "Portal handling of null (another job's lane)."
   ],
@@ -113,5 +187,49 @@
   ],
   "LESSONS": [
     "openapi-projected-response.spec.ts stops at the first missing schema, so an already red run hides a newly missing DTO | listed all missing names by hand on base and head | the loop asserts one DTO at a time (common/validation/openapi-projected-response.spec.ts) | collect missing names and assert the list is empty (out of lane) | base: 6 names; head: 7"
+  ],
+  "mutations": [
+    {
+      "file": "backend/src/principal/principal-approvals.service.ts",
+      "old": "if (scope.tenantId !== leave.tenantId) {",
+      "new": "if (leave.scope && scope.tenantId !== leave.tenantId) {",
+      "result": "2 failed"
+    },
+    {
+      "file": "backend/src/principal/principal-leave-projection.helper.ts",
+      "old": "WORK_LEAVE_CAPABILITIES.LEAVE_READ,\n      )\n    : null;",
+      "new": "WORK_LEAVE_CAPABILITIES.LEAVE_READ,\n      ).catch(() => null)\n    : null;",
+      "result": "1 failed"
+    },
+    {
+      "file": "backend/src/principal/principal-leave-projection.helper.ts",
+      "old": "  if (!tenantId || !scope) {\n",
+      "new": "  if (!scope) return { tenantId: tenantId ?? \"\", tenantWide: true, organizationIds: [] };\n  if (!tenantId) {\n",
+      "result": "2 failed"
+    },
+    {
+      "file": "backend/src/principal/principal-approvals.service.ts",
+      "old": "organizationIds ? null : this.expensesCount(tenantId),",
+      "new": "organizationIds !== undefined ? null : this.expensesCount(tenantId),",
+      "result": "4 failed"
+    },
+    {
+      "file": "backend/src/principal/principal-approvals.service.ts",
+      "old": "organizationIds ? null : this.expensesCount(tenantId),",
+      "new": "organizationIds ? { count: 0 } : this.expensesCount(tenantId),",
+      "result": "2 failed in the sections spec, 1 in the wire spec"
+    },
+    {
+      "file": "backend/src/principal/principal-approvals.service.ts",
+      "old": "? 'unavailable'\n",
+      "new": "? null\n",
+      "result": "4 failed"
+    },
+    {
+      "file": "backend/src/principal/dto/principal-approval-counts.dto.ts",
+      "old": "the whole @ApiProperty({ type: 'integer', nullable: true, description: 'null unless the approval scope is tenant-wide' }) decorator on expenses",
+      "new": "",
+      "result": "3 failed"
+    }
   ]
 }

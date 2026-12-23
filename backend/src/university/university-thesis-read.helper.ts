@@ -5,7 +5,8 @@
  *
  * One thesis is one research project with a submission, so each statement
  * starts from the project's version 1 row. Every statement predicates the
- * tenant and, for a school-scoped caller, the submission's own school (FR-022).
+ * tenant and, for a school-scoped caller, the school of the project's current
+ * programme (FR-022).
  */
 import { Prisma } from '@prisma/client';
 import { schoolCivilDay } from '../common/graph-domain-persistence-policy-helper';
@@ -36,7 +37,7 @@ interface ThesisRow {
 
 // A fact belongs to its project, whichever school stamped it: a programme can
 // move between submission and result (FR-025). The caller's school bound is on
-// the submission that puts the thesis in scope.
+// the project, in thesisWhere.
 const HAS_RESULT = Prisma.sql`EXISTS (
   SELECT 1 FROM public.research_results r
   WHERE r.tenant_id = s.tenant_id AND r.project_id = s.project_id)`;
@@ -56,10 +57,15 @@ const THESES = Prisma.sql`
     ON st.id = e.student_id AND st.tenant_id = s.tenant_id`;
 
 function thesisWhere({ tenantId, scope, pendingOnly }: ThesisFilter) {
+  // The project's current programme names its school, as on the write path, so
+  // a school a thesis moved away from reads nothing of it (FR-022, FR-025).
   // An empty school list matches no row: no school means no thesis.
   const school = scope.tenantWide
     ? Prisma.empty
-    : Prisma.sql`AND s.organization_id = ANY(${[...scope.organizationIds]}::uuid[])`;
+    : Prisma.sql`AND EXISTS (
+      SELECT 1 FROM public.programs pg
+      WHERE pg.id = e.program_id AND pg.tenant_id = s.tenant_id
+        AND pg.organization_id = ANY(${[...scope.organizationIds]}::uuid[]))`;
   const pending = pendingOnly
     ? Prisma.sql`AND NOT ${HAS_RESULT}`
     : Prisma.empty;

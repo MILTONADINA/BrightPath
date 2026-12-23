@@ -3,17 +3,28 @@ import type { Prisma, PrismaClient } from '@prisma/client';
 import { roleGrantDigest } from '../auth/role-grants/role-grant-rules.helper';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import { intentReusedWithDifferentRequest } from './learner-membership-errors.helper';
-import type { ProgressionPolicyActor } from './progression-policy-contract';
+import type {
+  ProgressionPolicyActor,
+  ProgressionPolicyRecord,
+} from './progression-policy-contract';
+import {
+  policySnapshot,
+  type PolicyVersionRow,
+} from './progression-policy-view.helper';
 
 type Tx = Prisma.TransactionClient;
 
+/** The status each operation answers, whatever happens to the version later. */
+const ANSWERED_STATUS = { draft: 'draft', approve: 'approved' } as const;
+
 export interface PolicyEffect {
-  operation: 'draft' | 'approve';
+  operation: keyof typeof ANSWERED_STATUS;
   intentId: string;
-  input: Record<string, unknown>;
+  input: Record<string, unknown> & ProgressionPolicyRecord;
   /** Decides who may do this; runs before any replay is answered. */
   authorize: (tx: Tx) => Promise<unknown>;
-  work: (tx: Tx) => Promise<Prisma.InputJsonObject>;
+  /** Performs the effect and returns the version as the answer states it. */
+  work: (tx: Tx) => Promise<PolicyVersionRow>;
 }
 
 /**
@@ -37,7 +48,7 @@ export async function refusingWithoutEffect<T>(
   }
 }
 
-/** One policy effect per intent: the stored result answers every replay. */
+/** One policy effect per intent; every replay answers what the first answered. */
 export function policyEffect(
   prisma: Pick<PrismaClient, '$transaction'>,
   actor: ProgressionPolicyActor,
@@ -68,9 +79,25 @@ export function policyEffect(
         ) {
           throw intentReusedWithDifferentRequest();
         }
-        return replay.result;
+        const version = await tx.progression_policy_versions.findFirst({
+          where: { ...where, id: replay.version_id },
+        });
+        // Not an HttpException: the intent did have an effect, so the replay
+        // stays visibly indeterminate.
+        if (!version)
+          throw new Error(
+            'Progression policy intent names no version of this school.',
+          );
+        return policySnapshot(
+          {
+            ...version,
+            status: ANSWERED_STATUS[effect.operation],
+            effective_to: replay.answered_effective_to,
+          },
+          effect.input,
+        );
       }
-      const result = await effect.work(tx);
+      const row = await effect.work(tx);
       await tx.progression_policy_intents.create({
         data: {
           ...where,
@@ -78,10 +105,11 @@ export function policyEffect(
           intent_id: effect.intentId,
           operation: effect.operation,
           request_digest: digest,
-          result,
+          version_id: row.id,
+          answered_effective_to: row.effective_to,
         },
       });
-      return result;
+      return policySnapshot(row, effect.input);
     },
   );
 }

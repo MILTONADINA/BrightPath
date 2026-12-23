@@ -208,6 +208,17 @@ it('drafts, refuses the drafter and an unnamed person, and is approved by a seco
       where: { tenant_id: tenantId, organization_id: organizationId },
     }),
   ).resolves.toBe(2);
+
+  // A supersession moves the live row; the replay still answers what it answered.
+  await db.prisma.progression_policy_versions.updateMany({
+    where: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      id: draft.id,
+    },
+    data: { status: 'superseded', effective_to: new Date('2027-06-01') },
+  });
+  expect(await service.approve(actor(approver), approval)).toEqual(published);
 });
 
 it('lets a school-named person with no operation grant draft, read and list on PostgreSQL', async () => {

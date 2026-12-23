@@ -25,7 +25,6 @@ import {
   readPolicyVersion,
 } from './progression-policy-read.helper';
 import { policyVersionRecord } from './progression-policy-record.helper';
-import { policySnapshot } from './progression-policy-view.helper';
 
 /**
  * J165: the school's governed progression policy lifecycle. A version is
@@ -144,7 +143,7 @@ export class ProgressionPolicyVersionsService {
         ...policyVersionRecord(input, row),
       },
     );
-    return policySnapshot(row, input);
+    return row;
   }
 
   private async writeApproval(
@@ -182,6 +181,6 @@ export class ProgressionPolicyVersionsService {
         ...policyVersionRecord(input, row),
       },
     );
-    return policySnapshot(row, input);
+    return row;
   }
 }

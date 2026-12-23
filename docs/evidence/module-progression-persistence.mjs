@@ -43,22 +43,23 @@ try {
   await approve(v1);
   const policyRecord = { ...record, effective_from: '2026-01-01', effective_to: null };
   await db.query(`INSERT INTO public.audit_logs (tenant_id,school_id,user_id,action,resource_type,resource_id,changes,status) VALUES ($1,$2,$3,'progression.policy.approved','ProgressionPolicyVersion',$4,$5,'success')`, [tenant, school, actor, v1, JSON.stringify(policyRecord)]);
-  await db.query(`INSERT INTO public.progression_policy_intents (tenant_id,organization_id,actor_id,intent_id,operation,request_digest,result) VALUES ($1,$2,$3,$4,'approve',$5,$6)`, [tenant, school, actor, randomUUID(), digest, JSON.stringify({ id: v1, version: 1, status: 'approved', record: policyRecord })]);
+  await db.query(`INSERT INTO public.progression_policy_intents (tenant_id,organization_id,actor_id,intent_id,operation,request_digest,version_id) VALUES ($1,$2,$3,$4,'approve',$5,$6)`, [tenant, school, actor, randomUUID(), digest, v1]);
   await db.exec('COMMIT');
   const v2 = await draft(2, '2027-01-01');
   await assert.rejects(approve(v2), /conflicting key|exclusion constraint/);
   await db.query(`UPDATE public.progression_policy_versions SET status='superseded',effective_to='2027-01-01' WHERE tenant_id=$1 AND organization_id=$2 AND id=$3`, [tenant, school, v1]);
   await approve(v2);
   await assert.rejects(db.query(`UPDATE public.progression_policy_versions SET rule_ref='changed' WHERE tenant_id=$1 AND organization_id=$2 AND id=$3`, [tenant, school, v2]), /policy_immutable/);
-  await assert.rejects(db.query(`UPDATE public.progression_policy_intents SET result='{}' WHERE tenant_id=$1 AND organization_id=$2`, [tenant, school]), /append_only/);
+  await assert.rejects(db.query(`UPDATE public.progression_policy_intents SET answered_effective_to='2030-01-01' WHERE tenant_id=$1 AND organization_id=$2`, [tenant, school]), /append_only/);
   const historical = (await db.query(`SELECT status,effective_to::text FROM public.progression_policy_versions WHERE tenant_id=$1 AND organization_id=$2 AND id=$3`, [tenant, school, v1])).rows[0];
   assert.deepEqual(historical, { status: 'superseded', effective_to: '2027-01-01' });
-  const snapshot = (await db.query(`SELECT actor_id,result FROM public.progression_policy_intents WHERE tenant_id=$1 AND organization_id=$2 AND operation='approve'`, [tenant, school])).rows[0];
-  assert.equal(snapshot.actor_id, actor);
-  assert.deepEqual(snapshot.result.record, policyRecord);
-  assert.equal(snapshot.result.status, 'approved');
-  assert.equal(snapshot.result.id, v1);
-  console.log('PASS J165 append-only school reason/evidence provenance persists in grant events and frozen policy intent snapshots');
+  // The intent holds typed facts only: the approved version and the interval end
+  // it answered, which the later supersession of that version does not move.
+  const kept = (await db.query(`SELECT actor_id,operation,version_id,answered_effective_to,result FROM public.progression_policy_intents WHERE tenant_id=$1 AND organization_id=$2 AND operation='approve'`, [tenant, school])).rows[0];
+  assert.deepEqual(kept, { actor_id: actor, operation: 'approve', version_id: v1, answered_effective_to: null, result: null });
+  const audited = (await db.query(`SELECT changes FROM public.audit_logs WHERE tenant_id=$1 AND school_id=$2 AND resource_id=$3 AND action='progression.policy.approved'`, [tenant, school, v1])).rows[0];
+  assert.deepEqual(audited.changes, policyRecord);
+  console.log('PASS J165 append-only school reason/evidence provenance persists in grant events, the approval audit and typed policy intents');
   console.log('PASS J165 draft/approval/supersession, atomic audit-intent writes, overlap and immutability refusals persist');
   await db.exec('SET ROLE authenticated');
   await assert.rejects(db.query(`SELECT * FROM public.progression_policy_intents WHERE tenant_id=$1 AND organization_id=$2`, [tenant, school]), /permission denied/);

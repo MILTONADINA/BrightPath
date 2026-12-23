@@ -58,14 +58,22 @@ import { MfaBindingStore } from '../web-ceremonies/mfa-binding.store';
 import { WEB_CEREMONIES_RUNTIME } from '../web-ceremonies/web-ceremonies.token';
 import { AuthoritySourceResolver } from './authority-source.resolver';
 import { RoleGrantTenancyLifecycleGrants } from './role-grant-module-adapters';
-import { ROLE_CAPABILITIES } from './first-school-role.catalogue';
 import { RoleGrantsModule } from './role-grants.module';
 import { RoleGrantsService } from './role-grants.service';
 import {
+  ownerRows,
   providerSubject,
   signUp,
   startWholeChain,
 } from './testing/tenant-owner.spec-helper';
+import {
+  accept,
+  platformInvite,
+  provision,
+  PROVISIONING_ENV,
+  provisioningWorld,
+  type ProvisioningWorld,
+} from './testing/provisioned-owner.spec-helper';
 
 jest.setTimeout(180_000);
 
@@ -185,7 +193,12 @@ beforeAll(async () => {
   );
   await app.init();
 });
+beforeAll(async () => {
+  Object.assign(process.env, PROVISIONING_ENV);
+  provisioning = await provisioningWorld(prisma);
+});
 afterAll(async () => {
+  process.env = saved;
   await app.close();
   await db.stop();
   jest.restoreAllMocks();
@@ -513,107 +526,65 @@ describe('FR-070 AS-R5-AC3 who is refused', () => {
   });
 });
 
+let provisioning: ProvisioningWorld;
+const saved = { ...process.env };
+
 /**
- * The invitation path (the only one a provisioned tenant has): a
- * school_administrator grant and, for the owner, the record. No user_roles row.
+ * A tenant provisioned by the operator (one school, no group) and a person who
+ * accepted an administrator invitation there with the product's own helpers.
+ * Only the bootstrap owner's acceptance writes the record; no user_roles row.
  */
 async function invited(
   record: 'live' | 'ended' | 'none' = 'live',
 ): Promise<Founder> {
-  const operator = await providerSubject(prisma);
-  await prisma.public_users.create({
-    data: {
-      id: operator.id,
-      email: operator.email,
-      first_name: 'Fixture',
-      last_name: 'Operator',
-    },
-  });
-  const tenant = await new PlatformTenantsService(
-    prisma,
-    new SlugClaimService(prisma),
-  ).createTenant(
-    { name: `Invited ${randomUUID().slice(0, 8)}`, country_code: 'KE' },
-    operator.id,
-  );
+  const ownerContact = `owner-${randomUUID()}@fixture.example`;
+  const tenant = await provision(provisioning, ownerContact);
+  let person: string;
+  if (record === 'live') {
+    person = await accept(provisioning, tenant.invitation.token, ownerContact);
+  } else {
+    const other = `admin-${randomUUID()}@fixture.example`;
+    const token = await platformInvite(provisioning, tenant, other);
+    person = await accept(provisioning, token, other);
+  }
+  if (record === 'ended') {
+    // Nothing writes an end instant yet (FR-070), so the row is added ended.
+    await prisma.tenant_owner_records.create({
+      data: {
+        tenant_id: tenant.tenantId,
+        owner_person_id: person,
+        source: 'PROVISIONING_INVITATION',
+        recorded_at: new Date(Date.now() - 120_000),
+        ended_at: new Date(Date.now() - 60_000),
+      },
+    });
+  }
+  await stepUp(person, tenant.tenantId);
+  return {
+    founder: person,
+    tenantId: tenant.tenantId,
+    organizationId: tenant.organizationId,
+  };
+}
+
+/**
+ * Fixture only: no product path makes a group for a provisioned tenant. Puts the
+ * school under one and answers the group as the create route's root.
+ */
+async function grouped(who: Founder): Promise<Founder & { schoolId: string }> {
   const group = await prisma.organizations.create({
     data: {
-      tenant_id: tenant.id,
-      name: 'Group',
+      tenant_id: who.tenantId,
+      name: `Group ${randomUUID().slice(0, 8)}`,
       type: 'group',
       is_active: true,
     },
   });
-  // The database requires the school organisation and its profile together.
-  const leaf = await prisma.$transaction(async (tx) => {
-    const created = await tx.organizations.create({
-      data: {
-        tenant_id: tenant.id,
-        name: 'First School',
-        type: 'school',
-        parent_organization_id: group.id,
-        is_active: true,
-      },
-    });
-    await tx.schools.create({
-      data: {
-        tenant_id: tenant.id,
-        organization_id: created.id,
-        name: 'First School',
-        type: 'secondary',
-      },
-    });
-    return created;
+  await prisma.organizations.updateMany({
+    where: { id: who.organizationId, tenant_id: who.tenantId },
+    data: { parent_organization_id: group.id },
   });
-  const person = await providerSubject(prisma);
-  await prisma.profiles.create({
-    data: {
-      id: person.id,
-      tenant_id: tenant.id,
-      organization_id: leaf.id,
-      email: person.email,
-      full_name: 'Invited Administrator',
-      status: 'active',
-    },
-  });
-  await prisma.public_users.create({
-    data: {
-      id: person.id,
-      tenant_id: tenant.id,
-      email: person.email,
-      first_name: 'Invited',
-      last_name: 'Administrator',
-    },
-  });
-  await prisma.access_grants.create({
-    data: {
-      tenant_id: tenant.id,
-      scope_kind: 'SCHOOL',
-      organization_id: leaf.id,
-      principal_id: person.id,
-      role: 'school_administrator',
-      operations: [...ROLE_CAPABILITIES.school_administrator],
-      status: 'ACTIVE',
-      effective_from: new Date(Date.now() - 60_000),
-      granted_by: operator.id,
-      intent_id: randomUUID(),
-      request_digest: 'a'.repeat(64),
-      grant_key: randomUUID().replaceAll('-', '').repeat(2),
-    },
-  });
-  if (record !== 'none') {
-    await prisma.tenant_owner_records.create({
-      data: {
-        tenant_id: tenant.id,
-        owner_person_id: person.id,
-        source: 'PROVISIONING_INVITATION',
-        recorded_at: new Date(Date.now() - 120_000),
-        ended_at: record === 'ended' ? new Date(Date.now() - 60_000) : null,
-      },
-    });
-  }
-  await stepUp(person.id, tenant.id);
-  return { founder: person.id, tenantId: tenant.id, organizationId: group.id };
+  return { ...who, organizationId: group.id, schoolId: who.organizationId };
 }
 
 const rename = (organizationId: string) =>
@@ -629,30 +600,52 @@ const archive = (organizationId: string) =>
   });
 const topology = () =>
   request(app.getHttpServer()).get('/organization/school-topology');
+const answer = (response: { status: number; body: { code?: string } }) => [
+  response.status,
+  response.body.code,
+];
 
 describe('FR-071a AS-R6-AC1 the invitation-path owner, with no role label', () => {
-  it('holds no role label', async () => {
+  it('holds a school_administrator grant, the record and no role label', async () => {
     const who = await invited();
     await expect(
       prisma.user_roles.count({ where: { user_id: who.founder } }),
     ).resolves.toBe(0);
+    await expect(
+      prisma.access_grants.count({
+        where: { principal_id: who.founder, role: 'school_administrator' },
+      }),
+    ).resolves.toBe(1);
+    await expect(ownerRows(prisma, who.tenantId)).resolves.toEqual([
+      expect.objectContaining({ owner_person_id: who.founder }),
+    ]);
   });
 
-  it('creates, renames, reads the topology and archives', async () => {
+  it('renames the one provisioned school, sees it in the topology and claims names', async () => {
     const who = await invited();
-    const school = await createSchool(who);
-    expect((await rename(school.organization_id)).status).toBeLessThan(300);
+    expect(answer(await rename(who.organizationId))).toEqual([201, undefined]);
     const tree = await topology();
     expect(tree.status).toBe(200);
-    expect(tree.body.items.map((item: { id: string }) => item.id)).toContain(
-      school.organization_id,
-    );
-    expect((await archive(school.organization_id)).status).toBeLessThan(300);
+    expect(tree.body.items).toEqual([
+      expect.objectContaining({
+        id: who.organizationId,
+        parent_organization_id: null,
+      }),
+    ]);
+    expect(answer(await claimSlug(who.tenantId))).toEqual([201, undefined]);
+    await ok(`/platform/tenants/${who.tenantId}/domain-claims`, {
+      domain: `school-${randomUUID().slice(0, 8)}.example`,
+      intent_id: randomUUID(),
+    });
+    // The only school has no group: the archive is refused for that, not for authority.
+    const archived = await archive(who.organizationId);
+    expect(archived.status).toBeGreaterThanOrEqual(400);
+    expect(archived.body.code).not.toBe(NOT_GRANTED);
+    expect(archived.status).not.toBe(403);
   });
 
-  it('moves a school and transfers a staff member', async () => {
-    const who = await invited();
-    const from = await createSchool(who);
+  it('creates, moves, transfers and archives inside a group', async () => {
+    const who = await grouped(await invited());
     const to = await createSchool(who);
     const other = await prisma.organizations.create({
       data: {
@@ -662,32 +655,10 @@ describe('FR-071a AS-R6-AC1 the invitation-path owner, with no role label', () =
         is_active: true,
       },
     });
-    const person = await providerSubject(prisma);
-    await prisma.public_users.create({
-      data: {
-        id: person.id,
-        tenant_id: who.tenantId,
-        email: person.email,
-        first_name: 'Fixture',
-        last_name: 'Teacher',
-      },
-    });
-    const staff = await prisma.staff.create({
-      data: {
-        tenant_id: who.tenantId,
-        organization_id: from.organization_id,
-        user_id: person.id,
-        staff_number: 'F-1',
-        employee_type: 'teaching',
-        designation: 'Teacher',
-        gender: 'female',
-        phone: '0700000000',
-        hire_date: new Date('2026-01-05'),
-      },
-    });
+    const staff = await staffAt(who.tenantId, who.schoolId);
     await ok('/organization/staff-transfers', {
-      staff_id: staff.id,
-      source_organization_id: from.organization_id,
+      staff_id: staff,
+      source_organization_id: who.schoolId,
       destination_organization_id: to.organization_id,
       reason: 'Staffing balance',
       intent_id: randomUUID(),
@@ -698,29 +669,39 @@ describe('FR-071a AS-R6-AC1 the invitation-path owner, with no role label', () =
       reason: 'Regional realignment',
       intent_id: randomUUID(),
     });
-  });
-
-  it('claims a slug and a domain', async () => {
-    const who = await invited();
-    // Platform creation already holds the tenant's one slug: release it first.
-    const held = await prisma.tenant_slug_claims.findFirstOrThrow({
-      where: {
-        tenant_id: who.tenantId,
-        state: { in: ['reserved', 'confirmed'] },
-      },
-      select: { id: true },
-    });
-    await ok(
-      `/platform/tenants/${who.tenantId}/slug-claims/${held.id}/release`,
-      { intent_id: randomUUID() },
-    );
-    expect((await claimSlug(who.tenantId)).status).toBe(201);
-    await ok(`/platform/tenants/${who.tenantId}/domain-claims`, {
-      domain: `school-${randomUUID().slice(0, 8)}.example`,
-      intent_id: randomUUID(),
-    });
+    expect((await archive(to.organization_id)).status).toBeLessThan(300);
   });
 });
+
+async function staffAt(
+  tenantId: string,
+  organizationId: string,
+): Promise<string> {
+  const person = await providerSubject(prisma);
+  await prisma.public_users.create({
+    data: {
+      id: person.id,
+      tenant_id: tenantId,
+      email: person.email,
+      first_name: 'Fixture',
+      last_name: 'Teacher',
+    },
+  });
+  const staff = await prisma.staff.create({
+    data: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      user_id: person.id,
+      staff_number: `F-${randomUUID().slice(0, 8)}`,
+      employee_type: 'teaching',
+      designation: 'Teacher',
+      gender: 'female',
+      phone: '0700000000',
+      hire_date: new Date('2026-01-05'),
+    },
+  });
+  return staff.id;
+}
 
 describe('FR-071a AS-R6-AC2 who the owner path refuses', () => {
   const statuses = async (tenantId: string, organizationId: string) => [
@@ -753,38 +734,72 @@ describe('FR-071a AS-R6-AC2 who the owner path refuses', () => {
     );
   });
 
-  it("answers another tenant's school like an unknown one", async () => {
-    const theirs = await invited();
-    const theirSchool = await createSchool(theirs);
-    await invited();
-    const foreign = await rename(theirSchool.organization_id);
-    const unknown = await rename(randomUUID());
-    expect([foreign.status, foreign.body.code]).toEqual([
-      unknown.status,
-      unknown.body.code,
-    ]);
-    expect(foreign.status).toBeGreaterThanOrEqual(400);
-    const moved = await post(
-      `/organization/schools/${theirSchool.organization_id}/archive`,
-      { reason: 'Campus closed', intent_id: randomUUID() },
+  it("answers another tenant's id, in the path or the body, like an unknown one", async () => {
+    const theirs = await grouped(await invited());
+    const theirStaff = await staffAt(theirs.tenantId, theirs.schoolId);
+    const mine = await grouped(await invited());
+    const second = await createSchool(mine);
+    const myStaff = await staffAt(mine.tenantId, mine.schoolId);
+
+    const create = (groupRootId: string) =>
+      post('/organization/schools', {
+        group_root_id: groupRootId,
+        display_name: 'Elsewhere',
+        school_type: 'secondary',
+        intent_id: randomUUID(),
+      });
+    const move = (destination: string) =>
+      post(`/organization/schools/${mine.schoolId}/move`, {
+        destination_parent_id: destination,
+        expected_parent_id: mine.organizationId,
+        reason: 'Regional realignment',
+        intent_id: randomUUID(),
+      });
+    const transfer = (staffId: string, source: string, destination: string) =>
+      post('/organization/staff-transfers', {
+        staff_id: staffId,
+        source_organization_id: source,
+        destination_organization_id: destination,
+        reason: 'Staffing balance',
+        intent_id: randomUUID(),
+      });
+    const both = async (
+      send: (id: string) => ReturnType<typeof post>,
+      foreignId: string,
+    ) => {
+      const foreign = answer(await send(foreignId));
+      const unknown = answer(await send(randomUUID()));
+      expect(foreign).toEqual(unknown);
+      expect(foreign[0]).toBeGreaterThanOrEqual(400);
+    };
+    await both(rename, theirs.schoolId);
+    await both(archive, theirs.schoolId);
+    await both(create, theirs.organizationId);
+    await both(move, theirs.organizationId);
+    await both(
+      (id) => transfer(id, mine.schoolId, second.organization_id),
+      theirStaff,
     );
-    expect(moved.status).toBeGreaterThanOrEqual(400);
+    await both(
+      (id) => transfer(myStaff, id, second.organization_id),
+      theirs.schoolId,
+    );
+    await both((id) => transfer(myStaff, mine.schoolId, id), theirs.schoolId);
+    await both(claimSlug, theirs.tenantId);
     await expect(
       prisma.organizations.findFirst({
-        where: {
-          id: theirSchool.organization_id,
-          tenant_id: theirs.tenantId,
-        },
-        select: { archived_at: true },
+        where: { id: theirs.schoolId, tenant_id: theirs.tenantId },
+        select: { archived_at: true, parent_organization_id: true },
       }),
-    ).resolves.toEqual({ archived_at: null });
-    // Another tenant in the path answers like a tenant that does not exist.
-    const theirPath = await claimSlug(theirs.tenantId);
-    const unknownPath = await claimSlug(randomUUID());
-    expect([theirPath.status, theirPath.body.code]).toEqual([
-      unknownPath.status,
-      unknownPath.body.code,
-    ]);
-    expect(theirPath.status).toBe(404);
+    ).resolves.toEqual({
+      archived_at: null,
+      parent_organization_id: theirs.organizationId,
+    });
+    await expect(
+      prisma.staff.findFirst({
+        where: { id: theirStaff, tenant_id: theirs.tenantId },
+        select: { organization_id: true },
+      }),
+    ).resolves.toEqual({ organization_id: theirs.schoolId });
   });
 });

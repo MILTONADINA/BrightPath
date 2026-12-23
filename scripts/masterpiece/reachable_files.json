@@ -6248,6 +6248,7 @@
 "backend/src/auth/role-grants/role-grants.docs.ts",
 "backend/src/auth/role-grants/role-grants.module.ts",
 "backend/src/auth/role-grants/role-grants.service.ts",
+"backend/src/auth/role-grants/route-admission.helper.ts",
 "backend/src/auth/role-grants/school-capability-grants.helper.ts",
 "backend/src/auth/role-grants/school-capability-holding.helper.ts",
 "backend/src/auth/role-grants/school-capability-scope.helper.ts",

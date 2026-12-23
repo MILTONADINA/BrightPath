@@ -286,19 +286,6 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'enrolment.prerequisite-policy.draft',
   'enrolment.prerequisite-policy.publish',
   'enrolment.prerequisite.authorize',
-  // Self sign-up. signup.school.open is deliberately NOT listed: the CTO's
-  // tenant-bootstrap ruling needs the entry on no release list, and it still
-  // cites BP-TENANT-PROVISION-001 (list A) until the register has a self
-  // sign-up row. Points 1 to 4 are proven by the BOOTSTRAP cases of
-  // deploy/selfhost/practice/signup-integration/served-journey.test.mjs.
-  // Creates empty custody for one new sign-up; no person or school exists.
-  'signup.intent.bootstrap',
-  // Reads the stage of the caller's own sign-up; changes nothing.
-  'signup.intent.resume',
-  // A person registers only themselves; no tenant or grant is touched.
-  'signup.person.register',
-  // A person confirms only their own mailbox; no tenant or grant is touched.
-  'signup.person.confirm',
   // Reads the caller's own school standing; changes nothing.
   'signup.school-standing.read',
   'enrolment.membership.create',

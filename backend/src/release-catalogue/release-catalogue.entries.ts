@@ -492,17 +492,7 @@ function timetableVersionEntry(spec: TimetableVersionSpec): CatalogueEntry {
 // SIGN-UP: literal copy of fragments/signup.entries.ts, all disabled. The
 // fragment spec holds the two equal.
 // ---------------------------------------------------------------------------
-/** Self sign-up and trial standing. Listing is not admission. */
-const SIGNUP_PROVISION_ACCEPTANCE: readonly string[] = [
-  'BP-TENANT-PROVISION-AC-001',
-  'BP-BLUEPRINT-0038-R01-AC-001',
-  'BP-BLUEPRINT-0040-R01-AC-001',
-  'BP-BLUEPRINT-0084-R01-AC-001',
-  'BP-BLUEPRINT-0085-R01-AC-001',
-  'BP-BLUEPRINT-0103-R01-AC-001',
-  'BP-BLUEPRINT-0105-R01-AC-001',
-  'BP-BLUEPRINT-0467-R01-AC-001',
-];
+/** Self sign-up: the trial standing read. Listing is not admission. */
 const SIGNUP_TRIAL_ACCEPTANCE: readonly string[] = [
   'BP-SAAS-TRIAL-AC-001',
   'BP-BLUEPRINT-0086-R02-AC-001',
@@ -510,87 +500,7 @@ const SIGNUP_TRIAL_ACCEPTANCE: readonly string[] = [
   'BP-BLUEPRINT-0468-R02-AC-001',
 ];
 
-/** One step of the pre-school sign-up ceremony: no signed-in principal. */
-function signupCeremonyEntry(
-  id: string,
-  binding: string,
-  dataClass: string,
-  purpose: string,
-  projection: string,
-): CatalogueEntry {
-  const reads = binding.startsWith('GET ');
-  return {
-    catalogue_operation_id: id,
-    operation_class: 'BUSINESS_HTTP',
-    artifact_member: BACKEND_ARTIFACT_MEMBER,
-    binding,
-    client_versions: [],
-    requirement_id: 'BP-TENANT-PROVISION-001',
-    acceptance_ids: SIGNUP_PROVISION_ACCEPTANCE,
-    scope_kind: 'PUBLICATION',
-    authentication_class: 'PUBLIC',
-    dependencies: [],
-    data_class: dataClass,
-    effect_class: reads ? 'NONE' : 'ZERO_OR_ONE',
-    idempotency: reads ? 'NONE' : 'INTENT_ID',
-    gates: [
-      'practice-admission',
-      'bff-intake',
-      'signup-custody',
-      'signup-budget',
-      'manifest-admission',
-    ],
-    audit_policy: 'denial-audited-no-payload',
-    signals: [DENIAL_SIGNAL],
-    recovery_path: reads
-      ? 'stateless read; no effect to replay'
-      : 'the server-held sign-up intent resumes at its last committed stage',
-    purpose,
-    resource_scope:
-      'the one sign-up intent named by the server-held pre-school handle',
-    duty_separation: 'a person acts only on their own sign-up',
-    projection,
-    effect_time_revalidation: ['PROFILE'],
-    semantic_digest: `sem.v1:${id}`,
-  };
-}
-
 const SIGNUP_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
-  signupCeremonyEntry(
-    'signup.intent.bootstrap',
-    'POST /api/v1/practice/signup/bootstrap',
-    'CREDENTIAL',
-    'create the restricted custody of one new sign-up',
-    'the sign-up stage and an HttpOnly custody cookie',
-  ),
-  signupCeremonyEntry(
-    'signup.intent.resume',
-    'GET /api/v1/practice/signup/resume',
-    'PERSONAL_IDENTITY',
-    'resume one server-held sign-up',
-    'the sign-up stage only',
-  ),
-  signupCeremonyEntry(
-    'signup.person.register',
-    'POST /api/v1/practice/signup/register',
-    'CREDENTIAL',
-    'register one person in the bound sign-up',
-    'the sign-up stage only',
-  ),
-  signupCeremonyEntry(
-    'signup.person.confirm',
-    'POST /api/v1/practice/signup/confirm',
-    'CREDENTIAL',
-    'confirm the mailbox of the person in the bound sign-up',
-    'the sign-up stage only',
-  ),
-  signupCeremonyEntry(
-    'signup.school.open',
-    'POST /api/v1/practice/signup/school',
-    'CREDENTIAL',
-    'open one school on a published trial for the confirmed person',
-    'the sign-up stage, the trial end and a school session cookie',
-  ),
   {
     catalogue_operation_id: 'signup.school-standing.read',
     operation_class: 'BUSINESS_HTTP',

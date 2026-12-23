@@ -1,14 +1,18 @@
 /**
  * Release-catalogue entries of the mounted sign-up routes.
  *
- * All are DISABLED: a catalogue entry is identity and grants nothing. No
- * manifest, profile or entitlement list names any of these ids, so a release
- * runtime refuses every one. Each cites the register row that describes it;
- * the commercial-policy routes have no such row and are not listed.
+ * All are DISABLED: a catalogue entry is identity and grants nothing.
  *
- * The release-catalogue build check evaluates release-catalogue.entries.ts as
- * text and refuses a runtime import, so that file carries a literal copy of
- * the block below; the spec beside this file holds the two equal.
+ * Only the school-standing read is JOINED to the shared catalogue. The
+ * release-catalogue build check evaluates release-catalogue.entries.ts as text
+ * and refuses a runtime import, so that file carries a literal copy of the
+ * block below; the spec beside this file holds the two equal.
+ *
+ * The five ceremony entries are NOT joined, so their routes stay unlisted: no
+ * register row describes a school signing itself up, and no first-school list
+ * row may stand in for one. They cite the id proposed to the register owner.
+ * Join them when that row exists. The commercial-policy routes have no register
+ * row either and have no entry.
  */
 import type { CatalogueEntry } from '../../common/release-operation-catalogue.helper';
 
@@ -16,23 +20,52 @@ const BACKEND_ARTIFACT_MEMBER = 'backend';
 const DENIAL_SIGNAL = 'operation_gate_denied_total';
 
 // ---------------------------------------------------------------- copied block
-/** Self sign-up and trial standing. Listing is not admission. */
-const SIGNUP_PROVISION_ACCEPTANCE: readonly string[] = [
-  'BP-TENANT-PROVISION-AC-001',
-  'BP-BLUEPRINT-0038-R01-AC-001',
-  'BP-BLUEPRINT-0040-R01-AC-001',
-  'BP-BLUEPRINT-0084-R01-AC-001',
-  'BP-BLUEPRINT-0085-R01-AC-001',
-  'BP-BLUEPRINT-0103-R01-AC-001',
-  'BP-BLUEPRINT-0105-R01-AC-001',
-  'BP-BLUEPRINT-0467-R01-AC-001',
-];
+/** Self sign-up: the trial standing read. Listing is not admission. */
 const SIGNUP_TRIAL_ACCEPTANCE: readonly string[] = [
   'BP-SAAS-TRIAL-AC-001',
   'BP-BLUEPRINT-0086-R02-AC-001',
   'BP-BLUEPRINT-0106-R02-AC-001',
   'BP-BLUEPRINT-0468-R02-AC-001',
 ];
+
+export const SIGNUP_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  {
+    catalogue_operation_id: 'signup.school-standing.read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/practice/school-standing',
+    client_versions: [],
+    requirement_id: 'BP-SAAS-TRIAL-001',
+    acceptance_ids: SIGNUP_TRIAL_ACCEPTANCE,
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_COMMERCIAL_STATE',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'practice-admission',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'show one school its trial standing and days left',
+    resource_scope: 'the one trial school of the session tenant',
+    duty_separation: 'read-only; no record is changed by this read',
+    projection: 'state, days left, trial end and whether writing is allowed',
+    effect_time_revalidation: ['ENTITLEMENT', 'PROFILE'],
+    semantic_digest: 'sem.v1:signup.school-standing.read',
+  },
+];
+// ------------------------------------------------------------ end copied block
+
+// ---------------------------------------------------- not joined, not copied
+/** Proposed to the register owner; no register row carries these ids yet. */
+export const SIGNUP_PROPOSED_REQUIREMENT = 'BP-TENANT-SELF-SIGNUP-001';
+const SIGNUP_PROPOSED_ACCEPTANCE = 'BP-TENANT-SELF-SIGNUP-AC-001';
 
 /** One step of the pre-school sign-up ceremony: no signed-in principal. */
 function signupCeremonyEntry(
@@ -49,8 +82,8 @@ function signupCeremonyEntry(
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding,
     client_versions: [],
-    requirement_id: 'BP-TENANT-PROVISION-001',
-    acceptance_ids: SIGNUP_PROVISION_ACCEPTANCE,
+    requirement_id: SIGNUP_PROPOSED_REQUIREMENT,
+    acceptance_ids: [SIGNUP_PROPOSED_ACCEPTANCE],
     scope_kind: 'PUBLICATION',
     authentication_class: 'PUBLIC',
     dependencies: [],
@@ -79,7 +112,7 @@ function signupCeremonyEntry(
   };
 }
 
-export const SIGNUP_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+export const SIGNUP_UNJOINED_CEREMONY_ENTRIES: readonly CatalogueEntry[] = [
   signupCeremonyEntry(
     'signup.intent.bootstrap',
     'POST /api/v1/practice/signup/bootstrap',
@@ -115,35 +148,4 @@ export const SIGNUP_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     'open one school on a published trial for the confirmed person',
     'the sign-up stage, the trial end and a school session cookie',
   ),
-  {
-    catalogue_operation_id: 'signup.school-standing.read',
-    operation_class: 'BUSINESS_HTTP',
-    artifact_member: BACKEND_ARTIFACT_MEMBER,
-    binding: 'GET /api/v1/practice/school-standing',
-    client_versions: [],
-    requirement_id: 'BP-SAAS-TRIAL-001',
-    acceptance_ids: SIGNUP_TRIAL_ACCEPTANCE,
-    scope_kind: 'TENANT_SCHOOL',
-    authentication_class: 'USER',
-    dependencies: [],
-    data_class: 'TENANT_COMMERCIAL_STATE',
-    effect_class: 'NONE',
-    idempotency: 'NONE',
-    gates: [
-      'supabase-session',
-      'practice-admission',
-      'tenant-school-predicate',
-      'manifest-admission',
-    ],
-    audit_policy: 'denial-audited-no-payload',
-    signals: [DENIAL_SIGNAL],
-    recovery_path: 'stateless read; no effect to replay',
-    purpose: 'show one school its trial standing and days left',
-    resource_scope: 'the one trial school of the session tenant',
-    duty_separation: 'read-only; no record is changed by this read',
-    projection: 'state, days left, trial end and whether writing is allowed',
-    effect_time_revalidation: ['ENTITLEMENT', 'PROFILE'],
-    semantic_digest: 'sem.v1:signup.school-standing.read',
-  },
 ];
-// ------------------------------------------------------------ end copied block

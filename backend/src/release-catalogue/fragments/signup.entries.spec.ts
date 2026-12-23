@@ -1,11 +1,11 @@
 /**
- * Sign-up wiring: one exact DISABLED release-catalogue entry for each mounted
- * sign-up route that a requirement register row describes, each passing the
- * catalogue's own entry rules, and the same entries carried by the shared
- * catalogue. The commercial-policy routes have no register row, so they have no
- * entry and stay unlisted.
+ * Sign-up wiring: the school-standing read has one exact DISABLED entry that the
+ * shared catalogue carries. The five ceremony entries are written but not
+ * joined, because no register row describes self sign-up; their routes, like
+ * the commercial-policy routes, stay unlisted and refused.
  */
 import 'reflect-metadata';
+import { LIST_A_OPERATION_IDS } from '../../auth/role-grants/first-school-role.catalogue';
 import { CommercialPolicyController } from '../../commercial-policies/commercial-policy.controller';
 import {
   authenticationClassFindings,
@@ -24,9 +24,15 @@ import {
   decideCatalogueGate,
 } from '../release-catalogue-gate.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue.entries';
-import { SIGNUP_CATALOGUE_ENTRIES } from './signup.entries';
+import {
+  SIGNUP_CATALOGUE_ENTRIES,
+  SIGNUP_PROPOSED_REQUIREMENT,
+  SIGNUP_UNJOINED_CEREMONY_ENTRIES,
+} from './signup.entries';
 
-const entries = SIGNUP_CATALOGUE_ENTRIES;
+const joined = SIGNUP_CATALOGUE_ENTRIES;
+const unjoined = SIGNUP_UNJOINED_CEREMONY_ENTRIES;
+const entries = [...joined, ...unjoined];
 
 const bindingsOf = (
   controllers: Parameters<typeof discoverReleaseControllers>[0],
@@ -39,21 +45,16 @@ const bindingsOf = (
     )
     .sort();
 
-const DENY_ONLY_OR_BOOT = (entry: (typeof entries)[number]) => [
-  entry.boot_rule,
-  entry.control_plane,
-  entry.scheduled_control_plane,
-];
-
-const listed = bindingsOf([
+const mounted = bindingsOf([
   SignupPersonBffController,
   SchoolStandingController,
 ]);
+const ceremony = bindingsOf([SignupPersonBffController]);
 const withoutRow = bindingsOf([CommercialPolicyController]);
 
 describe('sign-up release-catalogue entries', () => {
-  it('holds exactly one entry for each route a register row describes', () => {
-    expect(listed).toEqual([
+  it('holds exactly one entry for each mounted sign-up route', () => {
+    expect(mounted).toEqual([
       'GET /api/v1/practice/school-standing',
       'GET /api/v1/practice/signup/resume',
       'POST /api/v1/practice/signup/bootstrap',
@@ -61,7 +62,7 @@ describe('sign-up release-catalogue entries', () => {
       'POST /api/v1/practice/signup/register',
       'POST /api/v1/practice/signup/school',
     ]);
-    expect(entries.map((entry) => entry.binding).sort()).toEqual(listed);
+    expect(entries.map((entry) => entry.binding).sort()).toEqual(mounted);
   });
 
   it('passes the catalogue entry, authentication-class and dependency rules', () => {
@@ -69,59 +70,72 @@ describe('sign-up release-catalogue entries', () => {
     expect(authenticationClassFindings(entries)).toEqual([]);
     const verdict = validateCatalogue(
       entries,
-      listed.map((binding) => ({ binding, artifact_member: 'backend' })),
+      mounted.map((binding) => ({ binding, artifact_member: 'backend' })),
       ['backend'],
     );
     expect(verdict.findings).toEqual([]);
   });
 
-  it('cites a register row for each, with no boot rule and no control authority', () => {
+  // A release runtime may admit by requirement id, and list A is admitted.
+  it('cites no first-school list A row, joined or not', () => {
+    const listA = new Set<string>(LIST_A_OPERATION_IDS);
+    const signup = [
+      ...entries,
+      ...RELEASE_CATALOGUE_ENTRIES.filter((entry) =>
+        entry.catalogue_operation_id.startsWith('signup.'),
+      ),
+    ];
+    expect(signup.length).toBeGreaterThan(0);
     expect(
-      entries.map((entry) => [entry.binding, entry.requirement_id]).sort(),
-    ).toEqual(
-      listed.map((binding) => [
-        binding,
-        binding.endsWith('school-standing')
-          ? 'BP-SAAS-TRIAL-001'
-          : 'BP-TENANT-PROVISION-001',
-      ]),
+      signup
+        .filter((entry) => listA.has(entry.requirement_id))
+        .map((entry) => entry.catalogue_operation_id),
+    ).toEqual([]);
+  });
+
+  it('cites the trial row where joined and the proposed id where not, with no boot rule', () => {
+    expect(joined.map((entry) => entry.requirement_id)).toEqual([
+      'BP-SAAS-TRIAL-001',
+    ]);
+    expect(unjoined.map((entry) => entry.requirement_id)).toEqual(
+      ceremony.map(() => SIGNUP_PROPOSED_REQUIREMENT),
     );
     for (const entry of entries) {
       expect(entry.boot_rule).toBeUndefined();
       expect(entry.boot_route_kind).toBeUndefined();
       expect(entry.control_plane).toBeUndefined();
+      expect(entry.scheduled_control_plane).toBeUndefined();
+      expect(PRE_PRINCIPAL_OPERATION_IDS).not.toContain(
+        entry.catalogue_operation_id,
+      );
     }
   });
 
-  it('is carried unchanged by the shared catalogue, with no id or binding taken twice', () => {
-    expect(entries).toHaveLength(6);
+  it('joins only the standing read to the shared catalogue, unchanged', () => {
+    expect(joined).toHaveLength(1);
+    expect(unjoined).toHaveLength(5);
     for (const entry of entries) {
       const shared = RELEASE_CATALOGUE_ENTRIES.filter(
         (candidate) =>
           candidate.catalogue_operation_id === entry.catalogue_operation_id ||
           candidate.binding === entry.binding,
       );
-      expect(shared).toEqual([entry]);
+      expect(shared).toEqual(joined.includes(entry) ? [entry] : []);
     }
+    expect(
+      RELEASE_CATALOGUE_ENTRIES.filter(
+        (entry) => entry.requirement_id === SIGNUP_PROPOSED_REQUIREMENT,
+      ),
+    ).toEqual([]);
   });
 
-  // Operation id and boot fields only. The requirement id it cites is still a
-  // list A row, so "on no release list" is not yet proven.
-  it('BOOTSTRAP(5) gives the school-opening entry no boot or pre-principal admission', () => {
-    const open = entries.find(
-      (entry) => entry.catalogue_operation_id === 'signup.school.open',
-    );
-    expect(open).toBeDefined();
-    expect(PRE_PRINCIPAL_OPERATION_IDS).not.toContain('signup.school.open');
-    expect(DENY_ONLY_OR_BOOT(open!)).toEqual([undefined, undefined, undefined]);
-  });
-
-  it('leaves every route refused: nothing admitted, and the unlisted stay unlisted', () => {
+  it('leaves every route refused: the joined one unadmitted, the rest unlisted', () => {
     const index = buildGateIndex(RELEASE_CATALOGUE_ENTRIES);
+    expect(ceremony).toHaveLength(5);
     expect(withoutRow).toHaveLength(4);
     for (const [bindings, reason] of [
-      [listed, 'NOT_ADMITTED'],
-      [withoutRow, 'UNLISTED_BINDING'],
+      [joined.map((entry) => entry.binding), 'NOT_ADMITTED'],
+      [[...ceremony, ...withoutRow], 'UNLISTED_BINDING'],
     ] as const)
       for (const binding of bindings)
         expect([

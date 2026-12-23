@@ -1,0 +1,231 @@
+{
+  "verdict": "FIX",
+  "head": "e4c876af3d76d1480f34b3ab9f361c04e1a887ea",
+  "summary": "9 of the 16 listed findings are still open: G55, F1-F6, F11 and F15. F7-F10 and F12-F14 are closed. The repair changes only tests, a test fixture and two reports, so it adds no new money, tenant, sign-in or permission defect. The send gaps are latent: messages.module.ts:59 binds DenyAllCommCapabilityGrants.",
+  "numbering": "F1-F15 are the ids of the repair brief. The earlier report has 16 findings. The repair brief numbered an earlier 15-entry version of it (commit c046fe4c) and omitted the gate [55] finding added in b6838c1c, which is entry 1 of the report now. It is G55 here. So F<n> is entry n+1 of the report's findings array.",
+  "criteria": [
+    {
+      "finding": "G55",
+      "result": "FAIL",
+      "command": "node scripts/check-migration-only-ddl.mjs",
+      "last_line": "backend/src/messages/direct-message-proof.spec-helper.ts:156: direct DDL through $executeRaw tagged template",
+      "note": "Exit 1. Not repaired and not mentioned by the repair. It was never in the repair brief."
+    },
+    {
+      "finding": "F1",
+      "result": "FAIL",
+      "command": "git diff --exit-code --stat 5657c8c0 e4c876af -- <participants, send-policy service and helper, messages-send, scripts>",
+      "last_line": "exit=0 (no change)",
+      "note": "Read at head: addParticipants (conversation-participants.service.ts:26-81) never reads the conversation type. No test committed."
+    },
+    {
+      "finding": "F2",
+      "result": "FAIL",
+      "command": "same diff; read conversation-send-policy.helper.ts",
+      "last_line": "exit=0 (no change)",
+      "note": "helper.ts:101-106 collects only parent->educator and educator->parent. No test committed."
+    },
+    {
+      "finding": "F3",
+      "result": "FAIL",
+      "command": "same diff; read conversation-send-policy.service.ts and helper.ts",
+      "last_line": "exit=0 (no change)",
+      "note": "helper.ts:81-88 classifies only recipients that have a role row, so a recipient with none is never checked. No test committed."
+    },
+    {
+      "finding": "F4",
+      "result": "FAIL",
+      "command": "same diff; read conversation-send-policy.service.ts",
+      "last_line": "exit=0 (no change)",
+      "note": "service.ts:85-118 never checks that a target belongs to this tenant unless it is classified as relationship-bound. No test committed."
+    },
+    {
+      "finding": "F5",
+      "result": "FAIL",
+      "command": "same diff; read service.ts:50-61 and communication/user-block-rules.helper.ts:70",
+      "last_line": "exit=0 (no change)",
+      "note": "An empty audience is not refused: the block check throws only when targets.size > 0. No test committed."
+    },
+    {
+      "finding": "F6",
+      "result": "FAIL",
+      "command": "same diff; read conversation-send-policy.helper.ts",
+      "last_line": "exit=0 (no change)",
+      "note": "helper.ts:74 returns early for a sender who is not relationship-bound; there is no school predicate. No test committed."
+    },
+    {
+      "finding": "F7",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       9 passed, 9 total",
+      "note": "Read: the describe and test titles now name the pair proved and the gaps."
+    },
+    {
+      "finding": "F8",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/messages/direct-message-proof.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "Tests:       122 passed, 122 total",
+      "note": "The non-participant test (line 795) asserts OPERATION_NOT_PERMITTED and nothing stored. Red line without the predicate is the repairer's (1 failed), not re-run."
+    },
+    {
+      "finding": "F9",
+      "result": "PASS",
+      "command": "same repo-contract run",
+      "last_line": "Tests:       122 passed, 122 total",
+      "note": "Five tenant cases read (lines 853-932); freshMessageAttachmentUrl has no school predicate, so the URL case depends on tenant_id alone. Red lines are the repairer's, not re-run."
+    },
+    {
+      "finding": "F10",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       9 passed, 9 total",
+      "note": "toEqual on the first profiles.findFirst where; that call is the attachment helper's (messages-attachment.helper.ts:54), so dropping tenant_id fails it. Query-shape proof only. Red line is the repairer's."
+    },
+    {
+      "finding": "F11",
+      "result": "FAIL",
+      "command": "same diff; grep 'where: { id: dto.conversationId' backend/src/messages/messages-send.service.ts",
+      "last_line": "118:          where: { id: dto.conversationId },",
+      "note": "No tenant predicate, no test committed."
+    },
+    {
+      "finding": "F12",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest src/record-boundaries/messages/FR-027.v1-disabled-guards.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       6 passed, 6 total",
+      "note": "Read message-v1-disabled.spec-helper.ts: Object.assign replaces comm_user_blocks on the root client only; tx keeps its own, so a root read is caught. Red line is the repairer's."
+    },
+    {
+      "finding": "F13",
+      "result": "PASS",
+      "command": "same repo-contract run",
+      "last_line": "Tests:       122 passed, 122 total",
+      "note": "Report line 183 is corrected, and lines 934-995 pin the deny-all binding and four refusals."
+    },
+    {
+      "finding": "F14",
+      "result": "PASS",
+      "command": "same repo-contract run",
+      "last_line": "Tests:       122 passed, 122 total",
+      "note": "TITLE now states disabled in V1 and built-and-enabled not proven, and the describe and test names use it."
+    },
+    {
+      "finding": "F15",
+      "result": "FAIL",
+      "command": "grep jest_repo_contract_floor scripts/ci-local-gates.sh",
+      "last_line": "2817:jest_repo_contract_floor 439",
+      "note": "Floor unchanged."
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/messages/direct-message-proof.spec-helper.ts",
+      "line": 156,
+      "severity": "high",
+      "what": "G55: the fixture runs ALTER TABLE auth.users through $executeRaw, so check-migration-only-ddl.mjs (gate [55]) exits 1 and the branch cannot join. The file is inside the piece's lane (direct-message-proof*), so a builder can close it. The next repair brief must list it."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/messages/conversation-participants.service.ts",
+      "line": 26,
+      "severity": "high",
+      "what": "F1: a direct conversation takes a third member. Needs a refusal here and at send time, outside the lane."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/messages/conversation-send-policy.helper.ts",
+      "line": 101,
+      "severity": "high",
+      "what": "F2: parent->parent and any pair with a student get no relationship or school check. Outside the lane; which pairs may message is a product decision."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/messages/conversation-send-policy.service.ts",
+      "line": 107,
+      "severity": "high",
+      "what": "F3: a recipient whose every role is revoked is accepted and notified. Outside the lane."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/messages/conversation-send-policy.service.ts",
+      "line": 85,
+      "severity": "high",
+      "what": "F4: a foreign-tenant account with no role here, listed by a participant row stamped with this tenant, is accepted. It needs such a row; no write path for one has been shown. Outside the lane."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/messages/conversation-send-policy.service.ts",
+      "line": 50,
+      "severity": "medium",
+      "what": "F5: a send with no remaining counterpart is stored and answered as sent. Outside the lane."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/messages/conversation-send-policy.helper.ts",
+      "line": 74,
+      "severity": "medium",
+      "what": "F6: a role label outside the relationship-bound set removes the school check. Outside the lane; owner decision."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/messages/messages-send.service.ts",
+      "line": 118,
+      "severity": "low",
+      "what": "F11: the conversation timestamp update has no tenant predicate. Outside the lane."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "scripts/ci-local-gates.sh",
+      "line": 2817,
+      "severity": "low",
+      "what": "F15: the repo-contract floor still lets this suite be removed unnoticed. The shared rules bar a builder from moving it: make it a join step, not a builder finding."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "backend/src/messages/direct-message-proof.repo-contract.test.ts",
+      "line": 432,
+      "severity": "low",
+      "what": "The title says a recipient whose account is another tenant's is refused. The test proves it only for one with a teacher role and assignment here; with no role row the send is accepted (F4)."
+    },
+    {
+      "file": "docs/evidence/cloud-tasks/lead-repair-direct-message-proof.md",
+      "line": 0,
+      "severity": "medium",
+      "what": "On the briefs branch. The brief dropped one high finding (G55). A second repair round must regenerate from the 16-entry report, and its lane must include the files of F1-F6 and F11 or those cannot close."
+    }
+  ],
+  "test_runs": [
+    {
+      "file": "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts",
+      "last_line": "Tests:       9 passed, 9 total"
+    },
+    {
+      "file": "backend/src/record-boundaries/messages/FR-027.v1-disabled-guards.spec.ts",
+      "last_line": "Tests:       6 passed, 6 total"
+    },
+    {
+      "file": "backend/src/messages/direct-message-proof.repo-contract.test.ts",
+      "last_line": "Tests:       122 passed, 122 total"
+    },
+    {
+      "file": "backend/src/communication/communication-disclosure-minimisation.spec.ts",
+      "last_line": "Tests:       14 passed, 14 total"
+    }
+  ],
+  "checks": {
+    "tsc --noEmit --incremental false (backend)": "exit 0, no output",
+    "code-quality-subgates.py unbounded-queries": "PASS: 8270 backend files, 1693 findMany calls, zero unbounded",
+    "code-quality-subgates.py god-files": "PASS: 8231 source files scanned with four per-tree floors",
+    "weakened tests, casts, suppressions, baselines": "None in the repair diff. No added cast, suppression, skip, only or todo; no script or baseline change. The unsafe-content assertion is stricter. Moving the payload to a JSON fixture leaves the FR-018 source scan unchanged; only the test reads that file."
+  },
+  "stand_alone": "Against origin/dev (a070271e): 12 commits, 8 files, git merge-tree clean. No new module; RealTimeMessagesModule is registered in app.module.ts. origin/dev has no change since the base to backend/src/messages, ci-local-gates.sh or the DDL check.",
+  "not_done": [
+    "Mutation proofs: not re-run (owner order 05:45 12-23: no mutants or probes). The red lines cited for F7-F10 and F12-F14 are the repairer's.",
+    "Gate sections, including [36], [43], [44] and the operation catalogue check: not run (same order). Only the gate [55] script was run, because it is a listed finding.",
+    "No temporary probe for F1-F6: they are judged from unchanged product code and the earlier verifier's probe results.",
+    "The repairer's candidate patch for F1-F6 and F11 is not on any judged head and was not applied or checked.",
+    "Docker, staging, hosted services and multi-connection PostgreSQL concurrency: not run."
+  ]
+}

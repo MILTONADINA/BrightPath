@@ -102,27 +102,75 @@ export const staffGrant = (overrides: Row = {}): Row =>
     ...overrides,
   });
 
-/** The four tables the reader reads, for one person at one school. */
-export function grantTables(grants: Row[], revocations: Row[] = []) {
+/** The four tables the reader reads, for one person and two schools. */
+export function grantTables(
+  grants: Row[],
+  revocations: Row[] = [],
+  ids = { tenant: TENANT, person: TEACHER, schools: [SCHOOL, SIBLING] },
+) {
   return {
     access_grants: table(grants),
     access_grant_revocations: table(revocations),
     profiles: table([
-      { id: TEACHER, tenant_id: TENANT, status: 'active', archived_at: null },
+      {
+        id: ids.person,
+        tenant_id: ids.tenant,
+        status: 'active',
+        archived_at: null,
+      },
     ]),
     organizations: table(
-      [SCHOOL, SIBLING].map((id) => ({
+      ids.schools.map((id) => ({
         id,
-        tenant_id: TENANT,
+        tenant_id: ids.tenant,
         type: 'school',
         is_active: true,
         archived_at: null,
-        schools: { tenant_id: TENANT, is_active: true },
+        schools: { tenant_id: ids.tenant, is_active: true },
         parent_organization_id: null,
         organizations: null,
       })),
     ),
   };
+}
+
+/**
+ * The refusals every binding shows, each one fact away from the admitting set
+ * of a staff role grant and a named grant of `capability`.
+ */
+export function refusals(
+  capability: string,
+  member: Row = staffGrant(),
+  named: Row = namedGrant(capability),
+): [
+  string,
+  { grants: Row[]; revocations?: Row[]; signed?: Partial<Signed> },
+][] {
+  const one = (fact: Row) => ({ grants: [member, { ...named, ...fact }] });
+  return [
+    ['no named grant', { grants: [member] }],
+    [
+      'an administrator without a named grant',
+      { grants: [{ ...member, role: 'school_administrator' }] },
+    ],
+    ['a grant of another capability', one({ operations: ['lms.quiz.author'] })],
+    ['a grant at the sibling school', one({ organization_id: SIBLING })],
+    ['a grant of another tenant', one({ tenant_id: 'tenant-2' })],
+    ['an ended grant', one({ effective_to: at(-1) })],
+    [
+      'a revoked grant',
+      {
+        grants: [member, named],
+        revocations: [{ grant_id: named.id, tenant_id: named.tenant_id }],
+      },
+    ],
+    ['a delegable grant', one({ delegable: true })],
+    ['a named grant to a person who is not school staff', { grants: [named] }],
+    [
+      'an impersonated request',
+      { grants: [member, named], signed: { actorSub: 'support-1' } },
+    ],
+  ];
 }
 
 /** The stateful LMS fake with one published assignment of SCHOOL. */
@@ -139,6 +187,22 @@ export function lmsWorld(grants: Row[] = [], revocations: Row[] = []) {
   attempts.create = jest.fn((args, journal) =>
     create({ data: { id: randomUUID(), ...args.data } }, journal),
   );
+  Object.assign(tables.lms_assignments.rows[0], {
+    created_at: new Date('2026-09-01T00:00:00Z'),
+    updated_at: new Date('2026-09-01T00:00:00Z'),
+  });
+  // What an extension reads from the published policy it supersedes.
+  Object.assign(tables.lms_assignment_policy_versions.rows[0], {
+    max_score: '100',
+    score_unit: 'points',
+    score_precision: 0,
+    due_local: new Date('2026-11-20T14:00:00Z'),
+    accommodation_rule_ref: 'a0000000-0000-4000-8000-0000000acc01',
+    extension_rule_ref: 'rule-e',
+    lateness_rule_ref: 'rule-l',
+    correction_rule_ref: 'rule-c',
+    appeal_rule_ref: 'rule-p',
+  });
   const reader = grantTables(grants, revocations);
   const client = Object.assign(prisma as object, {
     access_grants: reader.access_grants,

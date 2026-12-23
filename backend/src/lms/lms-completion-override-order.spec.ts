@@ -414,6 +414,42 @@ describe('FR-014 order of completion, revocation and override events', () => {
     expect(f.db.count('lms_prerequisite_graph_versions')).toBe(2);
   });
 
+  const pinModuleA = (f: ReturnType<typeof fixture>, version: number) =>
+    f.db.tables.lms_unlock_overrides.push({
+      id: 'pin-1',
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      course_id: course,
+      module_id: A,
+      learner_id: null,
+      kind: 'prerequisite',
+      corrected_version: version,
+      created_at: PAST,
+    });
+
+  it('a pinned graph version older than the newest 500 still gates its module', async () => {
+    const f = fixture();
+    for (let version = 2; version <= 501; version++)
+      f.db.tables.lms_prerequisite_graph_versions.push({
+        id: `graph-${version}`,
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        course_id: course,
+        version,
+        edges: [],
+      });
+    pinModuleA(f, 1);
+    await expect(f.unlocked()).resolves.toBe(false);
+  });
+
+  it('refuses, and unlocks nothing, when a pinned graph version is not on file', async () => {
+    const f = fixture();
+    pinModuleA(f, 999);
+    await expect(f.unlocked()).rejects.toMatchObject({
+      response: { code: 'LMS_PREREQUISITE_GRAPH_INVALID' },
+    });
+  });
+
   it('refuses, and unlocks nothing, when a stored edge set is unreadable', async () => {
     const f = fixture();
     for (const edges of ['broken', [{ module_id: A }]]) {

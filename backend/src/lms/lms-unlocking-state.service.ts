@@ -104,9 +104,28 @@ export class LmsUnlockingStateService {
       if (o.kind === 'prerequisite')
         graphFor.set(o.module_id, o.corrected_version);
     }
-    // A stored edge set that is not a list of edges refuses: it never unlocks.
+    // A pinned version may be older than the newest graphs read above.
+    const unread = units.flatMap((u) => {
+      const pinned = graphFor.get(u.id);
+      return pinned === undefined || graphs.some((g) => g.version === pinned)
+        ? []
+        : [pinned];
+    });
+    const older = unread.length
+      ? await this.prisma.lms_prerequisite_graph_versions.findMany({
+          where: { ...scope, version: { in: [...new Set(unread)] } },
+          select: { version: true, edges: true },
+          take: MAX_MODULES,
+        })
+      : [];
+    const known = [...graphs, ...older];
+    // A version that is not on file, or a stored edge set that is not a list of
+    // edges, refuses: it never unlocks.
     const edgesOf = (version: number | undefined): LmsPrerequisiteEdge[] => {
-      const stored = graphs.find((g) => g.version === version)?.edges ?? [];
+      const graph = known.find((g) => g.version === version);
+      if (version !== undefined && !graph)
+        throw new ConflictException({ code: 'LMS_PREREQUISITE_GRAPH_INVALID' });
+      const stored = graph?.edges ?? [];
       const list: unknown[] = Array.isArray(stored) ? stored : [];
       const read = list.filter(isEdge);
       if (!Array.isArray(stored) || read.length !== list.length)

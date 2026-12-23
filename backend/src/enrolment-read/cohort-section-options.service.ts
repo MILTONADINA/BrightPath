@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { keysetPage, LIST_MAX } from './cohort-section-link-view.helper';
 
@@ -35,11 +36,12 @@ export class CohortSectionOptionsService {
         is_active: true,
         // A section is this school's only through its class (INV-TENANCY-013).
         classes: { ...school, academic_year_id: period.academic_year_id },
-        ...(query.cursor ? { id: { gt: query.cursor } } : {}),
       },
       select: { id: true, name: true, classes: { select: { name: true } } },
       orderBy: { id: 'asc' },
       take: limit + 1,
+      // API-PAGE-AC-002: a cursor from another school or year is refused.
+      ...callerCursorArgs(query.cursor),
     });
     return keysetPage(
       rows.map((row) => ({

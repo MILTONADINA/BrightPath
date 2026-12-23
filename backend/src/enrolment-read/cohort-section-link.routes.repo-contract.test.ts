@@ -9,6 +9,7 @@ import {
   type ExecutionContext,
   type INestApplication,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { approverOperation } from '../approver-grants/approver-families';
@@ -359,6 +360,133 @@ describe('BP-ENROLMENT-CREATE-001 FR-013 the cohort-to-section link routes', () 
     }).expect(200);
     expect(rest.body.data[0].id).not.toBe(page.body.data[0].id);
     await options(drafter, { limit: 101 }).expect(400);
+  });
+
+  /** A second academic year at the school, with its own cohort and section. */
+  async function laterYear() {
+    const scope = { tenant_id: tenantId, organization_id: school.schoolId };
+    const year = await prisma.academic_years.create({
+      data: {
+        tenant_id: tenantId,
+        name: `2027 ${school.schoolId}`,
+        start_date: new Date('2027-01-01T00:00:00Z'),
+        end_date: new Date('2027-12-31T00:00:00Z'),
+        status: 'draft',
+      },
+      select: { id: true },
+    });
+    const calendar = await prisma.academic_calendar_versions.create({
+      data: {
+        ...scope,
+        academic_year_id: year.id,
+        version_no: 1,
+        status: 'draft',
+        created_by: randomUUID(),
+      },
+      select: { id: true },
+    });
+    await prisma.academic_calendar_terms.create({
+      data: {
+        ...scope,
+        version_id: calendar.id,
+        term_no: 1,
+        label: 'Term 1',
+        starts_on: new Date('2027-01-05T00:00:00Z'),
+        ends_on: new Date('2027-04-03T00:00:00Z'),
+      },
+    });
+    // A published cohort needs a published calendar.
+    await prisma.$executeRaw(Prisma.sql`
+      SELECT public.academic_calendar_publish(
+        ${tenantId}::uuid, ${school.schoolId}::uuid, ${calendar.id}::uuid,
+        ${randomUUID()}::uuid)`);
+    const cohort = await seedCohort(prisma, {
+      ...school,
+      calendarId: calendar.id,
+    });
+    const klass = await prisma.classes.create({
+      data: {
+        ...scope,
+        academic_year_id: year.id,
+        grade_level_id: school.gradeLevelId,
+        name: 'Later class',
+      },
+      select: { id: true },
+    });
+    const section = await prisma.class_sections.create({
+      data: { tenant_id: tenantId, class_id: klass.id, name: 'Later' },
+      select: { id: true },
+    });
+    return { cohortId: cohort, sectionId: section.id };
+  }
+
+  const altered = (id: string) =>
+    `${id.slice(0, -1)}${id.endsWith('0') ? '1' : '0'}`;
+  const refusedCursor = async (call: request.Test) => {
+    const response = await call;
+    expect(response.status).toBe(400);
+    expect(JSON.stringify(response.body)).toContain('Invalid pagination cursor');
+  };
+  /** Every id met by following nextCursor one row at a time. */
+  async function walk(
+    page: (query: Record<string, string | number>) => request.Test,
+  ): Promise<string[]> {
+    const met: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const response = await page(
+        cursor ? { limit: 1, cursor } : { limit: 1 },
+      ).expect(200);
+      met.push(...(response.body.data as { id: string }[]).map((r) => r.id));
+      cursor = response.body.meta.nextCursor as string | null;
+    } while (cursor && met.length < 100);
+    return met;
+  }
+  const idsOf = (body: { data: { id: string }[] }) =>
+    body.data.map((row) => row.id);
+
+  it('API-PAGE-AC-002 a link cursor belongs to its school and walks the list once', async () => {
+    await draft(drafter).expect(201);
+    const all = idsOf((await list(drafter).expect(200)).body);
+    expect(all.length).toBeGreaterThan(1);
+    await refusedCursor(
+      list(siblingAdmin, sibling.schoolId).query({ cursor: all[0] }),
+    );
+    await refusedCursor(list(drafter).query({ cursor: altered(all[0]) }));
+    await expect(walk((q) => list(drafter).query(q))).resolves.toEqual(all);
+  });
+
+  it('API-PAGE-AC-002 a section cursor belongs to its school and cohort year and walks the list once', async () => {
+    const later = await laterYear();
+    const siblingCohort = await seedCohort(prisma, sibling);
+    const all = idsOf((await options(drafter).expect(200)).body);
+    expect(all.length).toBeGreaterThan(1);
+    expect(
+      idsOf(
+        (
+          await options(drafter, { cohort_version_id: later.cohortId }).expect(
+            200,
+          )
+        ).body,
+      ),
+    ).toEqual([later.sectionId]);
+    // Issued at this school, offered at the sibling school.
+    await refusedCursor(
+      options(
+        siblingAdmin,
+        { cohort_version_id: siblingCohort, cursor: all[0] },
+        sibling.schoolId,
+      ),
+    );
+    // Issued for one cohort version, offered with another.
+    await refusedCursor(
+      options(drafter, {
+        cohort_version_id: later.cohortId,
+        cursor: all[0],
+      }),
+    );
+    await refusedCursor(options(drafter, { cursor: altered(all[0]) }));
+    await expect(walk((q) => options(drafter, q))).resolves.toEqual(all);
   });
 
   it('FR-013.a the section list needs the enrolment capability at the school of the cohort', async () => {

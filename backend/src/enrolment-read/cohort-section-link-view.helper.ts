@@ -1,5 +1,6 @@
 /** Feature 96 FR-013: what a link route answers, its refusals and one school's page. */
 import { ConflictException } from '@nestjs/common';
+import { callerCursorArgs } from '../common/keyset-pagination.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 
 /** The link without its tenant. */
@@ -30,11 +31,12 @@ export async function sectionLinkPage(
     where: {
       tenant_id: tenantId,
       organization_id: organizationId,
-      ...(query.cursor ? { id: { gt: query.cursor } } : {}),
     },
     select: LINK_VIEW,
     orderBy: { id: 'asc' },
     take: limit + 1,
+    // API-PAGE-AC-002: refused unless the row is in this query's own where.
+    ...callerCursorArgs(query.cursor),
   });
   const page = keysetPage(rows, limit);
   return {

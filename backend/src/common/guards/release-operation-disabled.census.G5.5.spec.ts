@@ -57,7 +57,8 @@ import {
 // FR-012 asset.stock.lot.quarantine_expired adds POST /api/v1/assets/stores/lots/quarantine-expired: 3239 -> 3240.
 // Integration round 4 adds the current publication-policy GET (measured).
 // Wave c1 (sixteen) and the three approver naming routes: 3241 -> 3260.
-const COMPILED_BINDINGS = 3260;
+// The two school capability grant routes on dev: 3260 -> 3262 (measured).
+const COMPILED_BINDINGS = 3262;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
 // Amendment 6: drain, payment-cleanup, subscription-lifecycle, event-feed-retention,
@@ -81,7 +82,8 @@ const COMPILED_BINDINGS = 3260;
 // operator bindings; no new controller or boot exemption.
 // Integration round 4 types only that school-own, effect-free read (measured).
 // Sixteen wave c1 and three approver bindings, none admitted: 169 -> 188.
-const TYPED_CATALOGUE_BINDINGS = 188;
+// The two school capability grant bindings, none admitted: 188 -> 190 (measured).
+const TYPED_CATALOGUE_BINDINGS = 190;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',

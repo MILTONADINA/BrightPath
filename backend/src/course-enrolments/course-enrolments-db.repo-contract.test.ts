@@ -32,6 +32,7 @@ const STUDENT = uid(3, 1); // registers through the journey
 const OLD_STUDENT = uid(3, 2); // registered before the migration
 const PLANT_STUDENT = uid(3, 3); // predicate proofs
 const OTHER_STUDENT = uid(3, 4);
+const LEAVER = uid(3, 5); // hard-deleted at the end
 const YEAR = uid(4, 1);
 const COURSE = uid(5, 1);
 const O1 = uid(6, 1);
@@ -153,7 +154,7 @@ const BEFORE: Step[] = [
     tenant_id: TENANT,
     type: 'school',
   }),
-  ...[STUDENT, OLD_STUDENT, PLANT_STUDENT, OTHER_STUDENT].map((id, i) =>
+  ...[STUDENT, OLD_STUDENT, PLANT_STUDENT, OTHER_STUDENT, LEAVER].map((id, i) =>
     insert(`student-${i}`, 'students', {
       id,
       tenant_id: TENANT,
@@ -472,12 +473,51 @@ describe('FR-020 course enrolments on the replayed migration chain', () => {
           label: `${table}-access`,
           sql: `SELECT c.relrowsecurity AS rls,
                   has_table_privilege('anon', c.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER') AS anon,
-                  has_table_privilege('authenticated', c.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER') AS authenticated,
-                  has_table_privilege('service_role', c.oid, 'INSERT') AS service
+                  has_table_privilege('authenticated', c.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER') AS authenticated
                 FROM pg_class c WHERE c.oid = 'public.${table}'::regclass`,
         },
       );
     }
+    // The backend's own role writes the seat and the transition; then the
+    // learner is removed, which takes the seat and its enrolment records.
+    steps.push(
+      insert(
+        'leaver-aggregate',
+        'tertiary_registration_aggregates',
+        aggregateRow(uid(8, 3), LEAVER, 'leaver-intent'),
+      ),
+      { label: 'as-backend', sql: 'SET ROLE service_role' },
+      insert('leaver-seat', 'tertiary_course_reservations', {
+        ...seat({
+          aggregate_id: uid(8, 3),
+          offering_id: O1,
+          student_id: LEAVER,
+        }),
+      }),
+      transition('leaver-drop', 'drop', LEAVER, O1),
+      release('leaver-drop-seat', LEAVER, O1),
+      enrolments('leaver-recorded', LEAVER),
+      { label: 'as-owner', sql: 'RESET ROLE' },
+      insert('second-seat', 'tertiary_course_reservations', {
+        ...seat({
+          aggregate_id: uid(8, 3),
+          offering_id: O2,
+          student_id: LEAVER,
+        }),
+      }),
+      {
+        label: 'seat-removed',
+        sql: 'DELETE FROM public.tertiary_course_reservations WHERE student_id = $1 AND offering_id = $2',
+        values: [LEAVER, O2],
+      },
+      enrolments('after-seat-removed', LEAVER),
+      {
+        label: 'leaver-removed',
+        sql: 'DELETE FROM public.students WHERE id = $1',
+        values: [LEAVER],
+      },
+      enrolments('leaver-gone', LEAVER),
+    );
 
     out = JSON.parse(
       execFileSync(
@@ -598,8 +638,21 @@ describe('FR-020 course enrolments on the replayed migration chain', () => {
       for (const verb of ['update', 'delete', 'truncate'])
         expect(refusal(`${table}-${verb}`)).toMatch(/append-only/);
       expect(rows(`${table}-access`)).toEqual([
-        { rls: true, anon: false, authenticated: false, service: true },
+        { rls: true, anon: false, authenticated: false },
       ]);
     }
+  });
+
+  it('AC2 the backend role starts and ends an enrolment', () => {
+    expect(rows('leaver-recorded')).toEqual([
+      expect.objectContaining({ offering_id: O1, reason: 'dropped' }),
+    ]);
+  });
+
+  it('AC5 removing a seat or a learner still takes its enrolment records', () => {
+    expect(rows('seat-removed')).toEqual([]);
+    expect(rows('after-seat-removed')).toEqual(rows('leaver-recorded'));
+    expect(rows('leaver-removed')).toEqual([]);
+    expect(rows('leaver-gone')).toEqual([]);
   });
 });

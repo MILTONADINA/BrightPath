@@ -8,18 +8,18 @@
 --   a later migration drops the triggers bp_course_enrolment_start on
 --   tertiary_course_reservations and bp_course_enrolment_end on
 --   tertiary_registration_transitions; the recorded facts stay. Removing the two
---   tables loses every enrolment written since apply, so export them first. While
---   the tables exist, a hard delete of a learner, offering or seat they name is
---   refused.
+--   tables loses every enrolment written since apply, so export them first.
+-- Delete rules follow the seat's: a record leaves only with its tenant, learner,
+--   seat or transition (cascade), so no delete that works today is refused.
 BEGIN;
 
 CREATE TABLE public.tertiary_course_enrolments (
   id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id       uuid NOT NULL REFERENCES public.tenants(id) ON DELETE RESTRICT,
+  tenant_id       uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
   organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE RESTRICT,
-  student_id      uuid NOT NULL REFERENCES public.students(id) ON DELETE RESTRICT,
+  student_id      uuid NOT NULL REFERENCES public.students(id) ON DELETE CASCADE,
   offering_id     uuid NOT NULL REFERENCES public.course_offerings(id) ON DELETE RESTRICT,
-  reservation_id  uuid NOT NULL REFERENCES public.tertiary_course_reservations(id) ON DELETE RESTRICT,
+  reservation_id  uuid NOT NULL REFERENCES public.tertiary_course_reservations(id) ON DELETE CASCADE,
   aggregate_id    uuid,
   transition_id   uuid,
   enrolled_at     timestamptz NOT NULL DEFAULT now(),
@@ -34,7 +34,7 @@ CREATE INDEX idx_tertiary_course_enrolments_learner
 
 CREATE TABLE public.tertiary_course_enrolment_ends (
   id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id       uuid NOT NULL REFERENCES public.tenants(id) ON DELETE RESTRICT,
+  tenant_id       uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
   organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE RESTRICT,
   enrolment_id    uuid NOT NULL,
   transition_id   uuid NOT NULL,
@@ -44,10 +44,10 @@ CREATE TABLE public.tertiary_course_enrolment_ends (
   CONSTRAINT tertiary_course_enrolment_ends_enrolment_key UNIQUE (enrolment_id),
   CONSTRAINT tertiary_course_enrolment_ends_enrolment_fk
     FOREIGN KEY (enrolment_id, tenant_id, organization_id)
-    REFERENCES public.tertiary_course_enrolments (id, tenant_id, organization_id) ON DELETE RESTRICT,
+    REFERENCES public.tertiary_course_enrolments (id, tenant_id, organization_id) ON DELETE CASCADE,
   CONSTRAINT tertiary_course_enrolment_ends_transition_fk
     FOREIGN KEY (transition_id, tenant_id)
-    REFERENCES public.tertiary_registration_transitions (id, tenant_id) ON DELETE RESTRICT
+    REFERENCES public.tertiary_registration_transitions (id, tenant_id) ON DELETE CASCADE
 );
 
 CREATE INDEX idx_tertiary_course_enrolment_ends_scope
@@ -59,6 +59,11 @@ LANGUAGE plpgsql
 SET search_path = public
 AS $$
 BEGIN
+  -- A delete from inside a foreign-key cascade (trigger depth > 1) takes the
+  -- record with its parent; a direct UPDATE, DELETE or TRUNCATE is refused.
+  IF TG_OP = 'DELETE' AND pg_trigger_depth() > 1 THEN
+    RETURN OLD;
+  END IF;
   RAISE EXCEPTION '% rows are append-only', TG_TABLE_NAME
     USING ERRCODE = 'insufficient_privilege';
 END;

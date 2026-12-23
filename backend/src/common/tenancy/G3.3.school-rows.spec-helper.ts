@@ -1,4 +1,6 @@
 /** INV-TENANCY-099: rows decided inside one school. */
+import type { Prisma } from '@prisma/client';
+import { AcademicPublicationDraftAssessmentsController } from '../../academic-publication/academic-publication-draft-assessments.controller';
 import { AcademicPublicationReadsController } from '../../academic-publication/academic-publication-reads.controller';
 import { GradePublishedReadService } from '../../academic-publication/grade-published-read.service';
 import { GradeReviewQueueService } from '../../academic-publication/grade-review-queue.service';
@@ -299,18 +301,166 @@ export const proveTimetable: Prover = async (route) => {
   };
 };
 
-/** The in-handler academic admission of the published and history reads. */
+/**
+ * The awaiting-publication read (FR-020) holds its school predicate in the
+ * handler's own queries. The assessment answers only when both predicates are
+ * present, and the reported scope is what the version query actually binds.
+ */
+function awaitingReads(seen: (scope: string) => void) {
+  const inScope = (where: { tenant_id?: string; organization_id?: string }) =>
+    where.tenant_id === TENANT_A && where.organization_id === LEAF_A1;
+  return {
+    assessment_definitions: { findFirst: () => Promise.resolve(null) },
+    assessments: {
+      findFirst: ({ where }: { where: Record<string, string> }) =>
+        Promise.resolve(
+          inScope(where)
+            ? {
+                id: 'assessment-1',
+                class_section_id: 'class-1',
+                subject_id: 'subject-1',
+              }
+            : null,
+        ),
+    },
+    $queryRaw: (sql: Prisma.Sql) => {
+      const bound = (column: string) =>
+        String(
+          sql.values[
+            sql.strings.findIndex((s) => s.trimEnd().endsWith(`${column} =`))
+          ],
+        );
+      seen(`ADMIT:${bound('tenant_id')}:${bound('organization_id')}`);
+      return Promise.resolve([]);
+    },
+  };
+}
+
+/**
+ * The drafter's own assessment list (FR-022). The reported scope is what the
+ * assessment query binds, and only when the assignment lookup was also scoped
+ * to that school.
+ */
+export const proveDrafterRead: Prover = async (route) => {
+  requireHandler(
+    route,
+    AcademicPublicationDraftAssessmentsController,
+    'listDraftAssessments',
+  );
+  const role = holderOfAny(route, [
+    ...academicPublicationListACapabilities(OPS.GRADE_DRAFT_ASSESSMENTS_READ),
+  ]);
+  const decide = async (
+    tenant: string,
+    profileSchool: string | null,
+    extra: Extra = {},
+    revoked = false,
+  ) => {
+    const w = grantWorld();
+    const id = w.grant(tenant, LEAF_A1, role);
+    if (revoked) w.revoke(tenant, id);
+    let assignedSchools = 'NOT_QUERIED';
+    let bound = 'NOT_QUERIED';
+    const prisma = {
+      ...w.prisma,
+      profiles: table(
+        [
+          {
+            id: PRINCIPAL_A1,
+            tenant_id: TENANT_A,
+            organization_id: profileSchool,
+            school_id: null,
+          },
+        ],
+        [],
+      ),
+      staff: { findFirst: () => Promise.resolve(null) },
+      tenants: { findUnique: () => Promise.resolve({ timezone: 'UTC' }) },
+      class_subjects: {
+        findMany: ({ where }: { where: { class_sections: unknown } }) => {
+          assignedSchools = JSON.stringify(where.class_sections);
+          return Promise.resolve([
+            {
+              class_section_id: 'section-1',
+              subject_id: 'subject-1',
+              class_sections: {
+                id: 'section-1',
+                classes: { organization_id: LEAF_A1 },
+              },
+              subjects: { id: 'subject-1', name: 'Maths' },
+            },
+          ]);
+        },
+      },
+      assessments: {
+        findMany: ({ where }: { where: Record<string, string> }) => {
+          bound = assignedSchools.includes(`["${where.organization_id}"]`)
+            ? `ADMIT:${where.tenant_id}:${where.organization_id}`
+            : 'UNSCOPED';
+          return Promise.resolve([]);
+        },
+      },
+      assessment_definitions: {
+        findMany: ({ where }: { where: Record<string, string> }) => {
+          if (where.organization_id !== LEAF_A1) bound = 'UNSCOPED';
+          return Promise.resolve([]);
+        },
+      },
+    };
+    const controller = await fromModule(
+      AcademicPublicationDraftAssessmentsController,
+      prisma,
+      [],
+    );
+    const req = sessionRequest(route, extra);
+    return outcome(
+      () => controller.listDraftAssessments(req as never, {}),
+      () => bound,
+    );
+  };
+  const admit = `ADMIT:${TENANT_A}:${LEAF_A1}`;
+  const actual: Record<string, string> = {
+    positive: await decide(TENANT_A, null),
+    siblingProfile: await decide(TENANT_A, LEAF_A2),
+    foreignTenant: await decide(TENANT_B, null),
+    impersonated: await decide(TENANT_A, null, IMPERSONATED),
+    revoked: await decide(TENANT_A, null, {}, true),
+  };
+  for (const [name, extra] of Object.entries(NAMES_SIBLING))
+    actual[name] = await decide(TENANT_A, null, extra);
+  const refused = `403 ${ErrorCode.ACADEMIC_CAPABILITY_NOT_GRANTED}`;
+  return {
+    actual,
+    expected: {
+      positive: admit,
+      siblingProfile: '403',
+      foreignTenant: refused,
+      impersonated: '403',
+      revoked: refused,
+      ...same(Object.keys(NAMES_SIBLING), admit),
+    },
+  };
+};
+
+/** The in-handler academic admission of the staff grade reads. */
 export const proveAcademicRead: Prover = async (route) => {
   requireHandler(
     route,
     AcademicPublicationReadsController,
     'listPublished',
     'history',
+    'listAwaitingPublication',
   );
-  const history = route.handler.name === 'history';
+  const handler = route.handler.name;
+  const history = handler === 'history';
+  const awaiting = handler === 'listAwaitingPublication';
   const role = holderOfAny(route, [
     ...academicPublicationListACapabilities(
-      history ? OPS.GRADE_HISTORY_READ : OPS.GRADE_PUBLISHED_READ,
+      history
+        ? OPS.GRADE_HISTORY_READ
+        : awaiting
+          ? OPS.GRADE_AWAITING_PUBLICATION_READ
+          : OPS.GRADE_PUBLISHED_READ,
     ),
   ]);
   const world = (tenant: string, profileSchool: string | null) => {
@@ -334,10 +484,11 @@ export const proveAcademicRead: Prover = async (route) => {
   };
   const decide = async (prisma: object, extra: Extra = {}) => {
     let actor: AcademicActor | undefined;
+    let bound = 'NOT_QUERIED';
     const record = (a: AcademicActor) => Promise.resolve((actor = a));
     const controller = await fromModule(
       AcademicPublicationReadsController,
-      prisma,
+      awaiting ? { ...prisma, ...awaitingReads((s) => (bound = s)) } : prisma,
       [
         {
           provide: GradePublishedReadService,
@@ -349,11 +500,15 @@ export const proveAcademicRead: Prover = async (route) => {
     const req = sessionRequest(route, extra);
     const query = { assessment_id: 'assessment-1' };
     return outcome(
+      () => {
+        if (history)
+          return controller.history(req as never, 'learner-1', query);
+        return awaiting
+          ? controller.listAwaitingPublication(req as never, query)
+          : controller.listPublished(req as never, query);
+      },
       () =>
-        history
-          ? controller.history(req as never, 'learner-1', query)
-          : controller.listPublished(req as never, query),
-      () => `ADMIT:${actor?.tenantId}:${actor?.organizationId}`,
+        awaiting ? bound : `ADMIT:${actor?.tenantId}:${actor?.organizationId}`,
     );
   };
   const live = world(TENANT_A, null);

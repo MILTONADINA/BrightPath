@@ -260,6 +260,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic-publication/grades/drafts/{assessmentId}/bulk-transform/preview',
     tags: ['Academic Publication'],
   },
+  AcademicPublicationDraftAssessmentsController_listDraftAssessments: {
+    method: 'GET',
+    path: '/api/v1/academic-publication/grades/draft-assessments',
+    tags: ['Academic Publication'],
+  },
   AcademicPublicationGradesController_draftCohort: {
     method: 'GET',
     path: '/api/v1/academic-publication/grades/drafts/{assessmentId}/cohort',
@@ -313,6 +318,11 @@ export const API_OPERATIONS = {
   AcademicPublicationReadsController_history: {
     method: 'GET',
     path: '/api/v1/academic-publication/grades/history/{learnerId}',
+    tags: ['Academic Publication'],
+  },
+  AcademicPublicationReadsController_listAwaitingPublication: {
+    method: 'GET',
+    path: '/api/v1/academic-publication/grades/awaiting-publication',
     tags: ['Academic Publication'],
   },
   AcademicPublicationReadsController_listPublished: {

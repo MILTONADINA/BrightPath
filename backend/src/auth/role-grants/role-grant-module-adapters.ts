@@ -55,12 +55,17 @@ export const ACADEMIC_PUBLICATION_LIST_A: Readonly<
   'academic-publication.grade.draft.save': 'BP-GRADE-DRAFT-001',
   // INV-AUTHZ-046: the draft operation's supporting read (roster + latest versions).
   'academic-publication.grade.draft.cohort.read': 'BP-GRADE-DRAFT-001',
+  // FR-022: the drafter's own input choices (the assessments they teach).
+  'academic-publication.grade.draft.assessments.read': 'BP-GRADE-DRAFT-001',
   'academic-publication.grade.submit': 'BP-GRADE-SUBMIT-001',
   'academic-publication.grade.decide': 'BP-GRADE-APPROVE-001',
   'academic-publication.grade.review-queue.read': 'BP-GRADE-APPROVE-001',
   'academic-publication.grade.publish': 'BP-GRADE-PUBLISH-001',
   // INV-AUTHZ-046: the publisher reads back the projection it published.
   'academic-publication.grade.published.read': 'BP-GRADE-PUBLISH-001',
+  // FR-020: the publisher's own input choices; approved, unpublished versions.
+  'academic-publication.grade.awaiting-publication.read':
+    'BP-GRADE-PUBLISH-001',
   'academic-publication.grade.correct': 'BP-GRADE-CORRECT-001',
   'academic-publication.grade.withdraw': 'BP-GRADE-WITHDRAW-001',
   // INV-AUTHZ-046: every duty that appends a version reads that history back.

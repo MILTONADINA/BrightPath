@@ -82,6 +82,12 @@ const ENTRIES = [
   },
 ] as const;
 
+/** Further supporting reads a row holds beside its read-back (FR-020, FR-022). */
+const OTHER_READS: Readonly<Record<string, readonly string[]>> = {
+  'BP-GRADE-DRAFT-001': ['publication.grade.draft.assessments.read'],
+  'BP-GRADE-PUBLISH-001': ['publication.grade.awaiting.read'],
+};
+
 /** Neighbouring routes on the same controllers that no list A row admits here. */
 const UNCATALOGUED = [
   {
@@ -146,7 +152,7 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 30, 32, 33 grade write release-catalogue e
         RELEASE_CATALOGUE_ENTRIES.filter(
           (e) => e.requirement_id === requirement,
         ).map((e) => e.catalogue_operation_id),
-      ).toEqual([readBack, id]);
+      ).toEqual([readBack, ...(OTHER_READS[requirement] ?? []), id]);
     },
   );
 

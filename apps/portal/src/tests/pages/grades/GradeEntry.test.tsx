@@ -11,6 +11,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+// The teacher's own list (FR-022) is not under test here: not admitted.
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({ useIsOperationAdmitted: () => false }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get: vi.fn(), put: vi.fn(), post: vi.fn() } }));
 vi.mock('@/lib/api/grades/assessments', () => ({ fetchAssessmentById: vi.fn() }));
 vi.mock('@/lib/api/teacher-portal', () => ({ teacherPortalService: { getClassRoster: vi.fn() } }));

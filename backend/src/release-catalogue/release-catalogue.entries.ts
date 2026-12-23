@@ -297,8 +297,8 @@ function financeOperation(spec: FinanceOperationSpec): CatalogueEntry {
 // catalogue id is the dotted release id of the same operation, never a second
 // semantic operation. The role-grant map in auth/role-grants/role-grant-module-adapters.ts admits a live
 // grant of publish for the first read, of approve, correct OR withdraw for the
-// second, and of draft for the third only (the draft grant admits no other
-// read). Listing is not enabling: each
+// second, and of draft for the third (and for the drafter's own assessment
+// list, FR-022; it admits no other duty's read). Listing is not enabling: each
 // binding is served only when the active manifest admits its exact operation id,
 // and a route not listed here stays UNMAPPED and answers 404
 // RELEASE.OPERATION.DISABLED in a release-restricted runtime.
@@ -2921,6 +2921,22 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     projection:
       'published version rows and their state only; no rank, ability or risk field',
   }),
+  // FR-020 (provisional): part of the grade publication journey of list A row
+  // 33. Whether the first-release manifest names it is the owner's (BM-028).
+  academicPublicationRead({
+    id: 'publication.grade.awaiting.read',
+    binding: 'GET /api/v1/academic-publication/grades/awaiting-publication',
+    requirement: 'BP-GRADE-PUBLISH-001',
+    acceptanceIds: ['BP-GRADE-PUBLISH-AC-001'],
+    purpose:
+      'read the approved, unpublished versions of one assessment that the publisher can publish',
+    resourceScope:
+      'the latest version of each learner, only while approved, inside the caller tenant and leaf school',
+    dutySeparation:
+      'read-only; approval puts a version in this list and only the publish duty takes it out',
+    projection:
+      'version and learner identifiers, number, state, value and maximum; no reason, actor, review or history field',
+  }),
   academicPublicationRead({
     id: 'publication.grade.history.read',
     binding: 'GET /api/v1/academic-publication/grades/history/:learnerId',
@@ -2961,9 +2977,25 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     resourceScope:
       'the draft roster of one assessment inside the caller tenant and leaf school, at most 100 learners per response',
     dutySeparation:
-      'read-only; the draft duty alone changes what this read returns, and the draft grant admits no other read',
+      'read-only; the draft duty alone changes what this read returns, and the draft grant admits no other duty read',
     projection:
       'roster labels, the exact maximum and each listed learner newest version; no rank, ability or risk field',
+  }),
+  // FR-022 (provisional): the teacher's way into list A row 30. Whether the
+  // first-release manifest names it is the owner's (BM-028).
+  academicPublicationRead({
+    id: 'publication.grade.draft.assessments.read',
+    binding: 'GET /api/v1/academic-publication/grades/draft-assessments',
+    requirement: 'BP-GRADE-DRAFT-001',
+    acceptanceIds: ['BP-GRADE-DRAFT-AC-001'],
+    purpose:
+      'list the assessments of the drafter own current teaching assignments, to open grade entry from',
+    resourceScope:
+      'assessments matching the caller current class and subject assignments inside the caller tenant and leaf school',
+    dutySeparation:
+      'read-only; assignment and definition change what this read returns, never the draft duty',
+    projection:
+      'assessment identifier, name, subject, class and maximum; no learner data',
   }),
 
   // ------------------ LEARNER BATCH INPUT CHOICES (feature 96, INV-AUTHZ-046)

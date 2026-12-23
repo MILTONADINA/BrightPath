@@ -15,6 +15,7 @@ export async function loadReviewQueueVersions(
   assessmentId: string,
   limit: number,
   cursor?: string,
+  states: readonly string[] = REVIEW_QUEUE_STATES,
 ): Promise<GradeVersionRow[]> {
   const scope = versionScope(actor);
   const selected = await db.$queryRaw<{ id: string }[]>(Prisma.sql`
@@ -28,7 +29,7 @@ export async function loadReviewQueueVersions(
         ${cursor ? Prisma.sql`AND learner_id > ${cursor}::uuid` : Prisma.empty}
       ORDER BY learner_id, version DESC
     ) AS latest
-    WHERE state IN (${Prisma.join(REVIEW_QUEUE_STATES)})
+    WHERE state IN (${Prisma.join([...states])})
     ORDER BY learner_id
     LIMIT ${limit + 1}
   `);

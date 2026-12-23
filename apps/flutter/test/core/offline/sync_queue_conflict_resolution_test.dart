@@ -202,7 +202,7 @@ void main() {
         makeOp(
           id: 'c-immutable',
           entityId: 'visit-2',
-          table: 'clinic_visits',
+          table: 'security_rounds',
           userId: 'user-1',
           data: original,
           status: SyncStatus.conflicted,

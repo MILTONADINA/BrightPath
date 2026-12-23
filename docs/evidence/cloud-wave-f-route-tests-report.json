@@ -3,6 +3,7 @@
   "brief": "lead-build-wave-f-route-tests.md: one successful write through the route for J147, J148, J149",
   "base": "ce16a0c2696d18dc2ff7dbead4e9320d91af6e70 (feature/cloud-wave-f-fix1-20261222)",
   "branch": "feature/cloud-wave-f-route-tests-20261222",
+  "head": "5a83da3dabe7e12fc511715ef1fbefb387a2f633 (last code commit; only this report changes after it)",
   "spec_map": [
     {
       "criterion": "J147 route test: a successful write through the real wiring",
@@ -36,7 +37,7 @@
   "changed_assertions": [],
   "commits": [
     "5a83da3dabe7e12fc511715ef1fbefb387a2f633 test(wave-f): J149 one engagement computation through the real route",
-    "this report (the next commit)"
+    "the report commits that follow it"
   ],
   "checks": {
     "typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no output",

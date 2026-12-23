@@ -1,0 +1,112 @@
+{
+  "verdict": "ACCEPT",
+  "head": "843446f7899417f773071e24c7be7069089123bf",
+  "base": "fix/portal-finance-approvals-final-20261223",
+  "range": "c3f477b682..843446f789 (15 files; no backend, packages or openapi change)",
+  "criteria": [
+    {
+      "criterion": "1. Money screens: does any control act without the server deciding?",
+      "answer": "No. Holds, by reading plus the spec test.",
+      "evidence": [
+        "The range changes no page file. The only component change is the accessible name of the statement selector: apps/portal/src/components/finance/StatementDialog.tsx:93,99.",
+        "Reversal apply/reject posts and records an outcome only from the response: apps/portal/src/pages/finance/collection/ReversalQueue.tsx:47,53,107; use-collection-action.ts:32,35.",
+        "Fee publish: apps/portal/src/pages/finance/collection/FeePublishDialog.tsx:32,44. Correction decision: apps/portal/src/pages/finance/adjustments/CorrectionApprovalsPage.tsx:103,105.",
+        "Server decides duty and separation: backend/src/finance-collection/ledger/ledger-reversal.controller.ts:95,98 and ledger-reversal.service.ts:145; backend/src/finance/fee-policy-publish.helper.ts:20; backend/src/finance-adjustments/finance-corrections-decide.helper.ts:46 and auth/role-grants/role-grant-module-adapters.ts:143,158.",
+        "Statement document is built in the browser only from rows the guarded read already released: apps/portal/src/hooks/useFinanceExport/useStatementGeneration.ts:53,70,72; backend/src/finance/finance-students.controller.ts:66-67,101-102."
+      ]
+    },
+    {
+      "criterion": "2. Does the approver's screen ever show another school's or tenant's rows?",
+      "answer": "No path found. By backend reading; the spec test stands in for the server, so it does not prove this.",
+      "evidence": [
+        "Reversal queue: tenant_id plus granted schools. backend/src/finance-collection/finance-collection-capability.guard.ts:121; ledger/ledger-adjustment.helper.ts:148; ledger/ledger-headroom.helper.ts:25.",
+        "Fee drafts and versions: tenant_id plus granted schools, plus same-tenant definitions with no school (by design): backend/src/finance/fee-policy-scope.helper.ts:11,18; finance/fee-policy-list.helper.ts.",
+        "Corrections: tenant_id plus exactly one granted school. finance-adjustments-admission.guard.ts:195; finance-adjustments-scope.helper.ts:18; finance-corrections-read.service.ts:68,92,97; finance-corrections-decide.helper.ts:36.",
+        "Statements with no school sent: the server scopes to the schools of the grant and refuses an empty or tenant-wide scope. backend/src/finance/finance-student-statement-access.helper.ts:17,40,60.",
+        "Client cache: the new list key can be [..., null] for every grant-only person, but the portal clears the query cache on any principal, tenant or school change and on sign-out: apps/portal/src/layouts/PortalPrincipalBoundary.tsx, contexts/AuthContext.tsx:188."
+      ]
+    },
+    {
+      "criterion": "3. Do the stand-ins give each person exactly ONE staging role set?",
+      "answer": "Yes for every role persona; no stand-in merges two duties. Reading taken: two isolation cases use a single id, which is a subset of a set and not a role set.",
+      "evidence": [
+        "APPROVER, PREPARER, TEACHER are one stagingFor() set each: apps/portal/src/tests/pages/finance/finance-approver-screens.test.tsx:60-62; emittable() equality is asserted at :122 onward.",
+        "Single-id sign-ins: :269 (BP-STATEMENT-VIEW-001) and :299 (BP-FIN-VIEW-001). Both finance role sets hold both ids, so neither person is produced by a role grant. See follow_ups."
+      ]
+    },
+    {
+      "criterion": "4. Do list-a-finance, list-a-statement and list-a-unsaved-input still find every control they click?",
+      "answer": "Yes, by reading. The journeys were not run.",
+      "evidence": [
+        "The range changes no page file under apps/portal/src/pages, so the buttons, fields, headings and tables they locate are unchanged.",
+        "Statement: the combobox is located by role only, apps/portal/e2e/list-a-statement.spec.ts:35, so the new aria-labelledby does not affect it; page and button at :28,30.",
+        "New sidebar links carry aria-label (apps/portal/src/components/layout/AppSidebar.tsx:115): 'Approve Corrections' and 'Finance Reports'. No getByLabel string in list-a-finance or list-a-unsaved-input is a substring of either; view headings are located by heading role (e2e/authenticated-view.ts:34,49); the approver's 'Approve' is located as a radio.",
+        "Unsaved input: list-a-unsaved-input.ts:38-54 (New fee draft, Fee name, Cancel, Leave and discard) unchanged."
+      ]
+    }
+  ],
+  "findings": [],
+  "six_points": [
+    {
+      "item": "FR-028.a reversal approver",
+      "1_routed_screen": "holds (test :208, refusal :238)",
+      "2_stored_holder_real_wiring": "by reading only: guard reads the grant store (school-capability-grants.helper.ts:108-125); no test in this range runs the real guard chain",
+      "3_ids_emitted": "holds (census test 5/5)",
+      "4_record_written_by_product_chain": "by reading: catalogue names school_administrator as granter (first-school-role.catalogue.ts:310-311); grant screen not re-verified",
+      "5_way_in": "holds (menu entry, navOperationBindings.ts:155)",
+      "6_record_producible": "by reading: preparer requests from the request form on the same screen"
+    },
+    {
+      "item": "FR-019.a correction approver",
+      "1_routed_screen": "holds (test :218, refusal :247)",
+      "2_stored_holder_real_wiring": "by reading only, as above",
+      "3_ids_emitted": "holds",
+      "4_record_written_by_product_chain": "by reading, as above",
+      "5_way_in": "holds (menu entry, navOperationBindings.ts:142)",
+      "6_record_producible": "by reading: preparer sends from /finance/adjustments/corrections (list-a-finance.spec.ts, not run)"
+    },
+    {
+      "item": "FR-016.a fee publisher",
+      "1_routed_screen": "holds (test :226, refusal :256)",
+      "2_stored_holder_real_wiring": "by reading only, as above",
+      "3_ids_emitted": "holds",
+      "4_record_written_by_product_chain": "by reading, as above",
+      "5_way_in": "holds (menu entry, navOperationBindings.ts:156)",
+      "6_record_producible": "by reading: preparer saves a draft on the same screen"
+    },
+    {
+      "item": "FR-033.a statement viewer",
+      "1_routed_screen": "holds (test :268, refusals :284,:291,:298), with a single-id stand-in",
+      "2_stored_holder_real_wiring": "by reading only, as above",
+      "3_ids_emitted": "holds",
+      "4_record_written_by_product_chain": "by reading: held through finance_preparer or finance_approver, not as a grant of its own",
+      "5_way_in": "holds (menu entry, navOperationBindings.ts:146)",
+      "6_record_producible": "not checked here: learner and issued invoice come from the preparer chain"
+    }
+  ],
+  "spec_tests": [
+    { "file": "apps/portal/src/tests/pages/finance/finance-approver-screens.test.tsx", "last_line": "Tests  13 passed (13)" },
+    { "file": "apps/portal/src/components/navigation/capability-projection/FR-010.everyBoundScreenEntry.test.tsx", "last_line": "Tests  59 passed (59)" },
+    { "file": "apps/portal/src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts", "last_line": "Tests  7 passed (7)" },
+    { "file": "apps/portal/src/tests/capability-ids/portal-capability-id-census.test.ts", "last_line": "Tests  5 passed (5)" }
+  ],
+  "type_check": "pnpm --filter @brightpath/portal typecheck: portal typecheck: 0 errors (baseline 0) ... PASS",
+  "check_lines": [
+    "unbounded-queries: PASS: 8335 backend files, 1718 findMany calls, zero unbounded",
+    "god-files: PASS: 8287 source files scanned with four per-tree floors"
+  ],
+  "follow_ups": [
+    "On /finance/reports a viewer with no school on the profile can open 'Export Report' but Export stays disabled with no explanation (hooks/useFinanceExport/useFinanceExport.ts:43,60; components/finance/ReportExportDialog.tsx:156,187), and 'View Analysis' goes to /finance/analytics, which their grant does not open (pages/finance/FinanceReports.tsx:49). No zero is shown and nothing acts. The new menu entry makes both reachable; the release copy 'This is not available in your school's release.' is not shown.",
+    "The approvals page offers the approver 'Prepare a new correction' (pages/finance/adjustments/CorrectionApprovalsPage.tsx:132-133), a page bound to the preparer capability only. By reading; page unchanged in this range.",
+    "Run the statement case with stagingFor('finance_approver') as well as, or in place of, the single id (finance-approver-screens.test.tsx:269). By reading it passes: the added admission only ever adds, and that set holds BP-STATEMENT-VIEW-001.",
+    "The test stand-in admits the fee-draft list on BP-FEE-POLICY-DRAFT-001 (test :100) while the server maps finance.fee.draft to BP-FEE-ITEM-001 (role-grant-module-adapters.ts:124). Harmless here because finance_preparer holds both and the approver uses the publish id.",
+    "A grant-only approver's landing page moves from /finance/adjustments/reports to /finance/collection/fee-drafts, because grantHomeRoute now honours the second table (navOperationBindings.ts:54 precedes :78). By reading; no test seen pinning it.",
+    "Outside this range: an approver with grants at two schools is refused on the corrections screens (finance-adjustments-admission.guard.ts:195)."
+  ],
+  "not_done": [
+    "Browser journeys were read, not run.",
+    "No backend test was run: the range changes no backend file.",
+    "Portal tests that import changed source but are not in the range were not run (owner order: spec tests only). useFinanceExport.test.ts, financial.test.ts, FinanceReports.test.tsx and StatementDialog.test.tsx were searched, not run; none seen asserting the old school-on-profile gate."
+  ],
+  "owner_questions": []
+}

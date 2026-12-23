@@ -243,7 +243,7 @@ describe('boarding and HR assignments answer to the school-named approver', () =
       );
       await expect(
         app.history.list(context(PERSON), family, { limit: 25 }),
-      ).resolves.toMatchObject({ success: true, data: [] });
+      ).resolves.toMatchObject({ pagination: 'LIVE_KEYSET', data: [] });
       await app.module.close();
     });
 

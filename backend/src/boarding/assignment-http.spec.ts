@@ -283,8 +283,10 @@ describe.each(httpFamilies)('$family public assignment boundary', (family) => {
           ? f.tx.boarding_welfare_assignments
           : f.tx.boarding_placement_assignments;
     const empty = await request(app.getHttpServer()).get(path).expect(200);
-    expect(empty.body.data).toEqual([]);
-    expect(empty.body.meta).toMatchObject({
+    // INV-VERIFY-202: the list states its paging mode beside the page.
+    expect(empty.body.data.pagination).toBe('LIVE_KEYSET');
+    expect(empty.body.data.data).toEqual([]);
+    expect(empty.body.data.meta).toMatchObject({
       limit: 25,
       hasMore: false,
       nextCursor: null,
@@ -314,13 +316,13 @@ describe.each(httpFamilies)('$family public assignment boundary', (family) => {
     const page = await request(app.getHttpServer())
       .get(`${path}?limit=1&after=${httpIds.actor}`)
       .expect(200);
-    expect(page.body.data).toHaveLength(1);
-    expect(page.body.meta).toMatchObject({
+    expect(page.body.data.data).toHaveLength(1);
+    expect(page.body.data.meta).toMatchObject({
       limit: 1,
       hasMore: true,
       nextCursor: httpIds.target,
     });
-    expect(page.body.data[0]).toMatchObject({
+    expect(page.body.data.data[0]).toMatchObject({
       id: httpIds.target,
       ending_at: '2026-12-01T00:00:00.000Z',
     });
@@ -348,9 +350,9 @@ describe.each(httpFamilies)('$family public assignment boundary', (family) => {
     const last = await request(app.getHttpServer())
       .get(`${path}?limit=100`)
       .expect(200);
-    expect(last.body.data).toHaveLength(2);
-    expect(last.body.data[1].ending_at).toBeNull();
-    expect(last.body.meta.hasMore).toBe(false);
+    expect(last.body.data.data).toHaveLength(2);
+    expect(last.body.data.data[1].ending_at).toBeNull();
+    expect(last.body.data.meta.hasMore).toBe(false);
     for (const suffix of [
       'limit=101',
       'limit=0',
@@ -480,7 +482,7 @@ describe.each(httpFamilies)('$family public assignment boundary', (family) => {
     await inProduction(async () => {
       // Read first: the in-memory writer keeps no `endings` relation to list.
       const page = await list().expect(200);
-      expect(page.body.data).toEqual([]);
+      expect(page.body.data.data).toEqual([]);
       expect(f.organizations.findFirst).toHaveBeenCalledTimes(1);
       const issued = await decide().expect(201);
       expect(Object.keys(issued.body.data)).toEqual(['id']);

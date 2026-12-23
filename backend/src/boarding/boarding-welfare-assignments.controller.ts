@@ -22,7 +22,7 @@ import {
   assignmentHttpDecision,
 } from './assignment-http.helper';
 import { AssignmentHistoryService } from './assignment-history.service';
-import { AssignmentListQueryDto } from './dto/assignment-decision.dto';
+import { DutyAssignmentListQueryDto } from './dto/assignment-decision.dto';
 import {
   AssignmentPageDto,
   AssignmentReceiptDto,
@@ -92,7 +92,7 @@ export class BoardingWelfareAssignmentsController {
   @ApiResponse({ status: 400, description: 'Invalid limit or cursor' })
   list(
     @Param('schoolId', ParseUUIDPipe) schoolId: string,
-    @Query() query: AssignmentListQueryDto,
+    @Query() query: DutyAssignmentListQueryDto,
     @Req() req: BoardingRequest,
   ) {
     return this.history.list(

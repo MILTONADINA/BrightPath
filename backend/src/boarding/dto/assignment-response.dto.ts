@@ -47,7 +47,7 @@ export class AssignmentListItemDto extends AssignmentReceiptDto {
   target_id?: string;
 }
 
-export class AssignmentPageMetaDto {
+export class DutyAssignmentPageMetaDto {
   @ApiProperty({ minimum: 1, maximum: 100 })
   limit!: number;
 
@@ -59,12 +59,15 @@ export class AssignmentPageMetaDto {
 }
 
 export class AssignmentPageDto {
-  @ApiProperty()
-  success!: boolean;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  paging_mode!: 'LIVE_KEYSET';
 
   @ApiProperty({ type: [AssignmentListItemDto] })
   data!: AssignmentListItemDto[];
 
-  @ApiProperty({ type: AssignmentPageMetaDto })
-  meta!: AssignmentPageMetaDto;
+  @ApiProperty({ type: DutyAssignmentPageMetaDto })
+  meta!: DutyAssignmentPageMetaDto;
 }

@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
+import { pageOf } from '../attendance/attendance-page.helper';
 import {
   type AssignmentApproverPort,
   type AssignmentFamily,
@@ -8,7 +9,7 @@ import {
   requireNamedAssignmentApprover,
 } from './assignment-approver.port';
 import type { AssignmentContext } from './assignment-lifecycle.helper';
-import type { AssignmentListQueryDto } from './dto/assignment-decision.dto';
+import type { DutyAssignmentListQueryDto } from './dto/assignment-decision.dto';
 
 /** A purpose-limited decision history, never a general staff/welfare profile. */
 @Injectable()
@@ -21,7 +22,7 @@ export class AssignmentHistoryService {
   async list(
     context: AssignmentContext,
     family: AssignmentFamily,
-    query: AssignmentListQueryDto,
+    query: DutyAssignmentListQueryDto,
   ) {
     if (!scopeCoversOrganization(context.scope, context.schoolId)) {
       throw new NotFoundException('Assignment target not found');
@@ -93,7 +94,7 @@ export class AssignmentHistoryService {
               take,
               select: boardingSelect,
             });
-    const data = rows.slice(0, query.limit).map((row) => ({
+    const items = rows.map((row) => ({
       id: row.id,
       effective_from: 'granted_at' in row ? row.granted_at : row.effective_from,
       effective_to: row.effective_to,
@@ -112,15 +113,7 @@ export class AssignmentHistoryService {
             target_id: row.target_id,
           }),
     }));
-    const hasMore = rows.length > query.limit;
-    return {
-      success: true,
-      data,
-      meta: {
-        limit: query.limit,
-        hasMore,
-        nextCursor: hasMore ? data[data.length - 1].id : null,
-      },
-    };
+    // INV-VERIFY-202: the probe row decides `hasMore`; the mode is declared.
+    return pageOf(items, query.limit, (item) => item.id);
   }
 }

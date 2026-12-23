@@ -27,7 +27,7 @@ export class AssignmentDecisionDto {
   @IsIn(['ISSUE', 'CORRECT', 'REVOKE'])
   action!: 'ISSUE' | 'CORRECT' | 'REVOKE';
 
-  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
   @IsOptional()
   @IsUUID()
   prior_id?: string | null;
@@ -67,7 +67,7 @@ export class AssignmentDecisionDto {
   effective_to?: string | null;
 }
 
-export class AssignmentListQueryDto {
+export class DutyAssignmentListQueryDto {
   @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 25 })
   @IsOptional()
   @Type(() => Number)

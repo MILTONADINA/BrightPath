@@ -1,9 +1,9 @@
 # Batch 85: FR-010 list A review of the administrator invitation binding (2026-12-22)
 
-Verdict: PATH A is not clean. PATH B STOPPED: review point (iv) fails, so the entry
-`['/platform-admin/administrator-invitations', 'BP-INVITATION-ISSUE-001']` must not be
-added to the expected list. A repair that leaves the FR-010 test unchanged is offered on a
-separate branch, `fix/b85-fr010-unbind-option-20261222`, for the CTO to take or leave.
+Verdict: PATH A is not clean. PATH B refused: review point (iv) fails, so the entry
+`['/platform-admin/administrator-invitations', 'BP-INVITATION-ISSUE-001']` is not added to
+the expected list. Repaired in the product instead (the smallest repair, widened task
+order of the CTO): the binding is removed and the FR-010 expected list is unchanged.
 
 Head reviewed: `c15cdd9c82`.
 
@@ -79,13 +79,19 @@ Profile row 10 (`docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md:97`) is
 school administrator's staff invitation (OWNER-INVITE-001), not this screen;
 `OWNER-INVITE-002-PLATFORM-ADMIN-INVITATION.draft.md:9-10` says so.
 
-## Offered repair (separate branch)
+## Repair
 
-Remove the two binding lines from `navOperationBindings.ts`, and change the builder's
-receipt test from "the binding is this id" to "a holder of this id is refused the operator
-page, and `platform_admin` route ownership still reaches it". The FR-010 expected list, and
-every other check, stays as it is. No principal that could legitimately open the page loses
-it: the binding never admitted an operator.
+The two binding lines are removed from `navOperationBindings.ts`. No principal that could
+legitimately open the page loses it: the binding never admitted an operator, and
+`platform_admin` route ownership still does.
+
+One expectation changed, and the CTO should accept or reject it knowingly. The joined
+builder's receipt test asserted `toBe('BP-INVITATION-ISSUE-001')` for this binding, which
+cannot hold together with the FR-010 exact list unless the binding is signed into the list.
+It now asserts that a holder of that id is refused the operator page, that the binding is
+absent, and that `platform_admin` route ownership still owns the page
+(`admin-invitation.g52.test.tsx`). Red with the binding in place: `expected true to be
+false`. Green without it: 10 passed. The FR-010 expected list and every gate are unchanged.
 
 ## Follow-up, not repaired here
 

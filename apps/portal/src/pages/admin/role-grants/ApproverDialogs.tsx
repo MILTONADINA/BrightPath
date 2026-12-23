@@ -1,8 +1,19 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField } from '@mui/material';
+import {
+  Alert,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material';
 import { useGuardedLeave, useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
-import { fetchGrantCandidates, grantError } from './grants-api';
+import { approverError } from './approvers-api';
+import { fetchGrantablePeople } from './named-permissions/named-permissions-api';
 
 export interface ApproverNaming {
   person_id: string;
@@ -18,23 +29,21 @@ interface NameProps {
   onConfirm: (naming: ApproverNaming) => void;
 }
 
-/** The person is chosen from the server's school candidate list; no field takes an identifier. */
+/** The person is chosen from the server's list of this school's staff (FR-097); no field takes an identifier. */
 export function ApproverNameDialog({ school, familyName, self, onClose, onConfirm }: NameProps) {
   const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
   const [person, setPerson] = useState('');
   const [until, setUntil] = useState('');
   const [reason, setReason] = useState('');
   const staff = useQuery({
-    queryKey: ['approver-candidates', school, search, page],
-    queryFn: () => fetchGrantCandidates({ schoolId: school, q: search, page, limit: 25 }),
+    queryKey: ['approver-nominees', school, search],
+    queryFn: () => fetchGrantablePeople(school, search.trim()),
     retry: false,
   });
   useUnsavedInputGuard(!!(person || until || reason), JSON.stringify([person, until, reason]));
   const guardedLeave = useGuardedLeave();
   const cancel = () => void guardedLeave(async () => onClose());
-  const others = (staff.data?.data ?? []).filter((candidate) => candidate.id !== self);
-  const more = !!staff.data && page * staff.data.meta.limit < staff.data.meta.total;
+  const others = (staff.data?.items ?? []).filter((candidate) => candidate.id !== self);
   const today = new Date().toLocaleDateString('en-CA');
   return (
     <Dialog open onClose={cancel} fullWidth aria-labelledby="approver-name-title">
@@ -55,13 +64,12 @@ export function ApproverNameDialog({ school, familyName, self, onClose, onConfir
               slotProps={{ htmlInput: { maxLength: 100 } }}
               onChange={(e) => {
                 setSearch(e.target.value);
-                setPage(1);
                 setPerson('');
               }}
             />
             {staff.isError && (
               <Alert severity="error">
-                Staff lookup failed. {grantError(staff.error)}{' '}
+                Staff lookup failed. {approverError(staff.error)}{' '}
                 <Button onClick={() => void staff.refetch()}>Retry staff lookup</Button>
               </Alert>
             )}
@@ -81,15 +89,8 @@ export function ApproverNameDialog({ school, familyName, self, onClose, onConfir
                 </option>
               ))}
             </TextField>
-            {(page > 1 || more) && (
-              <Stack direction="row" spacing={1}>
-                <Button disabled={page === 1} onClick={() => { setPage(page - 1); setPerson(''); }}>
-                  Previous staff page
-                </Button>
-                <Button disabled={!more} onClick={() => { setPage(page + 1); setPerson(''); }}>
-                  Next staff page
-                </Button>
-              </Stack>
+            {staff.data?.next_cursor && (
+              <Typography variant="body2">More staff match than are listed. Type part of the name.</Typography>
             )}
             <TextField
               required

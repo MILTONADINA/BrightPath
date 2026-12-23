@@ -21,6 +21,8 @@ const ADMIN = '22222222-2222-4222-8222-222222222222';
 const PERSON = '33333333-3333-4333-8333-333333333333';
 const NOMINATION = '44444444-4444-4444-8444-444444444444';
 const APPROVERS = `/access/schools/${SCHOOL}/approvers`;
+// The school's own staff list; the tenant-wide candidate list is never asked by this panel.
+const PEOPLE = `/access/schools/${SCHOOL}/capabilities/people`;
 const FAMILIES = ['security.round_assignments', 'FINANCE_SUPPLIER'];
 
 const mocks = vi.hoisted(() => ({
@@ -155,14 +157,15 @@ beforeEach(() => {
     if (url === APPROVERS) {
       return { data: { pagination: 'LIVE_KEYSET', families: mocks.families, items: mocks.items, next_cursor: null } };
     }
-    if (url === '/access/role-grants/candidates') {
+    if (url === PEOPLE) {
       return {
         data: {
-          data: [
+          pagination: 'LIVE_KEYSET',
+          items: [
             { id: ADMIN, display_name: 'Head Administrator' },
             { id: PERSON, display_name: 'Pat Nominee' },
           ],
-          meta: { total: 2, page: 1, limit: 25, hasMore: false },
+          next_cursor: null,
         },
       };
     }
@@ -214,6 +217,7 @@ describe('the school approvers panel', () => {
     const person = await within(dialog).findByLabelText(/^Person/);
     await waitFor(() => expect(within(dialog).getByRole('option', { name: 'Pat Nominee' })).toBeInTheDocument());
     expect(within(dialog).queryByRole('option', { name: 'Head Administrator' })).toBeNull();
+    expect(mocks.get).toHaveBeenCalledWith(PEOPLE, expect.anything());
     expect(within(dialog).queryByLabelText(/\bid\b/i)).toBeNull();
     expect((await axe(dialog)).violations).toEqual([]);
     fireEvent.change(person, { target: { value: PERSON } });

@@ -1,5 +1,4 @@
 import type { PrismaService } from '../prisma/prisma.service';
-import { governedPublicationCurrent } from './finance-governance-store.helper';
 import {
   type SeparatedOperation,
   SEPARATED_OPERATIONS,
@@ -72,7 +71,7 @@ export function foldAdmissionStatus(
  * unknown gateways have no provider operations and report all-false.
  */
 export async function gatewayOperationAdmissionStatus(
-  prisma: Pick<PrismaService, 'provider_operation_decisions' | '$queryRaw'>,
+  prisma: Pick<PrismaService, 'provider_operation_decisions'>,
   tenantId: string,
   gateway: string,
   now: Date = new Date(),
@@ -89,27 +88,9 @@ export async function gatewayOperationAdmissionStatus(
       valid_from: { lte: now },
       valid_to: { gt: now },
     },
-    select: {
-      operation: true,
-      organization_id: true,
-      governance_version_id: true,
-    },
+    select: { operation: true, organization_id: true },
     orderBy: [{ organization_id: 'asc' }, { id: 'asc' }],
     take: ADMISSION_STATUS_READ_LIMIT,
   });
-  const current = [];
-  for (const row of rows) {
-    if (
-      !row.governance_version_id ||
-      (await governedPublicationCurrent(
-        prisma,
-        tenantId,
-        row.organization_id,
-        row.governance_version_id,
-        now,
-      ))
-    )
-      current.push(row);
-  }
-  return foldAdmissionStatus(current);
+  return foldAdmissionStatus(rows);
 }

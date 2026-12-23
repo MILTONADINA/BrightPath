@@ -139,10 +139,6 @@ import {
   proveSelfRoles,
 } from './G3.3.self-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
-import {
-  proveFinanceGovernance,
-  proveProcurement,
-} from './G3.3.finance-governance-rows.spec-helper';
 import { proveTeacherGrantRead } from './G3.3.teacher-grant-rows.spec-helper';
 
 const reflector = new Reflector();
@@ -168,8 +164,6 @@ const PROVERS = {
   PROVIDER_CALLBACK: proveProviderCallback,
   SETUP_COMPLETION: proveSetupCompletion,
   DISABLED_CEREMONY: proveDisabledCeremony,
-  FINANCE_GOVERNANCE: proveFinanceGovernance,
-  PROCUREMENT: proveProcurement,
   TEACHER_GRANT_READ: proveTeacherGrantRead,
 } satisfies Record<string, Prover>;
 
@@ -392,16 +386,6 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   PROVIDER_CALLBACK: ['finance.provider.callback'],
   SETUP_COMPLETION: ['auth.bff.setup_complete'],
   DISABLED_CEREMONY: ['auth.oauth.provider_callback'],
-  FINANCE_GOVERNANCE: [
-    'finance.governance_draft.create',
-    'finance.governance_draft.list',
-    'finance.governance_version.publish',
-  ],
-  PROCUREMENT: [
-    'finance.procurement_draft.create',
-    'finance.procurement_draft.list',
-    'finance.procurement_draft.publish',
-  ],
 };
 
 /** Routes that declare RecentReauthGuard: their step-up is proven too. */

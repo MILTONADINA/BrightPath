@@ -22,7 +22,6 @@ import { requireExplicitCurrency } from './currency-default';
 import { logSubscriptionPlanDeletion } from './finance-platform-audit.helper';
 import { completedSubscriptionPaymentReplay } from './subscription-payment-replay.helper';
 import { financeForbidden } from './finance-refusal';
-import { retirePriceListPlan } from './finance-platform-writes-plan.helper';
 
 /** Tenant-scoped fee profiles plus platform-authorized subscription writes. */
 @Injectable()
@@ -56,23 +55,22 @@ export class FinancePlatformWritesService {
     });
   }
 
-  /** Platform admin: remove a plan from the price list (audited, FR-034). */
+  /** Platform admin: delete a global subscription plan (audited). */
   async deleteSubscriptionPlan(
     userId: string,
     tenantId: string | undefined,
     id: string,
   ) {
-    // INV-SEC-010: the removal and its audit row commit together; an audit
-    // failure rolls the removal back rather than reporting an unrecorded success.
+    // Snapshot the plan before deleting so the audit trail records what was lost.
+    const plan = await this.prisma.subscription_plans.findUnique({
+      where: { id },
+    });
+    if (!plan) throw new NotFoundException('Plan not found');
+    // INV-SEC-010: the delete and its audit row commit together; an audit
+    // failure rolls the delete back rather than reporting an unrecorded success.
     await this.prisma.$transaction(async (tx) => {
-      const plan = await retirePriceListPlan(tx, id);
-      await logSubscriptionPlanDeletion(
-        tx,
-        tenantId,
-        userId,
-        plan.id,
-        plan.name,
-      );
+      await tx.subscription_plans.deleteMany({ where: { id } });
+      await logSubscriptionPlanDeletion(tx, tenantId, userId, id, plan.name);
     });
     return { success: true };
   }

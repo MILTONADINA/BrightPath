@@ -1385,6 +1385,8 @@ export 'package:brightpath_api/src/model/comm_preference_controller_set200_respo
 export 'package:brightpath_api/src/model/comm_preference_list_response_dto.dart';
 export 'package:brightpath_api/src/model/comm_preference_response_dto.dart';
 export 'package:brightpath_api/src/model/comm_preference_set_dto.dart';
+export 'package:brightpath_api/src/model/comm_safety_capabilities_controller_read200_response.dart';
+export 'package:brightpath_api/src/model/comm_safety_capabilities_response_dto.dart';
 export 'package:brightpath_api/src/model/comm_update_announcement_dto.dart';
 export 'package:brightpath_api/src/model/comm_update_message_dto.dart';
 export 'package:brightpath_api/src/model/commercial_offer_controller_create201_response.dart';

@@ -1196,6 +1196,8 @@ import 'package:brightpath_api/src/model/comm_preference_controller_set200_respo
 import 'package:brightpath_api/src/model/comm_preference_list_response_dto.dart';
 import 'package:brightpath_api/src/model/comm_preference_response_dto.dart';
 import 'package:brightpath_api/src/model/comm_preference_set_dto.dart';
+import 'package:brightpath_api/src/model/comm_safety_capabilities_controller_read200_response.dart';
+import 'package:brightpath_api/src/model/comm_safety_capabilities_response_dto.dart';
 import 'package:brightpath_api/src/model/comm_update_announcement_dto.dart';
 import 'package:brightpath_api/src/model/comm_update_message_dto.dart';
 import 'package:brightpath_api/src/model/commercial_offer_controller_create201_response.dart';
@@ -6427,6 +6429,8 @@ part 'serializers.g.dart';
   CommPreferenceListResponseDto,
   CommPreferenceResponseDto,
   CommPreferenceSetDto,
+  CommSafetyCapabilitiesControllerRead200Response,
+  CommSafetyCapabilitiesResponseDto,
   CommUpdateAnnouncementDto,
   CommUpdateMessageDto,
   CommercialOfferControllerCreate201Response,

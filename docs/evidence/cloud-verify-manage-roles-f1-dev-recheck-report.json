@@ -58,6 +58,9 @@
     "Outside this piece: StaffTable's mobile branch returns before the dialog is mounted (StaffTable.tsx:122-131), so the card view's Manage roles action opens nothing.",
     "The reset is tied to close events, not to the person. key={userId} on the dialog in StaffTable would discard ticks on any change of person."
   ],
+  "design_choices": [
+    "A save already pressed counts as 'ticked roles'. The BM-048 ledger text is not in the repository, so the verdict rests on this brief's sentence (no close path carries one person's ticked roles to another) and the repair brief's 'after any close path'. The repair commits 3e917765 and e780dddc are sound as they stand; FIX asks for one further change and its test, not a rework."
+  ],
   "owner_questions": [],
   "not_done": [
     "The HIGH finding was not reproduced by running code: the owner order allows the spec tests only.",

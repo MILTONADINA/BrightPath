@@ -6,7 +6,7 @@
  */
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 
@@ -130,6 +130,18 @@ describe('BP-GRADE-PUBLISH-001 FR-019 grade list on its routed screen', () => {
     open();
 
     expect(await screen.findByRole('tab', { name: 'Assessments' }, PAGE_LOAD)).toBeInTheDocument();
+    expect(gradeListTab()).toBeNull();
+    expect(publishedCalls()).toHaveLength(0);
+  }, 30_000);
+
+  it('BP-GRADE-PUBLISH-001 FR-019 FR-019-AC-005: once the projection has answered with another duty only, there is no grade list tab', async () => {
+    signIn(['admin'], ['BP-GRADE-APPROVE-001']);
+    open();
+
+    expect(await screen.findByRole('tab', { name: 'Assessments' }, PAGE_LOAD)).toBeInTheDocument();
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/me/capabilities', expect.anything()));
+    await act(async () => { await Promise.allSettled(get.mock.results.map((result) => result.value)); });
+
     expect(gradeListTab()).toBeNull();
     expect(publishedCalls()).toHaveLength(0);
   }, 30_000);

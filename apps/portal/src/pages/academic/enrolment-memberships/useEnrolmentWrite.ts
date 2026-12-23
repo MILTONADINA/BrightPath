@@ -1,17 +1,28 @@
-/** One intent id per content; nothing on screen changes until the server answers. */
+/**
+ * Sends an enrolment write (online only). One intent id per content, sent as the
+ * body `intent_id` and the `Idempotency-Key` header; nothing on screen changes
+ * until the server answers.
+ */
 import { useRef } from 'react';
 import { useMutation } from '@tanstack/react-query';
+import { backendApi } from '@/lib/api/backendApi';
 import { enrolmentFailure } from '@/lib/api/enrolment-memberships/failure';
 
 export function useEnrolmentWrite<Content extends object, Result>(
-  send: (body: Content & { intent_id: string }) => Promise<Result>,
+  path: string,
   onDone: (result: Result, content: Content) => void,
 ) {
   const intent = useRef<{ key: string; id: string } | null>(null);
   const mutation = useMutation({
     retry: false,
-    mutationFn: ({ content, intentId }: { content: Content; intentId: string }) =>
-      send({ ...content, intent_id: intentId }),
+    mutationFn: async ({ content, intentId }: { content: Content; intentId: string }) => {
+      const { data } = await backendApi.post<Result>(
+        path,
+        { ...content, intent_id: intentId },
+        { headers: { 'Idempotency-Key': intentId } },
+      );
+      return data;
+    },
     onSuccess: (result, { content }) => {
       intent.current = null;
       onDone(result, content);

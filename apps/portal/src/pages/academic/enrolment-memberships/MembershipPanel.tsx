@@ -11,7 +11,8 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useQuery } from '@tanstack/react-query';
-import { createMembership, type Membership, type MembershipBody } from '@/lib/api/enrolment-memberships/writes';
+import type { Membership, MembershipBody } from '@/lib/api/enrolment-memberships/writes';
+import { ENROLMENT_PATHS } from '@/lib/api/enrolment-memberships/operations';
 import { listPublishedClasses, type Choice } from '@/lib/api/enrolment-memberships/reads';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
@@ -51,7 +52,7 @@ export function MembershipPanel({ organizationId, handoff }: Props) {
   });
   /** A record was handed over since the last send: it is not part of what was sent. */
   const handedOver = useRef(false);
-  const write = useEnrolmentWrite<Omit<MembershipBody, 'intent_id'>, Membership>(createMembership, () => {
+  const write = useEnrolmentWrite<Omit<MembershipBody, 'intent_id'>, Membership>(ENROLMENT_PATHS.createMembership, () => {
     setCohort(null);
     setEffectiveFrom('');
     setShowErrors(false);

@@ -141,11 +141,12 @@ const statusOf = (grants: Row[], row: Row) =>
   grants.find((g) => g.id === row.id)?.status;
 
 describe('FR-019 endExitGrants', () => {
-  it('does nothing when no grant is open at the scope left', async () => {
+  it('ends nothing when no grant is open there, and still holds the person writers', async () => {
     const s = store([grant({ organization_id: 'school-b' })]);
 
     await expect(endExitGrants(s.client, removal())).resolves.toBe(0);
-    expect(s.tx.$executeRaw).not.toHaveBeenCalled();
+    // The person's duty lock and write fence; no school has anything to end.
+    expect(s.tx.$executeRaw).toHaveBeenCalledTimes(2);
     expect(s.facts).toEqual([]);
   });
 

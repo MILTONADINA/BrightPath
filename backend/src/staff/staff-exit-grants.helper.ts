@@ -15,6 +15,8 @@ import {
   canonicalTenantId,
 } from '../auth/canonical-ids.helper';
 import { grantorAuthorized } from '../auth/role-grants/role-grant-rules.helper';
+import { lockPersonDuties } from '../auth/person-duty-lock.helper';
+import { fenceAccessWrites } from '../auth/access-write-fence.helper';
 import {
   applyRevocation,
   narrowToPreserved,
@@ -311,6 +313,25 @@ export async function assertExitWithinCeiling(
     );
 }
 
+/**
+ * Holds off the grant writers of the schools left and of the person, and makes
+ * one that committed after this transaction's snapshot abort it, so the retry
+ * ends what was written. A person with no grant yet is held too. Every
+ * advisory lock comes before the first fence row, schools before the person.
+ */
+async function holdWriters(
+  tx: Prisma.TransactionClient,
+  input: ExitGrantRemoval,
+  schools: readonly string[],
+): Promise<void> {
+  for (const organizationId of schools)
+    await lockSchoolGrants(tx, input.tenantId, organizationId);
+  await lockPersonDuties(tx, input.tenantId, input.principalId);
+  for (const organizationId of schools)
+    await fenceAccessWrites(tx, input.tenantId, 'school', organizationId);
+  await fenceAccessWrites(tx, input.tenantId, 'person', input.principalId);
+}
+
 /** Ends every live or scheduled grant at the scope left; returns how many. */
 export async function endExitGrants(
   tx: Prisma.TransactionClient,
@@ -327,15 +348,14 @@ export async function endExitGrants(
   };
   const scope = leftScope(input);
   const before = await openGrants(tx, input, scope);
-  if (before.length === 0) return 0;
   const schools = [
     ...new Set(before.flatMap((g) => g.organization_id ?? [])),
   ].sort();
+  await holdWriters(tx, input, schools);
+  if (before.length === 0) return 0;
   const store = createPrismaGrantStore(tx);
   let ended = 0;
   for (const organizationId of schools) {
-    // Serialises with role-grant issue and revoke at this school.
-    await lockSchoolGrants(tx, input.tenantId, organizationId);
     const administers = before.some(
       (g) =>
         g.organization_id === organizationId &&

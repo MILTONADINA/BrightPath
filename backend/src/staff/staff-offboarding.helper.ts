@@ -37,6 +37,7 @@ import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 import { staffMutationIntent } from './staff-mutation-contract.helper';
 import { endDueGrants } from './staff-exit-grants.helper';
+import { isRetryableSerializationError } from '../users/user-role-membership-transaction.helper';
 
 const logger = new Logger('StaffOffboarding');
 
@@ -479,10 +480,7 @@ async function runSerializable<T>(
       });
     } catch (error) {
       attempts += 1;
-      const retryable =
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2034';
-      if (!retryable) throw error;
+      if (!isRetryableSerializationError(error)) throw error;
       if (attempts >= SERIALIZABLE_ATTEMPTS) {
         throw new ConflictException(
           'Staff access changed concurrently; retry the request',

@@ -20,6 +20,7 @@ import {
 } from '../common/organization-scope.helper';
 import { canonicalErasureSurvivor } from '../gdpr/gdpr-canonical-membership.helper';
 import { endExitGrants } from './staff-exit-grants.helper';
+import { isRetryableSerializationError } from '../users/user-role-membership-transaction.helper';
 
 const logger = new Logger('StaffOffboarding');
 
@@ -355,10 +356,7 @@ async function runOffboardingTransaction<T>(
       });
     } catch (error) {
       attempts += 1;
-      const retryable =
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2034';
-      if (!retryable) throw error;
+      if (!isRetryableSerializationError(error)) throw error;
       if (attempts >= SERIALIZABLE_ATTEMPTS) {
         throw new ConflictException(
           'Staff access changed concurrently; retry the request',

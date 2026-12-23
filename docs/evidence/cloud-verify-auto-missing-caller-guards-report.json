@@ -1,0 +1,137 @@
+{
+  "verdict": "ACCEPT",
+  "head": "368b54da725d2f3c5fe8d72866855b289be44dc1",
+  "condition": "Before any pull request from this work: the integrator runs `python3 scripts/masterpiece/reachability.py --write`. As delivered, the head fails the reachability step of scripts/ci-local-gates.sh (finding 1).",
+  "findings": [
+    {
+      "file": "scripts/masterpiece/reachable_files.json",
+      "line": 0,
+      "clause": "reachability gate, scripts/ci-local-gates.sh:2101 (exact live-tree reachability denominator)",
+      "severity": "low",
+      "command": "python3 scripts/masterpiece/reachability.py --check",
+      "last_line": "RuntimeError: reachable manifest is stale (expected 12679 paths but recorded 12678; missing 1; extra 0; first missing: backend/src/academic/require-caller-id.helper.ts). Regenerate it with `python3 scripts/masterpiece/reachability.py --write`.",
+      "what": "Caused by this change: the same command on base 584e3b74ee prints 'reachable manifest: exact current-tree match', exit 0. The required check 'Local gates' (.github/workflows/code-quality-gates.yml) runs the script, which sets fail=1 on this step. Graded low because the builder's rules forbid inventory edits, the brief's lane expects a new *-caller*.helper.ts, the builder declared it under owner_must_add, and integrator regeneration commits of this manifest exist on the base. No builder round can repair it without breaking those rules."
+    },
+    {
+      "file": "backend/src/academic/require-caller-id.helper.ts",
+      "line": 12,
+      "clause": "INV-TENANCY-001, AC1",
+      "severity": "low",
+      "command": "change `if (!userId)` to `if (userId === undefined)`, then pnpm --filter backend exec jest missing-caller --maxWorkers=2",
+      "last_line": "Tests:       4 passed, 4 total",
+      "what": "The new specs pass only an undefined id. A guard that lets an empty string or null through survives all four. The code as written refuses all three; this is a missing test, not a defect."
+    },
+    {
+      "file": "backend/src/academic/terms.service.ts",
+      "line": 46,
+      "clause": "INV-TENANCY-001",
+      "severity": "low",
+      "command": "replace `{ tenant_id: user.tenant_id }` with `{}`, then jest terms.service.spec.ts (34 passed); jest academic-coverage-gaps.spec.ts academic.controller.spec.ts terms.service.missing-caller.spec.ts",
+      "last_line": "Tests:       158 passed, 158 total",
+      "what": "Pre-existing, not introduced here: no covering spec fails when the term list loses its tenant predicate. node scripts/check-tenancy-invariants.mjs also exits 0 with this mutant. The predicate is present in the delivered code."
+    },
+    {
+      "file": "backend/src/academic/programs.service.ts",
+      "line": 44,
+      "clause": "INV-TENANCY-001",
+      "severity": "low",
+      "command": "delete `tenant_id: user.tenant_id,` from programs.create data, then jest programs.service.spec.ts (31 passed); jest academic-coverage-gaps.spec.ts academic.controller.spec.ts programs.service.missing-caller.spec.ts",
+      "last_line": "Tests:       159 passed, 159 total",
+      "what": "Pre-existing, not introduced here: no covering spec fails when program create stops writing the caller's tenant_id. The tenancy probe was not run against this mutant."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "AC1 CoursesService.create",
+      "result": "PASS",
+      "proof": "Guard replaced by bare userId: 'create refuses before any database call' fails, received [\"profiles.findUnique\"]. Wrong message in the helper and wrong class at the call site each fail it. Head: 1 passed. ForbiddenException and message match courses-page.helper.ts, which findAll uses."
+    },
+    {
+      "criterion": "AC1 ProgramsService.create",
+      "result": "PASS",
+      "proof": "Guard removed at this call only: the create test fails, the counts test passes. Wrong class and wrong message each fail it. BadRequestException and message match findAll in the same file."
+    },
+    {
+      "criterion": "AC1 ProgramsService.getEnrollmentCounts",
+      "result": "PASS",
+      "proof": "Guard removed at this call only: the counts test fails, the create test passes. Wrong class and wrong message each fail it."
+    },
+    {
+      "criterion": "AC1 TermsService.findAll",
+      "result": "PASS",
+      "proof": "Guard removed: 'findAll refuses before any database call' fails. Wrong class and wrong message each fail it. The brief names findAll as the sibling, which here is the method itself; findOne and update use ForbiddenException('Tenant context required') for a missing tenant. The builder kept the 400 and message this method already raised for a caller with no tenant, which leaves its HTTP contract unchanged."
+    },
+    {
+      "criterion": "AC2 restoreData tenant guard",
+      "result": "NOT APPLICABLE",
+      "proof": "Withdrawn by the CTO change note in the builder's brief. The diff touches nothing under backend/src/backup/."
+    },
+    {
+      "criterion": "AC3 valid caller unchanged, existing tests, line cap",
+      "result": "PASS",
+      "proof": "helper returns the id unchanged; no existing spec is in the diff; courses.service.spec 23, programs.service.spec 31, terms.service.spec 34, academic-coverage-gaps 17, academic.controller 140, actor-required-controllers 16 all passed; programs.service.ts is 200 lines and the god-files subgate passes."
+    },
+    {
+      "criterion": "1 tests fail without the change",
+      "result": "PASS",
+      "proof": "Four single-call-site mutants, each red on a loaded test; restored; new specs green on the head."
+    },
+    {
+      "criterion": "2 tenant and resource predicates",
+      "result": "PASS",
+      "proof": "The change adds no query. Removing the counts tenant predicate fails 'returns a tenant-scoped program_id -> active count map'; removing the course tenant connect fails 'should create course without program_id'. Two other predicates in touched methods have no failing test (findings 3 and 4, pre-existing)."
+    },
+    {
+      "criterion": "3 a role name never grants",
+      "result": "PASS",
+      "proof": "The diff adds no role, capability or role list."
+    },
+    {
+      "criterion": "4 unbound or erroring source refuses",
+      "result": "PASS",
+      "proof": "All four methods refuse a null profile or null tenant_id before the next query; none catches a Prisma error, so a failed read is not turned into empty or zero."
+    },
+    {
+      "criterion": "5 nobody acts on themselves",
+      "result": "NOT APPLICABLE",
+      "proof": "No action on a second person is added or changed."
+    },
+    {
+      "criterion": "6 stable refusals, no protected identifier",
+      "result": "PASS",
+      "proof": "Existing Nest exception classes with one fixed message that carries no id."
+    },
+    {
+      "criterion": "7 no cast, suppression, weakened test or lowered baseline",
+      "result": "PASS",
+      "proof": "Diff scan for as any, as unknown as, eslint-disable, ts-ignore, ts-expect-error, skip, only and todo finds nothing; no baseline, floor or existing test is in the diff; eslint and tsc --noEmit exit 0."
+    },
+    {
+      "criterion": "8 nothing admitted or enabled",
+      "result": "PASS",
+      "proof": "Changed files are three services, one helper, three new specs and the builder report."
+    },
+    {
+      "criterion": "9 migrations",
+      "result": "NOT APPLICABLE",
+      "proof": "No migration or schema file in the diff."
+    },
+    {
+      "criterion": "10 every changed file inside the lane",
+      "result": "PASS",
+      "proof": "All eight files match the lane paths or globs."
+    }
+  ],
+  "notes": [
+    "Some mutant runs passed several spec files to one jest command; the head runs of the new and existing specs were one file per command.",
+    "scripts/tenancy-blindspot-triage.md cites these lookups by line. The added import shifts them again; some citations (programs.service.ts:22 and :76) already did not match the base. The tenancy probe passes.",
+    "The builder lists seven other unguarded profiles.findUnique lookups outside its brief. I did not check that list."
+  ],
+  "not_done": [
+    "Full scripts/ci-local-gates.sh run: it needs the canonical backend receipt, which needs Docker (forbidden here).",
+    "Canonical backend verification, full backend suite, coverage gate, integration and e2e suites (Docker or a database).",
+    "Semgrep invariants ratchet: semgrep is not installed here.",
+    "Wire-contract check the builder reports: not re-run; no controller or DTO changed.",
+    "No staging or hosted service was contacted."
+  ]
+}

@@ -3,6 +3,7 @@
  * administrator granted it" rests on this module being the only writer of a
  * role-less, non-delegable school row that names a catalogue capability.
  */
+// INV-VERIFY-024-CLASS: Enumerates every backend source file for one rule, who may write a grant row.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { assertCataloguedOperations } from '../auth/principal-capabilities.helper';

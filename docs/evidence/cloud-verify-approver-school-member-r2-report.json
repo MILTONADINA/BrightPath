@@ -1,5 +1,6 @@
 {
   "verdict": "ACCEPT",
+  "verdict_reason": "Criteria 1 and 2 hold and there is no finding. The approval check has no mounted consumer on this head, so it has no route to test it through (six_points.1); that is carried as a follow-up, as in the earlier report.",
   "head": "27179aa635257ee4683826e3253fc1398c60d8ce",
   "branch_verified": "fix/approver-school-member-by-grant-20261223",
   "rule_judged_against": "A person is a school member for nomination when they hold a live staff role grant at the school OR an existing label row; nothing else changes (CTO ruling in the r2 brief).",
@@ -32,7 +33,7 @@
           "ended": "piece spec, same; temporary case repeats it with and without tx"
         },
         {
-          "reader": "Exported schoolMember called with no evaluation time (database clock), approver-grants-read.helper.ts:215; no caller on this head",
+          "reader": "Exported schoolMember called with no evaluation time (database clock), approver-grants-read.helper.ts:217; no caller on this head",
           "revoked": "temporary case: false",
           "ended": "temporary case: false"
         }

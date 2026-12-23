@@ -153,7 +153,7 @@
     "eslint --max-warnings=0 on the three changed .ts files: exit 0",
     "pnpm --filter backend lint:ci: run by section [15a], which passed"
   ],
-  "gate_sections_how": "Sections of scripts/ci-local-gates.sh were copied verbatim, with its helper functions, into a runner outside the repository; the script's preflight was skipped. 'head' is the commit each one ran on; the commits after 97f9782d21 add only this report. A status is the section's own fail flag.",
+  "gate_sections_how": "Sections of scripts/ci-local-gates.sh were copied verbatim, with its helper functions, into a runner outside the repository; the script's preflight was skipped. 'head' is the commit each one ran on; the commits after 97f9782d21 add only this report; the tree-wide text checks (53, 64, 68, 75) were run again after the report was committed. A status is the section's own fail flag.",
   "gate_sections": {
     "1": {
       "status": "pass",
@@ -501,7 +501,7 @@
     },
     "53": {
       "status": "pass",
-      "head": "97f9782d21",
+      "head": "3da8cbfd1d",
       "last_line": "OK: 0 advertised-but-rejected query keys (baseline 0)"
     },
     "54": {
@@ -541,7 +541,7 @@
     },
     "64": {
       "status": "pass",
-      "head": "97f9782d21",
+      "head": "3da8cbfd1d",
       "last_line": "PASS (11/11, floor 11)"
     },
     "35": {
@@ -579,7 +579,7 @@
     },
     "68": {
       "status": "pass",
-      "head": "a374b9842b",
+      "head": "3da8cbfd1d",
       "last_line": "PASS: no third-party source text in 1518 tracked Markdown files (floor 200); no reference names in tracked text or paths"
     },
     "70": {
@@ -647,7 +647,7 @@
     },
     "75": {
       "status": "pass",
-      "head": "a374b9842b",
+      "head": "3da8cbfd1d",
       "last_line": "public-secret-prefix: PASS files=8472 names=55"
     },
     "76": {
@@ -780,12 +780,12 @@
     "41": "4 of 141 detector contract tests ('profile auth home must be an absolute canonical directory'). The same 4 fail on the base head.",
     "48": "Two causes. (a) CAUSED BY THIS PIECE: the reachability manifest is stale by the four files round 2 added; it matches exactly on 584e3b74. Fix: owner_must_add 2. (b) 'ledger integrity failed' for courses.service.spec.ts and terms.service.spec.ts, the same message on 584e3b74. With the manifest regenerated on a scratch clone, only (b) still fails the section.",
     "66": "The ledger integrity failure of 48(b), also present on 584e3b74.",
-    "70": "The roles check suite itself passes (310 of 310), but the section counts 'tests' lines in a format that Node 22.24 does not print here, so it reads 0 of 0. One browser test cannot start: the Playwright headless shell revision 1248 is not installed (1243 is). No portal file changed.",
+    "70": "The roles check suite itself passes (310 of 310) and prints TAP totals ('# tests'), but the section counts lines starting with the info sign and 'tests', finds none and reads 0 of 0 (the likely cause is this container's Node 22.24; not established). One browser test cannot start: the Playwright headless shell revision 1248 is not installed (1243 is). No portal file changed.",
     "71": "The browser policy trials need the same missing headless shell; the provider edge, proxy, JWKS and backup proofs need Docker. The portal production build inside the section succeeded.",
     "81": "trivy is not installed. The piece adds no container or infrastructure file.",
     "84": "1 of 526: surface-repo-conformance, the reviewed Dart tree digest. CAUSED BY THIS PIECE's regeneration. Fix: owner_must_add 3.",
     "98": "provider limiter isolation, 0/1: needs Docker.",
-    "21": "Portal Vitest: 22 of 29700 tests fail in 8 files; run alone, the same files give 22 failures both here and on 584e3b74, the commit the piece started from. The production-PWA and marketing browser cases cannot start: the Playwright headless shell revision 1248 is not installed. No file under apps/ or packages/shared differs from that commit."
+    "21": "Portal Vitest: 22 of 29700 tests fail in 8 files; run alone, the same files give the same 22 failures here and on 584e3b74, the commit the piece started from. The production-PWA browser suite ran 0 cases and the marketing browser suite ended 31 failed, 2 passed; the errors printed are the missing Playwright headless shell revision 1248, and not every marketing failure's error is in the log. No file under apps/ or packages/shared differs from 584e3b74."
   },
   "gate_reds_fixed": {
     "51": "Failed on the repair as it stood before f284f5318c: the F1 paged loop had no ceiling (UNBOUNDED=1), and the booking list had a silent-trim shape (TRIM=1, which this scanner also reports on the base head, where UNBOUNDED=0). Fixed in the lane with a failing test first ('Received promise resolved instead of rejected', 1 failed, 51 skipped, 52 total); the section passes."
@@ -820,7 +820,8 @@
     "765caeee24 spec(31): refuse past the materialisation ceiling rather than judge part of the history (FR-038)",
     "f284f5318c fix(academic): cap the earlier-version read and re-bound the booking list as it grows (FR-038)",
     "97f9782d21 chore(derived): regenerate the wire contract inventory after the line move",
-    "a374b9842b docs(evidence): interim repair report for resource change invalidated bookings"
+    "a374b9842b docs(evidence): interim repair report for resource change invalidated bookings",
+    "3da8cbfd1d docs(evidence): repair report for resource change invalidated bookings, with gate results"
   ],
   "not_done": [
     "F7: left (see the finding).",

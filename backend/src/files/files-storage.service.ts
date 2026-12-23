@@ -89,9 +89,9 @@ export class FilesStorageService {
       resolvedMime,
       resolvedSize,
       () =>
-        removeUnlessHeld(this.prisma, tenantId, dto.path, () =>
-          client.storage.from(STORAGE_BUCKET).remove([dto.path]),
-        ),
+        removeUnlessHeld(this.prisma, tenantId, dto.path, () => {
+          return client.storage.from(STORAGE_BUCKET).remove([dto.path]);
+        }),
     );
     // Feature 73 FR-008: the exact backend-hashed bytes enter QUARANTINED only.
     const staged = await inspectForQuarantine(

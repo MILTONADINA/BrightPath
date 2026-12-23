@@ -117,7 +117,12 @@ const stored = (world: World) => ({
   ),
   organizations: table([schoolRow(SCHOOL), schoolRow(SIBLING)]),
   user_roles: table([
-    { tenant_id: TENANT, organization_id: SCHOOL, user_id: PERSON, role: 'admin' },
+    {
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      user_id: PERSON,
+      role: 'admin',
+    },
   ]),
 });
 

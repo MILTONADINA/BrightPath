@@ -1,0 +1,190 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_reason": "The server refusal and both dialogs are built and their tests pass. The admitting case of the rules file does not hold: these routes admit stored role labels only, so a grant-only holder cannot be admitted and the backend spec seeds the caller's `owner` user_roles row. See missing_bindings.",
+  "brief": "docs/evidence/cloud-tasks/lead-repair-user-roles-expected-set.md (ledger BM-064)",
+  "branch": "fix/user-roles-expected-set-20261223",
+  "base": {
+    "cut_from": "origin/dev d01e226abb3c63be429a51431a91cff1d52d1ce9",
+    "rules_file_named": "bda4527579",
+    "dev_at_report": "c2d77b06cecd141c73ccb6687c96f869c91f3ddf (moved after the branch was cut; not merged; it changes none of the hand-written files changed here)",
+    "merged": "origin/feature/cloud-manage-roles-f1-dev-r3-20261222 (the round 3 repair, as the brief says)",
+    "code_head": "0d11d406 (the commit after it adds this report only)"
+  },
+  "spec_map": [
+    {
+      "criterion": "Two saves from one read: the second answers 409 and writes nothing",
+      "clause": "features/feature-21-identity-relationships.md, 'Role-set replacement is refused when the caller's read is stale (BM-064, PROVISIONAL)'",
+      "test": "backend/src/users/user-roles-expected-set.BM-064.http.spec.ts: 'two saves from one read: the second answers 409 and writes nothing'; 'two saves sent together from one read: exactly one is written'",
+      "red": "with the field accepted and no comparison: Expected: 409 / Received: 200",
+      "green": "Tests: 8 passed, 8 total",
+      "code": "backend/src/users/user-role-set-expectation.helper.ts:24; backend/src/users/user-role-set-replacement.helper.ts:100"
+    },
+    {
+      "criterion": "A dialog reopened while a save is pending cannot save what it read then",
+      "clause": "same row",
+      "test": "same file: 'a dialog reopened while a save is pending cannot save what it read then'",
+      "red": "Expected: 409 / Received: 200",
+      "green": "Tests: 8 passed, 8 total",
+      "code": "backend/src/users/user-role-set-replacement.helper.ts:100"
+    },
+    {
+      "criterion": "A change made elsewhere while the dialog is open",
+      "clause": "same row",
+      "test": "same file: 'a role removed elsewhere while the dialog is open is not granted again'; 'a role granted by another route while the dialog is open is not removed'; 'PUT /:id/account refuses a stale set and leaves the profile untouched'",
+      "red": "Expected: 409 / Received: 200",
+      "green": "Tests: 8 passed, 8 total",
+      "code": "backend/src/users/user-role-set-replacement.helper.ts:100"
+    },
+    {
+      "criterion": "The same expected set repeated is idempotent",
+      "clause": "same row",
+      "test": "same file: 'the same save repeated is accepted and changes no role'",
+      "red": "against untouched code: Expected: 200 / Received: 400 (the field was unknown)",
+      "green": "Tests: 8 passed, 8 total",
+      "code": "backend/src/users/user-role-set-expectation.helper.ts:30"
+    },
+    {
+      "criterion": "A missing expected set never means 'write anyway'",
+      "clause": "same row",
+      "test": "same file: 'a save without the expected set is refused and writes nothing'",
+      "red": "against untouched code the request was accepted",
+      "green": "Tests: 8 passed, 8 total",
+      "code": "backend/src/users/dto/user-roles.dto.ts:82 and :109"
+    },
+    {
+      "criterion": "ManageRolesDialog sends the set it loaded; on 409 reads again, shows what changed, never retries",
+      "clause": "same row",
+      "test": "apps/portal/src/tests/components/staff/ManageRolesDialog.expected-set.test.tsx: 'sends the set it loaded with the set it asks for'; 'on 409 reads again, shows what changed and does not send again by itself'; 'says nothing was saved when the refusal arrives after the dialog closed'",
+      "red": "AssertionError: expected \"vi.fn()\" to be called at least once; Tests 3 failed (3)",
+      "green": "Tests 3 passed (3)",
+      "code": "apps/portal/src/components/staff/ManageRolesDialog.tsx:116; apps/portal/src/components/staff/role-set.ts:18; apps/portal/src/components/staff/StaleRolesNotice.tsx"
+    },
+    {
+      "criterion": "EditUserRoleDialog sends the set it loaded too; on 409 reads again and shows what changed",
+      "clause": "same row",
+      "test": "apps/portal/src/tests/components/admin/EditUserRoleDialog.expected-set.test.tsx: 'sends the tenant-wide set it read, not the mix of every school'; 'writes the one school a person holds roles in'; 'keeps Save disabled and says so when the roles cannot be read'; 'on 409 reads again, shows what changed and does not send again by itself'; 'is reached from Edit on the Users & Roles screen'",
+      "red": "Tests 4 failed (4), for example: Unable to find role=\"alert\". The fifth case (routed screen) was added after the fix and has no red line.",
+      "green": "Tests 5 passed (5)",
+      "code": "apps/portal/src/components/admin/EditUserRoleDialog.tsx:82; apps/portal/src/components/admin/useEditedRoleSet.ts:18; apps/portal/src/components/admin/EditUserRoleAssignments.tsx"
+    }
+  ],
+  "lock": "The comparison runs on rows read inside the writing transaction: pg_advisory_xact_lock keyed on tenant and user, with SERIALIZABLE isolation and retry (backend/src/users/user-role-membership-transaction.helper.ts). A save that waited for the lock can still hold the older snapshot; if it then writes, SERIALIZABLE is expected to abort it, and the retry reads again and answers 409. A stale save with an empty role delta writes no role. This is read from the code; it was not run against a real database.",
+  "callers": [
+    "apps/portal/src/components/staff/ManageRolesDialog.tsx: PUT /user-roles/:id (changed)",
+    "apps/portal/src/components/admin/EditUserRoleDialog.tsx: PUT /user-roles/:id/account (changed)",
+    "replaceUserRoleSet has two callers, setRoles and updateUserAccount in users-roles-admin.service.ts; both now require the expected set",
+    "POST /user-roles (staff import) grants one role and replaces no set: unchanged",
+    "No caller found in apps/flutter or apps/marketing"
+  ],
+  "six_points": {
+    "server_refusal": {
+      "1_real_route": "holds",
+      "2_stored_holder_admitted": "holds for a stored role-label holder through the real RolesGuard and RecentReauthGuard; fails for a grant-only holder. Only SupabaseGuard is stubbed.",
+      "3_capability_ids": "not applicable: no screen asks for a new id",
+      "4_record_written_by_product_chain": "does not hold: the spec seeds the owner row; no sign-up or grant route is run",
+      "5_way_in": "not applicable to a route",
+      "6_record_produced_through_product": "not proved here"
+    },
+    "manage_roles_dialog": {
+      "1_real_route": "holds: real StaffTable, dialog and checkboxes over a fake HTTP client",
+      "2_stored_holder_admitted": "as server_refusal",
+      "3_capability_ids": "not applicable: none asked",
+      "4_record_written_by_product_chain": "does not hold, as server_refusal",
+      "5_way_in": "existing 'Manage roles for <name>' action in StaffTable, and the employment tabs (unchanged)",
+      "6_record_produced_through_product": "not proved here"
+    },
+    "edit_user_dialog": {
+      "1_real_route": "holds: one case renders the Users & Roles page and presses Edit; the others render the dialog",
+      "2_stored_holder_admitted": "as server_refusal",
+      "3_capability_ids": "not applicable: none asked",
+      "4_record_written_by_product_chain": "does not hold, as server_refusal",
+      "5_way_in": "existing Edit button on /admin/users-roles (unchanged)",
+      "6_record_produced_through_product": "not proved here"
+    }
+  },
+  "missing_bindings": [
+    "PUT /user-roles/:id and /:id/account admit by stored role label only (@Roles(...USER_ADMIN_ROLES), backend/src/users/user-roles.controller.ts:97 and :125; role rows are read from user_roles, backend/src/auth/request-authorization-snapshot.helper.ts:243). A person with only access_grants rows is refused. No grant binding for role administration was added. Read from the code, not run."
+  ],
+  "to_regenerate": [
+    "backend/openapi.json: required field expected_roles on SetUserRolesDto and UpdateUserAccountDto; 409 on both PUT routes",
+    "operation catalogue (scripts/generate-operation-catalogue.mjs)",
+    "packages/shared projection (scripts/shared-ts-projection.mjs --write)",
+    "packages/dart-sdk contract APIs (regenerate_contract_apis.sh --write) and packages/dart-sdk/mobile (scripts/mobile-dart-sdk.sh --write)",
+    "docs/security/inventories/portal-release-calls.json (scripts/check-portal-release-calls.mjs): the dialog call moved and useEditedRoleSet.ts adds a GET",
+    "scripts/masterpiece/reachable_files.json: five new source files (role-set.ts, StaleRolesNotice.tsx, useEditedRoleSet.ts, EditUserRoleAssignments.tsx, user-role-set-expectation.helper.ts)"
+  ],
+  "join_steps": [
+    "Invariant clause for docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md (not edited): 'A request that replaces a whole stored set MUST carry the set the caller read. The writer MUST compare it before any write, inside the transaction and lock that write, and MUST answer 409 and write nothing on a mismatch. A missing expected set is refused.'"
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/users/user-role-set-replacement.helper.spec.ts",
+      "old": "'serializes concurrent full replacements so no hybrid role set survives': both replacements succeed and roles end as []",
+      "new": "'... and refuses the one from a stale read': outcomes ['fulfilled','rejected'], rejection status 409, roles ['admin','teacher']"
+    },
+    {
+      "file": "backend/src/users/user-roles.controller.spec.ts",
+      "old": "setRoles and updateUserAccount expected with the previous arguments",
+      "new": "DTOs carry expected_roles; toHaveBeenCalledWith also names the organization and the expected set"
+    },
+    {
+      "file": "backend/src/users/user-roles-ceiling-attack.spec.ts, users-roles-admin.service.spec.ts, user-role-set-organization-scope.spec.ts, user-role-set-profile-scope.spec.ts, users-identity-email-binding.spec.ts, user-roles-step-up.integration.spec.ts, backend/src/auth/role-grant-boundaries.SEC-117.SEC-118.http.spec.ts",
+      "old": "calls and bodies without an expected set",
+      "new": "the same calls and bodies with the fixture's stored set; no assertion removed"
+    },
+    {
+      "file": "apps/portal/src/tests/components/admin/EditUserRoleDialog.test.tsx",
+      "old": "PUT body {full_name, email, phone, roles: ['teacher']}; no GET mock; Save pressed at once",
+      "new": "PUT body also has expected_roles: ['teacher']; GET mocked; waits for Save to be enabled; query cache cleared between cases"
+    },
+    {
+      "file": "apps/portal/src/tests/components/staff/ManageRolesDialog{,.stale-roles,.pending-save,.person-isolation}.test.tsx",
+      "old": "PUT body {roles, organization_id}",
+      "new": "PUT body also has expected_roles: ['teacher'], ['admin'], ['teacher'] and ['hod'] respectively"
+    }
+  ],
+  "design_choices": [
+    "The request carries the expected role names (expected_roles), not a version: the existing GET /user-roles/:id already supplies them and no migration is needed.",
+    "The field is required. A request without it answers 400 and writes nothing.",
+    "A save whose stored set already equals the requested set is accepted, so a repeated save is idempotent.",
+    "The error code is the registered SYNC.CONFLICT (409, RELOAD_AND_REVIEW). A new code would have needed registry and baseline edits.",
+    "The refusal body names no role, person id or school.",
+    "The portal tells a stale refusal by status 409 and code SYNC.CONFLICT, not by status alone.",
+    "Edit User now reads GET /user-roles/:id for the school it writes. The directory row mixes every school's roles, so sending it would be refused for ever or would widen the roles.",
+    "Edit User: a person whose rows all sit in one school is now edited in that school (before: a tenant-wide write).",
+    "The check covers the role set only. A stale /:id/account request that changes no role still writes its profile fields, as before."
+  ],
+  "owner_questions": [
+    "Should the stale read have its own error code? Default taken: SYNC.CONFLICT.",
+    "A portal build older than this backend sends no expected_roles and every role save answers 400. Default taken: keep the field required, so deploy both together.",
+    "Edit User for a person with roles in one school now writes that school. Default taken: yes, PROVISIONAL.",
+    "Edit User for a person with roles in several schools and none tenant-wide now starts from the empty tenant-wide set and says other roles are not changed here. Should the form refuse to save there instead? Default taken: allow, PROVISIONAL."
+  ],
+  "owner_must_add": [],
+  "check_lines": {
+    "unbounded-queries": "PASS: 8334 backend files, 1718 findMany calls, zero unbounded",
+    "god-files": "PASS: 8289 source files scanned with four per-tree floors"
+  },
+  "type_checks": {
+    "backend": "tsc --noEmit: 0 errors (its config leaves spec files out)",
+    "portal": "portal typecheck: 0 errors (baseline 0, syntax-class 0) ... PASS"
+  },
+  "commits": [
+    "1390e767 docs(spec): a role save made from a stale read is refused (BM-064, PROVISIONAL)",
+    "1baffa0e Merge origin/feature/cloud-manage-roles-f1-dev-r3-20261222",
+    "572057d1 test(backend): a role save made from a stale read must answer 409 (BM-064)",
+    "70363d89 fix(backend): refuse a role save made from a stale read (BM-064)",
+    "e44f1bad test(portal): both role dialogs must send the set they loaded and show a refused save (BM-064)",
+    "7ed5c150 fix(portal): both role dialogs send the set they loaded and show a refused save (BM-064)",
+    "0d11d406 test(portal): Edit User sends the loaded set from the Users and Roles screen (BM-064)"
+  ],
+  "not_done": [
+    "A grant-only admitting case (see missing_bindings).",
+    "No concurrency run against a real database: the spec's store runs transactions one at a time.",
+    "Generated files not regenerated (see to_regenerate). Until they are, the openapi-freshness check is expected to fail on this branch.",
+    "Invariant clause not written into the invariants spec (see join_steps).",
+    "No lint run, gate section, whole suite or browser run (owner order: spec tests, type checks and the two check scripts only).",
+    "Outside this piece: the round 3 recheck reported that the phone cards of StaffTable do not open Manage roles; not changed.",
+    "The branch prefix fix/* is the one the brief names; CLAUDE.md retires it for pull requests to dev."
+  ]
+}

@@ -12,6 +12,10 @@ HARD RULES: NO AGENT writes or edits any file under `docs/product/receipts`, the
 the patches live ONLY in the packet folder. Nothing may make a test or gate pass as if the cells were closed. Never read a key; never ask for a
 passphrase; create no trusted key (a test that needs a signature uses the method the existing tests use; say which).
 
+THE CTO REQUIRES, shown by a test BOTH WAYS: only a commit carrying a valid SSH signature by the OWNER'S key in the allowed-signers file
+passes; any other signature format, an unsigned commit, or a signature by another key is refused. Nothing goes to the owner until you say
+ACCEPT on all four findings.
+
 Judge the four findings of
 `origin/feature/cloud-verify-owner-cells-row17-packet-20261222:docs/evidence/cloud-verify-owner-cells-row17-packet-report.json` as repaired, F3
 hardest: try to pass the gate and the apply script without the owner's signature (PGP or X.509 armour, another SSH key, a caller-given

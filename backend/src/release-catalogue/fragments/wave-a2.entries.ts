@@ -7,6 +7,12 @@
  * No manifest, profile or entitlement list names any of these ids, so a
  * release runtime refuses all of them.
  *
+ * CONDITION (CTO, wave a2 join): no privacy.legal_hold operation may be
+ * admitted and no capability for it granted until erasure reads the
+ * legal-hold register (gdpr-erasure.service.ts and
+ * gdpr-erasure-case.guard.ts). Listing the approver family lets a school name a
+ * person and nothing more, because publication is not admitted.
+ *
  * The school levels and subjects rows of the first-school list are closed sets,
  * so the schema variants and the core-subject designation name the institution
  * model prerequisite instead. Which row owns them is the owner's to confirm.

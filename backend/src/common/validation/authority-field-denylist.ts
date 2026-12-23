@@ -457,6 +457,12 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
       check:
         'alumni/alumni-onboarding-events-contribution.helper.ts resolveStaffActor (scopeCoversOrganization over the RolesGuard-authorized scope)',
     },
+  'analytics/dto/participation-definition.dto.ts::ParticipationDefinitionSchoolQueryDto.schoolId':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'analytics/participation-definition-request.helper.ts definitionContext (tenant from the principal, assertSchoolOfTenant) + participation-definition-lifecycle.service.ts assertApprover for that school in every method; reads and writes predicate tenant + leaf (definitionLeaf)',
+    },
   'analytics/dto/support-cue.dto.ts::SupportCueQueueQueryDto.organization_id': {
     declarationClass: 'SCHOOL_LEAF_SELECTOR',
     check:
@@ -613,6 +619,12 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
         'auth-ceremonies/capability-decision.helper.ts decideOperation (snapshot leaf must equal the requested leaf and application.submit must be granted there; grant source is empty) + CeremonyReleaseGuard (route disabled in release 1)',
+    },
+  'billing/dto/subject-catalogue.dto.ts::SubjectCatalogueSchoolDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'billing/subject-catalogue.controller.ts assertSchool (leaf within the RolesGuard role scope, draft and list); publish: subject-catalogue.service.ts draft found by tenant + leaf, then the school-named approver for that leaf on the writing transaction',
     },
   'boarding/dto/boarding-leave-policy.dto.ts::ConfigureLeavePolicyDto.organization_id':
     {
@@ -815,6 +827,12 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
       check:
         'institution-model/institution-model-scope.helper.ts assertInstitutionScope (assertActorScopedToOrganization for the institution-model roles at exactly this leaf)',
     },
+  'institution-rules/dto/academic-programme.dto.ts::AcademicProgrammeSchoolDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'institution-rules/institution-rules-scope.helper.ts rulesContextOf (draft and reads: leaf must be one InstitutionRulesCapabilityGuard granted; else 404); publish: academic-programme.service.ts draft found by tenant + leaf, then the school-named approver for that leaf on the writing transaction',
+    },
   'institution-rules/dto/institution-rules-common.dto.ts::InstitutionRulesLeafDto.organization_id':
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
@@ -959,6 +977,36 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
         'locale-policy/locale-policy-request.ts assertSchoolInScope (leaf must be one LocalePolicyCapabilityGuard found the exact capability in; uniform not-found); subject/level-structure supersede, archive, get and locale-policy-erasure.service.ts read/approve/execute',
+    },
+  'locale-policy/dto/locale-policy-jurisdiction-lifecycle.dto.ts::LocalePolicyApproveJurisdictionDto.tenant_id':
+    {
+      declarationClass: 'PLATFORM_OPERATOR_TARGET',
+      check:
+        'locale-policy-control-routes.decorator.ts (admission guard, PlatformOperatorGrantGuard) + CONTROL_PLANE_AUTHORITY mayApprove, which answers false to everyone today; the handler uses the tenant id AS GIVEN. GATE: before that port is bound, the handler must verify the tenant exists and may be acted on, with a re-check',
+    },
+  'locale-policy/dto/locale-policy-jurisdiction-lifecycle.dto.ts::LocalePolicyDraftJurisdictionDto.tenant_id':
+    {
+      declarationClass: 'PLATFORM_OPERATOR_TARGET',
+      check:
+        'locale-policy-control-routes.decorator.ts (admission guard, PlatformOperatorGrantGuard) + CONTROL_PLANE_AUTHORITY mayDraft, which answers false to everyone today; the handler uses the tenant id AS GIVEN. GATE: before that port is bound, the handler must verify the tenant exists and may be acted on, with a re-check',
+    },
+  'locale-policy/dto/locale-policy-jurisdiction-lifecycle.dto.ts::LocalePolicyJurisdictionPageQueryDto.tenant_id':
+    {
+      declarationClass: 'PLATFORM_OPERATOR_TARGET',
+      check:
+        'locale-policy-control-routes.decorator.ts (admission guard, PlatformOperatorGrantGuard) + CONTROL_PLANE_AUTHORITY mayDraft or mayApprove, which answer false to everyone today; the handler uses the tenant id AS GIVEN. GATE: before that port is bound, the handler must verify the tenant exists and may be acted on, with a re-check',
+    },
+  'locale-policy/dto/locale-policy-legal-hold.dto.ts::LocalePolicyDraftLegalHoldDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'locale-policy/locale-policy-request.ts assertSchoolInScope (leaf must be one LocalePolicyCapabilityGuard found the exact capability in; uniform not-found); locale-policy-legal-hold.service.ts write, predicated on tenant + leaf',
+    },
+  'locale-policy/dto/locale-policy-legal-hold.dto.ts::LocalePolicyLegalHoldPageQueryDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'locale-policy/locale-policy-request.ts assertSchoolInScope (leaf must be one LocalePolicyCapabilityGuard found the exact capability in; uniform not-found); locale-policy-legal-hold.service.ts scoped (tenant + leaf)',
     },
   'locale-policy/dto/locale-policy-level-structure.dto.ts::LocalePolicyCreateLevelStructureDto.organization_id':
     {

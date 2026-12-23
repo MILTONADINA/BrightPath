@@ -3,8 +3,8 @@
   "head": "27179aa635257ee4683826e3253fc1398c60d8ce",
   "branch_verified": "fix/approver-school-member-by-grant-20261223",
   "dev_head": "bda452757984236f26bac25ec92f208b0f66abb4",
-  "verdict_reason": "Evidence rule only, no product defect found. The admitting case overrides SupabaseGuard (backend/src/approver-grants/approver-nominations.grant-member.http.spec.ts:67). The rules file (THE ADMITTING CASE) says a test that overrides any guard proves nothing and is a FIX, and THE BAR point 2 says a stubbed guard fails it. Repair (test only): drive the admitting case through the real SupabaseGuard and SupabaseStrategy with a grant-only administrator and nominee. Context for the CTO: approver-nominations.http.spec.ts and approver-nominations.release.http.spec.ts stub the same guard. If an authentication stub is permitted by ruling, this verdict becomes ACCEPT with the follow-ups below.",
-  "guard_chain_read": "Static read, not a test. Route guards are SupabaseGuard and ApproverPathSchoolGuard (approver-nominations.controller.ts:43) plus RecentReauthGuard on writes; the last two run for real in the spec. Neither SupabaseStrategy.validate nor the service (approver-nominations.service.ts:45-72) requires a user_roles row: the request snapshot reads user_roles and accepts an empty list. The global APP_GUARD entries of app.module.ts are not loaded by the spec and were not traced; this diff does not change them.",
+  "verdict_reason": "Evidence defect only (findings[0]); no product defect found. The admitting case overrides SupabaseGuard (backend/src/approver-grants/approver-nominations.grant-member.http.spec.ts:67). The rules file (THE ADMITTING CASE) says a test that overrides any guard proves nothing and is a FIX, and THE BAR point 2 says a stubbed guard fails it. Repair (test only): drive the admitting case through the real SupabaseGuard and SupabaseStrategy with a grant-only administrator and nominee. Context for the CTO: approver-nominations.http.spec.ts and approver-nominations.release.http.spec.ts stub the same guard. If an authentication stub is permitted by ruling, this verdict becomes ACCEPT with the follow-ups below.",
+  "guard_chain_read": "Static read, not a test. Route guards are SupabaseGuard and ApproverPathSchoolGuard (approver-nominations.controller.ts:43) plus RecentReauthGuard on writes; the last two run for real in the spec. No user_roles row is required by SupabaseStrategy.validate (auth/supabase.strategy.ts) or by the service (approver-nominations.service.ts:45-72); for a person with no label row, the leaf school comes from current school role grants (auth/leaf-school-resolution.helper.ts, resolveLeafSchool). The global APP_GUARD entries of app.module.ts are not loaded by the spec and were not traced; this diff does not change them.",
   "criteria": [
     {
       "id": 1,
@@ -29,18 +29,25 @@
     {
       "id": 5,
       "result": "HOLDS",
-      "evidence": "The label query carries tenant and school. The staff reader's organization and grant queries carry tenant and school; its profile query is tenant scoped (profiles are not school rows); the revocation anti-join carries tenant and the grant ids of the tenant-and-school read. The 8 files of the diff include no baseline, floor, allowlist or inventory file."
+      "evidence": "The label query carries tenant and school. The staff reader's organization and grant queries carry tenant and school; its profile query is tenant scoped (profiles are not school rows); the revocation anti-join carries tenant and the grant ids of the tenant-and-school read. The 8 files of the diff include no baseline, floor, allowlist or inventory file. No file in scripts/ or .github/ names the feature-30 anchors file, so the two tables of features/feature-30-principal-capabilities.md that gained rows are not ratcheted against it; a gate that walks features/ generically was not checked."
     }
   ],
   "six_points": {
     "1_real_route": "Naming goes through POST /access/schools/{organizationId}/approvers, but with SupabaseGuard stubbed. The approval check has no route on dev (nothing outside approver-grants consumes NamedApproverService), so it does not hold for that half.",
     "2_stored_holder": "Does not hold by the bar's own wording: the guard is stubbed. The static read found no label dependency that would refuse a grant-only holder.",
     "3_capability_id": "Not applicable: no screen.",
-    "4_designed_chain": "Holds for the nominee's staff grant, its revocation and the nomination, all written through routes. The administrator grant, profiles and school rows are seeded.",
+    "4_designed_chain": "Holds for the nominee's staff grant, its revocation and the nomination, all written through routes. The caller's administrator grant is seeded by the spec; by code reading the product writes it through POST /access/role-grants, issued only by the platform operator (first-school-role.catalogue.ts:308). Profiles and school rows are seeded.",
     "5_way_in": "Not applicable: this piece adds no screen.",
     "6_record_producible": "Holds for the staff grant and the nomination."
   },
-  "findings": [],
+  "findings": [
+    {
+      "class": "evidence defect on permission code (binding admitting-case rule); not a product defect",
+      "where": "backend/src/approver-grants/approver-nominations.grant-member.http.spec.ts:67",
+      "what": "The admitting case replaces SupabaseGuard with a stub, so it does not run the real guard chain: rules file THE ADMITTING CASE and THE BAR point 2.",
+      "repair": "Test only. Remove the SupabaseGuard override and drive the real SupabaseGuard and SupabaseStrategy with a grant-only administrator and nominee. Optionally also write the administrator's grant through POST /access/role-grants as the platform operator instead of seeding it."
+    }
+  ],
   "follow_ups": [
     "PROVISIONAL label path: revoking or ending a staff grant does not stop a nomination while a label row remains. Several product writers create labels, not only the onboarding one the builder names: users/user-role-grant.helper.ts:101, users/user-role-set-replacement.helper.ts:151, organization/organization-init.steps.ts:125, onboarding/onboarding-invitation-acceptance.service.ts:164, principal/principal-hod-assignment.helper.ts:66, owner/owner-principal-assign.helper.ts:103 (writers found by search; not traced to routes). Needs an owner decision on when the label path goes.",
     "The label path admits any label. guardians/guardian-import.helper.ts:226 writes a 'parent' row at the school, so an administrator can name an imported guardian as an approver. This predates the change and the brief requires that nobody loses membership.",

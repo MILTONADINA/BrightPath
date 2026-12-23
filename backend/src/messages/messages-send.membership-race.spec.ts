@@ -1053,4 +1053,97 @@ describe('FR-006: a replay never returns a withheld body', () => {
       expect(w.sign).not.toHaveBeenCalled();
     },
   );
+
+  const moderatedView = {
+    content: '',
+    contentType: 'moderated',
+    attachmentUrl: null,
+    clientMessageId: 'intent-1',
+  };
+
+  it('F8: a current member gets the moderated projection of a restricted message', async () => {
+    const { w, withFile } = await sendThenLeave();
+    w.moderated.push('m1');
+    w.sign.mockClear();
+
+    const replay = await w.send.sendMessage(withFile, 'parent-1', TENANT);
+
+    expect(replay).toMatchObject({ id: 'm1', ...moderatedView });
+    expect(w.sign).not.toHaveBeenCalled();
+    expect(w.messages).toHaveLength(1);
+  });
+
+  it('F8: a current member replay of an unrestricted message is unchanged', async () => {
+    const w = await buildWorld();
+    const withFile = dto({ attachmentFileId: 'file-1' });
+    const first = await w.send.sendMessage(withFile, 'parent-1', TENANT);
+
+    const replay = await w.send.sendMessage(withFile, 'parent-1', TENANT);
+
+    expect(replay).toEqual(first);
+    expect(replay).toMatchObject({
+      content: 'hello',
+      contentType: 'text',
+      attachmentUrl: 'https://storage/signed',
+    });
+  });
+
+  it('F8: a current member who loses the insert race gets the moderated projection', async () => {
+    const w = await buildWorld();
+    w.during(0, () => {
+      w.moderated.push('m-winner');
+      w.messages.push({
+        id: 'm-winner',
+        conversation_id: CONVERSATION,
+        tenant_id: TENANT,
+        sender_id: 'parent-1',
+        content: 'hello',
+        message_type: 'text',
+        reply_to_id: null,
+        attachments: { clientMessageId: 'intent-1', fileId: 'file-1' },
+        client_message_id: 'intent-1',
+        created_at: new Date('2026-12-22T08:00:00Z'),
+        updated_at: new Date('2026-12-22T08:00:00Z'),
+        users: null,
+      });
+    });
+
+    const replay = await w.send.sendMessage(dto(), 'parent-1', TENANT);
+
+    expect(replay).toMatchObject({ id: 'm-winner', ...moderatedView });
+    expect(w.sign).not.toHaveBeenCalled();
+  });
+
+  it('F8: a current member replay reads the version an upheld appeal restored', async () => {
+    const { w, withFile } = await sendThenLeave();
+    const checked = new Date('2026-12-22T09:00:00Z');
+    Object.assign(w.prisma, {
+      comm_message_reports: {
+        findMany: async () => [{ id: 'r9', message_id: 'm1' }],
+      },
+      comm_moderation_remedies: {
+        findMany: async () => [
+          { report_id: 'r9', target_ref: 'v1', checked_at: checked },
+        ],
+      },
+      conversation_message_versions: {
+        findMany: async () => [
+          {
+            id: 'v1',
+            message_id: 'm1',
+            content_sanitized: 'the restored version',
+            created_at: new Date('2026-12-22T08:30:00Z'),
+          },
+        ],
+      },
+    });
+
+    const replay = await w.send.sendMessage(withFile, 'parent-1', TENANT);
+
+    expect(replay).toMatchObject({
+      id: 'm1',
+      content: 'the restored version',
+      attachmentUrl: 'https://storage/signed',
+    });
+  });
 });

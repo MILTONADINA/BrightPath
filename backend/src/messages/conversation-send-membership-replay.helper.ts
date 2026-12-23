@@ -44,10 +44,10 @@ function withoutFile<T extends Record<string, unknown>>(row: T) {
 
 /**
  * The response for a stored send. A retracted or deleted message is answered
- * with no body and no file, as history hides it. Someone who is no longer a
- * participant gets the message they wrote as history would show it now
- * (features/feature-09 FR-006 moderation and restored versions) and no new
- * attachment download capability.
+ * with no body and no file, as history hides it. Every other replay is the
+ * message as history would show it now (features/feature-09 FR-006 moderation
+ * and restored versions). Only a current participant gets a new attachment
+ * download capability, and none for a moderated message.
  */
 export async function replayedSendResponse(
   prisma: PrismaService,
@@ -70,13 +70,16 @@ export async function replayedSendResponse(
     },
     select: { id: true },
   });
-  if (current) return conversations.toMessageResponse(stored, tenantId);
   const [response] = await projectMessagesForViewer(
     prisma,
     tenantId,
     [stored],
     (row, moderated) =>
-      conversations.toMessageResponse(withoutFile(row), tenantId, moderated),
+      conversations.toMessageResponse(
+        current && !moderated ? row : withoutFile(row),
+        tenantId,
+        moderated,
+      ),
   );
   return response;
 }

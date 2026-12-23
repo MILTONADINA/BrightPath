@@ -30,6 +30,11 @@ export const LEARNER_MEMBERSHIP_OPERATION_IDS = [
   'TRANSFER_COMPENSATE',
   'TRANSFER_LIST',
   'TRANSFER_READ',
+  // The school's governed progression policy lifecycle (J165).
+  'PROGRESSION_POLICY_DRAFT',
+  'PROGRESSION_POLICY_APPROVE',
+  'PROGRESSION_POLICY_LIST',
+  'PROGRESSION_POLICY_READ',
   // Legacy routes that imply promotion, graduation or transfer (Rollout step 4).
   'LEGACY_ENROLLMENT_PROMOTE',
   'LEGACY_ENROLLMENT_BATCH_PROMOTE',
@@ -139,6 +144,12 @@ export const LEARNER_MEMBERSHIP_OPERATION_CATALOGUE: Readonly<
   TRANSFER_COMPENSATE: effectful('transfer.out.issue', 'transfer.in.admit'),
   TRANSFER_LIST: read(TRANSFER_READ_CAPABILITIES),
   TRANSFER_READ: read(TRANSFER_READ_CAPABILITIES),
+  // No capability: the service checks the school-named approver grant for
+  // approval, and that or the school-issued operation grant to draft and read.
+  PROGRESSION_POLICY_DRAFT: effectful(),
+  PROGRESSION_POLICY_APPROVE: effectful(),
+  PROGRESSION_POLICY_LIST: read([]),
+  PROGRESSION_POLICY_READ: read([]),
   LEGACY_ENROLLMENT_PROMOTE: effectful(),
   LEGACY_ENROLLMENT_BATCH_PROMOTE: effectful(),
   LEGACY_ENROLLMENT_TRANSFER: effectful(),
@@ -309,6 +320,11 @@ export const LEARNER_MEMBERSHIP_OPERATION_ROWS: Readonly<
   TRANSFER_COMPENSATE: TRANSFER_ROWS,
   TRANSFER_LIST: TRANSFER_ROWS,
   TRANSFER_READ: TRANSFER_ROWS,
+  // No register row describes publishing a progression policy: not activatable.
+  PROGRESSION_POLICY_DRAFT: [],
+  PROGRESSION_POLICY_APPROVE: [],
+  PROGRESSION_POLICY_LIST: [],
+  PROGRESSION_POLICY_READ: [],
   LEGACY_ENROLLMENT_PROMOTE: [],
   LEGACY_ENROLLMENT_BATCH_PROMOTE: [],
   LEGACY_ENROLLMENT_TRANSFER: [],

@@ -48,6 +48,8 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/internal/cron/tertiary-notice-dispatch',
   // SEC-090/092: immutable binding for the tenant-only, identifier-free read.
   'security.lockouts.read': 'GET /api/v1/security/lockouts',
+  'communication.capability.self.read':
+    'GET /api/v1/communication/capabilities',
   'communication.dispatch.accept': 'POST /api/v1/communication/dispatches',
   'enrolment.existing_batch.validate': 'POST /api/v1/enrolment-batches',
   'enrolment.existing_batch.commit':

@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { NamedApproverService } from '../../approver-grants/named-approver.service';
 import type { PrincipalActor } from '../../auth/principal-capabilities.guard';
 import {
   AppointConductAuthorityDto,
@@ -20,7 +21,10 @@ import {
 /** J142: the unique appointment tuple stays live; every transition has a CAS and immutable receipt. */
 @Injectable()
 export class ConductSafetyAssignmentService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly approver: NamedApproverService,
+  ) {}
 
   async appoint(actor: PrincipalActor, dto: AppointConductAuthorityDto) {
     const family =
@@ -31,11 +35,11 @@ export class ConductSafetyAssignmentService {
       this.prisma.$transaction(async (tx) => {
         const now = new Date();
         await authorizeConductCeremony(
+          this.approver,
           tx,
           actor,
           dto,
           kind,
-          dto.capability,
           now,
         );
         assertIndependent(actor, dto.principal_id);
@@ -111,11 +115,11 @@ export class ConductSafetyAssignmentService {
         const digest = ceremonyDigest(actor, kind, id, dto);
         const now = new Date();
         await authorizeConductCeremony(
+          this.approver,
           tx,
           actor,
           dto,
           kind,
-          row.capability,
           now,
         );
         assertIndependent(actor, row.user_id);

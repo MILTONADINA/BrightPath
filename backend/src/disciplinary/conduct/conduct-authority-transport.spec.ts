@@ -11,10 +11,12 @@ import { ConductPurposeGrantService } from './conduct-purpose-grant.service';
 import { ConductSafetyAssignmentService } from './conduct-safety-assignment.service';
 import { conductAuthorityActor } from './conduct-authority-actor.helper';
 import { DisciplinaryModule } from '../disciplinary.module';
+import { NamedApproverService } from '../../approver-grants/named-approver.service';
 import {
   actor,
   ACTOR,
   dto,
+  nominationFor,
   RECIPIENT,
   SCHOOL,
   TENANT,
@@ -50,6 +52,7 @@ async function appFor(
     providers: [
       ConductPurposeGrantService,
       ConductSafetyAssignmentService,
+      NamedApproverService,
       { provide: PrismaService, useValue: w.db.client() },
     ],
   })
@@ -136,19 +139,29 @@ it.each(['conduct_safety_authority', 'conduct_retention_operator'])(
     const w = world(),
       app = await appFor(w);
     try {
+      const authority_grant_id = nominationFor(
+        capability === 'conduct_safety_authority'
+          ? 'safety.appoint'
+          : 'retention.appoint',
+      );
       const appointed = await request(app.getHttpServer())
         .post('/disciplinary/conduct/safety-assignments')
-        .send({ ...dto(), principal_id: RECIPIENT, capability })
+        .send({
+          ...dto(),
+          authority_grant_id,
+          principal_id: RECIPIENT,
+          capability,
+        })
         .expect(201);
       const id = String(appointed.body.id);
       const revoked = await request(app.getHttpServer())
         .post(`/disciplinary/conduct/safety-assignments/${id}/revocations`)
-        .send({ ...dto(2), expected_version: 1 })
+        .send({ ...dto(2), authority_grant_id, expected_version: 1 })
         .expect(201);
       expect(revoked.body).toEqual({ id, version: 2 });
       const reinstated = await request(app.getHttpServer())
         .post(`/disciplinary/conduct/safety-assignments/${id}/reinstatements`)
-        .send({ ...dto(3), expected_version: 2 })
+        .send({ ...dto(3), authority_grant_id, expected_version: 2 })
         .expect(201);
       expect(reinstated.body).toEqual({ id, version: 3 });
       expect(w.db.rows('conduct_safety_assignments')[0]).toMatchObject({

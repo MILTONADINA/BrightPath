@@ -28,8 +28,25 @@ async function parent(db, table, values) {
   }
   return insert(db, table, row);
 }
+const FAMILIES = { purpose: 'conduct.purpose_grants', safety: 'conduct.safety_appointments', retention: 'conduct.retention_appointments' };
+/** A feature 30 school nomination of the actor with its reasoned ISSUED event. */
+async function nominate(db, f, family) {
+  const id = uuid();
+  const intent = uuid();
+  const from = '2026-01-01T00:00:00Z';
+  await db.exec('BEGIN');
+  await insert(db, 'access_grants', { id, tenant_id: f.tenant, organization_id: f.school, principal_id: f.actor,
+    scope_kind: 'SCHOOL', operations: [`school.named_approver.${family}`], effective_from: from,
+    effective_to: '2030-01-01T00:00:00Z', status: 'ACTIVE', granted_by: f.recipient, intent_id: intent, request_digest: hex,
+    grant_key: id.replaceAll('-', '').padEnd(64, '0') });
+  await parent(db, 'access_grant_events', { tenant_id: f.tenant, organization_id: f.school, grant_id: id, kind: 'ISSUED',
+    actor_id: f.recipient, effective_at: from, intent_id: intent, request_digest: hex, reason: 'School appointment recorded',
+    from_version: null, to_version: 1 });
+  await db.exec('COMMIT');
+  return id;
+}
 async function fixture(db) {
-  const f = { tenant: uuid(), school: uuid(), otherSchool: uuid(), actor: uuid(), recipient: uuid(), policy: uuid(), mandate: uuid() };
+  const f = { tenant: uuid(), school: uuid(), otherSchool: uuid(), actor: uuid(), recipient: uuid(), policy: uuid() };
   // Parent identities only; never disable a trigger on any Conduct or grant write.
   await db.exec('SET session_replication_role=replica');
   try {
@@ -39,10 +56,8 @@ async function fixture(db) {
   } finally { await db.exec('SET session_replication_role=origin'); }
   await insert(db, 'conduct_policy_versions', { id: f.policy, tenant_id: f.tenant, organization_id: f.school,
     jurisdiction: 'school-policy-fixture', effective_from: '2026-01-01T00:00:00Z', allowed_outcome_types: ['support_plan'] });
-  await insert(db, 'access_grants', { id: f.mandate, tenant_id: f.tenant, organization_id: f.school, principal_id: f.actor,
-    scope_kind: 'SCHOOL', operations: ['purpose.issue','purpose.renew','purpose.withdraw','safety.appoint','safety.revoke','safety.reinstate','retention.appoint','retention.revoke','retention.reinstate'].map((k) => `conduct.${k}`),
-    purposes: ['witness','conduct_safety_authority','conduct_retention_operator'].map((target) => `conduct:${f.policy}:${target}`),
-    effective_from: '2026-01-01T00:00:00Z', status: 'ACTIVE', granted_by: f.recipient, intent_id: uuid(), request_digest: hex, grant_key: hex });
+  f.mandates = {};
+  for (const [prefix, family] of Object.entries(FAMILIES)) f.mandates[prefix] = await nominate(db, f, family);
   return f;
 }
 async function receipt(db, f, kind, id, from, to, overrides = {}) {
@@ -52,13 +67,13 @@ async function receipt(db, f, kind, id, from, to, overrides = {}) {
     resource_id: id, status: 'success', intent_id: intent, outcome_version: to });
   return insert(db, 'conduct_authority_events', { tenant_id: f.tenant, organization_id: f.school, intent_id: intent, request_digest: hex,
     kind, purpose_grant_id: kind.startsWith('purpose.') ? id : null, assignment_id: kind.startsWith('purpose.') ? null : id,
-    from_version: from, to_version: to, actor_id: f.actor, authority_grant_id: f.mandate, authority_version: 1, policy_version_id: f.policy,
+    from_version: from, to_version: to, actor_id: f.actor, authority_grant_id: f.mandates[kind.split('.')[0]], authority_version: 1, policy_version_id: f.policy,
     reason_code: 'school_policy', audit_log_id: audit.id, ...overrides });
 }
 async function grant(db, f, { renewed_from_id = null, version = 1, principal_id = f.recipient, expires_at = new Date(Date.now() + 86_400_000).toISOString() } = {}) {
   return insert(db, 'conduct_purpose_grants', { tenant_id: f.tenant, organization_id: f.school, principal_id,
     partition: 'witness', reason_code: 'school_policy', granted_by: f.actor, expires_at, version, renewed_from_id,
-    policy_version_id: f.policy, authority_grant_id: f.mandate });
+    policy_version_id: f.policy, authority_grant_id: f.mandates.purpose });
 }
 async function transaction(db, fn) {
   await db.exec('BEGIN');
@@ -115,13 +130,10 @@ test('missing audit, wrong school, duplicate withdrawal and self grant refuse at
 
 test('one tenant intent cannot create a second effect in another independently authorized school', async () => {
   const { db } = await run; const first = await fixture(db);
-  const second = { ...first, school: first.otherSchool, policy: uuid(), mandate: uuid() };
+  const second = { ...first, school: first.otherSchool, policy: uuid() };
   await insert(db, 'conduct_policy_versions', { id: second.policy, tenant_id: second.tenant, organization_id: second.school,
     jurisdiction: 'school-policy-fixture', effective_from: '2026-01-01T00:00:00Z', allowed_outcome_types: ['support_plan'] });
-  await insert(db, 'access_grants', { id: second.mandate, tenant_id: second.tenant, organization_id: second.school,
-    principal_id: second.actor, scope_kind: 'SCHOOL', operations: ['conduct.purpose.issue'],
-    purposes: [`conduct:${second.policy}:witness`], effective_from: '2026-01-01T00:00:00Z', status: 'ACTIVE',
-    granted_by: second.recipient, intent_id: uuid(), request_digest: hex, grant_key: 'b'.repeat(64) });
+  second.mandates = { purpose: await nominate(db, second, FAMILIES.purpose) };
   const intent = uuid();
   await transaction(db, async () => { const g = await grant(db, first); await receipt(db, first, 'purpose.issue', g.id, 0, 1, { intent_id: intent }); });
   await assert.rejects(transaction(db, async () => {
@@ -137,7 +149,7 @@ test('both safety and retention projections require versioned transitions and im
   for (const [family, capability] of [['safety', 'conduct_safety_authority'], ['retention', 'conduct_retention_operator']]) {
     const row = await transaction(db, async () => {
       const a = await insert(db, 'conduct_safety_assignments', { tenant_id: f.tenant, organization_id: f.school, user_id: f.recipient,
-        capability, granted_by: f.actor, policy_version_id: f.policy, authority_grant_id: f.mandate });
+        capability, granted_by: f.actor, policy_version_id: f.policy, authority_grant_id: f.mandates[family] });
       await receipt(db, f, `${family}.appoint`, a.id, 0, 1); return a;
     });
     await transaction(db, async () => {

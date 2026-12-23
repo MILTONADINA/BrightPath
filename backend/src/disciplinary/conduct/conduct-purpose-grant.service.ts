@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { NamedApproverService } from '../../approver-grants/named-approver.service';
 import type { PrincipalActor } from '../../auth/principal-capabilities.guard';
 import {
   loadPurposeGrant,
@@ -26,7 +27,10 @@ import {
 /** J141: issue/renew append a new grant; withdrawal appends an exact denial fact. */
 @Injectable()
 export class ConductPurposeGrantService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly approver: NamedApproverService,
+  ) {}
 
   issue(actor: PrincipalActor, dto: IssueConductPurposeDto) {
     return this.run(
@@ -36,11 +40,11 @@ export class ConductPurposeGrantService {
       null,
       async (tx, digest, now) => {
         await authorizeConductCeremony(
+          this.approver,
           tx,
           actor,
           dto,
           'purpose.issue',
-          dto.partition,
           now,
         );
         assertIndependent(actor, dto.principal_id);
@@ -72,11 +76,11 @@ export class ConductPurposeGrantService {
       async (tx, digest, now) => {
         const grant = await loadPurposeGrant(tx, actor, dto, grantId);
         await authorizeConductCeremony(
+          this.approver,
           tx,
           actor,
           dto,
           'purpose.renew',
-          grant.partition,
           now,
         );
         assertIndependent(actor, grant.principal_id);
@@ -121,11 +125,11 @@ export class ConductPurposeGrantService {
       async (tx, digest, now) => {
         const grant = await loadPurposeGrant(tx, actor, dto, grantId);
         await authorizeConductCeremony(
+          this.approver,
           tx,
           actor,
           dto,
           'purpose.withdraw',
-          grant.partition,
           now,
         );
         assertIndependent(actor, grant.principal_id);

@@ -6,7 +6,7 @@ import { Client } from 'pg';
 import { randomUUID } from 'node:crypto';
 import { asPrisma } from '../../common/testing/prisma-double.spec-helper';
 import { ConductSafetyAssignmentService } from './conduct-safety-assignment.service';
-import { authorityPurpose } from './conduct-authority-ceremony.helper';
+import { NamedApproverService } from '../../approver-grants/named-approver.service';
 import type { AssignableConductCapability } from './conduct-authority.dto';
 
 function ownedDatabaseUrl(): string {
@@ -124,13 +124,27 @@ describePg('Conduct authority against real PostgreSQL', () => {
             is_active: true,
             archived_at: null,
           });
-          for (const id of [actorId, recipientId])
+          for (const id of [actorId, recipientId]) {
             await parent(sql, 'users', {
               id,
               tenant_id: tenantId,
               status: 'active',
               email: `${id}@example.test`,
             });
+            await parent(sql, 'profiles', {
+              id,
+              tenant_id: tenantId,
+              status: 'active',
+              email: `${id}@example.test`,
+              archived_at: null,
+            });
+            await parent(sql, 'user_roles', {
+              user_id: id,
+              tenant_id: tenantId,
+              organization_id: schoolId,
+              role: 'teacher',
+            });
+          }
         } finally {
           await sql.query('SET session_replication_role=origin');
         }
@@ -144,6 +158,14 @@ describePg('Conduct authority against real PostgreSQL', () => {
         });
         const family =
           capability === 'conduct_safety_authority' ? 'safety' : 'retention';
+        // The school's nomination and its reasoned ISSUED event, as feature 30
+        // writes them; the deferred history guard checks both at commit.
+        const nomination = {
+          intent_id: randomUUID(),
+          request_digest: 'a'.repeat(64),
+        };
+        const from = new Date(0);
+        await sql.query('BEGIN');
         await insert(sql, 'access_grants', {
           id: mandateId,
           tenant_id: tenantId,
@@ -152,18 +174,35 @@ describePg('Conduct authority against real PostgreSQL', () => {
           scope_kind: 'SCHOOL',
           role: null,
           status: 'ACTIVE',
-          operations: ['appoint', 'revoke', 'reinstate'].map(
-            (a) => `conduct.${family}.${a}`,
-          ),
-          purposes: [authorityPurpose(policyId, capability)],
-          effective_from: new Date(0),
+          operations: [`school.named_approver.conduct.${family}_appointments`],
+          effective_from: from,
+          effective_to: new Date('2030-01-01T00:00:00Z'),
           granted_by: recipientId,
-          intent_id: randomUUID(),
-          request_digest: 'a'.repeat(64),
           grant_key: 'b'.repeat(64),
+          ...nomination,
         });
-        const a = new ConductSafetyAssignmentService(asPrisma(first));
-        const b = new ConductSafetyAssignmentService(asPrisma(second));
+        await parent(sql, 'access_grant_events', {
+          tenant_id: tenantId,
+          organization_id: schoolId,
+          grant_id: mandateId,
+          kind: 'ISSUED',
+          actor_id: recipientId,
+          effective_at: from,
+          reason: 'School appointment recorded',
+          from_version: null,
+          to_version: 1,
+          ...nomination,
+        });
+        await sql.query('COMMIT');
+        const service = (client: PrismaClient) =>
+          new ConductSafetyAssignmentService(
+            asPrisma(client),
+            new NamedApproverService(asPrisma(client), {
+              user: { tenant_id: tenantId },
+            }),
+          );
+        const a = service(first);
+        const b = service(second);
         const actor = {
           tenantId,
           principalId: actorId,

@@ -59,6 +59,7 @@ import { DisciplinaryCounselingService } from './disciplinary-counseling.service
 import { DisciplinaryStatsService } from './disciplinary-stats.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { CounselingAuthorityModule } from '../counseling/counseling-authority.module';
+import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
 import { familyControllersInBuild } from '../common/department-family-release.helper';
 
 /**
@@ -73,7 +74,7 @@ export const DISCIPLINARY_COUNSELING_CONTROLLERS = familyControllersInBuild(
 );
 
 @Module({
-  imports: [PrismaModule, CounselingAuthorityModule],
+  imports: [PrismaModule, CounselingAuthorityModule, ApproverGrantsModule],
   controllers: [
     DisciplinaryController,
     DisciplinaryActionsController,

@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { asPrisma } from '../../common/testing/prisma-double.spec-helper';
-import { authorityPurpose } from './conduct-authority-ceremony.helper';
+import { NamedApproverService } from '../../approver-grants/named-approver.service';
 import { ConductPurposeGrantService } from './conduct-purpose-grant.service';
 import { ConductSafetyAssignmentService } from './conduct-safety-assignment.service';
 import type { PrincipalActor } from '../../auth/principal-capabilities.guard';
@@ -14,7 +14,23 @@ export const TENANT = uid(1),
   ACTOR = uid(3),
   RECIPIENT = uid(4),
   POLICY = uid(5),
-  MANDATE = uid(6);
+  MANDATE = uid(6),
+  SAFETY_MANDATE = uid(8),
+  RETENTION_MANDATE = uid(9);
+/** The school's nominations of ACTOR, one per conduct approver family. */
+export const NOMINATIONS = {
+  'conduct.purpose_grants': MANDATE,
+  'conduct.safety_appointments': SAFETY_MANDATE,
+  'conduct.retention_appointments': RETENTION_MANDATE,
+} as const;
+export const nominationFor = (kind: Kind) =>
+  NOMINATIONS[
+    kind.startsWith('purpose.')
+      ? 'conduct.purpose_grants'
+      : kind.startsWith('safety.')
+        ? 'conduct.safety_appointments'
+        : 'conduct.retention_appointments'
+  ];
 export const actor: PrincipalActor = {
   tenantId: TENANT,
   principalId: ACTOR,
@@ -58,6 +74,8 @@ function condition(value: unknown, cond: unknown): boolean {
   const c = record(cond);
   return Object.entries(c).every(([op, operand]) => {
     if (op === 'in') return Array.isArray(operand) && operand.includes(value);
+    if (op === 'equals')
+      return JSON.stringify(value) === JSON.stringify(operand);
     if (op === 'has') return Array.isArray(value) && value.includes(operand);
     if (op === 'not')
       return operand === null ? value != null : !condition(value, operand);
@@ -103,6 +121,7 @@ export class ConductAuthorityDb {
   failEvent = false;
   queries: { table: string; args: Args }[] = [];
   sqlCalls: Prisma.Sql[] = [];
+  isolation = 'read committed';
   private tail = Promise.resolve();
   rows(name: string): Row[] {
     return (this.tables[name] ??= []);
@@ -208,6 +227,12 @@ export class ConductAuthorityDb {
         {},
         {
           get: (_obj, p) => {
+            // The database clock the named-approver check reads after its lock.
+            if (p === '$queryRaw')
+              return () =>
+                Promise.resolve([
+                  { epoch_ms: Date.now(), isolation: this.isolation },
+                ]);
             if (p === '$executeRaw')
               return (query: Prisma.Sql) => {
                 this.sqlCalls.push(query);
@@ -264,41 +289,56 @@ export function world() {
     effective_from: new Date(0),
     effective_until: null,
   });
-  db.seed('access_grants', {
-    id: MANDATE,
+  for (const id of [ACTOR, RECIPIENT]) {
+    db.seed('profiles', { id, tenant_id: TENANT, status: 'active' });
+    db.seed('user_roles', {
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      user_id: id,
+      role: 'teacher',
+    });
+  }
+  for (const [family, id] of Object.entries(NOMINATIONS))
+    seedNomination(db, family, { id });
+  const approver = new NamedApproverService(db.client(), {
+    user: { tenant_id: TENANT },
+  });
+  return {
+    db,
+    approver,
+    purposes: new ConductPurposeGrantService(db.client(), approver),
+    assignments: new ConductSafetyAssignmentService(db.client(), approver),
+  };
+}
+
+/** The shape feature 30 writes: one approver operation, no purposes, no role. */
+export function seedNomination(
+  db: ConductAuthorityDb,
+  family: string,
+  overrides: Row = {},
+): Row {
+  return db.seed('access_grants', {
     tenant_id: TENANT,
     organization_id: SCHOOL,
     principal_id: ACTOR,
     scope_kind: 'SCHOOL',
     role: null,
     status: 'ACTIVE',
-    operations: KINDS.map((k) => `conduct.${k}`),
-    purposes: [
-      'allegation',
-      'witness',
-      'protected_evidence',
-      'safeguarding',
-      'appeal',
-      'outcome',
-      'conduct_safety_authority',
-      'conduct_retention_operator',
-    ].map((p) => authorityPurpose(POLICY, p)),
+    delegable: false,
+    operations: [`school.named_approver.${family}`],
+    purposes: [],
     forbidden_purposes: [],
     version: 1,
     effective_from: new Date(0),
-    effective_to: null,
+    effective_to: new Date('2030-01-01T00:00:00Z'),
     granted_by: uid(7),
     mfa_condition: 'NONE',
+    ...overrides,
   });
-  return {
-    db,
-    purposes: new ConductPurposeGrantService(db.client()),
-    assignments: new ConductSafetyAssignmentService(db.client()),
-  };
 }
 
 export function prepare(kind: Kind, w = world()) {
-  const input = dto();
+  const input = { ...dto(), authority_grant_id: nominationFor(kind) };
   let subject = RECIPIENT;
   let id = uid(20);
   const expires_at = new Date(Date.now() + 86_400_000).toISOString();

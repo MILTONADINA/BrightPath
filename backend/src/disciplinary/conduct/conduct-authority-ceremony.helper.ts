@@ -7,29 +7,17 @@ import {
 import { Prisma } from '@prisma/client';
 import { intakeRequestDigest } from './conduct-intake.helper';
 import type { PrincipalActor } from '../../auth/principal-capabilities.guard';
-import {
-  assertLeafSchool,
-  lockSchoolGrants,
-} from '../../auth/role-grants/role-grant-rules.helper';
+import { assertLeafSchool } from '../../auth/role-grants/role-grant-rules.helper';
+import type { ApproverFamily } from '../../approver-grants/approver-families';
+import { databaseNow } from '../../approver-grants/approver-grants-clock.helper';
+import { nominations } from '../../approver-grants/approver-grants-read.helper';
+import type { NamedApproverService } from '../../approver-grants/named-approver.service';
 import type {
   ConductAuthorityCeremonyDto,
   ConductAuthorityReceiptDto,
 } from './conduct-authority.dto';
 
-export type ConductAuthorityTx = Pick<
-  Prisma.TransactionClient,
-  | 'organizations'
-  | 'public_users'
-  | 'access_grants'
-  | 'access_grant_revocations'
-  | 'conduct_policy_versions'
-  | 'conduct_purpose_grants'
-  | 'conduct_purpose_withdrawals'
-  | 'conduct_safety_assignments'
-  | 'conduct_authority_events'
-  | 'audit_logs'
-  | '$executeRaw'
->;
+export type ConductAuthorityTx = Prisma.TransactionClient;
 export type ConductCeremonyKind =
   | 'purpose.issue'
   | 'purpose.renew'
@@ -49,35 +37,52 @@ export function authorityDenied(): never {
 export function versionConflict(): never {
   throw new ConflictException({ code: 'CONDUCT.AUTHORITY.VERSION_CONFLICT' });
 }
+/** A uuid compares without letter case in the store, so it must here too. */
 export function assertIndependent(
   actor: PrincipalActor,
   principalId: string,
 ): void {
-  if (actor.principalId === principalId) authorityDenied();
-}
-export function authorityPurpose(policyId: string, target: string): string {
-  return `conduct:${policyId}:${target}`;
+  if (actor.principalId.toLowerCase() === principalId.toLowerCase())
+    authorityDenied();
 }
 
-/** School-named operation grants, not the neighbouring role-grantor mapping.
- * Initial mandates are independently confirmed through the canonical principal
- * grant path, with this exact school-policy/target purpose. This module cannot
- * bootstrap an issuer, appoint a grantor, or infer one from an admin title.
- * New operations cannot be issued there until separately catalogued/admitted.
+const APPROVER_FAMILY: Record<ConductCeremonyKind, ApproverFamily> = {
+  'purpose.issue': 'conduct.purpose_grants',
+  'purpose.renew': 'conduct.purpose_grants',
+  'purpose.withdraw': 'conduct.purpose_grants',
+  'safety.appoint': 'conduct.safety_appointments',
+  'safety.revoke': 'conduct.safety_appointments',
+  'safety.reinstate': 'conduct.safety_appointments',
+  'retention.appoint': 'conduct.retention_appointments',
+  'retention.revoke': 'conduct.retention_appointments',
+  'retention.reinstate': 'conduct.retention_appointments',
+};
+
+/** Feature 60 FR-022: the school's live nomination of the actor for this
+ * step's family is the only authority. No role, administrator or platform
+ * account and no other grant admits a step; the request pins that row.
  */
 export async function authorizeConductCeremony(
+  approver: Pick<NamedApproverService, 'requireNamedApprover'>,
   tx: ConductAuthorityTx,
   actor: PrincipalActor,
   dto: ConductAuthorityCeremonyDto,
   kind: ConductCeremonyKind,
-  target: string,
   now: Date,
 ): Promise<void> {
   if (actor.impersonated) authorityDenied();
-  await lockSchoolGrants(tx, actor.tenantId, dto.organization_id);
+  // An unknown school is "not found"; the approver check re-reads it under lock.
   await assertLeafSchool(tx, actor.tenantId, dto.organization_id);
+  const family = APPROVER_FAMILY[kind];
+  // Takes the school grant lock, so a revocation in flight is read after it.
+  await approver.requireNamedApprover(
+    dto.organization_id,
+    family,
+    actor.principalId,
+    tx,
+  );
   // Also fence generic versioned transitions and FK-backed withdrawal facts
-  // on this exact mandate, even when their writer does not take the school lock.
+  // on this exact nomination, even when their writer does not take that lock.
   await tx.$executeRaw(Prisma.sql`
     SELECT id FROM public.access_grants
       WHERE id = ${dto.authority_grant_id}::uuid
@@ -85,41 +90,24 @@ export async function authorizeConductCeremony(
         AND organization_id = ${dto.organization_id}::uuid
       FOR UPDATE
   `);
-  const purpose = authorityPurpose(dto.policy_version_id, target);
-  const grant = await tx.access_grants.findFirst({
-    where: {
-      id: dto.authority_grant_id,
-      tenant_id: actor.tenantId,
-      organization_id: dto.organization_id,
-      principal_id: actor.principalId,
-      scope_kind: 'SCHOOL',
-      role: null,
-      status: 'ACTIVE',
-      operations: { has: `conduct.${kind}` },
-      purposes: { has: purpose },
-      NOT: { forbidden_purposes: { has: purpose } },
-      effective_from: { lte: now },
-      OR: [{ effective_to: null }, { effective_to: { gt: now } }],
-    },
-    select: { id: true, version: true, granted_by: true, mfa_condition: true },
+  const at = await databaseNow(tx);
+  if (!at) authorityDenied();
+  const own = await nominations(tx, {
+    tenantId: actor.tenantId,
+    organizationId: dto.organization_id,
+    family,
+    personId: actor.principalId,
+    at,
   });
+  const pinned = dto.authority_grant_id.toLowerCase();
+  const grant = own.find((row) => row.id === pinned);
   if (
     !grant ||
     grant.granted_by === actor.principalId ||
-    (grant.mfa_condition !== 'NONE' &&
-      !(grant.mfa_condition === 'REQUIRED' && actor.mfaVerified))
+    (grant.mfa_condition === 'REQUIRED' && !actor.mfaVerified)
   )
     authorityDenied();
   if (grant.version !== dto.expected_authority_version) versionConflict();
-  const revoked = await tx.access_grant_revocations.findFirst({
-    where: {
-      tenant_id: actor.tenantId,
-      organization_id: dto.organization_id,
-      grant_id: grant.id,
-    },
-    select: { id: true },
-  });
-  if (revoked) authorityDenied();
   const policy = await tx.conduct_policy_versions.findFirst({
     where: {
       tenant_id: actor.tenantId,

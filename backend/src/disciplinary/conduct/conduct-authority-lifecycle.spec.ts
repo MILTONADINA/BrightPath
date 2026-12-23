@@ -5,6 +5,7 @@ import {
   dto,
   KINDS,
   MANDATE,
+  nominationFor,
   POLICY,
   prepare,
   RECIPIENT,
@@ -33,6 +34,15 @@ const effects = (db: ReturnType<typeof world>['db']) => [
   db.rows('conduct_purpose_withdrawals').length,
 ];
 
+/** The nomination row the request pins. */
+const mandate = (w: ReturnType<typeof prepare>) => {
+  const row = w.db
+    .rows('access_grants')
+    .find((r) => r.id === w.input.authority_grant_id);
+  if (!row) throw new Error('nomination not seeded');
+  return row;
+};
+
 describe.each(KINDS)('school-named %s ceremony', (kind) => {
   it('commits one event and one audit with the exact granted operation; replay is effect-free', async () => {
     const w = prepare(kind);
@@ -54,7 +64,7 @@ describe.each(KINDS)('school-named %s ceremony', (kind) => {
       kind,
       actor_id: ACTOR,
       policy_version_id: POLICY,
-      authority_grant_id: MANDATE,
+      authority_grant_id: nominationFor(kind),
     });
     expect(w.db.rows('audit_logs')[0]).toMatchObject({
       tenant_id: TENANT,
@@ -73,18 +83,21 @@ describe.each(KINDS)('school-named %s ceremony', (kind) => {
       organization_id: SCHOOL,
       role: 'admin',
     });
-    await expect(w.run()).rejects.toMatchObject({ status: 403 });
+    await expect(w.run()).rejects.toMatchObject({
+      status: 403,
+      response: { code: 'APPROVER_NOT_NAMED_YET' },
+    });
     expect(effects(w.db)).toEqual([0, 0, 0]);
   });
   it('refuses an approver mandate at another school', async () => {
     const w = prepare(kind);
-    w.db.rows('access_grants')[0].organization_id = uid(99);
+    mandate(w).organization_id = uid(99);
     await expect(w.run()).rejects.toMatchObject({ status: 403 });
     expect(effects(w.db)).toEqual([0, 0, 0]);
   });
   it('refuses a foreign tenant grant and an unresolvable school', async () => {
     const w = prepare(kind);
-    w.db.rows('access_grants')[0].tenant_id = uid(99);
+    mandate(w).tenant_id = uid(99);
     await expect(w.run()).rejects.toMatchObject({ status: 403 });
     w.db.tables.organizations = [];
     await expect(w.run()).rejects.toThrow('Not found');
@@ -115,7 +128,7 @@ describe.each(KINDS)('school-named %s ceremony', (kind) => {
     w.db.seed('access_grant_revocations', {
       tenant_id: TENANT,
       organization_id: SCHOOL,
-      grant_id: MANDATE,
+      grant_id: nominationFor(kind),
     });
     await expect(w.run()).rejects.toMatchObject({ status: 403 });
     expect(w.db.rows('conduct_authority_events')).toHaveLength(1);
@@ -143,15 +156,35 @@ it.each([
   ['role-derived', { role: 'school_administrator' }],
   ['tenant-wide', { scope_kind: 'TENANT', organization_id: null }],
   ['self-named issuer', { granted_by: ACTOR }],
-  ['purpose missing', { purposes: [] }],
+  [
+    "another family's",
+    { operations: ['school.named_approver.conduct.safety_appointments'] },
+  ],
   ['operation missing', { operations: [] }],
-  ['policy veto', { forbidden_purposes: [`conduct:${POLICY}:witness`] }],
+  [
+    'pre-nomination conduct.* operation',
+    {
+      operations: ['conduct.purpose.issue'],
+      purposes: [`conduct:${POLICY}:witness`],
+    },
+  ],
+  ['delegable', { delegable: true }],
+  ['ended', { status: 'REVOKED' }],
   ['MFA required', { mfa_condition: 'REQUIRED' }],
-  ['unknown MFA', { mfa_condition: 'unknown' }],
 ])('rejects %s mandates, without a role fallback', async (_label, changes) => {
   const w = prepare('purpose.issue');
-  Object.assign(w.db.rows('access_grants')[0], changes);
+  Object.assign(mandate(w), changes);
   await expect(w.run()).rejects.toMatchObject({ status: 403 });
+  expect(effects(w.db)).toEqual([0, 0, 0]);
+});
+
+it('rejects a nomination row carrying an unknown MFA condition', async () => {
+  const w = prepare('purpose.issue');
+  mandate(w).mfa_condition = 'unknown';
+  await expect(w.run()).rejects.toMatchObject({
+    status: 409,
+    response: { code: 'APPROVER_GRANT_INVALID' },
+  });
   expect(effects(w.db)).toEqual([0, 0, 0]);
 });
 
@@ -186,8 +219,21 @@ it('reinstatement checks the new current signed-policy mandate and the active re
 
 it('safety and retention appointing capabilities never substitute for one another', async () => {
   const w = prepare('retention.appoint');
-  w.db.rows('access_grants')[0].operations = ['conduct.safety.appoint'];
-  await expect(w.run()).rejects.toMatchObject({ status: 403 });
+  await expect(
+    w.run(actor, {
+      ...w.input,
+      authority_grant_id: nominationFor('safety.appoint'),
+    }),
+  ).rejects.toMatchObject({
+    status: 403,
+    response: { code: 'CONDUCT.AUTHORITY.DENIED' },
+  });
+  mandate(w).status = 'REVOKED';
+  await expect(w.run()).rejects.toMatchObject({
+    status: 403,
+    response: { code: 'APPROVER_NOT_NAMED_YET' },
+  });
+  expect(effects(w.db)).toEqual([0, 0, 0]);
 });
 
 it('withdrawal never mutates an old grant; renewal is new and cannot revive the old row or fork a lineage', async () => {
@@ -314,7 +360,11 @@ it('racing revoke/reinstate preserve a single projection and both committed even
   const w = prepare('safety.revoke');
   const [revoked, reinstated] = await Promise.all([
     w.run(),
-    w.assignments.reinstate(actor, uid(20), { ...dto(2), expected_version: 2 }),
+    w.assignments.reinstate(actor, uid(20), {
+      ...w.input,
+      intent_id: uid(102),
+      expected_version: 2,
+    }),
   ]);
   expect([revoked.version, reinstated.version]).toEqual([2, 3]);
   expect(w.db.rows('conduct_safety_assignments')[0]).toMatchObject({
@@ -326,7 +376,11 @@ it('racing revoke/reinstate preserve a single projection and both committed even
     'safety.reinstate',
   ]);
   await expect(
-    w.assignments.revoke(actor, uid(20), { ...dto(3), expected_version: 2 }),
+    w.assignments.revoke(actor, uid(20), {
+      ...w.input,
+      intent_id: uid(103),
+      expected_version: 2,
+    }),
   ).rejects.toMatchObject({ status: 409 });
   expect(effects(w.db)).toEqual([2, 2, 0]);
 });
@@ -339,7 +393,11 @@ it('two same-version revocations yield one event; stale reinstatement cannot cle
   ]);
   expect(results.map((r) => r.status)).toEqual(['fulfilled', 'rejected']);
   await expect(
-    w.assignments.reinstate(actor, uid(20), { ...dto(3), expected_version: 1 }),
+    w.assignments.reinstate(actor, uid(20), {
+      ...w.input,
+      intent_id: uid(103),
+      expected_version: 1,
+    }),
   ).rejects.toMatchObject({ status: 409 });
   expect(w.db.rows('conduct_safety_assignments')[0]).toMatchObject({
     version: 2,

@@ -255,6 +255,8 @@ test('whole-chain governed qualification persistence', async (t) => {
     await t.test('no browser role reads a university decision table', async () => {
       for (const table of [
         'research_governance_decisions',
+        'research_policy_events',
+        'tertiary_policy_facts',
         POLICY,
         FACT,
         DRAFT,
@@ -272,14 +274,29 @@ test('whole-chain governed qualification persistence', async (t) => {
             roles: '{anon,authenticated}',
           },
         ]);
-        for (const role of ['anon', 'authenticated'])
+        for (const role of ['anon', 'authenticated']) {
+          // As on the hosted database, the role may use the schema, so the
+          // table itself has to refuse. The grant rolls back with the refusal.
           await assert.rejects(
             db.transaction(async (tx) => {
+              await tx.exec(`GRANT USAGE ON SCHEMA public TO ${role}`);
               await tx.exec(`SET LOCAL ROLE ${role}`);
               await tx.query(`SELECT id FROM public.${table}`);
             }),
-            /permission denied for (table|schema)/,
+            /permission denied for table/,
           );
+          // Even a stray table grant shows no row.
+          await db.transaction(async (tx) => {
+            await tx.exec(
+              `GRANT USAGE ON SCHEMA public TO ${role};
+               GRANT SELECT ON public.${table} TO ${role}`,
+            );
+            await tx.exec(`SET LOCAL ROLE ${role}`);
+            const seen = await tx.query(`SELECT id FROM public.${table}`);
+            assert.equal(seen.rows.length, 0);
+            await tx.rollback();
+          });
+        }
       }
       console.log('PERSISTENCE browser roles are refused PASS');
     });

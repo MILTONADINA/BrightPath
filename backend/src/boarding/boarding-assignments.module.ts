@@ -36,7 +36,7 @@ export const BOARDING_ASSIGNMENT_CONTROLLERS = familyControllersInBuild(
 );
 
 /**
- * J122/J123. Not imported by the application: its owner mounts it.
+ * J122/J123. The application reaches it through WaveC2WiringModule.
  * ASSIGNMENT_APPROVER is the school-named approver adapter; it reads the
  * request, so these services are resolved per request.
  */

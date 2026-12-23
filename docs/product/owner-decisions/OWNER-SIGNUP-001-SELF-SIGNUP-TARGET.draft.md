@@ -62,7 +62,12 @@ that no trial is offered:
   [OWNER_DECISIONS_2026-10-07.md](OWNER_DECISIONS_2026-10-07.md#owner-commercial-001);
 - the "Commercial terms" row of
   `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` ("no public plan,
-  price, free tier or trial").
+  price, free tier or trial");
+- the recommendation in
+  `docs/product/BRIGHTPATH_REQUIREMENT_NOTES_20261009.md` section 5.8 to record
+  "no free tier, trial or open sign-up" as a security control. Accepting this
+  decision means that control is not recorded; the tenant-isolation rest of
+  section 5.8 stands.
 
 No signed file is edited. The controlled release for one named school keeps its
 own terms unless the owner says otherwise.

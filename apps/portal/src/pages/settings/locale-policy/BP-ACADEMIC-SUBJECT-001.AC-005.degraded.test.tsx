@@ -335,6 +335,52 @@ describe('INV-AUTHZ-321 BP-GLOBAL-AC-005 BP-ACADEMIC-SUBJECT-001: degraded state
     await current();
   });
 
+  /** The list answers only when released; the other reads answer at once. */
+  function heldList(subjects: (typeof SUBJECT)[]) {
+    const answers: Array<() => void> = [];
+    reads(subjects);
+    const others = mockGet.getMockImplementation() as (url: string) => Promise<unknown>;
+    mockGet.mockImplementation((url: string) =>
+      url === '/academic/subject-versions'
+        ? new Promise((resolve) => answers.push(() => resolve(envelope(page(subjects)))))
+        : others(url),
+    );
+    return () => act(async () => answers.forEach((answer) => answer()));
+  }
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] back online, a row cannot be archived or superseded until the list is read again', async () => {
+    reads([SUBJECT]);
+    renderScreen();
+    const archive = await screen.findByRole('button', { name: ARCHIVE });
+    const supersede = screen.getByRole('button', { name: 'Supersede subject MATH' });
+    expect(archive).toBeEnabled();
+    expect(supersede).toBeEnabled();
+    goOffline();
+    const release = heldList([SUBJECT]);
+    goOnline();
+    expect(archive).toBeDisabled();
+    expect(supersede).toBeDisabled();
+    await release();
+    await waitFor(() => expect(archive).toBeEnabled());
+    expect(supersede).toBeEnabled();
+  });
+
+  it('[INV-AUTHZ-321 BP-GLOBAL-AC-005] back online, nothing can be created until the list is read again', async () => {
+    const user = userEvent.setup();
+    renderScreen();
+    await fillForm(user);
+    goOffline();
+    const release = heldList([]);
+    goOnline();
+    expect(screen.getByRole('button', { name: SAVE })).toBeDisabled();
+    fireEvent.submit(screen.getByRole('button', { name: SAVE }).closest('form') as HTMLFormElement);
+    await settle();
+    expect(mockPost).not.toHaveBeenCalled();
+    await release();
+    await waitFor(() => expect(screen.getByRole('button', { name: SAVE })).toBeEnabled());
+    expect(screen.getByLabelText('Subject code')).toHaveValue('MATH');
+  });
+
   it('[INV-AUTHZ-321 INV-TRUTH-001] a slow in-force read shows a pending state and no answer', async () => {
     inForceReads(() => new Promise(() => undefined));
     renderScreen();

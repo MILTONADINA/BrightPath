@@ -7,6 +7,7 @@
  * and the elevation row (granted through the store).
  */
 import { createHash, randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   Logger,
@@ -710,6 +711,56 @@ const answer = (response: { status: number; body: { code?: string } }) => [
   response.status,
   response.body.code,
 ];
+
+/** The ids feature 30 FR-088 lists: the addendum's. */
+const addendumIds = (): string[] => {
+  const line = readFileSync(
+    resolve(
+      __dirname,
+      '../../../features/feature-30-principal-capabilities.md',
+    ),
+    'utf8',
+  )
+    .split('\n')
+    .find((text) => text.startsWith('- **FR-088'));
+  return [...String(line).split('Listed (')[1].matchAll(/`([^`]+)`/g)].map(
+    (match) => match[1],
+  );
+};
+
+describe('FR-088 each addendum capability is grantable at its school only', () => {
+  it('201 at the school; refused at another school and another tenant', async () => {
+    const w = await asAdmin();
+    const foreign = await world();
+    const ids = addendumIds();
+    expect(ids.length).toBeGreaterThan(50);
+    const answers: unknown[] = [];
+    for (const capability of ids) {
+      const member = await person(w.tenantId, [w.a]);
+      const own = await grant(w.a, member, { capability });
+      const sibling = await grant(w.b, w.other, { capability });
+      const other = await grant(foreign.a, foreign.staff, { capability });
+      const held = await holds(w, w.a, capability, member);
+      const elsewhere = await holds(w, w.b, capability, member);
+      answers.push([
+        capability,
+        own.status,
+        sibling.status,
+        other.status,
+        held,
+        elsewhere,
+      ]);
+    }
+    expect(answers).toEqual(
+      ids.map((id) => [id, 201, 403, 404, true, false]),
+    );
+    await expect(
+      prisma.access_grants.count({
+        where: { tenant_id: foreign.tenantId, role: null },
+      }),
+    ).resolves.toBe(0);
+  });
+});
 
 describe('FR-081 the window has a maximum', () => {
   it.each([until(367), '9999-12-31T00:00:00.000Z'])(

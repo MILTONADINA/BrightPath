@@ -549,6 +549,43 @@ describe('AC5: bounded, stably paged, wired and not admitted', () => {
     }
   });
 
+  const invalidCursor = async (query: object, as: string) => {
+    const response = await get(RECORDS, query, as).expect(400);
+    expect(response.body.code).toBe('PAGE.CURSOR.INVALID');
+  };
+
+  it('binds the cursor to the school it was minted for', async () => {
+    seed(3);
+    const { next_cursor: cursor } = await list({ limit: 1 });
+    // Same tenant and learner id; only the school the holder asks about differs.
+    await invalidCursor(
+      { ...listQuery, organization_id: OTHER_SCHOOL, cursor },
+      SIBLING_HOLDER,
+    );
+  });
+
+  it('binds the cursor to the tenant it was minted for', async () => {
+    seed(3);
+    const { next_cursor: cursor } = await list({ limit: 1 });
+    // No two tenants share a school id; the grant and school rows are answered
+    // for the other tenant too, so only the request's tenant differs.
+    world.prisma.access_grants.findMany = () =>
+      Promise.resolve([
+        {
+          id: 'grant-other-tenant',
+          organization_id: SCHOOL,
+          role: 'school_administrator',
+        },
+      ]);
+    world.prisma.organizations.findMany = () =>
+      Promise.resolve([
+        { id: SCHOOL, type: 'school', is_active: true, archived_at: null },
+      ]);
+    // Without a cursor the request passes the scope check and reaches the policy.
+    await get(RECORDS, listQuery, FOREIGN_HOLDER).expect(409);
+    await invalidCursor({ ...listQuery, cursor }, FOREIGN_HOLDER);
+  });
+
   it('the testing module resolves both controllers from the new module', async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [FixturePrismaModule, EnrolmentPrerequisiteReadsModule],

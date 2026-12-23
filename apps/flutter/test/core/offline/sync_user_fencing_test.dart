@@ -40,7 +40,11 @@ void main() {
 
     test('legacy ops (no userId key) decode to empty string', () {
       final json = opLegacyJson();
-      expect(SyncOperation.fromJson(json).userId, '');
+      final decoded = SyncOperation.fromJson(json);
+      expect(decoded.userId, '');
+      // Its stored mode name selects no resolution rule (FR-020).
+      expect(decoded.status, SyncStatus.pending);
+      expect(decoded.toJson()['conflictStrategy'], 'held');
     });
   });
 

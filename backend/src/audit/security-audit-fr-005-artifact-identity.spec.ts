@@ -117,6 +117,14 @@ function harness(snap: ReturnType<typeof snapshotRow>) {
       create: jest.fn().mockResolvedValue({ id: 'run-1' }),
     },
     schools: { findFirst: jest.fn().mockResolvedValue({ id: 'sch-1' }) },
+    // The download place is taken in one transaction over these same tables.
+    $executeRaw: jest.fn(),
+    $transaction: jest.fn(function (
+      this: unknown,
+      work: (tx: unknown) => unknown,
+    ) {
+      return work(this);
+    }),
     audit_logs: {
       findMany: jest.fn(
         ({ where }: { where: { sequence: { gte: number; lte: number } } }) =>

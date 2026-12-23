@@ -148,6 +148,14 @@ function exportPrisma(
       findMany: jest.fn().mockResolvedValue(rows),
       count: jest.fn(),
     },
+    // The download place is taken in one transaction over these same tables.
+    $executeRaw: jest.fn(),
+    $transaction: jest.fn(function (
+      this: unknown,
+      work: (tx: unknown) => unknown,
+    ) {
+      return work(this);
+    }),
   };
 }
 

@@ -85,6 +85,14 @@ function build(snap = snapshot(), activeDownloads = 0) {
       }),
     },
     audit_chain_checkpoints: { findFirst: jest.fn().mockResolvedValue(null) },
+    // The download place is taken in one transaction over these same tables.
+    $executeRaw: jest.fn(),
+    $transaction: jest.fn(function (
+      this: unknown,
+      work: (tx: unknown) => unknown,
+    ) {
+      return work(this);
+    }),
   };
   const alerts = { recordBreak: jest.fn().mockResolvedValue({ id: 'run-1' }) };
   const service = new AuditExportService(

@@ -130,6 +130,14 @@ function downloadPrisma(snap: Record<string, unknown>, active = 0) {
       findMany: jest.fn().mockResolvedValue(chainRows()),
       count: jest.fn(),
     },
+    // The download place is taken in one transaction over these same tables.
+    $executeRaw: jest.fn(),
+    $transaction: jest.fn(function (
+      this: unknown,
+      work: (tx: unknown) => unknown,
+    ) {
+      return work(this);
+    }),
   };
 }
 

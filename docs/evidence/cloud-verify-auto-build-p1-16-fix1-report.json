@@ -1,0 +1,322 @@
+{
+  "verdict": "FIX",
+  "head": "f2c22a52429939bfb2be4ec9ae66421f0ce3efa4",
+  "criteria": [
+    {
+      "finding": "F1",
+      "result": "FAIL",
+      "command": "python3 -I title scan of 12074 tracked test files against the 58 mapped rows (row label + BP-/API- id, no NOT_PROVEN; the builder's evidence files excluded)",
+      "last_line": "rows without 54 of 58; 30 of them have a first blocker other than OWNER (ENG 14, DOCKER 8, HOST 5, REVIEW 2, BROWSER 1). No repair, no test."
+    },
+    {
+      "finding": "F2",
+      "result": "PASS",
+      "command": "mutant in a detached worktree of the head, one at a time, bytes restored: G3.1 ledger row and map put back to the old text, client.ts:90 and 'source'; node --test docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+      "last_line": "# pass 70 # fail 2 (F2 test and the sweep test); head: # pass 72 # fail 0"
+    },
+    {
+      "finding": "F3",
+      "result": "PASS",
+      "command": "mutant in a detached worktree of the head, one at a time, bytes restored: G5.2 put back to '167 of 247 ... unreviewed residue'; node --test docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+      "last_line": "# pass 70 # fail 2 (F3 test and the G5.2 row test)"
+    },
+    {
+      "finding": "F4",
+      "result": "PASS",
+      "command": "mutant in a detached worktree of the head, one at a time, bytes restored: G2.1 closer back to REVIEW; node --test docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+      "last_line": "# pass 70 # fail 2 (F4 test and the sweep test)"
+    },
+    {
+      "finding": "F5",
+      "result": "PASS",
+      "command": "mutant in a detached worktree of the head, one at a time, bytes restored: G3.4, then G3.6, then G1.5 closer back to REVIEW; node --test docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+      "last_line": "# pass 70 # fail 2 for each of the three (F5 test and the sweep test)"
+    },
+    {
+      "finding": "F6",
+      "result": "PASS",
+      "command": "mutant in a detached worktree of the head, one at a time, bytes restored: G5.6 to DEVICE, then G5.7 to DEVICE, then G6.6 to REVIEW; node --test docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+      "last_line": "# pass 70 # fail 2 for each of the three (F6 test and the sweep test)"
+    },
+    {
+      "finding": "F7",
+      "result": "PASS",
+      "command": "mutant in a detached worktree of the head, one at a time, bytes restored: (a) anchorProblems call removed from the test; (b) G3.7 text 'Nothing is missing.' in ledger and map; (c) G3.4 cited at README.md:1 with an empty needle; node --test docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+      "last_line": "(a) # pass 70 # fail 2 (both F7 tests) (b) # pass 71 # fail 1 (c) # pass 70 # fail 2. The reported cases are closed and no needle is a row's own id cell. A reworded false text still passes: follow-up 1."
+    },
+    {
+      "finding": "F8",
+      "result": "FAIL",
+      "command": "git grep -c cloud-build-p1-16-ledger -- scripts .github package.json",
+      "last_line": "no match (git grep exit 1): no gate or workflow runs the ledger test. No repair, no test. The fix needs files outside the lane (fix1 report owner_must_add)."
+    },
+    {
+      "finding": "F9",
+      "result": "FAIL",
+      "command": "mutant in a detached worktree of the head, one at a time, bytes restored: G7.6 gap text back to the old sentence; node --test docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+      "last_line": "# pass 71 # fail 1 (F9 test). The disclosure half is repaired and tested. The finding also asked the owner to confirm the supersession rule; no ruling exists and the builder marks F9 'left' (needs_decision)."
+    },
+    {
+      "finding": "F10",
+      "result": "PASS",
+      "command": "mutant in a detached worktree of the head, one at a time, bytes restored: features/feature-12-department-acceptance.md as at ef4cdee3; node --test docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+      "last_line": "# pass 71 # fail 1 (F10 test). All five citations in rowclose-12-acceptance-refs-20261128.md resolve at the head."
+    },
+    {
+      "finding": "F11",
+      "result": "PASS",
+      "command": "mutant in a detached worktree of the head, one at a time, bytes restored: (a) builder report as at ef4cdee3; (b) the G7.1 record dropped; node --test docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+      "last_line": "(a) # pass 69 # fail 3 (b) # pass 71 # fail 1 (F11 test). 58 records, one per row. Recorded last lines for G2.1, G3.5, G3.6, G4.1, G6.2 and G6.4 rerun here and match."
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "docs/evidence/cloud-build-p1-16-report.json",
+      "line": 5,
+      "severity": "high",
+      "what": "F1 (AC1 open): 54 of 58 rows still have no counting test title, 30 of them not waiting on an owner decision first. The repair report says 'left'. It needs a wider lane, Docker, a browser, a reviewer or a host."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+      "line": 1,
+      "severity": "low",
+      "what": "F8: no gate runs the ledger test, so the ledger can drift unnoticed. Needs scripts/ci-local-gates.sh and the invariants spec, outside this lane."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "docs/architecture/PREFLIGHT_CHECKLIST.md",
+      "line": 348,
+      "severity": "low",
+      "what": "F9: the owner has not confirmed that the ledger holds G7.6 PENDING while the completion record says NOT APPLICABLE. Only an owner ruling closes it."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "docs/evidence/cloud-build-p1-16-ledger-anchors.mjs",
+      "line": 187,
+      "severity": "low",
+      "what": "F7 residual. A gap text that says the gap is closed passes 72/72 when ledger and map are edited together. Tried: G3.7 '... are no longer open.'; G3.8 '... is not missing: it was run and passed.'; G0.5 'PROFILE-R2 is signed, not pending.'; G2.1 '3066 route bindings are unmapped no more; the mapped graph has had independent review.' The module header declares this limit; the F7 test title reads wider than what it refuses."
+    },
+    {
+      "file": "docs/evidence/cloud-build-p1-16-ledger-anchors.mjs",
+      "line": 102,
+      "severity": "low",
+      "what": "The G4.2 figure is 'measured' from the builder's own report (checks_run). Ledger, map and report edited together to 99 of 99 pass 72/72, against the module header's claim to check what the author does not control."
+    },
+    {
+      "file": "docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+      "line": 277,
+      "severity": "low",
+      "what": "F11 test checks content only for 'sed -n' records. A G3.2 record with command 'true' and last line 'x' passes 72/72."
+    },
+    {
+      "file": "docs/architecture/PREFLIGHT_CHECKLIST.md",
+      "line": 347,
+      "severity": "low",
+      "what": "Judgement call next to F6: G7.5 (and G7.1, line 343) close with HOST while the next action quoted in the fix1 report starts 'Owner decision needed'. The ledger header says the closer is the first blocker."
+    }
+  ],
+  "regression_run": [
+    {
+      "command": "node --test docs/evidence/cloud-build-p1-16-ledger.test.mjs",
+      "last_line": "# pass 72 # fail 0"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/release-catalogue/release-catalogue-list-paging.census.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 17 passed, 17 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/auth-ceremonies/G3.2.secret-authority-census.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 10 passed, 10 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/common/separation-of-duty.census.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 6 passed, 6 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/common/tenancy/G3.3.first-half-operations.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 90 passed, 90 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/common/tenancy/G3.3.catalogue-scope-census.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 10 passed, 10 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/common/tenancy/G6.3.grade-writes-sibling-school.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 13 passed, 13 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/common/tenancy/G6.3.two-tenant-service-paths.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 15 passed, 15 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/attendance/G5.4.attendance-version-history.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 6 passed, 6 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/auth/bff-request-intake.http.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 18 passed, 18 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/auth/public-surface-allowlist.G25.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 8 passed, 8 total"
+    },
+    {
+      "command": "pnpm --filter backend exec jest src/tenancy-lifecycle/v1-effect-fence.G2-6.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 17 passed, 17 total"
+    },
+    {
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/receipts/g52-receipt-census.test.ts --no-coverage --maxWorkers=2",
+      "last_line": "Tests 11 passed (11)"
+    },
+    {
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/a11y/g56-configured-session-mark.a11y.test.tsx --no-coverage --maxWorkers=2",
+      "last_line": "Tests 5 passed (5)"
+    },
+    {
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/lib/web-session/g5-8-shared-device-purge.test.tsx --no-coverage --maxWorkers=2",
+      "last_line": "Tests 6 passed (6)"
+    },
+    {
+      "command": "pnpm --filter @brightpath/portal exec vitest run src/tests/security/browser-credential-custody.test.ts --no-coverage --maxWorkers=2",
+      "last_line": "Tests 8 passed (8)"
+    },
+    {
+      "command": "pnpm --filter @brightpath/portal test:e2e:offline (production build and contract check), then playwright test e2e/pwa-disabled.spec.ts",
+      "last_line": "# pass 2 # fail 0; 2 passed (2.8s)"
+    },
+    {
+      "command": "node --test scripts/check-v1-preflight-completion.test.mjs",
+      "last_line": "# pass 10 # fail 0"
+    },
+    {
+      "command": "node scripts/check-v1-preflight-completion.mjs",
+      "last_line": "PASS: checklist, classification, inventory, dated record and the V1 completion record agree; 58 row bindings, 104 cited paths and 8 fact anchors verified"
+    },
+    {
+      "command": "node --test scripts/g1-5-stale-examples.test.mjs",
+      "last_line": "# pass 7 # fail 0"
+    },
+    {
+      "command": "node --test scripts/backend-build-catalogue.test.mjs scripts/backend-build-receipt.test.mjs",
+      "last_line": "# pass 39 # fail 0"
+    },
+    {
+      "command": "node --test scripts/release-artifact-http-revocation.test.mjs",
+      "last_line": "# pass 5 # fail 0"
+    },
+    {
+      "command": "python3 -B -m unittest scripts/masterpiece/test_anchor_invalidation.py",
+      "last_line": "OK (4 tests)"
+    },
+    {
+      "command": "pnpm --filter backend exec tsc --noEmit --incremental false",
+      "last_line": "no output, exit 0"
+    },
+    {
+      "command": "node scripts/generate-operation-catalogue.mjs --check",
+      "last_line": "sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf count=3326 unclassified=67 check"
+    },
+    {
+      "command": "pnpm exec prettier --check (the two ledger .mjs files)",
+      "last_line": "All matched files use Prettier code style!"
+    },
+    {
+      "command": "pnpm exec eslint (the two ledger .mjs files)",
+      "last_line": "no output, exit 0"
+    },
+    {
+      "command": "python3 -B features/check_specs.py <root> on head and on 44978dfb4c",
+      "last_line": "exit 1 on both, '\"problems\": 19', output identical"
+    },
+    {
+      "command": "python3 -B docs/release/preflight_totals.py docs/evidence/preflight-v1-rows-20261208.json",
+      "last_line": "FAIL: stale source evidence: apps/portal/e2e/pwa-disabled.spec.ts (same line on 44978dfb4c)"
+    }
+  ],
+  "gate_sections": [
+    {
+      "section": "[10]",
+      "result": "green",
+      "last_line": "PASS (15441 backend, 8409 portal, 797 flutter, 605 edge files scanned)"
+    },
+    {
+      "section": "[36]",
+      "result": "green",
+      "last_line": "PASS: 627 Flutter test files — 0 orphans"
+    },
+    {
+      "section": "[41]",
+      "result": "red, same three groups on the base",
+      "last_line": "PASS: checklist, classification, inventory, dated record and the V1 completion record agree; 58 row bindings, 104 cited paths and 8 fact anchors verified",
+      "note": "SECTION-FAIL=1: detector execution contract proofs 4 of 141 fail ('profile auth home must be an absolute canonical directory'), reconcile-cli 8/9, K14 freshness 0/3. All three rerun in a worktree of 44978dfb4c with the same counts. /usr/bin/ssh-keygen is absent. reconcile.py reads none of the changed files. The three commands the && chain skips were run alone and pass."
+    },
+    {
+      "section": "[43]",
+      "result": "green",
+      "last_line": "PASS"
+    },
+    {
+      "section": "[44]",
+      "result": "green",
+      "last_line": "PASS"
+    },
+    {
+      "section": "[64]",
+      "result": "green",
+      "last_line": "PASS (11/11, floor 11)"
+    },
+    {
+      "section": "[67]",
+      "result": "green",
+      "last_line": "PASS (17 tests, floor 17)"
+    },
+    {
+      "section": "[68]",
+      "result": "green",
+      "last_line": "PASS: no third-party source text in 1520 tracked Markdown files (floor 200); no reference names in tracked text or paths"
+    },
+    {
+      "section": "[75]",
+      "result": "green",
+      "last_line": "public-secret-prefix: PASS files=8473 names=55"
+    },
+    {
+      "section": "[92]",
+      "result": "green",
+      "last_line": "PASS (1/1, floor 1)"
+    },
+    {
+      "section": "[97]",
+      "result": "green",
+      "last_line": "PASS: repository root layout (70 tracked entries, all reviewed KEEP)"
+    },
+    {
+      "section": "[99]",
+      "result": "green",
+      "last_line": "security inventories: current"
+    }
+  ],
+  "integrity": {
+    "weakened_checks": "None found. The only removed lines in the ledger test are helpers moved to the anchors module and one 'return problems' that now also appends anchor problems. No skip, only, todo, cast or suppression added; no scripts, workflow, baseline, backend, apps, packages or supabase file in the repair diff; no attribution lines in its commits.",
+    "nothing_enabled": "No release profile, catalogue, capability, role or flag file changed. No new money, tenant or sign-in/permission finding: the piece changes docs, evidence and one feature note only.",
+    "stands_alone": "origin/dev 08ccbd0afd, merge base 44978dfb4c: 27 commits, 7 files, +3355; 2 behind (one portal test file changed on dev); git merge-tree exit 0.",
+    "module_registered": "Not applicable: no module added."
+  },
+  "environment_notes": [
+    "The first run of G3.2.secret-authority-census.spec.ts exited 1 while the background pnpm install had not yet finished backend postinstall (prisma generate). Its failure detail was cut by my own tail, so the cause is inferred, not shown. Three later runs on the same tree passed 10/10.",
+    "The pinned Playwright's headless shell is not installed. The two offline browser tests first failed to launch, then passed with a temporary config that set executablePath to the preinstalled /opt/pw-browsers/chromium. The config was deleted; it is not committed.",
+    "Gate sections were copied with the runner's helper functions into a scratch directory and run one by one; the full runner was not run.",
+    "Some of my commands used pipes or a small chain to shorten output, against the one-plain-command rule.",
+    "No MCP tool or connector was called. No pull request."
+  ],
+  "not_done": [
+    "No Docker: canonical backend battery, real-PostgreSQL suites (ledger-headroom.postgres.integration.spec.ts, gate [17]), migration replay and deploy/selfhost/tests/backup-restore.test.mjs.",
+    "No staging, host or device run.",
+    "semgrep is not installed: gate [8] not run.",
+    "src/common/tenancy/G1.6.separation-of-duty.spec.ts, named in the fix1 report, does not exist: it is listed there as a suite to build.",
+    "Gate sections not fed by the changed files were not run."
+  ]
+}

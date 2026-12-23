@@ -4,7 +4,7 @@
   "reviewed_head": "40c3de2a12b9a2ef8025ffd1a18e5ab75a924810",
   "round_under_review": "ccc96c5743..40c3de2a12",
   "branch_base": "6224309197",
-  "summary": "The evidence-hold and retraction fixes mostly refuse as described, and the restored tenancy files match the base. The branch cannot join the next batch: two shared test suites that neither builder report mentions are red because of it, several declared gates are red until pins move, one tenant-isolation recheck has no test, and two paths can lose or falsely assure held bytes once file cleanup is admitted. Nothing here is live today: the modules are not wired and the authority ports refuse.",
+  "summary": "The evidence-hold and retraction fixes mostly refuse as described, and the restored tenancy files match the base. The branch cannot join the next batch: four shared test suites that neither builder report mentions are red because of it (including three retraction proofs), several declared gates are red until pins move, one tenant-isolation recheck has no test, and two paths can lose or falsely assure held bytes once file cleanup is admitted. Nothing here is live today: the modules are not wired and the authority ports refuse.",
   "findings": [
     {
       "id": "F01",
@@ -37,6 +37,30 @@
       ],
       "failing_scenario": "jest src/common/validation/openapi-projected-response.spec.ts fails on this head (expect(document.components.schemas[dto]).toBeDefined() receives undefined) and passes 3/3 on an export of the base. The scan reads controller source, so unwired modules are still counted.",
       "smallest_repair": "In the same batch, register the six modules (the builder listed module_registration_needed), then run the canonical OpenAPI export and client generators. Regenerating without registration should not add the schemas (by reading; not run)."
+    },
+    {
+      "id": "F16",
+      "severity": "HIGH (blocks the join)",
+      "origin": "introduced by the branch; in neither builder report",
+      "title": "The new retraction lock breaks three FR-016 acceptance proofs",
+      "file_line": [
+        "backend/src/messages/message-versions/message-retract.helper.ts:86",
+        "backend/src/communication/fr-016-report-rows.spec.ts:215"
+      ],
+      "failing_scenario": "jest src/communication/fr-016-report-rows.spec.ts fails with \"TypeError: tx.$queryRaw is not a function\" (BP-COMMS-REPORT-001, BP-BLUEPRINT-0060-R03-AC-001, BP-BLUEPRINT-0479-R02-AC-001) and passes 6/6 on an export of the base. These prove that a held copy survives a retraction, so on this head they prove nothing past the lock. The product code is not at fault: the test double has no $queryRaw.",
+      "smallest_repair": "Add $queryRaw to that test double, without a cast, and assert it is called; change no assertion."
+    },
+    {
+      "id": "F17",
+      "severity": "HIGH (blocks the join); not a swallowed error",
+      "origin": "introduced by the branch; in neither builder report",
+      "title": "The FR-012 sweep for discarded Supabase results is red on the rejected-upload delete",
+      "file_line": [
+        "backend/src/files/files-storage.service.ts:93",
+        "backend/src/common/edge-function-registry.helper.spec.ts:128"
+      ],
+      "failing_scenario": "jest src/common/edge-function-registry.helper.spec.ts lists src/files/files-storage.service.ts:93 and passes 6/6 on an export of the base. The result IS returned and inspected (files/path-safety.helper.ts:139-145): the text sweep treats a call on the line after \"=>\" as unbound.",
+      "smallest_repair": "Write the callback as a block that returns the call, or keep it on the arrow line. Do not change the sweep."
     },
     {
       "id": "F03",
@@ -126,7 +150,7 @@
         "supabase/migrations/20261223002501_nb_platform_ops_retention_policies_append_only.sql:13,19 no_truncate triggers (D10, D12)",
         "supabase/migrations/20261223002500_nb_platform_ops_governed_records.sql:89 school two-people CHECK (D14)"
       ],
-      "failing_scenario": "Each mutant leaves its spec green. R5 is the recovery path for the deadlock in F12. D14: the constraint does work (probe Q9 writes 0 rows), it is only untested. A6 and D17 also survive but are equivalent mutants and are not counted.",
+      "failing_scenario": "Each mutant leaves its own spec and every dependent spec green (for R4 and R5 the three FR-016 tests of F16 fail with and without the mutant, so rerun those two once F16 is fixed). R5 is the recovery path for the deadlock in F12. D14: the constraint does work (probe Q9 writes 0 rows), it is only untested. A6 and D17 also survive but are equivalent mutants and are not counted.",
       "smallest_repair": "One negative test per guard: TRUNCATE refused per table, school self-approval refused by the database, another tenant's path not locked or matched, learner and target gone between draft and publication."
     },
     {
@@ -225,7 +249,8 @@
         "Both orders run one after the other on PGlite (probe Q5): hold then retract gives evidence_held=true; retract then hold gives false with the original version retained.",
         "A hold committed DURING the lock wait could not be exercised: PGlite has one connection. Read Committed plus lock-before-read is pinned by one test (mutants R1-R3 killed).",
         "F07 falsifies \"a hold is seen or published after\" after a school transfer.",
-        "Deadlock: F12, shown by lock-order analysis, neither reproduced nor disproved."
+        "Deadlock: F12, shown by lock-order analysis, neither reproduced nor disproved.",
+        "The FR-016 retraction proofs no longer run past the new lock (F16)."
       ]
     },
     "AC3": {
@@ -263,7 +288,7 @@
     "AC7": {
       "result": "NOT MET",
       "evidence": [
-        "Two shared suites red (F01, F02) and declared gate reds (F03).",
+        "Four shared suites red that neither builder report names (F01, F02, F16, F17) and declared gate reds (F03).",
         "No pin, baseline or floor file is in the diff. No assertion removed or weakened (diffs of specs against 6224309197 and ccc96c5743).",
         "Out-of-lane spec edits: F15. docs/security/inventories/crypto-inventory.json is in the pre-answered generator lane; security-inventories --check: current."
       ]
@@ -361,7 +386,13 @@
       "file": "backend/src/files/usage/files-legacy-hold.helper.ts",
       "status": "SURVIVED",
       "spec": "src/files/usage/files-legacy-hold.helper.spec.ts",
-      "failing_test": null
+      "failing_test": null,
+      "rerun_against_dependent_specs": {
+        "unit": "Tests:       1732 passed, 1732 total",
+        "repo_contract": "Tests:       8 passed, 8 total",
+        "new_failures": [],
+        "out_of_memory": false
+      }
     },
     {
       "id": "H7",
@@ -369,7 +400,13 @@
       "file": "backend/src/files/usage/files-legacy-hold.helper.ts",
       "status": "SURVIVED",
       "spec": "src/files/usage/files-legacy-hold.helper.spec.ts",
-      "failing_test": null
+      "failing_test": null,
+      "rerun_against_dependent_specs": {
+        "unit": "Tests:       1732 passed, 1732 total",
+        "repo_contract": "Tests:       8 passed, 8 total",
+        "new_failures": [],
+        "out_of_memory": false
+      }
     },
     {
       "id": "H8",
@@ -377,7 +414,13 @@
       "file": "backend/src/files/usage/files-legacy-hold.helper.ts",
       "status": "SURVIVED",
       "spec": "src/files/usage/files-legacy-hold.helper.spec.ts",
-      "failing_test": null
+      "failing_test": null,
+      "rerun_against_dependent_specs": {
+        "unit": "Tests:       1732 passed, 1732 total",
+        "repo_contract": "Tests:       8 passed, 8 total",
+        "new_failures": [],
+        "out_of_memory": false
+      }
     },
     {
       "id": "H9",
@@ -385,7 +428,13 @@
       "file": "backend/src/files/usage/files-legacy-hold.helper.ts",
       "status": "SURVIVED",
       "spec": "src/files/usage/files-legacy-hold.helper.spec.ts",
-      "failing_test": null
+      "failing_test": null,
+      "rerun_against_dependent_specs": {
+        "unit": "Tests:       1732 passed, 1732 total",
+        "repo_contract": "Tests:       8 passed, 8 total",
+        "new_failures": [],
+        "out_of_memory": false
+      }
     },
     {
       "id": "L1",
@@ -433,7 +482,13 @@
       "file": "backend/src/messages/message-versions/message-retract.helper.ts",
       "status": "SURVIVED",
       "spec": "src/messages/message-versions/fr-014-message-retract.spec.ts",
-      "failing_test": null
+      "failing_test": null,
+      "rerun_against_dependent_specs": {
+        "unit": "Tests:       3 failed, 822 passed, 825 total",
+        "repo_contract": "",
+        "new_failures": [],
+        "out_of_memory": false
+      }
     },
     {
       "id": "R5",
@@ -441,7 +496,13 @@
       "file": "backend/src/messages/message-versions/message-retract.helper.ts",
       "status": "SURVIVED",
       "spec": "src/messages/message-versions/fr-014-message-retract.spec.ts",
-      "failing_test": null
+      "failing_test": null,
+      "rerun_against_dependent_specs": {
+        "unit": "Tests:       3 failed, 822 passed, 825 total",
+        "repo_contract": "",
+        "new_failures": [],
+        "out_of_memory": false
+      }
     },
     {
       "id": "A1",
@@ -521,7 +582,13 @@
       "file": "backend/src/files/usage/governed-evidence-hold-apply.helper.ts",
       "status": "SURVIVED",
       "spec": "src/files/usage/governed-evidence-hold-safety.spec.ts",
-      "failing_test": null
+      "failing_test": null,
+      "rerun_against_dependent_specs": {
+        "unit": "Tests:       37 passed, 37 total",
+        "repo_contract": "Tests:       8 passed, 8 total",
+        "new_failures": [],
+        "out_of_memory": false
+      }
     },
     {
       "id": "C1",
@@ -729,7 +796,13 @@
       "file": "backend/src/analytics/governed-kcse-results.service.ts",
       "status": "SURVIVED",
       "spec": "src/analytics/governed-kcse-results.spec.ts",
-      "failing_test": null
+      "failing_test": null,
+      "rerun_against_dependent_specs": {
+        "unit": "Tests:       14 passed, 14 total",
+        "repo_contract": "Tests:       8 passed, 8 total",
+        "new_failures": [],
+        "out_of_memory": false
+      }
     },
     {
       "id": "K3",
@@ -785,7 +858,13 @@
       "file": "supabase/migrations/20261223002500_nb_platform_ops_governed_records.sql",
       "status": "SURVIVED",
       "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
-      "failing_test": null
+      "failing_test": null,
+      "rerun_against_dependent_specs": {
+        "unit": "Tests:       56 passed, 56 total",
+        "repo_contract": "Tests:       8 passed, 8 total",
+        "new_failures": [],
+        "out_of_memory": false
+      }
     },
     {
       "id": "D6",
@@ -793,7 +872,13 @@
       "file": "supabase/migrations/20261223002500_nb_platform_ops_governed_records.sql",
       "status": "SURVIVED",
       "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
-      "failing_test": null
+      "failing_test": null,
+      "rerun_against_dependent_specs": {
+        "unit": "Tests:       56 passed, 56 total",
+        "repo_contract": "Tests:       8 passed, 8 total",
+        "new_failures": [],
+        "out_of_memory": false
+      }
     },
     {
       "id": "D7",
@@ -801,7 +886,13 @@
       "file": "supabase/migrations/20261223002500_nb_platform_ops_governed_records.sql",
       "status": "SURVIVED",
       "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
-      "failing_test": null
+      "failing_test": null,
+      "rerun_against_dependent_specs": {
+        "unit": "Tests:       56 passed, 56 total",
+        "repo_contract": "Tests:       8 passed, 8 total",
+        "new_failures": [],
+        "out_of_memory": false
+      }
     },
     {
       "id": "D8",
@@ -809,7 +900,13 @@
       "file": "supabase/migrations/20261223002500_nb_platform_ops_governed_records.sql",
       "status": "SURVIVED",
       "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
-      "failing_test": null
+      "failing_test": null,
+      "rerun_against_dependent_specs": {
+        "unit": "Tests:       56 passed, 56 total",
+        "repo_contract": "Tests:       8 passed, 8 total",
+        "new_failures": [],
+        "out_of_memory": false
+      }
     },
     {
       "id": "D9",
@@ -825,7 +922,13 @@
       "file": "supabase/migrations/20261223002501_nb_platform_ops_retention_policies_append_only.sql",
       "status": "SURVIVED",
       "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
-      "failing_test": null
+      "failing_test": null,
+      "rerun_against_dependent_specs": {
+        "unit": "Tests:       56 passed, 56 total",
+        "repo_contract": "Tests:       8 passed, 8 total",
+        "new_failures": [],
+        "out_of_memory": false
+      }
     },
     {
       "id": "D11",
@@ -841,7 +944,13 @@
       "file": "supabase/migrations/20261223002501_nb_platform_ops_retention_policies_append_only.sql",
       "status": "SURVIVED",
       "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
-      "failing_test": null
+      "failing_test": null,
+      "rerun_against_dependent_specs": {
+        "unit": "Tests:       56 passed, 56 total",
+        "repo_contract": "Tests:       8 passed, 8 total",
+        "new_failures": [],
+        "out_of_memory": false
+      }
     },
     {
       "id": "D13",
@@ -857,7 +966,13 @@
       "file": "supabase/migrations/20261223002500_nb_platform_ops_governed_records.sql",
       "status": "SURVIVED",
       "spec": "src/release-control/governed/governed-records.repo-contract.test.ts",
-      "failing_test": null
+      "failing_test": null,
+      "rerun_against_dependent_specs": {
+        "unit": "Tests:       56 passed, 56 total",
+        "repo_contract": "Tests:       8 passed, 8 total",
+        "new_failures": [],
+        "out_of_memory": false
+      }
     },
     {
       "id": "D15",
@@ -921,7 +1036,13 @@
       "file": "backend/src/integrations/governed-callback-accounts.service.ts",
       "status": "SURVIVED",
       "spec": "src/integrations/governed-callback-accounts.spec.ts",
-      "failing_test": null
+      "failing_test": null,
+      "rerun_against_dependent_specs": {
+        "unit": "Tests:       22 passed, 22 total",
+        "repo_contract": "Tests:       8 passed, 8 total",
+        "new_failures": [],
+        "out_of_memory": false
+      }
     },
     {
       "id": "B6",
@@ -1091,6 +1212,26 @@
     {
       "command": "node scripts/check-openapi-freshness.mjs",
       "last_line": "FAIL: nest build exit null, killed for lack of memory (not a result)"
+    },
+    {
+      "command": "whole backend unit suite: jest without integration specs, --maxWorkers=3 (outside the brief limit)",
+      "last_line": "Test Suites: 7 failed, 7040 passed, 7047 total; Tests: 7 failed, 74720 passed, 74727 total"
+    },
+    {
+      "command": "the six failing specs not yet explained, each alone on head and on the base export",
+      "last_line": "see full_suite"
+    },
+    {
+      "command": "jest -c jest.repo-contract.config.js (all)",
+      "last_line": "Test Suites: 1 failed, 89 passed; Tests: 1 failed, 523 passed, 524 total"
+    },
+    {
+      "command": "node --test supabase/migrations/tests/preflight_g3_4_*.test.mjs",
+      "last_line": "tests 319, pass 319, fail 0"
+    },
+    {
+      "command": "surviving mutants rerun against every dependent spec (jest --findRelatedTests; migration mutants against the specs naming the tables)",
+      "last_line": "see refusal_mutants"
     }
   ],
   "could_not_check": [
@@ -1100,7 +1241,33 @@
     "Whole-backend type check (excluded by the brief).",
     "Module coverage compared with the base commit: not measured.",
     "Whether any script pins a hash of the two edited custody specs: the search output was too large to examine fully.",
+    "The rest of scripts/ci-local-gates.sh: only the gates listed under commands were run.",
     "check-migration-review on the base (needs a git work tree)."
   ],
-  "full_suite": "A whole backend unit run (--maxWorkers=3, outside the brief limit of one spec per command) was still running when this version was committed."
+  "full_suite": {
+    "caused_by_the_branch": [
+      "common/validation/dto-invariants.spec.ts (F01)",
+      "common/validation/openapi-projected-response.spec.ts (F02)",
+      "communication/fr-016-report-rows.spec.ts, 3 tests (F16)",
+      "common/edge-function-registry.helper.spec.ts (F17)"
+    ],
+    "inherited": [
+      {
+        "spec": "common/SEC-F18.run-anchored-pattern.spec.ts",
+        "head": "Expected: < 250, Received: 658.363205",
+        "base_export": "Expected: < 250, Received: 654.748351",
+        "in_branch_diff": false,
+        "note": "timing budget on this machine"
+      },
+      {
+        "spec": "release-authority/boot-baseline-v2.repo-contract.test.ts, 1 test (owner show)",
+        "head": "Expected: 0, Received: 1",
+        "base_export": "Expected: 0, Received: 1",
+        "in_branch_diff": false
+      }
+    ],
+    "run_artefacts": [
+      "learner-membership/progression-batch-run-ceiling.spec.ts and common/guards/machine-routes.http.spec.ts: the jest worker ran out of memory in the full run; each passes alone on head and base"
+    ]
+  }
 }

@@ -2,6 +2,29 @@
   "first_line": "SCHEMA VERSION 10 TAKEN BY THIS BRANCH",
   "verdict": "DONE on the host: AC1 to AC6, FR-030 and the FR-016 and FR-017 native row proofs pass; no device proof and no independent review yet",
   "base": "44978dfb4c",
+  "repair_round_1": {
+    "verifier_report": "verifier-flutter-pull-projection-57617781bc.json (FIX at 57617781bc)",
+    "merged_first": "5bb81c0069, the dev Flutter test fix",
+    "rule": "An answer to a pull or preload applies only to the copy it was asked from: inside the transaction that writes, no lost authority observed, no new lock and no other committed write since the request was sent. PulledCopyStates (schema 10) counts writes and revocations per partition, so a revocation counts even when no descriptor is stored.",
+    "findings": [
+      {"id": "B1", "red": "Expected: 'SYNC.LEASE.REVOKED' / Actual: <null> (late preload wrote rows and cleared the lock)", "green": "pull_projection_revocation_test.dart 00:00 +10: All tests passed!", "mutants_killed": ["preload commit skips the copy check", "a revocation is not counted", "a late refusal label recorded unchecked", "no check between preload pages"], "commit": "b0b7e40d60"},
+      {"id": "F1 tenant half of the owner purge", "red": "under the mutant owner prefix without tenant: Expected: empty / Actual: {'students/s9': ...}", "green": "resync tests pass", "commit": "6c2894cfe4"},
+      {"id": "F2 bootstrap pull overtaken by a preload", "red": "Expected: PullOutcome.incomplete / Actual: PullOutcome.applied; other order Expected: 'CURSOR_GAP' / Actual: <null>", "green": "both orders and the between-pages case pass", "mutants_killed": ["writes ignored by the rule"], "commit": "b0b7e40d60"},
+      {"id": "F3 token refresh empties the copy", "red": "Expected: <1> / Actual: <0>", "green": "pull_projection_refresh_test.dart 00:00 +3: All tests passed!", "mutants_killed": ["the refresh hold never applies"], "commit": "4b992e1c0a"},
+      {"id": "F5 FR-016 row proof", "red": "server revocation ignored: Expected: PullOutcome.locked / Actual: PullOutcome.applied at rows_c line 229", "green": "feature57_native_rows_c_test.dart passes", "also": "tenant switch now goes through switchActivePartition; one-sentence tests no longer carry FR-016 or FR-017", "commit": "6c2894cfe4"}
+    ],
+    "covering_run": "+1037: All tests passed!",
+    "analyze": "No issues found!",
+    "screens_touched": "none; no new reason code (CURSOR_GAP and the revocation codes already have wording)",
+    "also_closed": "F6: the preload's descriptor observation is inside the fenced transaction",
+    "still_open": [
+      "F4: a first activation removes other owners' rows but keeps their cursor",
+      "preload status can read complete after a resync removed the rows",
+      "a revocation with no stored descriptor stops answers in flight but records no lock for a later reader",
+      "rows under a later-narrowed approval stay until the partition is purged"
+    ],
+    "proposed_clause": "features/ is outside this round's lane. Proposed for feature 57: an answer to a pull or preload MUST apply only to the copy it was requested from; a revocation observed or a write committed after the request was sent discards it."
+  },
   "items": [
     {"item": "pulled_rows table keyed by partition key, table name and row id; schema 9 to 10", "state": "FULLY CODED"},
     {"item": "Drift sink: upsert, tombstone, purge by partition inside the caller's transaction", "state": "FULLY CODED"},

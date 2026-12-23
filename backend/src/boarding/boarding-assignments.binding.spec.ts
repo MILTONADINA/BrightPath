@@ -5,6 +5,7 @@
 import { Logger } from '@nestjs/common';
 import { ContextIdFactory } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
+import { Prisma } from '@prisma/client';
 import {
   ADMIN,
   FOREIGN,
@@ -402,6 +403,25 @@ describe('boarding and HR assignments answer to the school-named approver', () =
     expect(written(db)).toBe(0);
     await app.module.close();
   });
+
+  it.each(kinds)(
+    '$name: a school lock wait past the transaction time is a stable refusal',
+    async ({ name: kind, listed }) => {
+      const db = database();
+      db.name(listed);
+      db.prisma.$transaction.mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError('Transaction already closed', {
+          code: 'P2028',
+          clientVersion: 'test',
+        }),
+      );
+      const app = await application(db);
+      await expect(decide(app, kind, PERSON)).rejects.toMatchObject({
+        response: { code: 'ASSIGNMENT_VERSION_CONFLICT' },
+      });
+      await app.module.close();
+    },
+  );
 
   it('a nomination for one kind admits no other kind', async () => {
     const db = database();

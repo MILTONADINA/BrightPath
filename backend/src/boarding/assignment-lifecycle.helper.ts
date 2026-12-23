@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 export interface AssignmentContext {
@@ -21,6 +22,18 @@ export interface AssignmentDecisionInput {
 
 export function assignmentConflict(): never {
   throw new ConflictException({ code: 'ASSIGNMENT_VERSION_CONFLICT' });
+}
+
+/** P2028: the wait for the school lock outlived the transaction; nothing was
+ * written, so the caller reads and tries again.
+ */
+export function assignmentLockWait(error: unknown): never {
+  if (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2028'
+  )
+    assignmentConflict();
+  throw error;
 }
 
 /** A3: evidence references record provenance, never an inferred clear result. */

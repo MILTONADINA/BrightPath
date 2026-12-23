@@ -70,9 +70,10 @@ export class UniversityPolicyLifecycleService {
         { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
       );
     } catch (error) {
+      // P2028: the wait for the school lock outlived the transaction.
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
-        (error.code === 'P2002' || error.code === 'P2034')
+        ['P2002', 'P2028', 'P2034'].includes(error.code)
       )
         policyConflict();
       throw error;

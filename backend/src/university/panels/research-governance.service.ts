@@ -128,7 +128,8 @@ export class ResearchGovernanceService {
       }
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
-        ['P2002', 'P2034'].includes(error.code)
+        // P2028: the wait for the school lock outlived the transaction.
+        ['P2002', 'P2028', 'P2034'].includes(error.code)
       ) {
         throw new ConflictException({ code: 'RESEARCH_GOVERNANCE_RETRY' });
       }

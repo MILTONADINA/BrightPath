@@ -8,6 +8,7 @@ import {
   requireProgramme,
 } from './qualification-authority.helper';
 import type { QualificationFamily } from './qualification-contract';
+import { retryableConflict } from './qualification-policy.helper';
 
 /** Exact and current reads for the named `.read` approver of one family. */
 @Injectable()
@@ -89,17 +90,19 @@ export class UniversityQualificationReadsService {
       tenant_id: context.tenantId,
       organization_id: organizationId,
     };
-    return this.prisma.$transaction(async (tx) => {
-      await requireProgramme(tx, scope, family, programmeId);
-      await requireApprover(
-        this.approvers,
-        tx,
-        scope,
-        `${family}.read`,
-        context.userId,
-      );
-      return { ...scope, family, programme_id: programmeId };
-    });
+    return this.prisma
+      .$transaction(async (tx) => {
+        await requireProgramme(tx, scope, family, programmeId);
+        await requireApprover(
+          this.approvers,
+          tx,
+          scope,
+          `${family}.read`,
+          context.userId,
+        );
+        return { ...scope, family, programme_id: programmeId };
+      })
+      .catch(retryableConflict);
   }
 
   private notFound(): never {

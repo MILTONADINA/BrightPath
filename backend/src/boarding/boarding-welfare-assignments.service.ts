@@ -12,6 +12,7 @@ import {
   type AssignmentContext,
   type AssignmentDecisionInput,
   assignmentConflict,
+  assignmentLockWait,
   assignmentRequest,
   sameAssignmentRequest,
   validateAssignmentDecision,
@@ -38,7 +39,7 @@ export class BoardingWelfareAssignmentsService {
     if (!scopeCoversOrganization(context.scope, context.schoolId)) {
       throw new NotFoundException('Assignment target not found');
     }
-    return this.prisma.$transaction(
+    const write = this.prisma.$transaction(
       async (tx) => {
         const where = {
           tenant_id: context.tenantId,
@@ -163,6 +164,7 @@ export class BoardingWelfareAssignmentsService {
       // be seen (FR-026). The locks above serialize the decisions.
       { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
     );
+    return write.catch(assignmentLockWait);
   }
 
   private async audit(

@@ -113,20 +113,25 @@ export async function qualificationTransaction<T>(
   scope: QualificationScope,
   run: (tx: Prisma.TransactionClient) => Promise<T>,
 ): Promise<T> {
-  try {
-    return await prisma.$transaction(
+  return prisma
+    .$transaction(
       async (tx) => {
         await lockApproverSchool(tx, scope.tenant_id, scope.organization_id);
         return run(tx);
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
-    );
-  } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      ['P2002', 'P2034'].includes(error.code)
     )
-      conflict();
-    throw error;
-  }
+    .catch(retryableConflict);
+}
+
+/** A duplicate, a serialization loss, or a school lock wait that outlived the
+ * transaction (P2028): nothing was written, the caller reads and tries again.
+ */
+export function retryableConflict(error: unknown): never {
+  if (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    ['P2002', 'P2028', 'P2034'].includes(error.code)
+  )
+    conflict();
+  throw error;
 }

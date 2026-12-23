@@ -22,6 +22,19 @@ import {
   recordedPublication,
 } from './published-policy.helper';
 
+/** P2028: the wait for the school lock outlived the transaction. */
+function lockWaitRefused(error: unknown): never {
+  if (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2028'
+  )
+    policyRefusal(
+      'RESEARCH.POLICY.VERSION_CONFLICT',
+      'Another decision was being recorded. Reload and try again.',
+    );
+  throw error;
+}
+
 /** A1-A4: reviewed append-only publication, no role inference or historical rewrite. */
 @Injectable()
 export class ExaminationPoliciesService {
@@ -38,7 +51,7 @@ export class ExaminationPoliciesService {
     assertPolicyScope(context, command.organizationId);
     if (command.transition === 'draft')
       requirePolicyProposer(context, command.organizationId);
-    return this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+    const write = this.prisma.$transaction(async (tx) => {
       // All families for one programme share its row lock, including simultaneous first publications.
       const programmes = await tx.$queryRaw<{ id: string }[]>`
         SELECT id FROM public.programs WHERE tenant_id = ${context.tenantId}::uuid
@@ -122,6 +135,7 @@ export class ExaminationPoliciesService {
       await writePolicyAudit(tx, row);
       return row;
     });
+    return write.catch(lockWaitRefused);
   }
 
   /** For NEW evaluations only. Expired/withdrawn versions never fall back to an older policy. */

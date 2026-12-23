@@ -66,6 +66,9 @@ function buildPrisma() {
       ),
     },
     profiles: { findMany: jest.fn().mockResolvedValue([]) },
+    // FR-006: nothing is restricted or restored here.
+    comm_moderation_restrictions: { findMany: jest.fn().mockResolvedValue([]) },
+    comm_message_reports: { findMany: jest.fn().mockResolvedValue([]) },
   };
   prisma.$transaction.mockImplementation(async (cb: (tx: unknown) => unknown) =>
     cb(prisma),

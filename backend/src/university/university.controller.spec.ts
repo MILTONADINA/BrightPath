@@ -193,7 +193,11 @@ describe('UniversityController', () => {
         totalStudents: 100,
       });
       const result = await controller.getVCStats(mockReq());
-      expect(mockUniversityService.getVCStats).toHaveBeenCalledWith('tenant-1');
+      // INV-TENANCY-013: an institution-wide role row passes every school (null).
+      expect(mockUniversityService.getVCStats).toHaveBeenCalledWith(
+        'tenant-1',
+        null,
+      );
       expect(result).toEqual({ totalStudents: 100 });
     });
 
@@ -948,7 +952,10 @@ describe('UniversityController', () => {
     it('getVCStats with tenant present', async () => {
       mockUniversityService.getVCStats.mockResolvedValue({});
       await controller.getVCStats(mockReq());
-      expect(mockUniversityService.getVCStats).toHaveBeenCalledWith('tenant-1');
+      expect(mockUniversityService.getVCStats).toHaveBeenCalledWith(
+        'tenant-1',
+        null,
+      );
     });
 
     it('getFaculties with tenant present', async () => {
@@ -2267,6 +2274,8 @@ describe('UniversityController', () => {
     call: () => unknown,
     error: new (...args: never[]) => Error,
   ): Promise<void> {
+    // An empty list would make the last line unable to fail.
+    expect(allServiceMocks().length).toBeGreaterThan(0);
     allServiceMocks().forEach(([, m]) => m.mockClear());
     await expect(Promise.resolve().then(call)).rejects.toThrow(error);
     expect(calledServiceMocks()).toEqual([]);

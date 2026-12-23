@@ -101,6 +101,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // GET /reports/:projection (feature 37, BP-REPORT-VIEW-001).
       ['/finance/collection/fee-items', 'BP-FEE-ITEM-001'],
       ['/finance/adjustments/reports', 'BP-FIN-VIEW-001'],
+      // Reviewed (feature 01 FR-020): ReportProjectionView calls only GET
+      // /reports/assessment-mean-scores, @SchoolCapability('BP-REPORT-VIEW-001').
+      ['/principal/reports/projections/assessment-mean-scores', 'BP-REPORT-VIEW-001'],
       ['/principal/reports/projections', 'BP-REPORT-VIEW-001'],
       // Reviewed (list A staff invitations, school_administrator): IdentityInvitationsPage
       // calls POST /identity/invitations @SchoolCapability('BP-INVITATION-ISSUE-001') and
@@ -134,6 +137,17 @@ describe('FR-010 prototype modules stay absent', () => {
       // Reviewed A3b: GradeEntry reads the draft cohort and saves versioned drafts,
       // academic-publication-grades.controller.ts:60,83 @SchoolCapability('BP-GRADE-DRAFT-001').
       ['/grades/class-entry', 'BP-GRADE-DRAFT-001'],
+      // Reviewed J055 (platform control plane, so not a school-catalogue operation):
+      // (i) AdministratorInvitationPage calls only POST
+      // /platform/tenants/:tenantId/administrator-invitations; the guard is SupabaseGuard,
+      // PlatformInvitationGate, RecentReauthGuard, MFA and a live platform grant.
+      // (ii) catalogued identity.platform_administrator.invitation_issue, initially
+      // disabled; this entry admits nothing. (iii) the path comes from the
+      // generated operation (the call itself is backendApi.post). (iv) published only to a live platform grant, from the
+      // PUBLICATION profile's admission of that route (INV-AUTHZ-343 / -344); no school
+      // role can receive it. (v) FR-009/FR-010 name no approver; the supervisor ruled
+      // the entry on 2026-12-22. OWNER-INVITE-002 and its requirement id are unchanged.
+      ['/platform-admin/administrator-invitations', 'identity.platform_administrator.invitation_issue'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

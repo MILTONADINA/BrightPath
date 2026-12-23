@@ -18,6 +18,8 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { backendApi } from '@/lib/backend-api';
+import { NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-projection/navOperationBindings';
+import { useIsOperationAdmitted } from '@/components/navigation/capability-projection/useCapabilityProjection';
 import { OFFLINE_COPY, isDenied } from '../lifecycle-screen-shared';
 import DeletionPlanViewer from './DeletionPlanViewer';
 import EntitlementSuspensionDialog, { type SuspensionMode } from './EntitlementSuspensionDialog';
@@ -43,6 +45,8 @@ export default function PlatformTenantLifecyclePage() {
   const [notice, setNotice] = useState<string | null>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
   const validId = UUID_PATTERN.test(tenantId);
+  // INV-AUTHZ-343: the link shows only while the projection admits that page's operation.
+  const mayInvite = useIsOperationAdmitted(NAV_OPERATION_BINDINGS['/platform-admin/administrator-invitations']);
 
   const tenant = useQuery({
     queryKey: ['platform', 'tenant', tenantId],
@@ -96,9 +100,11 @@ export default function PlatformTenantLifecyclePage() {
             Actions
           </Typography>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} useFlexGap sx={{ flexWrap: 'wrap' }}>
-            <Button component={RouterLink} to="/platform-admin/administrator-invitations" variant="outlined">
-              Invite school administrator
-            </Button>
+            {mayInvite && (
+              <Button component={RouterLink} to="/platform-admin/administrator-invitations" variant="outlined">
+                Invite school administrator
+              </Button>
+            )}
             <Button variant="contained" disabled={actionsDisabled} onClick={() => setDialog({ kind: 'activate' })}>
               Activate terms
             </Button>

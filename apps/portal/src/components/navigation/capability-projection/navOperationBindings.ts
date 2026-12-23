@@ -77,8 +77,10 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // held by finance_preparer and finance_approver.
   '/finance/adjustments/reports': 'BP-FIN-VIEW-001',
   // ReportProjectionView calls only GET /reports/:projection (feature 37,
-  // BP-REPORT-VIEW-001, school_administrator). The backend route is role-label
-  // gated and grants no report.view.* capability yet, so it answers 404.
+  // BP-REPORT-VIEW-001, school_administrator), @SchoolCapability on
+  // report-projection.controller.ts. The named page comes first so a
+  // report-only principal lands on a page that exists (feature 01 FR-020).
+  '/principal/reports/projections/assessment-mean-scores': 'BP-REPORT-VIEW-001',
   '/principal/reports/projections': 'BP-REPORT-VIEW-001',
   // List A staff invitations (school_administrator in first-school-role.catalogue.ts):
   // IdentityInvitationsPage calls POST /identity/invitations
@@ -130,6 +132,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // backend/src/academic-publication/academic-publication-grades.controller.ts:60,83.
   // Append after attendance so existing grant landing routes stay unchanged.
   '/grades/class-entry': 'BP-GRADE-DRAFT-001',
-  // PlatformAdministratorInvitationsController.issue: POST /platform/tenants/:tenantId/administrator-invitations (PlatformInvitationGate).
-  '/platform-admin/administrator-invitations': 'BP-INVITATION-ISSUE-001',
+  // INV-AUTHZ-343 / -344: the platform operator's own route operation, never the
+  // school requirement it shares. AdministratorInvitationPage calls only POST
+  // /platform/tenants/:tenantId/administrator-invitations, which the handler
+  // authorizes by a live platform grant. Appended last: no grant home moves.
+  '/platform-admin/administrator-invitations': 'identity.platform_administrator.invitation_issue',
 });

@@ -1,0 +1,1689 @@
+{
+ "handlers": [
+  {
+   "binding": "GET /api/v1/analytics/risk/scores",
+   "method": "GET",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:74",
+     "quote": "const { data } = await backendApi.get<StudentRiskScore[]>('/analytics/risk/scores', {",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  },
+  {
+   "binding": "GET /api/v1/platform/feature-flags",
+   "method": "GET",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/featureFlags.ts:136",
+     "quote": "const { data } = await backendApi.get<Array<{",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  },
+  {
+   "binding": "GET /api/v1/auth/impersonation/logs",
+   "method": "GET",
+   "status": "declared_unregistered",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/sessions/extended.ts:68",
+     "quote": "const { data } = await backendApi.get<ImpersonationLogPage>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/auth/auth-impersonation.controller.ts:59",
+     "quote": "@Get('impersonation/logs')"
+    }
+   ]
+  },
+  {
+   "binding": "GET /api/v1/auth/impersonation/stats",
+   "method": "GET",
+   "status": "declared_unregistered",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/sessions/extended.ts:86",
+     "quote": "const { data } = await backendApi.get<ImpersonationStats>('/auth/impersonation/stats', {",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/auth/auth-impersonation.controller.ts:75",
+     "quote": "@Get('impersonation/stats')"
+    }
+   ]
+  },
+  {
+   "binding": "POST /api/v1/security/login-attempts",
+   "method": "POST",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/sessions/mfa-and-devices.ts:166",
+     "quote": "await backendApi.post('/security/login-attempts', attempt);",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  },
+  {
+   "binding": "GET /api/v1/grades/mean-scores",
+   "method": "GET",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/grades/reports.ts:157",
+     "quote": "const { data } = await backendApi.get<MeanScore[]>('/grades/mean-scores', {",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  },
+  {
+   "binding": "POST /api/v1/grades/mean-scores/compute",
+   "method": "POST",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/grades/reports.ts:170",
+     "quote": "const { data } = await backendApi.post<MeanScore[]>('/grades/mean-scores/compute', {",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  },
+  {
+   "binding": "GET /api/v1/grades/list",
+   "method": "GET",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/grades/reports.ts:204",
+     "quote": "const { data } = await backendApi.get<",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  },
+  {
+   "binding": "GET /api/v1/grades/transcripts/requests",
+   "method": "GET",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/grades/reports.ts:30",
+     "quote": "const { data } = await backendApi.get<TranscriptRequest[]>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  },
+  {
+   "binding": "POST /api/v1/grades/transcripts/requests",
+   "method": "POST",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/grades/reports.ts:57",
+     "quote": "const { data } = await backendApi.post<TranscriptRequest>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  },
+  {
+   "binding": "POST /api/v1/auth/web-session/support-elevation/start",
+   "method": "POST",
+   "status": "declared_unregistered",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/components/platform/ImpersonateUserDialog.tsx:87",
+     "quote": "const { data } = await backendApi.post<SupportElevationStartResponse>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/auth/browser-support-elevation.controller.ts:46",
+     "quote": "@Post('start')"
+    }
+   ]
+  },
+  {
+   "binding": "POST /api/v1/auth/web-session/support-elevation/stop",
+   "method": "POST",
+   "status": "declared_unregistered",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/components/platform/SupportElevationBanner.helpers.ts:61",
+     "quote": "await backendApi.post(",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/auth/browser-support-elevation.controller.ts:75",
+     "quote": "@Post('stop')"
+    }
+   ]
+  },
+  {
+   "binding": "GET /api/v1/platform/performance",
+   "method": "GET",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/hooks/usePlatformPerformance.ts:62",
+     "quote": "const { data } = await backendApi.get<Partial<PlatformPerformance>>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  },
+  {
+   "binding": "GET /api/v1/tvet/accommodations",
+   "method": "GET",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/hooks/useTvet/competencyAttempts.ts:99",
+     "quote": "const res = await backendApi.get('/tvet/accommodations', {",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  },
+  {
+   "binding": "GET /api/v1/communication/capabilities",
+   "method": "GET",
+   "status": "call_removed",
+   "traced_in": [],
+   "calls": [],
+   "routes": []
+  },
+  {
+   "binding": "GET /api/v1/integrations/provider/airtel",
+   "method": "GET",
+   "status": "has_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/communication/integrations-and-workflows.ts:49",
+     "quote": "const { data } = await backendApi.get<{ is_active: boolean }>('/integrations/provider/airtel');",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/integrations/integrations-management.controller.ts:65",
+     "quote": "@Get('provider/:provider')"
+    }
+   ]
+  },
+  {
+   "binding": "GET /api/v1/integrations/provider/mtn",
+   "method": "GET",
+   "status": "has_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/communication/integrations-and-workflows.ts:54",
+     "quote": "const { data } = await backendApi.get<{ is_active: boolean }>('/integrations/provider/mtn');",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/integrations/integrations-management.controller.ts:65",
+     "quote": "@Get('provider/:provider')"
+    }
+   ]
+  },
+  {
+   "binding": "POST /api/v1/communication/notifications/bulk",
+   "method": "POST",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/communication/integrations-and-workflows.ts:180",
+     "quote": "const { data } = await backendApi.post<Array<{ id: string }>>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  },
+  {
+   "binding": "GET /api/v1/integrations/provider/google_classroom",
+   "method": "GET",
+   "status": "has_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/integrations.ts:224",
+     "quote": "const { data } = await backendApi.get<ClassroomIntegration | null>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/integrations/integrations-management.controller.ts:65",
+     "quote": "@Get('provider/:provider')"
+    }
+   ]
+  },
+  {
+   "binding": "POST /api/v1/platform/custom-reports",
+   "method": "POST",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/platform/directory-and-reports.ts:181",
+     "quote": "const { data } = await backendApi.post<ReportDefinition>('/platform/custom-reports', report);",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  },
+  {
+   "binding": "POST /api/v1/university/course-registrations",
+   "method": "POST",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/tertiary.ts:200",
+     "quote": "const { data } = await backendApi.post<StudentCourseRegistration>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  },
+  {
+   "binding": "GET /api/v1/grades/transcript-readiness/official_transcript",
+   "method": "GET",
+   "status": "has_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/transcript-issuance.ts:182",
+     "quote": "const { data } = await backendApi.get<ReadinessAnswer>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/grades/transcript-readiness.controller.ts:30",
+     "quote": "@Get(':operation')"
+    }
+   ]
+  },
+  {
+   "binding": "GET /api/v1/tvet/competency-rule-versions/:param",
+   "method": "GET",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/hooks/useTvet/competencyAttempts.ts:59",
+     "quote": "const res = await backendApi.get(`/tvet/competency-rule-versions/${ruleVersionId}`, {",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  },
+  {
+   "binding": "GET /api/v1/tvet/students/:param/units/:param/attempts",
+   "method": "GET",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/hooks/useTvet/competencyAttempts.ts:79",
+     "quote": "const res = await backendApi.get(",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  },
+  {
+   "binding": "GET /api/v1/tvet/students/:param/awards/decisions",
+   "method": "GET",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/hooks/useTvet/competencyAwards.ts:60",
+     "quote": "const res = await backendApi.get(`/tvet/students/${scope.studentId}/awards/decisions`, {",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  },
+  {
+   "binding": "GET /api/v1/analytics/risk/scores/:param",
+   "method": "GET",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:85",
+     "quote": "const { data } = await backendApi.get<StudentRiskScore>(`/analytics/risk/scores/${studentId}`);",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  },
+  {
+   "binding": "PATCH /api/v1/grades/transcripts/requests/:param",
+   "method": "PATCH",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/grades/reports.ts:68",
+     "quote": "const { data } = await backendApi.patch<TranscriptRequest>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  },
+  {
+   "binding": "GET /api/v1/hod/department/:param/analytics/mean-scores",
+   "method": "GET",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/hod/analytics.ts:111",
+     "quote": "const { data } = await backendApi.get<DepartmentMeanScore[]>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  },
+  {
+   "binding": "POST /api/v1/platform/custom-reports/:param/run",
+   "method": "POST",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/platform/directory-and-reports.ts:207",
+     "quote": "const { data } = await backendApi.post<CustomReportResult>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  },
+  {
+   "binding": "GET /api/v1/storage/list",
+   "method": "GET",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/storage.ts:53",
+     "quote": "const { data } = await backendApi.get<Array<{ name: string; id: string }>>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  },
+  {
+   "binding": "PATCH /api/v1/university/course-registrations/:param/grade",
+   "method": "PATCH",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/tertiary.ts:227",
+     "quote": "const { data } = await backendApi.patch<StudentCourseRegistration>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  },
+  {
+   "binding": "GET /api/v1/university/transcripts/:param",
+   "method": "GET",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/tertiary.ts:241",
+     "quote": "const { data } = await backendApi.get<{",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  },
+  {
+   "binding": "POST /api/v1/consents/bulk-check",
+   "method": "POST",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/consents/consentService.ts:127",
+     "quote": "const { data } = await backendApi.post<Array<{ user_id: string; opted_in: boolean }>>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  },
+  {
+   "binding": "GET /api/v1/payments/status/:param",
+   "method": "GET",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/payments/PaymentProvider/airtel-money-provider.ts:49",
+     "quote": "const { data: payment } = await backendApi.get<{",
+     "kind": "transport"
+    },
+    {
+     "at": "apps/portal/src/lib/payments/PaymentProvider/mpesa-provider.ts:66",
+     "quote": "const { data: payment } = await backendApi.get<{",
+     "kind": "transport"
+    },
+    {
+     "at": "apps/portal/src/lib/payments/PaymentProvider/mtn-momo-provider.ts:74",
+     "quote": "const { data: payment } = await backendApi.get<{",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  },
+  {
+   "binding": "GET /api/v1/reports/report-card-data/:param/:param",
+   "method": "GET",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/pdf/pdf-generator/academic.ts:25",
+     "quote": "const { data: reportData } = await backendApi.get<{",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  },
+  {
+   "binding": "GET /api/v1/reports/transcript-data/:param",
+   "method": "GET",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/pdf/pdf-generator/academic.ts:134",
+     "quote": "const { data: transcriptData } = await backendApi.get<{",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  },
+  {
+   "binding": "GET /api/v1/reports/timetable-data/:param",
+   "method": "GET",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/pdf/pdf-generator/academic.ts:196",
+     "quote": "const { data: timetableData } = await backendApi.get<{",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  },
+  {
+   "binding": "GET /api/v1/reports/invoice-data/:param",
+   "method": "GET",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/pdf/pdf-generator/invoice.ts:13",
+     "quote": "const { data: invoiceData } = await backendApi.get<{",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  },
+  {
+   "binding": "POST /api/v1/students/:param/validate-option-group",
+   "method": "POST",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/subjects.ts:178",
+     "quote": "const { data } = await backendApi.post<{ valid: boolean; errors?: Array<{ field: string; message: string }> }>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  },
+  {
+   "binding": "GET /api/v1/staff/:param/employment-transitions/current",
+   "method": "GET",
+   "status": "no_handler",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/pages/employment/employmentApi.ts:223",
+     "quote": "const { data } = await backendApi.get<CurrentTransition | null>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": []
+  }
+ ],
+ "screens": [
+  {
+   "operation": "TenantSubscriptionTermsController_activationChoices",
+   "binding": "GET /api/v1/platform/tenants/{tenantId}/activation-offers",
+   "method": "GET",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:247",
+     "quote": "const response = await backendApi.get<{ items: CommercialOffer[]; truncated: boolean }>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/tenancy-lifecycle/tenant-subscription-terms.controller.ts:72",
+     "quote": "@Get('activation-offers')"
+    }
+   ]
+  },
+  {
+   "operation": "TenantSubscriptionTermsController_activate",
+   "binding": "POST /api/v1/platform/tenants/{tenantId}/subscriptions",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/pages/tenancy-lifecycle/platform/SubscriptionActivationDialog.tsx:105",
+     "quote": "postIntent<ActivatedTerms>(`/platform/tenants/${tenantId}/subscriptions`, body, intentId),",
+     "kind": "trace",
+     "text": "postIntent<ActivatedTerms>(`/platform/tenants/${tenantId}/subscriptions`"
+    },
+    {
+     "at": "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:83",
+     "quote": "const response = await backendApi.post<T>(",
+     "kind": "trace",
+     "text": "backendApi.post<T>("
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/tenancy-lifecycle/tenant-subscription-terms.controller.ts:95",
+     "quote": "@Post('subscriptions')"
+    }
+   ]
+  },
+  {
+   "operation": "RoleGrantsController_issue",
+   "binding": "POST /api/v1/access/role-grants",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/pages/admin/role-grants/grants-api.ts:34",
+     "quote": "const url = request.kind === 'issue' ? '/access/role-grants'",
+     "kind": "trace",
+     "text": "request.kind === 'issue' ? '/access/role-grants'"
+    },
+    {
+     "at": "apps/portal/src/pages/admin/role-grants/grants-api.ts:36",
+     "quote": "const { data } = await backendApi.post<GrantView>(url, request.body, {",
+     "kind": "trace",
+     "text": "backendApi.post<GrantView>(url"
+    },
+    {
+     "at": "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:131",
+     "quote": "return sendGrantRequest(request);",
+     "kind": "trace",
+     "text": "sendGrantRequest(request)"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/auth/role-grants/role-grants.controller.ts:80",
+     "quote": "@Post()"
+    }
+   ]
+  },
+  {
+   "operation": "RoleGrantsController_revoke",
+   "binding": "POST /api/v1/access/role-grants/{id}/revocations",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/pages/admin/role-grants/grants-api.ts:35",
+     "quote": ": `/access/role-grants/${encodeURIComponent(request.id)}/revocations`;",
+     "kind": "trace",
+     "text": "/access/role-grants/${encodeURIComponent(request.id)}/revocations"
+    },
+    {
+     "at": "apps/portal/src/pages/admin/role-grants/grants-api.ts:36",
+     "quote": "const { data } = await backendApi.post<GrantView>(url, request.body, {",
+     "kind": "trace",
+     "text": "backendApi.post<GrantView>(url"
+    },
+    {
+     "at": "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:131",
+     "quote": "return sendGrantRequest(request);",
+     "kind": "trace",
+     "text": "sendGrantRequest(request)"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/auth/role-grants/role-grants.controller.ts:91",
+     "quote": "@Post(':id/revocations')"
+    }
+   ]
+  },
+  {
+   "operation": "RecoveryCeremonyController_completeSetup",
+   "binding": "POST /api/v1/auth/web-session/setup/complete",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/web-session/invitation-setup-client.ts:42",
+     "quote": "path: \"/setup/complete\",",
+     "kind": "trace",
+     "text": "path: \"/setup/complete\""
+    },
+    {
+     "at": "apps/portal/src/lib/web-session/bff-session-http.ts:53",
+     "quote": "path: `/auth/web-session${request.path}`,",
+     "kind": "trace",
+     "text": "path: `/auth/web-session${request.path}`"
+    },
+    {
+     "at": "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:118",
+     "quote": "setupOutcome = await completeInvitationSetup(",
+     "kind": "trace",
+     "text": "completeInvitationSetup("
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/auth/web-ceremonies/recovery-ceremony.controller.ts:103",
+     "quote": "@Post('setup/complete')"
+    }
+   ]
+  },
+  {
+   "operation": "AcademicStructureController_define",
+   "binding": "POST /api/v1/academic/assessments",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/pages/academic/AssessmentDefinitionForm.tsx:72",
+     "quote": "await backendApi.post(",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/academic/academic-structure.controller.ts:71",
+     "quote": "@Post('assessments')"
+    }
+   ]
+  },
+  {
+   "operation": "AcademicStructureController_change",
+   "binding": "PUT /api/v1/academic/assessments/{id}",
+   "method": "PUT",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/pages/academic/AssessmentDefinitionChangeDialog.tsx:85",
+     "quote": "const response = await backendApi.put<AssessmentDefinitionVersion & { in_use?: boolean }>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/academic/academic-structure.controller.ts:101",
+     "quote": "@Put('assessments/:id')"
+    }
+   ]
+  },
+  {
+   "operation": "EnrolmentCreateController_create",
+   "binding": "POST /api/v1/enrolment-memberships",
+   "method": "POST",
+   "status": "no_call",
+   "traced_in": [],
+   "calls": [],
+   "routes": [
+    {
+     "at": "backend/src/enrolment-create/enrolment-create.controller.ts:40",
+     "quote": "@Post()"
+    }
+   ]
+  },
+  {
+   "operation": "EnrolmentPolicyController_draft",
+   "binding": "POST /api/v1/enrolment-prerequisite-policies",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/pages/academic/EnrolmentPolicyPanel.tsx:76",
+     "quote": "const response = await backendApi.post('/enrolment-prerequisite-policies', {",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/enrolment-create/enrolment-policy.controller.ts:51",
+     "quote": "@Post()"
+    }
+   ]
+  },
+  {
+   "operation": "EnrolmentPolicyController_publish",
+   "binding": "POST /api/v1/enrolment-prerequisite-policies/{id}/publish",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/pages/academic/EnrolmentPolicyPanel.tsx:101",
+     "quote": "const response = await backendApi.post(",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/enrolment-create/enrolment-policy.controller.ts:76",
+     "quote": "@Post(':id/publish')"
+    }
+   ]
+  },
+  {
+   "operation": "EnrolmentPrerequisiteController_authorize",
+   "binding": "POST /api/v1/enrolment-prerequisites",
+   "method": "POST",
+   "status": "no_call",
+   "traced_in": [],
+   "calls": [],
+   "routes": [
+    {
+     "at": "backend/src/enrolment-create/enrolment-prerequisite.controller.ts:39",
+     "quote": "@Post()"
+    }
+   ]
+  },
+  {
+   "operation": "LearnerOnboardController_onboard",
+   "binding": "POST /api/v1/schools/{organizationId}/learner-onboarding",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/learner-onboard.ts:84",
+     "quote": "const { data } = await backendApi.post<LearnerOnboardResult>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/learner-onboard/learner-onboard.controller.ts:50",
+     "quote": "@Post()"
+    }
+   ]
+  },
+  {
+   "operation": "AttendanceConfiguredSessionController_open",
+   "binding": "POST /api/v1/attendance/configured-sessions",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/attendance-configured.ts:190",
+     "quote": "const { data } = await backendApi.post<ConfiguredSession>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/attendance/attendance-configured-session.controller.ts:56",
+     "quote": "@Post()"
+    }
+   ]
+  },
+  {
+   "operation": "AttendanceConfiguredSessionController_list",
+   "binding": "GET /api/v1/attendance/configured-sessions",
+   "method": "GET",
+   "status": "wrapper_only",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/attendance-configured.ts:203",
+     "quote": "const { data } = await backendApi.get<CursorPage<ConfiguredSession>>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/attendance/attendance-configured-session.controller.ts:84",
+     "quote": "@Get()"
+    }
+   ]
+  },
+  {
+   "operation": "AttendanceConfiguredSessionController_get",
+   "binding": "GET /api/v1/attendance/configured-sessions/{id}",
+   "method": "GET",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/attendance-configured.ts:211",
+     "quote": "const { data } = await backendApi.get<ConfiguredSession>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/attendance/attendance-configured-session.controller.ts:106",
+     "quote": "@Get(':id')"
+    }
+   ]
+  },
+  {
+   "operation": "AttendanceConfiguredSessionController_roster",
+   "binding": "GET /api/v1/attendance/configured-sessions/{id}/roster",
+   "method": "GET",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/attendance-configured.ts:229",
+     "quote": "const { data } = await backendApi.get<CursorPage<ConfiguredRosterEntry>>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/attendance/attendance-configured-session.controller.ts:126",
+     "quote": "@Get(':id/roster')"
+    }
+   ]
+  },
+  {
+   "operation": "AttendanceConfiguredCommitController_commit",
+   "binding": "POST /api/v1/attendance/configured-sessions/{id}/commits",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/attendance-configured.ts:244",
+     "quote": "const { data } = await backendApi.post<ConfiguredCommit>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/attendance/attendance-configured-commit.controller.ts:54",
+     "quote": "@Post(':id/commits')"
+    }
+   ]
+  },
+  {
+   "operation": "AttendancePolicyController_createDraft",
+   "binding": "POST /api/v1/attendance/policies",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/attendance-configured.ts:134",
+     "quote": "const { data } = await backendApi.post<AttendancePolicyVersion>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/attendance/attendance-policy.controller.ts:55",
+     "quote": "@Post()"
+    }
+   ]
+  },
+  {
+   "operation": "AttendancePolicyController_list",
+   "binding": "GET /api/v1/attendance/policies",
+   "method": "GET",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/attendance-configured.ts:170",
+     "quote": "const { data } = await backendApi.get<CursorPage<AttendancePolicyVersion>>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/attendance/attendance-policy.controller.ts:83",
+     "quote": "@Get()"
+    }
+   ]
+  },
+  {
+   "operation": "AttendancePolicyController_current",
+   "binding": "GET /api/v1/attendance/policies/current",
+   "method": "GET",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/attendance-configured.ts:157",
+     "quote": "const { data } = await backendApi.get<AttendancePolicyVersion>('/attendance/policies/current');",
+     "kind": "transport"
+    },
+    {
+     "at": "apps/portal/src/lib/api/attendance-configured.ts:288",
+     "quote": "const { data } = await backendApi.get<ConfiguredAttendancePolicy>('/attendance/policies/current');",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/attendance/attendance-policy.controller.ts:98",
+     "quote": "@Get('current')"
+    }
+   ]
+  },
+  {
+   "operation": "AttendancePolicyController_publish",
+   "binding": "POST /api/v1/attendance/policies/{id}/publish",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/attendance-configured.ts:146",
+     "quote": "const { data } = await backendApi.post<AttendancePolicyVersion>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/attendance/attendance-policy.controller.ts:119",
+     "quote": "@Post(':id/publish')"
+    }
+   ]
+  },
+  {
+   "operation": "AttendanceCorrectionController_correct",
+   "binding": "POST /api/v1/attendance/commits/{id}/corrections",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/pages/attendance/correction/attendanceCorrectionPayload.ts:20",
+     "quote": "export const ATTENDANCE_CORRECTION_AGGREGATE = 'attendance/commits';",
+     "kind": "trace",
+     "text": "ATTENDANCE_CORRECTION_AGGREGATE = 'attendance/commits'"
+    },
+    {
+     "at": "apps/portal/src/components/corrections/correctionClient.ts:38",
+     "quote": "return `/${aggregate}/${encodeURIComponent(recordId)}/corrections`;",
+     "kind": "trace",
+     "text": "return `/${aggregate}/${encodeURIComponent(recordId)}/corrections`"
+    },
+    {
+     "at": "apps/portal/src/pages/attendance/correction/AttendanceMarkCorrection.tsx:58",
+     "quote": "<CorrectWithReason",
+     "kind": "trace",
+     "text": "<CorrectWithReason"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/attendance/attendance-correction.controller.ts:43",
+     "quote": "@Post(':id/corrections')"
+    }
+   ]
+  },
+  {
+   "operation": "AttendanceCommitReadController_committed",
+   "binding": "GET /api/v1/attendance/configured-sessions/{id}/commit",
+   "method": "GET",
+   "status": "no_call",
+   "traced_in": [],
+   "calls": [],
+   "routes": [
+    {
+     "at": "backend/src/attendance/attendance-commit-read.controller.ts:50",
+     "quote": "@Get(':id/commit')"
+    }
+   ]
+  },
+  {
+   "operation": "AcademicYearCreateController_create",
+   "binding": "POST /api/v1/academic/calendar-years",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/hooks/useAcademicData/academic-years.ts:49",
+     "quote": "const { data: result } = await backendApi.post(\"/academic/calendar-years\", payload);",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/academic-versions/academic-year-create.controller.ts:34",
+     "quote": "@Post()"
+    }
+   ]
+  },
+  {
+   "operation": "AcademicCalendarVersionController_createDraft",
+   "binding": "POST /api/v1/academic/calendars",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/academic-versions.ts:94",
+     "quote": "const { data } = await backendApi.post('/academic/calendars', body);",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/academic-versions/academic-calendar-version.controller.ts:59",
+     "quote": "@Post()"
+    }
+   ]
+  },
+  {
+   "operation": "AcademicCalendarVersionController_publish",
+   "binding": "POST /api/v1/academic/calendars/{id}/publish",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/academic-versions.ts:107",
+     "quote": "const { data } = await backendApi.post(`/academic/calendars/${encodeURIComponent(versionId)}/publish`, body);",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/academic-versions/academic-calendar-version.controller.ts:122",
+     "quote": "@Post(':id/publish')"
+    }
+   ]
+  },
+  {
+   "operation": "AcademicCohortVersionController_publish",
+   "binding": "POST /api/v1/academic/cohorts",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/academic-versions.ts:125",
+     "quote": "const { data } = await backendApi.post('/academic/cohorts', body);",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/academic-versions/academic-cohort-version.controller.ts:66",
+     "quote": "@Post()"
+    }
+   ]
+  },
+  {
+   "operation": "AcademicCohortVersionController_supersede",
+   "binding": "POST /api/v1/academic/cohorts/{cohortKey}/supersede",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/academic-versions.ts:151",
+     "quote": "const operation = API_OPERATIONS.AcademicCohortVersionController_supersede;",
+     "kind": "generated"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/academic-versions/academic-cohort-version.controller.ts:86",
+     "quote": "@Post(':cohortKey/supersede')"
+    }
+   ]
+  },
+  {
+   "operation": "AcademicAssignmentVersionController_publish",
+   "binding": "POST /api/v1/academic/assignments",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/academic-versions.ts:144",
+     "quote": "const { data } = await backendApi.post('/academic/assignments', body);",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/academic-versions/academic-assignment-version.controller.ts:58",
+     "quote": "@Post()"
+    }
+   ]
+  },
+  {
+   "operation": "AcademicAssignmentVersionController_supersede",
+   "binding": "POST /api/v1/academic/assignments/{assignmentKey}/supersede",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/academic-versions.ts:163",
+     "quote": "const operation = API_OPERATIONS.AcademicAssignmentVersionController_supersede;",
+     "kind": "generated"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/academic-versions/academic-assignment-version.controller.ts:75",
+     "quote": "@Post(':assignmentKey/supersede')"
+    }
+   ]
+  },
+  {
+   "operation": "AcademicAssignmentVersionController_end",
+   "binding": "POST /api/v1/academic/assignments/{assignmentKey}/end",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/academic-versions.ts:175",
+     "quote": "const operation = API_OPERATIONS.AcademicAssignmentVersionController_end;",
+     "kind": "generated"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/academic-versions/academic-assignment-version.controller.ts:93",
+     "quote": "@Post(':assignmentKey/end')"
+    }
+   ]
+  },
+  {
+   "operation": "LocalePolicyLevelStructureController_create",
+   "binding": "POST /api/v1/academic/level-structures",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/locale-policy.ts:134",
+     "quote": "const { data } = await backendApi.post('/academic/level-structures', body, intentHeaders(body.intent_id));",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/locale-policy/locale-policy-level-structure.controller.ts:52",
+     "quote": "@Post()"
+    }
+   ]
+  },
+  {
+   "operation": "LocalePolicyLevelStructureController_supersede",
+   "binding": "POST /api/v1/academic/level-structures/{id}/supersede",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/locale-policy.ts:188",
+     "quote": "const operation = API_OPERATIONS.LocalePolicyLevelStructureController_supersede;",
+     "kind": "generated"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/locale-policy/locale-policy-level-structure.controller.ts:75",
+     "quote": "@Post(':id/supersede')"
+    }
+   ]
+  },
+  {
+   "operation": "LocalePolicyLevelStructureController_inForce",
+   "binding": "GET /api/v1/academic/level-structures/in-force",
+   "method": "GET",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/locale-policy.ts:121",
+     "quote": "const { data } = await backendApi.get('/academic/level-structures/in-force', {",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/locale-policy/locale-policy-level-structure.controller.ts:111",
+     "quote": "@Get('in-force')"
+    },
+    {
+     "at": "backend/src/locale-policy/locale-policy-level-structure.controller.ts:127",
+     "quote": "@Get(':id')"
+    }
+   ]
+  },
+  {
+   "operation": "LocalePolicySubjectInForceController_inForce",
+   "binding": "GET /api/v1/academic/subject-versions/in-force",
+   "method": "GET",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/locale-policy.ts:152",
+     "quote": "const { data } = await backendApi.get('/academic/subject-versions/in-force', {",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/locale-policy/locale-policy-subject-in-force.controller.ts:26",
+     "quote": "@Get('in-force')"
+    },
+    {
+     "at": "backend/src/locale-policy/locale-policy-subject.controller.ts:132",
+     "quote": "@Get(':id')"
+    }
+   ]
+  },
+  {
+   "operation": "LocalePolicySubjectController_create",
+   "binding": "POST /api/v1/academic/subject-versions",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/locale-policy.ts:168",
+     "quote": "const { data } = await backendApi.post('/academic/subject-versions', body, intentHeaders(body.intent_id));",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/locale-policy/locale-policy-subject.controller.ts:51",
+     "quote": "@Post()"
+    }
+   ]
+  },
+  {
+   "operation": "LocalePolicySubjectController_supersede",
+   "binding": "POST /api/v1/academic/subject-versions/{id}/supersede",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/locale-policy.ts:201",
+     "quote": "const operation = API_OPERATIONS.LocalePolicySubjectController_supersede;",
+     "kind": "generated"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/locale-policy/locale-policy-subject.controller.ts:72",
+     "quote": "@Post(':id/supersede')"
+    }
+   ]
+  },
+  {
+   "operation": "LocalePolicySubjectController_archive",
+   "binding": "POST /api/v1/academic/subject-versions/{id}/archive",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/locale-policy.ts:177",
+     "quote": "const { data } = await backendApi.post(",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/locale-policy/locale-policy-subject.controller.ts:93",
+     "quote": "@Post(':id/archive')"
+    }
+   ]
+  },
+  {
+   "operation": "EnrollmentsMutationsController_withdraw",
+   "binding": "POST /api/v1/enrollments/{id}/withdraw",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/enrolment-exit.ts:75",
+     "quote": "const { data } = await backendApi.post<EnrolmentExitView>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/enrollments/enrolment-exit.controller.ts:56",
+     "quote": "@Post(':id/withdraw')"
+    }
+   ]
+  },
+  {
+   "operation": "AcademicPublicationGradesController_saveDraft",
+   "binding": "PUT /api/v1/academic-publication/grades/drafts/{assessmentId}/{learnerId}",
+   "method": "PUT",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:162",
+     "quote": "const { data } = await backendApi.put<GradeVersionView>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/academic-publication/academic-publication-grades.controller.ts:82",
+     "quote": "@Put('drafts/:assessmentId/:learnerId')"
+    }
+   ]
+  },
+  {
+   "operation": "AcademicPublicationGradesController_submit",
+   "binding": "POST /api/v1/academic-publication/grades/submissions",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:179",
+     "quote": "const { data } = await backendApi.post<GradeIntentVersions>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/academic-publication/academic-publication-grades.controller.ts:113",
+     "quote": "@Post('submissions')"
+    }
+   ]
+  },
+  {
+   "operation": "AcademicPublicationReviewsController_decide",
+   "binding": "POST /api/v1/academic-publication/grades/{versionId}/decision",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/academic-publication/grade-reviews.ts:242",
+     "quote": "return postReview(versionId, 'decision', {",
+     "kind": "trace",
+     "text": "postReview(versionId, 'decision'"
+    },
+    {
+     "at": "apps/portal/src/lib/api/academic-publication/grade-reviews.ts:205",
+     "quote": "`${BASE}/${encodeURIComponent(versionId)}/${action}`,",
+     "kind": "trace",
+     "text": "`${BASE}/${encodeURIComponent(versionId)}/${action}`"
+    },
+    {
+     "at": "apps/portal/src/components/grades/lifecycle-review/ApprovalDecisionForm.tsx:48",
+     "quote": "await decideGradeVersion(versionId, {",
+     "kind": "trace",
+     "text": "decideGradeVersion(versionId"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/academic-publication/academic-publication-reviews.controller.ts:84",
+     "quote": "@Post(':versionId/decision')"
+    }
+   ]
+  },
+  {
+   "operation": "AcademicPublicationPublicationController_publish",
+   "binding": "POST /api/v1/academic-publication/grades/{versionId}/publication",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/academic-publication/grade-publication.ts:141",
+     "quote": "const { data } = await backendApi.post<GradeVersionView>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/academic-publication/academic-publication-publication.controller.ts:54",
+     "quote": "@Post(':versionId/publication')"
+    }
+   ]
+  },
+  {
+   "operation": "AcademicPublicationPublicationController_correct",
+   "binding": "POST /api/v1/academic-publication/grades/{versionId}/corrections",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/academic-publication/grade-publication.ts:154",
+     "quote": "const { data } = await backendApi.post<GradeVersionView>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/academic-publication/academic-publication-publication.controller.ts:81",
+     "quote": "@Post(':versionId/corrections')"
+    }
+   ]
+  },
+  {
+   "operation": "AcademicPublicationPublicationController_withdraw",
+   "binding": "POST /api/v1/academic-publication/grades/{versionId}/withdrawal",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/academic-publication/grade-publication.ts:167",
+     "quote": "const { data } = await backendApi.post<GradeVersionView>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/academic-publication/academic-publication-publication.controller.ts:109",
+     "quote": "@Post(':versionId/withdrawal')"
+    }
+   ]
+  },
+  {
+   "operation": "IdentityInvitationsController_issue",
+   "binding": "POST /api/v1/identity/invitations",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/identity/identity-api.ts:88",
+     "quote": "backendApi.post<IdentityInvitationIssued>(\"/identity/invitations\", body, { headers }),",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/identity/identity-invitations.controller.ts:85",
+     "quote": "@Post()"
+    }
+   ]
+  },
+  {
+   "operation": "IdentityInvitationsController_revoke",
+   "binding": "POST /api/v1/identity/invitations/{id}/revoke",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/identity/identity-api.ts:108",
+     "quote": "backendApi.post<IdentityInvitationIssued>(",
+     "kind": "transport"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/identity/identity-invitations.controller.ts:136",
+     "quote": "@Post(':id/revoke')"
+    }
+   ]
+  },
+  {
+   "operation": "PlatformAdministratorInvitationsController_issue",
+   "binding": "POST /api/v1/platform/tenants/{tenantId}/administrator-invitations",
+   "method": "POST",
+   "status": "calls_api",
+   "traced_in": [],
+   "calls": [
+    {
+     "at": "apps/portal/src/lib/api/identity/administrator-invitation-api.ts:34",
+     "quote": "return API_OPERATIONS.PlatformAdministratorInvitationsController_issue.path",
+     "kind": "generated"
+    }
+   ],
+   "routes": [
+    {
+     "at": "backend/src/identity/platform-administrator-invitations.controller.ts:70",
+     "quote": "@Post()"
+    }
+   ]
+  }
+ ],
+ "dispatch": {
+  "J044": "do_not_build",
+  "J045": "still_open",
+  "J046": "do_not_build",
+  "J047": "do_not_build",
+  "J048": "do_not_build",
+  "J049": "do_not_build",
+  "J050": "do_not_build",
+  "J051": "do_not_build",
+  "J052": "do_not_build",
+  "J053": "do_not_build",
+  "J054": "do_not_build",
+  "J055": "do_not_build",
+  "J056": "still_open",
+  "J057": "still_open",
+  "J058": "still_open",
+  "J059": "still_open",
+  "J060": "still_open",
+  "J061": "still_open",
+  "J062": "still_open",
+  "J063": "gone",
+  "J064": "still_open",
+  "J065": "still_open",
+  "J066": "still_open",
+  "J067": "still_open",
+  "J068": "still_open",
+  "J069": "still_open",
+  "J070": "still_open",
+  "J071": "still_open",
+  "J072": "still_open",
+  "J073": "still_open",
+  "J074": "still_open",
+  "J075": "still_open",
+  "J076": "still_open",
+  "J077": "still_open",
+  "J078": "still_open",
+  "J079": "still_open",
+  "J080": "still_open",
+  "J081": "still_open",
+  "J082": "still_open"
+ },
+ "unreadable": [],
+ "new_missing": [
+  {
+   "binding": "GET /api/v1/analytics/risk/dashboard-stats",
+   "at": "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:200"
+  },
+  {
+   "binding": "GET /api/v1/teacher/lms/forum/recent",
+   "at": "apps/portal/src/lib/api/teacher/classes-and-materials.ts:160"
+  }
+ ]
+}

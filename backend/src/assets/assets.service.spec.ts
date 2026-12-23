@@ -12,6 +12,7 @@ import { AssetsService } from './assets.service';
 import { AssetCategoriesService } from './asset-categories.service';
 import { AssetsReadsService } from './assets-reads.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { expectNoPrismaCall } from '../academic/prisma-untouched.spec-helper';
 import { AssetCustodyService } from './asset-custody.service';
 import { AssetPolicyVersionsService } from './asset-policy-versions.service';
 import { valueAsset } from './asset-valuation.helper';
@@ -1688,6 +1689,19 @@ describe('AssetsService', () => {
       });
     });
   });
+
+  it('getStats — branch edge cases', async () => {
+    jest.clearAllMocks();
+    mockPrismaService.profiles.findUnique.mockResolvedValue(null);
+
+    await expect(
+      Reflect.apply(service.getStats, service, []),
+    ).rejects.toMatchObject({
+      name: 'BadRequestException',
+      message: 'User tenant not found',
+    });
+    expectNoPrismaCall(mockPrismaService);
+  });
 });
 
 // ===================================================================
@@ -2008,6 +2022,10 @@ it('BP-BLUEPRINT-0753-001 BP-BLUEPRINT-0753-AC-001: Custody handover never chang
       { role: 'admin', organization_id: D3_SCHOOL_A },
       { role: 'admin', organization_id: D3_SCHOOL_B },
     ]),
+    // The destination is a school of the tenant (INV-TENANCY-100).
+    organizations: {
+      findFirst: jest.fn().mockResolvedValue({ id: D3_SCHOOL_B }),
+    },
     asset_custody_handovers: {
       findFirst: jest.fn().mockResolvedValue(null),
       create: jest.fn(({ data }: { data: Record<string, unknown> }) =>

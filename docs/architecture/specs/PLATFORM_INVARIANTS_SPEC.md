@@ -20481,3 +20481,28 @@ started inside a running test silently runs no file when it inherits `NODE_TEST_
 
 **Enforced by:** `scripts/lib/node-test-count.test.mjs` (gate [41]; parser, single-summary, floor,
 real-run, CLI and census cases with planted hand parsers of every listed shape).
+
+### INV-AUTHZ-353 — A `vendor` role MUST reach platform-wide aggregates only, and a vendor row filed under a tenant or school MUST create no authority
+
+**Applies to:** every NestJS decision that reads a `vendor` `user_roles` row, and
+every route that names the vendor role.
+
+**Normative:** A `vendor` row MUST count only for a principal with no tenant, on a
+row with no tenant and no school; elsewhere it MUST be treated as absent. A vendor
+MUST be admitted only to reads of platform-wide counts and reference lists: the
+platform metrics, the subscription summary and the plan catalogue. No route that
+returns per-school rows or personal data, the principal transfer list among them,
+may name the vendor role. Adding a vendor route MUST extend the closed list in the
+enforcing test. This clause only narrows.
+
+**Falsified by:** a vendor row filed in a tenant being admitted to any of these
+routes or giving scope inside its tenant; a vendor reading the transfer list or
+any other per-school or personal data.
+
+**Why:** `GET /platform/transfer-requests` named the vendor role, so a `vendor`
+row, even one filed inside a school, read other schools' transfer requests with
+names and e-mail addresses. The role is defined as metrics access with no school
+data.
+
+**Enforced by:** `backend/src/auth/platform-vendor-authority.INV-AUTHZ-353.spec.ts`,
+discovered by backend Jest.

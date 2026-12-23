@@ -25,6 +25,23 @@ export class AssignmentListItemDto extends AssignmentReceiptDto {
   })
   ending_at!: Date | null;
 
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    format: 'uuid',
+    description: 'Who recorded that ending.',
+  })
+  ending_recorded_by!: string | null;
+
+  @ApiProperty({
+    nullable: true,
+    type: Date,
+    format: 'date-time',
+    description:
+      'When it was recorded. An ending at or before effective_from cancelled the row before it started.',
+  })
+  ending_recorded_at!: Date | null;
+
   @ApiPropertyOptional({ format: 'uuid' })
   dormitory_id?: string;
 

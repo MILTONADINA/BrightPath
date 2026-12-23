@@ -13,10 +13,12 @@ import {
   assignmentConflict,
   assignmentLockWait,
   assignmentRequest,
+  datedBeforeStart,
   endablePriorEndings,
   sameAssignmentRequest,
   validateAssignmentDecision,
 } from '../boarding/assignment-lifecycle.helper';
+import { cancelStaffReplacements } from '../boarding/assignment-cancellation.helper';
 import { writeEmploymentAudit } from './employment-relationships.helper';
 import {
   type HrAssignmentInput,
@@ -83,7 +85,14 @@ export class HrStaffAssignmentsService {
         const ended = await tx.hr_staff_assignment_endings.findFirst({
           where: intentWhere,
         });
-        const replay = input.action === 'REVOKE' ? ended : issued;
+        // One revocation may end several rows; its receipt is the revoked one's.
+        const replay =
+          input.action !== 'REVOKE'
+            ? issued
+            : ended &&
+              (await tx.hr_staff_assignment_endings.findFirst({
+                where: { ...intentWhere, assignment_id: input.prior_id! },
+              }));
         if (replay) {
           if (!sameAssignmentRequest(replay.decision_request, request))
             assignmentConflict();
@@ -108,29 +117,33 @@ export class HrStaffAssignmentsService {
           });
           if (!prior) assignmentConflict();
           if (
-            input.effective_from < prior.effective_from ||
+            datedBeforeStart(input, prior.effective_from) ||
             (prior.effective_to && input.effective_from >= prior.effective_to)
           )
             assignmentConflict();
+          const facts = {
+            effective_at: input.effective_from,
+            actor_id: context.actorId,
+            intent_id: input.intent_id,
+            decision_request: request,
+          };
           const ending = await tx.hr_staff_assignment_endings.create({
-            data: {
-              ...where,
-              assignment_id: prior.id,
-              effective_at: input.effective_from,
-              actor_id: context.actorId,
-              intent_id: input.intent_id,
-              decision_request: request,
-            },
+            data: { ...where, ...facts, assignment_id: prior.id },
           });
           if (input.action === 'REVOKE') {
-            await writeEmploymentAudit(tx, {
-              tenantId: context.tenantId,
-              organizationId: context.schoolId,
-              actorId: context.actorId,
-              action: 'employment.assignment.revoke',
-              resourceType: 'hr_staff_assignment',
-              resourceId: ending.id,
-            });
+            const audit = (resourceId: string, verb: string) =>
+              writeEmploymentAudit(tx, {
+                tenantId: context.tenantId,
+                organizationId: context.schoolId,
+                actorId: context.actorId,
+                action: `employment.assignment.${verb}`,
+                resourceType: 'hr_staff_assignment',
+                resourceId,
+              });
+            await audit(ending.id, 'revoke');
+            await cancelStaffReplacements(tx, where, prior.id, facts, (id) =>
+              audit(id, 'cancel'),
+            );
             return ending;
           }
         }

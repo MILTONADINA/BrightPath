@@ -341,7 +341,7 @@ describe.each(httpFamilies)('$family public assignment boundary', (family) => {
               tenant_id: httpIds.tenant,
               organization_id: httpIds.school,
             },
-            select: { effective_at: true },
+            select: { effective_at: true, actor_id: true, created_at: true },
             orderBy: { effective_at: 'asc' },
             take: 1,
           },

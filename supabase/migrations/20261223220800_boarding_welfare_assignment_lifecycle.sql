@@ -38,7 +38,8 @@ CREATE TABLE public.boarding_welfare_assignment_endings (
     FOREIGN KEY (tenant_id, organization_id, assignment_id)
     REFERENCES public.boarding_welfare_assignments (tenant_id, organization_id, id)
     ON DELETE RESTRICT,
-  CONSTRAINT boarding_welfare_ending_intent_key UNIQUE (tenant_id, organization_id, intent_id)
+  -- One revocation ends the revoked row and each replacement it cancels.
+  CONSTRAINT boarding_welfare_ending_intent_key UNIQUE (tenant_id, organization_id, intent_id, assignment_id)
 );
 -- Several endings may name one assignment: a later decision can only bring the
 -- end forward, and the earliest effective_at is the end.

@@ -14,10 +14,13 @@ import {
   assignmentConflict,
   assignmentLockWait,
   assignmentRequest,
+  datedBeforeStart,
   endablePriorEndings,
   sameAssignmentRequest,
   validateAssignmentDecision,
 } from './assignment-lifecycle.helper';
+import { auditBoardingAssignment } from './assignment-audit.helper';
+import { cancelPlacementReplacements } from './assignment-cancellation.helper';
 
 export interface PlacementAssignmentInput extends AssignmentDecisionInput {
   dormitory_id: string;
@@ -83,7 +86,15 @@ export class BoardingPlacementAssignmentsService {
         const ended = await tx.boarding_placement_assignment_endings.findFirst({
           where: intentWhere,
         });
-        const replay = input.action === 'REVOKE' ? ended : issued;
+        // One revocation may end several rows; its receipt is the revoked one's.
+        const replay =
+          input.action === 'REVOKE' && ended
+            ? await tx.boarding_placement_assignment_endings.findFirst({
+                where: { ...intentWhere, assignment_id: input.prior_id! },
+              })
+            : input.action === 'REVOKE'
+              ? null
+              : issued;
         if (replay) {
           if (!sameAssignmentRequest(replay.decision_request, request)) {
             assignmentConflict();
@@ -105,23 +116,31 @@ export class BoardingPlacementAssignmentsService {
           });
           if (!prior) assignmentConflict();
           if (
-            input.effective_from < prior.granted_at ||
+            datedBeforeStart(input, prior.granted_at) ||
             (prior.effective_to && input.effective_from >= prior.effective_to)
           ) {
             assignmentConflict();
           }
+          const facts = {
+            effective_at: input.effective_from,
+            actor_id: context.actorId,
+            intent_id: input.intent_id,
+            decision_request: request,
+          };
           const ending = await tx.boarding_placement_assignment_endings.create({
-            data: {
-              ...where,
-              assignment_id: prior.id,
-              effective_at: input.effective_from,
-              actor_id: context.actorId,
-              intent_id: input.intent_id,
-              decision_request: request,
-            },
+            data: { ...where, ...facts, assignment_id: prior.id },
           });
           if (input.action === 'REVOKE') {
-            await this.audit(tx, context, ending.id, input.action);
+            const audit = (id: string, action: string) =>
+              auditBoardingAssignment(tx, context, 'placement', id, action);
+            await audit(ending.id, input.action);
+            await cancelPlacementReplacements(
+              tx,
+              where,
+              prior.id,
+              facts,
+              (id) => audit(id, 'CANCEL'),
+            );
             return ending;
           }
         }
@@ -158,7 +177,13 @@ export class BoardingPlacementAssignmentsService {
             decision_request: request,
           },
         });
-        await this.audit(tx, context, row.id, input.action);
+        await auditBoardingAssignment(
+          tx,
+          context,
+          'placement',
+          row.id,
+          input.action,
+        );
         return row;
       },
       // Read committed: a revocation committed while waiting for the lock must
@@ -166,25 +191,5 @@ export class BoardingPlacementAssignmentsService {
       { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
     );
     return write.catch(assignmentLockWait);
-  }
-
-  private async audit(
-    tx: Prisma.TransactionClient,
-    context: AssignmentContext,
-    id: string,
-    action: string,
-  ) {
-    await tx.audit_logs.create({
-      data: {
-        tenant_id: context.tenantId,
-        school_id: context.schoolId,
-        user_id: context.actorId,
-        action: `boarding.placement.assignment.${action.toLowerCase()}`,
-        resource_type: 'boarding_placement_assignment',
-        resource_id: id,
-        changes: { action },
-        status: 'success',
-      },
-    });
   }
 }

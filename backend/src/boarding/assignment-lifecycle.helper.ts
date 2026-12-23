@@ -108,6 +108,19 @@ export function endablePriorEndings(input: AssignmentDecisionInput) {
     : { none: {} };
 }
 
+/**
+ * A decision may not be dated before the row it ends starts, with one case: a
+ * row that has not started yet (server clock) can be revoked today, which
+ * cancels it.
+ */
+export function datedBeforeStart(
+  input: AssignmentDecisionInput,
+  start: Date,
+): boolean {
+  if (input.effective_from >= start) return false;
+  return !(input.action === 'REVOKE' && start > new Date());
+}
+
 /** Shared half-open validity predicate; legacy rows retain their old revocation. */
 export function liveBoardingAssignmentWhere(at = new Date()) {
   return {

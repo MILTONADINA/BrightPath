@@ -29611,7 +29611,7 @@ model boarding_welfare_assignment_endings {
   created_at       DateTime @default(now()) @db.Timestamptz(6)
   assignment       boarding_welfare_assignments @relation(fields: [tenant_id, organization_id, assignment_id], references: [tenant_id, organization_id, id], onDelete: Restrict)
 
-  @@unique([tenant_id, organization_id, intent_id], map: "boarding_welfare_ending_intent_key")
+  @@unique([tenant_id, organization_id, intent_id, assignment_id], map: "boarding_welfare_ending_intent_key")
   @@index([tenant_id, organization_id, assignment_id, effective_at], map: "boarding_welfare_ending_assignment_idx")
   @@schema("public")
 }
@@ -29628,7 +29628,7 @@ model boarding_placement_assignment_endings {
   created_at       DateTime @default(now()) @db.Timestamptz(6)
   assignment       boarding_placement_assignments @relation(fields: [tenant_id, organization_id, assignment_id], references: [tenant_id, organization_id, id], onDelete: Restrict)
 
-  @@unique([tenant_id, organization_id, intent_id], map: "boarding_placement_ending_intent_key")
+  @@unique([tenant_id, organization_id, intent_id, assignment_id], map: "boarding_placement_ending_intent_key")
   @@index([tenant_id, organization_id, assignment_id, effective_at], map: "boarding_placement_ending_assignment_idx")
   @@schema("public")
 }
@@ -29645,7 +29645,7 @@ model hr_staff_assignment_endings {
   created_at       DateTime @default(now()) @db.Timestamptz(6)
   assignment       hr_staff_assignments @relation(fields: [tenant_id, organization_id, assignment_id], references: [tenant_id, organization_id, id], onDelete: Restrict)
 
-  @@unique([tenant_id, organization_id, intent_id], map: "hr_staff_ending_intent_key")
+  @@unique([tenant_id, organization_id, intent_id, assignment_id], map: "hr_staff_ending_intent_key")
   @@index([tenant_id, organization_id, assignment_id, effective_at], map: "hr_staff_ending_assignment_idx")
   @@schema("public")
 }

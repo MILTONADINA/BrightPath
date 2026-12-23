@@ -28,6 +28,7 @@ import { ReleaseDisableStateService } from '../release-control/release-disable-s
 import { HrStaffAssignmentsController } from '../staff/hr-staff-assignments.controller';
 import { HrStaffAssignmentsModule } from '../staff/hr-staff-assignments.module';
 import { BoardingAssignmentsModule } from './boarding-assignments.module';
+import { actorDormitoryGrants } from './boarding-placement-list.helper';
 import { BoardingPlacementAssignmentsController } from './boarding-placement-assignments.controller';
 import { BoardingWelfareAssignmentsController } from './boarding-welfare-assignments.controller';
 import {
@@ -429,5 +430,90 @@ describe.each(items)('$item $name assignment routes', (entry) => {
     ).toContain(today);
     // Nothing later than the end in force can be appended: the end is earliest.
     expect((await revoke(nextMonth)).status).toBe(409);
+  });
+
+  it('a revocation also cancels a replacement that is scheduled and has not started', async () => {
+    caller = named;
+    const day = (ahead: number) =>
+      new Date(Date.now() + ahead * 86_400_000).toISOString().slice(0, 10);
+    const send = (extra: Record<string, unknown>) =>
+      request(app.getHttpServer())
+        .post(`${url(school)}/decisions`)
+        .set(BFF_TEST_HEADERS)
+        .send({ ...body(), effective_from: day(0), ...extra });
+    const accepted = async (extra: Record<string, unknown>) => {
+      const res = await send(extra);
+      expect({ status: res.status, body: res.body }).toMatchObject({
+        status: 201,
+      });
+      return (res.body as { data: { id: string } }).data.id;
+    };
+    const replacement = (prior_id: string) =>
+      accepted({ action: 'CORRECT', prior_id, effective_from: day(30) });
+    const revoke = (prior_id: string) =>
+      accepted({ action: 'REVOKE', prior_id });
+
+    /** The history shows the replacement cancelled: who did it and when. */
+    const cancelled = async (id: string) => {
+      const res = await read(school);
+      const rows = (res.body as { data: { data: Record<string, unknown>[] } })
+        .data.data;
+      const row = rows.find((item) => item.id === id);
+      expect(row).toMatchObject({ ending_recorded_by: named });
+      expect(String(row?.ending_at)).toContain(day(0));
+      expect(String(row?.ending_recorded_at)).toContain(day(0));
+    };
+
+    // Revoking the running assignment cancels its scheduled replacement.
+    const first = await accepted({});
+    const second = await replacement(first);
+    await revoke(first);
+    await cancelled(second);
+    // The scheduled replacement can also be revoked itself, before it starts.
+    const third = await accepted({});
+    const fourth = await replacement(third);
+    await revoke(fourth);
+    await cancelled(fourth);
+    await revoke(third);
+
+    // Past the replacements' start date, the person holds nothing.
+    const later = new Date(Date.now() + 40 * 86_400_000);
+    jest.useFakeTimers({
+      now: later,
+      doNotFake: [
+        'hrtime',
+        'nextTick',
+        'performance',
+        'queueMicrotask',
+        'setImmediate',
+        'clearImmediate',
+        'setInterval',
+        'clearInterval',
+        'setTimeout',
+        'clearTimeout',
+      ],
+    });
+    try {
+      if (entry.name === 'staff') {
+        await expect(
+          prisma.hr_staff_assignments.count({
+            where: {
+              tenant_id: tenant,
+              effective_from: { lte: new Date() },
+              endings: { none: { effective_at: { lte: new Date() } } },
+            },
+          }),
+        ).resolves.toBe(0);
+      } else {
+        const held = await actorDormitoryGrants(prisma, tenant, subject, {
+          tenantWide: false,
+          organizationIds: [school],
+        });
+        const map = entry.name === 'welfare' ? held.welfareRead : held.place;
+        expect([...map.keys()]).toEqual([]);
+      }
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

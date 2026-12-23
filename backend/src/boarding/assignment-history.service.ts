@@ -63,7 +63,8 @@ export class AssignmentHistoryService {
           tenant_id: context.tenantId,
           organization_id: context.schoolId,
         },
-        select: { effective_at: true },
+        // Who recorded the end and when: a cancelled replacement shows both.
+        select: { effective_at: true, actor_id: true, created_at: true },
         // Endings are append-only; the earliest one is the end.
         orderBy: { effective_at: 'asc' as const },
         take: 1,
@@ -102,6 +103,8 @@ export class AssignmentHistoryService {
       effective_to: row.effective_to,
       prior_id: row.prior_id,
       ending_at: row.endings[0]?.effective_at ?? null,
+      ending_recorded_by: row.endings[0]?.actor_id ?? null,
+      ending_recorded_at: row.endings[0]?.created_at ?? null,
       ...('granted_at' in row
         ? {
             dormitory_id: row.dormitory_id,

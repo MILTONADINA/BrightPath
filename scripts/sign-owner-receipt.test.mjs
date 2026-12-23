@@ -17,6 +17,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync,
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as row17 from './owner-cells-row17-fixture.mjs';
 import { chicagoBranch, receiptBranchCases, reviewedBytes, signingFixture } from './owner-signing-fixture.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -46,7 +47,11 @@ const DRAFTS = {
   A7: 'docs/architecture/ADR/ADR-007-AMENDMENT-7-COHORT-CHANGE-ROUTE.draft.md',
   'OWNER-CELLS-1218': 'docs/product/receipts/OWNER-CELLS-FIRST-SCHOOL-20261218.draft.md',
 };
-const ITEMS = ['A3', 'A5', 'PROFILE-R2', 'OWNER-DECISIONS', 'ADR012-O1-O6', 'ADR012-A2', ...Object.keys(DRAFTS)];
+const ITEMS = ['A3', 'A5', 'PROFILE-R2', 'OWNER-DECISIONS', 'ADR012-O1-O6', 'ADR012-A2', ...Object.keys(DRAFTS),
+  row17.ITEM];
+// OWNER-CELLS-ROW17 refuses `show` until its degraded-network evidence line is filled.
+const INCOMPLETE = /REFUSING: OWNER-CELLS-ROW17 is incomplete: /;
+const incomplete = (key, out) => key === row17.ITEM && out.status === 2 && INCOMPLETE.test(out.stderr);
 const A2 = 'docs/architecture/ADR/ADR-012-AMENDMENT-A2-V1-NATIVE-AT-LAUNCH.md';
 const ADR012 = 'docs/architecture/ADR/ADR-012-NATIVE-SESSION-CUSTODY.md';
 const TM = 'docs/security/threat-models/TM-NATIVE-SESSION-CUSTODY.md';
@@ -171,7 +176,7 @@ test('every unsigned item pinned digest equals the file in this tree; items and 
   assert.deepEqual(Object.keys(items), ITEMS);
   for (const [key, item] of Object.entries(items)) {
     const show = run(root, [key, 'show']);
-    assert.equal(show.status, 0, show.stderr);
+    if (!incomplete(key, show)) assert.equal(show.status, 0, show.stderr);
     if (SIGNED.test(show.stdout)) {
       // Signed inputs intentionally differ from their pre-signature review pins.
       assert.match(show.stdout, /SHOW COMPLETE: nothing changed; no key\/config inspection, no signature, no network/);
@@ -188,6 +193,8 @@ test('every unsigned item pinned digest equals the file in this tree; items and 
   assert.deepEqual(Object.keys(items['OWNER-DECISIONS'].modes), ['ACCEPT']);
   assert.deepEqual(Object.keys(items['ADR012-O1-O6'].modes), ['ACCEPT']);
   for (const item of Object.keys(DRAFTS)) assert.deepEqual(Object.keys(items[item].modes), ['ACCEPT', 'REJECT']);
+  assert.deepEqual(Object.keys(items[row17.ITEM].modes), ['ACCEPT', 'REJECT']);
+  assert.deepEqual(Object.keys(items[row17.ITEM].pins), [row17.DRAFT, row17.PATCH]);
   assert.deepEqual(Object.keys(items['ADR012-A2'].modes), ['ACCEPT', 'REJECT']);
   assert.deepEqual(Object.keys(items['ADR012-A2'].pins), [A2, ADR012, TM, ADR011, INVARIANTS]);
   for (const item of Object.values(items)) {
@@ -202,6 +209,7 @@ test('list and show run end to end for every item and change nothing', () => {
   for (const key of ITEMS) assert.match(list.stdout, new RegExp(`^${key}: `, 'm'));
   for (const key of ITEMS) {
     const out = run(root, [key, 'show']);
+    if (incomplete(key, out)) continue;
     assert.equal(out.status, 0, out.stderr);
     if (!SIGNED.test(out.stdout)) {
       assert.match(out.stdout, /sha256 [0-9a-f]{64}\n/);
@@ -567,4 +575,108 @@ test('A2 REJECT signs only the amendment status, leaving all custody inputs Prop
   assert.match(after[0], /^Status: REJECTED BY THE OWNER .+ — SIGNED$/m);
   assert.deepEqual(after.slice(1), before.slice(1));
   assert.equal(s.git('status', '--porcelain=v1'), '');
+});
+
+// ---- OWNER-CELLS-ROW17: register row 17, two cells (INV-AUTHZ-323 method) --------------
+const ROW17_FILES = [row17.RECEIPT, row17.REGISTER, row17.CATALOGUE];
+
+test('OWNER-CELLS-ROW17 show and ACCEPT refuse while the degraded-network line is MISSING, writing nothing', () => {
+  const s = row17.row17Fixture({ filled: false });
+  const before = s.state();
+  for (const out of [s.run([row17.ITEM, 'show']), s.sign('ACCEPT')]) {
+    assert.equal(out.status, 2, out.stdout + out.stderr);
+    assert.match(out.stdout + out.stderr, INCOMPLETE);
+    assert.match(out.stdout + out.stderr, /degraded-network test of SubjectVersionsPage\.tsx is MISSING/);
+    assert.doesNotMatch(out.stdout, /SHOW COMPLETE|SIGNED LOCAL COMMIT/);
+  }
+  assert.deepEqual(s.state(), before);
+});
+
+test('OWNER-CELLS-ROW17 a filled line must name an existing degraded test of SubjectVersionsPage', () => {
+  const s = row17.row17Fixture({ filled: false });
+  const lost = 'apps/portal/src/tests/pages/settings/locale-policy/LocalePolicy.AC-005.test.tsx';
+  const other = 'apps/portal/src/pages/settings/locale-policy/OTHER.degraded.test.tsx';
+  s.write(lost, "import SubjectVersionsPage from './SubjectVersionsPage';\n");
+  s.write(other, "import LevelStructuresPage from './LevelStructuresPage';\n");
+  const original = s.read(row17.DRAFT);
+  for (const [value, reason] of [
+    [`\`${row17.STAND_IN}\``, /STAND-IN\.degraded\.test\.tsx does not exist/],
+    [`\`${lost}\``, /is MISSING or not one backticked apps\/portal\/src\/\*\*\.degraded\.test\.tsx path/],
+    [`\`${other}\``, /OTHER\.degraded\.test\.tsx does not import SubjectVersionsPage/],
+    ['done', /is MISSING or not one backticked/],
+  ]) {
+    s.write(row17.DRAFT, original.replace(row17.MISSING_LINE, `- EVIDENCE-DEGRADED-PORTAL: ${value}`));
+    s.repin();
+    const out = s.run([row17.ITEM, 'show']);
+    assert.equal(out.status, 2, out.stdout);
+    assert.match(out.stderr, reason);
+  }
+  s.write(row17.DRAFT, original.replace(row17.MISSING_LINE, ''));
+  s.repin();
+  assert.match(s.run([row17.ITEM, 'show']).stderr, /exactly one EVIDENCE-DEGRADED-PORTAL line/);
+});
+
+test('OWNER-CELLS-ROW17 complete: show prints the receipt and both cells changes and writes nothing', () => {
+  const s = row17.row17Fixture();
+  const before = s.state();
+  const out = s.run([row17.ITEM, 'show']);
+  assert.equal(out.status, 0, out.stderr);
+  assert.match(out.stdout, /^Signable now: yes$/m);
+  for (const path of ROW17_FILES) assert.ok(out.stdout.includes(`Exact change at ${path}`), path);
+  assert.match(out.stdout, /^\+1,PILOT_TEMPLATE_UNAPPROVED,ATOMIC_REQUIREMENT,BP-ACADEMIC-SUBJECT-001,/m);
+  assert.match(out.stdout, /^\+  'BP-ACADEMIC-SUBJECT-001': OWNER_SETTLED_ALL_APPLIES,$/m);
+  assert.match(out.stdout, /--- REJECT: type exactly 'REJECT OWNER CELLS ROW 17'/);
+  assert.match(out.stdout, /SHOW COMPLETE: nothing changed/);
+  assert.deepEqual(s.state(), before);
+});
+
+test('OWNER-CELLS-ROW17 ACCEPT makes one owner-signed commit: the receipt, the register and the code table', () => {
+  const s = row17.row17Fixture();
+  const head = s.git('rev-parse', 'HEAD');
+  const draft = s.read(row17.DRAFT);
+  const out = s.sign('ACCEPT');
+  assert.equal(out.status, 0, out.stdout + out.stderr);
+  assert.equal(s.git('rev-parse', 'HEAD^'), head);
+  assert.equal(s.git('branch', '--show-current'), chicagoBranch());
+  assert.deepEqual(s.git('diff-tree', '--no-commit-id', '--name-only', '-r', 'HEAD').split('\n').sort(),
+    [...ROW17_FILES].sort());
+  s.git('verify-commit', 'HEAD');
+  assert.equal(s.git('status', '--porcelain=v1'), '');
+  const receipt = s.read(row17.RECEIPT);
+  assert.match(receipt, /^Status: ACCEPTED BY THE OWNER .+ — SIGNED \(document decision only; activates nothing\)\.$/m);
+  assert.equal(receipt.replace(/^Status: ACCEPTED BY THE OWNER [^\n]*\n\nDraft status before the decision: DRAFT, NOT SIGNED\.$/m,
+    'Status: DRAFT, NOT SIGNED.'), draft);
+  s.git('apply', '--reverse', '--check', row17.PATCH);
+  assert.match(s.run([row17.ITEM, 'show']).stdout, SIGNED);
+  const again = s.sign('ACCEPT');
+  assert.equal(again.status, 2);
+  assert.match(again.stdout, /REFUSING: OWNER-CELLS-ROW17 is already signed by the owner/);
+});
+
+test('OWNER-CELLS-ROW17 REJECT writes the receipt only, and is offered while the line is MISSING', () => {
+  const s = row17.row17Fixture({ filled: false });
+  const before = s.state();
+  const out = s.sign('REJECT');
+  assert.equal(out.status, 0, out.stdout + out.stderr);
+  assert.equal(s.git('diff-tree', '--no-commit-id', '--name-only', '-r', 'HEAD'), row17.RECEIPT);
+  s.git('verify-commit', 'HEAD');
+  assert.match(s.read(row17.RECEIPT), /^Status: REJECTED BY THE OWNER .+ — SIGNED/m);
+  assert.deepEqual(s.state().slice(3), before.slice(3));
+});
+
+test('OWNER-CELLS-ROW17 refuses when the register moved since the draft, or the patch bytes changed', () => {
+  const s = row17.row17Fixture();
+  const register = s.read(row17.REGISTER);
+  s.write(row17.REGISTER, `${register}\n`);
+  s.commit('the register changed after the draft was bound');
+  const before = s.state();
+  const stale = s.sign('ACCEPT');
+  assert.equal(stale.status, 2);
+  assert.match(stale.stdout, /REFUSING: OWNER-CELLS-ROW17 is not signable: .*PRODUCT_REQUIREMENT_REGISTER\.csv \(before cells\.patch\) is [0-9a-f]{12}, the draft names [0-9a-f]{12}/);
+  assert.match(s.run([row17.ITEM, 'show']).stdout, /^Signable now: NO:/m);
+  assert.deepEqual(s.state(), before);
+  s.write(row17.REGISTER, register);
+  s.write(row17.PATCH, `${s.read(row17.PATCH)}\n`);
+  s.commit('the patch changed after the draft was pinned');
+  assert.match(s.run([row17.ITEM, 'show']).stderr, /cells\.patch bytes differ from the reviewed digest/);
 });

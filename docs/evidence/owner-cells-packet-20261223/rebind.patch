@@ -1,0 +1,227 @@
+diff --git a/backend/src/locale-policy/feature-24-fr-008-applicability.repo-contract.test.ts b/backend/src/locale-policy/feature-24-fr-008-applicability.repo-contract.test.ts
+index eaeb1ecb80..278cce4f72 100644
+--- a/backend/src/locale-policy/feature-24-fr-008-applicability.repo-contract.test.ts
++++ b/backend/src/locale-policy/feature-24-fr-008-applicability.repo-contract.test.ts
+@@ -35,12 +35,13 @@ describe('feature 24 FR-008 applicability and projections', () => {
+       LOCALE_POLICY_APPLICABILITY,
+     )) {
+       expect(Object.keys(cells).sort()).toEqual(criteria);
+-      // Only the owner-settled BP-ACADEMIC-LEVEL-001 (signed receipt
+-      // OWNER-CELLS-FIRST-SCHOOL-20261218) is free of PENDING cells.
++      // Only the two owner-settled rows (signed receipts
++      // OWNER-CELLS-FIRST-SCHOOL-20261218 and
++      // OWNER-CELLS-ACADEMIC-SUBJECT-20261223) are free of PENDING cells.
+       const pending = Object.values(cells).includes('PENDING');
+       expect({ requirement, pending }).toEqual({
+         requirement,
+-        pending: requirement !== 'BP-ACADEMIC-LEVEL-001',
++        pending: !['BP-ACADEMIC-LEVEL-001', 'BP-ACADEMIC-SUBJECT-001'].includes(requirement),
+       });
+       expect(requirementActivatable(requirement)).toBe(!pending);
+     }
+diff --git a/backend/src/locale-policy/locale-policy.FR-008.spec.ts b/backend/src/locale-policy/locale-policy.FR-008.spec.ts
+index 68b0d74273..e736a86520 100644
+--- a/backend/src/locale-policy/locale-policy.FR-008.spec.ts
++++ b/backend/src/locale-policy/locale-policy.FR-008.spec.ts
+@@ -30,15 +30,20 @@ describe('FR-008 applicability register and backend-owned vocabulary', () => {
+   });
+ 
+   it('copies the generated register: atomic rows PENDING on 005..006, the control row APPLIES only 013', () => {
+-    // BP-ACADEMIC-LEVEL-001 005..006 settled APPLIES by the owner's signed receipt
+-    // OWNER-CELLS-FIRST-SCHOOL-20261218; the other atomic rows stay PENDING there.
++    // 005..006 settled APPLIES by the owner's signed receipts for
++    // BP-ACADEMIC-LEVEL-001 (OWNER-CELLS-FIRST-SCHOOL-20261218) and
++    // BP-ACADEMIC-SUBJECT-001 (OWNER-CELLS-ACADEMIC-SUBJECT-20261223); the other
++    // atomic rows stay PENDING there.
+     const level = LOCALE_POLICY_APPLICABILITY['BP-ACADEMIC-LEVEL-001'];
+     expect(level['BP-GLOBAL-AC-005']).toBe('APPLIES');
+     expect(level['BP-GLOBAL-AC-006']).toBe('APPLIES');
+     expect(level['BP-GLOBAL-AC-001']).toBe('APPLIES');
+     const subject = LOCALE_POLICY_APPLICABILITY['BP-ACADEMIC-SUBJECT-001'];
+-    expect(subject['BP-GLOBAL-AC-005']).toBe('PENDING');
+-    expect(subject['BP-GLOBAL-AC-006']).toBe('PENDING');
++    expect(subject['BP-GLOBAL-AC-005']).toBe('APPLIES');
++    expect(subject['BP-GLOBAL-AC-006']).toBe('APPLIES');
++    const rights = LOCALE_POLICY_APPLICABILITY['BP-RIGHTS-INTAKE-001'];
++    expect(rights['BP-GLOBAL-AC-005']).toBe('PENDING');
++    expect(rights['BP-GLOBAL-AC-006']).toBe('PENDING');
+     const control =
+       LOCALE_POLICY_APPLICABILITY['BP-SAFEGUARDING-DOMAIN-BOUNDARY-001'];
+     expect(
+@@ -55,7 +60,7 @@ describe('FR-008 applicability register and backend-owned vocabulary', () => {
+       ).includes('PENDING');
+       expect({ requirement, pending }).toEqual({
+         requirement,
+-        pending: requirement !== 'BP-ACADEMIC-LEVEL-001',
++        pending: !['BP-ACADEMIC-LEVEL-001', 'BP-ACADEMIC-SUBJECT-001'].includes(requirement),
+       });
+       expect(requirementActivatable(requirement)).toBe(!pending);
+     }
+diff --git a/backend/src/release-authority/manifest-admission-class.inv-authz-190.spec.ts b/backend/src/release-authority/manifest-admission-class.inv-authz-190.spec.ts
+index 5d64d80102..46c1aea597 100644
+--- a/backend/src/release-authority/manifest-admission-class.inv-authz-190.spec.ts
++++ b/backend/src/release-authority/manifest-admission-class.inv-authz-190.spec.ts
+@@ -47,16 +47,12 @@ jest.setTimeout(120_000);
+ const CELL_BLOCKED = [
+   'POST /api/v1/academic/assessments',
+   'PUT /api/v1/academic/assessments/:id',
+-  'GET /api/v1/academic/subject-versions/in-force',
+   'GET /api/v1/finance/corrections',
+   'GET /api/v1/finance/corrections/:id',
+   'GET /api/v1/finance/ledger-reports/:kind',
+   'GET /api/v1/finance/reversals',
+   'GET /api/v1/finance/settlements/:id',
+   'PATCH /api/v1/finance/fee-policy-drafts/:id',
+-  'POST /api/v1/academic/subject-versions',
+-  'POST /api/v1/academic/subject-versions/:id/archive',
+-  'POST /api/v1/academic/subject-versions/:id/supersede',
+   'POST /api/v1/finance/corrections',
+   'POST /api/v1/finance/corrections/:id/approve',
+   'POST /api/v1/finance/fee-items',
+@@ -71,8 +67,14 @@ const CELL_BLOCKED = [
+   'POST /api/v1/finance/settlements/manual',
+ ];
+ // Admitted since the owner's signed receipt OWNER-CELLS-FIRST-SCHOOL-20261218
+-// settled BP-ACADEMIC-LEVEL-001 AC-005/006 and BP-INVITATION-ISSUE-001 AC-005.
++// settled BP-ACADEMIC-LEVEL-001 AC-005/006 and BP-INVITATION-ISSUE-001 AC-005,
++// and since OWNER-CELLS-ACADEMIC-SUBJECT-20261223 settled
++// BP-ACADEMIC-SUBJECT-001 AC-005/006.
+ const OWNER_SETTLED_ADMITTED = [
++  'GET /api/v1/academic/subject-versions/in-force',
++  'POST /api/v1/academic/subject-versions',
++  'POST /api/v1/academic/subject-versions/:id/archive',
++  'POST /api/v1/academic/subject-versions/:id/supersede',
+   'GET /api/v1/academic/level-structures/in-force',
+   'POST /api/v1/academic/level-structures',
+   'POST /api/v1/academic/level-structures/:id/supersede',
+diff --git a/backend/src/release-authority/runtime-operation-admission.helper.spec.ts b/backend/src/release-authority/runtime-operation-admission.helper.spec.ts
+index 4f8fed11ab..5a08e92cf8 100644
+--- a/backend/src/release-authority/runtime-operation-admission.helper.spec.ts
++++ b/backend/src/release-authority/runtime-operation-admission.helper.spec.ts
+@@ -257,17 +257,25 @@ describe('INV-AUTHZ-190 feature-24 LocalePolicyAdmissionGuard', () => {
+     expect(
+       refusal(() => guard().canActivate(http(request(LEVEL, LEVEL)))),
+     ).toBeNull();
+-    // BP-ACADEMIC-SUBJECT-001 still has PENDING 005..006: refused by its cells.
++    // BP-ACADEMIC-SUBJECT-001 has no PENDING cell since the owner receipt
++    // OWNER-CELLS-ACADEMIC-SUBJECT-20261223: the subject create is admitted.
+     const SUBJECT = '/api/v1/academic/subject-versions';
+     const subject = () =>
+       new LocalePolicyAdmissionGuard({
+         getAllAndOverride: () => 'LOCALE_SUBJECT_CREATE',
+       } as unknown as Reflector);
++    expect(subject().canActivate(http(request(SUBJECT, SUBJECT)))).toBe(true);
++    // BP-RIGHTS-ERASE-001 still has PENDING 005..006: refused by its cells.
++    const ERASE = '/api/v1/privacy/rights-cases/:id/erasure-plan';
++    const erase = () =>
++      new LocalePolicyAdmissionGuard({
++        getAllAndOverride: () => 'PRIVACY_ERASURE_PLAN_APPROVE',
++      } as unknown as Reflector);
+     expect(
+-      refusal(() => subject().canActivate(http(request(SUBJECT, SUBJECT)))),
++      refusal(() => erase().canActivate(http(request(ERASE, ERASE)))),
+     ).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
+     jest.spyOn(localeCatalogue, 'requirementActivatable').mockReturnValue(true);
+-    expect(subject().canActivate(http(request(SUBJECT, SUBJECT)))).toBe(true);
++    expect(erase().canActivate(http(request(ERASE, ERASE)))).toBe(true);
+     expect(guard().canActivate(http(request(LEVEL, LEVEL)))).toBe(true);
+   });
+ 
+diff --git a/docs/product/release-profiles/k14-tools/reconcile.py b/docs/product/release-profiles/k14-tools/reconcile.py
+index 6fd06a5325..61985b27a6 100644
+--- a/docs/product/release-profiles/k14-tools/reconcile.py
++++ b/docs/product/release-profiles/k14-tools/reconcile.py
+@@ -69,26 +69,34 @@ NOT_IN_REGISTER = "NOT IN REGISTER"
+ # owner receipt (STRUCT-GLOBAL-AC-PENDING, OWNER-ONLY). They stay in the brief's
+ # subject with their reconciled value; register_current shows the register.
+ # Fail-closed: the receipt's ACCEPT must be in a commit carrying a valid owner SSH
+-# signature, bound to the exact packet bytes (scripts/owner-cells-accept.py signed,
+-# INV-AUTHZ-323; a Status line alone is never trusted), and the register APPLIES.
++# signature, bound to the exact packet bytes (the receipt's own verifier in mode
++# `signed`, INV-AUTHZ-323; a Status line alone is never trusted), and the register
++# APPLIES.
+ OWNER_CELLS_RECEIPT = "docs/product/receipts/OWNER-CELLS-FIRST-SCHOOL-20261218.draft.md"
++OWNER_CELLS_ROW17_RECEIPT = "docs/product/receipts/OWNER-CELLS-ACADEMIC-SUBJECT-20261223.md"
++OWNER_VERIFIERS = {
++    OWNER_CELLS_RECEIPT: "scripts/owner-cells-accept.py",
++    OWNER_CELLS_ROW17_RECEIPT: "docs/evidence/owner-cells-packet-20261223/verify-owner-commit.py",
++}
+ OWNER_SETTLED = {
+     ("BP-INVITATION-ISSUE-001", "AC-005"): OWNER_CELLS_RECEIPT,
+     ("BP-ACADEMIC-LEVEL-001", "AC-005"): OWNER_CELLS_RECEIPT,
+     ("BP-ACADEMIC-LEVEL-001", "AC-006"): OWNER_CELLS_RECEIPT,
++    ("BP-ACADEMIC-SUBJECT-001", "AC-005"): OWNER_CELLS_ROW17_RECEIPT,
++    ("BP-ACADEMIC-SUBJECT-001", "AC-006"): OWNER_CELLS_ROW17_RECEIPT,
+ }
+ 
+-_OWNER_ACCEPT = []
++_OWNER_ACCEPT = set()
+ 
+ 
+-def owner_accept_verified():
+-    """Run the owner-signature verifier once; never trust the receipt's Status line."""
+-    if not _OWNER_ACCEPT:
+-        result = subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "owner-cells-accept.py"), "signed"],
++def owner_accept_verified(receipt):
++    """Run the receipt's owner-signature verifier once; never trust its Status line."""
++    if receipt not in _OWNER_ACCEPT:
++        result = subprocess.run([sys.executable, "-I", str(ROOT / OWNER_VERIFIERS[receipt]), "signed"],
+                                 cwd=ROOT, capture_output=True, text=True, check=False)
+         assert result.returncode == 0, (result.stdout + result.stderr).strip()
+-        _OWNER_ACCEPT.append(True)
+-    return _OWNER_ACCEPT[0]
++        _OWNER_ACCEPT.add(receipt)
++    return True
+ 
+ 
+ def brief_pending(reg, rid, ac):
+@@ -97,7 +105,7 @@ def brief_pending(reg, rid, ac):
+     receipt = OWNER_SETTLED.get((rid, ac))
+     if receipt is None:
+         return value == "PENDING"
+-    assert owner_accept_verified(), f"{receipt}: no verified owner-signed ACCEPT"
++    assert owner_accept_verified(receipt), f"{receipt}: no verified owner-signed ACCEPT"
+     assert value == "APPLIES", f"{rid}/{ac}: owner-settled cell reads {value!r} in the register"
+     return True
+ 
+@@ -730,7 +738,7 @@ def render_md(data):
+     w(f"Controls: {c['controls_subject']} in subject. First-record verdict fields present: {c['controls_first_verdict_present']} (controls carry a note, not a verdict). NOT_COMPARABLE: {c['controls_NOT_COMPARABLE']}. Not in the first record (F02): {c['controls_not_in_first_record']}.")
+     w(f"Register PENDING cells in subject: {c['register_pending_cells_in_subject']}. AGREE: {c['cells_status'].get('AGREE', 0)}. DISAGREE: {c['cells_status'].get('DISAGREE', 0)}. K14 only (first record did not propose): {c['cells_status'].get('K14_ONLY', 0)}. Reconciled APPLIES (agreed): {c['cells_agree_APPLIES']}. Reconciled N/A, receipt not issued (agreed): {c['cells_agree_NA_receipt_not_issued']}. Reconciled PENDING: {c['cells_reconciled_PENDING']}.")
+     settled = sorted(f"{x['row_or_control']}/{x['criterion']}" for x in data["cells"] if x["register_current"] == "APPLIES")
+-    w(f"Of these, settled APPLIES since the brief by a signed owner receipt ({OWNER_CELLS_RECEIPT}): {len(settled)}" + (f" ({', '.join(settled)})." if settled else "."))
++    w(f"Of these, settled APPLIES since the brief by a signed owner receipt ({', '.join(OWNER_VERIFIERS)}): {len(settled)}" + (f" ({', '.join(settled)})." if settled else "."))
+     nr_in, nr_out = split_new_row_cells(data)
+     w(f"Outside the PENDING universe (register already APPLIES): {c['cells_outside_pending_universe']} cells. Rows the K14 record created, K14 only: {c['cells_not_in_register_K14_only']} cells ({nr_in} now in the register, {nr_out} not in the register).")
+     s10 = c["brief_section_10_reproduced"]
+diff --git a/features/feature-24-locale-policy.md b/features/feature-24-locale-policy.md
+index 631cda6a02..79fad3bba6 100644
+--- a/features/feature-24-locale-policy.md
++++ b/features/feature-24-locale-policy.md
+@@ -94,8 +94,8 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
+ 
+ | Rows | Record kind / profile | `APPLIES` | `PENDING` |
+ |------|-----------------------|-----------|-----------|
+-| `BP-ACADEMIC-LEVEL-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..013 | none |
+-| `BP-ACADEMIC-SUBJECT-001`, `BP-RIGHTS-ERASE-001`, `BP-RIGHTS-INTAKE-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 007..013 | 005..006 |
++| `BP-ACADEMIC-LEVEL-001`, `BP-ACADEMIC-SUBJECT-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..013 | none |
++| `BP-RIGHTS-ERASE-001`, `BP-RIGHTS-INTAKE-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 007..013 | 005..006 |
+ | `BP-SAFEGUARDING-DOMAIN-BOUNDARY-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+ 
+ ---
+diff --git a/scripts/k14-reconciliation-freshness.test.mjs b/scripts/k14-reconciliation-freshness.test.mjs
+index c78fbb8079..d117466e42 100644
+--- a/scripts/k14-reconciliation-freshness.test.mjs
++++ b/scripts/k14-reconciliation-freshness.test.mjs
+@@ -40,6 +40,12 @@ const FILES = [
+   'docs/product/receipts/OWNER-CELLS-FIRST-SCHOOL-20261218.draft.md',
+   'docs/evidence/owner-cells-packet-20261218/cells.patch',
+   'docs/evidence/owner-cells-packet-20261218/refresh-register-pin.py',
++  // ... and the row 17 verifier for the two cells settled by the second receipt.
++  'docs/product/receipts/OWNER-CELLS-ACADEMIC-SUBJECT-20261223.md',
++  'docs/evidence/owner-cells-packet-20261223/verify-owner-commit.py',
++  'docs/evidence/owner-cells-packet-20261223/cells.patch',
++  'docs/evidence/owner-cells-packet-20261223/rebind.patch',
++  'docs/evidence/owner-cells-packet-20261223/refresh-coverage-pin.py',
+   OUT_JSON,
+   OUT_MD,
+ ];

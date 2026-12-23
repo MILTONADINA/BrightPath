@@ -29,7 +29,9 @@ import hashlib
 import importlib.util
 from pathlib import Path
 import re
+import subprocess
 import sys
+import tempfile
 
 sys.dont_write_bytecode = True
 
@@ -152,6 +154,89 @@ def reviewed_draft_item(title: str, path: str, digest: str, phrase: str) -> dict
                        "old": old, "new": lambda date: outcome("REJECTED", date)},
         },
     }
+
+
+# OWNER-CELLS-ROW17 (register row 17, BP-ACADEMIC-SUBJECT-001). The draft and the
+# patch live only in the packet folder; the signed receipt and the two cells come
+# into existence only in the owner's signed commit.
+ROW17_PACKET = "docs/evidence/owner-cells-packet-20261223"
+ROW17_DRAFT = ROW17_PACKET + "/OWNER-CELLS-ROW17.draft.md"
+ROW17_PATCH = ROW17_PACKET + "/cells.patch"
+ROW17_RECEIPT = "docs/product/receipts/OWNER-CELLS-ACADEMIC-SUBJECT-20261223.md"
+ROW17_REGISTER = "docs/product/PRODUCT_REQUIREMENT_REGISTER.csv"
+ROW17_CATALOGUE = "backend/src/locale-policy/locale-policy-operations.catalogue.ts"
+ROW17_PRE_PATCH = ROW17_REGISTER + " (before cells.patch)"
+ROW17_BOUND = (ROW17_PATCH, ROW17_PACKET + "/rebind.patch", ROW17_PACKET + "/refresh-coverage-pin.py",
+               "docs/evidence/owner-cells-packet-20261218/refresh-register-pin.py", ROW17_PRE_PATCH)
+ROW17_DRAFT_SHA256 = "fdbf1788631b53b4172dea44f2e5ca07f05cc251a291d03efb2124bb2773bd3e"
+ROW17_PATCH_SHA256 = "51ba3e3e489c6f99ebfa52baea3891d05b79f98cc3a1589093aeb918c14dfba4"
+ROW17_STATUS = "Status: DRAFT, NOT SIGNED."
+
+
+def row17_incomplete() -> str:
+    """Why the packet cannot be shown or accepted; empty once the degraded-network evidence is named."""
+    lines = [line for line in (ROOT / ROW17_DRAFT).read_text().splitlines() if "EVIDENCE-DEGRADED-PORTAL" in line]
+    if len(lines) != 1:
+        return "the draft must hold exactly one EVIDENCE-DEGRADED-PORTAL line"
+    named = re.fullmatch(r"- EVIDENCE-DEGRADED-PORTAL: `(apps/portal/src/[A-Za-z0-9_./-]+\.degraded\.test\.tsx)`",
+                         lines[0])
+    if not named or ".." in named.group(1):
+        return ("the degraded-network test of SubjectVersionsPage.tsx is MISSING or not one backticked "
+                "apps/portal/src/**.degraded.test.tsx path (" + lines[0] + ")")
+    target = ROOT / named.group(1)
+    if not target.is_file() or target.is_symlink():
+        return named.group(1) + " does not exist"
+    if not re.search(r"SubjectVersionsPage['\"]", target.read_text()):
+        return named.group(1) + " does not import SubjectVersionsPage"
+    return ""
+
+
+def row17_stale() -> list[str]:
+    """Bytes the draft binds that differ in this tree."""
+    rows = dict(re.findall(r"^\| `([^`]+)` \| `([0-9a-f]{64})` \|\s*$", (ROOT / ROW17_DRAFT).read_text(), re.M))
+    require(sorted(rows) == sorted(ROW17_BOUND), "the draft's Bound bytes table must name exactly "
+            + ", ".join(ROW17_BOUND))
+    stale = []
+    for name, pinned in rows.items():
+        target = ROOT / (ROW17_REGISTER if name == ROW17_PRE_PATCH else name)
+        actual = hashlib.sha256(target.read_bytes()).hexdigest() if target.is_file() else "missing"
+        if actual != pinned:
+            stale.append(name + " is " + actual[:12] + ", the draft names " + pinned[:12])
+    return stale
+
+
+def row17_receipt(mode: str, date: str) -> bytes:
+    data = (ROOT / ROW17_DRAFT).read_bytes().decode()
+    require(data.count(ROW17_STATUS) == 1, ROW17_DRAFT + ": the draft status line is not present exactly once")
+    return data.replace(ROW17_STATUS, "Status: " + mode + " BY THE OWNER " + date
+                        + " — SIGNED (document decision only; activates nothing).\n\n"
+                        + "Draft status before the decision: DRAFT, NOT SIGNED.").encode()
+
+
+def patched(patch: str, path: str) -> bytes:
+    """The bytes of `path` after the pinned patch, computed in a temporary copy; this tree is not written."""
+    text = (ROOT / patch).read_text()
+    targets = re.findall(r"^diff --git a/(\S+) b/\S+$", text, re.M)
+    require(sorted(targets) == sorted([ROW17_REGISTER, ROW17_CATALOGUE]),
+            patch + " must change exactly the register and the code table")
+    with tempfile.TemporaryDirectory(prefix="bp-owner-patch-") as directory:
+        for target in targets:
+            copy = Path(directory) / target
+            copy.parent.mkdir(parents=True, exist_ok=True)
+            copy.write_bytes((ROOT / target).read_bytes())
+        # The ceiling stops git from treating an enclosing repository as the patch root.
+        result = subprocess.run(["git", "apply", "--whitespace=nowarn", str(ROOT / patch)], cwd=directory,
+                                env=dict(A4.ENV, GIT_CEILING_DIRECTORIES=str(Path(directory).parent)),
+                                text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        require(result.returncode == 0, patch + " does not apply: " + result.stderr.strip())
+        data = (Path(directory) / path).read_bytes()
+    require(data != (ROOT / path).read_bytes(), patch + " changes nothing in " + path)
+    return data
+
+
+def patch_hunks(patch: str, path: str) -> str:
+    parts = (ROOT / patch).read_text().split("diff --git ")
+    return "".join("diff --git " + part for part in parts if part.startswith("a/" + path + " "))
 
 
 def mode_edits(spec: dict) -> list[dict]:
@@ -309,6 +394,23 @@ ITEMS.update({
 })
 
 
+ITEMS["OWNER-CELLS-ROW17"] = {
+    "title": "Register row 17 cells AC-005 and AC-006 APPLIES (STRUCT-GLOBAL-AC-PENDING; activates nothing)",
+    "pins": {ROW17_DRAFT: ROW17_DRAFT_SHA256, ROW17_PATCH: ROW17_PATCH_SHA256},
+    "incomplete": row17_incomplete,
+    "blocked": row17_stale,
+    "modes": {
+        "ACCEPT": {"phrase": "ACCEPT OWNER CELLS ROW 17", "kind": "multi", "path": ROW17_RECEIPT, "edits": [
+            {"kind": "new", "path": ROW17_RECEIPT, "render": lambda date: row17_receipt("ACCEPTED", date)},
+            {"kind": "patch", "path": ROW17_REGISTER, "patch": ROW17_PATCH},
+            {"kind": "patch", "path": ROW17_CATALOGUE, "patch": ROW17_PATCH},
+        ]},
+        "REJECT": {"phrase": "REJECT OWNER CELLS ROW 17", "kind": "new", "path": ROW17_RECEIPT,
+                   "render": lambda date: row17_receipt("REJECTED", date)},
+    },
+}
+
+
 def signature_date() -> str:
     return datetime.datetime.now().astimezone().strftime("%Y-%m-%d %Z")
 
@@ -331,6 +433,10 @@ def replacements(spec: dict) -> list[dict]:
 
 def new_bytes(spec: dict, date: str, head: str, written: dict | None = None) -> bytes:
     """The exact bytes the signature writes at spec['path']."""
+    if spec["kind"] == "patch":
+        return patched(spec["patch"], spec["path"])
+    if "render" in spec:
+        return spec["render"](date)
     if spec["kind"] == "edit":
         data = (ROOT / spec["path"]).read_bytes().decode()
         for edit in replacements(spec):
@@ -369,10 +475,10 @@ def prepare_changes(spec: dict, date: str, head: str) -> dict[str, bytes]:
         if edit["kind"] == "new":
             require(not target.exists(), "a receipt already exists at " + edit["path"] + "; refusing to overwrite it")
         else:
-            require(edit["kind"] == "edit" and target.is_file(), "decision target must be a regular file")
+            require(edit["kind"] in ("edit", "patch") and target.is_file(), "decision target must be a regular file")
     changes = {}
     for edit in edits:
-        if edit["kind"] == "edit":
+        if edit["kind"] in ("edit", "patch"):
             changes[edit["path"]] = new_bytes(edit, date, head)
     for edit in edits:
         if edit["kind"] == "new":
@@ -384,7 +490,9 @@ def print_changes(spec: dict, date: str, changes: dict[str, bytes]) -> None:
     for edit in mode_edits(spec):
         path = edit["path"]
         print("Exact change at " + path + " (result sha256 " + hashlib.sha256(changes[path]).hexdigest() + "):")
-        if edit["kind"] == "edit":
+        if edit["kind"] == "patch":
+            print(patch_hunks(edit["patch"], path), end="")
+        elif edit["kind"] == "edit":
             for replacement in replacements(edit):
                 print("replaces (UTF-8):\n" + replacement["old"] + "\nwith (UTF-8):\n" + replacement["new"](date))
         else:
@@ -516,6 +624,10 @@ def main() -> None:
         print("Item: " + args.item + " | " + item["title"] + "\nAlready signed by the owner: " + done)
         print("SHOW COMPLETE: nothing changed; no key/config inspection, no signature, no network")
         return
+    if args.mode != "REJECT" and "incomplete" in item:
+        # Before any pin, key or configuration read: a REJECT changes no cell and stays offered.
+        missing = item["incomplete"]()
+        require(not missing, args.item + " is incomplete: " + missing)
     if args.mode != "show":
         require(args.mode in item["modes"], args.mode + " is not offered for " + args.item + ": "
                 + item.get("refused", {}).get(args.mode, "no such decision for this item"))

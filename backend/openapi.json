@@ -248092,6 +248092,25 @@
           "corrected_at"
         ]
       },
+      "CommittedActorDto": {
+        "type": "object",
+        "properties": {
+          "person_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The person the commit record stores"
+          },
+          "display_name": {
+            "type": "string",
+            "nullable": true,
+            "description": "Their name in this tenant; null when this tenant holds no name for them or they have left it"
+          }
+        },
+        "required": [
+          "person_id",
+          "display_name"
+        ]
+      },
       "CommittedMarkHistoryEntryDto": {
         "type": "object",
         "properties": {
@@ -248245,6 +248264,9 @@
             "type": "string",
             "format": "date-time"
           },
+          "committed_by": {
+            "$ref": "#/components/schemas/CommittedActorDto"
+          },
           "marks": {
             "$ref": "#/components/schemas/CommittedMarkVersionPageDto"
           }
@@ -248260,6 +248282,7 @@
           "entry_count",
           "status",
           "committed_at",
+          "committed_by",
           "marks"
         ]
       },

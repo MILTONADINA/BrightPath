@@ -119,8 +119,10 @@
 - **FR-027** (BP-OFFLINE-VERIFICATION-001): Offline verification MUST include real boundary mutations for timestamp cursors, missing partitions, discard-on-conflict and duplicate operation identity (each MUST fail the matrix) and controlled two-device and process-kill cases that preserve the declared RPO and recovery; the evidence matrix MUST separately exercise cursor tombstones and full resync, dependency order and long disconnect, capacity pressure, schema migration, corruption and clock skew, tenant switch, logout and role/profile change.
 - **FR-028** (BP-OFFLINE-APPROVAL-DRAFT-001, BP-OFFLINE-CONFLICT-001, BP-OFFLINE-DOCUMENT-CUSTODY-001, BP-OFFLINE-FOREGROUND-RECOVERY-001, BP-OFFLINE-INTENT-001, BP-OFFLINE-JOURNEY-ADMISSION-001, BP-OFFLINE-PRELOAD-001, BP-OFFLINE-PULL-001, BP-OFFLINE-REPAIR-001, BP-OFFLINE-SEND-001, BP-OFFLINE-STATUS-UX-001, BP-OFFLINE-STORAGE-ARCHITECTURE-001, BP-OFFLINE-UNSUPPORTED-TRANSPORT-001, BP-OFFLINE-VERIFICATION-001): Every sync, preload, pull and conflict operation MUST predicate tenant, school leaf and resource explicitly because Prisma uses `service_role` and bypasses RLS; the principal and scope come from the verified session, never the body; DTOs are validated (strict, whitelisted) and `backend/openapi.json` plus both client projections are regenerated; lists are paginated (max 100) and effectful sends implement the durable idempotency contract.
 - **FR-029** (BP-OFFLINE-APPROVAL-DRAFT-001, BP-OFFLINE-CONFLICT-001, BP-OFFLINE-DOCUMENT-CUSTODY-001, BP-OFFLINE-FOREGROUND-RECOVERY-001, BP-OFFLINE-INTENT-001, BP-OFFLINE-JOURNEY-ADMISSION-001, BP-OFFLINE-PRELOAD-001, BP-OFFLINE-PULL-001, BP-OFFLINE-REPAIR-001, BP-OFFLINE-SEND-001, BP-OFFLINE-STATUS-UX-001, BP-OFFLINE-STORAGE-ARCHITECTURE-001, BP-OFFLINE-UNSUPPORTED-TRANSPORT-001, BP-OFFLINE-VERIFICATION-001): The portal is online-only in `FIRST_SCHOOL_PORTAL_V1` (LB-18): the generic portal offline queue (`apps/portal/src/lib/offline/queue-manager.ts`, `useOffline.ts`, `offline-replay.ts`) and the stale service worker MUST be disabled and purged before activation, every `BP-OFFLINE-*` row is disabled, and the server MUST refuse offline operations that the signed profile does not list.
-- **FR-030** (BP-OFFLINE-DOCUMENT-CUSTODY-001): While no approved retention period and lawful basis exist for retained report snapshots, creating one MUST refuse with `RELEASE.OPERATION.DISABLED` (reason `COUNSEL_POLICY_REQUIRED`) before any database access; existing snapshots keep their as-of, expiry and revocation behaviour, and none is extended, rewritten or purged. The creation route (`POST /sync/retained-reports`) takes no value and answers this refusal.
-- **FR-031** (BP-OFFLINE-INTENT-001, BP-OFFLINE-STORAGE-ARCHITECTURE-001): A queued operation record MUST NOT carry a signed file address anywhere in its payload: a value holding a signed-object path or a signature or access-token query parameter is refused before any read or write, so it is never stored for replay or in a conflict record. A plain address without such a credential is not refused by this rule.
+- **FR-030** (BP-OFFLINE-PULL-001, BP-OFFLINE-PRELOAD-001): A pulled or preloaded row MUST be stored only for an approved table, with only its approved columns, within approved row and byte bounds; with no approval nothing is stored and no pull is sent.
+- **FR-031** (BP-OFFLINE-PULL-001, BP-OFFLINE-PRELOAD-001): An answer to a pull or preload MUST apply only to the copy it was requested from: when lost authority is observed, the partition is locked or another writer commits after the request was sent, the answer MUST write no row, store no descriptor and move no cursor. A revocation is final for that copy: no answer requested before it may write rows or clear the lock after it. A late preload returns the partition's lock reason (`SYNC.PRELOAD.SCOPE_REVOKED` when no lock is recorded any more), or `CURSOR_GAP` when only another writer changed the copy, and asks for no further page; a late pull reports the partition locked, or incomplete when only another writer changed the copy. A refusal is an answer too: a late full-resync demand is about the cursor of the copy that asked, so against a copy changed since it neither locks nor purges. Only lost authority applies however late and whatever the session is on now: a revocation names its copy, so that partition is locked, with or without anything stored, and a later reader of it finds the lock. The school is part of which copy it is: while a session is being re-established nothing is sent or written, and after a school change an answer asked under the old school writes nothing. What an answer says about access decides, not its status code: a locking code, a forbidding 403, or a dataset label reporting an ended lease or scope is lost authority. An expired or rejected sign-in (401, or a password or second-factor step still owed) is not: it locks and records nothing, the copy is read and written again by the next granted request after signing in, and so a 401 arriving after sign-out is dropped. A lock a run's own page puts on its copy (a stale dataset) does not end the run. Added 2026-12-23: an independent verifier found that a preload answer arriving after a revocation wrote rows and cleared the lock, and the rule that fixed it had no clause.
+- **FR-032** (BP-OFFLINE-DOCUMENT-CUSTODY-001): While no approved retention period and lawful basis exist for retained report snapshots, creating one MUST refuse with `RELEASE.OPERATION.DISABLED` (reason `COUNSEL_POLICY_REQUIRED`) before any database access; existing snapshots keep their as-of, expiry and revocation behaviour, and none is extended, rewritten or purged. The creation route (`POST /sync/retained-reports`) takes no value and answers this refusal.
+- **FR-033** (BP-OFFLINE-INTENT-001, BP-OFFLINE-STORAGE-ARCHITECTURE-001): A queued operation record MUST NOT carry a signed file address anywhere in its payload: a value holding a signed-object path or a signature or access-token query parameter is refused before any read or write, so it is never stored for replay or in a conflict record. A plain address without such a credential is not refused by this rule.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
@@ -826,6 +828,103 @@ BLUEPRINT.md offline chapters (candidates BP-CAND-0018, 0069, 0070, 0185, 0303, 
 *   **When** both requests are sent and the device is lost
 *   **Then** both invalid requests are denied
 *   **And** the physical-loss RPO remains explicit
+
+#### Scenario: A preload answer asked before a revocation writes nothing and leaves the lock
+*Acceptance criteria:* FR-031-AC-1
+
+*Device tests: `apps/flutter/test/core/offline/pull/pull_projection_revocation_test.dart`, titles "a preload answer asked before a revocation writes nothing and leaves the lock", "a revocation seen with nothing stored still stops the preload that was out", "on a copy already locked for capacity, a revocation seen meanwhile still wins", "a late refusal carrying a dataset label does not unlock the copy" and "no further page is asked once authority is lost".*
+
+*   **Given** a preload whose request is out
+*   **When** lost authority is observed before its answer arrives, with or without a stored descriptor
+*   **Then** no row and no descriptor is written and no lock is cleared
+*   **And** no further page is asked
+
+#### Scenario: A pull answer asked before a revocation writes nothing
+*Acceptance criteria:* FR-031-AC-2
+
+*Device tests: `pull_projection_revocation_test.dart`, title "a pull answer asked before a revocation is dropped even with nothing stored"; `apps/flutter/test/sync/feature57_native_rows_c_test.dart`, the FR-016 title.*
+
+*   **Given** a pull whose request is out
+*   **When** the server refuses another request for lost authority before the answer arrives
+*   **Then** the answer reports the partition locked, writes no row and moves no cursor
+
+#### Scenario: Of two writers of one copy the answer that was in flight across the other is dropped
+*Acceptance criteria:* FR-031-AC-3
+
+*Device tests: `pull_projection_revocation_test.dart`, titles "a bootstrap pull overtaken by a preload is dropped", "a preload overtaken by a bootstrap pull is dropped" and "a preload run stops when a pull changes the copy between its pages".*
+
+*   **Given** a pull and a preload of one partition
+*   **When** one commits while the other's request is out
+*   **Then** the late pull reports incomplete, or the late preload returns `CURSOR_GAP`
+*   **And** the rows and cursor the first one committed stay
+
+#### Scenario: A preload asked after a revocation may refresh the locked copy
+*Acceptance criteria:* FR-031-AC-4
+
+*Device tests: `pull_projection_revocation_test.dart`, title "a preload asked after the revocation refreshes the locked copy".*
+
+*   **Given** a locked partition
+*   **When** a preload is requested afterwards and the server grants it
+*   **Then** its rows replace the copy and the lock is cleared
+
+#### Scenario: A page that locks its own stale copy does not end the run
+*Acceptance criteria:* FR-031-AC-5
+
+*Device tests: `pull_projection_revocation_test.dart`, the two page preload titles, one per state a page can write.*
+
+*   **Given** a preload of two pages
+*   **When** the first page's dataset is stale
+*   **Then** the second page is asked for and both pages are stored
+*   **But** lost authority or an exceeded bound on a page ends the run
+
+#### Scenario: A late full-resync demand is dropped and a late revocation still locks
+*Acceptance criteria:* FR-031-AC-6
+
+*Device tests: `pull_projection_revocation_test.dart`, titles "a late resync refusal against a copy a preload replaced neither purges nor marks it", "a late resync refusal leaves a newer pull and its cursor alone" and "a late revocation against a replaced copy still locks it".*
+
+*   **Given** a pull whose request is out while another writer replaces the copy
+*   **When** the pull is answered with a full-resync demand
+*   **Then** the newer rows and cursor stay and nothing is marked or locked
+*   **But** an answer refusing for lost authority locks the partition
+
+#### Scenario: A pull asked under one school writes nothing once the session is on another
+*Acceptance criteria:* FR-031-AC-7
+
+*Device tests: `pull_projection_refresh_test.dart`, titles "a pull asked under one school writes nothing once the session is on another", "nothing is sent or written while the session is being re-established" and "a pull asked before a same school refresh still applies after it".*
+
+*   **Given** a pull out for one school
+*   **When** the session is re-established on another school, or is still being re-established
+*   **Then** the answer writes no row and moves no cursor
+*   **But** after a refresh of the same school the answer applies
+
+#### Scenario: A revocation answered after a school switch locks the school it names
+*Acceptance criteria:* FR-031-AC-8
+
+*Device tests: `pull_projection_revocation_test.dart`, the "arriving after a school switch" titles (a pull, a refused preload, a revoked preload page, a refused and a revoked lease renewal) and "a late revocation is found by a later reader even when nothing was stored".*
+
+*   **Given** a request out for one school
+*   **When** the person switches school and the answer then says authority is lost
+*   **Then** the old school's partition is locked with that reason, even when nothing was stored
+*   **And** the new school's partition is untouched
+
+#### Scenario: A refusal that names a revocation is recorded under any status
+*Acceptance criteria:* FR-031-AC-9
+
+*Device tests: `pull_projection_revocation_test.dart`, the "a capacity refusal labelling" titles and "a pull or renewal refusal that labels a revoked lease locks under any status".*
+
+*   **Given** a request out for a partition
+*   **When** it is refused under a non-locking status with a label reporting an ended lease or scope, after another writer or a school switch
+*   **Then** the partition that asked is locked with that reason
+
+#### Scenario: An expired sign-in locks nothing
+*Acceptance criteria:* FR-031-AC-10
+
+*Device tests: `pull_projection_revocation_test.dart`, the "and signing in again" titles, "after an expired token a preload keeps the copy, and the next one succeeds" and the "answered 401 after sign-out records no lock" titles.*
+
+*   **Given** a stored copy
+*   **When** a request is answered 401, or a sign-in step is owed
+*   **Then** nothing is locked or removed, and the next granted request after signing in reads and writes the copy
+*   **And** a 401 arriving after sign-out records nothing
 
 ---
 

@@ -50,7 +50,7 @@ const listed = {
   operations: ['attendance_records.upsert'],
 };
 
-describe('FR-031 no signed file address in a queued record', () => {
+describe('FR-033 no signed file address in a queued record', () => {
   it.each(SIGNED)('recognises %s, at any depth', (value) => {
     expect(containsSignedAddress({ a: [{ b: value }] })).toBe(true);
   });

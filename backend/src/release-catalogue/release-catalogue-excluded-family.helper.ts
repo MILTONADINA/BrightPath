@@ -140,6 +140,15 @@ export function catalogueSurvival(
 ): CatalogueSurvival {
   const { controllers, handlers } = excludedOwners(build);
   const reachable = reachableIds(entries, lists);
+  // An operation is one catalogue_operation_id across every entry and alias.
+  const enabled = new Set(
+    entries.filter(isEnabled).map((e) => e.catalogue_operation_id),
+  );
+  const routed = new Set(
+    entries
+      .filter((e) => build.release.has(e.binding))
+      .map((e) => e.catalogue_operation_id),
+  );
   const missing: string[] = [];
   const excluded: string[] = [];
   const refused: string[] = [];
@@ -158,7 +167,8 @@ export function catalogueSurvival(
     }
     excluded.push(binding);
     const reasons: string[] = [];
-    if (isEnabled(entry)) reasons.push('EXCLUDED_FAMILY_ENABLED');
+    if (enabled.has(id)) reasons.push('EXCLUDED_FAMILY_ENABLED');
+    if (routed.has(id)) reasons.push('EXCLUDED_FAMILY_ROUTED');
     if (lists.requirementIds.has(entry.requirement_id))
       reasons.push('EXCLUDED_FAMILY_ADMISSIBLE');
     else if (reachable.has(id)) reasons.push('EXCLUDED_FAMILY_LISTED');
@@ -232,14 +242,15 @@ export function familyRouteOwners(
 /**
  * FR-003 at startup: the unrouted bindings a release-restricted runtime with no
  * build allow-list may accept. Only excluded-family operations meeting every
- * condition of (b); the caller still refuses every other unrouted entry.
+ * condition of (b); the caller still refuses every other unrouted entry, and
+ * `refused` says which operation broke which condition.
  */
-export function exemptUnroutedBindings(
+export function startupExemption(
   entries: readonly CatalogueEntry[],
   compiled: readonly CompiledBinding[],
   registered: readonly DiscoveredController[],
   environment: Readonly<Record<string, string | undefined>>,
-): string[] {
+): { unrouted: string[]; refused: string[] } {
   const registry: FamilyRegistry = {
     familyControllers: declaredFamilyControllers(),
     familyHandlers: declaredFamilyHandlers(),
@@ -251,7 +262,9 @@ export function exemptUnroutedBindings(
     release,
     familyInBuild: (family) => familyInBuild(family, environment),
   };
-  return catalogueSurvival(entries, view, releaseLists()).exempt.filter(
-    (binding) => !release.has(binding),
-  );
+  const { exempt, refused } = catalogueSurvival(entries, view, releaseLists());
+  return {
+    unrouted: exempt.filter((binding) => !release.has(binding)),
+    refused: [...new Set(refused)],
+  };
 }

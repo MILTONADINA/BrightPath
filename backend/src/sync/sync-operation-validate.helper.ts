@@ -44,7 +44,7 @@ export function validateOperation(
       'Operation is not in the sync catalogue',
     );
   }
-  // FR-031: a signed file address is never queued, replayed or kept in a conflict.
+  // FR-033: a signed file address is never queued, replayed or kept in a conflict.
   if (containsSignedAddress(dto.payload)) {
     throw new DomainException(
       ErrorCode.SYNC_ENVELOPE_REFUSED,

@@ -2,6 +2,10 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  committedActor,
+  type CommittedActor,
+} from './attendance-commit-actor/attendance-commit-actor.helper';
+import {
   COMMIT_SELECT,
   toCommitView,
   type CommitView,
@@ -31,6 +35,7 @@ export interface CommittedMarkHistoryEntry {
 }
 
 export interface CommittedSessionView extends CommitView {
+  committed_by: CommittedActor;
   pagination: 'LIVE_KEYSET';
   marks: CursorPage<CommittedMarkVersion>;
 }
@@ -65,7 +70,7 @@ export async function readCommittedSession(
       organization_id: organizationId,
       session_id: session.id,
     },
-    select: COMMIT_SELECT,
+    select: { ...COMMIT_SELECT, committed_by: true },
   });
   if (!commit) {
     throw new DomainException(
@@ -95,6 +100,7 @@ export async function readCommittedSession(
   );
   return {
     ...toCommitView(commit),
+    committed_by: await committedActor(prisma, tenantId, commit.committed_by),
     pagination: page.pagination,
     marks: {
       ...page,

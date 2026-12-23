@@ -107,6 +107,11 @@ describe('BP-MESSAGE-DIRECT-001 FR-028 after a relationship is revoked search an
         findFirst: jest.fn().mockResolvedValue(stored),
         create,
       },
+      // FR-006: a replay is projected for the viewer; nothing is restricted.
+      comm_moderation_restrictions: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      comm_message_reports: { findMany: jest.fn().mockResolvedValue([]) },
       $transaction: jest.fn(),
     };
     const conversations = new MessagesConversationsService(

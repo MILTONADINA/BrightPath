@@ -1,6 +1,15 @@
 {
   "first_line": "CORRECTION: startup never blocked waves b and c2. With no build allow-list the dev release build is already refused (MISSING_MAPPING=2759), and with an allow-list the new exemption is skipped, so this change alters no boot that starts today; \"the restricted runtime starts\" holds only for the planted, catalogue-complete fixture. OUT-OF-LANE: features/feature-39-typed-offline.md:66 (FR-008) and :131 (SC-002) still say startup fails on any unrecognized mapping and need the FR-003 exception.",
-  "for_the_joiner": "scripts/masterpiece/reachable_files.json will conflict with waves that add files: regenerate it with python3 scripts/masterpiece/reachability.py --write, do not hand-merge it",
+  "verifier_round_1": {
+    "verdict": "FIX on 1c45ac88c5, F1 blocking",
+    "F1": "Disabled was judged per entry: an excluded-family operation was excused while another entry with its id was served by a boot rule. Repaired: catalogueSurvival() judges the operation (no entry with the id is enabled or routed), and the startup refusal names the id. Red before (the verifier's probe: check() did not throw; 6 failed, 44 passed), green after (50 passed). Mutants: enabled per entry again, 3 failed; routed condition removed, 3 failed",
+    "F3_F5": "FR-003 now says HTTP operations and, for startup, a release-restricted runtime",
+    "follow_ups": [
+      "F2: no test covers ACTIVE_RELEASE_PROFILE being one of releaseLists() (empty today); add a startup spec that mocks a profile naming an excluded-family id",
+      "F4: operation-id lists under deploy/ (practice TCB_ALLOWED, publication and step-up ids) and signed manifest or database enabled_operations are not fed to the check"
+    ]
+  },
+  "for_the_joiner":"scripts/masterpiece/reachable_files.json will conflict with waves that add files: regenerate it with python3 scripts/masterpiece/reachability.py --write, do not hand-merge it",
   "wave_heads_own_reds": "src/release-catalogue on the wave heads with this branch's files laid over: b 1 failed (release-catalogue-fr-007), c2 35 failed in 3 suites (fr-007 and the two adr007-unregistered-route specs). Each count is the same with the wave's own startup service restored, so they are not from this change",
   "job": "fr003 excluded family clause",
   "verdict": "DONE (clause, route contract, startup check, 22-entry proof on both real waves)",

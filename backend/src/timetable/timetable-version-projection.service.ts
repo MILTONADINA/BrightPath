@@ -96,7 +96,7 @@ export class TimetableVersionProjectionService {
         if (!version) throw notFound();
         const personal = policy.allocation_model === 'personal_registration';
         const owned = personal
-          ? await learnerRegistrations(this.prisma, tenantId, studentId)
+          ? await learnerRegistrations(this.prisma, tenantId, org, studentId)
           : await learnerCohorts(this.prisma, tenantId, org, studentId);
         const conflicts = projectionConflicts(version, policy, owned.updatedAt);
         const slots =

@@ -169,7 +169,7 @@ export function boundRefusals(
   ) {
     out.push('PAYLOAD_NOT_MINIMAL');
   }
-  // FR-031 (feature 57): a signed file address is a bearer credential.
+  // FR-033 (feature 57): a signed file address is a bearer credential.
   if (containsSignedAddress(record.payload)) out.push('CREDENTIAL_IN_PAYLOAD');
   return out;
 }

@@ -1,5 +1,5 @@
 /**
- * FR-031 (feature 57): a signed file address is a short-lived bearer credential.
+ * FR-033 (feature 57): a signed file address is a short-lived bearer credential.
  * A queued operation record that carries one is refused, so it is never kept for
  * replay or inside a conflict record.
  */

@@ -183,6 +183,36 @@ describe('FR-003 release catalogue against the release build', () => {
     expect(result.excluded).toEqual([]);
   });
 
+  it.each<[string, Partial<SurvivalEntry>, string[]]>([
+    [
+      'enabled on another route that the build lacks',
+      { binding: 'job:planted-alias', boot_rule: 'TCB_ONLY' },
+      ['EXCLUDED_FAMILY_ENABLED'],
+    ],
+    ['routed elsewhere', { binding: PLAIN_ROUTE }, ['EXCLUDED_FAMILY_ROUTED']],
+    [
+      'enabled and routed elsewhere',
+      {
+        binding: PLAIN_ROUTE,
+        control_plane: { kind: 'PREREQUISITE', bindings: [] },
+      },
+      ['EXCLUDED_FAMILY_ENABLED', 'EXCLUDED_FAMILY_ROUTED'],
+    ],
+  ])(
+    'FR-003: an excluded-family operation whose alias is %s fails as an operation',
+    (_what, alias, reasons) => {
+      const result = catalogueSurvival(
+        [family(), family(alias)],
+        build(),
+        lists(),
+      );
+      expect(result.refused).toEqual(
+        reasons.map((reason) => `planted.family.decide ${reason}`),
+      );
+      expect(result.exempt).toEqual([]);
+    },
+  );
+
   it('FR-003: an excluded-family operation named by a release list or profile fails', () => {
     expect(
       catalogueSurvival([family()], build(), lists(['planted.family.decide']))

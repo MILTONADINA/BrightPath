@@ -10,7 +10,7 @@ import { DeliveryTestPrisma } from '../record-boundaries/report-cards/report-car
 import { SyncRetainedReportController } from './sync-retained-report.controller';
 import { SyncRetainedReportService } from './sync-retained-report.service';
 
-describe('feature-27 FR-012 and feature-57 FR-030 refusal routes', () => {
+describe('feature-27 FR-012 and feature-57 FR-032 refusal routes', () => {
   let app: INestApplication;
   const db = new DeliveryTestPrisma();
   const transaction = jest.spyOn(db, '$transaction');

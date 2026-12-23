@@ -33,7 +33,7 @@ import { SyncRetainedReportService } from './sync-retained-report.service';
 export class SyncRetainedReportController {
   constructor(private readonly service: SyncRetainedReportService) {}
 
-  /** FR-030: takes no value, so none can stand in for counsel's decision. */
+  /** FR-032: takes no value, so none can stand in for counsel's decision. */
   @Post()
   @ProjectedResponse(SyncRetainedReportViewDto, { created: true })
   @ApiOperation({ summary: 'Create a retained report (not available)' })

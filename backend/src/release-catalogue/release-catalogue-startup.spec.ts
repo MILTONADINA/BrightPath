@@ -354,6 +354,51 @@ describe('FR-003 startup check and excluded-family entries', () => {
     ).toEqual([contact]);
   });
 
+  // One operation, two catalogue entries: the family route and an alias of the
+  // same catalogue_operation_id. (b) is about the operation.
+  const ALIAS = 'POST /api/v1/planted/alias';
+  const OPERATION = 'verifier.family.decide';
+  const aliased = (alias: Partial<CatalogueEntry>) => {
+    const own = { ...first, catalogue_operation_id: OPERATION };
+    return [...base, own, { ...own, binding: ALIAS, ...alias }, ...rest];
+  };
+
+  it.each<[string, Partial<CatalogueEntry>, string[]]>([
+    [
+      'enabled by a boot rule and routed',
+      { boot_route_kind: 'HEALTH', boot_rule: 'TCB_ONLY' },
+      [...routed, ALIAS],
+    ],
+    ['routed', {}, [...routed, ALIAS]],
+  ])(
+    'FR-003 startup (ii): refuses an excluded-family operation whose alias is %s',
+    (_what, alias, compiled) => {
+      const service = startup(compiled, aliased(alias));
+      expect(() => service.check(PRODUCTION)).toThrow(
+        /RELEASE\.CATALOGUE\.REFUSED.*verifier\.family\.decide/,
+      );
+      expect(service.report()!.findings.map((f) => f.subject)).toEqual([
+        first.binding,
+      ]);
+    },
+  );
+
+  it('FR-003 startup (ii): refuses it too when the enabled alias has no route either', () => {
+    const [, second] = WAVE_FAMILY_ENTRIES;
+    const own = { ...first, catalogue_operation_id: OPERATION };
+    const unroutedAlias = {
+      ...own,
+      binding: second.binding,
+      boot_rule: 'TCB_ONLY' as const,
+      boot_route_kind: 'HEALTH' as const,
+    };
+    const others = WAVE_FAMILY_ENTRIES.slice(2);
+    expect(refusedUnrouted([...base, own, unroutedAlias, ...others])).toEqual([
+      first.binding,
+      second.binding,
+    ]);
+  });
+
   it('FR-003 startup: in development the families are in the build, so nothing is excused', () => {
     const report = startup(routed, catalogued).check(TEST);
     expect(

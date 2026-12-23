@@ -15,7 +15,7 @@
       "answer": "SAFE",
       "refused_for_everyone": "Yes in every release-restricted runtime tried (NODE_ENV production, unset, staging; production with VERCEL_ENV=preview; development with VERCEL=1; test with VERCEL_ENV=development): 404 RELEASE.OPERATION.DISABLED from ReleaseOperationGuard even with a manifest admitting every catalogue id and an authority gate stubbed to admit. The refusal reads no principal. No in explicit development or test.",
       "second_layer": "buildExecutionRegistry over the real catalogue and compiled controllers builds 153 definitions and none for this handler (scope PUBLICATION is not representable), so the real ADR-007 gate has nothing to admit.",
-      "opens_nothing_else": "Removing the three rows changes the two guards' outcome for no route (all 3247 compiled routes, all 8 runtimes). supportedOperationList and decideCatalogueGate exclude deny_only. The requirement id BP-RELEASE-TRUST-001 is not in the first-school list A."
+      "opens_nothing_else": "Removing the three rows changes the two guards' outcome for no route (all 3247 compiled routes, all 8 runtimes). supportedOperationList and decideCatalogueGate exclude deny_only. The requirement id BP-RELEASE-TRUST-001 is not in the first-school list A. The release root builder (practice-root-core.cjs, allowlist) selects only rows whose requirement_id is in list A plus its TCB_ALLOWED ids; none of the three drafts is either, although BP-RELEASE-TRUST-001 also appears in the first-school AC register."
     },
     {
       "item": "POST /api/v1/ops/signal-inventory-drafts (operations.signal_inventory.draft; G5.5 line 104)",
@@ -43,7 +43,7 @@
   "six_point_bar": "Applies to none of the four items: the delta adds no route, screen, grant or admitted holder, so none of the six points is claimed or failed.",
   "findings": [],
   "follow_ups": [
-    "Explicit development or test: the three drafts are not refused. operator-drafts.controller.ts still requires a signed-in session, the platform roster capability and a step-up; authority-source.capabilities.spec.ts:61 shows PLATFORM_OPERATOR is admitted for release.manifest.draft. If 'every runtime' is meant literally, deny_only cannot deliver it; @ReleaseOperationDisabled (checked first by ReleaseAdmissionGuard in any runtime) would, at the cost of using the drafts in development.",
+    "Explicit development or test: the three drafts are not refused. operator-drafts.controller.ts still requires a signed-in session, the platform roster capability and a step-up; authority-source.capabilities.spec.ts:61 carries a row marking PLATFORM_OPERATOR as ADMITS for release.manifest.draft (end-to-end grant wiring not checked here). If 'every runtime' is meant literally, deny_only cannot deliver it; @ReleaseOperationDisabled (checked first by ReleaseAdmissionGuard in any runtime) would, at the cost of using the drafts in development.",
     "d1ca5a48ad alone carries the old toHaveLength(5) against 8 deny_only rows, so that assertion is red there (read from source, not run). Land fce748b611 with it.",
     "buildExecutionRegistry's generic path does not test deny_only; today scope kind keeps these three out. The follow-up that gives them definitions should not rely on the registry to honour the flag.",
     "The US-39.3 test title still says 'retained feature-39 control entries' while it now also names three feature-30 draft rows.",

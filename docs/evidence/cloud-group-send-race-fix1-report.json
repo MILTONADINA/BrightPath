@@ -90,7 +90,7 @@
       "criterion": "AC1",
       "clause": "FR-029 BP-MESSAGE-GROUP-001 (features/feature-31-record-boundaries.md); INV-CONC-001",
       "test": "messages-send.membership-race.spec.ts :: AC1",
-      "red": "with the send's lock in the exclusive form or the re-read scoped wrongly: AC1 fails (group-send-race-fix1-mutations.txt); the original red line is in group-send-race-report.json",
+      "red": "unchanged behaviour in this round; the original red line is in group-send-race-report.json",
       "green": "Tests: 29 passed, 29 total",
       "code": "backend/src/messages/conversation-send-membership.helper.ts (insertUnderSendAuthority, assertStillAuthorized)"
     },

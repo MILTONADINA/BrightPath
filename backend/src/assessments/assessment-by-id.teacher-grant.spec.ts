@@ -6,6 +6,7 @@
  */
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { ErrorCode } from '../common/errors/error-codes';
+import { AssessmentsGradesService } from './assessments-grades.service';
 import { AssessmentsReadController } from './assessments-read.controller';
 import { AssessmentsService } from './assessments.service';
 import {
@@ -28,8 +29,8 @@ import {
   type TeacherWorld,
 } from '../attendance/teacher-grant-read.spec-helper';
 
-function world(): TeacherWorld {
-  const w = teacherWorld();
+async function world(): Promise<TeacherWorld> {
+  const w = await teacherWorld();
   const staff = seedStaff(w);
   seedClass(w, { id: 'class-own' });
   seedAssignment(w, 'class-own', 'maths');
@@ -70,9 +71,9 @@ async function admitted(
 async function read(w: TeacherWorld, id: string, over: RequestOver = {}) {
   const req = await admitted(w, 'findOne', over);
   const controller = new AssessmentsReadController(
-    new AssessmentsService(w.prisma, {} as never),
+    new AssessmentsService(w.prisma, new AssessmentsGradesService(w.prisma)),
   );
-  return controller.findOne(id, req as never);
+  return controller.findOne(id, req);
 }
 
 /** The role refusal the route answered before the grant path existed. */
@@ -87,7 +88,7 @@ const roleRefusal = (message: unknown) => ({
 
 describe('FR-004 one assessment for a grant-only teacher', () => {
   it('FR-004 reads an assessment of a class and subject they teach', async () => {
-    const w = world();
+    const w = await world();
     seedTeacherGrant(w);
     await expect(read(w, 'own')).resolves.toMatchObject({ id: 'own' });
   });
@@ -95,7 +96,7 @@ describe('FR-004 one assessment for a grant-only teacher', () => {
   it.each(['other-class', 'own-class-other-subject', 'homeroom-only', 'ended'])(
     'FR-004 refuses %s: not a class and subject they teach',
     async (id) => {
-      const w = world();
+      const w = await world();
       seedTeacherGrant(w);
       await expect(read(w, id)).rejects.toThrow(
         'You can only read an assessment for a class and subject you teach',
@@ -106,7 +107,7 @@ describe('FR-004 one assessment for a grant-only teacher', () => {
   it.each(['sibling-school', 'other-tenant', 'missing'])(
     'FR-004 answers not found for %s',
     async (id) => {
-      const w = world();
+      const w = await world();
       seedTeacherGrant(w);
       await expect(read(w, id)).rejects.toThrow(NotFoundException);
     },
@@ -116,7 +117,7 @@ describe('FR-004 one assessment for a grant-only teacher', () => {
     ['another tenant assessment filed on their class', TENANT_B, TENANT_A],
     ['an assessment on another tenant class', TENANT_A, TENANT_B],
   ])('FR-004 answers not found for %s', async (_name, own, ofClass) => {
-    const w = world();
+    const w = await world();
     seedTeacherGrant(w);
     seedAssessment(w, 'cross', 'class-own', 'maths');
     const row = w.db.assessments.rows.find((r) => r.id === 'cross')!;
@@ -131,7 +132,7 @@ describe('FR-004 one assessment for a grant-only teacher', () => {
   ])(
     'FR-004 a non-admitting label %s does not widen the grant',
     async (_name, school) => {
-      const w = world();
+      const w = await world();
       seedLabel(w, 'librarian', school);
       seedTeacherGrant(w);
       await expect(read(w, 'own')).resolves.toMatchObject({ id: 'own' });
@@ -142,7 +143,7 @@ describe('FR-004 one assessment for a grant-only teacher', () => {
   );
 
   it('FR-004 a grant in the sibling school reads only that school', async () => {
-    const w = world();
+    const w = await world();
     seedTeacherGrant(w, { organization_id: SCHOOL_A2 });
     await expect(read(w, 'sibling-school')).resolves.toMatchObject({
       id: 'sibling-school',
@@ -151,7 +152,7 @@ describe('FR-004 one assessment for a grant-only teacher', () => {
   });
 
   it('FR-004 a caller with no label and no grant is refused before any read', async () => {
-    const w = world();
+    const w = await world();
     await expect(read(w, 'own')).rejects.toThrow(ForbiddenException);
     expect(w.db.assessments.findFirst).not.toHaveBeenCalled();
   });
@@ -161,13 +162,13 @@ describe('FR-004 one assessment for a grant-only teacher', () => {
     ['another tenant', { tenant_id: TENANT_B }],
     ['a non-teacher', { role: 'school_administrator' }],
   ])('FR-004 a grant that is %s admits nothing', async (_name, over) => {
-    const w = world();
+    const w = await world();
     seedTeacherGrant(w, over);
     await expect(read(w, 'own')).rejects.toThrow(ForbiddenException);
   });
 
   it('FR-004 a grant-only impersonated request is refused and reads no grant', async () => {
-    const w = world();
+    const w = await world();
     seedTeacherGrant(w);
     await expect(read(w, 'own', { impersonated: true })).rejects.toMatchObject(
       roleRefusal('No roles assigned to this user'),
@@ -176,7 +177,7 @@ describe('FR-004 one assessment for a grant-only teacher', () => {
   });
 
   it('FR-004 a labelled teacher under impersonation is decided by the role rows', async () => {
-    const w = world();
+    const w = await world();
     seedLabel(w, 'teacher', SCHOOL_A);
     await expect(read(w, 'own', { impersonated: true })).resolves.toMatchObject(
       { id: 'own' },
@@ -191,14 +192,14 @@ describe('FR-004 one assessment for a grant-only teacher', () => {
   ])(
     'FR-004 %s without a grant keeps the role refusal and its registered code',
     async (_name, role, message) => {
-      const w = world();
+      const w = await world();
       if (role) seedLabel(w, role, SCHOOL_A);
       await expect(read(w, 'own')).rejects.toMatchObject(roleRefusal(message));
     },
   );
 
   it('FR-004 refuses an assessment with no subject: no assignment names it', async () => {
-    const w = world();
+    const w = await world();
     seedTeacherGrant(w);
     seedAssessment(w, 'no-subject', 'class-own', 'maths');
     w.db.assessments.rows.find((r) => r.id === 'no-subject')!.subject_id = null;
@@ -210,7 +211,7 @@ describe('FR-004 one assessment for a grant-only teacher', () => {
   it.each(['getStatistics', 'findGrades'] as const)(
     'FR-004 the grant does not admit %s',
     async (method) => {
-      const w = world();
+      const w = await world();
       seedTeacherGrant(w);
       await expect(admitted(w, method)).rejects.toThrow(
         'No roles assigned to this user',
@@ -219,7 +220,7 @@ describe('FR-004 one assessment for a grant-only teacher', () => {
   );
 
   it('FR-004 the labelled teacher reads as before, without a grant', async () => {
-    const w = world();
+    const w = await world();
     seedLabel(w, 'teacher', SCHOOL_A);
     await expect(read(w, 'own')).resolves.toMatchObject({ id: 'own' });
     await expect(read(w, 'other-class')).rejects.toThrow(

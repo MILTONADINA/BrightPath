@@ -31,8 +31,8 @@ import {
   type TeacherWorld,
 } from '../attendance/teacher-grant-read.spec-helper';
 
-function world(): TeacherWorld {
-  const w = teacherWorld();
+async function world(): Promise<TeacherWorld> {
+  const w = await teacherWorld();
   seedStaff(w);
   seedClass(w, { id: 'class-own' });
   seedAssignment(w, 'class-own', 'maths');
@@ -57,7 +57,7 @@ function service(w: TeacherWorld) {
 function poll(w: TeacherWorld, after?: string, over: RequestOver = {}) {
   const controller = new EventsController(service(w));
   const req = teacherRequest(w, over);
-  return controller.list({ after, limit: 50 }, req as never);
+  return controller.list({ after, limit: 50 }, req);
 }
 
 let cursor = 0n;
@@ -157,7 +157,7 @@ const NO_ACCESS = 'No active tenant role authorizes event access';
 
 describe('FR-007 event feed for a grant-only teacher', () => {
   it('FR-007 delivers their own hints and their own classes only', async () => {
-    const w = world();
+    const w = await world();
     seedTeacherGrant(w);
     await expect(delivered(w)).resolves.toEqual([
       'mine',
@@ -174,7 +174,7 @@ describe('FR-007 event feed for a grant-only teacher', () => {
   }
 
   it('FR-007 delivers no hint addressed to somebody else, even of their class', async () => {
-    const w = world();
+    const w = await world();
     seedTeacherGrant(w);
     await expect(
       catchUp(w, () =>
@@ -189,7 +189,7 @@ describe('FR-007 event feed for a grant-only teacher', () => {
   ])(
     'FR-007 delivers no unfiled register hint of a section class %s',
     async (_name, tenant, school) => {
-      const w = world();
+      const w = await world();
       seedTeacherGrant(w);
       seedClass(w, { id: 'class-elsewhere', tenant, school });
       w.db.class_sections.rows.push({
@@ -225,11 +225,15 @@ describe('FR-007 event feed for a grant-only teacher', () => {
   });
 
   it('FR-007 another role holding the duty would still not open the feed', async () => {
-    const w = world();
+    const w = await world();
     const grants = jest
       .spyOn(grantReads, 'schoolCapabilityGrants')
       .mockResolvedValueOnce([
-        { role: 'school_administrator', organizationId: SCHOOL_A } as never,
+        {
+          role: 'school_administrator',
+          organizationId: SCHOOL_A,
+          capability: 'BP-ATTENDANCE-CAPTURE-001',
+        },
       ]);
     await expect(poll(w)).rejects.toThrow(NO_ACCESS);
     expect(grants).toHaveBeenCalledTimes(1);
@@ -237,7 +241,7 @@ describe('FR-007 event feed for a grant-only teacher', () => {
   });
 
   it('FR-007 delivers no register hint once the assignment has ended', async () => {
-    const w = world();
+    const w = await world();
     for (const row of w.db.class_subjects.rows)
       row.effective_to = new Date('2020-01-01T00:00:00Z');
     seedTeacherGrant(w);
@@ -245,7 +249,7 @@ describe('FR-007 event feed for a grant-only teacher', () => {
   });
 
   it('FR-007 a grant in the sibling school reaches only that school', async () => {
-    const w = world();
+    const w = await world();
     seedTeacherGrant(w, { organization_id: SCHOOL_A2 });
     await expect(delivered(w)).resolves.toEqual([
       'mine',
@@ -255,7 +259,7 @@ describe('FR-007 event feed for a grant-only teacher', () => {
   });
 
   it('FR-007 a caller with no label and no grant is refused', async () => {
-    const w = world();
+    const w = await world();
     await expect(poll(w)).rejects.toThrow(NO_ACCESS);
   });
 
@@ -264,13 +268,13 @@ describe('FR-007 event feed for a grant-only teacher', () => {
     ['another tenant', { tenant_id: TENANT_B }],
     ['a non-teacher', { role: 'school_administrator' }],
   ])('FR-007 a grant that is %s admits nothing', async (_name, over) => {
-    const w = world();
+    const w = await world();
     seedTeacherGrant(w, over);
     await expect(poll(w)).rejects.toThrow(NO_ACCESS);
   });
 
   it('FR-009 a grant revoked between polls denies the next poll', async () => {
-    const w = world();
+    const w = await world();
     const grant = seedTeacherGrant(w);
     const anchor = await poll(w);
     w.db.access_grant_revocations.rows.push({
@@ -282,7 +286,7 @@ describe('FR-007 event feed for a grant-only teacher', () => {
   });
 
   it('FR-007 an impersonated request is refused and reads no grant', async () => {
-    const w = world();
+    const w = await world();
     seedTeacherGrant(w);
     await expect(poll(w, undefined, { impersonated: true })).rejects.toThrow(
       NO_ACCESS,
@@ -291,7 +295,7 @@ describe('FR-007 event feed for a grant-only teacher', () => {
   });
 
   it('INV-TRUTH-001 a failed role read surfaces and is not replaced by the grant', async () => {
-    const w = world();
+    const w = await world();
     seedTeacherGrant(w);
     w.db.user_roles.findMany.mockRejectedValue(
       new Error('role read unavailable'),
@@ -301,7 +305,7 @@ describe('FR-007 event feed for a grant-only teacher', () => {
   });
 
   it('INV-TRUTH-001 a failed grant read surfaces, never as a refusal', async () => {
-    const w = world();
+    const w = await world();
     seedTeacherGrant(w);
     w.db.access_grants.findMany.mockRejectedValue(
       new Error('grant read unavailable'),
@@ -310,7 +314,7 @@ describe('FR-007 event feed for a grant-only teacher', () => {
   });
 
   it('FR-007 withholds a hint filed outside the granted schools, even one addressed to the caller', async () => {
-    const w = world();
+    const w = await world();
     seedTeacherGrant(w);
     seedClass(w, { id: 'class-elsewhere', school: SCHOOL_A2 });
     // The section homeroom read names no school, so the class is in the
@@ -324,7 +328,7 @@ describe('FR-007 event feed for a grant-only teacher', () => {
   });
 
   it('FR-007 delivers no homeroom register hint to a departed staff record', async () => {
-    const w = world();
+    const w = await world();
     seedTeacherGrant(w);
     seedClass(w, { id: 'class-homeroom', homeroom: seedStaff(w) });
     for (const row of w.db.staff.rows) row.deleted_at = new Date();
@@ -334,7 +338,7 @@ describe('FR-007 event feed for a grant-only teacher', () => {
   });
 
   it('FR-007 reads the register of the request tenant only', async () => {
-    const w = world();
+    const w = await world();
     seedTeacherGrant(w);
     await expect(
       catchUp(w, () => {
@@ -352,7 +356,7 @@ describe('FR-007 event feed for a grant-only teacher', () => {
   });
 
   it('FR-007 another role label keeps the role rows and gains nothing by a teacher grant', async () => {
-    const w = world();
+    const w = await world();
     seedLabel(w, 'parent', SCHOOL_A);
     seedTeacherGrant(w);
     await expect(delivered(w)).resolves.toEqual(['mine', 'letter']);
@@ -360,7 +364,7 @@ describe('FR-007 event feed for a grant-only teacher', () => {
   });
 
   it('FR-007 the labelled teacher is served by the role rows, as before', async () => {
-    const w = world();
+    const w = await world();
     seedLabel(w, 'teacher', SCHOOL_A);
     const events = await delivered(w);
     expect(events).toEqual(

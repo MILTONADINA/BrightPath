@@ -37,8 +37,8 @@ import {
 
 const OWN = ['class-1-homeroom', 'class-2-section-homeroom', 'class-3-subject'];
 
-function world(): TeacherWorld {
-  const w = teacherWorld();
+async function world(): Promise<TeacherWorld> {
+  const w = await teacherWorld();
   const staff = seedStaff(w);
   seedStaff(w, OTHER_TEACHER);
   seedClass(w, { id: 'class-1-homeroom', homeroom: staff });
@@ -94,7 +94,7 @@ async function list(
   const controller = new AttendanceMarkableClassesController(
     new AttendanceMarkableClassesService(w.prisma),
   );
-  return controller.findMarkableClasses(req as never, page);
+  return controller.findMarkableClasses(req, page);
 }
 
 const ids = (result: { data: { id: string }[] }) =>
@@ -114,7 +114,7 @@ const WRONG_ROLE = expect.stringContaining('Insufficient permissions.');
 
 describe('FR-002 markable classes for a grant-only teacher', () => {
   it('FR-002 lists exactly their homeroom, section homeroom and subject classes', async () => {
-    const w = world();
+    const w = await world();
     seedTeacherGrant(w);
     const result = await list(w);
     expect(ids(result)).toEqual(OWN);
@@ -127,7 +127,7 @@ describe('FR-002 markable classes for a grant-only teacher', () => {
   });
 
   it('FR-002 lists exactly what the configured session open accepts', async () => {
-    const w = world();
+    const w = await world();
     seedTeacherGrant(w);
     const grants = await requireAttendanceCaptureGrants(
       w.prisma,
@@ -155,7 +155,7 @@ describe('FR-002 markable classes for a grant-only teacher', () => {
   });
 
   it('FR-002 pages by the class-id cursor', async () => {
-    const w = world();
+    const w = await world();
     seedTeacherGrant(w);
     const first = await list(w, {}, { page: 1, limit: 2 });
     expect(ids(first)).toEqual(OWN.slice(0, 2));
@@ -170,7 +170,7 @@ describe('FR-002 markable classes for a grant-only teacher', () => {
       req,
       w.prisma,
     );
-    const rest = await controller.findMarkableClasses(req as never, {
+    const rest = await controller.findMarkableClasses(req, {
       page: 1,
       limit: 2,
       cursor: OWN[1],
@@ -181,14 +181,14 @@ describe('FR-002 markable classes for a grant-only teacher', () => {
   });
 
   it('FR-002 an assigned-nowhere grant holder lists nothing', async () => {
-    const w = world();
+    const w = await world();
     seedStaff(w, 'teacher-without-classes');
     seedTeacherGrant(w, { principal_id: 'teacher-without-classes' });
     expect(ids(await list(w, { user: 'teacher-without-classes' }))).toEqual([]);
   });
 
   it('FR-002 a caller with no label and no grant is refused before a class is read', async () => {
-    const w = world();
+    const w = await world();
     await expect(list(w)).rejects.toThrow(ForbiddenException);
     expect(w.db.classes.findMany).not.toHaveBeenCalled();
   });
@@ -199,13 +199,13 @@ describe('FR-002 markable classes for a grant-only teacher', () => {
     ['another tenant', { tenant_id: TENANT_B }],
     ['a non-teacher', { role: 'school_administrator' }],
   ])('FR-002 a grant that is %s admits nothing', async (_name, over) => {
-    const w = world();
+    const w = await world();
     seedTeacherGrant(w, over);
     await expect(list(w)).rejects.toThrow(ForbiddenException);
   });
 
   it('FR-002 a grant in the sibling school lists only that school', async () => {
-    const w = world();
+    const w = await world();
     seedTeacherGrant(w, { organization_id: SCHOOL_A2 });
     expect(ids(await list(w))).toEqual([
       'class-7-sibling-school',
@@ -214,7 +214,7 @@ describe('FR-002 markable classes for a grant-only teacher', () => {
   });
 
   it('FR-002 never lists another tenant class that one of their sections points at', async () => {
-    const w = world();
+    const w = await world();
     seedTeacherGrant(w);
     seedClass(w, { id: 'class-0-foreign', tenant: TENANT_B, school: SCHOOL_A });
     w.db.class_sections.rows.push({
@@ -227,7 +227,7 @@ describe('FR-002 markable classes for a grant-only teacher', () => {
   });
 
   it('FR-002 a grant-only impersonated request is refused and reads no grant', async () => {
-    const w = world();
+    const w = await world();
     seedTeacherGrant(w);
     await expect(list(w, { impersonated: true })).rejects.toMatchObject(
       roleRefusal(NO_ROLES),
@@ -236,7 +236,7 @@ describe('FR-002 markable classes for a grant-only teacher', () => {
   });
 
   it('FR-002 impersonation never admits by grant beside another label', async () => {
-    const w = world();
+    const w = await world();
     seedLabel(w, 'librarian', SCHOOL_A);
     seedTeacherGrant(w);
     await expect(list(w, { impersonated: true })).rejects.toMatchObject(
@@ -246,7 +246,7 @@ describe('FR-002 markable classes for a grant-only teacher', () => {
   });
 
   it('FR-002 a labelled teacher under impersonation is decided by the role rows', async () => {
-    const w = world();
+    const w = await world();
     seedLabel(w, 'teacher', SCHOOL_A);
     seedTeacherGrant(w);
     expect(ids(await list(w, { impersonated: true }))).toEqual([
@@ -263,14 +263,14 @@ describe('FR-002 markable classes for a grant-only teacher', () => {
   ])(
     'FR-002 %s without a grant keeps the role refusal and its registered code',
     async (_name, role, message) => {
-      const w = world();
+      const w = await world();
       if (role) seedLabel(w, role, SCHOOL_A);
       await expect(list(w)).rejects.toMatchObject(roleRefusal(message));
     },
   );
 
   it('FR-005 the class read names the tenant on the class, not only on its year', async () => {
-    const w = world();
+    const w = await world();
     seedTeacherGrant(w);
     seedClass(w, { id: 'class-0-foreign', tenant: TENANT_B, school: SCHOOL_A });
     const foreign = w.db.classes.rows.find((r) => r.id === 'class-0-foreign')!;
@@ -285,7 +285,7 @@ describe('FR-002 markable classes for a grant-only teacher', () => {
   });
 
   it('FR-005 the class read names the tenant on the year, not only on the class', async () => {
-    const w = world();
+    const w = await world();
     seedTeacherGrant(w);
     seedClass(w, { id: 'class-0-foreign-year', homeroom: seedStaff(w) });
     const own = w.db.classes.rows.find((r) => r.id === 'class-0-foreign-year')!;
@@ -294,7 +294,7 @@ describe('FR-002 markable classes for a grant-only teacher', () => {
   });
 
   it('FR-002 a departed staff record keeps no homeroom class', async () => {
-    const w = world();
+    const w = await world();
     seedTeacherGrant(w);
     for (const row of w.db.staff.rows)
       if (row.user_id === TEACHER) row.deleted_at = new Date();
@@ -303,7 +303,7 @@ describe('FR-002 markable classes for a grant-only teacher', () => {
   });
 
   it('INV-TRUTH-001 a failed role read surfaces and is not replaced by the grant', async () => {
-    const w = world();
+    const w = await world();
     seedTeacherGrant(w);
     const roles = jest
       .spyOn(RolesGuard.prototype, 'canActivate')
@@ -314,7 +314,7 @@ describe('FR-002 markable classes for a grant-only teacher', () => {
   });
 
   it('INV-TRUTH-001 a failed grant read surfaces, never as a refusal', async () => {
-    const w = world();
+    const w = await world();
     seedTeacherGrant(w);
     w.db.access_grants.findMany.mockRejectedValue(
       new Error('grant read unavailable'),
@@ -323,7 +323,7 @@ describe('FR-002 markable classes for a grant-only teacher', () => {
   });
 
   it('FR-002 the labelled teacher keeps the role-row answer', async () => {
-    const w = world();
+    const w = await world();
     seedLabel(w, 'teacher', SCHOOL_A);
     seedTeacherGrant(w);
     // Unchanged: the role-row predicate, class by class. It does not read
@@ -334,7 +334,7 @@ describe('FR-002 markable classes for a grant-only teacher', () => {
   });
 
   it('FR-002 a label that admits nothing here does not hide the grant', async () => {
-    const w = world();
+    const w = await world();
     seedLabel(w, 'librarian', SCHOOL_A);
     seedTeacherGrant(w);
     expect(ids(await list(w))).toEqual(OWN);
@@ -346,15 +346,15 @@ describe('FR-005 every read of the own cohort set is bounded', () => {
     loadTeacherAssignedCohortIds(w.prisma, TEACHER, TENANT_A, [SCHOOL_A]);
 
   /** One class that is theirs by assignment, so no case passes on nothing. */
-  function base(): TeacherWorld {
-    const w = teacherWorld();
+  async function base(): Promise<TeacherWorld> {
+    const w = await teacherWorld();
     seedClass(w, { id: 'class-mine' });
     seedAssignment(w, 'class-mine', 'maths');
     return w;
   }
 
   it('FR-005 reads the staff record of the request tenant only', async () => {
-    const w = base();
+    const w = await base();
     const elsewhere = seedStaff(w, TEACHER, TENANT_B);
     seedClass(w, { id: 'class-a', homeroom: elsewhere });
     await expect(cohorts(w)).resolves.toEqual(['class-mine']);
@@ -364,13 +364,13 @@ describe('FR-005 every read of the own cohort set is bounded', () => {
     ['of the request tenant', TENANT_B, SCHOOL_A],
     ['of the granted schools', TENANT_A, SCHOOL_A2],
   ])('FR-005 reads homeroom classes %s only', async (_name, tenant, school) => {
-    const w = base();
+    const w = await base();
     seedClass(w, { id: 'class-b', tenant, school, homeroom: seedStaff(w) });
     await expect(cohorts(w)).resolves.toEqual(['class-mine']);
   });
 
   it('FR-005 reads section homerooms of the request tenant only', async () => {
-    const w = base();
+    const w = await base();
     seedClass(w, { id: 'class-a' });
     w.db.class_sections.rows.push({
       id: 'section-of-another-tenant',
@@ -382,7 +382,7 @@ describe('FR-005 every read of the own cohort set is bounded', () => {
   });
 
   it('FR-005 reads its own homeroom sets in bounded pages and drops none', async () => {
-    const w = teacherWorld();
+    const w = await teacherWorld();
     const staff = seedStaff(w);
     const expected: string[] = [];
     for (let n = 100; n < 350; n += 1) {
@@ -422,21 +422,21 @@ describe('FR-005 the one-class teacher assignment is bounded', () => {
     'You can only take attendance for a class you are assigned to';
 
   it('FR-005 reads the staff record of the request tenant only', async () => {
-    const w = teacherWorld();
+    const w = await teacherWorld();
     const elsewhere = seedStaff(w, TEACHER, TENANT_B);
     seedClass(w, { id: 'class-a', homeroom: elsewhere });
     await expect(open(w, 'class-a')).rejects.toThrow(NOT_ASSIGNED);
   });
 
   it('FR-002 a departed staff record opens no homeroom class', async () => {
-    const w = teacherWorld();
+    const w = await teacherWorld();
     seedClass(w, { id: 'class-a', homeroom: seedStaff(w) });
     w.db.staff.rows[0].deleted_at = new Date();
     await expect(open(w, 'class-a')).rejects.toThrow(NOT_ASSIGNED);
   });
 
   it('FR-005 reads the section homeroom of the request tenant only', async () => {
-    const w = teacherWorld();
+    const w = await teacherWorld();
     seedClass(w, { id: 'class-a' });
     w.db.class_sections.rows.push({
       id: 'section-of-another-tenant',

@@ -7,7 +7,6 @@ import {
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
-import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { Roles } from '../auth/roles.decorator';
 import { SchoolCapability } from '../auth/role-grants/school-capability.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -45,14 +44,14 @@ export class AttendanceMarkableClassesController {
   })
   @ApiOkResponse({ type: MarkableAttendanceClassesResponseDto })
   async findMarkableClasses(
-    @Req() req: AuthenticatedRequest,
+    @Req() req: TeacherGrantReadRequest,
     @Query() query: MarkableAttendanceClassesQueryDto,
   ) {
     const actorId = requireActorId(req.user?.sub);
     const tenantId = requireTenantId(req.user.tenant_id ?? req.tenantId);
     // A grant-only caller (FR-002) lists its own cohorts; a labelled caller
     // keeps the role-row answer.
-    const result = (req as TeacherGrantReadRequest).teacherGrantSchools
+    const result = req.teacherGrantSchools
       ? await this.markable.findAssignedPage(
           actorId,
           tenantId,

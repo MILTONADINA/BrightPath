@@ -5,8 +5,11 @@
  * grant predicate changes what a test sees. `admit` runs the route's own
  * declared guards (authentication excluded).
  */
+import type { CanActivate, Type } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
+import { Test } from '@nestjs/testing';
 import { attachSnapshot } from '../auth-ceremonies/authorization-snapshot.helper';
 import type { RequestAuthorizationSnapshot } from '../auth/request-authorization-snapshot.helper';
 import {
@@ -21,7 +24,8 @@ import {
   seedGrant,
 } from '../auth/role-grants/role-grants.spec-helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import type { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../prisma/prisma.service';
+import type { TeacherGrantReadRequest } from './teacher-grant-read.guard';
 
 export { SCHOOL_A, SCHOOL_A2, SCHOOL_B, TENANT_A, TENANT_B };
 
@@ -41,7 +45,7 @@ function compare(a: unknown, b: unknown): number {
 
 function matchesOperators(value: unknown, cond: Where): boolean {
   return Object.entries(cond).every(([op, bound]) => {
-    if (op === 'in') return (bound as unknown[]).includes(value);
+    if (op === 'in') return Array.isArray(bound) && bound.includes(value);
     if (op === 'not') return value !== bound;
     if (value === null) return false;
     const delta = compare(value, bound);
@@ -116,7 +120,7 @@ export interface ClassSeed {
   currentYear?: boolean;
 }
 
-export function teacherWorld() {
+export async function teacherWorld() {
   const grants = grantStoreFake();
   const tables = {
     user_roles: memoryTable([]),
@@ -141,11 +145,15 @@ export function teacherWorld() {
     realtime_event_retention: memoryTable([]),
   };
   const db = Object.assign(grants, tables);
-  const prisma: PrismaService = db as never;
+  // The container hands the in-memory store out under the client's own type.
+  const module = await Test.createTestingModule({
+    providers: [{ provide: PrismaService, useValue: db }],
+  }).compile();
+  const prisma = module.get(PrismaService);
   return { db, prisma };
 }
 
-export type TeacherWorld = ReturnType<typeof teacherWorld>;
+export type TeacherWorld = Awaited<ReturnType<typeof teacherWorld>>;
 
 export function seedTeacherGrant(world: TeacherWorld, over: Row = {}): Row {
   return seedGrant(world.db, {
@@ -300,7 +308,10 @@ export interface RequestOver {
  * An authenticated request whose authorization snapshot carries exactly the
  * caller's live user_roles rows (none for a grant-only caller).
  */
-export function teacherRequest(world: TeacherWorld, over: RequestOver = {}) {
+export function teacherRequest(
+  world: TeacherWorld,
+  over: RequestOver = {},
+): TeacherGrantReadRequest {
   const sub = over.user ?? TEACHER;
   const tenant = over.tenant ?? TENANT_A;
   const req = {
@@ -359,27 +370,23 @@ export function teacherRequest(world: TeacherWorld, over: RequestOver = {}) {
   return req;
 }
 
-type Guard = { canActivate(context: never): boolean | Promise<boolean> };
-type GuardType = new (reflector: Reflector, prisma: PrismaService) => Guard;
+type GuardType = new (
+  reflector: Reflector,
+  prisma: PrismaService,
+) => CanActivate;
 
 /** Run the guards the route itself declares (class, then handler). */
 export async function admit(
-  controller: { prototype: object },
+  controller: Type<object>,
   method: string,
   req: object,
   prisma: PrismaService,
 ): Promise<void> {
-  const handler = (controller.prototype as Record<string, unknown>)[method];
-  const guards = [controller, handler].flatMap(
-    (target) =>
-      (Reflect.getMetadata(GUARDS_METADATA, target as object) ??
-        []) as GuardType[],
+  const handler = Reflect.get(controller.prototype, method);
+  const guards: GuardType[] = [controller, handler].flatMap(
+    (target) => Reflect.getMetadata(GUARDS_METADATA, target) ?? [],
   );
-  const context = {
-    getHandler: () => handler,
-    getClass: () => controller,
-    switchToHttp: () => ({ getRequest: () => req }),
-  } as never;
+  const context = new ExecutionContextHost([req], controller, handler);
   for (const guard of guards) {
     if (guard.name === SupabaseGuard.name) continue;
     await new guard(new Reflector(), prisma).canActivate(context);

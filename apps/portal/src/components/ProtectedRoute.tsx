@@ -5,6 +5,8 @@ import { visuallyHidden } from "@mui/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { gateDecidesAccess } from "@/components/navigation/capability-projection/teacherEntries";
+import { operatorPageAdmittedByGrant } from "@/components/navigation/capability-projection/grantRouting";
+import { useCapabilityProjection } from "@/components/navigation/capability-projection/useCapabilityProjection";
 import { UNIVERSAL_AUTHENTICATED_ROUTES } from "@/hooks/useCapabilities/capability-route-policy";
 import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
 import { EmailVerificationGate } from "@/components/auth/EmailVerificationGate";
@@ -33,6 +35,8 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
     refetch: refetchOnboarding,
   } = useOnboardingStatus();
   const location = useLocation();
+  // Read only: useCapabilities above has already asked for it where it is needed.
+  const projection = useCapabilityProjection(false);
   const [mustChangePassword, setMustChangePassword] = useState<boolean | null>(
     null
   );
@@ -177,8 +181,11 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
 
   // Platform administrators are intentionally global identities. Their role
   // is stored with a null tenant, so school onboarding/recovery does not apply.
+  // INV-AUTHZ-343: an operator may hold no role label at all; a live grant that
+  // admits this operator page is then its authority here.
   const isGlobalPlatformAdmin =
-    !profile?.tenant_id && hasRole("platform_admin");
+    !profile?.tenant_id &&
+    (hasRole("platform_admin") || operatorPageAdmittedByGrant(location.pathname, projection));
 
   // Onboarding redirect: only force users into onboarding if they do NOT have
   // a tenant_id yet. Users who signed up via the single-screen flow already

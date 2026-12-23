@@ -1,0 +1,279 @@
+{
+  "verdict": "DONE",
+  "base": "7475f383f4",
+  "actions": [
+    {
+      "id": "J046",
+      "page": "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:24",
+      "handler": "backend/src/academic-versions/academic-cohort-version.controller.ts:86",
+      "capability": "BP-ACADEMIC-COHORT-001 (controller line 62)",
+      "dto": "RecordBoundaryCohortSupersedeDto",
+      "response": "RecordBoundaryCohortViewDto (controller line 91)",
+      "status": "wired",
+      "wired": true,
+      "already_wired": false,
+      "operation": "academic.cohort.supersede",
+      "preflight": "Existing page and module client read before edits; no portal transition caller found. Backend handlers unchanged."
+    },
+    {
+      "id": "J047",
+      "page": "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:30",
+      "handler": "backend/src/academic-versions/academic-assignment-version.controller.ts:75",
+      "capability": "BP-ACADEMIC-ASSIGNMENT-001 (controller line 54)",
+      "dto": "RecordBoundaryAssignmentSupersedeDto",
+      "status": "wired",
+      "wired": true,
+      "already_wired": false,
+      "operation": "academic.assignment.supersede",
+      "preflight": "Existing page and module client read before edits; no portal transition caller found. Backend handlers unchanged.",
+      "response": "RecordBoundaryAssignmentViewDto (academic-assignment-version.controller.swagger.ts:33-48)"
+    },
+    {
+      "id": "J048",
+      "page": "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:30",
+      "handler": "backend/src/academic-versions/academic-assignment-version.controller.ts:93",
+      "capability": "BP-ACADEMIC-ASSIGNMENT-001 (controller line 54)",
+      "dto": "RecordBoundaryAssignmentEndDto",
+      "status": "wired",
+      "wired": true,
+      "already_wired": false,
+      "operation": "academic.assignment.end",
+      "preflight": "Existing page and module client read before edits; no portal transition caller found. Backend handlers unchanged.",
+      "response": "RecordBoundaryAssignmentViewDto (academic-assignment-version.controller.swagger.ts:33-48)"
+    },
+    {
+      "id": "J049",
+      "page": "apps/portal/src/pages/settings/locale-policy/LevelStructuresPage.tsx:26",
+      "handler": "backend/src/locale-policy/locale-policy-level-structure.controller.ts:75",
+      "capability": "academic.level.write (locale-policy-operations.catalogue.ts:42)",
+      "dto": "LocalePolicySupersedeLevelStructureDto",
+      "response": "LocalePolicyLevelStructureDto (controller line 80)",
+      "status": "wired",
+      "wired": true,
+      "already_wired": false,
+      "operation": "academic.level_structure.supersede",
+      "preflight": "Existing page and module client read before edits; no portal transition caller found. Backend handlers unchanged."
+    },
+    {
+      "id": "J050",
+      "page": "apps/portal/src/pages/settings/locale-policy/SubjectVersionsPage.tsx:37",
+      "handler": "backend/src/locale-policy/locale-policy-subject.controller.ts:72",
+      "capability": "academic.subject.write (locale-policy-operations.catalogue.ts:63)",
+      "dto": "LocalePolicySupersedeSubjectDto",
+      "response": "LocalePolicySubjectDto (controller line 77)",
+      "status": "wired",
+      "wired": true,
+      "already_wired": false,
+      "operation": "academic.subject.supersede",
+      "preflight": "Existing page and module client read before edits; no portal transition caller found. Backend handlers unchanged."
+    }
+  ],
+  "commits": [
+    "Implementation and this evidence are in one containing commit; exact id is in the worker final report."
+  ],
+  "files": [
+    "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx",
+    "apps/portal/src/pages/academic/versions/VersionTransitionAction.tsx",
+    "apps/portal/src/pages/academic/versions/academic-transition-helpers.ts",
+    "apps/portal/src/pages/settings/locale-policy/LocaleTransitionActions.tsx",
+    "apps/portal/src/tests/version-actions/portal-version-actions.test.tsx",
+    "apps/portal/src/tests/version-actions/version-action-fixtures.tsx",
+    "apps/portal/src/lib/api/academic-versions.ts",
+    "apps/portal/src/lib/api/locale-policy.ts",
+    "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx",
+    "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx",
+    "apps/portal/src/pages/settings/locale-policy/LevelStructuresPage.tsx",
+    "apps/portal/src/pages/settings/locale-policy/SubjectVersionsPage.tsx",
+    "docs/evidence/portal-version-actions-r2-20261222.json"
+  ],
+  "tests": [
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/pages/settings/locale-policy/LocalePolicy.AC-005.test.tsx --maxWorkers=2",
+      "result_line": "      Tests  5 passed (5)",
+      "last_line": "   Duration  6.01s (transform 332ms, setup 254ms, import 974ms, tests 4.18s, environment 466ms)"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/pages/settings/locale-policy/LocalePolicy.FR-006.test.tsx --maxWorkers=2",
+      "result_line": "      Tests  6 passed (6)",
+      "last_line": "   Duration  1.46s (transform 325ms, setup 167ms, import 772ms, tests 90ms, environment 299ms)"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/locale-round2.test.tsx --maxWorkers=2",
+      "result_line": "      Tests  2 passed (2)",
+      "last_line": "   Duration  3.03s (transform 439ms, setup 161ms, import 937ms, tests 1.51s, environment 287ms)"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/version-actions/portal-version-actions.test.tsx --maxWorkers=2 --reporter=dot",
+      "result_line": "      Tests  30 passed (30)",
+      "last_line": "   Duration  6.12s (transform 330ms, setup 163ms, import 818ms, tests 4.66s, environment 328ms)"
+    }
+  ],
+  "checks": [
+    {
+      "command": "CI=true timeout 300 pnpm install --frozen-lockfile --prefer-offline",
+      "evidence_log_line": "Already up to date"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter @brightpath/portal typecheck",
+      "evidence_log_line": "portal typecheck: 0 errors (baseline 0, syntax-class 0)",
+      "last_line": "PASS",
+      "runs": 1
+    },
+    {
+      "command": "pnpm --filter @brightpath/portal exec eslint src/lib/api/academic-versions.ts src/lib/api/locale-policy.ts src/pages/academic/versions/AcademicTransitionActions.tsx src/pages/academic/versions/VersionTransitionAction.tsx src/pages/academic/versions/academic-transition-helpers.ts src/pages/academic/versions/CohortVersionsPage.tsx src/pages/academic/versions/StaffAssignmentsPage.tsx src/pages/settings/locale-policy/LocaleTransitionActions.tsx src/pages/settings/locale-policy/LevelStructuresPage.tsx src/pages/settings/locale-policy/SubjectVersionsPage.tsx src/tests/version-actions/portal-version-actions.test.tsx src/tests/version-actions/version-action-fixtures.tsx --no-warn-ignored --max-warnings=0 && printf 'PASS: changed portal files ESLint\\n'",
+      "evidence_log_line": "PASS: changed portal files ESLint"
+    },
+    {
+      "command": "node scripts/check-backend-jest-mount-scope.mjs && node --test scripts/script-tests-registered.test.mjs",
+      "evidence_log_line": "PASS: 7056 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+      "registration_result": "\u2139 pass 15",
+      "last_line": "\u2139 duration_ms 115.634791"
+    }
+  ],
+  "break_and_restore_proofs": [
+    {
+      "id": "J046",
+      "mutation": "Invert the common entry gate admitted -> !admitted (VersionTransitionAction.tsx:29). All five action-specific visibility tests fail for the intended reason.",
+      "kind": "mutation",
+      "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/version-actions/portal-version-actions.test.tsx --maxWorkers=2 -t visibility --reporter=verbose",
+      "evidence_log_line": " FAIL  src/tests/version-actions/portal-version-actions.test.tsx > J046 > visibility admits exactly this operation and fails closed without it",
+      "restored_evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/version-actions/portal-version-actions.test.tsx --maxWorkers=2 --reporter=dot",
+      "restored_evidence_log_line": "J046 visibility: absent without operation; present with exact operation"
+    },
+    {
+      "id": "J047",
+      "mutation": "Invert the common entry gate admitted -> !admitted (VersionTransitionAction.tsx:29). All five action-specific visibility tests fail for the intended reason.",
+      "kind": "mutation",
+      "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/version-actions/portal-version-actions.test.tsx --maxWorkers=2 -t visibility --reporter=verbose",
+      "evidence_log_line": " FAIL  src/tests/version-actions/portal-version-actions.test.tsx > J047 > visibility admits exactly this operation and fails closed without it",
+      "restored_evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/version-actions/portal-version-actions.test.tsx --maxWorkers=2 --reporter=dot",
+      "restored_evidence_log_line": "J047 visibility: absent without operation; present with exact operation"
+    },
+    {
+      "id": "J048",
+      "mutation": "Invert the common entry gate admitted -> !admitted (VersionTransitionAction.tsx:29). All five action-specific visibility tests fail for the intended reason.",
+      "kind": "mutation",
+      "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/version-actions/portal-version-actions.test.tsx --maxWorkers=2 -t visibility --reporter=verbose",
+      "evidence_log_line": " FAIL  src/tests/version-actions/portal-version-actions.test.tsx > J048 > visibility admits exactly this operation and fails closed without it",
+      "restored_evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/version-actions/portal-version-actions.test.tsx --maxWorkers=2 --reporter=dot",
+      "restored_evidence_log_line": "J048 visibility: absent without operation; present with exact operation"
+    },
+    {
+      "id": "J049",
+      "mutation": "Invert the common entry gate admitted -> !admitted (VersionTransitionAction.tsx:29). All five action-specific visibility tests fail for the intended reason.",
+      "kind": "mutation",
+      "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/version-actions/portal-version-actions.test.tsx --maxWorkers=2 -t visibility --reporter=verbose",
+      "evidence_log_line": " FAIL  src/tests/version-actions/portal-version-actions.test.tsx > J049 > visibility admits exactly this operation and fails closed without it",
+      "restored_evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/version-actions/portal-version-actions.test.tsx --maxWorkers=2 --reporter=dot",
+      "restored_evidence_log_line": "J049 visibility: absent without operation; present with exact operation"
+    },
+    {
+      "id": "J050",
+      "mutation": "Invert the common entry gate admitted -> !admitted (VersionTransitionAction.tsx:29). All five action-specific visibility tests fail for the intended reason.",
+      "kind": "mutation",
+      "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/version-actions/portal-version-actions.test.tsx --maxWorkers=2 -t visibility --reporter=verbose",
+      "evidence_log_line": " FAIL  src/tests/version-actions/portal-version-actions.test.tsx > J050 > visibility admits exactly this operation and fails closed without it",
+      "restored_evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/version-actions/portal-version-actions.test.tsx --maxWorkers=2 --reporter=dot",
+      "restored_evidence_log_line": "J050 visibility: absent without operation; present with exact operation"
+    }
+  ],
+  "earlier_runs": [
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/version-actions/portal-version-actions.test.tsx --maxWorkers=2",
+      "result": "      Tests  1 failed | 19 passed (20)",
+      "cause": "J048 old and new versions intentionally share MATH; fixed assertion to prove the original outside the new-version form, not global text uniqueness."
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/version-actions/portal-version-actions.test.tsx --maxWorkers=2 --reporter=verbose",
+      "result": "      Tests  7 failed | 23 passed (30)",
+      "cause": "Level rows were unmounted on offline, losing the new draft. Retained rows in memory; every submission still offline-denied. Added unconditional navigator cleanup to prevent cascading test-fixture failures."
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/version-actions/portal-version-actions.test.tsx --maxWorkers=2 --reporter=verbose",
+      "result": "      Tests  30 passed (30)",
+      "last_line": "   Duration  9.04s (transform 654ms, setup 488ms, import 1.52s, tests 5.68s, environment 1.08s)"
+    }
+  ],
+  "catalogue_entries_needed": [
+    {
+      "id": "J046",
+      "enabled_screen": "/academic/cohort-versions",
+      "binding": "POST /api/v1/academic/cohorts/:cohortKey/supersede",
+      "requirement": "BP-ACADEMIC-COHORT-001",
+      "catalogue_operation_id": "academic.cohort.supersede",
+      "needed": "Existing typed mutation entry must be admitted in the approved signed portal profile; screen must be enabled. Do not create a duplicate typed mutation entry.",
+      "read_dependencies": [
+        "GET /api/v1/academic/cohorts",
+        "GET /api/v1/me/capabilities"
+      ]
+    },
+    {
+      "id": "J047",
+      "enabled_screen": "/academic/staff-assignments",
+      "binding": "POST /api/v1/academic/assignments/:assignmentKey/supersede",
+      "requirement": "BP-ACADEMIC-ASSIGNMENT-001",
+      "catalogue_operation_id": "academic.assignment.supersede",
+      "needed": "Existing typed mutation entry must be admitted in the approved signed portal profile; screen must be enabled. Do not create a duplicate typed mutation entry.",
+      "read_dependencies": [
+        "GET /api/v1/academic/assignments",
+        "GET /api/v1/me/capabilities"
+      ]
+    },
+    {
+      "id": "J048",
+      "enabled_screen": "/academic/staff-assignments",
+      "binding": "POST /api/v1/academic/assignments/:assignmentKey/end",
+      "requirement": "BP-ACADEMIC-ASSIGNMENT-001",
+      "catalogue_operation_id": "academic.assignment.end",
+      "needed": "Existing typed mutation entry must be admitted in the approved signed portal profile; screen must be enabled. Do not create a duplicate typed mutation entry.",
+      "read_dependencies": [
+        "GET /api/v1/academic/assignments",
+        "GET /api/v1/me/capabilities"
+      ]
+    },
+    {
+      "id": "J049",
+      "enabled_screen": "/settings/locale-policy/level-structures",
+      "binding": "POST /api/v1/academic/level-structures/:id/supersede",
+      "requirement": "BP-ACADEMIC-LEVEL-001",
+      "catalogue_operation_id": "academic.level_structure.supersede",
+      "needed": "Existing typed mutation entry must be admitted in the approved signed portal profile; screen must be enabled. Do not create a duplicate typed mutation entry.",
+      "read_dependencies": [
+        "GET /api/v1/academic/level-structures",
+        "GET /api/v1/academic/level-structures/in-force",
+        "GET /api/v1/settings/locale-policy",
+        "GET /api/v1/me/capabilities"
+      ]
+    },
+    {
+      "id": "J050",
+      "enabled_screen": "/settings/locale-policy/subjects",
+      "binding": "POST /api/v1/academic/subject-versions/:id/supersede",
+      "requirement": "BP-ACADEMIC-SUBJECT-001",
+      "catalogue_operation_id": "academic.subject.supersede",
+      "needed": "Existing typed mutation entry must be admitted in the approved signed portal profile; screen must be enabled. Do not create a duplicate typed mutation entry.",
+      "read_dependencies": [
+        "GET /api/v1/academic/subject-versions",
+        "GET /api/v1/academic/subject-versions/in-force",
+        "GET /api/v1/settings/locale-policy",
+        "GET /api/v1/me/capabilities"
+      ]
+    }
+  ],
+  "release_scope": "No catalogue/profile/enabled-screen list edited. Build-only; no runtime activation, graph admission, production or release-readiness claim. Existing typed mutation entries: release-catalogue.entries.ts:3934,4014,4054,3739,3818 respectively.",
+  "behavior": "MUI inline forms use generated API_OPERATIONS route metadata through backendApi (shared same-origin BFF transport). Each mutation carries reviewed base version and per-action intent. Locale mutations bind organization query and Idempotency-Key. Refused drafts remain guarded; unknown outcomes freeze entries and reuse identical payload/intent. Success renders the complete acknowledged next version beside the original reviewed row; no in-place list overwrite. Reload to review the latest list before another edit.",
+  "follow_ups": [
+    "Release owner must admit the listed screens, mutation identities and page-read dependencies in the approved profile before runtime use. No activation authorized here."
+  ],
+  "unrun": [
+    "Docker, browser, port 8080 server, whole test suites, production build, canonical backend verification, deployment and hosted services: outside this bounded task.",
+    "Backend coverage and database persistence probes: no backend or database writes changed."
+  ],
+  "LESSONS": [
+    "Offline unmounted the level draft | retain already-loaded rows in component memory | LevelStructuresPage.tsx:158 conditioned editor subtree on online | per-action offline test asserts no request and beforeunload still guarded | failing J049 offline assertion followed by 30 passed after fix.",
+    "Historical and next versions share labels | scope original proof outside new-version form | portal-version-actions.test.tsx global getByText assumed uniqueness | assert original outside form and acknowledged server id inside | J048 duplicate MATH failure followed by DTO/stale/success PASS.",
+    "Async DOM submit violated no-misused-promises | void handled promise in DOM callback | VersionTransitionAction.tsx:66 | package ESLint on every changed portal file | no-misused-promises error followed by PASS: changed portal files ESLint.",
+    "Ambiguous patch refused before writing | re-read clients and anchor insertions to unique symbols | initial V4A used an isolated closing brace | patch validation fails closed on nonunique matches | failed patch modified no files; uniquely anchored V4A applied.",
+    "Tool kernel state was evicted | rebuild evidence from actual completed output already in session | execute_code persistent results variable was absent | do not depend on prior kernel state for evidence | NameError stopped the evidence write before any partial report was created."
+  ]
+}

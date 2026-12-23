@@ -132,4 +132,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // backend/src/academic-publication/academic-publication-grades.controller.ts:60,83.
   // Append after attendance so existing grant landing routes stay unchanged.
   '/grades/class-entry': 'BP-GRADE-DRAFT-001',
+  // INV-AUTHZ-343 / -344: the platform operator's own route operation, never the
+  // school requirement it shares. AdministratorInvitationPage calls only POST
+  // /platform/tenants/:tenantId/administrator-invitations, which the handler
+  // authorizes by a live platform grant. Appended last: no grant home moves.
+  '/platform-admin/administrator-invitations': 'identity.platform_administrator.invitation_issue',
 });

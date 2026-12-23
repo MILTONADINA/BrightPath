@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:450710d00ad364c11d6fb94d2aa8c4729567243f6b7b4b316a976f0ceaa69342",
-  "count": 3331,
+  "digest": "sha256:3a97e726c1a163ff8171f46f00b8c331aca444ab92ebec8a7fe39c140a005da4",
+  "count": 3333,
   "unclassified_count": 67,
   "operations": [
     {
@@ -16806,6 +16806,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/grades/rubrics-scoring.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/schools/:organizationId/staff-candidates",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/schools/:organizationId/staff-candidates",
+      "owning_module": "staff",
+      "auth_class": "supabase-session",
+      "guards": [
+        "HiringAdministratorGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/staff/hire/hire-existing-member.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/search",
@@ -39674,6 +39688,21 @@
       ],
       "public_marker": false,
       "source": "backend/src/learner-onboard/learner-onboard.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/schools/:organizationId/staff-records",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/schools/:organizationId/staff-records",
+      "owning_module": "staff",
+      "auth_class": "supabase-session",
+      "guards": [
+        "HiringAdministratorGuard",
+        "RequireIdempotencyKeyGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/staff/hire/hire-existing-member.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/security-ops/incidents",

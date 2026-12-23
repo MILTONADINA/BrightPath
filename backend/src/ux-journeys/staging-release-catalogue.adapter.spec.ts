@@ -66,6 +66,9 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
     // pending ids and duty (FR-009d, e) and the named capabilities (FR-009a).
     const ids = [
       'BP-ATTENDANCE-POLICY-001',
+      // Reason: FR-009d and FR-009e publish the pending ids and duty here.
+      // Ledger BM-126, BM-139, BM-147. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+      // supervisor ruling 2026-12-23, owner confirms before main
       'BP-EMPLOYMENT-HIRE-001',
       'BP-ENROLMENT-SECTION-LINK-001:APPROVE',
       'BP-GRADE-PUBLISH-001',

@@ -7,27 +7,25 @@
 import { ExecutionContext, INestApplication, Logger } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
-import { spawn, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { join, resolve } from 'node:path';
-import { createInterface } from 'node:readline';
 import request = require('supertest');
 import { attachSnapshot } from '../../auth-ceremonies/authorization-snapshot.helper';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { IdempotencyInterceptor } from '../../common/interceptors/idempotency.interceptor';
 import { PrismaModule } from '../../prisma/prisma.module';
 import { PrismaService } from '../../prisma/prisma.service';
+import {
+  startReleaseAuthorityDb,
+  type ReleaseAuthorityDb,
+} from '../../release-authority/testing/release-authority-pglite.fixtures';
 import { StaffHireModule } from './hire-existing-member.module';
 
 const REPO = resolve(__dirname, '../../../..');
-const SERVER = join(
-  __dirname,
-  '../../release-authority/testing/release-authority-pglite.server.mjs',
-);
 
 jest.setTimeout(300_000);
 
-let server: ChildProcess;
+let db: ReleaseAuthorityDb;
 let prisma: PrismaService;
 let app: INestApplication;
 let tenant: string;
@@ -89,28 +87,13 @@ async function person(
 }
 
 beforeAll(async () => {
-  server = spawn(process.execPath, [SERVER], {
-    stdio: ['pipe', 'pipe', 'inherit'],
-    env: {
-      ...process.env,
-      RELEASE_AUTHORITY_PGLITE_PROFILE: 'boot-sign-in',
-      MIGRATIONS_DIR: join(REPO, 'supabase/migrations'),
-      PGLITE_REPLAY_MODULE: join(
-        REPO,
-        'scripts/lib/pglite-whole-chain-replay.mjs',
-      ),
-    },
-  });
-  const port = await new Promise<number>((done, fail) => {
-    server.once('exit', () => fail(new Error('PGlite server exited early')));
-    createInterface({ input: server.stdout! }).once('line', (line) =>
-      done((JSON.parse(line) as { port: number }).port),
-    );
-  });
-  process.env.DATABASE_URL = `postgresql://postgres@127.0.0.1:${port}/postgres`;
-  process.env.PG_POOL_MAX = '1';
-  prisma = new PrismaService();
-  await prisma.$connect();
+  process.env.MIGRATIONS_DIR = join(REPO, 'supabase/migrations');
+  process.env.PGLITE_REPLAY_MODULE = join(
+    REPO,
+    'scripts/lib/pglite-whole-chain-replay.mjs',
+  );
+  db = await startReleaseAuthorityDb('boot-sign-in');
+  prisma = db.prisma;
 
   tenant = randomUUID();
   await prisma.tenants.create({
@@ -153,11 +136,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await app?.close();
-  await prisma?.$disconnect();
-  server.removeAllListeners('exit');
-  const closed = new Promise<void>((done) => server.once('exit', () => done()));
-  server.stdin!.end();
-  await closed;
+  await db?.stop();
 });
 
 const hire = (userId: string, principal = admin) =>

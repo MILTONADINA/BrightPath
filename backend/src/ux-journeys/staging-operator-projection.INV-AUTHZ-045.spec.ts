@@ -304,6 +304,9 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
     await expect(answered({ sub: ADMIN, tenant_id: TENANT })).resolves.toEqual([
       'BP-ACADEMIC-COHORT-001',
       'BP-AUDIT-SEARCH-001',
+      // Reason: FR-009d answers the administrator the pending hire and named ids.
+      // Ledger BM-126, BM-139. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+      // supervisor ruling 2026-12-23, owner confirms before main
       'BP-EMPLOYMENT-HIRE-001',
       'BP-ENROLMENT-CREATE-001',
       'BP-GRANT-ISSUE-001',

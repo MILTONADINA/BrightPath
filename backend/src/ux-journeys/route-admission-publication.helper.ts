@@ -38,16 +38,20 @@ export async function pendingPublishedTo(
   return [...ids];
 }
 
-const families = () => Object.entries(APPROVER_DUTY_FAMILIES);
+type DutyFamily = keyof typeof APPROVER_DUTY_FAMILIES;
+/** Typed keys, so the approver family census can read what is asked (FR-029). */
+const families = () =>
+  (Object.keys(APPROVER_DUTY_FAMILIES) as DutyFamily[]).map((family) => ({
+    family,
+    id: APPROVER_DUTY_FAMILIES[family].id,
+  }));
 const dutyOf = (id: string) => `${id}:APPROVE`;
 
 /** Each family's row and approve duty, where the row is listed. */
 export function approverDutyVocabulary(
   listed: (row: string) => boolean,
 ): [string, string][] {
-  return families().flatMap(([, { id }]) =>
-    listed(id) ? [[id, dutyOf(id)]] : [],
-  );
+  return families().flatMap(({ id }) => (listed(id) ? [[id, dutyOf(id)]] : []));
 }
 
 /**
@@ -67,7 +71,7 @@ export async function approverDutiesOf(
     user: { tenant_id: tenantId },
   });
   const duties: string[] = [];
-  for (const [family, { id }] of families()) {
+  for (const { family, id } of families()) {
     if (!listed(id)) continue;
     if (await approvers.isNamedApprover(actingSchoolId, family, actorId))
       duties.push(dutyOf(id));

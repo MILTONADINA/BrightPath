@@ -76,6 +76,9 @@ const PENDING_REGISTRATION = [
     ledger: 'BM-041',
   },
   // PENDING REGISTRATION: hire an existing member (BM-070), one requirement.
+  // Reason: no register row names hiring an existing member.
+  // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+  // supervisor ruling 2026-12-23, owner confirms before main
   {
     operation: 'employment.existing_member.candidates.read',
     requirement: 'BP-EMPLOYMENT-HIRE-001',

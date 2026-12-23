@@ -13,11 +13,20 @@ import {
 
 /** Ids with no register row yet, and the role grant at the school that admits. */
 export const PENDING_SCHOOL_ADMISSIONS = {
+  // Reason: hiring has no register row (feature 17 D17-HIRE).
+  // Ledger BM-070, BM-126. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+  // supervisor ruling 2026-12-23, owner confirms before main
   hire: { id: 'BP-EMPLOYMENT-HIRE-001', role: 'school_administrator' },
+  // Reason: no registered id fits the grant and withdrawal rows (BM-139).
+  // Ledger BM-139, BM-126. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+  // supervisor ruling 2026-12-23, owner confirms before main
   named_capability: {
     id: 'BP-NAMED-CAPABILITY-001',
     role: 'school_administrator',
   },
+  // Reason: the approver rows cite the same one requirement.
+  // Ledger BM-139, BM-126. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+  // supervisor ruling 2026-12-23, owner confirms before main
   named_approver: {
     id: 'BP-NAMED-CAPABILITY-001',
     role: 'school_administrator',
@@ -29,6 +38,9 @@ export const PENDING_SCHOOL_ADMISSIONS = {
  * REGISTRATION id: that id, and the catalogue operation that approves.
  */
 export const APPROVER_DUTY_FAMILIES = {
+  // Reason: no release selector reads a disabled marker, so a list A id would enable the rows.
+  // Ledger BM-147, BM-126. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+  // supervisor ruling 2026-12-23, owner confirms before main
   cohort_section_link: {
     id: 'BP-ENROLMENT-SECTION-LINK-001',
     operation: 'enrolment.cohort_section_link.publish',

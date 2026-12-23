@@ -193,6 +193,15 @@ describe('BP-GRADE-PUBLISH-001 FR-020 awaiting-publication read: rows', () => {
     expect(second.next_cursor).toBeNull();
   });
 
+  it('BP-GRADE-PUBLISH-001 FR-020 a cursor naming a row of another school pages like one naming no row', async () => {
+    const own = [row(1, 1, 'APPROVED'), row(3, 1, 'APPROVED')];
+    const foreign = row(2, 1, 'APPROVED', { organization_id: OTHER_SCHOOL });
+    const cursor = foreign.learner_id;
+    await expect(
+      read(school([...own, foreign]).prisma, { cursor }),
+    ).resolves.toEqual(await read(school(own).prisma, { cursor }));
+  });
+
   it("BP-GRADE-PUBLISH-001 FR-020 refuses another school's assessment before reading any version", async () => {
     const { prisma, queryRaw } = school([row(1, 1, 'APPROVED')]);
     await expect(

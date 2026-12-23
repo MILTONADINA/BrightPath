@@ -231,6 +231,17 @@ describe('BP-GRADE-DRAFT-001 FR-022 teacher assessment list: rows', () => {
     ).resolves.toMatchObject({ items: [] });
   });
 
+  it('BP-GRADE-DRAFT-001 FR-022 a cursor naming a row of another school pages like one naming no row', async () => {
+    const own = [legacy(1), legacy(3)];
+    const foreign = legacy(2, { organization_id: OTHER_SCHOOL });
+    const cursor = foreign.id;
+    await expect(
+      read(school([assignment(TEACHER)], [...own, foreign], []), { cursor }),
+    ).resolves.toEqual(
+      await read(school([assignment(TEACHER)], own, []), { cursor }),
+    );
+  });
+
   it('BP-GRADE-DRAFT-001 FR-022 pages both kinds by one keyset of at most 100', async () => {
     const assessments = Array.from({ length: 60 }, (_, i) => legacy(2 * i + 1));
     const definitions = Array.from({ length: 41 }, (_, i) =>

@@ -53,6 +53,7 @@ const VERSION_2 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const VERSION_3 = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const APPROVE = 'BP-GRADE-APPROVE-001';
 const PUBLISH = 'BP-GRADE-PUBLISH-001';
+const LEARNERS = 'BP-LEARNER-ONBOARD-BATCH-001';
 const CORRECT = 'BP-GRADE-CORRECT-001';
 const WITHDRAW = 'BP-GRADE-WITHDRAW-001';
 const HISTORY_DUTIES = [APPROVE, CORRECT, WITHDRAW];
@@ -124,8 +125,9 @@ function signIn(name: string, roles: string[], operations: string[], held = oper
     if (url === `/grades/assessments/${ASSESSMENT}/detail`) {
       if (![APPROVE, PUBLISH, CORRECT, WITHDRAW].some((duty) => held.includes(duty))) return Promise.reject(refused());
       return Promise.resolve({ data: {
-        id: ASSESSMENT, name: 'Midterm', type: 'exam', max_marks: 100,
-        statistics: { count: 1, average: 70, highest: 70, lowest: 70, passRate: null },
+        // The shape the server returns for a definition: no statistics.
+        id: ASSESSMENT, name: 'Midterm', type: 'definition', status: 'defined', max_marks: '100',
+        class_name: 'Form 2', subject_name: 'Mathematics', term_name: 'Term 1',
       } });
     }
     if (url === `${BASE}/review-queue`) {
@@ -135,6 +137,14 @@ function signIn(name: string, roles: string[], operations: string[], held = oper
         items: [{ learner_name: 'Esi Asante', actor_is_preparer: false, reviews: [], version: versions[0] }],
         pagination: 'LIVE_KEYSET', next_cursor: null,
       } });
+    }
+    // The student list admits the learner grant or a staff role label.
+    if (url === '/students') {
+      if (!held.includes(LEARNERS) && !roles.includes('admin')) return Promise.reject(refused());
+      return Promise.resolve({
+        data: [{ id: LEARNER, first_name: 'Esi', last_name: 'Asante', admission_number: 'A-1' }],
+        meta: { total: 1, page: 1, limit: 20, hasMore: false },
+      });
     }
     if (url === `${BASE}/awaiting-publication`) {
       if (!held.includes(PUBLISH)) return Promise.reject(refused());
@@ -212,11 +222,11 @@ async function openHistoryFromPublished() {
   return screen.findByTestId('grade-history-panel');
 }
 
-/** An approved version is not published yet, so it is reached by learner id. */
+/** Choose the learner from the school's list; nothing is typed as an id. */
 async function openHistoryByLearner() {
   fireEvent.click(await screen.findByRole('tab', { name: 'History' }));
-  fireEvent.change(screen.getByLabelText('Learner id'), { target: { value: LEARNER } });
-  fireEvent.click(screen.getByRole('button', { name: 'Show history' }));
+  fireEvent.mouseDown(await screen.findByRole('combobox', { name: 'Find a learner' }));
+  fireEvent.click(await screen.findByRole('option', { name: 'Esi Asante (A-1)' }));
   return screen.findByTestId('grade-history-panel');
 }
 
@@ -269,7 +279,7 @@ describe('J052 BP-GRADE-PUBLISH-001 feature 01: publish through /grades/manager'
   });
 
   it('J052 BP-GRADE-PUBLISH-001 feature 01: an admitted user publishes the approved version and sees it published', async () => {
-    signIn('administrator', [], [PUBLISH, CORRECT, WITHDRAW]);
+    signIn('administrator', [], [PUBLISH, CORRECT, WITHDRAW, LEARNERS]);
     await publish();
 
     expect(within(await historyLine(3)).getByText('Published')).toBeInTheDocument();
@@ -332,7 +342,17 @@ describe('J052 BP-GRADE-PUBLISH-001 feature 01: publish through /grades/manager'
   }, SLOW);
 });
 
-describe('J053BP-GRADE-CORRECT-001 feature 01: correct through /grades/manager', () => {
+describe('J053 BP-GRADE-CORRECT-001 feature 01: correct through /grades/manager', () => {
+  it('BP-GRADE-CORRECT-001 FR-021: a grant-only administrator opens a history by choosing the learner', async () => {
+    versions = [version(VERSION_2, 2, 'PUBLISHED')];
+    signIn('administrator', [], [PUBLISH, CORRECT, WITHDRAW, LEARNERS]);
+    await openWorkspace();
+    const panel = await openHistoryByLearner();
+
+    expect(within(panel).getByRole('button', { name: 'Correct' })).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Learner id' })).toBeNull();
+  }, SLOW);
+
   async function correct() {
     await openWorkspace();
     const panel = await openHistoryFromPublished();

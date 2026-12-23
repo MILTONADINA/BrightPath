@@ -150,7 +150,8 @@ function AssessmentsOverview() {
             <Table>
               <TableHeader><TableRow><TableHead>Assessment</TableHead><TableHead>Type</TableHead><TableHead sx={{ textAlign: 'center' }}>Max Marks</TableHead><TableHead sx={{ textAlign: 'center' }}>Weight</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead><TableHead sx={{ textAlign: 'center' }}>Publication</TableHead></TableRow></TableHeader>
               <TableBody>
-                {typedGrades.slice(0, 30).map((a) => (
+                {/* FR-021: every listed assessment keeps its way in; none is cut off. */}
+                {typedGrades.map((a) => (
                   <TableRow key={a.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{a.name}</TableCell>
                     <TableCell><Badge variant={typeColors[a.type] || "outline"}>{a.type}</Badge></TableCell>

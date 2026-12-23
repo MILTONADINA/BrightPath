@@ -292,6 +292,18 @@ describe('BP-GRADE-APPROVE-001 FR-021 publication lists read both kinds', () => 
     );
   });
 
+  it('BP-GRADE-APPROVE-001 FR-021 a definitions cursor naming another school pages like one naming no row', async () => {
+    const store = world();
+    await define(store, 'test');
+    const after = `definitions:${foreignDefinitions(store).sibling}`;
+    const withRow = await list(store, 100, after);
+    const foreignAt = (store.seed.definitions as Where[]).findIndex((d) =>
+      after.endsWith(String(d.id)),
+    );
+    store.seed.definitions.splice(foreignAt, 1);
+    expect((await list(store, 100, after)).data).toEqual(withRow.data);
+  });
+
   it('BP-GRADE-APPROVE-001 FR-021 pages the legacy list and then the definitions, each by its own cursor', async () => {
     const store = world();
     await define(store, 'test');

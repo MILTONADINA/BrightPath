@@ -92,6 +92,9 @@
 - **FR-016** (BP-GRANT-REVOKE-001): Revoking MUST remove one live grant without deleting the principal or unrelated grants; direct invocation, stale token, offline replay, job, event and file paths and reinstatement races MUST satisfy `BP-REVOCATION-001`.
 - **FR-017** (BP-GRANT-REVOKE-001): At effective exit, specified access MUST be revoked at the next protected boundary while authorized payslip access and indeterminate payroll recovery are preserved, and each asset, handover and retention work item MUST be reported separately under interruption.
 - **FR-018** (BP-GRANT-REVOKE-001): A revoked entitlement or relationship MUST remove the action; the direct URL, deep link, server read and offline replay MUST all deny it, and hidden navigation alone MUST NOT satisfy the criterion.
+- **FR-019** (BP-BLUEPRINT-0128-001, INV-AUTHZ-350): A platform route MUST admit only a tenant-less principal holding a live platform-operator grant; a `platform_admin` or `super_admin` role row without that grant, or a row scoped to a tenant or school, MUST create no authority.
+- **FR-020** (BP-GRANT-REVOKE-001, INV-AUTHZ-350): Revoking or expiring the platform-operator grant MUST end platform access on the next request, including cross-school money and tenant writes, without changing or deleting the role row.
+- **FR-021** (BP-BLUEPRINT-0135-001, INV-AUTHZ-350): Every direct reader of role rows (role-mutation ceilings, control-plane capability reads, the current-authority projection) MUST apply the same rule as the request snapshot, and a dropped label MUST NOT remove the second-factor requirement it carried.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
@@ -448,6 +451,16 @@ BLUEPRINT.md sections 2.3 (identity, principal, membership and relation), 4.5 (r
 *   **And** it never falls back to role rank or tenant-only access
 *   **And** an operation declared without authorization metadata fails closed and fails the CI registry check
 *   **And** the outcome is recorded against `BP-BLUEPRINT-0138-AC-001` and its evidence appears in the Test Coverage Map
+
+---
+
+#### Scenario: BP-BLUEPRINT-0128-AC-001 (platform operator): a role row without a live grant is refused (FR-019, FR-020, FR-021)
+
+*   **Given** principals holding only a `platform_admin` role row: with no grant, with a revoked grant, with an expired grant, and a school user whose row is scoped to their tenant
+*   **When** each calls every route that requires the platform role
+*   **Then** every route refuses every one of them
+*   **And** a tenant-less principal holding the row and a live platform-operator grant is answered as before
+*   **And** a revoked operator creates no invoice against a school, and a school user with a tenant-scoped row changes no other school's plan
 
 ---
 

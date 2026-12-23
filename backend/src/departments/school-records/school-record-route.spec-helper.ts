@@ -5,8 +5,10 @@
  */
 import 'reflect-metadata';
 import { type Type, ValidationPipe } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Test } from '@nestjs/testing';
+import { ReleaseAdmissionGuard } from '../../common/guards/release-admission.guard';
 import { ReleaseOperationGuard } from '../../common/guards/release-operation.guard';
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
 import { RELEASE_CATALOGUE_ENTRIES_TOKEN } from '../../release-catalogue/release-catalogue.tokens';
@@ -26,7 +28,13 @@ export const validate = (
   type: 'body' | 'query' = 'body',
 ): Promise<object> => pipe.transform(value, { type, metatype });
 
-/** The release guard's answer for one handler in a release runtime. */
+/**
+ * The answer of the two release guards, in the application's order, for one
+ * handler in a release runtime. The operation guard only denies what is not
+ * catalogued and defers a catalogued entry (INV-AUTHZ-028); admission is the
+ * admission guard's decision, so both run. No admitter is bound, as for a route
+ * that no signed manifest names.
+ */
 export async function releaseAnswer(
   controller: Type<object>,
   handler: string,
@@ -53,10 +61,14 @@ export async function releaseAnswer(
   const method: unknown = Reflect.get(prototype, handler);
   if (typeof method !== 'function') throw new Error(`no handler ${handler}`);
   const context = new ExecutionContextHost([{}], controller, method);
+  const admission = new ReleaseAdmissionGuard(new Reflector());
   const previous = process.env.NODE_ENV;
   process.env.NODE_ENV = 'production';
   try {
-    return await guard.canActivate(context);
+    return (
+      (await admission.canActivate(context)) &&
+      (await guard.canActivate(context))
+    );
   } finally {
     process.env.NODE_ENV = previous;
   }

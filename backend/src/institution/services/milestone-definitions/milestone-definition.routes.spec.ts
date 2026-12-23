@@ -50,7 +50,9 @@ describe('milestone definition routes', () => {
     for (const handler of ['draft', 'publish', 'list']) {
       await expect(
         releaseAnswer(MilestoneDefinitionController, handler),
-      ).rejects.toMatchObject({ code: 'RELEASE.OPERATION.DISABLED' });
+      ).rejects.toMatchObject({
+        response: { code: 'RELEASE_AUTHORITY_UNAVAILABLE' },
+      });
     }
   });
 

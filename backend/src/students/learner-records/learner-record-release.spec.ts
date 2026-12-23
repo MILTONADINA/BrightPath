@@ -17,6 +17,8 @@ describe('learner record routes in a release runtime', () => {
   it.each(handlers)('refuses %s', async (handler) => {
     await expect(
       releaseAnswer(LearnerRecordController, handler),
-    ).rejects.toMatchObject({ code: 'RELEASE.OPERATION.DISABLED' });
+    ).rejects.toMatchObject({
+      response: { code: 'RELEASE_AUTHORITY_UNAVAILABLE' },
+    });
   });
 });

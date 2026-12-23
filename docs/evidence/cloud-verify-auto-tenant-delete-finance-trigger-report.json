@@ -34,7 +34,7 @@
     {
       "id": "AC1",
       "result": "PASS",
-      "proof": "Migration reverted to the original body: 4 failed, 4 passed (the three AC1 removal tests and AC4), with 23503 finance_materialization_generations_tenant_id_fkey. Restored: 8 passed, 8 total. My own run of the runner: all three removals fail before and succeed after. The 'names the other blockers' test passes without the change by design; making those two keys ON DELETE CASCADE turns it red (1 failed)."
+      "proof": "Migration reverted to the original body: 4 failed, 4 passed (the three AC1 removal tests and AC4), with 23503 finance_materialization_generations_tenant_id_fkey. Rerun on the restored tree after all mutants: 8 passed, 8 total. My own run of the runner: all three removals fail before and succeed after. The 'names the other blockers' test passes without the change by design; making those two keys ON DELETE CASCADE turns it red (1 failed). 'Any other blocker is named' is read as the blockers the test's own removal meets, which are those two keys; the whole-database list is brief step 4, which has no criterion (see the first finding)."
     },
     {
       "id": "AC2",
@@ -111,8 +111,8 @@
     "Real PostgreSQL: no Docker. Not run: scripts/run-r124-finance-postgres-regression.sh and the real-server migration replay. r124_finance_relation_coherence.test.mjs loads only 20260826090000 by name, so it does not exercise the new function body.",
     "Function and tenants table ownership on a real or hosted server: checked only on the PGlite replay.",
     "Concurrent tenant removal against a live finance write: PGlite has one connection.",
-    "The builder's probe counts (45 tenant keys refused; 91 delete triggers refused, 7 allowed) and the throwaway-database claims about bp_native_session_custody_on_delete and bff_end_support_on_session_change were not reproduced; the script that produced the list is not committed.",
+    "The builder's probe counts (45 tenant keys refused; 91 delete triggers refused, 7 allowed) and the throwaway-database claims about bp_native_session_custody_on_delete and bff_end_support_on_session_change were not reproduced; the script that produced the list is not committed. They feed no criterion; I checked list membership and citations myself.",
     "Other SET NULL paths into column-specific UPDATE triggers (for example transport_trips) were not probed.",
-    "Whole scripts/ci-local-gates.sh not run. Gate [84] repo-contract floor (439) was not raised for the 8 new tests; that file is outside the builder's Lane."
+    "Whole scripts/ci-local-gates.sh not run. Note for the wiring owner, not a defect: the gate [84] repo-contract floor (439) is a minimum, so it passes with the 8 new tests; raising it would also protect them from removal."
   ]
 }

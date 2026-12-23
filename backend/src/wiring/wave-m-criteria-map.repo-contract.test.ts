@@ -9,6 +9,26 @@ const ROOT = join(__dirname, '..', '..', '..');
 const MAP = join(ROOT, 'docs', 'evidence', 'b86-wave-m-criteria-map.json');
 const ITEMS = ['J141', 'J142'];
 
+/**
+ * The only files whose text is read, listed literally: every one is a test
+ * file, so this check never reads product source (INV-VERIFY-024). A map that
+ * names any other file as a test is reported.
+ */
+const TEST_TEXT = new Map(
+  [
+    'backend/src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts',
+    'backend/src/disciplinary/conduct/conduct-authority-named-approver.spec.ts',
+    'backend/src/disciplinary/conduct/conduct-authority-race.postgres.integration.spec.ts',
+    'backend/src/wiring/wave-m-authority.http.spec.ts',
+    'backend/src/wiring/wave-m-catalogue.repo-contract.test.ts',
+    'backend/src/wiring/wave-m-registration.spec.ts',
+    'backend/src/wiring/wave-m-release.spec.ts',
+    'backend/src/wiring/wave-m.wiring.module.spec.ts',
+    'docs/evidence/b86-wave-m-named-approver.test.mjs',
+    'docs/evidence/module-conduct-persistence.test.mjs',
+  ].map((testFile) => [testFile, readFileSync(join(ROOT, testFile), 'utf8')]),
+);
+
 interface Entry {
   item: string;
   clause: string[];
@@ -29,10 +49,12 @@ function findings(entries: readonly Entry[]): string[] {
     if (!e.clause?.length || !e.criterion) out.push(`${e.item}: no clause`);
     if (!e.test?.length || !e.code?.length) out.push(`${e.item}: empty`);
     if (!Array.isArray(e.missing)) out.push(`${e.item}: missing not stated`);
-    for (const { file, name } of e.test ?? [])
+    for (const { file, name } of e.test ?? []) {
+      const text = TEST_TEXT.get(file);
       if (!existsSync(join(ROOT, file))) out.push(`no test file ${file}`);
-      else if (!readFileSync(join(ROOT, file), 'utf8').includes(name))
-        out.push(`no test "${name}" in ${file}`);
+      else if (text === undefined) out.push(`not a listed test file ${file}`);
+      else if (!text.includes(name)) out.push(`no test "${name}" in ${file}`);
+    }
     for (const file of e.code ?? [])
       if (!existsSync(join(ROOT, file))) out.push(`no code file ${file}`);
   }
@@ -59,4 +81,13 @@ it('reports a missing item and a test file that does not exist', () => {
       ...rest,
     ]),
   ).toContain('no test file backend/src/no-such.spec.ts');
+});
+
+it('reports a file that is not one of the listed test files as a test', () => {
+  const [first, ...rest] = read();
+  const file =
+    'backend/src/disciplinary/conduct/conduct-purpose-grant.service.ts';
+  expect(
+    findings([{ ...first, test: [{ file, name: 'issue' }] }, ...rest]),
+  ).toContain(`not a listed test file ${file}`);
 });

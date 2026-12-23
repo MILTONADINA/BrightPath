@@ -21,6 +21,7 @@ import { GrantIssueDialog } from './GrantIssueDialog';
 import { GrantRevokeDialog } from './GrantRevokeDialog';
 import { GrantRequestStatus } from './GrantRequestStatus';
 import { PrincipalSessionRevokePanel } from './PrincipalSessionRevokePanel';
+import { ApproversEntry } from './approvers/ApproversEntry';
 import { sessionRevokeAdmitted } from './session-revoke-api';
 import { useGuardedLeave, useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
 import { EMPTY_GRANT_ISSUE, hasGrantIssueInput } from './grant-issue-draft';
@@ -177,6 +178,7 @@ function GrantWorkspace({
           You can grant only what you can do yourself within your delegation authority. Access
           changes need a connection.
         </Typography>
+        {access.issue && <ApproversEntry />}
         {!online && (
           <Alert severity="warning">
             Access changes need a connection. Reconnect before retrying.

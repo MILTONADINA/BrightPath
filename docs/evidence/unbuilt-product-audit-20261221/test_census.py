@@ -200,11 +200,15 @@ PORTAL = {
                    "export function unused() {\n  return api.get('/unused');\n}\n"
                    "export const things = {\n  shown: () => api.get('/shown'),\n"
                    "  hidden: () => api.get('/hidden'),\n};\n"),
+    'src/hooks.ts': ("export function useThings() {\n  const kept = () => api.get('/kept');\n"
+                     "  const dropped = () => api.get('/dropped');\n  const other = () => api.get('/other');\n"
+                     "  const inner = () => api.get('/inner');\n  inner();\n"
+                     "  return { kept, dropped, renamed: other };\n}\n"),
     'src/barrel.ts': "export { unused, used } from './api';\n",
     'src/main.tsx': ("import App from './App';\nimport { things } from './api';\n"
                      "things.shown();\nApp();\n"),
-    'src/App.tsx': ("import { used } from './barrel';\nconst Lazy = () => import('./Lazy');\n"
-                    "export default function App() {\n  used();\n  return Lazy;\n}\n"),
+    'src/App.tsx': ("import { used } from './barrel';\nimport { useThings } from './hooks';\nconst Lazy = () => import('./Lazy');\n"
+                    "export default function App() {\n  used();\n  const { kept } = useThings();\n  kept();\n  return Lazy;\n}\n"),
     'src/Lazy.tsx': "export default function Lazy() {\n  return api.get('/lazy');\n}\n",
     'src/Orphan.tsx': "export function Orphan() {\n  return api.get('/orphan');\n}\n",
     'src/Orphan.test.tsx': "import { Orphan } from './Orphan';\nimport { unused } from './api';\nOrphan();\nunused();\n",
@@ -241,11 +245,14 @@ class Reach(unittest.TestCase):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(text)
             lines = {'used': 'src/api.ts:2', 'unused': 'src/api.ts:5', 'shown': 'src/api.ts:8',
-                     'hidden': 'src/api.ts:9', 'lazy': 'src/Lazy.tsx:2', 'orphan': 'src/Orphan.tsx:2'}
+                     'hidden': 'src/api.ts:9', 'lazy': 'src/Lazy.tsx:2', 'orphan': 'src/Orphan.tsx:2',
+                     'kept': 'src/hooks.ts:2', 'dropped': 'src/hooks.ts:3', 'renamed': 'src/hooks.ts:4',
+                     'inner': 'src/hooks.ts:5'}
             answer = census.reach(Path(temp), ['apps/portal/' + at for at in lines.values()])
         got = {name: answer.get('apps/portal/' + at, {}).get('reached') for name, at in lines.items()}
         self.assertEqual(got, {'used': True, 'unused': False, 'shown': True, 'hidden': False,
-                               'lazy': True, 'orphan': False})
+                               'lazy': True, 'orphan': False,
+                               'kept': True, 'dropped': False, 'renamed': False, 'inner': True})
 
     def test_every_row_with_a_call_says_whether_it_is_reached(self):
         result = census.current(ROOT)

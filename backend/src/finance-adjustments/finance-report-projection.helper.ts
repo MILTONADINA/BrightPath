@@ -42,6 +42,8 @@ export interface CohortProjection {
 export interface CohortFilter {
   asOf: Date;
   payerRef?: string;
+  /** PAYER-TEXT-4: exact, already trimmed payer text of the settlement. */
+  payerText?: string;
   studentId?: string;
 }
 
@@ -53,6 +55,7 @@ export function settlementCohortWhere(
     ...leafWhere(p),
     created_at: { lte: f.asOf },
     ...(f.payerRef ? { payer_ref: f.payerRef } : {}),
+    ...(f.payerText ? { payer_text: f.payerText } : {}),
     ...(f.studentId ? { student_id: f.studentId } : {}),
   };
 }
@@ -66,6 +69,10 @@ function correctionWhere(
     ...leafWhere(p),
     created_at: { lte: f.asOf },
     ...(f.payerRef ? { payer_ref: f.payerRef } : {}),
+    // A correction counts under its SOURCE's payer text, so a net total never
+    // loses a reversal written under another spelling. The composite relation
+    // binds the source to the same tenant and school.
+    ...(f.payerText ? { source: { is: { payer_text: f.payerText } } } : {}),
     ...(f.studentId ? { student_id: f.studentId } : {}),
   };
   if (approved) {
@@ -143,6 +150,8 @@ export async function projectCohort(
         f.studentId ?? null,
         sourceVersion,
         groups,
+        // Appended only when filtered, so earlier digests keep their bytes.
+        ...(f.payerText ? [f.payerText] : []),
       ]),
     )
     .digest('hex');

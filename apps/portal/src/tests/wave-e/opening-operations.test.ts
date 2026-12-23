@@ -1,0 +1,55 @@
+/**
+ * Feature 41 FR-010 route gate (AC1): each gated screen declares the operations
+ * that OPEN it (without them it can show nothing), apart from the full list of
+ * calls, and every opening operation is one the screen's source calls.
+ */
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  DETAIL_DECLARATIONS,
+  TEACHER_NAV_DECLARATIONS,
+  entryAdmitted,
+} from '@/components/navigation/capability-projection/teacherEntries';
+import { screenOperations } from '../portal-navigation/screen-operations.mjs';
+
+const ROOT = resolve(process.cwd(), '../..');
+
+/** A landing redirect: no read opens it (pages/Dashboard.tsx renders without one). */
+const OPENS_WITHOUT_A_READ = ['/dashboard'];
+
+const rows = () => Object.entries({ ...TEACHER_NAV_DECLARATIONS, ...DETAIL_DECLARATIONS });
+
+describe('opening operations', () => {
+  it('declares the grade entry detail screen, which is not the grade entry list', () => {
+    expect(DETAIL_DECLARATIONS?.['/teacher/grade-entry/:assessmentId']?.screen)
+      .toBe('pages/teacher/GradeEntryDetail.tsx');
+  });
+
+  it('names at least one opening operation for every gated screen but the landing redirect', () => {
+    const without = rows().filter(([, d]) => !d.opens?.length).map(([href]) => href);
+    expect(without).toEqual(OPENS_WITHOUT_A_READ);
+  });
+
+  it.each(Object.keys(TEACHER_NAV_DECLARATIONS).concat('/teacher/grade-entry/:assessmentId'))(
+    '%s opens only with operations its screen calls',
+    (href) => {
+      const declaration = TEACHER_NAV_DECLARATIONS[href] ?? DETAIL_DECLARATIONS?.[href];
+      expect(declaration?.opens, `${href} declares no opening list`).toBeDefined();
+      const called = screenOperations(ROOT, `apps/portal/src/${declaration.screen}`);
+      expect(declaration.opens.filter((name) => !called.includes(name))).toEqual([]);
+      expect(declaration.opens.filter((name) => !(name in declaration.operations))).toEqual([]);
+    },
+    60_000,
+  );
+
+  it('admits a screen only when every opening requirement is catalogued and admitted', () => {
+    const catalogued = new Set(
+      rows().flatMap(([, d]) => Object.values(d.operations)).filter((r): r is string => r !== null),
+    );
+    // With every catalogued requirement admitted, only these screens can open today.
+    expect(rows().map(([href]) => href).filter((href) => entryAdmitted(href, catalogued)))
+      .toEqual(['/grades/class-entry', '/dashboard']);
+    expect(entryAdmitted('/grades/class-entry', new Set())).toBe(false);
+    expect(entryAdmitted('/grades/class-entry', new Set(['BP-GRADE-DRAFT-001']))).toBe(true);
+  });
+});

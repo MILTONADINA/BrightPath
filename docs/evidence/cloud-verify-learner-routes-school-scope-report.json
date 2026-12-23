@@ -1,0 +1,155 @@
+{
+  "verdict": "FIX",
+  "head": "c85ffb3d530fb9ea53f49c522ffdf175d4fd8921",
+  "base": "fix/learner-routes-school-scope-20261223 (from dev e686d7eb19)",
+  "verdict_basis": [
+    "The school predicate holds on all 15 closed routes. No HIGH or CRITICAL tenant, school, sign-in or permission bypass was found, and the diff only narrows access compared with its base.",
+    "FIX reason 1 (binding rule, THE ADMITTING CASE): the route test seeds a user_roles row for the admitted holder, and the new predicates decide from label rows. The rules say a verdict treats this as FIX, and the brief gives no waiver. It is pre-existing and fail-closed: these routes were label-gated before this diff. Closing it needs an owner decision (see owner_questions), not a patch inside this predicate.",
+    "FIX reason 2 (small code defect): POST subject-combinations derives its school scope from TEACHER rows, although the route does not admit TEACHER."
+  ],
+  "required_fixes": [
+    {
+      "file": "backend/src/institution/services/subject-combination-school.helper.ts:51",
+      "change": "Pass the route's roles to staffSchoolScope: [APP_ROLES.ADMIN, APP_ROLES.PRINCIPAL] (the route is @Roles(ADMIN, PRINCIPAL), institution-secondary.controller.ts:78). Pathway select already passes its own role set (institution-jss-pathway.service.ts:60).",
+      "scenario": "PRINCIPAL at school A plus a tenant-wide TEACHER row: soleSchoolOf returns null, so the combination is filed tenant-wide and every school sees it. PRINCIPAL at A plus TEACHER at B: 403, although only one school authorizes the route.",
+      "severity": "LOW. Not a regression: the base filed every combination tenant-wide.",
+      "tests_to_add": "Those two callers both file (or refuse) as the principal row alone decides. Also one multi-school principal case, which the current test does not have."
+    },
+    {
+      "file": "backend/src/institution/institution-school-scope.route.spec.ts:97",
+      "change": "Either an owner waiver of the admitting-case rule for these label-gated routes, or a separate piece that binds them to a stored grant. Nothing in this diff should enable or admit anything."
+    }
+  ],
+  "six_point_bar": {
+    "applies_to": "Each of the 15 closed routes; they share one status.",
+    "1_real_route_test": "HOLDS. HTTP through the real controllers, RolesGuard and ParentChildGuard; only SupabaseGuard is overridden (route spec :208-210).",
+    "2_stored_holder_real_wiring": "HOLDS for a label-row holder only. The holder is a mocked user_roles row (route spec :97).",
+    "3_screen_capability_ids": "Not applicable: no screen changed.",
+    "4_designed_writer_of_admitting_record": "DOES NOT HOLD. The snapshot reads user_roles only (request-authorization-snapshot.helper.ts:243-270) and access_grants is empty in the test (request-snapshot-prisma.spec-helper.ts:69). A grant-only holder has no role rows and is refused at roles.guard.ts:220-222. Pre-existing.",
+    "5_way_in": "Not applicable: no new screen.",
+    "6_record_producible_on_chain": "Not assessed."
+  },
+  "criteria": [
+    {
+      "id": 1,
+      "result": "HOLDS",
+      "evidence": "The actor is req.user.sub. The tenant is read from profiles. Schools come from that user's user_roles rows: institution-learner-scope.helper.ts:47 (assertLearnerWritable), :116 (staffSchoolScope), :141 (classSchoolWhere), :162 (ownSchoolWhere), :172 (ownHomeworkWhere). No body, query or header value reaches the scope. See criterion 3 for which rows are counted."
+    },
+    {
+      "id": 2,
+      "result": "HOLDS",
+      "evidence": "Learner writes: assertStudentInSchoolScope answers the same 404 'Student <id> not found' for sibling and missing (counseling.helpers.ts:104-120). Send checks before any update: portal-compat.service.ts:90 precedes updateMany at :91. Pathway select: institution-jss-pathway.service.ts:59-63. Pathway read turns the 403 into the same 404: :41-46. Homework class: institution-primary-homework.service.ts:136-147. The test compares bodies for the five learner writes and the class; the pathway read compares status only, and its body match is by reading."
+    },
+    {
+      "id": 3,
+      "result": "FIX (one route)",
+      "evidence": "Tenant-wide staff still reach both schools (test). The exception is POST subject-combinations, where a TEACHER row that the route does not admit changes the derived scope: subject-combination-school.helper.ts:51. See required_fixes."
+    },
+    {
+      "id": 4,
+      "result": "HOLDS for the lists and counts",
+      "evidence": "organizationRecordScopeWhere is (own school OR no school) under AND, beside the tenant predicate: pre-primary-milestones.service.ts:30, subject-combination-school.helper.ts:25, institution-stats.service.ts:107 and :169. A school-scoped caller cannot create a school-less combination (soleSchoolOf, institution-learner-scope.helper.ts:155). School-owned definitions can still be referenced by id on other routes: see missed_routes."
+    },
+    {
+      "id": 5,
+      "result": "Failing closed is not wrong as security",
+      "evidence": "soleSchoolOf :155-159 (by reading; no test has a multi-school caller). Cost: a genuine multi-school principal cannot create a combination at all, because CreateSubjectCombinationDto (institution.dto.ts:985) names no school. Clubs already break the same tie with the profile's active school when it is in scope (jss-clubs-fk-guard.ts, resolveClubCreateOrganization)."
+    },
+    {
+      "id": 6,
+      "result": "Flip is stricter; the stated count is off by one",
+      "evidence": "pre-primary.service.spec.ts now expects ForbiddenException and no findMany. Three other specs gained mocks only (jss-pathway, primary-homework, portal-compat), not four; the pathway one also stubs assertStudentInSchoolScope. A new test helper, locale-policy/locale-policy-stored-rows.spec-helper.ts (+51), is not mentioned in the brief. No assertion was weakened."
+    },
+    {
+      "id": 7,
+      "result": "Answered in practical_assessments"
+    },
+    {
+      "id": 8,
+      "result": "HOLDS: all six named callers have a school or reach check",
+      "evidence": [
+        "clinic visit PATCH: the existing visit at clinic-visit-writes.helper.ts:120 and a moved learner at :141 (resolveMovedVisitSchool, clinic-visit-organization-scope.helper.ts:91-99), 403 for a sibling",
+        "KCPE progress PATCH: primary-student-resolve.helper.ts:51-62, reach check after the tenant check",
+        "transport assignment POST: transport-assignments.service.ts:52 (scoped, before assertStudentInTenant); trip branch: transport-assignment-decision.helper.ts:233-267, learner must be in the vehicle's school",
+        "TVET attachment POST: tvet-attachments.helpers.ts:237-254; the controller always passes a scope (tvet-attachments.controller.ts:43-44, tvet-organization-scope.helper.ts:28), so the tenant-only fallback at :256 is not reached from the route",
+        "course registration POST: secondary-subject-combination.service.ts:75",
+        "university application POST: secondary-university.service.ts:111"
+      ]
+    }
+  ],
+  "closed_routes_mutation_proof": {
+    "mutation": "scopeFromRoleRows (common/organization-scope.helper.ts:93) forced to tenantWide: true. This is upstream of assertLearnerWritable and of every list predicate.",
+    "result": "15 failed, 19 passed, 34 total: exactly one failing case for each closed route.",
+    "red": [
+      "POST junior-secondary/pathways/select",
+      "POST preprimary/students/:id/daily-report",
+      "POST preprimary/students/:id/daily-report/send",
+      "POST preprimary/students/:id/milestone-progress",
+      "POST primary/students/:id/reading-assessment",
+      "POST institution/primary/homework",
+      "POST institution/secondary/subject-combinations",
+      "GET junior-secondary/students/:id/pathway",
+      "GET institution/pre-primary/milestones",
+      "GET institution/primary/homework",
+      "GET institution/secondary/form-streams",
+      "GET institution/secondary/subject-combinations",
+      "GET institution/junior-secondary/stats",
+      "GET institution/primary/stats",
+      "GET institution/secondary/stats"
+    ],
+    "restored": "The edit was reversed by hand; git status and git diff were empty afterwards."
+  },
+  "practical_assessments": {
+    "answer": "The assessment POST names no learner (and no class), so there is nothing to check it against. The routes that do name a learner are already scoped: the score POST checks the learner's school (jss-tenant-guard.ts, requiredOrganizationRecordScopeWhere on students) and the score GET uses learnerReadScopeWhere (jss-assessments.service.ts, getScores).",
+    "left_open": [
+      "GET lists every school's assessment shells to staff and to STUDENT (jss-assessments.service.ts:37).",
+      "The score POST accepts any assessment of the tenant (jss-tenant-guard.ts:113-114), and the score read returns that assessment row.",
+      "Create deduplicates on tenant, subject, name and date (jss-assessment-dedup.helper.ts), so school A can be handed school B's row, including its max_score."
+    ],
+    "how_bad": "LOW to MEDIUM. Assessment definitions are shared and can be mixed between schools. No learner record crosses schools: scores stay bound to the learner's school.",
+    "migration": "The builder's reason is incomplete. jss_practical_assessments already has a nullable class_id (prisma/schema.prisma:4136) that create never writes (jss-assessment-create.helper.ts). Adding class_id to the DTO (a contract and OpenAPI change, no migration) would give new rows a school through classes.organization_id. Existing rows stay school-less; showing or hiding them is an owner choice."
+  },
+  "missed_routes": [
+    {
+      "route": "POST institution/secondary/course-registrations",
+      "severity": "MEDIUM",
+      "evidence": "combination_id is checked by tenant only (secondary-subject-combination.service.ts:121-122). School A staff, or a student, can register an own learner into school B's combination; the response (:152) and the GET (:55) return that combination row, and it counts in school B's student_count. Needs B's combination UUID, which A's list no longer shows. Pre-existing; it matters more now that new combinations carry a school."
+    },
+    {
+      "route": "POST preprimary/students/:id/milestone-progress and POST institution/pre-primary/milestones/progress",
+      "severity": "LOW",
+      "evidence": "The milestone id is checked by tenant only (portal-compat.service.ts:115, pre-primary-milestones.service.ts:93), and the progress read includes the milestone row (:54). No backend writer sets a milestone's school today (seed or import only). The route test never tries a sibling school's milestone id."
+    },
+    {
+      "route": "POST institution/junior-secondary/pathways/select",
+      "severity": "LOW",
+      "evidence": "pathway_id is checked by tenant and is_active only (institution-jss-pathway.service.ts:74-77), while the pathway list scopes subject_pathways by school. No backend writer of that column was found."
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "A sibling learner answers 403 while a missing one answers 404 on KCPE progress PATCH, course registration POST, university application POST and clinic visit PATCH (release-disabled). Pre-existing existence distinction, outside the 15.",
+    "createOrReturnByClientId replays look up the winner by id and tenant only (reading levels, university applications, prefect duty roster): a known sibling row id returns that row. LOW.",
+    "Combinations created before this fix have no school and stay visible to every school; there is no backfill.",
+    "Homework with neither a class nor a school is now hidden from school-scoped staff (fails closed).",
+    "POST institution/pre-primary/milestones/progress admits ADMIN and TEACHER but scopes with PRINCIPAL rows too; same shape as required fix 1, pre-existing.",
+    "dev has moved to c898248525 and adds withoutPlatformLabels to resolveActorRoleRows. git merge-tree reports no conflict; the tests were not run on the merged tree."
+  ],
+  "owner_questions": [
+    {
+      "question": "Do these label-gated learner routes need a grant-only admitting case before this isolation fix can merge?",
+      "default_taken": "Verdict FIX under the rule as written; nothing admitted or changed. A waiver costs nothing in isolation terms, because the diff only narrows access."
+    }
+  ],
+  "commands": {
+    "route_test": "pnpm --filter backend exec jest src/institution/institution-school-scope.route.spec.ts --maxWorkers=2 --verbose -> Tests: 34 passed, 34 total",
+    "unbounded_queries": "PASS: 8345 backend files, 1719 findMany calls, zero unbounded",
+    "god_files": "PASS: 8289 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "The builder's 29 institution suites (542 tests), tsc and [36] [43] [44] were not re-run.",
+    "The claim of 18 red before the code was not reproduced; the mutation gave 15 red.",
+    "The sweep for missed routes covered the institution module and the named callers, not every backend module.",
+    "The findings above that the route test does not exercise are from reading the code; no extra probes were run."
+  ]
+}

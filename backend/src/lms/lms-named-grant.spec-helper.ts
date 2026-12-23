@@ -204,7 +204,9 @@ export function lmsWorld(grants: Row[] = [], revocations: Row[] = []) {
     appeal_rule_ref: 'rule-p',
   });
   const reader = grantTables(grants, revocations);
-  const client = Object.assign(prisma as object, {
+  // The reader reads schools and people from its own tables; every other read
+  // stays with the LMS fake.
+  const client: Record<string, unknown> = Object.assign(prisma, {
     access_grants: reader.access_grants,
     access_grant_revocations: reader.access_grant_revocations,
     // The LMS release projection enables the assessment capability.
@@ -215,14 +217,8 @@ export function lmsWorld(grants: Row[] = [], revocations: Row[] = []) {
         ]),
     },
   });
-  // The reader's own reads of people and schools carry an `AND` or `OR` form.
-  const own = client as unknown as Record<string, unknown>;
-  own.organizations = {
-    ...(own.organizations as object),
-    findFirst: reader.organizations.findFirst,
-  };
-  const people = own.profiles as { findFirst?: unknown };
-  own.profiles = Object.assign(Object.create(people) as object, {
+  client.organizations = reader.organizations;
+  client.profiles = Object.assign(Object.create(tables.profiles), {
     findFirst: reader.profiles.findFirst,
   });
   return { prisma: client, tables, reader };

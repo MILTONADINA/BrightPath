@@ -46,7 +46,10 @@ const here = {
 const member = staffGrant(here);
 const named = (capability: string) => namedGrant(capability, here);
 
-function world(grants: Record<string, unknown>[], revocations = []) {
+function world(
+  grants: Record<string, unknown>[],
+  revocations: Record<string, unknown>[] = [],
+) {
   const { prisma, tx } = mockPrisma();
   tx.lms_quiz_publications.findFirst.mockResolvedValue(publicationRow());
   tx.lms_attempt_timing.findMany.mockResolvedValue([attemptRow()]);
@@ -130,7 +133,7 @@ describe('LMS quiz staff capabilities by named school grant (FR-003)', () => {
   it.each(refusals(EXTEND, member, named(EXTEND)))(
     'OWNER-GRANT-001 FR-003 AS-QG1: %s is answered not found with no effect',
     async (_name, { grants, revocations, signed }) => {
-      const w = world(grants, revocations as never);
+      const w = world(grants, revocations);
       app = await boot(w.prisma, signed);
       const res = await extend();
       expect(res.status).toBe(404);

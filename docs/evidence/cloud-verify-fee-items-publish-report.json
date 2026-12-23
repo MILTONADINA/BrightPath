@@ -1,0 +1,92 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: at bc6e844b2b every spec test passes and all mutants are killed, but republishing a fee policy and issuing it charges already-billed learners a second time, and the new latest-version-only rule removes the one safe way to bill a late joiner.",
+  "head": "bc6e844b2b",
+  "base_compared": "d01e226abb (merge base with dev)",
+  "tree": "No product file, test or check is changed on this branch. Mutants and one reproduction were temporary and removed before this commit.",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "title": "A batch from a newer version of the same policy bills every already-billed learner again in full",
+      "where": "backend/src/finance-collection/obligations/finance-obligation-issue.helper.ts:78-90 (existing_obligation is keyed on fee_policy_version_id); forced by finance-obligation-capture.helper.ts:116-137 (assertLatestVersion) called at finance-obligation-batch-write.helper.ts:88",
+      "reproduction": "Real route, grant-only actors: publish v1 {Tuition 100.00}; issue v1; add item Trip 10.00, republish as v2; issue v1 again -> 409; issue v2 -> 201, issued 1. The same learner now holds two pending invoices: 100.00 (Tuition) and 110.00 (Trip + Tuition), that is 210.00 for fees of 110.00.",
+      "origin": "The version-keyed check is already on dev, so re-issuing a new structure version could double-charge before this piece. On dev the old version could still be issued to learners not yet billed; this piece answers that with 409, so after any republish (even only a due-date change) the only way to bill a late joiner is a batch that re-bills everyone. Item versions have the same path.",
+      "suggested_repair": "Smallest change that moves no money: make existing_obligation look for a live invoice of this learner and term from ANY published version of the same policy_id (tenant and school predicated). A newly added fee is then refused for already-billed learners until the owner decides how deltas are billed (FR-018 corrects with linked facts, not a second full invoice)."
+    }
+  ],
+  "criteria": [
+    { "criterion": "1 version charged is the latest published one (batch)", "result": "HOLDS at capture, see F1 for its effect", "evidence": "finance-obligation-capture.helper.ts:116-137; finance-obligation-batch-write.helper.ts:71-88 (replay returns before the check, so a captured batch keeps its version); route test line 752. Mutant 1b killed." },
+    { "criterion": "1 version charged is the latest published one (legacy bulk)", "result": "HOLDS at request start, not for a publish committing during the run (follow-up U1)", "evidence": "bulk-invoice-preflight.helper.ts:182-233; bulk-invoice-generation.helper.ts:299, 328, 392. Mutant 1a killed. Prisma client runtime applies distinct before pagination, so take does not drop a policy's latest row (read in runtime/client.js; emitted SQL not observed)." },
+    { "criterion": "1 two publishes racing", "result": "HOLDS by code reading (not run concurrently)", "evidence": "fee-policy-publish.service.ts:56 (Serializable), :112 (draft row FOR UPDATE); one-draft, one-revision and one-version_no unique indexes in 20261107120300_fee_policy_versions.sql:63-71." },
+    { "criterion": "1 publish between capture and issue", "result": "HOLDS: captured batch keeps its version (BP-BLUEPRINT-0252)", "evidence": "finance-obligation-batch-write.helper.ts:189 onward loads batch.fee_policy_version_id." },
+    { "criterion": "2 no silent zero or partial charge", "result": "HOLDS for item lines", "evidence": "finance-obligation-issue.helper.ts:92-95 and :146; capture.helper.ts:81-108 refuses a line whose item cannot be read; item amounts have CHECK amount > 0. Limits in follow-ups U2 to U4." },
+    { "criterion": "3 amounts Decimal, strings on the wire, idempotent replay", "result": "HOLDS", "evidence": "fee-policy-publish.helper.ts:73 toFixed(2) of numeric(15,2); capture.helper.ts:336 Decimal sum; finance-obligation-read.helper.ts:108-109 string; batch-write.helper.ts:71-79 replay by intent and digest; invoice id = item intent id." },
+    { "criterion": "4 preparer and approver differ", "result": "HOLDS", "evidence": "fee-policy-publish.service.ts:123; route test line 520 (preparer publish 403); ROLE_DUTY_CONFLICTS in first-school-role.catalogue.ts refuses one person holding both roles." },
+    { "criterion": "5 tenant and school everywhere, no oracle", "result": "HOLDS", "evidence": "fee-policy-items.helper.ts:28-94; capture.helper.ts:81-137; preflight.helper.ts:188-210 (the policy named in the 409 is within the caller's school scope); another school's item and a random id both answer 400 (route test line 565)." },
+    { "criterion": "rule: item line only to its grade", "result": "HOLDS", "evidence": "capture.helper.ts:153-172; route tests lines 544, 662. Mutant 3 killed (4 of 11 red)." },
+    { "criterion": "rule: source_fee_item_id per invoice line, version on the invoice", "result": "HOLDS", "evidence": "finance-obligation-issue.helper.ts:167, :174." },
+    { "criterion": "rule: visible no_applicable_fee, never a zero charge", "result": "HOLDS for a learner with no line", "evidence": "finance-obligation-issue.helper.ts:92-95; migration check constraint; portal label collection/obligation-refusals.ts:17." },
+    { "criterion": "rule: term-bound line only by a batch for that term", "result": "HOLDS (fail closed)", "evidence": "capture.helper.ts:140-150; batch-write.helper.ts:106; route test line 636. Mutant 4 killed." },
+    { "criterion": "rule: bulk refuses item versions", "result": "HOLDS", "evidence": "preflight.helper.ts:217-226; route test line 718. Mutant 2 killed." },
+    { "criterion": "rule: new batch from the latest version only", "result": "FAILS as a money rule together with the version-keyed dedupe (F1)", "evidence": "capture.helper.ts:116-137; issue.helper.ts:78-90." }
+  ],
+  "mutants": [
+    { "name": "1a bulk: latest chosen among content matches only", "result": "killed, 10/11, 'legacy bulk route bills only the latest version'" },
+    { "name": "1b batch: latest-version refusal disabled", "result": "killed, 10/11, 'new batch is issued only from the latest'" },
+    { "name": "2 item-version refusal disabled", "result": "killed, 10/11, 'legacy bulk route refuses ... fee items'" },
+    { "name": "3 grade match of an item line removed", "result": "killed, 7/11" },
+    { "name": "4 term binding disabled", "result": "killed, 10/11, 'term-bound item line'" }
+  ],
+  "tests_run_at_head": {
+    "fee-items-publish.FR-015a.route.repo-contract.test.ts (jest.repo-contract.config.js)": "Tests: 11 passed, 11 total",
+    "supabase/migrations/tests/fee_policy_versions.test.mjs": "pass 20, fail 0",
+    "finance-obligation-batch-write.helper.spec.ts": "11 passed",
+    "finance-obligation-capture.helper.spec.ts": "28 passed",
+    "obligation-batch-issue.fr-019.spec.ts": "11 passed",
+    "obligation-batch-resume.us-19-3.spec.ts": "6 passed",
+    "bulk-invoice-preflight.helper.cov.spec.ts": "4 passed",
+    "bulk-invoice-preflight.helper.cov2.spec.ts": "9 passed",
+    "bulk-invoice-fee-applicability.spec.ts": "8 passed",
+    "bulk-invoice-generation.helper.spec.ts": "14 passed",
+    "finance-helper-defenses-a.coverage-r124.spec.ts": "15 passed",
+    "finance-invoice-ops.service.spec.ts": "27 passed",
+    "finance-audit-atomicity.fr-004.spec.ts": "30 passed",
+    "frozen-version-invoicing.us-19-2.spec.ts": "7 passed",
+    "fee-policy-publish.fr-016.spec.ts": "10 passed",
+    "fee-policy-draft.fr-015.spec.ts": "16 passed",
+    "fee-item-scope.us-19-1.spec.ts": "8 passed",
+    "fee-policy.service.spec.ts": "17 passed",
+    "fee-policy-publish.service.spec.ts": "17 passed",
+    "fee-policy-validation.helper.spec.ts": "15 passed",
+    "portal obligation-refusals.FR-019a.test.ts": "1 passed",
+    "backend tsc --noEmit": "exit 0",
+    "portal typecheck": "0 errors, PASS",
+    "unbounded-queries": "PASS: 8334 backend files, 1721 findMany calls, zero unbounded",
+    "god-files": "PASS: 8285 source files scanned with four per-tree floors"
+  },
+  "builder_claim_check": "The groups run before the stale-version fix all pass at this head.",
+  "six_points": {
+    "fee item create and supersede": "1 yes; 2 yes (grant-only); 3 nav binding BP-FEE-ITEM-001 present, live /me/capabilities not exercised; 4 POST role-grants by a school administrator writes this grant, the test seeds access_grants rows directly; 5 yes (sidebar Fee Items); 6 yes",
+    "draft from fee items": "1 yes; 2 yes; 3 as above; 4 as above; 5 NO; 6 NO (the portal draft editor has no fee item field, so an item draft needs a hand-made API call)",
+    "publish an item draft": "1 yes; 2 yes; 3 as above; 4 as above; 5 partial (the publish screen does not show item lines); 6 NO (see above)",
+    "obligation batch from an item version": "1 yes; 2 yes; 3 and 4 as above; 5 yes for a year batch, NO for a term batch (the portal sends no term_id); 6 NO while items cannot be chosen in the portal",
+    "legacy bulk refusal": "1 yes; 2 label holder only (RolesGuard, as the brief allows); 4 NO for an operator-provisioned school (no product route writes the role label)"
+  },
+  "follow_ups": [
+    "U1 legacy bulk resolves the version once before its per-student loop and does not re-check at insert: a publish committing mid-run leaves the remaining learners billed from the replaced version (not reproduced; same shape on dev).",
+    "U2 the dedupe is also keyed on term_id, so a year-wide item or structure line billed by a year batch is billed again by a term batch of the same version (already so for structures on dev).",
+    "U3 a version holding items of two different terms publishes but can never be issued: every term_id is refused by assertLinesMatchTerm.",
+    "U4 an all-grades version charges the grade captured with the batch: a grade correction before a later resume is not re-checked (refusalFor has no grade predicate for all grades).",
+    "U5 portal: FeeDraftEditor has no fee_item_ids; FeeDraftScopeSummary lists structures only, so an approver can publish item amounts they are not shown; ObligationIssuePage sends no term_id.",
+    "U6 test gaps: the bulk 'latest holds items' test keeps the structure in v2, so a newer items-only version is not tested on that route (mutant 1a did not turn that test red); the two-policy conservative refusal and batch replay after a republish have no route test.",
+    "U7 the bulk search stops at 50 policies (preflight.helper.ts CANDIDATE_POLICIES): a policy past the cap is silently not considered."
+  ],
+  "owner_questions": [
+    "When a policy is republished, how is a learner already billed from the older version charged the difference? Default proposed: they are not billed again (refused as existing_obligation); no money moves."
+  ],
+  "not_done": [
+    "No concurrency run of the publish races.",
+    "Only the two required push checks were run, not the builder's four."
+  ]
+}

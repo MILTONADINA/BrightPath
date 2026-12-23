@@ -1,0 +1,109 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX a2463e6424: the tenant-scope work holds and nothing leaks, but the merged head is red: /onboarding/state and /onboarding/status answer a foreign or unknown cursor with 200 and an empty page where dev's API-PAGE-AC-002 and its route spec require 400.",
+  "piece": "lead-held-verify-onboarding-state-tenant-r3 (BM-154)",
+  "head": "a2463e6424a439bbe0240083e0a4396dfdef6c2b",
+  "dev_merged_in_head": "e42243e27c",
+  "dev_head_now": "69ac3027d68dbde9effa4e286fb3b71cec7803e5 (moved during this run; e42243e27c..69ac3027d6 changes nothing under backend/src/onboarding, organization, analytics or prisma, nor the cursor helpers, the failing spec or feature-37; not merged or run here)",
+  "findings": [
+    {
+      "severity": "HIGH",
+      "title": "Merging this head turns a backend spec on dev red: the piece's own cursor pre-check bypasses dev's cursor refusal",
+      "leak": "None. A foreign id and an unknown id still answer the same, so no row is exposed. HIGH because it blocks the merge.",
+      "where": "backend/src/onboarding/onboarding-state-page.helper.ts:50-61",
+      "clause": "docs/architecture/specs/API_DESIGN_SPEC.md API-PAGE-AC-002: an out-of-scope or unknown caller cursor is refused with 400 'Invalid pagination cursor' on every list and 'is never answered with an empty page' (INV-TRUTH-001).",
+      "what": "The pre-check returns 200 with an empty page before findMany runs, so dev's scope wrapper (backend/src/common/keyset-cursor-scope.helper.ts, now applied in PrismaService) never gets to refuse.",
+      "proof": {
+        "file": "backend/src/common/keyset-cursor-seven-routes.route.spec.ts (on dev; imports OnboardingController, OnboardingService and OnboardingOtpService, which the piece changed)",
+        "head_a2463e6424": "Tests: 2 failed, 11 passed, 13 total. 'GET /onboarding/state > refuses another user's id as an unknown one and continues from an own id' and the same for /onboarding/status: Expected: 400, Received: 200",
+        "dev_e42243e27c": "Tests: 13 passed, 13 total"
+      },
+      "why_earlier_runs_missed_it": "The spec arrived with the dev merge and is not under the three directories FR-004.a lists under 'Verified by'. The merge leaves every piece file byte-identical to 6b940064c0; the conflict is semantic.",
+      "repair": "Not tried. Remove the pre-check at :50-61 so findMany goes through dev's wrapper. Change the piece's cases that expect an empty page for an out-of-scope cursor (onboarding-state-tenant.http.spec.ts, 'answers a cursor naming %s like an absent id', and the case after it) to expect 400, and give that spec's in-memory store applyCallerCursorScope, as the seven-routes spec does; without the wrapper a store pages from a foreign cursor. Check the cursor cases in onboarding-otp.service.spec.ts too. Then run the three spec files and type check."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "Reads of onboarding_state reached by these routes state the session tenant (plus the user's own NULL row)",
+      "result": "holds",
+      "evidence": "onboarding-state-page.helper.ts:28-35 and :46-71; organization-onboarding-read.service.ts:21-26; analytics-onboarding-state.service.ts:89-96. Each filter sits beside the caller's user_id; the tenant comes from the session."
+    },
+    {
+      "criterion": "Adopts only the user's own NULL-tenant row, the tenant set in the same statement or transaction as the write",
+      "result": "holds",
+      "evidence": "organization-onboarding.service.ts (PATCH and complete put tenant_id in the data of the one update; initialize goes through the same PATCH method); analytics-onboarding-state.service.ts:72-80 (updateMany and upsert in one $transaction)."
+    },
+    {
+      "criterion": "Never another user's row; another tenant's row stays invisible and a write answers 409",
+      "result": "holds for a session with a tenant",
+      "evidence": "onboarding-state-adoption.helper.ts and the AC2 cases of onboarding-state-adoption.http.spec.ts."
+    },
+    {
+      "criterion": "An impersonated session reads and adopts no NULL-tenant row",
+      "result": "holds (stubbed session only)",
+      "evidence": "ownTenantFilter drops the NULL term; the analytics updateMany is skipped."
+    },
+    {
+      "criterion": "No migration or backfill",
+      "result": "holds",
+      "evidence": "git diff e42243e27c a2463e6424 has no file under supabase/ or backend/prisma/."
+    },
+    {
+      "criterion": "The dev merge changes nothing of the piece",
+      "result": "true for the files, false for behaviour",
+      "evidence": "git diff 6b940064c0 a2463e6424 over the 26 piece files is empty and git show --remerge-diff is empty for all five merges. Dev added API-PAGE-AC-002, which the piece's cursor branch contradicts (finding)."
+    },
+    {
+      "criterion": "Admitting case",
+      "result": "not applied to this piece (CTO ruling in the brief: it opens no route)",
+      "evidence": "Founder case as reported in r2. BM-167 under ledger_notes."
+    }
+  ],
+  "ledger_notes": [
+    "BM-167 (as named by the brief): the label-gated analytics onboarding routes refuse a grant-only administrator. Pre-existing, not changed by this piece. No file in the repository at this head mentions BM-167, so its ledger text was not checked."
+  ],
+  "rename": "Can follow; not a condition of acceptance, though the repair commit is a cheap place to do it. The case 'an invited administrator: the tenant exists before any row' (onboarding-state-adoption.http.spec.ts) seeds a school_admin label through bindTenant, so it tests a label holder, not an invited administrator, and its analytics read would answer 403 to a real one. Suggested name: 'a school_admin label holder whose tenant exists before any row'.",
+  "spec_tests": {
+    "head": "a2463e6424",
+    "onboarding/onboarding-state-adoption.http.spec.ts": "Tests: 17 passed, 17 total",
+    "onboarding/onboarding-state-tenant.http.spec.ts": "Tests: 13 passed, 13 total",
+    "onboarding/onboarding-otp.service.spec.ts": "Tests: 29 passed, 29 total",
+    "onboarding/onboarding.service.spec.ts": "Tests: 39 passed, 39 total",
+    "onboarding/onboarding.controller.spec.ts": "Tests: 18 passed, 18 total",
+    "organization/organization.service.spec.ts": "Tests: 65 passed, 65 total",
+    "organization/organization-onboarding.controller.spec.ts": "Tests: 9 passed, 9 total",
+    "organization/organization.controller.spec.ts": "Tests: 19 passed, 19 total",
+    "organization/organization-init.service.spec.ts": "Tests: 11 passed, 11 total",
+    "analytics/analytics-onboarding-state.service.spec.ts": "Tests: 10 passed, 10 total",
+    "analytics/analytics-onboarding.controller.spec.ts": "Tests: 6 passed, 6 total",
+    "common/keyset-cursor-seven-routes.route.spec.ts": "Tests: 2 failed, 11 passed, 13 total (RED, see findings)"
+  },
+  "checks": {
+    "unbounded-queries": "PASS: 8355 backend files, 1719 findMany calls, zero unbounded",
+    "god-files": "PASS: 8292 source files scanned with four per-tree floors",
+    "gate [36]": "PASS: 671 Flutter test files — 0 orphans",
+    "gate [43]": "PASS",
+    "gate [44]": "PASS (behavioural proofs) and PASS (cross-surface source proofs)"
+  },
+  "six_points": {
+    "1_real_route": "holds over HTTP with real controllers, services, RolesGuard and validation pipe; only SupabaseGuard is replaced; the store is in memory",
+    "2_stored_holder": "holds for the founder and for anyone signed in on the @SkipRoles routes; the analytics routes refuse a grant-only holder (BM-167, not applied per the CTO ruling)",
+    "3_capability_ids": "not applicable: no screen",
+    "4_designed_chain": "holds for the founder; the invited-administrator case seeds a label (see rename; not applied per the CTO ruling)",
+    "5_way_in": "not applicable: no new screen",
+    "6_record_producible": "holds: PATCH /organization/onboarding-state and POST /organization/initialize"
+  },
+  "follow_ups": [
+    "FR-004.a says every onboarding-state read returns the user's own row, but GET /organization/onboarding-state still answers a synthetic completed state for an unfinished row once the profile has a tenant (organization-onboarding-read.service.ts, Fallback 2; older behaviour).",
+    "Per FR-004.a as written, a NULL-tenant row left by an abandoned founder signup is adopted by whichever school the same user is later invited to. It is the user's own input; confirm that this is intended.",
+    "A session with no tenant gets an empty page from /onboarding/state and /status, with or without a cursor, while PATCH /organization/onboarding-state still saves its row. Outside FR-004.a (PROVISIONAL, carried from r1).",
+    "Carried from r1 and r2, unchanged: the other follow-ups there, including the stale TENANCY-001 identity for onboarding-otp.service.ts in scripts/tenancy-invariants-baseline.json (join step) and onboarding-validation.service.ts reading by user_id alone."
+  ],
+  "owner_questions": [],
+  "not_done": [
+    "No Postgres, Docker or real database: Prisma's update with OR beside id, the interactive transaction, the raw upsert and the new cursor wrapper over them were not run against one.",
+    "Backend type check not run here (verifier: spec tests only); the builder reports exit 0 at 29463efe, before this dev merge.",
+    "Two other specs that import piece files were not run: common/emailed-link-inventory.spec.ts and common/fr-002-operator-content-denied.spec.ts, nor any spec that uses common/testing/whole-chain-school.spec-helper.ts. No whole suite was run, so other reds are not ruled out.",
+    "The repair was not tried. No mutation was run."
+  ]
+}

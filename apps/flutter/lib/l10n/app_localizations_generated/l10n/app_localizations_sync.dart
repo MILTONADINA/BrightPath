@@ -228,6 +228,12 @@ abstract class SyncLocalizations {
   /// **'Your change was removed from this device. The server version stays.'**
   String get syncConflictDiscarded;
 
+  /// No description provided for @syncConflictCloseEditorFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was deleted: an open screen still shows this change and could not reload it. Close that screen, then try again.'**
+  String get syncConflictCloseEditorFirst;
+
   /// No description provided for @syncConflictAlreadyHandled.
   ///
   /// In en, this message translates to:

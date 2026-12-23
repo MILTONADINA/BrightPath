@@ -8,14 +8,17 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/offline/sync_conflict_refresh.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/features/sync_repair/data/sync_conflict_decisions.dart';
+import 'package:brightpath/features/sync_repair/data/sync_conflict_discard.dart';
 import 'package:brightpath/features/sync_repair/sync_repair_policy.dart';
 
 import 'conflict_exit_host.dart';
 import 'reset_path_host.dart'
-    show SwitchingAuth, captureClipboard, expectAnnounced;
+    show SwitchingAuth, captureClipboard, drainMessages, expectAnnounced;
 
 const _failed = 'Deleting failed. Nothing was deleted.';
 
@@ -160,11 +163,12 @@ void main() {
   });
 
   testWidgets(
-      'an open editor that cannot reload keeps the row, so it cannot replay '
-      'the rejected value', (tester) async {
+      'an open editor that cannot reload keeps the row, says to close it, and '
+      'once closed the row can be removed offline', (tester) async {
+    final editor = Object();
     final registry = SyncConflictRefreshRegistry()
       ..register(
-        owner: Object(),
+        owner: editor,
         tables: const {'grades'},
         callback: (_) async => throw StateError('server unreachable'),
       );
@@ -173,9 +177,43 @@ void main() {
     await openWarning(tester, 'grade-row');
     await confirmDiscard(tester);
 
-    expectAnnounced(find.text(_failed));
-    expect(tester.takeException(), isStateError);
+    expectAnnounced(
+      find.text(
+        'Nothing was deleted: an open screen still shows this change and '
+        'could not reload it. Close that screen, then try again.',
+      ),
+    );
     expect(await app.stored(), allConflictRows);
+    expect(await app.decisions(), isEmpty);
+
+    registry.unregister(editor);
+    await drainMessages(tester);
+    await openWarning(tester, 'grade-row');
+    await confirmDiscard(tester);
+    expect(await app.stored(), {...allConflictRows}..remove('grade-row'));
+  });
+
+  test('an owner that changes while editors reload removes nothing', () async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final queue = await emptyQueue();
+    final row = conflictedOp('grade-row');
+    await queue.enqueue(row);
+    const warned = (userId: 'user-a', tenantId: 'tenant-1', schoolId: 'org-a');
+    ConflictOwner? signedInNow = warned;
+
+    final outcome = await discardConflictedChange(
+      warned: row,
+      owner: warned,
+      currentOwner: () => signedInNow,
+      queue: queue,
+      reloadEditors: (_) async =>
+          signedInNow = conflictOwnerOf('user-b', 'tenant-1', 'org-a'),
+      log: SyncConflictDecisionLog(const FlutterSecureStorage()),
+    );
+
+    expect(outcome, ConflictDiscardOutcome.principalChanged);
+    expect(queue.all.map((op) => op.id), ['grade-row']);
+    expect(await const FlutterSecureStorage().read(key: decisionKey), isNull);
   });
 
   testWidgets('another account signing in while the warning is open stops it',

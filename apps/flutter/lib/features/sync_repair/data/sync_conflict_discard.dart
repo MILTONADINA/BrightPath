@@ -40,11 +40,18 @@ String buildConflictCopyText(SyncOperation row) =>
       'payload': row.data,
     });
 
-enum ConflictDiscardOutcome { done, alreadyHandled, principalChanged, failed }
+enum ConflictDiscardOutcome {
+  done,
+  alreadyHandled,
+  principalChanged,
+  editorCouldNotReload,
+  failed
+}
 
 /// "Use the server version" for ONE conflicted row, after the person confirmed
-/// the warning. It is local: no server call of its own. It works under the deny
-/// policy, so a conflicted row is never a dead end.
+/// the warning. It sends nothing itself; an editor of that row left open reads
+/// the server's copy. It works under the deny policy, so a conflicted row is
+/// never a dead end.
 ///
 /// Open editors reload first, so none replays the rejected value; then the
 /// decision is recorded; then only that row is removed. A throw at any step
@@ -80,7 +87,14 @@ Future<ConflictDiscardOutcome> discardConflictedChange({
   if (before != null) return before;
   var recorded = false;
   try {
-    await reloadEditors(warned);
+    try {
+      await reloadEditors(warned);
+    } catch (error) {
+      // Expected offline: a mounted editor reloads from the server. Closing it
+      // unregisters it, so the row can then be removed with no connection.
+      debugPrint('[Sync] An open editor could not reload: $error');
+      return ConflictDiscardOutcome.editorCouldNotReload;
+    }
     final after = stopReason();
     if (after != null) return after;
     await record('use_server_version');

@@ -3,6 +3,8 @@
 // BP-OFFLINE-REPAIR-001 (FR-023): the delete takes only the rows the warning
 // showed, and a delete that fails says so instead of looking finished.
 
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -110,5 +112,30 @@ void main() {
     expect(server.requests, hasLength(2));
     expect(server.requests.last.body, server.requests.first.body);
     expect(idsOf(await _queue(storage, lock)), {'own-pending'});
+  });
+
+  testWidgets("the banner's Copy holds no other school's row", (tester) async {
+    final copied = captureClipboard();
+    final queue = await mixedQueue();
+    for (final (id, school) in const [
+      ('other-school', 'org-b'),
+      ('held', '')
+    ]) {
+      await queue.enqueue(queuedOp(id).copyWith(organizationId: school));
+      await queue.markFailed(id, 'HTTP 400', permanent: true);
+    }
+    await pumpBannerApp(tester, queue: queue, server: AdvisoryServer());
+
+    await tester.tap(find.text('Copy'));
+    await tester.pumpAndSettle();
+
+    final export = jsonDecode(copied.single) as Map<String, dynamic>;
+    final ids = {
+      for (final change in export['failedChanges'] as List<dynamic>)
+        (change as Map<String, dynamic>)['operationId'],
+    };
+    // A row with no school belongs to no other school, and the copy is the only
+    // way to keep it: the repair screen does not offer it.
+    expect(ids, {'own-failed', 'held'});
   });
 }

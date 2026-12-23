@@ -77,6 +77,8 @@ class _SyncConflictDiscardButtonState
         say(syncL10n.syncConflictAlreadyHandled);
       case ConflictDiscardOutcome.failed:
         say(syncL10n.syncRepairDeleteFailed);
+      case ConflictDiscardOutcome.editorCouldNotReload:
+        say(syncL10n.syncConflictCloseEditorFirst);
       case ConflictDiscardOutcome.principalChanged:
         break;
     }

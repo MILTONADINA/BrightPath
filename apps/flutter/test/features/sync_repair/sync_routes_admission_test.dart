@@ -237,19 +237,37 @@ void main() {
     expect(_location(container), '/offline');
     expect(api.paths, isEmpty);
     expect(find.text(_preloadUnavailable), findsOneWidget);
-    final taps = find.descendant(
-      of: find.byType(OfflineSectionScreen),
-      matching: find.byWidgetPredicate(
-        (widget) => widget is ButtonStyleButton || widget is ListTile,
+    // With nothing admitted the section offers nothing to tap, so it cannot
+    // lead to the refusal page. A profile that lists work must be checked then.
+    expect(
+      find.descendant(
+        of: find.byType(OfflineSectionScreen),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is ButtonStyleButton || widget is ListTile,
+        ),
       ),
+      findsNothing,
     );
-    for (var i = 0; i < taps.evaluate().length; i++) {
-      await tester.tap(taps.at(i));
-      await tester.pumpAndSettle();
-      expect(_location(container), isNot('/capability-unavailable'));
-      router.go('/offline');
-      await tester.pumpAndSettle();
-    }
+  });
+
+  testWidgets(
+      "from /home the status strip's Review reaches a conflict's way out, with "
+      'no capability or rule override', (tester) async {
+    final container = await _pump(
+      tester,
+      auth: signedIn,
+      queue: await _queue(),
+      api: RecordingBoundary(),
+    );
+    await tester.pumpAndSettle();
+    container.read(routerProvider).go('/home');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Review').first);
+    await tester.pumpAndSettle();
+
+    expect(_location(container), '/sync/conflicts');
+    expect(useServerButton('own-conflicted'), findsOneWidget);
   });
 
   testWidgets(

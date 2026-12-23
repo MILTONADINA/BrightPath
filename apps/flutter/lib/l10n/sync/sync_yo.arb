@@ -18,7 +18,8 @@
   "syncConflictDiscardTitle": "Delete your unsynced change?",
   "syncConflictDiscardWarning": "Warning: this permanently removes your unsynced change from this device: {change}. The server version stays. This cannot be undone. Copy the details first if you may need them.",
   "syncConflictDiscarded": "Your change was removed from this device. The server version stays.",
-  "syncConflictAlreadyHandled": "This change was already updated.",
+  "syncConflictCloseEditorFirst": "Nothing was deleted: an open screen still shows this change and could not reload it. Close that screen, then try again.",
+  "syncConflictAlreadyHandled":"This change was already updated.",
   "syncPreloadUnavailable": "Downloading data to use offline is not available.",
   "syncRepairNotThisSchool":"{count, plural, =1{1 change on this account is not from your current school and stays on this device.} other{{count} changes on this account are not from your current school and stay on this device.}}"
 }

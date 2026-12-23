@@ -107,6 +107,10 @@ class SyncLocalizationsSw extends SyncLocalizations {
       'Your change was removed from this device. The server version stays.';
 
   @override
+  String get syncConflictCloseEditorFirst =>
+      'Nothing was deleted: an open screen still shows this change and could not reload it. Close that screen, then try again.';
+
+  @override
   String get syncConflictAlreadyHandled => 'This change was already updated.';
 
   @override

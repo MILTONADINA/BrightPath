@@ -51,10 +51,18 @@ Future<void> copyFailedSyncOperations(
   final auth = ref.read(authProvider);
   final userId = auth.user?.id;
   final tenantId = auth.tenantId;
+  // The banner's copy leaves out other schools' rows. A row with no school
+  // stays in: no screen offers it, so this is the only way to keep it.
+  final school = auth.organizationId;
   final copyText = userId == null || tenantId == null
       ? null
       : buildFailedOperationsCopyText(
-          operations: operations ?? ref.read(syncQueueProvider).all,
+          operations: operations ??
+              ref.read(syncQueueProvider).all.where(
+                    (op) =>
+                        op.organizationId.isEmpty ||
+                        op.organizationId == school,
+                  ),
           tenantId: tenantId,
           userId: userId,
         );

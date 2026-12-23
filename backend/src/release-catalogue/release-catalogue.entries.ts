@@ -3771,6 +3771,44 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:academic.subject.read',
   },
+  {
+    catalogue_operation_id: 'academic.locale_policy.read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/settings/locale-policy',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-LEVEL-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-LEVEL-AC-001',
+      'BP-BLUEPRINT-0351-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'locale-policy-admission',
+      'supabase-session',
+      'locale-policy-capability',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: "read the school's locale settings view",
+    resource_scope:
+      'the institution type, jurisdiction and curriculum variants that apply to one leaf school inside the caller tenant',
+    duty_separation:
+      'read-only; the write operations change what this read returns and this read changes nothing',
+    projection:
+      'the locale settings view (variants bounded and marked when truncated)',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.locale_policy.read',
+  },
   // PRODUCT_SPEC §7.2.1 / feature 22 O-22-5, CTO 2026-12-15:
   // mapping grants no profile authority; PROFILE-R2 remains an owner decision.
   {

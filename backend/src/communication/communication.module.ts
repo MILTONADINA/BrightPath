@@ -78,10 +78,8 @@ import {
   COMM_SMS_OUTBOX_ADAPTER,
   CommOutboxWorkerService,
 } from './outbox/comm-outbox-worker.service';
-import {
-  COMM_CAPABILITY_GRANTS,
-  DenyAllCommCapabilityGrants,
-} from './outbox/comm-capability-grants';
+import { COMM_CAPABILITY_GRANTS } from './outbox/comm-capability-grants';
+import { StoredCommCapabilityGrants } from './outbox/comm-stored-grants';
 import { CommDispatchStateService } from './outbox/comm-dispatch-state.service';
 import { CommDispatchStateController } from './outbox/comm-dispatch-state.controller';
 import { CommDispatchAcceptService } from './outbox/comm-dispatch-accept.service';
@@ -140,8 +138,8 @@ import { CommunicationProviderAdmissionService } from './communication-provider-
     CommPreferenceService,
     CommModerationService,
     CommModerationCaseListService,
-    // OWNER-GRANT-001: no grant source exists yet, so every capability is denied.
-    { provide: COMM_CAPABILITY_GRANTS, useClass: DenyAllCommCapabilityGrants },
+    // Feature 30 FR-073: the stored named school grants.
+    { provide: COMM_CAPABILITY_GRANTS, useClass: StoredCommCapabilityGrants },
     CommEmergencyService,
     // FR-003 / O-53-4: no release profile admits emergency communication.
     {

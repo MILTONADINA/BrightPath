@@ -23,10 +23,8 @@ import { NotificationModule } from '../notifications/notification.module';
 import { FilesModule } from '../files/files.module';
 import { CommunicationSettingsService } from '../communication/communication-settings.service';
 import { ConversationSendPolicyService } from './conversation-send-policy.service';
-import {
-  COMM_CAPABILITY_GRANTS,
-  DenyAllCommCapabilityGrants,
-} from '../communication/outbox/comm-capability-grants';
+import { COMM_CAPABILITY_GRANTS } from '../communication/outbox/comm-capability-grants';
+import { StoredCommCapabilityGrants } from '../communication/outbox/comm-stored-grants';
 
 @Module({
   imports: [PrismaModule, NotificationModule, FilesModule],
@@ -54,9 +52,9 @@ import {
     MessagesMarkReadService,
     CommunicationSettingsService,
     ConversationSendPolicyService,
-    // FR-024 / OWNER-GRANT-001: the same deny-by-default grant source the
-    // communication module binds; no grant source exists, so sends refuse.
-    { provide: COMM_CAPABILITY_GRANTS, useClass: DenyAllCommCapabilityGrants },
+    // FR-024 / feature 30 FR-073: the same stored named school grants the
+    // communication module binds.
+    { provide: COMM_CAPABILITY_GRANTS, useClass: StoredCommCapabilityGrants },
     MessageVersionsService,
   ],
   exports: [MessagesService],

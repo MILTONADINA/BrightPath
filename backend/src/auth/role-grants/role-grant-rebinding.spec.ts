@@ -70,6 +70,26 @@ const REBOUND: Record<
 };
 
 /**
+ * Feature 30 FR-073: modules bound to the stored named school grants instead
+ * of a DenyAll source. A DenyAll left as a constructor default stays listed.
+ */
+const NAMED_GRANT_BOUND: Record<
+  string,
+  { adapter: string; modules: string[] }
+> = {
+  DenyAllCommCapabilityGrants: {
+    adapter: 'StoredCommCapabilityGrants',
+    modules: [
+      'communication/communication.module.ts',
+      'communication/sms/sms.module.ts',
+      'hod/hod.module.ts',
+      'messages/messages.module.ts',
+      'notifications/notification.module.ts',
+    ],
+  },
+};
+
+/**
  * BP-GRANT-REBIND-RATCHET: controllers that name a list A operation id and are
  * STILL admitted by the user_roles label guard (RolesGuard). This allowlist may
  * only shrink: rebinding a controller to the role-grant store removes it here,
@@ -193,6 +213,21 @@ describe('OWNER-GRANT-001 DenyAll grant-source rebinding', () => {
     );
     expect(users.map((f) => f.rel).sort()).toEqual([...allowed].sort());
   });
+
+  it.each(Object.entries(NAMED_GRANT_BOUND))(
+    '%s gives way to the stored named grants in exactly its bound modules',
+    (name, spec) => {
+      const binds = new RegExp(`useClass: ${spec.adapter}\\b`);
+      expect(
+        files.filter((f) => binds.test(f.text)).map((f) => f.rel),
+      ).toEqual([...spec.modules].sort());
+      expect(
+        files
+          .filter((f) => new RegExp(`useClass: ${name}\\b`).test(f.text))
+          .map((f) => f.rel),
+      ).toEqual([]);
+    },
+  );
 
   it('every source that is not rebound is still referenced deny-all (none silently removed)', () => {
     const rebound = new Set(Object.keys(REBOUND));

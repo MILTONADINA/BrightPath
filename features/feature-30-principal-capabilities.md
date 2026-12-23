@@ -132,6 +132,11 @@ Added 2026-12-23: module bindings on dev connect a permission to a source that r
 - **AS-SC2**: Each condition of FR-072 has a case answered no that is answered yes when that one condition is removed.
 - **AS-SC3**: A second-factor row refuses with `SECURITY.STEP_UP.REQUIRED` without the factor and admits with it; the route form reads for the request's own subject and reads nothing for an impersonated one; a revocation is seen by the next call.
 
+### Module grant sources bound to the reader (FR-073)
+
+- **FR-073 (bound source)**: A module grant source bound to the stored named grants MUST answer only through the reader of FR-072, at the school the request names; a request that names no school is refused, and an impersonated request is refused before the read. Bound: the communication source (`COMM_CAPABILITY_GRANTS`) in the communication, SMS, notification, messages and head-of-department modules. Today only `communication.message.send` is asked with a school by a caller whose operation a school may grant.
+- **AS-SC4**: On a send step of the communication module, a stored named grant admits; no grant, an administrator with no named grant, a sibling school, another tenant, an ended or revoked grant and an impersonated request are refused.
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.

@@ -44,7 +44,10 @@ export async function upsertAttendanceEntriesInTransaction(
       tenant_id: tenantId,
       organization_id: { in: organizationIds },
     },
-    take: 500,
+    // The pair is unique, so records x students is an exact bound. A smaller cap
+    // hid a stored mark of a multi-register batch, and the upsert below then
+    // overwrote it with no reason and no prior value (attendance-9).
+    take: recordIds.length * new Set(studentIds).size,
   });
   const existingMap = new Map(
     existingEntries.map((entry) => [

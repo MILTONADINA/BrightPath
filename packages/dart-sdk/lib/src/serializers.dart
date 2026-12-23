@@ -1041,6 +1041,7 @@ import 'package:brightpath_api/src/model/calculate_gpa_dto.dart';
 import 'package:brightpath_api/src/model/cancel_allocation_dto.dart';
 import 'package:brightpath_api/src/model/cancel_plan_dto.dart';
 import 'package:brightpath_api/src/model/cancel_session_dto.dart';
+import 'package:brightpath_api/src/model/cancellation_policy_draft_dto.dart';
 import 'package:brightpath_api/src/model/capped_list_meta_dto.dart';
 import 'package:brightpath_api/src/model/case_assignment_dto.dart';
 import 'package:brightpath_api/src/model/case_note_page_dto.dart';
@@ -1202,6 +1203,15 @@ import 'package:brightpath_api/src/model/commercial_offer_controller_create201_r
 import 'package:brightpath_api/src/model/commercial_offer_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/commercial_offer_page_view.dart';
 import 'package:brightpath_api/src/model/commercial_offer_view.dart';
+import 'package:brightpath_api/src/model/commercial_policy_controller_draft_cancellation201_response.dart';
+import 'package:brightpath_api/src/model/commercial_policy_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/commercial_policy_controller_publish201_response.dart';
+import 'package:brightpath_api/src/model/commercial_policy_draft_page_dto.dart';
+import 'package:brightpath_api/src/model/commercial_policy_draft_response_dto.dart';
+import 'package:brightpath_api/src/model/commercial_policy_listed_draft_dto.dart';
+import 'package:brightpath_api/src/model/commercial_policy_page_meta_dto.dart';
+import 'package:brightpath_api/src/model/commercial_policy_publication_response_dto.dart';
+import 'package:brightpath_api/src/model/commercial_policy_publish_dto.dart';
 import 'package:brightpath_api/src/model/commit_configured_session_dto.dart';
 import 'package:brightpath_api/src/model/commit_copy_loan_dto.dart';
 import 'package:brightpath_api/src/model/commit_mark_dto.dart';
@@ -3798,6 +3808,8 @@ import 'package:brightpath_api/src/model/school_move_controller_topology200_resp
 import 'package:brightpath_api/src/model/school_name_version_view.dart';
 import 'package:brightpath_api/src/model/school_preferences_dto.dart';
 import 'package:brightpath_api/src/model/school_rename_controller_rename201_response.dart';
+import 'package:brightpath_api/src/model/school_standing_controller_read200_response.dart';
+import 'package:brightpath_api/src/model/school_standing_dto.dart';
 import 'package:brightpath_api/src/model/security_api_keys_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/security_audit_approve_grant_dto.dart';
 import 'package:brightpath_api/src/model/security_audit_controller_create201_response.dart';
@@ -3906,7 +3918,14 @@ import 'package:brightpath_api/src/model/setup_default_templates_dto.dart';
 import 'package:brightpath_api/src/model/setup_grading_systems_dto.dart';
 import 'package:brightpath_api/src/model/setup_template_dto.dart';
 import 'package:brightpath_api/src/model/share_support_action_dto.dart';
+import 'package:brightpath_api/src/model/signup_bff_confirm_dto.dart';
+import 'package:brightpath_api/src/model/signup_bff_progress_dto.dart';
+import 'package:brightpath_api/src/model/signup_bff_register_dto.dart';
+import 'package:brightpath_api/src/model/signup_bff_school_dto.dart';
+import 'package:brightpath_api/src/model/signup_bff_school_opened_dto.dart';
 import 'package:brightpath_api/src/model/signup_intents_controller_find_by_token200_response.dart';
+import 'package:brightpath_api/src/model/signup_person_bff_controller_bootstrap200_response.dart';
+import 'package:brightpath_api/src/model/signup_person_bff_controller_school200_response.dart';
 import 'package:brightpath_api/src/model/slug_claim_controller_reserve201_response.dart';
 import 'package:brightpath_api/src/model/sms_budget_controller_active200_response.dart';
 import 'package:brightpath_api/src/model/sms_budget_response_dto.dart';
@@ -4041,6 +4060,7 @@ import 'package:brightpath_api/src/model/subscription_invoice_cursor_page_dto.da
 import 'package:brightpath_api/src/model/subscription_mpesa_initiation_response_dto.dart';
 import 'package:brightpath_api/src/model/subscription_payment_cursor_item_dto.dart';
 import 'package:brightpath_api/src/model/subscription_payment_cursor_page_dto.dart';
+import 'package:brightpath_api/src/model/subscription_policy_draft_dto.dart';
 import 'package:brightpath_api/src/model/subscription_stripe_intent_response_dto.dart';
 import 'package:brightpath_api/src/model/suggest_message_dto.dart';
 import 'package:brightpath_api/src/model/supersede_assessment_policy_dto.dart';
@@ -6272,6 +6292,7 @@ part 'serializers.g.dart';
   CancelAllocationDto,
   CancelPlanDto,
   CancelSessionDto,
+  CancellationPolicyDraftDto,
   CappedListMetaDto,
   CaseAssignmentDto,
   CaseNotePageDto,
@@ -6433,6 +6454,15 @@ part 'serializers.g.dart';
   CommercialOfferControllerList200Response,
   CommercialOfferPageView,
   CommercialOfferView,
+  CommercialPolicyControllerDraftCancellation201Response,
+  CommercialPolicyControllerList200Response,
+  CommercialPolicyControllerPublish201Response,
+  CommercialPolicyDraftPageDto,
+  CommercialPolicyDraftResponseDto,
+  CommercialPolicyListedDraftDto,
+  CommercialPolicyPageMetaDto,
+  CommercialPolicyPublicationResponseDto,
+  CommercialPolicyPublishDto,
   CommitConfiguredSessionDto,
   CommitCopyLoanDto,
   CommitMarkDto,
@@ -9029,6 +9059,8 @@ part 'serializers.g.dart';
   SchoolNameVersionView,
   SchoolPreferencesDto,
   SchoolRenameControllerRename201Response,
+  SchoolStandingControllerRead200Response,
+  SchoolStandingDto,
   SecurityApiKeysControllerList200Response,
   SecurityAuditApproveGrantDto,
   SecurityAuditControllerCreate201Response,
@@ -9137,7 +9169,14 @@ part 'serializers.g.dart';
   SetupGradingSystemsDto,
   SetupTemplateDto,
   ShareSupportActionDto,
+  SignupBffConfirmDto,
+  SignupBffProgressDto,
+  SignupBffRegisterDto,
+  SignupBffSchoolDto,
+  SignupBffSchoolOpenedDto,
   SignupIntentsControllerFindByToken200Response,
+  SignupPersonBffControllerBootstrap200Response,
+  SignupPersonBffControllerSchool200Response,
   SlugClaimControllerReserve201Response,
   SmsBudgetControllerActive200Response,
   SmsBudgetResponseDto,
@@ -9272,6 +9311,7 @@ part 'serializers.g.dart';
   SubscriptionMpesaInitiationResponseDto,
   SubscriptionPaymentCursorItemDto,
   SubscriptionPaymentCursorPageDto,
+  SubscriptionPolicyDraftDto,
   SubscriptionStripeIntentResponseDto,
   SuggestMessageDto,
   SupersedeAssessmentPolicyDto,

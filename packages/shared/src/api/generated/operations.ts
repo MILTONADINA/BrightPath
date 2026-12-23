@@ -3660,6 +3660,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/commercial-offers',
     tags: ['Tenancy Lifecycle'],
   },
+  CommercialPolicyController_draftCancellation: {
+    method: 'POST',
+    path: '/api/v1/platform/commercial-policies/cancellation/drafts',
+    tags: ['Commercial policies'],
+  },
+  CommercialPolicyController_draftSubscription: {
+    method: 'POST',
+    path: '/api/v1/platform/commercial-policies/subscription/drafts',
+    tags: ['Commercial policies'],
+  },
+  CommercialPolicyController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/commercial-policies/{family}/drafts',
+    tags: ['Commercial policies'],
+  },
+  CommercialPolicyController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/commercial-policies/{family}/drafts/{draftId}/publication',
+    tags: ['Commercial policies'],
+  },
   CommunicationAnnouncementsController_createAnnouncement: {
     method: 'POST',
     path: '/api/v1/communication/announcements',
@@ -12412,6 +12432,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/organization/schools/{id}/name-versions',
     tags: ['Organization'],
   },
+  SchoolStandingController_read: {
+    method: 'GET',
+    path: '/api/v1/practice/school-standing',
+    tags: ['Practice signup'],
+  },
   SearchController_getStats: {
     method: 'GET',
     path: '/api/v1/search/stats',
@@ -12996,6 +13021,31 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/auth/signup-intents/send-resume',
     tags: ['Auth'],
+  },
+  SignupPersonBffController_bootstrap: {
+    method: 'POST',
+    path: '/api/v1/practice/signup/bootstrap',
+    tags: ['Practice signup'],
+  },
+  SignupPersonBffController_confirm: {
+    method: 'POST',
+    path: '/api/v1/practice/signup/confirm',
+    tags: ['Practice signup'],
+  },
+  SignupPersonBffController_register: {
+    method: 'POST',
+    path: '/api/v1/practice/signup/register',
+    tags: ['Practice signup'],
+  },
+  SignupPersonBffController_resume: {
+    method: 'GET',
+    path: '/api/v1/practice/signup/resume',
+    tags: ['Practice signup'],
+  },
+  SignupPersonBffController_school: {
+    method: 'POST',
+    path: '/api/v1/practice/signup/school',
+    tags: ['Practice signup'],
   },
   SlugClaimController_confirm: {
     method: 'POST',

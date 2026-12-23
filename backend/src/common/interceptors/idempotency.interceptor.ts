@@ -6,6 +6,7 @@ import {
   ConflictException,
   Logger,
   ServiceUnavailableException,
+  SetMetadata,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Prisma } from '@prisma/client';
@@ -57,6 +58,23 @@ type IdempotencyRequest = Request & {
     organization_id?: string | null;
   }>;
 };
+
+const REPLAY_VIEW_KEY = 'idempotency:replay-view';
+
+/**
+ * What a cache hit answers for a route whose stored response can stop being
+ * readable after it was stored (INV-CONC-002 still holds: the stored row and
+ * the single effect are unchanged, only the answer is projected). A view that
+ * throws fails the request; the stored body is never returned in its place.
+ */
+export type ReplayView = (
+  prisma: PrismaService,
+  tenantId: string | undefined,
+  cached: unknown,
+) => Promise<unknown>;
+
+export const ReplayedThrough = (view: ReplayView) =>
+  SetMetadata(REPLAY_VIEW_KEY, view);
 
 /**
  * Idempotency Interceptor (Batch 6.5 — Render→Vercel Phase 3)
@@ -214,18 +232,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
         if (res.state === 'stale') throw staleIdempotencyKey();
         if (res.state === 'completed') {
           this.logger.debug(`Idempotency cache hit: ${storageKey}`);
-          // The handler's first result may declare replay provenance. This
-          // cache hit bypasses its domain replay branch (INV-MONEY-070).
-          const response = res.response;
-          if (
-            typeof response === 'object' &&
-            response !== null &&
-            'replayed' in response &&
-            typeof response.replayed === 'boolean'
-          ) {
-            return of({ ...response, replayed: true });
-          }
-          return of(res.response);
+          return this.replay(context, tenantId, res.response);
         }
         if (res.state === 'in_progress') {
           throw new ConflictException(
@@ -295,6 +302,33 @@ export class IdempotencyInterceptor implements NestInterceptor {
           ),
         );
       }),
+    );
+  }
+
+  /** The stored response as this route may answer it now. */
+  private replay(
+    context: ExecutionContext,
+    tenantId: string | undefined,
+    stored: unknown,
+  ): Observable<unknown> {
+    const view = this.reflector.get<ReplayView | undefined>(
+      REPLAY_VIEW_KEY,
+      context.getHandler(),
+    );
+    const readable = view
+      ? from(view(this.prisma, tenantId, stored))
+      : of(stored);
+    // The handler's first result may declare replay provenance. This cache hit
+    // bypasses its domain replay branch (INV-MONEY-070).
+    return readable.pipe(
+      map((response) =>
+        typeof response === 'object' &&
+        response !== null &&
+        'replayed' in response &&
+        typeof response.replayed === 'boolean'
+          ? { ...response, replayed: true }
+          : response,
+      ),
     );
   }
 

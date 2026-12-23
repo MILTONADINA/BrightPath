@@ -1,6 +1,5 @@
 {
   "verdict": "ACCEPT",
-  "verdict_line": "ACCEPT: every criterion of the repair brief is proven on f497240b060634e8b30b6fa042b3657a61ab1ee3; two low findings; nothing is widened, admitted or enabled. This accepts the piece, not a join: the builder's join steps are still open.",
   "head": "f497240b060634e8b30b6fa042b3657a61ab1ee3",
   "base": "3e93abe1cfe12a46f05a5ee636a91bf172d7eb3d",
   "findings": [
@@ -60,8 +59,8 @@
     },
     {
       "criterion": "The report says what the hosted allowlist join changes",
-      "result": "consistent with the code, by reading only",
-      "read": "BP-ENROLMENT-CREATE-001 is in LIST_A_OPERATION_IDS; buildAllowlist takes its catalogue entries; configureHostedReleaseRoot sets RELEASE_BUILD_ALLOWLIST_JSON with and without a valid release root; a null allowlist removes no handler. The 503 and census statements were not re-measured."
+      "result": "proven (by reading)",
+      "read": "BP-ENROLMENT-CREATE-001 is in LIST_A_OPERATION_IDS; buildAllowlist takes its catalogue entries; configureHostedReleaseRoot sets RELEASE_BUILD_ALLOWLIST_JSON with and without a valid release root; a null allowlist removes no handler."
     },
     {
       "criterion": "Module wiring, catalogue entry text and the route validation censuses",
@@ -77,9 +76,11 @@
     }
   ],
   "not_done": [
+    "ACCEPT covers this piece, not a join: the builder's join steps are still open.",
+    "The 503 and admission-census statements in the builder's hosted_allowlist_effect were not re-measured.",
     "[36], [43], [44] and every other gate section: not run (owner order 05:45; this brief allows none). The builder's claim that they are green on c6f015c3 is not re-verified.",
     "The builder's 10 red pin tests in 6 specs, and the claim that they are red on the base too: not run, not re-verified.",
-    "The builder's join steps (owner_must_add) are open. In particular packages/shared and packages/dart-sdk still describe organization_id, so a generated client that sends it would be refused until they are regenerated. A search of apps/portal/src and apps/flutter/lib found no caller of either read.",
+    "The builder's join steps (owner_must_add) are open. In particular packages/shared and packages/dart-sdk still describe organization_id, so a generated client that sends it would be refused until they are regenerated. A search of apps/portal/src and apps/flutter/lib found no caller of either read (the portal calls only the policy writes, in pages/academic/EnrolmentPolicyPanel.tsx).",
     "No mutation proofs, probes, whole suites, Docker battery, real multi-connection PostgreSQL, staging or device runs."
   ]
 }

@@ -143,6 +143,7 @@ describe('feature-96 FR-019 the onboarding batches of one school', () => {
     await person('sibling', tenant, [sibling]);
     await person('ended', tenant, [school], new Date(Date.now() - 86_400_000));
     await person('nobody', tenant, []);
+    await person('both', tenant, [school, sibling]);
     await person('foreign', foreign.tenantId, [foreign]);
 
     const [amina, baraka, chege] = [
@@ -243,6 +244,30 @@ describe('feature-96 FR-019 the onboarding batches of one school', () => {
       (await list('admin', { organization_id: school.schoolId, page: 2 }))
         .status,
     ).toBe(400);
+  });
+
+  it('treats a cursor from another of the caller schools like one naming no page', async () => {
+    const first = await list('both', {
+      organization_id: school.schoolId,
+      limit: 1,
+    });
+    const cursor = String(first.body.meta.nextCursor);
+    const carried = await list('both', {
+      organization_id: sibling.schoolId,
+      limit: 1,
+      cursor,
+    });
+    const garbage = await list('both', {
+      organization_id: sibling.schoolId,
+      limit: 1,
+      cursor: 'nothing',
+    });
+    expect([carried.status, carried.body.code, carried.body.message]).toEqual([
+      garbage.status,
+      garbage.body.code,
+      garbage.body.message,
+    ]);
+    expect(carried.status).toBe(400);
   });
 
   it('gives a sibling school, another tenant and an ended grant nothing', async () => {

@@ -13,7 +13,6 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { backendApi } from '@/lib/api/backend-api-client';
-import { fetchCohorts } from '@/lib/api/academic-versions';
 import type { LearnerBatchItem } from '@/lib/api/learner-batches';
 import { EnrolmentPolicyPanel, type PolicyView } from '@/pages/academic/EnrolmentPolicyPanel';
 import { enrolmentRefusal } from '@/pages/academic/enrolment/enrolment-acts.strings';
@@ -23,6 +22,7 @@ import {
   createPlacement,
   isFinished,
   loadCreatedLearners,
+  loadPublishedCohorts,
   loadUnplaced,
   type PlacementRequest,
 } from './place-learners-api';
@@ -34,6 +34,16 @@ const targetSx = { minBlockSize: 48 } as const;
 function localToday(): string {
   const now = new Date();
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+}
+
+/** One line per reason, so a mostly placed batch does not list every learner. */
+function byReason(items: LearnerBatchItem[]): [string, string[]][] {
+  const grouped = new Map<string, string[]>();
+  for (const item of items) {
+    const reason = PLACE_REASONS[item.error_code ?? ''] ?? REASON_FALLBACK;
+    grouped.set(reason, [...(grouped.get(reason) ?? []), item.learner_number]);
+  }
+  return [...grouped];
 }
 
 export function PlaceLearnersForm({
@@ -51,7 +61,7 @@ export function PlaceLearnersForm({
     queryFn: () => loadCreatedLearners(onboardingBatchId),
     retry: false,
   });
-  const cohorts = useQuery({ queryKey: ['place-cohorts', organizationId], queryFn: () => fetchCohorts(), retry: false });
+  const cohorts = useQuery({ queryKey: ['place-cohorts', organizationId], queryFn: loadPublishedCohorts, retry: false });
   const policy = useQuery({
     queryKey: ['enrol-published-policy', organizationId],
     queryFn: async () =>
@@ -81,7 +91,7 @@ export function PlaceLearnersForm({
 
   const inForce = policy.data?.policy ?? null;
   const listed = !!inForce?.prerequisite_kinds.includes(EXISTING_RECORD_KIND);
-  const published = (cohorts.data?.data ?? []).filter((cohort) => cohort.status === 'published');
+  const published = cohorts.data ?? [];
   const chosen = learners.data ?? [];
 
   async function place() {
@@ -106,6 +116,7 @@ export function PlaceLearnersForm({
       setRefused(done.counts.committed === done.total_items ? [] : await loadUnplaced(done.batch_id));
       setPlaced(done.counts.committed);
       kept.current = null;
+      void queryClient.invalidateQueries({ queryKey: ['school-learner-batches', organizationId] });
     } catch (error) {
       if (isSaveOutcomeUnknown(error) || saveFailureStatus(error) === 429) return setProblem(NOT_FINISHED);
       kept.current = null;
@@ -160,8 +171,11 @@ export function PlaceLearnersForm({
         disabled={!online || busy || !listed || !cohortId || !startDay || chosen.length === 0}
         sx={targetSx}
       >
-        Place {chosen.length} learners
+        Place learners now
       </Button>
+      <Typography variant="body2" color="text.secondary">
+        This batch created {chosen.length} learners. Those already placed are left as they are.
+      </Typography>
       {problem && (
         <Alert severity="error" role="alert">
           {problem}
@@ -170,9 +184,10 @@ export function PlaceLearnersForm({
       {placed !== null && (
         <Alert severity={refused.length ? 'warning' : 'success'} role="status">
           {placed} learners placed.
-          {refused.map((item) => (
-            <Typography key={item.item_index} variant="body2">
-              {item.learner_number}: {PLACE_REASONS[item.error_code ?? ''] ?? REASON_FALLBACK}
+          {byReason(refused).map(([reason, numbers]) => (
+            <Typography key={reason} variant="body2">
+              {numbers.length} not placed: {reason} {numbers.slice(0, 10).join(', ')}
+              {numbers.length > 10 ? ' and more' : ''}
             </Typography>
           ))}
         </Alert>

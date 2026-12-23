@@ -3,6 +3,7 @@
  * learners come from that batch's own items; the server answers every id.
  */
 import { backendApi } from '@/lib/api/backend-api-client';
+import { unwrapEnvelope, type CohortVersion, type VersionPage } from '@/lib/api/academic-versions';
 import {
   learnerBatchCommitKey,
   listLearnerBatchItems,
@@ -45,6 +46,21 @@ export async function loadCreatedLearners(onboardingBatchId: string): Promise<Pl
     more = answer.meta.hasMore;
   }
   return learners;
+}
+
+/** Every published cohort of the school: the list is paged, so follow its cursor. */
+export async function loadPublishedCohorts(): Promise<CohortVersion[]> {
+  const cohorts: CohortVersion[] = [];
+  let cursor: string | null | undefined;
+  do {
+    const { data } = await backendApi.get('/academic/cohorts', {
+      params: { limit: 100, ...(cursor ? { cursor } : {}) },
+    });
+    const page = unwrapEnvelope<VersionPage<CohortVersion>>(data);
+    cohorts.push(...page.data);
+    cursor = page.meta?.nextCursor;
+  } while (cursor);
+  return cohorts.filter((cohort) => cohort.status === 'published');
 }
 
 export async function createPlacement(request: PlacementRequest): Promise<PlacementSummary> {

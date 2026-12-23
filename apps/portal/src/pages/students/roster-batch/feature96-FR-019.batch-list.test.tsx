@@ -27,11 +27,6 @@ vi.mock('@/lib/api/learner-batches', async (importOriginal) => ({
 }));
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: http }));
-vi.mock('@/lib/api/academic-versions', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/api/academic-versions')>()),
-  fetchCohorts: () => Promise.resolve({ data: [] }),
-}));
-
 import RosterBatchPage from './RosterBatchPage';
 import { emittable } from '@/tests/support/capability-stand-in';
 
@@ -80,7 +75,12 @@ beforeEach(() => {
   };
   http.get.mockImplementation((url: string, config?: { params?: { cursor?: string } }) =>
     Promise.resolve({
-      data: url === '/enrollments/batches' ? pages[config?.params?.cursor ?? 'first'] : { policy: null },
+      data:
+        url === '/enrollments/batches'
+          ? pages[config?.params?.cursor ?? 'first']
+          : url === '/academic/cohorts'
+            ? { data: [], meta: { limit: 100, hasMore: false, nextCursor: null } }
+            : { policy: null },
     }),
   );
 });

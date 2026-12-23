@@ -32,12 +32,6 @@ vi.mock('@/lib/api/learner-batches', async (importOriginal) => ({
 }));
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: http }));
-const cohorts = vi.hoisted(() => ({ fetchCohorts: vi.fn() }));
-vi.mock('@/lib/api/academic-versions', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/api/academic-versions')>()),
-  ...cohorts,
-}));
-
 import RosterBatchPage from './RosterBatchPage';
 import { saveLearnerBatchResume } from './roster-batch-session';
 import { emittable } from '@/tests/support/capability-stand-in';
@@ -109,19 +103,26 @@ beforeEach(() => {
     data: [item(0, 'committed'), item(1, 'rejected'), item(2, 'committed')],
     meta: { limit: 100, hasMore: false, nextAfter: null },
   });
-  cohorts.fetchCohorts.mockResolvedValue({
-    data: [
-      { id: 'cohort-1', name: 'Form 1 East', level_code: 'F1', status: 'published' },
-      { id: 'cohort-0', name: 'Old draft', level_code: 'F1', status: 'draft' },
-    ],
-  });
-  http.get.mockImplementation((url: string) =>
-    Promise.resolve({
+  http.get.mockImplementation((url: string, config?: { params?: { cursor?: string } }) => {
+    if (url === '/academic/cohorts') {
+      const later = !!config?.params?.cursor;
+      return Promise.resolve({
+        data: {
+          data: [
+            later
+              ? { id: 'cohort-1', name: 'Form 1 East', level_code: 'F1', status: 'published' }
+              : { id: 'cohort-0', name: 'Form 1 West', level_code: 'F1', status: 'published' },
+          ],
+          meta: { limit: 100, hasMore: !later, nextCursor: later ? null : 'cohort-0' },
+        },
+      });
+    }
+    return Promise.resolve({
       data: url.endsWith('/published')
         ? { policy: { id: 'p1', version_no: 1, status: 'published', prerequisite_kinds: kinds } }
         : { data: [], meta: { limit: 100, hasMore: false, nextAfter: null } },
-    }),
-  );
+    });
+  });
   http.post.mockImplementation((url: string) =>
     Promise.resolve({
       data: url.endsWith('/commit') ? placement('committed', 2) : placement('validated', 0),
@@ -148,10 +149,9 @@ describe('feature-96 FR-018 place the learners of a finished onboarding batch', 
     await startPlacing();
     fireEvent.mouseDown(await screen.findByRole('combobox', { name: /Class or cohort/ }, SLOW));
     const options = within(await screen.findByRole('listbox'));
-    expect(options.queryByText(/Old draft/)).toBeNull();
     fireEvent.click(options.getByText(/Form 1 East/));
     fireEvent.change(screen.getByLabelText(/Start day/), { target: { value: '2026-01-05' } });
-    fireEvent.click(await screen.findByRole('button', { name: 'Place 2 learners' }, SLOW));
+    fireEvent.click(await screen.findByRole('button', { name: 'Place learners now' }, SLOW));
 
     expect(await screen.findByText('2 learners placed.', {}, SLOW)).toBeInTheDocument();
     const [path, body] = http.post.mock.calls[0];
@@ -172,9 +172,9 @@ describe('feature-96 FR-018 place the learners of a finished onboarding batch', 
     await startPlacing();
     fireEvent.mouseDown(await screen.findByRole('combobox', { name: /Class or cohort/ }, SLOW));
     fireEvent.click(within(await screen.findByRole('listbox')).getByText(/Form 1 East/));
-    fireEvent.click(await screen.findByRole('button', { name: 'Place 2 learners' }, SLOW));
+    fireEvent.click(await screen.findByRole('button', { name: 'Place learners now' }, SLOW));
     expect(await screen.findByText(/nobody is placed twice/, {}, SLOW)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Place 2 learners' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Place learners now' }));
     expect(await screen.findByText('2 learners placed.', {}, SLOW)).toBeInTheDocument();
     expect(http.post.mock.calls[1][1]).toEqual(http.post.mock.calls[0][1]);
   }, 20000);

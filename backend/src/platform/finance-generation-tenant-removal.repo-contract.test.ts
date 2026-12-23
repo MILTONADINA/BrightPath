@@ -57,11 +57,6 @@ type Chain = {
   };
 };
 
-const RUNNER = join(
-  __dirname,
-  'finance-generation-tenant-removal-pglite-runner.mjs',
-);
-
 jest.setTimeout(300_000);
 
 describe('finance generation trigger on tenant removal (FR-019)', () => {
@@ -69,9 +64,13 @@ describe('finance generation trigger on tenant removal (FR-019)', () => {
   let after: Chain;
 
   beforeAll(() => {
-    const out = execFileSync(process.execPath, [RUNNER], {
-      maxBuffer: 16 * 1024 * 1024,
-    });
+    // The path stays inside the call: gate [36] follows a runner only where the
+    // file name is the last argument of join, with no trailing comma.
+    const out = execFileSync(
+      process.execPath,
+      [join(__dirname, 'finance-generation-tenant-removal-pglite-runner.mjs')],
+      { maxBuffer: 16 * 1024 * 1024 },
+    );
     const report: { before: Chain; after: Chain } = JSON.parse(out.toString());
     ({ before, after } = report);
   });

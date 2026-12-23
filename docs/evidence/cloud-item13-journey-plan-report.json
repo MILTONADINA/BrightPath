@@ -1,0 +1,108 @@
+{
+  "verdict": "PARTIAL",
+  "item": "13: five V1 role journeys, plan only",
+  "base": "b197fcd8c6",
+  "plan": "docs/evidence/journeys/v1-five-role-journeys-plan.md",
+  "journeys": [
+    {
+      "journey": "platform_operator",
+      "result": "NOT CONNECTED",
+      "missing": [
+        "offer create and approve: backend/src/tenancy-lifecycle/commercial-offer.controller.ts:46-48,90,111",
+        "tenant read used by the activation and restriction screens is label-gated: backend/src/platform/platform-tenants.controller.ts:93-95",
+        "restriction is label-gated: backend/src/tenancy-lifecycle/tenant-restriction.controller.ts:47-48",
+        "no screen binding for control-plane audit search: apps/portal/src/routes/platform.routes.tsx:129",
+        "session revoke takes school grants only: backend/src/security/principal-session-revoke.controller.ts:49",
+        "signal inventory approval has no holder: backend/src/cohort-profiles/ops-signals.controller.ts:76",
+        "invitation screen asks a non-BP id: apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts:137"
+      ]
+    },
+    {
+      "journey": "school_administrator",
+      "result": "NOT CONNECTED",
+      "missing": [
+        "402 until activation: backend/src/common/guards/subscription.guard.ts:80-169",
+        "academic year screen is not bound: apps/portal/src/routes/admin.routes.tsx:198",
+        "subject versions refused in every runtime: backend/src/locale-policy/locale-policy-admission.guard.ts:49-63",
+        "classes, subjects and grade levels are label-gated writes: backend/src/classes/classes.controller.ts:31,35; backend/src/academic/subjects-admin.controller.ts:45-59; backend/src/academic-grade-levels.controller.ts:45-46",
+        "enrolment prerequisite policy panel is not mounted: apps/portal/src/pages/academic/EnrolmentPolicyPanel.tsx:42",
+        "no portal screen for enrolment create or enrolment batch: backend/src/enrolment-create/enrolment-create.controller.ts:34-40; backend/src/enrollments/enrolment-batch/enrolment-batch.controller.ts:47"
+      ]
+    },
+    {
+      "journey": "teacher",
+      "result": "NOT CONNECTED",
+      "missing": [
+        "markable classes come from legacy classes: backend/src/attendance/attendance-markable-classes.service.ts:49-101",
+        "roster comes from student_enrollments and class_sections: backend/src/attendance/attendance-configured-session.helper.ts:94-105",
+        "grade authority needs a teaching link and an assessment nobody can create: backend/src/teacher/teacher-effective-assignment.helper.ts:167; backend/src/academic/assessment-assignments-school.helper.ts:29-85"
+      ]
+    },
+    {
+      "journey": "finance_preparer",
+      "result": "NOT CONNECTED",
+      "missing": [
+        "PENDING collection cells: backend/src/finance-collection/applicability/finance-collection-applicability.register.ts:55-87",
+        "PENDING adjustment cells: backend/src/finance-adjustments/finance-adjustments-applicability.register.ts:70-79",
+        "statement screen is not bound: apps/portal/src/routes/finance.routes.tsx:68"
+      ]
+    },
+    {
+      "journey": "finance_approver",
+      "result": "NOT CONNECTED",
+      "missing": [
+        "publish, reversal approval and correction approval screens are bound to ids the role does not hold: apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts:54,58,59",
+        "role capabilities: backend/src/auth/role-grants/first-school-role.catalogue.ts:245-251",
+        "statement screen is not bound: apps/portal/src/routes/finance.routes.tsx:68",
+        "the same PENDING cells as finance_preparer"
+      ]
+    }
+  ],
+  "spec_map": [
+    {"criterion": "Journey 1, platform operator: steps, checks and stored record listed", "clause": "brief item 13, bars a-d", "test": "none", "red": "n/a: plan only", "green": "n/a: plan only", "code": "none changed"},
+    {"criterion": "Journey 2, school administrator: steps, checks and stored record listed", "clause": "brief item 13, bars a-d", "test": "none", "red": "n/a: plan only", "green": "n/a: plan only", "code": "none changed"},
+    {"criterion": "Journey 3, teacher: steps, checks and stored record listed", "clause": "brief item 13, bars a-d", "test": "none", "red": "n/a: plan only", "green": "n/a: plan only", "code": "none changed"},
+    {"criterion": "Journey 4, finance preparer: steps, checks and stored record listed", "clause": "brief item 13, bars a-d", "test": "none", "red": "n/a: plan only", "green": "n/a: plan only", "code": "none changed"},
+    {"criterion": "Journey 5, finance approver: steps, checks and stored record listed", "clause": "brief item 13, bars a-d", "test": "none", "red": "n/a: plan only", "green": "n/a: plan only", "code": "none changed"}
+  ],
+  "missing_bindings": [
+    {"module": "UxJourneysModule", "token": "UX_OPERATION_GRANTS", "file": "backend/src/ux-journeys/ux-journeys.module.ts", "line": 51, "effect": "deny-all without an installed signed profile or staging manifest (verified-release-catalogue.adapter.ts:206-227)"},
+    {"module": "TenancyLifecycleModule", "token": "TENANCY_LIFECYCLE_GRANTS", "file": "backend/src/tenancy-lifecycle/tenancy-lifecycle.module.ts", "line": 90, "effect": "no holder for saas.catalog.manage or saas.catalog.approve (role-grant-module-adapters.ts:22-28)"},
+    {"module": "CohortProfilesModule", "token": "COHORT_PROFILE_CAPABILITY_GRANTS", "file": "backend/src/cohort-profiles/cohort-profiles.module.ts", "line": 68, "effect": "no holder for ops.signal_inventory.approve (role-grant-module-adapters.ts:30-34)"},
+    {"module": "TenancyLifecycleModule", "token": "COLLECTION_EVIDENCE", "file": "backend/src/tenancy-lifecycle/tenancy-lifecycle.module.ts", "line": 98, "effect": "unconfigured collection evidence; charged offers only"},
+    {"module": "locale-policy", "token": "LocalePolicyAdmissionGuard", "file": "backend/src/locale-policy/locale-policy-admission.guard.ts", "line": 49, "effect": "BP-ACADEMIC-SUBJECT-001 has PENDING cells, so every runtime refuses"},
+    {"module": "finance-collection", "token": "FinanceCollectionApplicabilityGuard", "file": "backend/src/finance-collection/applicability/finance-collection-applicability.guard.ts", "line": 53, "effect": "PENDING cells refuse in production"},
+    {"module": "finance-adjustments", "token": "finance adjustments applicability register", "file": "backend/src/finance-adjustments/finance-adjustments.catalogue.ts", "line": 405, "effect": "PENDING cells refuse in production"},
+    {"module": "UxJourneysModule", "token": "UX_JOURNEYS_CAPABILITY_GRANTS", "file": "backend/src/ux-journeys/ux-journeys.module.ts", "line": 42, "effect": "deny-all; support handoffs, not a step of these journeys"}
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "370984d7 docs(evidence): map the five V1 role journeys and what stops each (item 13, plan only)",
+    "the commit that adds this report"
+  ],
+  "checks": {
+    "unbounded-queries": "PASS: 8322 backend files, 1710 findMany calls, zero unbounded",
+    "god-files": "PASS: 8282 source files scanned with four per-tree floors"
+  },
+  "owner_must_add": [
+    "release authority: an installed signed profile or staging manifest",
+    "decisions for the PENDING cells: finance collection, finance adjustments, academic subjects"
+  ],
+  "owner_questions": [
+    "Who may create and approve commercial offers? Neither operation is a list A capability. Default taken: nobody, so it stays closed.",
+    "Which records are authoritative for classes, subjects, grade levels and teaching links: the legacy tables or the academic-version records? Default taken: none chosen.",
+    "Should the finance approver's screens be bound to the APPROVE duties? The projection emits a school id only if the release profile lists it. Default taken: no change."
+  ],
+  "design_choices": [
+    "The five V1 role journeys are read as the five OWNER-GRANT-001 roles in first-school-role.catalogue.ts.",
+    "A check read in code is reported as 'passes', never as CONNECTED.",
+    "Commits carry no attribution lines, as the cloud rules require."
+  ],
+  "not_done": [
+    "No journey test was run or written, so no step has runtime proof. No typed file changed, so no type check was run.",
+    "Release-catalogue mapping was checked for GET /me/capabilities and GET /users/me/profile only. Production may refuse other routes too.",
+    "Step-up ceremonies were not traced for a tenant-less operator. The older 503 EXECUTION_IDENTITY_UNRESOLVED finding has no match in backend/src/auth at this commit and was not confirmed either way.",
+    "Supporting reads were not traced on every screen.",
+    "The two staff-assistance operations (recovery assist, invitation reissue) are not list A rows and were not traced as steps."
+  ]
+}

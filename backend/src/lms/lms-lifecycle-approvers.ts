@@ -1,7 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Inject, Injectable, Logger } from '@nestjs/common';
+import { REQUEST } from '@nestjs/core';
 import type { Prisma } from '@prisma/client';
 import type { ApproverFamily } from '../approver-grants/approver-families';
-import { NamedApproverService } from '../approver-grants/named-approver.service';
+import {
+  NamedApproverService,
+  type NamedApproverRequest,
+} from '../approver-grants/named-approver.service';
 import type {
   AccessFamily,
   NamedApproverPort,
@@ -12,9 +16,14 @@ import type {
 } from './governance/lms-governance.contract';
 import type {
   EvidenceFamily,
-  EvidenceTx,
   LmsEvidenceAuthority,
 } from './evidence/lms-evidence-contract';
+
+/** Names the closed list does not carry yet: the adapter refuses them. */
+type UnlistedApproverFamily =
+  | 'lms.transfer_limits'
+  | 'lms.measurement_evidence'
+  | 'lms.media_representations';
 
 /** Translate closed domain vocabularies to the issuer's canonical families.
  * Never grant a neighbouring family's authority or derive it from a role.
@@ -28,7 +37,38 @@ export const LMS_APPROVER_FAMILIES = {
   completion: 'lms.completion_evidence',
   measurement: 'lms.measurement_evidence',
   media: 'lms.media_representations',
-} as const satisfies Record<string, ApproverFamily>;
+} as const satisfies Record<string, ApproverFamily | UnlistedApproverFamily>;
+
+/**
+ * The school-named answer plus the recovery the LMS callers read. The adapter
+ * decides: with a transaction it takes the school lock on it, then reads the
+ * database clock. A refusal always throws, because some callers only await.
+ */
+async function requireLmsApprover(
+  named: NamedApproverService,
+  schoolId: string,
+  family: string,
+  personId: string,
+  transaction?: Prisma.TransactionClient,
+): Promise<void> {
+  const decision = await named.decision(
+    schoolId,
+    family,
+    personId,
+    transaction,
+  );
+  if (decision === 'NAMED_APPROVER') return;
+  new Logger('NamedApprover').warn(`approval denied: ${decision}`);
+  const unnamed = decision === 'APPROVER_NOT_NAMED_YET';
+  throw new ForbiddenException({
+    code: decision,
+    message: unnamed ? 'No approver named yet' : 'Named approver required',
+    recovery: {
+      action: unnamed ? 'INVITE_AND_NAME_APPROVER' : 'CONTACT_NAMED_APPROVER',
+      family,
+    },
+  });
+}
 
 @Injectable()
 export class LmsLifecycleApprovers
@@ -44,12 +84,11 @@ export class LmsLifecycleApprovers
   ): Promise<boolean> {
     // Capability projections belong to release authority, never a school grant.
     if (family === 'lms_capability_profile') return false;
-    await this.named.requireNamedApprover(
+    await requireLmsApprover(
+      this.named,
       schoolId,
       LMS_APPROVER_FAMILIES[family],
       personId,
-      // No time argument: with a transaction the check reads the clock itself.
-      undefined,
       transaction,
     );
     return true;
@@ -58,21 +97,30 @@ export class LmsLifecycleApprovers
 
 @Injectable()
 export class LmsLifecycleEvidenceAuthority implements LmsEvidenceAuthority {
-  constructor(private readonly named: NamedApproverService) {}
+  constructor(
+    private readonly named: NamedApproverService,
+    @Inject(REQUEST) private readonly request: NamedApproverRequest,
+  ) {}
 
   async isNamedApprover(
     schoolId: string,
     family: EvidenceFamily,
     personId: string,
     tenantId: string,
-    tx: EvidenceTx,
+    tx: Prisma.TransactionClient,
   ): Promise<boolean> {
-    await this.named.requireNamedApproverInTransaction(
-      tx,
-      tenantId,
+    // The adapter takes the tenant from the request; a different claimed tenant
+    // is refused before anything is locked or read.
+    if (tenantId !== this.request.user?.tenant_id) {
+      new Logger('NamedApprover').warn('approval denied: tenant mismatch');
+      throw new ForbiddenException({ code: 'APPROVER_NOT_NAMED' });
+    }
+    await requireLmsApprover(
+      this.named,
       schoolId,
       LMS_APPROVER_FAMILIES[family],
       personId,
+      tx,
     );
     return true;
   }

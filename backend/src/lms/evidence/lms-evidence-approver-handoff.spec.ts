@@ -16,7 +16,9 @@ it('evidence handoff mutation sentinel: revalidates approval on the effect conne
   const named = new NamedApproverService(w.prisma, {
     user: { tenant_id: TENANT },
   });
-  const authority = new LmsLifecycleEvidenceAuthority(named);
+  const authority = new LmsLifecycleEvidenceAuthority(named, {
+    user: { tenant_id: TENANT },
+  });
   // This unit test supplies admission explicitly; production remains refused.
   jest.spyOn(authority, 'isOperationAdmitted').mockResolvedValue(true);
   const order: string[] = [];

@@ -218,7 +218,6 @@ describe('governed authority binding', () => {
       id,
       'family',
       'person',
-      undefined,
       tx,
     );
   });

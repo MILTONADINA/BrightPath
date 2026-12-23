@@ -53,7 +53,8 @@ export interface LmsEvidenceAuthority {
     family: EvidenceFamily,
     personId: string,
     tenantId: string,
-    tx: EvidenceTx,
+    /** The writing or reading transaction itself: the grant is read under it. */
+    tx: Prisma.TransactionClient,
   ): Promise<boolean>;
   isOperationAdmitted(
     operation: string,

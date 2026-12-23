@@ -11,6 +11,7 @@ import {
   SCHOOL,
   PERSON,
   ADMIN,
+  NOW,
 } from '../approver-grants/approver-grants.spec-helper';
 import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 import { LmsAccessPolicyService } from './access-grants/access-policy.service';
@@ -203,7 +204,9 @@ const decision = (
 
 const evidence = (revoke: boolean) => {
   const r = race('lms.discussion_policy', revoke);
-  const authority = new LmsLifecycleEvidenceAuthority(r.named);
+  const authority = new LmsLifecycleEvidenceAuthority(r.named, {
+    user: { tenant_id: TENANT },
+  });
   const effect = jest.fn(() =>
     Promise.resolve({ id: 'row', version: 1, supersedesId: null }),
   );
@@ -300,8 +303,20 @@ it('lock wait sentinel clock: takes the evaluation time from the database after 
     if (row.principal_id === PERSON)
       row.effective_to = new Date('2099-01-01T00:00:00Z');
   });
+  // The pool pre-check reads an earlier time, so only the effect connection
+  // (the transaction) sees the grant as ended.
+  Object.assign(waiting.prisma, {
+    $queryRaw: jest.fn(() =>
+      Promise.resolve([
+        { epoch_ms: NOW.getTime(), isolation: 'read committed' },
+      ]),
+    ),
+  });
   waiting.w.db.$queryRaw.mockResolvedValue([
-    { now: new Date('2100-01-01T00:00:00Z') },
+    {
+      epoch_ms: Date.parse('2100-01-01T00:00:00Z'),
+      isolation: 'read committed',
+    },
   ]);
   await expect(waiting.run()).rejects.toMatchObject(refusal);
   expect(waiting.w.db.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(

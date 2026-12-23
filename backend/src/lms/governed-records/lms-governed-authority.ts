@@ -18,12 +18,11 @@ export class LmsGovernedAuthorityService implements LmsGovernedAuthority {
     personId: string,
     transaction?: Prisma.TransactionClient,
   ): Promise<void> {
+    // With a transaction the adapter locks the school, then reads the clock.
     await this.named.requireNamedApprover(
       schoolId,
       family,
       personId,
-      // No time argument: with a transaction the check reads the clock itself.
-      undefined,
       transaction,
     );
   }

@@ -40,6 +40,19 @@ import {
   LmsLifecycleEvidenceAuthority,
 } from './lms-lifecycle-approvers';
 
+// Not yet on the closed list: see wave-f-families.spec-helper.
+jest.mock('../approver-grants/approver-families', () =>
+  jest
+    .requireActual<typeof import('../wiring/wave-f-families.spec-helper')>(
+      '../wiring/wave-f-families.spec-helper',
+    )
+    .familiesWith(
+      'lms.transfer_limits',
+      'lms.measurement_evidence',
+      'lms.media_representations',
+    ),
+);
+
 const governanceFamilies = [
   'lms_external_resource_registry',
   'lms_transfer_limits',
@@ -220,9 +233,11 @@ describe('LMS joined lifecycle registration and real approver bindings', () => {
         at,
       );
       const named = await module.resolve(NamedApproverService, context);
-      await expect(
-        named.isNamedApprover(SCHOOL, family, PERSON, at),
-      ).resolves.toBe(true);
+      // The adapter takes no time; the database clock is moved to the issue time.
+      w.clock.now = at;
+      await expect(named.isNamedApprover(SCHOOL, family, PERSON)).resolves.toBe(
+        true,
+      );
       expect(w.db.access_grant_events.rows).toHaveLength(1);
       expect(w.db.audit_logs.rows).toHaveLength(1);
     },

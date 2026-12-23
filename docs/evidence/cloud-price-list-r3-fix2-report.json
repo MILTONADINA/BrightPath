@@ -143,7 +143,7 @@
   ],
   "checks": {
     "repair proof": "# tests 30 # pass 30 # fail 0; MUTANTS: 58; SURVIVORS: 0; UNMUTATED EXIT: 0",
-    "lifecycle proof": "# tests 12 # pass 12 # fail 0",
+    "lifecycle proof": "# tests 12 # pass 12 # fail 0; 20 mutants, SURVIVORS: 0; UNMUTATED EXIT: 0",
     "persistence proof": "# tests 26 # pass 26 # fail 0; 39 mutants, SURVIVORS: 0",
     "jest src/platform-pricing": "Tests: 80 passed, 80 total",
     "jest src/common/errors": "Tests: 88 passed, 88 total",

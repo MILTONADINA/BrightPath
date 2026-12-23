@@ -423,7 +423,7 @@
     },
     {
       "file": "backend/src/enrolment-read/fee-roster.helper.ts",
-      "line": 66,
+      "line": 54,
       "severity": "low",
       "what": "No test fails without the academic-year filter on the withdrawn list. The head is right (a learner ended in another year is billed once). Add a two-year case."
     },

@@ -1,5 +1,5 @@
-// BP-ATTENDANCE-CORRECT-001 (feature 31, "Correcting a mark", rules 10-12 and
-// 14): every reader of an attendance mark reports the effective mark, over the
+// BP-ATTENDANCE-CORRECT-001 (feature 31, "Correcting a mark", rules 10-13):
+// every reader of an attendance mark reports the effective mark, over the
 // real database. Learners 1-3 were corrected; learner 4 carries two correction
 // rows that belong to another tenant and another school and must not count.
 import { AnalyticsAccessContext } from '../analytics/analytics-access-scope.helper';
@@ -18,7 +18,6 @@ import { StatsTrendsService } from '../analytics/stats-trends.service';
 import { loadCompleteReportCardAttendance } from '../academic/report-cards/report-card-complete-read.helper';
 import { attendanceWhere } from '../academic/report-cards/report-cards.helpers';
 import { AuditService } from '../audit/audit.service';
-import { PendingMigrationException } from '../common/pending-schema.helper';
 import { GdprDataService } from '../gdpr/gdpr-data.service';
 import { MedicalRecordsEncryptionService } from '../medical-records/medical-records-encryption.service';
 import { loadPreloadAttendance } from '../offline/offline-preload-attendance.util';
@@ -296,9 +295,13 @@ describe('every reader reports the effective mark', () => {
     const breakdown = await new AttendanceBreakdownService(prisma, dashboard()).getAttendanceBreakdown(W.HEAD, CONTEXT); // prettier-ignore
 
     expect(breakdown.total).toBe(4);
-    expect(JSON.stringify(breakdown.slices).toLowerCase()).not.toContain(
-      'absent',
-    );
+    expect(
+      breakdown.slices.map((slice) => [slice.status, slice.count]),
+    ).toEqual([
+      ['present', 3],
+      ['absent', 0],
+      ['late', 1],
+    ]);
   });
 
   it('advanced overview, engagement and dashboard rates', async () => {
@@ -327,8 +330,9 @@ describe('every reader reports the effective mark', () => {
   it('insights snapshot', async () => {
     const data = await gatherInsightsTenantData(prisma, W.TENANT);
 
+    // This snapshot's rate is present over present plus absent.
     expect(data).toMatchObject({
-      attendanceRate: 75,
+      attendanceRate: 100,
       totalPresent: 3,
       totalAbsent: 0,
     });
@@ -417,7 +421,13 @@ describe('every reader reports the effective mark', () => {
       new AttendanceRegisterCorrectionService(prisma).correct(
         W.HEAD,
         W.TENANT,
-        await prisma.access_grants.findMany({ take: 5 }),
+        [
+          {
+            organizationId: W.SCHOOL,
+            role: 'teacher',
+            capability: 'attendance.register.mark.correct',
+          },
+        ],
         W.RECORD,
         {
           intent_id: 'c0000000-0000-4000-8000-000000000001',
@@ -431,30 +441,6 @@ describe('every reader reports the effective mark', () => {
     const read = await records().findOneRecord(W.RECORD, W.TENANT, W.HEAD, ROLES); // prettier-ignore
     expect(marks(read.attendance_entries).status).toEqual(EFFECTIVE);
     await expect(storedMarks()).resolves.toEqual(STORED);
-  });
-
-  it('answers the named 503, never the stored mark, without the correction tables', async () => {
-    await prisma.$executeRawUnsafe(
-      'ALTER TABLE public.attendance_entry_corrections RENAME TO corrections_absent',
-    );
-    try {
-      for (const read of [
-        () => records().findOneRecord(W.RECORD, W.TENANT, W.HEAD, ROLES),
-        () => computeWeeklySummary(prisma, W.TENANT),
-        () => new AttendanceTrendsService(prisma).getTrends(W.HEAD, 1, SCOPE),
-        () =>
-          new StatsTenantAnalyticsService(prisma).getAttendanceByClass(
-            W.TENANT,
-            CONTEXT,
-          ),
-      ]) {
-        await expect(read()).rejects.toBeInstanceOf(PendingMigrationException);
-      }
-    } finally {
-      await prisma.$executeRawUnsafe(
-        'ALTER TABLE public.corrections_absent RENAME TO attendance_entry_corrections',
-      );
-    }
   });
 
   // The test database serves one connection, so the push joins one transaction

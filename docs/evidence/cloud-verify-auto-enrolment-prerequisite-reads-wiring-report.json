@@ -48,6 +48,11 @@
       "last_line": "176 -> 178 entries, 342 -> 346 requests; exactly four new rows: each read BFF_SESSION ADMITTED CONFORMANT 200 (synthetic all-operations profile) and BEARER REFUSED DESIGNED 503; no new GAP row. (1 test still fails under -u because it reads the committed inventory.)"
     },
     {
+      "criterion": "with an authority present, each new read is served when the signed profile lists it and refused before its handler when the profile omits it (run on the trial merge with origin/dev, the scratch census copied over the vendored inventory)",
+      "command": "pnpm --filter backend exec jest src/release-authority/production-mode-admission-census.spec.ts --maxWorkers=2",
+      "last_line": "OMISSION_LOOP operations=82 refused_when_omitted=82 leaks=none; Tests:       3 passed, 3 total"
+    },
+    {
       "criterion": "join check [43], applied schema dependencies (selftest 29 cases passed)",
       "command": "node scripts/check-applied-schema-deps.mjs",
       "last_line": "PASS"

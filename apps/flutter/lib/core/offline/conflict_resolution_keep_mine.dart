@@ -1,3 +1,7 @@
+import 'dart:ui' show Locale;
+
+import '../../l10n/app_localizations_generated/l10n/app_localizations_sync.dart';
+import '../auth/sync_session_fence.dart';
 import 'conflict_resolution.dart' show serverConflictIdField;
 import 'conflict_resolution_register.dart';
 import 'offline_record_schema.dart';
@@ -19,8 +23,17 @@ const serverVersionUnknownMessage =
     "The school's version of this record is not known, so your change cannot "
     'be sent over it. It is still kept on this device.';
 
+/// A record saved with no school is never sent; it is copied or deleted from
+/// its own heading. An unpublished fence is the mode before auth runs, which
+/// only tests reach.
+bool heldForNoSchool(SyncOperation op) =>
+    op.organizationId.isEmpty && SyncSessionFence.hasKnownSessionScope;
+
 /// Why "keep mine" cannot apply to [op]; null when it can be chosen.
 String? keepMineRefusal(SyncOperation op) {
+  if (heldForNoSchool(op)) {
+    return lookupSyncLocalizations(const Locale('en')).syncUnmatchedExplanation;
+  }
   if (needsRegisterCorrection(op)) return registerCorrectionMessage;
   return op.conflict.server == null ? serverVersionUnknownMessage : null;
 }

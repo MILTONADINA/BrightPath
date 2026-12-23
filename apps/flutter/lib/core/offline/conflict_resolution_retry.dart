@@ -1,4 +1,5 @@
 import 'conflict_resolution.dart' show serverConflictIdField;
+import 'conflict_resolution_keep_mine.dart' show heldForNoSchool;
 import 'offline_record_schema.dart';
 import 'sync_operation.dart';
 
@@ -32,6 +33,7 @@ const _overwriteMarkers = [
 bool mayTryAgain(SyncOperation op) =>
     offlinePureAppendTables.contains(op.table) &&
     op.type == SyncOperationType.create &&
+    !heldForNoSchool(op) &&
     !_overwriteMarkers.any(op.data.containsKey);
 
 /// The same row, ready to be sent again: the same id (which is the request's

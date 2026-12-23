@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/offline/conflict_resolution_retry.dart' show mayTryAgain;
 import '../../core/offline/sync_queue.dart';
 import '../../l10n/l10n_context.dart';
 
@@ -27,6 +28,8 @@ class SyncConflictRow extends StatelessWidget {
     final label = _operationLabel(operation.table);
     final summary = _safeSummary(operation);
     final reference = _shortReference(operation.id);
+    // A refused add-only record is only sent again: nothing is kept over.
+    final send = mayTryAgain(operation) ? 'Try again' : 'Keep my changes';
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -44,13 +47,13 @@ class SyncConflictRow extends StatelessWidget {
               children: [
                 _actionSemantics(
                   key: ValueKey('sync-conflict-keep-${operation.id}'),
-                  label: 'Keep my changes for $label, $summary, '
+                  label: '$send for $label, $summary, '
                       'reference $reference',
                   busy: busy,
                   onTap: onKeepMine,
                   child: FilledButton.icon(
                     icon: const Icon(Icons.upload),
-                    label: const Text('Keep my changes'),
+                    label: Text(send),
                     onPressed: busy ? null : onKeepMine,
                   ),
                 ),

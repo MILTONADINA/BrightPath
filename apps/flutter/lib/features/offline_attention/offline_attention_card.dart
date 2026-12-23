@@ -1,5 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/offline/conflict_resolution_retry.dart'
+    show retryUnconfirmedMessage;
+import '../../core/offline/offline_record_schema.dart'
+    show offlinePureAppendTables;
 import '../../core/offline/sync_attention_state.dart';
 import 'attention_copy.dart';
 
@@ -41,7 +45,14 @@ class OfflineAttentionCard extends StatelessWidget {
               Text(attentionNotSaved, style: theme.textTheme.bodySmall),
               PreservedWorkSummary(work: item.preservedWork),
               const SizedBox(height: 8),
-              Text(actionHint(item.nextAction)),
+              // An add-only record has no status read, so say plainly that its
+              // re-send could not be confirmed.
+              Text(
+                item.reason == AttentionReason.indeterminate &&
+                        offlinePureAppendTables.contains(item.table)
+                    ? retryUnconfirmedMessage
+                    : actionHint(item.nextAction),
+              ),
               const SizedBox(height: 12),
               Align(
                 alignment: AlignmentDirectional.centerEnd,

@@ -14,6 +14,7 @@ part 'record_boundary_assignment_page_dto.g.dart';
 /// RecordBoundaryAssignmentPageDto
 ///
 /// Properties:
+/// * [pagination]
 /// * [data]
 /// * [meta]
 @BuiltValue()
@@ -21,6 +22,10 @@ abstract class RecordBoundaryAssignmentPageDto
     implements
         Built<RecordBoundaryAssignmentPageDto,
             RecordBoundaryAssignmentPageDtoBuilder> {
+  @BuiltValueField(wireName: r'pagination')
+  RecordBoundaryAssignmentPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'data')
   BuiltList<RecordBoundaryAssignmentViewDto> get data;
 
@@ -57,6 +62,12 @@ class _$RecordBoundaryAssignmentPageDtoSerializer
     RecordBoundaryAssignmentPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType:
+          const FullType(RecordBoundaryAssignmentPageDtoPaginationEnum),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
@@ -93,6 +104,14 @@ class _$RecordBoundaryAssignmentPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(RecordBoundaryAssignmentPageDtoPaginationEnum),
+          ) as RecordBoundaryAssignmentPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
@@ -135,4 +154,22 @@ class _$RecordBoundaryAssignmentPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class RecordBoundaryAssignmentPageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const RecordBoundaryAssignmentPageDtoPaginationEnum LIVE_KEYSET =
+      _$recordBoundaryAssignmentPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<RecordBoundaryAssignmentPageDtoPaginationEnum>
+      get serializer =>
+          _$recordBoundaryAssignmentPageDtoPaginationEnumSerializer;
+
+  const RecordBoundaryAssignmentPageDtoPaginationEnum._(String name)
+      : super(name);
+
+  static BuiltSet<RecordBoundaryAssignmentPageDtoPaginationEnum> get values =>
+      _$recordBoundaryAssignmentPageDtoPaginationEnumValues;
+  static RecordBoundaryAssignmentPageDtoPaginationEnum valueOf(String name) =>
+      _$recordBoundaryAssignmentPageDtoPaginationEnumValueOf(name);
 }

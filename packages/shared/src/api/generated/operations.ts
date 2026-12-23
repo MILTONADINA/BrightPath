@@ -365,6 +365,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic/resources/{resourceKey}/supersede',
     tags: ['Academic versions'],
   },
+  AcademicStaffChoicesController_list: {
+    method: 'GET',
+    path: '/api/v1/academic/staff-choices',
+    tags: ['Academic versions'],
+  },
   AcademicStandingAppealController_decide: {
     method: 'POST',
     path: '/api/v1/grades/standing/appeals/{appealId}/outcome',
@@ -427,6 +432,11 @@ export const API_OPERATIONS = {
   },
   AcademicYearCreateController_create: {
     method: 'POST',
+    path: '/api/v1/academic/calendar-years',
+    tags: ['Academic versions'],
+  },
+  AcademicYearCreateController_list: {
+    method: 'GET',
     path: '/api/v1/academic/calendar-years',
     tags: ['Academic versions'],
   },
@@ -3375,6 +3385,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/students/child-consent-policy',
     tags: ['Students'],
   },
+  ClassTeacherController_assign: {
+    method: 'PUT',
+    path: '/api/v1/academic/class-teachers/{sectionId}',
+    tags: ['Academic versions'],
+  },
+  ClassTeacherController_clear: {
+    method: 'DELETE',
+    path: '/api/v1/academic/class-teachers/{sectionId}',
+    tags: ['Academic versions'],
+  },
+  ClassTeacherController_list: {
+    method: 'GET',
+    path: '/api/v1/academic/class-teachers',
+    tags: ['Academic versions'],
+  },
   ClassesController_create: {
     method: 'POST',
     path: '/api/v1/classes',
@@ -4955,6 +4980,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/enrollments/{id}/exit/corrections',
     tags: ['Enrollments'],
   },
+  EnrolmentMembershipListController_list: {
+    method: 'GET',
+    path: '/api/v1/enrolment-memberships',
+    tags: ['Enrolment'],
+  },
   EnrolmentPolicyController_draft: {
     method: 'POST',
     path: '/api/v1/enrolment-prerequisite-policies',
@@ -4963,6 +4993,11 @@ export const API_OPERATIONS = {
   EnrolmentPolicyController_publish: {
     method: 'POST',
     path: '/api/v1/enrolment-prerequisite-policies/{id}/publish',
+    tags: ['Enrolment'],
+  },
+  EnrolmentPolicyController_published: {
+    method: 'GET',
+    path: '/api/v1/enrolment-prerequisite-policies/published',
     tags: ['Enrolment'],
   },
   EnrolmentPrerequisiteController_authorize: {
@@ -12425,6 +12460,21 @@ export const API_OPERATIONS = {
   SchoolCapabilityGrantsController_withdraw: {
     method: 'POST',
     path: '/api/v1/access/schools/{organizationId}/capabilities/{id}/withdrawals',
+    tags: ['Access - School capability grants'],
+  },
+  SchoolCapabilityReadsController_catalogue: {
+    method: 'GET',
+    path: '/api/v1/access/schools/{organizationId}/capabilities/catalogue',
+    tags: ['Access - School capability grants'],
+  },
+  SchoolCapabilityReadsController_grants: {
+    method: 'GET',
+    path: '/api/v1/access/schools/{organizationId}/capabilities/grants',
+    tags: ['Access - School capability grants'],
+  },
+  SchoolCapabilityReadsController_people: {
+    method: 'GET',
+    path: '/api/v1/access/schools/{organizationId}/capabilities/people',
     tags: ['Access - School capability grants'],
   },
   SchoolCreateController_create: {

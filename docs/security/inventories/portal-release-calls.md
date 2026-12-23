@@ -6,7 +6,7 @@ Proposed list A requirement membership only; NOT signed operation admission. The
 
 Declaration-level import graph, named/barrel re-exports, lazy imports, runtime module effects and shared shell. All branches and object members of reached declarations are included conservatively; these are potential calls, not observed network requests. Dynamic path segments expand against generated method/path operations; unresolved paths remain findings, including generic transport forwarding sites. Third-party implementation internals are excluded. The explicit scope mapping is a reviewed static analysis input, not an automatically inferred activation manifest.
 
-Counts: OK=90 UNCATALOGUED=4501 NOT-ENABLED=621; unsuppressed failures=5122. Counts are screen/call-site/generated-operation rows, not unique operations.
+Counts: OK=108 UNCATALOGUED=4502 NOT-ENABLED=621; unsuppressed failures=5123. Counts are screen/call-site/generated-operation rows, not unique operations.
 
 Shared shell rows apply to every screened route. Scope mappings and reasons are retained in portal-release-calls.scope.json. No route mapping enables a backend operation.
 
@@ -470,10 +470,15 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AcademicCalendarManager / /academic/calendar | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | AcademicCalendarManager / /academic/calendar | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | AcademicCalendarManager / /academic/calendar | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
+| CalendarVersionsPage / /academic/calendar-versions | UxJourneysCapabilitiesController_project | GET /api/v1/me/capabilities | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81 |
+| CalendarVersionsPage / /academic/calendar-versions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111 |
+| CalendarVersionsPage / /academic/calendar-versions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
+| CalendarVersionsPage / /academic/calendar-versions | AcademicYearCreateController_list | GET /api/v1/academic/calendar-years | academic.year.list | yes | OK | apps/portal/src/lib/api/academic-setup.ts:26 |
+| CalendarVersionsPage / /academic/calendar-versions | AcademicYearCreateController_create | POST /api/v1/academic/calendar-years | academic.year.create | yes | OK | apps/portal/src/lib/api/academic-setup.ts:36 |
 | CalendarVersionsPage / /academic/calendar-versions | AcademicCalendarVersionController_publish | POST /api/v1/academic/calendars/:id/publish | academic.calendar.publish | yes | OK | apps/portal/src/lib/api/academic-versions.ts:107 |
-| CalendarVersionsPage / /academic/calendar-versions | AcademicCalendarVersionController_list | GET /api/v1/academic/calendars | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:83 |
+| CalendarVersionsPage / /academic/calendar-versions | AcademicCalendarVersionController_list | GET /api/v1/academic/calendars | academic.calendar.list | yes | OK | apps/portal/src/lib/api/academic-versions.ts:83 |
 | CalendarVersionsPage / /academic/calendar-versions | AcademicCalendarVersionController_createDraft | POST /api/v1/academic/calendars | academic.calendar.draft | yes | OK | apps/portal/src/lib/api/academic-versions.ts:94 |
-| CalendarVersionsPage / /academic/calendar-versions | AcademicCalendarVersionController_validation | GET /api/v1/academic/calendars/:id/validation | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:99 |
+| CalendarVersionsPage / /academic/calendar-versions | AcademicCalendarVersionController_validation | GET /api/v1/academic/calendars/:id/validation | academic.calendar.validation | yes | OK | apps/portal/src/lib/api/academic-versions.ts:99 |
 | CalendarVersionsPage / /academic/calendar-versions | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | CalendarVersionsPage / /academic/calendar-versions | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | CalendarVersionsPage / /academic/calendar-versions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
@@ -492,11 +497,16 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | CohortVersionsPage / /academic/cohort-versions | UxJourneysCapabilitiesController_project | GET /api/v1/me/capabilities | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81 |
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111 |
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
-| CohortVersionsPage / /academic/cohort-versions | AcademicCohortVersionController_list | GET /api/v1/academic/cohorts | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:112 |
+| CohortVersionsPage / /academic/cohort-versions | AcademicYearCreateController_list | GET /api/v1/academic/calendar-years | academic.year.list | yes | OK | apps/portal/src/lib/api/academic-setup.ts:26 |
+| CohortVersionsPage / /academic/cohort-versions | AcademicYearCreateController_create | POST /api/v1/academic/calendar-years | academic.year.create | yes | OK | apps/portal/src/lib/api/academic-setup.ts:36 |
+| CohortVersionsPage / /academic/cohort-versions | AcademicCohortVersionController_list | GET /api/v1/academic/cohorts | academic.cohort.list | yes | OK | apps/portal/src/lib/api/academic-versions.ts:112 |
 | CohortVersionsPage / /academic/cohort-versions | AcademicCohortVersionController_publish | POST /api/v1/academic/cohorts | academic.cohort.publish | yes | OK | apps/portal/src/lib/api/academic-versions.ts:125 |
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:152 |
+| CohortVersionsPage / /academic/cohort-versions | AcademicCalendarVersionController_list | GET /api/v1/academic/calendars | academic.calendar.list | yes | OK | apps/portal/src/lib/api/academic-versions.ts:83 |
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
+| CohortVersionsPage / /academic/cohort-versions | LocalePolicyLevelStructureController_inForce | GET /api/v1/academic/level-structures/in-force | academic.level_structure.in_force | yes | OK | apps/portal/src/lib/api/locale-policy.ts:121 |
+| CohortVersionsPage / /academic/cohort-versions | StudentsController_findAll | GET /api/v1/students | — | no | UNCATALOGUED | apps/portal/src/lib/api/students/list.ts:33 |
 | CohortVersionsPage / /academic/cohort-versions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | CohortVersionsPage / /academic/cohort-versions | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | CohortVersionsPage / /academic/cohort-versions | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -510,6 +520,10 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | CohortVersionsPage / /academic/cohort-versions | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
+| CohortVersionsPage / /academic/cohort-versions | EnrolmentPolicyController_published | GET /api/v1/enrolment-prerequisite-policies/published | enrolment.prerequisite-policy.read | yes | OK | apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:43 |
+| CohortVersionsPage / /academic/cohort-versions | EnrolmentMembershipListController_list | GET /api/v1/enrolment-memberships | enrolment.membership.list | yes | OK | apps/portal/src/pages/academic/enrolment/CohortMembers.tsx:34 |
+| CohortVersionsPage / /academic/cohort-versions | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/pages/academic/enrolment/useEnrolmentWrite.ts:30 |
+| CohortVersionsPage / /academic/cohort-versions | RoleGrantsController_list | GET /api/v1/access/role-grants | — | no | UNCATALOGUED | apps/portal/src/pages/admin/role-grants/grants-api.ts:98 |
 | AcademicDataManager / /academic/data | AcademicTermsController_findAllTerms | GET /api/v1/academic/terms | — | no | UNCATALOGUED | apps/portal/src/hooks/useAcademicData/terms.ts:24 |
 | AcademicDataManager / /academic/data | AcademicController_findAllYears | GET /api/v1/academic/years | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-list-pages.ts:68 |
 | AcademicDataManager / /academic/data | ProgramPagesController_findPage | GET /api/v1/academic/program-pages | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-program-pages.ts:15 |
@@ -753,7 +767,12 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | StaffAssignmentsPage / /academic/staff-assignments | UxJourneysCapabilitiesController_project | GET /api/v1/me/capabilities | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81 |
 | StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111 |
 | StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
-| StaffAssignmentsPage / /academic/staff-assignments | AcademicAssignmentVersionController_list | GET /api/v1/academic/assignments | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:130 |
+| StaffAssignmentsPage / /academic/staff-assignments | AcademicCohortVersionController_list | GET /api/v1/academic/cohorts | academic.cohort.list | yes | OK | apps/portal/src/lib/api/academic-setup.ts:41 |
+| StaffAssignmentsPage / /academic/staff-assignments | AcademicStaffChoicesController_list | GET /api/v1/academic/staff-choices | academic.assignment.staff_choices | yes | OK | apps/portal/src/lib/api/academic-setup.ts:46 |
+| StaffAssignmentsPage / /academic/staff-assignments | ClassTeacherController_list | GET /api/v1/academic/class-teachers | academic.class_teacher.list | yes | OK | apps/portal/src/lib/api/academic-setup.ts:61 |
+| StaffAssignmentsPage / /academic/staff-assignments | ClassTeacherController_assign | PUT /api/v1/academic/class-teachers/:sectionId | academic.class_teacher.assign | yes | OK | apps/portal/src/lib/api/academic-setup.ts:68 |
+| StaffAssignmentsPage / /academic/staff-assignments | ClassTeacherController_clear | DELETE /api/v1/academic/class-teachers/:sectionId | academic.class_teacher.clear | yes | OK | apps/portal/src/lib/api/academic-setup.ts:75 |
+| StaffAssignmentsPage / /academic/staff-assignments | AcademicAssignmentVersionController_list | GET /api/v1/academic/assignments | academic.assignment.list | yes | OK | apps/portal/src/lib/api/academic-versions.ts:130 |
 | StaffAssignmentsPage / /academic/staff-assignments | AcademicAssignmentVersionController_publish | POST /api/v1/academic/assignments | academic.assignment.assign | yes | OK | apps/portal/src/lib/api/academic-versions.ts:144 |
 | StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:164 |
 | StaffAssignmentsPage / /academic/staff-assignments | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:176 |
@@ -4657,7 +4676,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | LearnerOnboardPage / /students/onboard | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | LearnerOnboardPage / /students/onboard | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | LearnerOnboardPage / /students/onboard | LearnerOnboardController_onboard | POST /api/v1/schools/:organizationId/learner-onboarding | learner.onboard.create | yes | OK | apps/portal/src/lib/api/learner-onboard.ts:84 |
-| LearnerOnboardPage / /students/onboard | AcademicCohortVersionController_list | GET /api/v1/academic/cohorts | — | no | UNCATALOGUED | apps/portal/src/lib/api/learner-onboard.ts:98 |
+| LearnerOnboardPage / /students/onboard | AcademicCohortVersionController_list | GET /api/v1/academic/cohorts | academic.cohort.list | yes | OK | apps/portal/src/lib/api/learner-onboard.ts:98 |
 | LearnerOnboardPage / /students/onboard | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | LearnerOnboardPage / /students/onboard | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | LearnerOnboardPage / /students/onboard | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |

@@ -5,8 +5,8 @@
     "date": 286,
     "mappedFields": 34,
     "mappings": 37,
-    "unmapped": 450,
-    "handlersWithResponseDto": 854
+    "unmapped": 451,
+    "handlersWithResponseDto": 866
   },
   "mapped": [
     {
@@ -1269,7 +1269,7 @@
       "table": "enrolment_membership_ends",
       "field": "ended_on",
       "kind": "Date",
-      "serializer": "backend/src/enrolment-read/membership-exit.helper.ts:110"
+      "serializer": "backend/src/enrolment-create/enrolment-membership-list.service.ts:83"
     },
     {
       "model": "exam_sessions",

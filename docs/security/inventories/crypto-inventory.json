@@ -27,7 +27,7 @@
       "kdf": 7,
       "key-storage": 3,
       "mac": 27,
-      "random": 506,
+      "random": 505,
       "signature": 17,
       "webcrypto": 49
     },
@@ -4172,8 +4172,8 @@
           "algorithm": "SHA256",
           "count": 2,
           "lines": [
-            200,
-            207
+            260,
+            267
           ]
         }
       ],
@@ -6772,7 +6772,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            88
+            92
           ]
         }
       ],
@@ -10704,23 +10704,6 @@
       "key_sources": []
     },
     {
-      "file": "apps/portal/src/pages/academic/EnrolmentPolicyPanel.tsx",
-      "surface": "portal",
-      "uses": [
-        {
-          "category": "random",
-          "operation": "csprng-uuid",
-          "algorithm": null,
-          "count": 2,
-          "lines": [
-            73,
-            98
-          ]
-        }
-      ],
-      "key_sources": []
-    },
-    {
       "file": "apps/portal/src/pages/academic/assessment-screen-shared.ts",
       "surface": "portal",
       "uses": [
@@ -10731,6 +10714,22 @@
           "count": 1,
           "lines": [
             104
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/portal/src/pages/academic/enrolment/useEnrolmentWrite.ts",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            26
           ]
         }
       ],
@@ -11014,7 +11013,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            67
+            74
           ]
         }
       ],

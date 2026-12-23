@@ -54,6 +54,7 @@ function build(world: World) {
       findMany: jest.fn(async () => world.blocks),
     },
     comm_moderation_restrictions: { findMany: jest.fn().mockResolvedValue([]) },
+    comm_message_reports: { findMany: jest.fn().mockResolvedValue([]) },
     profiles: {
       findFirst: jest.fn().mockResolvedValue({ organization_id: 'org-1' }),
     },

@@ -14,6 +14,7 @@ import {
   notifyConversationRecipients,
   recordBlockSuppressions,
 } from './messages-send-suppression.helper';
+import { messageView } from './message-restricted-view.helper';
 import { ConversationSendPolicyService } from './conversation-send-policy.service';
 
 @Injectable()
@@ -63,7 +64,7 @@ export class MessagesSendService {
         this.logger.debug(
           `Idempotent message hit: clientMessageId=${dto.clientMessageId}`,
         );
-        return this.conversationsService.toMessageResponse(existing, tenantId);
+        return this.storedView(existing, tenantId);
       }
     }
 
@@ -149,10 +150,7 @@ export class MessagesSendService {
           this.logger.debug(
             `Idempotent message race resolved: clientMessageId=${dto.clientMessageId}`,
           );
-          return this.conversationsService.toMessageResponse(
-            existing,
-            tenantId,
-          );
+          return this.storedView(existing, tenantId);
         }
       }
       throw e;
@@ -177,6 +175,11 @@ export class MessagesSendService {
       tenantId,
     );
     return response;
+  }
+
+  /** FR-006: a replayed send answers as history would show the message now. */
+  private storedView(row: Parameters<typeof messageView>[2], tenant: string) {
+    return messageView(this.prisma, this.conversationsService, row, tenant);
   }
 
   async notifyConversationParticipants(

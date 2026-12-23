@@ -103,6 +103,8 @@ function versionedEditPrisma() {
   };
   const versions: Record<string, unknown>[] = [];
   const prisma = {
+    // FR-006: nothing is restricted here.
+    comm_moderation_restrictions: { findMany: jest.fn().mockResolvedValue([]) },
     versions,
     conversation_messages: {
       findFirst: jest.fn(async () => ({ ...message })),
@@ -143,6 +145,9 @@ function versionedEditPrisma() {
 /** Prisma double for the legacy conversation edit route. */
 function legacyEditService() {
   const prisma = {
+    // FR-006: nothing is restricted or restored here.
+    comm_moderation_restrictions: { findMany: jest.fn().mockResolvedValue([]) },
+    comm_message_reports: { findMany: jest.fn().mockResolvedValue([]) },
     $queryRaw: jest.fn(async () => []),
     conversation_messages: {
       findFirst: jest

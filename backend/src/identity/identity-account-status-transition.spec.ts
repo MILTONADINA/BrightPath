@@ -615,6 +615,27 @@ describe('AC9 the final tenant owner keeps access', () => {
   });
 });
 
+describe('AC5 a retry identity is scoped to its tenant', () => {
+  it("does not answer from another tenant's record of the same intent id", async () => {
+    const w = statusWorld();
+    w.data.audit_logs.push({
+      tenant_id: T2,
+      action: 'identity.account.status_changed',
+      resource_type: 'identity_account',
+      resource_id: FOREIGN,
+      intent_id: body('suspended').intent_id,
+      changes: { request_digest: '0'.repeat(64) },
+    });
+    await expect(
+      service(w, EVERY_EDGE).applyStatusTransition(
+        request(),
+        SUBJECT,
+        body('suspended'),
+      ),
+    ).resolves.toMatchObject({ principal_id: SUBJECT, to_status: 'suspended' });
+  });
+});
+
 describe('AC10 the notice record', () => {
   const apply = (w: ReturnType<typeof statusWorld>) =>
     service(w, EVERY_EDGE).applyStatusTransition(
@@ -638,6 +659,14 @@ describe('AC10 the notice record', () => {
         metadata: { from_status: 'active', to_status: 'suspended' },
       },
     ]);
+  });
+
+  it('sends nothing to a public.users row that belongs to another tenant', async () => {
+    const data = baseWorld();
+    data.public_users = [{ id: SUBJECT, tenant_id: T2 }];
+    const w = statusWorld(data);
+    await apply(w);
+    expect(w.data.notifications).toEqual([]);
   });
 
   it('still applies for an account with no public.users row', async () => {

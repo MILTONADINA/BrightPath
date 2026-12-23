@@ -19,37 +19,43 @@ import {
  */
 
 interface Grant {
-  tenant_id: string | null;
+  here: boolean;
   organization_id: string | null;
   role: string | null;
 }
 
 /**
- * The subject's role rows and canonical grants in EVERY tenant: live and
- * scheduled ones. A deliberate cross-tenant read; nothing in it is returned
- * or recorded for the actor.
+ * IDENTITY_LIFECYCLE cross-tenant read (INV-TENANCY-001): the subject's role
+ * rows and canonical grants, live and scheduled, in EVERY tenant. Outside the
+ * caller's tenant only `here = false` leaves the database: no other tenant,
+ * school or role is read back. It is raw SQL, so
+ * check-tenancy-invariants does not judge it.
  */
 async function grantsEverywhere(
   tx: Prisma.TransactionClient,
+  tenantId: string,
   subjectId: string,
 ): Promise<Grant[]> {
-  const labels = await tx.user_roles.findMany({
-    // prisma-scan-allow-unbounded: an authorization decision needs every grant;
-    // DISTINCT bounds it by tenants × schools × the finite role catalogue.
-    where: { user_id: subjectId },
-    select: { tenant_id: true, organization_id: true, role: true },
-    distinct: ['tenant_id', 'organization_id', 'role'],
-  });
-  const canonical = await tx.$queryRaw<Grant[]>(Prisma.sql`
-    SELECT DISTINCT g.tenant_id, g.organization_id, g.role
-      FROM public.access_grants g
-     WHERE g.principal_id = ${subjectId}::uuid AND g.status = 'ACTIVE'
-       AND (g.effective_to IS NULL OR g.effective_to > statement_timestamp())
-       AND NOT EXISTS (SELECT 1 FROM public.access_grant_revocations r
-         WHERE r.tenant_id = g.tenant_id AND r.grant_id = g.id)
-       AND NOT EXISTS (SELECT 1 FROM public.platform_grant_revocations r
-         WHERE r.grant_id = g.id)`);
-  return [...labels, ...canonical];
+  return tx.$queryRaw<Grant[]>(Prisma.sql`
+    SELECT DISTINCT
+           g.tenant_id IS NOT DISTINCT FROM ${tenantId}::uuid AS here,
+           CASE WHEN g.tenant_id = ${tenantId}::uuid
+                THEN g.organization_id END AS organization_id,
+           CASE WHEN g.tenant_id = ${tenantId}::uuid THEN g.role END AS role
+      FROM (
+        SELECT u.tenant_id, u.organization_id, u.role::text AS role
+          FROM public.user_roles u
+         WHERE u.user_id = ${subjectId}::uuid
+        UNION ALL
+        SELECT a.tenant_id, a.organization_id, a.role::text
+          FROM public.access_grants a
+         WHERE a.principal_id = ${subjectId}::uuid AND a.status = 'ACTIVE'
+           AND (a.effective_to IS NULL OR a.effective_to > statement_timestamp())
+           AND NOT EXISTS (SELECT 1 FROM public.access_grant_revocations r
+             WHERE r.tenant_id = a.tenant_id AND r.grant_id = a.id)
+           AND NOT EXISTS (SELECT 1 FROM public.platform_grant_revocations r
+             WHERE r.grant_id = a.id)
+      ) g`);
 }
 
 /**
@@ -69,8 +75,8 @@ export async function assertActorMayChangeStatus(
 ): Promise<{ assertNoReachElsewhere: () => void }> {
   const actorRows = await resolveUserRoleAdminRows(tx, tenantId, actorId);
   const scope = scopeFromRoleRows(actorRows);
-  const grants = await grantsEverywhere(tx, subjectId);
-  const here = grants.filter((grant) => grant.tenant_id === tenantId);
+  const grants = await grantsEverywhere(tx, tenantId, subjectId);
+  const here = grants.filter((grant) => grant.here);
   if (
     !scope.tenantWide &&
     !(
@@ -93,7 +99,7 @@ export async function assertActorMayChangeStatus(
   }
   return {
     assertNoReachElsewhere: () => {
-      if (grants.length !== here.length) throw statusEdgeForbidden();
+      if (grants.some((grant) => !grant.here)) throw statusEdgeForbidden();
     },
   };
 }

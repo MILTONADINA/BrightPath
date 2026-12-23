@@ -34,6 +34,8 @@ describe('FR-016 account status transition on the migration schema (PGlite)', ()
     'a status that changed after the read writes nothing',
     'the final tenant owner cannot be suspended',
     'an owner who cannot act does not count as a remaining owner',
+    'an account with a role row in another tenant is refused',
+    'an account with a canonical grant in another tenant is refused',
   ])('%s', (name) => {
     expect(results[name]).toBe('pass');
   });

@@ -498,6 +498,62 @@ async function main() {
     },
   );
 
+  // One fresh account per grant source, so each refusal has one cause.
+  const elsewhere = async (user, grant) => {
+    await db.query(`INSERT INTO auth.users (id, email) VALUES ($1, $2)`, [
+      user,
+      `${user.slice(-4)}@example.test`,
+    ]);
+    await db.query(
+      `SELECT set_config('app.tenant_bind_reason', 'provisioning_create', false)`,
+    );
+    await db.query(
+      `INSERT INTO public.profiles (id, tenant_id, email, full_name, status)
+       VALUES ($1, $2, $3, 'Test Person', 'active')
+       ON CONFLICT (id) DO UPDATE SET tenant_id = EXCLUDED.tenant_id, status = 'active'`,
+      [user, TENANT, `${user.slice(-4)}@example.test`],
+    );
+    await db.query(
+      `INSERT INTO public.user_roles (user_id, tenant_id, role) VALUES ($1, $2, 'teacher')`,
+      [user, TENANT],
+    );
+    await grant(user);
+    await assert.rejects(apply(user, 'closed'), {
+      code: 'IDENTITY.STATUS.EDGE_FORBIDDEN',
+    });
+    const [row] = await rows(
+      `SELECT status FROM public.profiles WHERE id = $1`,
+      [user],
+    );
+    assert.equal(row.status, 'active');
+  };
+
+  await scenario(
+    'an account with a role row in another tenant is refused',
+    () =>
+      elsewhere('abcdef00-0000-4000-8000-000000000021', (user) =>
+        db.query(
+          `INSERT INTO public.user_roles (user_id, tenant_id, role) VALUES ($1, $2, 'teacher')`,
+          [user, OTHER_TENANT],
+        ),
+      ),
+  );
+
+  await scenario(
+    'an account with a canonical grant in another tenant is refused',
+    () =>
+      elsewhere('abcdef00-0000-4000-8000-000000000022', (user) =>
+        db.query(
+          `INSERT INTO public.access_grants
+             (tenant_id, scope_kind, principal_id, operations, effective_from,
+              status, granted_by, intent_id, request_digest, grant_key)
+           VALUES ($1, 'TENANT', $2, ARRAY['test.operation'], now() - interval '1 hour',
+              'ACTIVE', $3, $4, $5, $5)`,
+          [OTHER_TENANT, user, FOREIGN, id(90), 'a'.repeat(64)],
+        ),
+      ),
+  );
+
   await db.close();
   process.stdout.write(JSON.stringify(results));
 }

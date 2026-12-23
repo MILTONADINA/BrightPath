@@ -67,6 +67,23 @@ export function baseWorld(): World {
   };
 }
 
+/** What the every-tenant grant SQL answers, over the in-memory rows. */
+function grantsOf(data: World, values: unknown[]): Row[] {
+  const tenantId = values[0];
+  const subjectId = values[values.length - 1];
+  return [
+    ...data.user_roles.filter((r) => r.user_id === subjectId),
+    ...data.access_grants.filter((g) => g.principal_id === subjectId),
+  ].map((g) => {
+    const here = g.tenant_id === tenantId;
+    return {
+      here,
+      organization_id: here ? g.organization_id : null,
+      role: here ? g.role : null,
+    };
+  });
+}
+
 /** What the `last_active_owner` SQL answers, over the in-memory rows. */
 function isLastActiveOwner(data: World, values: unknown[]): boolean {
   const [tenantId, subjectId] = values as string[];
@@ -113,15 +130,13 @@ export function statusWorld(data: World = baseWorld()) {
   });
   const tx = {
     $executeRaw: facts.$executeRaw,
-    // The raw reads of the product code: the subject's canonical grants, and
-    // whether the subject is the last owner who can still act.
+    // The raw reads of the product code: the subject's grants in every tenant,
+    // and whether the subject is the last owner who can still act.
     $queryRaw: jest.fn((query: { sql: string; values: unknown[] }) =>
       Promise.resolve(
         query.sql.includes('last_active_owner')
           ? [{ last_active_owner: isLastActiveOwner(data, query.values) }]
-          : data.access_grants.filter((g) =>
-              query.values.includes(g.principal_id),
-            ),
+          : grantsOf(data, query.values),
       ),
     ),
     audit_facts: facts.audit_facts,

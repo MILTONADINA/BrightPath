@@ -94,6 +94,12 @@ describe('LMS attempts, the learner own right (FR-009)', () => {
       .send({ intent_id: intent(1), text: 'not theirs' });
     expect(refusedCreate.status).toBe(403);
     expect(world.tables.lms_assignment_attempts.rows).toHaveLength(0);
+    const refusedSubmit = await request(support.getHttpServer())
+      .post(`${base}/submit`)
+      .set('Idempotency-Key', 'sup-0')
+      .send({ intent_id: intent(0), text: 'not theirs' });
+    expect(refusedSubmit.status).toBe(403);
+    expect(world.tables.lms_assignment_attempts.rows).toHaveLength(0);
 
     app = await bootLmsRoutes(world.prisma, { sub: 'u-student' });
     const http = () => request(app.getHttpServer());

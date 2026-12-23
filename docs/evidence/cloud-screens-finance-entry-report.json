@@ -73,7 +73,7 @@
     "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0) / PASS",
     "backend_tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0 (backend files are unchanged by the last dev merge)",
     "unbounded_queries": "PASS: 8329 backend files, 1714 findMany calls, zero unbounded",
-    "god_files": "PASS: 8289 source files scanned with four per-tree floors",
+    "god_files": "PASS: 8290 source files scanned with four per-tree floors",
     "not_run": "lint, other specs that import the changed navigation and route files (including dev's FR-010.boundScreenEntries), canonical backend verification, gate sections, browser and Docker sections"
   },
   "how_the_database_tests_run": "They need SCREENS_POSTGRES_URL (also set as DATABASE_URL) naming a loopback database bp_job_screens_*, built as in docs/evidence/cloud-screens-finance-report.json. Run here on a disposable local PostgreSQL 16 cluster. The release projection in the test stands for the signed staging manifest.",

@@ -30,7 +30,9 @@
     "Global request gates are not reflected (for example a lifecycle state that refuses writes while allowing this read).",
     "A school of the tenant where the caller holds nothing gives an empty set, as the operations decide by grant alone. Only unknown or other-tenant schools are refused (RESOURCE.NOT_FOUND, an already registered code). A group-root organization of the tenant is accepted, as the operations accept it.",
     "No new module: a second module would bind its own DenyAll and drift from the operations when a real source is bound.",
-    "No route-level Cache-Control: a mutation showed it replaced the stronger global no-store value with a weaker one."
+    "No route-level Cache-Control: a mutation showed it replaced the stronger global no-store value with a weaker one.",
+    "Source calls run in parallel, one per capability (a second one for each held). A database-backed grant source should be checked for pool pressure when it is written.",
+    "A failed school lookup is reported as undetermined and is not logged."
   ],
   "spec_map": [
     { "criterion": "AC1 populated: a granted caller is told that capability and no other", "clause": "FR-027, features/feature-09-communication-moderation.md", "test": "comm-safety-capabilities.service.spec.ts :: FR-027 AC1 publishes exactly %s (16) and does not publish %s from a grant at another scope, school, tenant or actor (16)", "red": "skeleton: 'publishes exactly communication.block' expected capabilities ['communication.block'], received [] with all 16 undetermined (run: 54 failed, 1 passed)", "green": "55 passed, then 66 passed of 66", "code": "comm-safety-capabilities.service.ts, comm-safety-capability-answer.helper.ts" },
@@ -41,10 +43,10 @@
     { "criterion": "AC6 parity: the projection and each operation agree, both ways, same tuple", "clause": "FR-027", "test": "comm-safety-capabilities.parity.spec.ts :: 19 capability/operation cases plus the coverage case", "red": "mutants parity-block-asked-at-school 2 failed ('communication.block: the projection and \"block a user\" agree'), parity-outbox-read-tenant-wide 2 failed, parity-admission-ignored 6 failed (of 20)", "green": "20 passed of 20", "code": "comm-safety-capabilities.service.ts" },
     { "criterion": "AC7 each tenant and school predicate removed once fails a test", "clause": "FR-027", "test": "service.spec", "red": "mutants: school-lookup-no-tenant 2 failed, school-lookup-no-id 3, grant-request-no-tenant 24, school-grant-no-school 18, admission-no-tenant 1, admission-no-school 1, grant-request-no-actor 24", "green": "restored: 66 passed of 66", "code": "comm-safety-capabilities.service.ts" },
     { "criterion": "AC8 emergency release admission is asked first", "clause": "FR-027", "test": "service.spec :: FR-027 AC8 (6)", "red": "before the admission code: 6 failed, 60 passed", "green": "66 passed of 66; mutants admission-not-asked 5 failed, admission-confirm-skipped 2 failed", "code": "service.ts, answer.helper.ts" },
-    { "criterion": "AC9 wire: two lists only, not cached, 60 a minute, refused in a release runtime", "clause": "FR-027", "test": "controller.spec :: FR-027 AC1 answers ... never cached / AC9 refused under NODE_ENV production and Vercel / AC9 limits", "red": "skeleton: 'limits the read' Expected 60 Received undefined; mutants served-as-release-probe 2 failed ('Expected: 404 Received: 200'), unthrottled 1 failed", "green": "12 passed of 12", "code": "comm-safety-capabilities.controller.ts, comm-safety-capabilities.dto.ts" }
+    { "criterion": "AC9 wire: two lists only, not cached, 60 a minute, refused in a release runtime", "clause": "FR-027", "test": "controller.spec :: FR-027 AC1 answers ... never cached / AC9 refused by release admission (2) / AC9 refused by the catalogue guard while uncatalogued (2) / AC9 limits", "red": "skeleton: 'limits the read' Expected 60 Received undefined; mutants served-as-release-probe 4 of 14 failed ('Expected: 503 Received: 200'), unthrottled 1 of 14 failed", "green": "14 passed of 14", "code": "comm-safety-capabilities.controller.ts, comm-safety-capabilities.dto.ts" }
   ],
   "checks": {
-    "new_folder": "3 suites, 98 tests passed; statements 100, functions 100, lines 100, branches 85 (decorator metadata only). The folder is new, so there is no base figure",
+    "new_folder": "3 suites, 100 tests passed (98 at the coverage run, before two release cases were added); statements 100, functions 100, lines 100, branches 85 (decorator metadata only). The folder is new, so there is no base figure",
     "mutants": "22 killed, 0 survived on the final form (one cache mutant was dropped after it exposed the header defect above; two parity mutants were rewritten and rerun)",
     "eslint": "backend eslint on src/communication/safety-capabilities --max-warnings=0: exit 0",
     "tsc": "npx tsc --noEmit --incremental false (16 GB heap): exit 0. tsconfig excludes *.spec.ts, so the folder's specs were also checked with a scratch tsconfig extending it: exit 0",
@@ -56,7 +58,51 @@
     "src/common/validation/openapi-projected-response.spec.ts 'publishes the schema of every @ProjectedResponse DTO' (openapi.json not regenerated)",
     "node scripts/check-release-catalogue.mjs and node scripts/generate-operation-catalogue.mjs --check: 'controller CommSafetyCapabilitiesController is not registered in any @Module controllers array'"
   ],
-  "joiner": "PENDING_PROOF",
+  "joiner": {
+    "proof": "Every edit below was applied to a throwaway copy of this branch (scratch folder, not committed) and checked there. The application booted for the OpenAPI export with the controller and service inside CommunicationModule.",
+    "1_module_registration": {
+      "file": "backend/src/communication/communication.module.ts (app.module.ts needs no change)",
+      "imports": [
+        "import { CommSafetyCapabilitiesController } from './safety-capabilities/comm-safety-capabilities.controller';",
+        "import { CommSafetyCapabilitiesService } from './safety-capabilities/comm-safety-capabilities.service';"
+      ],
+      "providers_add": "CommSafetyCapabilitiesService,",
+      "controllers_add": "CommSafetyCapabilitiesController,"
+    },
+    "2_authority_field_exception": {
+      "file": "backend/src/common/validation/authority-field-denylist.ts (AUTHORITY_FIELD_DECLARATION_EXCEPTIONS)",
+      "entry": "'communication/safety-capabilities/comm-safety-capabilities.dto.ts::CommSafetyCapabilitiesQueryDto.organization_id': { declarationClass: 'SCHOOL_LEAF_SELECTOR', check: 'communication/safety-capabilities/comm-safety-capabilities.service.ts CommSafetyCapabilitiesService.checkedSchool (tenant-predicated school row; each school capability is asked of the grant source at exactly this leaf, so a leaf with no grant publishes nothing; read only, no write)' },",
+      "note": "The class comment speaks of refusing an uncovered leaf; this read refuses only a foreign or unknown school and publishes nothing for an uncovered one"
+    },
+    "3_release_catalogue_entry_DISABLED": {
+      "file": "backend/src/release-catalogue/release-catalogue.entries.ts (before the HEALTH section)",
+      "register_row": "NONE EXISTS for this read (FR-024 and FR-027 carry no registered id). The entry below borrows the nearest row of the same feature, BP-COMMS-REPORT-001, because requirement_id and acceptance_ids are mandatory: the CTO confirms or replaces it",
+      "disabled_means": "no boot_rule and no profile or manifest admits it",
+      "entry": "{ catalogue_operation_id: 'communication.capability.self.read', operation_class: 'BUSINESS_HTTP', artifact_member: BACKEND_ARTIFACT_MEMBER, binding: 'GET /api/v1/communication/capabilities', client_versions: [], requirement_id: 'BP-COMMS-REPORT-001', acceptance_ids: ['BP-COMMS-REPORT-AC-001'], scope_kind: 'TENANT_SCHOOL', authentication_class: 'USER', dependencies: [], data_class: 'PRINCIPAL_AUTHORITY_METADATA', effect_class: 'NONE', idempotency: 'NONE', gates: ['supabase-session', 'own-principal', 'manifest-admission'], audit_policy: 'denial-audited-no-payload', signals: [DENIAL_SIGNAL], recovery_path: 'repeat the read after session or grant refresh', purpose: 'tell the signed-in caller which communication safety capabilities the server would grant', resource_scope: 'authenticated subject only, in the session tenant and one named school of that tenant', duty_separation: 'read-only; no grant is issued or changed and no operation is authorized', projection: 'capability ids only: held and undetermined', effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'], semantic_digest: 'sem.v1:communication.capability.self.read' },"
+    },
+    "4_pins_that_move_with_the_entry": [
+      "supabase/migrations/tests/preflight-g3-4.helper.mjs: census.operations.length 176 -> 177",
+      "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts: COMPILED_BINDINGS 3241 -> 3242, TYPED_CATALOGUE_BINDINGS 169 -> 170",
+      "backend/src/common/separation-of-duty.census.spec.ts: add 'communication.capability.self.read' before 'communication.dispatch.accept' in the classification list",
+      "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts: add 'communication.capability.self.read': 'GET /api/v1/communication/capabilities' to the immutable id map",
+      "production-mode admission matrix (json and md), in this order: cd backend && PRODUCTION_CENSUS_OUTPUT=<absolute repository>/docs/security/inventories/production-mode-admission-census npx jest src/release-authority/production-mode-admission-census.spec.ts -u ; then node scripts/vendor-backend-jest-inputs.mjs --write (running -u without the variable writes the vendored copy, which vendoring then overwrites)"
+    ],
+    "5_regeneration": [
+      "node scripts/generate-operation-catalogue.mjs",
+      "cd backend && NODE_OPTIONS=--max-old-space-size=16384 npm run swagger:export  (needs the placeholder settings scripts/check-openapi-freshness.mjs uses)",
+      "node scripts/shared-ts-projection.mjs --write",
+      "bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write",
+      "bash scripts/mobile-dart-sdk.sh --write"
+    ],
+    "6_results_in_the_copy": [
+      "check-release-catalogue: entries=177 failures=0 unmapped_new=0; generate-operation-catalogue --check: count=3327 current",
+      "build and OpenAPI export pass; operationId CommSafetyCapabilitiesController_read",
+      "jest green: dto-invariants, openapi-projected-response, authority-field-declaration-truth, api-dto-errors-fr-004, response-projection-route-wide, unguarded-route-census, separation-of-duty, release-operation-disabled G5.5, adr007-totality, catalogue-owner-boundaries, list-paging census, catalogue fr-007 / us-39.3 / startup / authentication-class / finance-bindings, production-mode-admission-census, communication.module, the three new specs (14 + 66 + 20)",
+      "G3.4 preflight (three files): 319 tests, 319 pass",
+      "security-inventories --check current; vendored jest inputs match",
+      "not run in the copy: shared TypeScript and Dart client regeneration, the jest repo-contract config"
+    ]
+  },
   "portal_follow_up": {
     "function": "apps/portal/src/lib/api/comm-safety.ts fetchCommCapabilities(organizationId): call the generated operation CommSafetyCapabilitiesController_read (GET /api/v1/communication/capabilities, query organization_id when known) and return new Set(data.capabilities)",
     "also": [
@@ -71,6 +117,7 @@
     "Portal wiring (other lane)",
     "Module registration, catalogue entry, authority-field entry, regeneration (joiner)",
     "No real-PostgreSQL run: no migration or write was added",
+    "The jest repo-contract config was not run (a whole-config run is excluded by the brief): joiner",
     "Advisor review before closing was unavailable (rate limited); the earlier design review was applied"
   ]
 }

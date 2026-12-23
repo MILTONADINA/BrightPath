@@ -1,0 +1,24 @@
+{
+  "job": "J063 backend capability projection",
+  "status": "IN_PROGRESS",
+  "base": "c05f2d0dec",
+  "trace": {
+    "portal_asks_for": "16 names, apps/portal/src/lib/api/comm-safety.ts:12-28; the us-09 stand-ins read data.capabilities (string[]) from GET /communication/capabilities",
+    "path_history": "ec216c308f added the portal fetch (params organization_id, body {capabilities}); 4fd4b0f218 removed the call. No backend route and no API row in any feature file ever described it",
+    "grant_source": "backend/src/communication/outbox/comm-capability-grants.ts: COMM_CAPABILITY_GRANTS, bound to DenyAllCommCapabilityGrants in every module (OWNER-GRANT-001 open)",
+    "operations": [
+      { "capability": "communication.block", "routes": "POST /communication/user-blocks, PATCH /communication/user-blocks/:id", "authority": "SupabaseGuard; user-block.service.ts requireCommCapability organizationId null", "then_per_record": "not self, target in tenant, own block" },
+      { "capability": "communication.report", "routes": "POST /communication/message-reports", "authority": "SupabaseGuard; message-report.service.ts requireCommCapability organizationId null", "then_per_record": "participant of the conversation, not own message" },
+      { "capability": "communication.preference.set", "routes": "POST /communication/preferences", "authority": "SupabaseGuard; comm-preference.service.ts requireCommCapability organizationId null", "then_per_record": "person_ref is the caller's own guardian record" },
+      { "capability": "communication.outbox.read", "routes": "GET /communication/dispatches/:id, GET /communication/outbox", "authority": "SupabaseGuard; comm-dispatch-state.service.ts and comm-outbox.service.ts requireCommCapability organizationId = query.organization_id", "then_per_record": "rows of that tenant and school" },
+      { "capability": "communication.moderation.view", "routes": "GET /communication/moderation/cases/:reportId", "authority": "comm-moderation.service.ts requireCommCapability organizationId null", "then_per_record": "conflict check" },
+      { "capability": "communication.moderation.triage", "routes": "GET /communication/moderation/cases, POST .../cases/:reportId/triage", "authority": "comm-moderation-case-list.helper.ts and comm-moderation.service.ts, organizationId null", "then_per_record": "conflict exclusion" },
+      { "capability": "communication.moderation.decide", "routes": "POST .../cases/:reportId/decision", "authority": "comm-moderation.service.ts, organizationId null", "then_per_record": "conflict and case state" },
+      { "capability": "communication.moderation.appeal.resolve", "routes": "POST .../cases/:reportId/appeal-outcome", "authority": "comm-moderation.service.ts, organizationId null", "then_per_record": "reviewer differs from decider" },
+      { "capability": "communication.moderation.restrict", "routes": "POST /communication/moderation/decisions/:decisionId/restrictions", "authority": "comm-moderation-restrict.helper.ts requireModerationAuthority (requireCommCapability organizationId null), at admission and at effect", "then_per_record": "conflict and case state" },
+      { "capability": "communication.moderation.restore", "routes": "POST /communication/moderation/decisions/:decisionId/restorations", "authority": "comm-moderation-restore.helper.ts requireModerationAuthority, at admission and at effect", "then_per_record": "conflict, appeal state, remedy recheck" },
+      { "capability": "communication.emergency.initiate|confirm|exception|escalate|cancel|close", "routes": "POST /emergency/incidents and /emergency/incidents/:id/{confirm,exception,escalate,cancel,close}", "authority": "comm-emergency.service.ts gate: requireEmergencyAdmission(tenant, dto.organization_id, operation = the capability id) then requireCommCapability organizationId = dto.organization_id; admission bound to EmergencyWorkflowNotAdmitted", "then_per_record": "incident state, distinct confirmer" }
+    ],
+    "no_capability_operations_left_out": "emergency acknowledge and moderation appeal ask no capability and are not in the portal's list"
+  }
+}

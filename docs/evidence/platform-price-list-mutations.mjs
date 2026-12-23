@@ -50,8 +50,14 @@ const rows = {
   'a negative student count is refused': ['negative'],
   'a student count above the bound is refused': ['oversize'],
   'a publication without a named actor is refused': ['actor'],
-  'a version effective no later than the previous one is refused': ['monotonic'],
-  'only the backend role may execute the pricing functions': ['exec_browser', 'exec_public'],
+  'a publication at an instant another version holds is refused; an earlier date is not': [
+    'monotonic',
+  ],
+  'only the backend role may execute the pricing functions': [
+    'exec_service',
+    'exec_browser',
+    'exec_public',
+  ],
 };
 
 function run(name, mutation) {

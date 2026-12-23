@@ -39,6 +39,41 @@ const publish = (kind, payload, at = new Date('2099-01-01T00:00:00Z')) =>
     JSON.stringify(payload),
     'operator-1',
   ]);
+const versionTables = {
+  price_list: 'platform_price_list_versions',
+  region_map: 'platform_region_map_versions',
+  trial_terms: 'platform_trial_term_versions',
+};
+const drafter = randomUUID();
+const approver = randomUUID();
+// FR-033: only approved versions are read. The approval rows are written
+// directly (superuser) because these versions already have an effective time.
+async function approveVersion(kind, versionId) {
+  const draft = await db.query(
+    `INSERT INTO public.platform_price_drafts(kind,effective_at,payload,drafted_by,intent_id)
+     SELECT $1::text, effective_at, payload, $2::uuid, $3::text FROM public.${versionTables[kind]}
+     WHERE id = $4 RETURNING id`,
+    [kind, drafter, randomUUID(), versionId]
+  );
+  await db.query(
+    `INSERT INTO public.platform_price_approvals(draft_id,drafted_by,approved_by,intent_id,kind,version_id)
+     VALUES ($1,$2,$3,$4,$5,$6)`,
+    [draft.rows[0].id, drafter, approver, randomUUID(), kind, versionId]
+  );
+}
+// An approved version whose effective time has passed: the state two operators
+// leave once it takes effect.
+async function inForceVersion(kind, payload, effective) {
+  const table = versionTables[kind];
+  const { rows } = await db.query(
+    `INSERT INTO public.${table}(version,effective_at,published_by,payload)
+     SELECT coalesce(max(version),0)+1, $1, 'fixture', $2::jsonb FROM public.${table}
+     RETURNING id, version`,
+    [effective, JSON.stringify(payload)]
+  );
+  await approveVersion(kind, rows[0].id);
+  return rows[0];
+}
 async function isolated(run) {
   await db.exec('BEGIN');
   try {
@@ -124,11 +159,6 @@ function service(calls = []) {
         assert.equal(school, scope.schoolId);
         return Promise.resolve(scope);
       },
-      assertPublisher: (actor, kind) => {
-        assert.equal(actor, 'operator-1');
-        assert.equal(kind, 'trial_terms');
-        return Promise.resolve();
-      },
     },
     () => start
   );
@@ -155,6 +185,13 @@ before(async () => {
   console.log(
     `PERSISTENCE: whole chain replayed ${result.files.length} migrations; failures=0; new Prisma columns match`
   );
+  // The practice seed is unapproved and is never read. This proof approves it,
+  // as two operators would have to, before it can price anything.
+  for (const [kind, table] of Object.entries(versionTables)) {
+    const { rows } = await db.query(`SELECT id FROM public.${table}`);
+    assert.equal(rows.length, 1, `one seed version: ${table}`);
+    await approveVersion(kind, rows[0].id);
+  }
   publicData = await queryDocument('SELECT public.platform_pricing_public_prices($1) AS document', [
     start,
   ]);
@@ -245,7 +282,7 @@ before(async () => {
       ],
       monotonic: [
         'platform_pricing_publish(text,timestamptz,jsonb,text)',
-        'effective <= last_effective',
+        'held.effective_at = effective',
         'false',
       ],
       period_window: [
@@ -289,6 +326,8 @@ before(async () => {
       immutable_audit: 'DROP TRIGGER pricing_no_rewrite ON public.platform_pricing_publications',
       truncate: 'DROP TRIGGER pricing_no_truncate ON public.platform_accepted_quotes',
       service_dml: 'GRANT INSERT ON public.platform_price_list_versions TO service_role',
+      exec_service:
+        'GRANT EXECUTE ON FUNCTION public.platform_pricing_publish(text,timestamptz,jsonb,text) TO service_role',
       exec_browser:
         'GRANT EXECUTE ON FUNCTION public.platform_pricing_publish(text,timestamptz,jsonb,text) TO authenticated',
       exec_public:
@@ -403,18 +442,22 @@ test('public portal and marketing reads carry trial terms, tax and no publisher 
 test('new versions affect the next billing period, never a period already begun', async () =>
   isolated(async () => {
     const current = await quote('KE', '100');
-    const nextAt = new Date('2099-01-01T00:00:00Z');
+    const nextAt = new Date('2026-12-22T12:00:00Z');
     const prices = structuredClone(publicData.price_list.prices);
     prices.KENYA.unit_minor = '12000';
-    const next = await publish('price_list', prices, nextAt);
+    const next = await inForceVersion('price_list', prices, nextAt);
     const map = { ...publicData.region_map.countries, UG: 'WORLD' };
-    const mapVersion = await publish('region_map', map, nextAt);
-    const trial = await publish('trial_terms', { length_days: 31, sms_allowance: 5 }, nextAt);
+    const mapVersion = await inForceVersion('region_map', map, nextAt);
+    const trial = await inForceVersion(
+      'trial_terms',
+      { length_days: 31, sms_allowance: 5 },
+      nextAt
+    );
     assert.equal(next.version, 2);
-    assert.deepEqual(await quote('KE', '100'), current);
+    // A period that began before the new version keeps the price it began with.
     assert.deepEqual(await quote('KE', '100', new Date(nextAt.getTime() - 1)), {
       ...current,
-      period_starts_at: '2098-12-31T23:59:59.999+00:00',
+      period_starts_at: '2026-12-22T11:59:59.999+00:00',
     });
     const future = await quote('KE', '100', nextAt);
     assert.equal(future.amount_minor, '1200000');
@@ -422,6 +465,14 @@ test('new versions affect the next billing period, never a period already begun'
     assert.equal(future.region_map_version_id, mapVersion.id);
     assert.equal(future.trial_terms_version_id, trial.id);
     assert.equal((await quote('UG', '100', nextAt)).period, 'month');
+    // Approved but not yet in force: no period is priced from it, however late.
+    const waiting = structuredClone(prices);
+    waiting.KENYA.unit_minor = '13000';
+    const scheduled = await publish('price_list', waiting);
+    await approveVersion('price_list', scheduled.id);
+    const later2099 = await quote('KE', '100', new Date('2099-06-01T00:00:00Z'));
+    assert.equal(later2099.price_list_version_id, next.id);
+    assert.equal(later2099.amount_minor, '1200000');
     const payload = (
       await db.query('SELECT payload FROM public.platform_trial_term_versions WHERE id=$1', [
         trial.id,
@@ -434,50 +485,47 @@ test('products above Number safe integer range remain exact strings', async () =
   isolated(async () => {
     const prices = structuredClone(publicData.price_list.prices);
     prices.WORLD.unit_minor = '999999999999999999';
-    await publish('price_list', prices);
-    const q = await quote('US', '2147483647', new Date('2099-01-01T00:00:00Z'));
+    await inForceVersion('price_list', prices, new Date('2026-12-22T12:00:00Z'));
+    const q = await quote('US', '2147483647');
     assert.equal(q.amount_minor, (999999999999999999n * 2147483647n).toString());
   }));
 
 test('publication is audited atomically and rejects invalid or retroactive versions', async () =>
   isolated(async () => {
-    const calls = [],
-      svc = service(calls);
+    const written = async (sql, values) => {
+      const outcome = await queryDocument(sql, values);
+      assert.equal(outcome.ok, true, outcome.reason);
+      return outcome.document;
+    };
+    const draft = (at) =>
+      written(
+        "SELECT public.platform_price_draft('trial_terms',$1,$2::jsonb,$3,$4) AS document",
+        [at, '{"length_days":30,"sms_allowance":10}', drafter, randomUUID()]
+      );
+    const approve = (id) =>
+      written('SELECT public.platform_price_approve($1,$2,$3) AS document', [
+        id,
+        approver,
+        randomUUID(),
+      ]);
     await db.exec('SET LOCAL ROLE service_role');
-    const published = await svc.publish(
-      'operator-1',
-      'trial_terms',
-      new Date('2099-01-01T00:00:00Z'),
-      { length_days: 30, sms_allowance: 10 }
-    );
+    const published = await approve((await draft(new Date('2099-01-01T00:00:00Z'))).id);
     await db.exec('RESET ROLE');
     const events = (
       await db.query('SELECT * FROM public.platform_pricing_publications WHERE version_id=$1', [
-        published.id,
+        published.version_id,
       ])
     ).rows;
     assert.equal(events.length, 1);
-    assert.equal(events[0].published_by, 'operator-1');
+    assert.equal(events[0].published_by, approver);
     assert.equal(events[0].kind, 'trial_terms');
     assert.equal(events[0].version, 2);
-    assert.deepEqual(calls[0].values, [
-      'trial_terms',
-      new Date('2099-01-01T00:00:00Z'),
-      '{"length_days":30,"sms_allowance":10}',
-      'operator-1',
-    ]);
+    const second = await draft(new Date('2100-01-01T00:00:00Z'));
     await db.exec('SAVEPOINT audit_failure');
     await db.exec(
       "CREATE FUNCTION public.pricing_test_audit_failure() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'audit unavailable'; END $$; CREATE TRIGGER pricing_test_audit_failure BEFORE INSERT ON public.platform_pricing_publications FOR EACH ROW EXECUTE FUNCTION public.pricing_test_audit_failure()"
     );
-    await assert.rejects(
-      publish(
-        'trial_terms',
-        { length_days: 30, sms_allowance: 10 },
-        new Date('2100-01-01T00:00:00Z')
-      ),
-      /audit unavailable/
-    );
+    await assert.rejects(approve(second.id), /audit unavailable/);
     await db.exec('ROLLBACK TO audit_failure');
     assert.equal(
       (await db.query('SELECT count(*)::int AS n FROM public.platform_trial_term_versions')).rows[0]
@@ -485,7 +533,7 @@ test('publication is audited atomically and rejects invalid or retroactive versi
       2
     );
     console.log(
-      'PERSISTENCE_WRITE: service_role publication committed with one audit; audit failure rolled back the version'
+      'PERSISTENCE_WRITE: service_role approval published with one audit; audit failure rolled back the version'
     );
   }));
 
@@ -796,26 +844,28 @@ test('a publication without a named actor is refused', async () =>
       );
   }));
 
-test('a version effective no later than the previous one is refused', async () =>
+test('a publication at an instant another version holds is refused; an earlier date is not', async () =>
   isolated(async () => {
     const terms = { length_days: 30, sms_allowance: 0 };
     await publish('trial_terms', terms, new Date('2100-01-01T00:00:00Z'));
-    for (const at of ['2099-01-01T00:00:00Z', '2100-01-01T00:00:00Z'])
-      await refusedKeepingTransaction(
-        () => publish('trial_terms', terms, new Date(at)),
-        /effective dates must increase/
-      );
+    await refusedKeepingTransaction(
+      () => publish('trial_terms', terms, new Date('2100-01-01T00:00:00Z')),
+      /effective dates must increase/
+    );
+    // A scheduled version no longer blocks a correction dated before it.
+    assert.equal((await publish('trial_terms', terms, new Date('2099-01-01T00:00:00Z'))).version, 3);
   }));
 
 test('only the backend role may execute the pricing functions', async () => {
   const callable = [
-    'platform_pricing_publish(text,timestamptz,jsonb,text)',
     'platform_pricing_public_prices(timestamptz)',
     'platform_pricing_quote(text,numeric,timestamptz)',
     'platform_pricing_accept(uuid,uuid,text,numeric,timestamptz,timestamptz,jsonb,text)',
     'platform_pricing_accepted(uuid,uuid,timestamptz)',
   ];
   const internal = [
+    // Publication only through the two-person approval: no role calls it.
+    'platform_pricing_publish(text,timestamptz,jsonb,text)',
     'platform_pricing_valid_payload(text,jsonb)',
     'platform_pricing_immutable()',
     'platform_pricing_publication_audit()',

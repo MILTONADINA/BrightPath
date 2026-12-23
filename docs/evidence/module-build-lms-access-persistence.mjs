@@ -71,8 +71,10 @@ try {
   }
   const tx = {};
   for (const name of ['lms_access_policy_versions', 'lms_guardian_grant_decisions', 'lms_accommodation_decisions', 'lms_material_guardian_grants', 'lms_accommodation_partitions', 'audit_logs', 'audit_facts']) tx[name] = table(name);
-  tx.$executeRaw = async (strings, ...params) => {
-    const sql = strings.reduce((text, part, i) => text + (i ? `$${i}` : '') + part, '');
+  // Both Prisma call forms: a tagged template, or one Sql object (the school lock).
+  tx.$executeRaw = async (query, ...params) => {
+    if (!Array.isArray(query)) { await db.query(query.text, query.values); return 1; }
+    const sql = query.reduce((text, part, i) => text + (i ? `$${i}` : '') + part, '');
     await db.query(sql, params); return 1;
   };
   tx.$transaction = async (work) => {
@@ -81,6 +83,7 @@ try {
     catch (error) { await db.exec('ROLLBACK'); throw error; }
   };
   tx.students = { findFirst: async () => ({ id: id(5), profile_id: id(6) }) };
+  tx.profiles = { findFirst: async () => ({ id: id(13) }) }; // the current drafter
   tx.schools = table('schools');
   tx.lms_capability_profile = { findFirst: async () => ({ id: id(7) }) };
   tx.course_materials = { findFirst: async () => ({ id: id(8), class_id: id(9), course_id: null }) };

@@ -1,0 +1,80 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: the owner patch closes F1 (judged by reading, not applied), but a school offer counts the learners of an archived sibling school, so a school can be overcharged. An ACCEPT would not have meant green to merge (see follow_ups).",
+  "head": "d9c68165fbc100355b819141520686afc7675b4f",
+  "judged": "That head together with docs/evidence/platform-price-list-f1-owner.patch. The patch was not applied to any file or index.",
+  "changes_to_product": "none; this report is the only file the verifier branch adds",
+  "patch": {
+    "a_closes_f1": "Yes, by reading. All four reds were reproduced on the unpatched head and each maps to a hunk. (1) RLS lint, dynamic EXECUTE in 20261222135000: the static per-kind statements. (2) RLS lint, six unclassified-no-tenant-id tables: the six allowlist entries and the pin. (3) Migration review, six SCOPE_INVALID: the six header class lines (four in 20261222135000, two in 20261223211000). (4) Restore notes, three problems: the two note edits. RLS test 47 is the same dynamic EXECUTE as (1). The builder's round report states a throwaway-worktree trial passed; that was not repeated here.",
+    "applies": "git apply --check against this head: clean.",
+    "allows": [
+      "Six tables with no tenant_id (price drafts, price approvals, price list, region map and trial term versions, publications) are exempted by table name from the RLS lint's tenant_id requirement. The lint still requires RLS and a policy. Its open-policy check runs only for tables with tenant_id, so a later permissive policy on one of the six would not be caught by this lint.",
+      "For migration review the same six are declared closed class PLATFORM_CATALOGUE, owner platform-pricing. The allowlist class is PLATFORM_CONTROL_PLANE; the two scripts use different vocabularies.",
+      "Restore notes: adds 20261222091000 to the note of 20261110124439, and 20261223211001 and 20261223211003 to the note of 20261110124452. Comment lines only."
+    ],
+    "pins": "ALLOWLIST_SIZE 123 to 129 and ALLOWLIST_SHA256 f3352fe0... to 7e6ee54a2adc2e3bed37e29c8ff2eafd792e44c327d09e202d72de3cf37257a8. Recomputed in memory from the current file plus the patch's six entries: 129 and the same hash. BASELINE_CEILING stays 0; no DYNAMIC_DDL_LEGACY or VARIABLE_FORMAT_LEGACY entry is added. The only other reference found, check-migration-rls.test.mjs:985, imports the constant.",
+    "behaviour": "The one executable change is the body of platform_pricing_publish in 20261222135000. 20261223211002 replaces that function with the same signature, so the end of the chain is unchanged. By reading, the static body matches the dynamic one.",
+    "notes": [
+      "The pin bump has no dated basis line beside it, unlike the earlier bumps in that file, and records no independent review of the six entries. The owner's approval of the patch is that decision.",
+      "It edits existing migrations. Whether any of them was applied to a tracked database was not verified."
+    ]
+  },
+  "criteria": [
+    { "command": "node --test --test-concurrency=1 docs/evidence/platform-price-list-repair.test.mjs", "last_line": "# tests 30 # pass 30 # fail 0 # skipped 0" },
+    { "command": "TSX_TSCONFIG_PATH=backend/tsconfig.json node --import tsx --test --test-concurrency=1 docs/evidence/platform-price-list-lifecycle.test.mjs", "last_line": "# tests 12 # pass 12 # fail 0 # skipped 0" },
+    { "command": "TSX_TSCONFIG_PATH=backend/tsconfig.json node --import tsx --test --test-concurrency=1 docs/evidence/platform-price-list-persistence.test.mjs", "last_line": "# tests 26 # pass 26 # fail 0 # skipped 0" },
+    { "command": "pnpm --filter backend exec jest src/platform-pricing/price-list.service.spec.ts --maxWorkers=2", "last_line": "Tests: 17 passed, 17 total" },
+    { "command": "pnpm --filter backend exec jest src/platform-pricing/price-list.controller.spec.ts --maxWorkers=2", "last_line": "Tests: 49 passed, 49 total" },
+    { "command": "pnpm --filter backend exec jest src/platform-pricing/price-list-authority.spec.ts --maxWorkers=2", "last_line": "Tests: 3 passed, 3 total" },
+    { "command": "pnpm --filter backend exec jest src/platform-pricing/platform-pricing.service.spec.ts --maxWorkers=2", "last_line": "Tests: 10 passed, 10 total" },
+    { "command": "pnpm --filter backend exec jest src/platform-pricing/platform-pricing.module.spec.ts --maxWorkers=2", "last_line": "Tests: 1 passed, 1 total" },
+    { "command": "node scripts/check-migration-rls.mjs (unpatched head, F1)", "last_line": "new violation platform_trial_term_versions: unclassified-no-tenant-id (FAIL: six such tables and the dynamic EXECUTE in 20261222135000)" },
+    { "command": "node scripts/check-migration-review.mjs (unpatched head, F1)", "last_line": "20261223211000_platform_price_list_lifecycle.sql: platform_price_approvals: SCOPE_INVALID - MISSING_TENANT_WITHOUT_CLOSED_CLASS (FAIL: six such lines)" },
+    { "command": "node scripts/check-restore-note-dependencies.mjs --check (unpatched head, F1)", "last_line": "FAIL: restore-note dependencies - 292 notes, 3 problems" },
+    { "command": "node --test scripts/check-migration-rls.test.mjs (unpatched head, F1)", "last_line": "# tests 71 # pass 70 # fail 1 (not ok 47)" },
+    { "command": "python3 scripts/code-quality-subgates.py unbounded-queries", "last_line": "PASS: 8283 backend files, 1694 findMany calls, zero unbounded" },
+    { "command": "python3 scripts/code-quality-subgates.py god-files", "last_line": "PASS: 8235 source files scanned with four per-tree floors" }
+  ],
+  "findings": [
+    {
+      "id": "V1",
+      "severity": "HIGH",
+      "kind": "money, school boundary",
+      "file": "supabase/migrations/20261223211003_platform_school_offer_repairs.sql",
+      "line": 47,
+      "what": "The offer for a school counts every current enrolment in the tenant (lines 47-51, no school predicate). The only guard, line 29, refuses when the tenant has another school that is NOT archived. Archiving a school leaves its enrolments open (school-archive.service.ts:39 'no assignment is closed or orphaned'; markPairArchived sets only archived_at). So after a sibling school is archived, its learners are billed on the remaining school's offer.",
+      "scenario": "Group tenant: school A has 100 enrolled learners, school B has 400. B is archived. A draft for A passes the sibling check and counts 500. With illustrative prices of 10000 minor per learner (KES 100), that is KES 50,000.00 where A's own learners come to KES 10,000.00. The offer view shows 500 but not where they come from, and approval does not recount.",
+      "proof": "Read from the code on this head; not run (the owner order rules out probes). The three SQL proofs have no case for an archived sibling with open enrolments (their group cases use a live sibling). Reaching it needs the pricing module registered and school archive granted; both are off today.",
+      "other_reading": "FR-034 says 'every student with a current enrolment' with no school qualifier. If the owner means the tenant still pays for learners left on an archived school, this is intended, this finding falls and the verdict on head plus patch would be ACCEPT.",
+      "smallest_repair": "A new migration that replaces platform_school_offer_draft so the count leaves out learners of an archived school (by students.organization_id, or by the class section's school if learners are moved without it), with one test, and one sentence in FR-034."
+    }
+  ],
+  "owner_questions": [
+    {
+      "question": "Are learners of an archived school billable to the tenant's remaining school?",
+      "default_taken": "No (the smaller charge): reported as V1."
+    },
+    {
+      "question": "Are tertiary learners who hold only a programme enrolment billable? As built they are not counted. university-write.service.ts:137 creates only a student_program_enrollments row, students-create-helpers.service.ts:154 creates no student_enrollments row without a class section and year, and the offer counts only student_enrollments. A university of that shape is offered the minimum however many learners it has: a charge that is too low.",
+      "default_taken": "Not counted against the verdict: the code matches FR-034's named statuses ('enrolled' or legacy 'active'), which are student_enrollments values. Nothing is reachable yet (the module is not registered). Until the rule is stated, refusing a price-list offer for a tenant with current programme enrolments would move no money. Read, not run."
+    }
+  ],
+  "follow_ups": [
+    "Join: origin/dev (78382c48) already carries the 20261222091000 note change, identically, in 20261110124439 and in migration-review-declarations.json. On the merged tree of d9c68165 and dev, git apply --cached --check fails on those two files. Drop those hunks or regenerate the notes with check-restore-note-dependencies.mjs --write at the join head (not run on a merged tree). Dev's allowlist pin is still 123, so 129 holds unless another piece adds entries first.",
+    "Carried from the fix2 verification of this same head, not re-run: F2 the three SQL proofs are run by no gate.",
+    "Carried, not re-run: F3 no student recount at approval, no maximum validity, archived school's offer still activates (owner decisions and tenancy-lifecycle).",
+    "Carried, not re-run: F4 billing_period 'term' is not in the commercial offer read enum or portal labels.",
+    "Carried, not re-run: F6 PlatformPricingModule is not registered; openapi-projected-response.spec.ts is red.",
+    "Carried, not re-run: role-grant-rebinding.spec.ts (DENY_ALL_INVENTORY), six unmapped release-catalogue routes and gates [72] and [93] are red from this piece. The patch clears none of them.",
+    "Carried, not re-run: SAAS.OFFER.APPROVAL_CONFLICT drops reason and would_supersede over HTTP; supersedes_version_ids: null likely answers 500, with nothing written."
+  ],
+  "regression_result": "The piece's spec tests pass on the unpatched head: 68 SQL proof tests and 80 backend tests.",
+  "not_done": [
+    "The patch was not applied, so no gate or test ran against the patched tree",
+    "V1 and the programme enrolment question were not exercised by a test or probe",
+    "No Docker: no real PostgreSQL run and no concurrency proof",
+    "No type check: no product file changed",
+    "Gate sections, mutants, whole suites and the carried follow-ups were not run (owner order)",
+    "No MCP tool, connector or documentation lookup was called"
+  ]
+}

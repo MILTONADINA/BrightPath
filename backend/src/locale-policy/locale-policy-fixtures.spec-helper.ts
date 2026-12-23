@@ -42,7 +42,7 @@ export function pinToday(now = '2030-01-01T12:00:00.000Z'): void {
   });
 }
 
-export const actorInSchool =(organizationId = SCHOOL) => ({
+export const actorInSchool = (organizationId = SCHOOL) => ({
   tenantId: TENANT,
   actorId: ACTOR,
   scope: { tenantWide: false, organizationIds: [organizationId] },

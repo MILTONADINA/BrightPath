@@ -335,7 +335,8 @@ Order: (1) add empty `academic_level_structures`/`academic_levels`, `academic_su
 
 - A published level structure writes one `grade_levels` row per level of that school (`code`, `name`, `level` = ordinal, `education_level` not stated, `source_record`). A later version updates the same rows by code and deactivates derived codes it drops; no row is deleted. A typed grade level with the same code is left untouched and unmarked.
 - A published subject version writes the `subjects` row of its `subject_key` (`code`, `name`, `source_subject_key`, `source_organization_id`); archiving deactivates it. A code already held in the tenant by a typed subject or another school's derived subject is refused (`LOCALE.SUBJECT_CODE_TAKEN`, 409): schools never share a derived row.
-- Stated limit (PROVISIONAL): a level or subject change that takes effect after the school's current date is refused (`LOCALE.FUTURE_EFFECTIVE_DATE_UNSUPPORTED`, 422) until effective-dated derivation is built; no old column says "not yet".
+- An archived subject's derived row stays, inactive, and keeps its code (PROVISIONAL, BM-143): that code cannot be published again in the tenant, and the refusal says it belonged to an archived subject. Releasing it would rewrite a row history points at.
+- Stated limit (PROVISIONAL, BM-143): a level or subject change that takes effect after the school's current date, an archive with a later end date included, is refused (`LOCALE.FUTURE_EFFECTIVE_DATE_UNSUPPORTED`, 422) until effective-dated derivation is built; nothing about a derived row takes effect in the future.
 - The old label routes refuse to edit, move, archive or delete a row that carries a source (`ACADEMIC.ROW_DERIVED`, 409).
 
 ---

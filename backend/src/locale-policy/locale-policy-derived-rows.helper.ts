@@ -104,12 +104,17 @@ export async function deriveSubject(
       code: exactInsensitive(version.code),
       ...(own ? { id: { not: own.id } } : {}),
     },
-    select: { id: true },
+    select: { source_subject_key: true, is_active: true },
   });
   if (holder) {
+    // PROVISIONAL (BM-143): an archived subject's row keeps its code, because
+    // history points at the row; the code is not released.
+    const archived = holder.source_subject_key && !holder.is_active;
     throw new LocalePolicyRefusalException(
       'SUBJECT_CODE_TAKEN',
-      `The subject code ${version.code} is already used in your organisation.`,
+      archived
+        ? `The subject code ${version.code} belonged to an archived subject and cannot be used again in your organisation.`
+        : `The subject code ${version.code} is already used in your organisation.`,
     );
   }
   const data = { code: version.code, name: version.name, is_active: true };

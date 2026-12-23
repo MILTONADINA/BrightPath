@@ -376,6 +376,26 @@ describe('a published subject writes the subject row', () => {
     expect(await subjectRows('HIS')).toEqual([]);
   });
 
+  // PROVISIONAL (BM-143): the inactive row keeps its code, so the refusal says why.
+  it('says an archived subject held the code when it is published again', async () => {
+    const art = await publishSubject(school, 'ART');
+    await subjects.archive(actor(school), art.id, school, {
+      intent_id: randomUUID(),
+      base_version_no: 1,
+      effective_to: '2021-06-01',
+    });
+    await expect(publishSubject(school, 'ART')).rejects.toMatchObject({
+      response: {
+        code: 'LOCALE.SUBJECT_CODE_TAKEN',
+        message:
+          'The subject code ART belonged to an archived subject and cannot be used again in your organisation.',
+      },
+    });
+    expect((await subjectRows('ART')).map((row) => row.is_active)).toEqual([
+      false,
+    ]);
+  });
+
   it('the label writers refuse to edit or delete a derived subject', async () => {
     await publishSubject(school, 'GEO');
     const [row] = await subjectRows('GEO');

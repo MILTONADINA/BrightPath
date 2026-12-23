@@ -348,6 +348,7 @@ export function assertBackupNamesCaller(
   claimed: string | null | undefined,
   tenantId: string,
 ): void {
+  requireTenantId(tenantId);
   if (claimed?.toLowerCase() !== tenantId.toLowerCase()) {
     throw new BadRequestException(
       'Backup tenant ID does not match the current tenant. Cross-tenant restore is not allowed.',

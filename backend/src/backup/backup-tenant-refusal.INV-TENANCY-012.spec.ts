@@ -8,7 +8,10 @@ import { reconcileAfterRestore } from './backup-effect-reconciliation.helper';
 import { BackupExportService } from './backup-export.service';
 import { buildRestoreRow } from './backup-restore-allowlist';
 import { assertRestoreFksInTenant } from './backup-restore-fk-guard';
-import { assertNoCascadeWipe } from './backup-restore-guard.helper';
+import {
+  assertBackupNamesCaller,
+  assertNoCascadeWipe,
+} from './backup-restore-guard.helper';
 import { lockRestoreParents } from './backup-restore-lock.helper';
 import { reconcileRestoredEffects } from './backup-restore-reconcile.helper';
 import { BackupRestoreService } from './backup-restore.service';
@@ -192,6 +195,11 @@ const ENTRIES: Entry[] = [
         backupNaming(TENANT),
       ]);
     },
+  ],
+  [
+    'assertBackupNamesCaller',
+    async (tenant) =>
+      Reflect.apply(assertBackupNamesCaller, null, [TENANT, tenant]),
   ],
   [
     'lockRestoreParents',

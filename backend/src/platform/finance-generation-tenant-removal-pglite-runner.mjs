@@ -383,7 +383,7 @@ async function liveWrites(db) {
  * runs in the same transaction, ahead of the tenant.
  */
 async function removal(db, doomed, first = []) {
-  await db.exec('DELETE FROM removal_probe');
+  await db.exec('DELETE FROM pg_temp.removal_probe');
   const was = await generations(db);
   const held = await tenantRows(db, doomed.tenant);
   const error = await transaction(db, [
@@ -397,7 +397,9 @@ async function removal(db, doomed, first = []) {
     },
   ]);
   const is = await generations(db);
-  const { rows } = await db.query('SELECT tenant_id, op FROM removal_probe');
+  const { rows } = await db.query(
+    'SELECT tenant_id, op FROM pg_temp.removal_probe',
+  );
   const others = (all) =>
     Object.fromEntries(
       Object.entries(all).filter(([tenant]) => tenant !== doomed.tenant),
@@ -422,10 +424,11 @@ async function removal(db, doomed, first = []) {
 
 async function removals(db) {
   // Watches every write to the generation table; a rolled-back one leaves no line.
+  // The log is this session's own scratch table, never part of the schema.
   await db.exec(`
-    CREATE TABLE removal_probe (tenant_id uuid NOT NULL, op text NOT NULL);
+    CREATE TEMP TABLE removal_probe (tenant_id uuid NOT NULL, op text NOT NULL);
     CREATE FUNCTION removal_probe_log() RETURNS trigger LANGUAGE plpgsql AS
-      $$ BEGIN INSERT INTO public.removal_probe VALUES (NEW.tenant_id, TG_OP); RETURN NULL; END $$;
+      $$ BEGIN INSERT INTO pg_temp.removal_probe VALUES (NEW.tenant_id, TG_OP); RETURN NULL; END $$;
     CREATE TRIGGER removal_probe AFTER INSERT OR UPDATE ON public.finance_materialization_generations
       FOR EACH ROW EXECUTE FUNCTION removal_probe_log();
   `);

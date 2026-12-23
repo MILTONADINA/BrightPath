@@ -6,7 +6,7 @@ Proposed list A requirement membership only; NOT signed operation admission. The
 
 Declaration-level import graph, named/barrel re-exports, lazy imports, runtime module effects and shared shell. All branches and object members of reached declarations are included conservatively; these are potential calls, not observed network requests. Dynamic path segments expand against generated method/path operations; unresolved paths remain findings, including generic transport forwarding sites. Third-party implementation internals are excluded. The explicit scope mapping is a reviewed static analysis input, not an automatically inferred activation manifest.
 
-Counts: OK=90 UNCATALOGUED=4501 NOT-ENABLED=621; unsuppressed failures=5122. Counts are screen/call-site/generated-operation rows, not unique operations.
+Counts: OK=90 UNCATALOGUED=4502 NOT-ENABLED=621; unsuppressed failures=5123. Counts are screen/call-site/generated-operation rows, not unique operations.
 
 Shared shell rows apply to every screened route. Scope mappings and reasons are retained in portal-release-calls.scope.json. No route mapping enables a backend operation.
 
@@ -2852,6 +2852,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | GradesManager / /grades/manager | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | GradesManager / /grades/manager | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | GradesManager / /grades/manager | AssessmentsReadController_findAll | GET /api/v1/assessments | — | no | UNCATALOGUED | apps/portal/src/lib/api/grades/assessments.ts:27 |
+| GradesManager / /grades/manager | StudentsController_findAll | GET /api/v1/students | — | no | UNCATALOGUED | apps/portal/src/lib/api/students/list.ts:33 |
 | GradesManager / /grades/manager | GradingScaleVersionController_currentVersion | GET /api/v1/grades/scale-versions/current | — | no | UNCATALOGUED | apps/portal/src/lib/api/transcript-gpa-config.ts:119 |
 | GradesManager / /grades/manager | GradingScaleVersionController_activateVersion | POST /api/v1/grades/scale-versions | — | no | UNCATALOGUED | apps/portal/src/lib/api/transcript-gpa-config.ts:124 |
 | GradesManager / /grades/manager | GpaRuleController_currentRule | GET /api/v1/grades/gpa-rules/current | — | no | UNCATALOGUED | apps/portal/src/lib/api/transcript-gpa-config.ts:134 |

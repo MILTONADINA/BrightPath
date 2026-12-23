@@ -14,10 +14,10 @@
   "catalogue_entry_count": 181,
   "counts": {
     "OK": 90,
-    "UNCATALOGUED": 4501,
+    "UNCATALOGUED": 4502,
     "NOT-ENABLED": 621
   },
-  "failures": 5122,
+  "failures": 5123,
   "screens": [
     {
       "route": "/teacher/home",
@@ -843,7 +843,7 @@
         "BP-GRADE-WITHDRAW-001"
       ],
       "reason": "List A rows 20,29-35: staff academic publication; no learner audience, appeals or report-card generation implied.",
-      "call_sites": 34
+      "call_sites": 35
     },
     {
       "route": "/grades/assessment/:id",
@@ -66579,7 +66579,7 @@
       "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:43",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:42",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
@@ -66601,7 +66601,7 @@
       "expression": "fetcher()",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:43",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:42",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
@@ -66623,7 +66623,7 @@
       "expression": "backendApi.get(url, config)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:43",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:42",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
@@ -66645,7 +66645,7 @@
       "expression": "backendApi.put<GradeVersionView>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:43",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:42",
         "apps/portal/src/components/grades/lifecycle-entry/GradeLifecycleEntry.tsx:43",
         "apps/portal/src/components/grades/lifecycle-entry/use-grade-draft-cells.ts:76",
         "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:159"
@@ -66667,7 +66667,7 @@
       "expression": "backendApi.post<GradeIntentVersions>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:43",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:42",
         "apps/portal/src/components/grades/lifecycle-entry/GradeLifecycleEntry.tsx:43",
         "apps/portal/src/components/grades/lifecycle-entry/use-grade-submission.ts:39",
         "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:176"
@@ -66689,7 +66689,7 @@
       "expression": "backendApi.post<BulkDraftPreview>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:43",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:42",
         "apps/portal/src/components/grades/lifecycle-entry/GradeLifecycleEntry.tsx:43",
         "apps/portal/src/components/grades/lifecycle-entry/BulkDraftPanel.tsx:46",
         "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:192"
@@ -66711,7 +66711,7 @@
       "expression": "backendApi.post<GradeIntentVersions>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:43",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:42",
         "apps/portal/src/components/grades/lifecycle-entry/GradeLifecycleEntry.tsx:43",
         "apps/portal/src/components/grades/lifecycle-entry/BulkDraftPanel.tsx:46",
         "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:204"
@@ -66733,7 +66733,7 @@
       "expression": "backendApi.get<GradeDraftCohort>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:43",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:42",
         "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:246"
       ],
       "allowlist_reason": null
@@ -66753,7 +66753,7 @@
       "expression": "backendApi.get<{ items: DraftAssessment[]; next_cursor: string | null }>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:43",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:42",
         "apps/portal/src/components/grades/lifecycle-entry/DraftAssessmentList.tsx:17",
         "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:265"
       ],
@@ -66828,7 +66828,7 @@
       "expression": "backendApi.get<Assessment>(`/assessments/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:73",
-        "apps/portal/src/pages/grades/GradeEntry.tsx:43",
+        "apps/portal/src/pages/grades/GradeEntry.tsx:42",
         "apps/portal/src/lib/api/grades/assessments.ts:38"
       ],
       "allowlist_reason": null
@@ -67236,7 +67236,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:76",
         "apps/portal/src/pages/grades/GradesManager.tsx:45",
         "apps/portal/src/pages/grades/GradesManager.tsx:77",
-        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:39",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:35",
         "apps/portal/src/components/grades/lifecycle-publication/AppealsPanel.tsx:29",
         "apps/portal/src/components/grades/lifecycle-publication/ResolveAppealForm.tsx:48",
         "apps/portal/src/lib/api/academic-publication/grade-appeals.ts:105"
@@ -67260,7 +67260,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:76",
         "apps/portal/src/pages/grades/GradesManager.tsx:45",
         "apps/portal/src/pages/grades/GradesManager.tsx:77",
-        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:39",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:35",
         "apps/portal/src/components/grades/lifecycle-publication/AppealsPanel.tsx:29",
         "apps/portal/src/components/grades/lifecycle-publication/FileAppealForm.tsx:63",
         "apps/portal/src/lib/api/academic-publication/grade-appeals.ts:88"
@@ -67284,7 +67284,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:76",
         "apps/portal/src/pages/grades/GradesManager.tsx:45",
         "apps/portal/src/pages/grades/GradesManager.tsx:77",
-        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:39",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:35",
         "apps/portal/src/components/grades/lifecycle-publication/AwaitingPublicationTable.tsx:34",
         "apps/portal/src/components/grades/lifecycle-publication/PublishGradeDialog.tsx:35",
         "apps/portal/src/lib/api/academic-publication/grade-publication.ts:137"
@@ -67308,7 +67308,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:76",
         "apps/portal/src/pages/grades/GradesManager.tsx:45",
         "apps/portal/src/pages/grades/GradesManager.tsx:77",
-        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:39",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:35",
         "apps/portal/src/components/grades/lifecycle-publication/GradeHistoryPanel.tsx:68",
         "apps/portal/src/components/grades/lifecycle-publication/CorrectGradeDialog.tsx:43",
         "apps/portal/src/lib/api/academic-publication/grade-publication.ts:150"
@@ -67332,7 +67332,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:76",
         "apps/portal/src/pages/grades/GradesManager.tsx:45",
         "apps/portal/src/pages/grades/GradesManager.tsx:77",
-        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:39",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:35",
         "apps/portal/src/components/grades/lifecycle-publication/GradeHistoryPanel.tsx:68",
         "apps/portal/src/components/grades/lifecycle-publication/WithdrawGradeDialog.tsx:42",
         "apps/portal/src/lib/api/academic-publication/grade-publication.ts:163"
@@ -67356,7 +67356,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:76",
         "apps/portal/src/pages/grades/GradesManager.tsx:45",
         "apps/portal/src/pages/grades/GradesManager.tsx:77",
-        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:39",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:35",
         "apps/portal/src/components/grades/lifecycle-publication/PublishedGradesTable.tsx:36",
         "apps/portal/src/lib/api/academic-publication/grade-publication.ts:176"
       ],
@@ -67379,7 +67379,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:76",
         "apps/portal/src/pages/grades/GradesManager.tsx:45",
         "apps/portal/src/pages/grades/GradesManager.tsx:77",
-        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:39",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:35",
         "apps/portal/src/components/grades/lifecycle-publication/AwaitingPublicationTable.tsx:34",
         "apps/portal/src/lib/api/academic-publication/grade-publication.ts:202"
       ],
@@ -67402,7 +67402,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:76",
         "apps/portal/src/pages/grades/GradesManager.tsx:45",
         "apps/portal/src/pages/grades/GradesManager.tsx:77",
-        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:39",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:35",
         "apps/portal/src/components/grades/lifecycle-publication/GradeHistoryPanel.tsx:68",
         "apps/portal/src/lib/api/academic-publication/grade-publication.ts:224"
       ],
@@ -67482,6 +67482,30 @@
         "apps/portal/src/hooks/queries/useGrades/assessment-queries.ts:22",
         "apps/portal/src/hooks/queries/useGrades/assessment-queries.ts:14",
         "apps/portal/src/lib/api/grades/assessments.ts:25"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "GradesManager",
+      "route": "/grades/manager",
+      "operation": "StudentsController_findAll",
+      "binding": "GET /api/v1/students",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/lib/api/students/list.ts:33",
+      "column": 26,
+      "source_path": "/students",
+      "expression": "backendApi.get<Student[]>('/students', {",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:76",
+        "apps/portal/src/pages/grades/GradesManager.tsx:45",
+        "apps/portal/src/pages/grades/GradesManager.tsx:77",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:35",
+        "apps/portal/src/components/grades/lifecycle-publication/LearnerPicker.tsx:17",
+        "apps/portal/src/lib/api/students/list.ts:54",
+        "apps/portal/src/lib/api/students/list.ts:28"
       ],
       "allowlist_reason": null
     },

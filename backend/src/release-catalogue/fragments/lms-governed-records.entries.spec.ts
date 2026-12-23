@@ -14,7 +14,6 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { approverOperation } from '../../approver-grants/approver-families';
 import { world } from '../../approver-grants/approver-grants.spec-helper';
-import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { ReleaseOperationGuard } from '../../common/guards/release-operation.guard';
 import { validateCatalogueEntry } from '../../common/release-operation-catalogue.helper';
@@ -46,11 +45,6 @@ import { ReleaseCatalogueGateService } from '../release-catalogue-gate.service';
 import type { ReleaseCatalogueAdmissionService } from '../release-catalogue-admission.service';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue.entries';
 import { LMS_GOVERNED_RECORD_CATALOGUE_ENTRIES as ROWS } from './lms-governed-records.entries';
-
-jest.mock('../../audit/integrity/audit-legacy-with-fact.helper', () => ({
-  writeAuditWithFact: jest.fn(),
-}));
-jest.setTimeout(120_000);
 
 const ids = ROWS.map((row) => row.catalogue_operation_id);
 const admitted = new Set(ids);
@@ -163,6 +157,11 @@ function school() {
     user_roles: approvers.db.user_roles,
     $queryRaw: queryRaw,
   };
+  // The real audit writer appends a chained fact after the legacy row.
+  client.audit_facts = {
+    findFirst: () => Promise.resolve(null),
+    create: ({ data }: { data: unknown }) => Promise.resolve(data),
+  };
   client.$transaction = (work: (tx: unknown) => unknown) => work(client);
   return { records, approvers, prisma: asPrisma(client) };
 }
@@ -184,7 +183,6 @@ describe('the governed LMS record routes, admitted by stored records', () => {
   const previous = process.env.NODE_ENV;
 
   beforeEach(async () => {
-    jest.mocked(writeAuditWithFact).mockReset();
     data = school();
     // The real module: its own authority, approver check and discussion
     // adapter. Only the database is a double.

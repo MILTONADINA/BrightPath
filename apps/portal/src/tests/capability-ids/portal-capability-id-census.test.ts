@@ -20,7 +20,7 @@ const SRC = path.resolve(__dirname, '../..');
 const PASSED_THROUGH: Record<string, string> = {
   'components/corrections/CorrectWithReason.tsx props.correctionOperationId': 'CorrectWithReason props',
   // Reason: a route opened by two duties is checked in one helper (opensRoute), which replaces the
-  // two entries for filterNavigation and grantRouting. Ledger row: to be assigned (none yet).
+  // two entries for filterNavigation and grantRouting. Ledger BM-171.
   // Review: merge-receipts/verifier-portal-finance-approvals-843446f789.json.
   // supervisor ruling 2026-12-23, owner confirms before main
   'components/navigation/capability-projection/navOperationBindings.ts id': 'the two tables and entry ids',

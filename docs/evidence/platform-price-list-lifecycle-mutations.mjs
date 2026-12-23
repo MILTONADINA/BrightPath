@@ -32,6 +32,7 @@ const mutants = {
   offer_group_tenant: 'refusals: unknown school',
   offer_currency: 'refusals: unknown school',
   offer_superseded: 'a newer unapproved or not yet effective version',
+  offer_approval_unguarded: 'the existing catalogue approval cannot approve a price list offer',
 };
 
 function run(mutation) {

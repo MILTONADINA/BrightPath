@@ -24,6 +24,7 @@ import readerModule from '../../backend/src/platform-pricing/approved-price.read
 import authorityModule from '../../backend/src/platform-pricing/price-list-authority.ts';
 import activationModule from '../../backend/src/tenancy-lifecycle/subscription-activation.service.ts';
 import choicesModule from '../../backend/src/tenancy-lifecycle/activation-offers.service.ts';
+import catalogueModule from '../../backend/src/tenancy-lifecycle/commercial-offer.service.ts';
 
 const backendRequire = createRequire(new URL('../../backend/package.json', import.meta.url));
 const viaPrisma = createRequire(backendRequire.resolve('prisma/package.json'));
@@ -218,8 +219,8 @@ async function applyMutation() {
     ],
     reader_takes_newest: [
       'platform_price_in_force()',
-      "a.version_id = v.id\n      WHERE v.effective_at <= now() ORDER BY v.effective_at DESC LIMIT 1),\n    'region_map'",
-      "a.version_id = v.id\n      ORDER BY v.effective_at DESC LIMIT 1),\n    'region_map'",
+      "a.version_id = v.id\n      WHERE v.effective_at <= now() ORDER BY v.version DESC LIMIT 1),\n    'region_map'",
+      "a.version_id = v.id\n      ORDER BY v.version DESC LIMIT 1),\n    'region_map'",
     ],
     self_approval: ['platform_price_approve(uuid,uuid,text)', 'draft.drafted_by = p_actor', 'false'],
     draft_key_ignored: ['platform_price_draft(text,timestamptz,jsonb,uuid,text)', 'WHERE intent_id = p_intent;', 'WHERE false;'],
@@ -230,7 +231,7 @@ async function applyMutation() {
     offer_group_tenant: ['platform_school_offer_draft(uuid,uuid,text,jsonb)', 'AND o.archived_at IS NULL) THEN', 'AND false) THEN'],
     offer_currency: ['platform_school_offer_draft(uuid,uuid,text,jsonb)', "tenant.currency IS DISTINCT FROM price->>'currency'", 'false'],
     offer_minimum: ['platform_school_offer_draft(uuid,uuid,text,jsonb)', "greatest((price->>'unit_minor')::numeric * students, (price->>'minimum_minor')::numeric)", "(price->>'unit_minor')::numeric * students"],
-    offer_counts_withdrawn: ['platform_school_offer_draft(uuid,uuid,text,jsonb)', "AND e.status = 'enrolled'", ''],
+    offer_counts_withdrawn: ['platform_school_offer_draft(uuid,uuid,text,jsonb)', "AND e.status IN ('enrolled','active')", ''],
     offer_no_approved: ['platform_school_offer_draft(uuid,uuid,text,jsonb)', 'prices := public.platform_price_in_force();', "prices := public.platform_pricing_public_prices(now());"],
   };
   const statements = {
@@ -240,6 +241,7 @@ async function applyMutation() {
     offer_approvals_truncatable: 'DROP TRIGGER pricing_no_truncate ON public.platform_school_offer_approvals',
     browser_reads_offers: 'GRANT SELECT ON public.platform_school_offers TO authenticated',
     browser_runs_approve: 'GRANT EXECUTE ON FUNCTION public.platform_price_approve(uuid,uuid,text) TO authenticated',
+    offer_approval_unguarded: 'DROP TRIGGER platform_school_offer_approval_guard ON public.commercial_offers',
   };
   if (statements[name]) {
     await db.exec(statements[name]);
@@ -513,4 +515,24 @@ test('drafts, approvals and school offers are append-only and closed to browser 
        AND (has_function_privilege('anon', p.oid, 'EXECUTE') OR has_function_privilege('authenticated', p.oid, 'EXECUTE'))`
   );
   assert.deepEqual(rows, []);
+});
+
+// Last in the file: the socket server can also drop the connection that
+// follows a raised database error, and no later test depends on it.
+test('the existing catalogue approval cannot approve a price list offer', async () => {
+  const scope = await tenant('KE', 'KES');
+  const draft = await offers.draft(operatorA, scope.schoolId, offerInput());
+  const catalogue = new catalogueModule.CommercialOfferService(prisma);
+  const attempt = () =>
+    catalogue.approve(operatorB, draft.offer_id).then(
+      () => 'approved',
+      (error) => String(error.message)
+    );
+  // The in-process socket server can drop the connection instead of relaying a
+  // database error; only that case is asked again. An approval never is.
+  let outcome = await attempt();
+  for (let i = 0; i < 3 && outcome.includes('Connection terminated'); i += 1) outcome = await attempt();
+  assert.match(outcome, /approved only through the price list approval/);
+  const { rows } = await db.query('SELECT state, approved_by FROM public.commercial_offers WHERE id = $1', [draft.offer_id]);
+  assert.deepEqual(rows, [{ state: 'draft', approved_by: null }]);
 });

@@ -802,6 +802,11 @@ try {
     async () => {
       const bill = await h.invoice('GH');
       const stale = await h.platform(bill);
+      // The total has room for both sums, so only the currency refuses.
+      await h.db.query(
+        `UPDATE public.subscription_invoices SET amount=200,total_amount=200 WHERE id=$1`,
+        [bill.invoiceId],
+      );
       await h.completed({ ...stale, currency: 'KES' }, 60);
       const transport = h.stripeStub();
       const { service } = h.stripeService(transport);
@@ -853,6 +858,71 @@ try {
         await service.reconcile(scope, 'stripe');
         assert.equal((await entries(scope)).length, count, 'replay adds none');
       }
+      // Each of these leaves the sum still covering it, and is held all the same.
+      const grown = (scope) =>
+        h.db.query(
+          `UPDATE public.subscription_invoices SET amount=200,total_amount=200 WHERE id=$1`,
+          [scope.invoiceId],
+        );
+      for (const [name, change] of [
+        [
+          'another currency completed',
+          async (scope) => {
+            await grown(scope);
+            await h.completed({ ...scope, currency: 'KES' }, 60);
+          },
+        ],
+        [
+          'the invoice cancelled',
+          (scope) =>
+            h.db.query(
+              `UPDATE public.subscription_invoices SET status='cancelled' WHERE id=$1`,
+              [scope.invoiceId],
+            ),
+        ],
+        [
+          'the row already completed by another path',
+          (scope) =>
+            h.db.query(
+              `UPDATE public.subscription_payments SET status='completed' WHERE id=$1`,
+              [scope.paymentId],
+            ),
+        ],
+      ]) {
+        const scope = await seed();
+        const { service, initiation } = h.stripeService(h.stripeStub());
+        await service.collect(scope, 'stripe');
+        const secret = await initiation.checkout(scope);
+        await change(scope);
+        Object.assign(h.intents.get(secret.payment_intent_id), {
+          status: 'succeeded',
+          amount_received: 10000,
+        });
+        const held = await service.reconcile(scope, 'stripe');
+        assert.equal(held.status, 'indeterminate', name);
+        assert.equal(
+          (await entries(scope)).at(-1).observation.mismatch,
+          'over_outstanding',
+          name,
+        );
+      }
+      // Once read as paid, a later report is not re-judged.
+      const settled = await seed();
+      const after = h.stripeService(h.stripeStub());
+      await after.service.collect(settled, 'stripe');
+      await h.ledger.append(settled, {
+        status: 'paid',
+        eventId: 'first',
+        fingerprint: 'a',
+      });
+      await h.completed(settled, 100);
+      await h.ledger.append(settled, {
+        status: 'paid',
+        eventId: 'second',
+        fingerprint: 'b',
+      });
+      assert.equal((await h.ledger.get(settled)).status, 'paid');
+      assert.equal((await entries(settled)).at(-1).observation.status, 'paid');
       // M-Pesa: the same hold through its own status query.
       const kenya = await seed('KE');
       const mpesa = h.mpesaService(h.mpesaStub());

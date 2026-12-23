@@ -20,12 +20,12 @@ RETURNS boolean LANGUAGE sql STABLE SET search_path = pg_catalog, public AS $$
     JOIN public.subscription_payments p ON p.id = q.payment_id AND p.tenant_id = q.tenant_id AND p.invoice_id = q.invoice_id
     WHERE q.tenant_id = p_tenant AND q.school_id = p_school AND q.payment_id = p_payment
       AND i.status IN ('pending','partial','overdue') AND p.amount * 100 = q.amount_minor
-      -- Everything else completed on the invoice, not this payment itself.
+      -- Every completed payment counts, this one too: a success on a row that
+      -- another path already completed is held, not read as fresh money.
       AND p.amount <= i.total_amount - COALESCE((SELECT sum(c.amount) FROM public.subscription_payments c
-        WHERE c.tenant_id = q.tenant_id AND c.invoice_id = q.invoice_id AND c.status = 'completed'
-          AND c.id <> p.id), 0)
+        WHERE c.tenant_id = q.tenant_id AND c.invoice_id = q.invoice_id AND c.status = 'completed'), 0)
       AND NOT EXISTS (SELECT 1 FROM public.subscription_payments c WHERE c.tenant_id = q.tenant_id
-        AND c.invoice_id = q.invoice_id AND c.status = 'completed' AND c.id <> p.id
+        AND c.invoice_id = q.invoice_id AND c.status = 'completed'
         AND c.currency IS DISTINCT FROM i.currency)
   )
 $$;

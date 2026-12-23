@@ -26,7 +26,7 @@ export async function retireUnanswered(
 ): Promise<PlatformPaymentRecord> {
   const row = await ledger.get(scope);
   assertRecord(scope, row, provider);
-  if (row.binding && !row.released)
+  if (row.binding)
     await ledger.append(
       scope,
       await provider.reconcile(row.expected, row.binding),
@@ -48,8 +48,8 @@ export async function cancelUnclaimed(
 ): Promise<PlatformPaymentRecord> {
   const expected = await quotes.load(scope);
   assertScope(scope, expected);
-  const row = await ledger.reserve(expected, provider.id, provider.merchant);
-  assertRecord(scope, row, provider);
+  // reserve refuses a record held under another provider or merchant.
+  await ledger.reserve(expected, provider.id, provider.merchant);
   await ledger.release(scope, 'cancelled', operator);
   return ledger.get(scope);
 }

@@ -1,6 +1,6 @@
 {
-  "verdict": "DONE",
-  "verdict_note": "Both findings are repaired and every other in-lane reader the sweep found is repaired. One reader outside the lane still gives restricted text back: the stored push preview, read through the notification routes (not_done 1). It needs a join step or an owner decision before the whole defect class can be called closed.",
+  "verdict": "PARTIAL",
+  "verdict_note": "The two findings are repaired and tested, and every reader the sweep found that could be repaired in the lane is repaired. PARTIAL because restricted text still reaches its recipient through one reader: the stored push preview, read back through the notification routes. The text is written inside the lane but can only be withheld on read in the notification module, outside it. Making the preview generic in the lane would change notifications for every unrestricted message, which the brief forbids. The rules allow out-of-lane product code as its own commit, but this brief says to name such leaks and the request said to keep its lane, so it is named (join_steps) and not edited.",
   "base": "5e4c37e8127165ac0093d06c53676dcf546e93a7",
   "branch": "feature/cloud-moderation-leaks-20261222",
   "spec_map": [
@@ -99,7 +99,8 @@
     "The stored idempotency row is not rewritten; it is projected when read, so lifting a restriction restores the first answer.",
     "A replay whose restriction lookup fails answers 500 and never the stored body.",
     "The withheld view applies to the author as well, matching history and detail.",
-    "INV-MONEY-070 replayed: true marking is kept and runs after the view."
+    "INV-MONEY-070 replayed: true marking is kept and runs after the view.",
+    "Field check of the withheld shapes: the replay view blanks the same three fields as the moderated branch of toMessageResponse (content, contentType, attachmentUrl); the list preview replaces content, message_type and attachments, the only body or file columns of conversation_messages (client_message_id is kept, as history keeps it); neither version shape has a file identity or URL (attachments_retained is a count only)."
   ],
   "owner_questions": [
     "Should the author keep reading retained versions of their own restricted message? Default taken: no, withheld while the restriction is in force.",
@@ -119,7 +120,7 @@
     "Not run: integration and e2e suites (no database or Docker), the full backend suite and the other gate sections (not in the merge bar)."
   ],
   "lane": "All changed files are under backend/src/messages/**, backend/src/common/interceptors/idempotency.interceptor.ts, features/feature-09-communication-moderation.md and this report. No generated file, pin, baseline, script or migration changed. No MCP tool or connector was called.",
-  "gates_on_head": "green: [own tests and tests reaching changed files (73 suites, 1395 tests by findRelatedTests; 286 suites, 3281 tests over src/messages, src/communication, src/common/interceptors, src/events, src/common/validation; 0 failed), backend tsc, eslint on each changed file, [36], [43], [44], unbounded-queries, god-files], run at 8827f24c (the report commit after it changes no code)",
+  "gates_on_head": "green: [own tests and tests reaching changed files (findRelatedTests without integration: 73 suites, 1395 tests; src/messages, src/communication, src/common/interceptors, src/events, src/common/validation: 286 suites, 3281 tests; 0 failed), backend tsc, eslint on each changed file, [36], [43], [44], unbounded-queries, god-files]; run on the code of 8827f24c, which later commits do not change (they touch this report only)",
   "gate_last_lines": {
     "[36]": "PASS: 7170 backend suites, 0 orphans (portal 3388 files, 0 orphans; Flutter 627, 0 orphans)",
     "[43]": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8567 files; PASS",
@@ -150,5 +151,6 @@
       "sha": "8827f24c6d191d8a543f8133156b0bda779e5750",
       "subject": "test(messages): cover the replay view directly"
     }
-  ]
+  ],
+  "verdict_line": "PARTIAL; [36] green; [43] green; [44] green; own tests green (27/27, and 1395/1395 reaching changed files)"
 }

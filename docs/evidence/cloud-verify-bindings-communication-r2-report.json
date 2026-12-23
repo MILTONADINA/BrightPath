@@ -1,0 +1,93 @@
+{
+  "verdict": "ACCEPT",
+  "head": "7ebdc25f922f785f14e9f6fadd3ed889c3918b65",
+  "base_branch": "feature/school-capability-bindings-1-20261223",
+  "diff_judged": "git diff 47f30ce7ce..7ebdc25f92 (2 commits, 7 files)",
+  "scope_of_accept": "The repair of the r1 finding F1. The binding item is not finished under the six points (see six_points: 2 and 4).",
+  "criteria": [
+    {
+      "id": "1",
+      "result": "HOLDS",
+      "detail": "POST /api/v1/communication/messages: the route guard calls assertSendStaysAtSchool after the capability and before the service (backend/src/communication/comm-send-permission.guard.ts:221-235). The helper reads recipients, recipient_id, user_id, studentId and stored rows (communication-school-reach.helper.ts:55-101) and refuses the whole list on one outsider (:111-139). Executed with the real catalogue plus the one id and the global validation pipe: own-school 201; sibling, mixed, unknown and single recipient_id 404 with no message or recipient row; non-string recipient_id and non-array recipients 400, nothing written."
+    },
+    {
+      "id": "2",
+      "result": "PARTLY HOLDS",
+      "detail": "Person and student ids: holds. Sibling and unknown give the identical answer on every route that reads them (404 'One or more recipients not found'; parent-to-school 403 'Student not found in your school'), and neither says which id in a mixed list. Object ids: does not hold. PATCH on another sender's message that reaches a sibling school answers 404 'One or more recipients not found', while an absent id answers 403 'Message not found or access denied', because the guard reads message_recipients before the ownership check (communication-school-reach.helper.ts:82-89). The draft read (:73-81) has the same shape (read, not executed). One bit, only for someone who already holds the random id: follow-up F-a, not a finding."
+    },
+    {
+      "id": "3",
+      "result": "HOLDS",
+      "detail": "All seven, each executed. Temporary cases, not committed; entitlement, authentication, database and providers doubled.",
+      "routes": [
+        "POST /communication/messages: sibling 404, no row; admit 201. Predicate: helper:92-101 then :111-139.",
+        "PATCH /communication/messages/:id: sibling stored recipient 404, subject unchanged; admit 200. guard.ts:386-392, helper:82-89.",
+        "POST /communications/:id/send: sibling draft recipient 404, draft stays 'draft', delivery 'pending'; admit 201. guard.ts:221-235, helper:73-81.",
+        "POST /communications/email: sibling and unknown 404, zero provider calls; admit 200 with one. helper:94 (recipient_id); the service also scopes by the actor's school.",
+        "POST /communication/messages/parent-to-school: sibling student and unknown student 403, no row; non-string studentId 400. helper:57-69. Delivery goes to the staff of student.organization_id (communication-parent-message-claim.helper.ts, communication-school-staff-recipient.helper.ts).",
+        "POST /notifications: sibling and unknown 404, no row; self 201; non-string user_id 400. helper:95 (user_id).",
+        "POST /sms/send: sibling phone 403 'A direct SMS to raw numbers is not accepted', zero sender calls; refused unconditionally at sms.service.ts:96-103 (entitlement guard doubled to reach it)."
+      ]
+    },
+    {
+      "id": "4",
+      "result": "SCOPE IS REAL; A WINDOW EXISTS, NOT REACHABLE BY THE SENDER ALONE",
+      "detail": "Attach (communication-recipient-attach.helper.ts:23-54) locks the draft FOR UPDATE, requires status draft, requires sender_id = actor unless tenant-wide, and authorizes every recipient against actor.organizationScope. Attach and send carry the same @Roles(...COMM_SENDER_ROLES) (communications.controller.ts:104 and :118), so a sender who can send (exactly one school) attaches only that school. The guard reads the draft's recipients without a lock and the claim (communication-paid-dispatch-governance.helper.ts:104-163) does not recheck them, so a recipient attached in between is dispatched. To put a sibling-school recipient there needs a tenant-wide second actor acting inside one request: follow-up F-b. Read, not executed."
+    },
+    {
+      "id": "5",
+      "result": "THE SPEC'S RULE",
+      "detail": "See unreachable_ruling."
+    },
+    {
+      "id": "6",
+      "result": "HOLDS",
+      "detail": "The catalogue at this head is empty. The filled catalogue of origin/feature/school-capability-grants-20261223 lists communication.message.send and no communication.broadcast.send. The new checks run only for kind 'send' (guard.ts:222) and for the message.send route capability (guard.ts:386), so broadcast, announcement and HOD announcement routes are untouched. Conversation sends ask with organizationId null and stay refused."
+    },
+    {
+      "id": "7",
+      "result": "HOLDS: both removals went red, then restored",
+      "detail": "Removed '...text(body.user_id),': 1 failed, 6 passed (POST /notifications expected 404, received 403: the relationship probe is a second layer). Removed '...stored,': 2 failed, 5 passed (PATCH expected 404, received 200; draft send expected 404, received 500 because it passed the guard into the harness's empty audit double). Restored: 7 passed; git status clean."
+    }
+  ],
+  "unreachable_ruling": "The spec's rule, not an over-refusal. features/feature-30-principal-capabilities.md:139 'School of a send': every person named or stored 'MUST be a student, staff member or guardian of it; one outside, or one unknown, refuses the whole send'. That line was added by the repair commit itself, so it was checked against older text: feature-09:99 FR-024 asks a current relationship and resource, and the recipient attach and email relay already applied the same predicate (communication-recipient-authorization.helper.ts) before this repair. staff.organization_id is not nullable (backend/prisma/schema.prisma:6273), so there is no tenant-level staff record; a person holding only a tenant-wide role row (owner, group administrator) or a school role row with no student, staff or guardian record cannot be reached by a school-granted send, including a reply to them. Default kept: refuse.",
+  "findings": [],
+  "six_points": {
+    "item": "communication grant binding with the school-reach repair",
+    "1_real_route": "Holds: POST and PATCH messages, draft send, parent-to-school and notifications in the committed spec. Email and SMS only in temporary verifier cases.",
+    "2_stored_holder_real_wiring": "Does not hold at this head alone: the catalogue is empty, so nothing admits. With the id listed it holds only for a holder who also has a user_roles row: without one, 403 'No roles assigned to this user' (roles.guard.ts:221).",
+    "3_capability_ids": "Not applicable: no screen.",
+    "4_designed_chain": "Not proven: the tests seed the teacher user_roles row and the grants directly; the grant issue route is not on this base.",
+    "5_way_in": "Not applicable: no screen.",
+    "6_record_producible": "The message a PATCH edits is produced by POST /communication/messages under the same grant (201 executed in the doubled world)."
+  },
+  "follow_ups": [
+    "F-a (low): answer a message or draft the caller does not own the same as an absent one. Filter the guard's stored-recipient reads by the owning message's or draft's sender (tenant-wide actors excepted for drafts).",
+    "F-b: recheck the draft's recipients inside the claim's row lock (claimCommunicationDispatch) to close the attach window.",
+    "AS-SC8 says 'each send route'; comm-send-school-scope.FR-073.spec.ts has no case for POST /communications/email or POST /sms/send.",
+    "The committed spec installs no validation pipe and mocks the catalogue; drop the mock once the filled catalogue is merged (it passed 7/7 here with the mock removed and the one id listed).",
+    "A draft or message with more than 1000 recipients is always refused (helper:20, :31), although attach allows repeated batches of 100.",
+    "communication-recipient-authorization.helper.ts:139 caps the guardian read at the number of distinct ids while guardians.user_id is not unique: a parent with two guardian rows may push another parent out and refuse a legitimate list (read, not executed; fails closed).",
+    "The guard now queries the store before validation: an oversized recipients array reaches the queries before ArrayMaxSize, and a malformed :id reaches them before ParseUUIDPipe (read, not executed)."
+  ],
+  "owner_questions": [
+    "Should a school-granted sender reach tenant-level people with no record at the school? Default taken: no."
+  ],
+  "spec_tests": [
+    "comm-send-school-scope.FR-073.spec.ts as committed: Tests: 7 passed, 7 total",
+    "comm-send-school-scope.FR-073.spec.ts copy with jest.mock removed and communication.message.send added to the catalogue (working tree only): Tests: 7 passed, 7 total",
+    "comm-stored-grants.FR-073.spec.ts: Tests: 8 passed, 8 total",
+    "comm-send-permission.guard.spec.ts: Tests: 51 passed, 51 total",
+    "fr-024-announcement-change-capability.spec.ts: Tests: 12 passed, 12 total"
+  ],
+  "working_tree_after_proof": "git status --porcelain empty before this report was added. The catalogue id, both removed checks and the temporary spec files were reverted or deleted.",
+  "check_lines": [
+    "unbounded-queries exit 0: PASS: 8327 backend files, 1714 findMany calls, zero unbounded",
+    "god-files exit 0: PASS: 8282 source files scanned with four per-tree floors"
+  ],
+  "not_done": [
+    "No type check (this branch changes no product code).",
+    "No execution of the residual A window or of a real database: the store is the in-memory double.",
+    "No Docker, browser, gate sections or whole suites."
+  ]
+}

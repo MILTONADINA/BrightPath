@@ -5,12 +5,17 @@
  * Prisma finds the `cursor` row by id alone, whatever the `where` says, so a
  * foreign id would reveal that the row exists and where it sorts. Before a
  * `findMany` with a caller cursor runs, the row is looked up under that query's
- * own `where`, then under it without row state. When it is in neither the page
- * is refused: an empty page would present a cut list as complete.
+ * own `where`, then under it without row state and without the workflow-state
+ * columns its list named. When it is in neither the page is refused, on every
+ * list this wraps: an empty page would present a cut list as complete.
  */
 import { BadRequestException } from '@nestjs/common';
 import { scopeOnly } from './keyset-cursor-state.helper';
-import { INVALID_CURSOR, isCallerCursor } from './keyset-pagination.helper';
+import {
+  callerRowState,
+  INVALID_CURSOR,
+  isCallerCursor,
+} from './keyset-pagination.helper';
 
 type Callable = (...args: unknown[]) => unknown;
 type Where = Record<string, unknown>;
@@ -21,6 +26,21 @@ function isCallable(value: unknown): value is Callable {
 
 function isRecord(value: unknown): value is Where {
   return typeof value === 'object' && value !== null;
+}
+
+/** `where` without its top-level and `AND` filters on the `named` columns. */
+function withoutNamed(where: unknown, named: ReadonlySet<string>): unknown {
+  if (!isRecord(where)) return where;
+  return Object.fromEntries(
+    Object.entries(where)
+      .filter(([field]) => !named.has(field))
+      .map(([field, value]) => [
+        field,
+        field === 'AND'
+          ? [value].flat().map((part) => withoutNamed(part, named))
+          : value,
+      ]),
+  );
 }
 
 /**
@@ -45,7 +65,9 @@ async function isCursorRowListed(
   };
   const own = where ?? {};
   if (await finds(own)) return true;
-  if (await finds(scopeOnly(own))) return false;
+  // Named columns go first: they may be any column the list's actions change.
+  const named = new Set(callerRowState(cursor));
+  if (await finds(scopeOnly(withoutNamed(own, named)))) return false;
   throw new BadRequestException(INVALID_CURSOR);
 }
 
@@ -63,9 +85,10 @@ function scopeDelegate(delegate: object): object {
         }
         const { where, cursor } = query;
         return isCursorRowListed(target, where, cursor).then((listed) =>
-          // A cursor row off the list takes no `skip`: it would drop the next.
+          // `skip: 1` passes over the cursor row. A row that has left the
+          // list is not there to pass over: skipping would drop an unseen one.
           Reflect.apply(original, target, [
-            listed ? query : { ...query, skip: 0 },
+            !listed && query.skip === 1 ? { ...query, skip: 0 } : query,
           ]),
         );
       };

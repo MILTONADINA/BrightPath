@@ -2,7 +2,7 @@
   "verdict": "PARTIAL",
   "base": "40c3de2a12b9a2ef8025ffd1a18e5ab75a924810",
   "branch": "feature/cloud-platform-ops-r2-fix1-20261222",
-  "summary": "11 of 15 findings closed. F01 (two fields of six), F02 and F03 (HIGH) wait on files with other owners; F10 is partly repaired and F12 needs an out-of-lane edit. Nothing is admitted, enabled or activated.",
+  "summary": "11 of 15 findings closed. F01 (two fields of six), F02 and F03 (HIGH) wait on files with other owners; F10 is partly repaired and F12 needs an out-of-lane edit. PLEASE CHECK: F04 reverses GR-13 and round 2 AC5. A hold after an indeterminate cleanup is no longer refused outright (needs_decision 1). Nothing is admitted, enabled or activated.",
   "findings": [
     {
       "id": "F01",
@@ -82,7 +82,7 @@
       "failing_line": "with both FOR UPDATE clauses removed: Expected pattern: /FROM public\\.file_records[\\s\\S]+ORDER BY id FOR UPDATE$/ (1 failed, 12 passed)",
       "passing_line": "Tests: 13 passed, 13 total",
       "commit": "6972cf07",
-      "why_left": "Two-session proof on a scratch PostgreSQL 16, not committed (no server in the gates): with locks the purge check waited for an open hold publication and answered held (2 passed); without them it answered not held while the hold was being written (2 failed)."
+      "why_left": "Two-session probe on a scratch PostgreSQL 16 with a hand-made three-table schema and a simulated publication (same row lock and insert, not applyEvidenceHold): with locks the purge check waited and answered held (2 passed); without them it answered not held while the hold was being written (2 failed). Probe and schema: docs/evidence/nb-platform-ops-lock-probe.md. Not part of any gate."
     },
     {
       "id": "F09",
@@ -101,7 +101,7 @@
       "test": "backend/src/files/usage/files-legacy-purge.spec.ts (two tests)",
       "failing_line": "Expected substring: not \"STILL retrievable\"; 2 failed, 2 total",
       "passing_line": "Tests: 2 passed, 2 total",
-      "commit": "976b1827",
+      "commit": "976b1827 85c43bfd",
       "why_left": "Partly repaired: the sweep now goes on after a failed record and no log claims the bytes are still retrievable. Still true: a lost commit can leave a row alive with its bytes gone and a hold can be accepted on it (file records have no attempt ledger). No re-list was added. The two functions have no runtime caller; deleting them removes row-proof tests outside the lane."
     },
     {
@@ -141,8 +141,8 @@
       "test": "backend/src/integrations/governed-callback-accounts.spec.ts \"GR-05 a route past the 100-candidate bound is found by its account\", \"... routes cut by the bound are logged, never dropped silently\", \"... a legacy read that stops at the bound is logged\"",
       "failing_line": "Expected - 1 Received + 100; log test: Expected: StringContaining \"payment.fixture\"",
       "passing_line": "src/integrations 661 passed",
-      "commit": "9030e75e aa1c8a47",
-      "why_left": "Limit: the resend contract names no account header, so past 100 routes the rest are still not tried; that is now logged, not refused. The legacy read keeps its 100-row bound and triaged query shape."
+      "commit": "9030e75e aa1c8a47 85c43bfd",
+      "why_left": "Limit: the resend contract names no account header, so past 100 routes the rest are still not tried; that is now logged, not refused. The legacy read keeps its 100-row bound and triaged query shape, and logs when it reads 100 rows."
     },
     {
       "id": "F15",
@@ -211,7 +211,7 @@
   ],
   "owner_must_add": [
     "1. F01, backend/src/common/validation/authority-field-denylist.ts, AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: 'integrations/dto/governed-callback-accounts.dto.ts::DraftCallbackAccountDto.tenantId' and '...DraftCallbackAccountDto.organizationId', declarationClass PLATFORM_OPERATOR_TARGET. Check: draft() requires a named platform operator (default port refuses) and assertCallbackRouteAdmissible (tenant and school exist, no other tenant holds the route), rechecked at publication.",
-    "2. F02: register the six governed modules listed in the round 2 report (module_registration_needed), then run the canonical OpenAPI export and client generators.",
+    "2. F02: register the six governed modules listed in the round 2 report (module_registration_needed), then run the canonical OpenAPI export and client generators. This round adds one more projected DTO, EvidenceHoldPublicationDto, and changes two route paths to schools/{organizationId}/evidence-holds and schools/{organizationId}/kcse-results; take both into the export, catalogue and clients.",
     "3. F03: RLS lint and persistence contract classification for platform_record_drafts and platform_record_publications, JSON extension registration for the two content columns, delete the stale migration-review STATE entry webhook_retention_policies and re-pin, restore notes of 20261110124412 and 20261110124433 to list 20261223002501, regenerate the operation catalogue.",
     "4. F12, backend/src/messages/message-versions/message-edit.helper.ts appendMessageEdit: SELECT id FROM public.conversation_messages WHERE id = ? AND tenant_id = ? FOR UPDATE before inserting the version row."
   ],
@@ -234,7 +234,9 @@
     "9030e75e",
     "976b1827",
     "8229de70",
-    "aa1c8a47"
+    "aa1c8a47",
+    "85c43bfd",
+    "566310b1"
   ],
   "checks": [
     "tsc --noEmit: exit 0 on the final code.",
@@ -243,7 +245,8 @@
     "governed records contract suite (PGlite): 16/16.",
     "check-tenancy-invariants: 436 findings, 114 current / 114 recorded; both tenancy files unchanged from 6224309197. It failed once on my first F14 change (triaged query shape); fixed in aa1c8a47.",
     "release catalogue: failures=0, unmapped_new=0. security inventories: current.",
-    "eslint on the changed files: clean after formatting."
+    "eslint on the changed files: clean after formatting.",
+    "Added lines searched for casts, non-null assertions, suppressions and skip/only/todo: none."
   ],
   "not_done": [
     "F01 (two fields), F02, F03, F10 (rest), F12.",

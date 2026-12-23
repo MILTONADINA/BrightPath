@@ -58,7 +58,7 @@ import {
 // Integration round 4 adds the current publication-policy GET (measured).
 // Three approver naming routes and three operator draft routes are mounted:
 // 3241 -> 3247 (measured).
-const COMPILED_BINDINGS = 3247;
+const COMPILED_BINDINGS = 3249;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
 // Amendment 6: drain, payment-cleanup, subscription-lifecycle, event-feed-retention,
@@ -82,7 +82,7 @@ const COMPILED_BINDINGS = 3247;
 // operator bindings; no new controller or boot exemption.
 // Integration round 4 types only that school-own, effect-free read (measured).
 // Both sets are typed, none admitted: 169 -> 175 (measured).
-const TYPED_CATALOGUE_BINDINGS = 175;
+const TYPED_CATALOGUE_BINDINGS = 177;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',

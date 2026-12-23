@@ -63,7 +63,7 @@ export interface ProvisioningStatusCardProps {
   onRefresh: () => void;
   onStartNew: () => void;
   /** Where the confirmed tenant leads; supplied by the route page. */
-  committedLinks?: (tenantId: string) => ReactNode;
+  committedLinks?: (tenantId: string, schoolIds: string[]) => ReactNode;
 }
 
 export function ProvisioningStatusCard({
@@ -110,8 +110,11 @@ export function ProvisioningStatusCard({
         <Typography variant="body2">{STATE_MESSAGE[state]}</Typography>
         {result.recovery_hint && <Typography variant="body2">{result.recovery_hint}</Typography>}
         {result.tenant_id && <Typography variant="body2">{T.tenantLine(result.tenant_id)}</Typography>}
+        {result.organization_ids.map((schoolId) => (
+          <Typography key={schoolId} variant="body2">{T.schoolLine(schoolId)}</Typography>
+        ))}
       </Alert>
-      {state === 'COMMITTED' && result.tenant_id && committedLinks?.(result.tenant_id)}
+      {state === 'COMMITTED' && result.tenant_id && committedLinks?.(result.tenant_id, result.organization_ids)}
 
       {owner && (
         <Alert severity={owner === 'ACCEPTED' ? 'success' : 'warning'} role="status" data-owner-state={owner}>

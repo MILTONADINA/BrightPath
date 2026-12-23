@@ -209,10 +209,16 @@ describe('AC3: nothing mounts while admission is unknown', () => {
     expect(screen.queryByText(/release/i)).toBeNull();
   };
 
-  it.each(PATHS)('%s: while the roles are loading', (path, role) => {
+  // Long enough for a lazily loaded screen to mount if nothing held it back.
+  const settle = () => act(async () => { await new Promise((resolve) => { setTimeout(resolve, 200); }); });
+
+  it.each(PATHS)('%s: while the roles are loading', async (path, role) => {
     as(role);
+    // Full admission, so only the loading state can hold the screen back.
+    h.state.admitted = ROUTES.find(([address]) => address === path)?.[3] ?? [];
     h.state.loading = true;
     open(path);
+    await settle();
     quiet();
   });
 
@@ -220,7 +226,7 @@ describe('AC3: nothing mounts while admission is unknown', () => {
     as(role);
     h.state.answer = 'pending';
     open(path);
-    await act(async () => undefined);
+    await settle();
     expect(screen.queryByRole('heading', { name: 'Not available' })).toBeNull();
     quiet();
   });

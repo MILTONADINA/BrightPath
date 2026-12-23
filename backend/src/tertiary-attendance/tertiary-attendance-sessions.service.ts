@@ -78,6 +78,7 @@ export class TertiaryAttendanceSessionsService {
       .filter((v): v is TertiaryAttendanceSessionViewDto => v !== null);
     const next_cursor = page.nextCursor;
     return {
+      pagination: 'LIVE_KEYSET',
       data,
       meta: { limit, has_more: next_cursor !== null, next_cursor },
     };
@@ -141,6 +142,7 @@ export class TertiaryAttendanceSessionsService {
     );
     const next_cursor = src.nextCursor;
     return {
+      pagination: 'LIVE_KEYSET',
       session_id: src.sessionId,
       roster_version: src.rosterVersion,
       policy_id: src.policy?.policyId ?? null,

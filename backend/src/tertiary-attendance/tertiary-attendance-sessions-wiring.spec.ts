@@ -542,6 +542,8 @@ describe('FR-008 publish keeps the prior version and only the live one is visibl
       admitAll,
       store,
     ).listSessions(actor(), { organization_id: ORG, limit: 500 });
+    // INV-VERIFY-202: a catalogued list read states its paging mode.
+    expect(page.pagination).toBe('LIVE_KEYSET');
     expect(page.data).toHaveLength(1);
     expect(page.data[0]).toMatchObject({
       batch_id: BATCH,
@@ -667,6 +669,7 @@ describe('FR-002 / US-85.2 roster uses the exact policy and no default threshold
       admitAll,
       store,
     ).openRoster(actor(), SESSION, { organization_id: ORG });
+    expect(r.pagination).toBe('LIVE_KEYSET');
     expect(r).toMatchObject({
       roster_version: 2,
       policy_id: 'p1',

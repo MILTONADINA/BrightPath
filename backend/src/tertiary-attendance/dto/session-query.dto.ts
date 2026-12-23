@@ -74,6 +74,8 @@ export class TertiaryAttendanceSessionViewDto {
 }
 
 export class TertiaryAttendanceSessionPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [TertiaryAttendanceSessionViewDto] })
   data!: TertiaryAttendanceSessionViewDto[];
   @ApiProperty({ type: TertiaryAttendancePageMetaDto })
@@ -107,6 +109,8 @@ export class TertiaryAttendanceRosterLearnerDto {
 }
 
 export class TertiaryAttendanceRosterResponseDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
   @ApiProperty({ format: 'uuid' }) session_id!: string;
   @ApiProperty() roster_version!: number;
   @ApiProperty({ nullable: true, type: String }) policy_id!: string | null;

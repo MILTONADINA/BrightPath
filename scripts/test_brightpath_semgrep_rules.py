@@ -388,6 +388,41 @@ export function useEditorRows(savedRows: any[] | undefined) {
 """
 
 
+# INV-STRUCT-014: route decorators at lines 1, 3, 5 and 8; line 10 is a provider.
+ROUTE_FIXTURE = """\
+@Controller('evidence')
+export class EvidenceProbeController {
+  @Get()
+  read() { return 1; }
+  @Post(':id/publish')
+  publish() { return 2; }
+}
+@Module({ providers: [] })
+export class EvidenceProbeModule {}
+@Injectable()
+export class EvidenceProbeService {}
+"""
+
+# INV-STRUCT-015: lines 2 to 5 put a school id into refusal details; 6 to 8 are
+# the legitimate neighbours (a predicate, another detail, a query filter).
+SCHOOL_DETAIL_FIXTURE = """\
+import { DomainException } from './domain.exception';
+export const refuse = (school: string) => ({ code: 'X', details: { school_id: school } });
+export const named = (organizationId: string) => ({ code: 'X', details: { organizationId } });
+export function thrown(id: string) { throw new DomainException('X', 'no', { organization_id: id }); }
+export const approverPrompt = (id: string) => ({ action: 'INVITE', organizationId: id });
+export const scope = (id: string) => ({ organization_id: id });
+export const other = (field: string) => ({ code: 'X', details: { field } });
+export const filter = (id: string) => ({ where: { school_id: id } });
+"""
+
+_EVIDENCE = "backend/src/alumni-outcomes/governed-evidence"
+ROUTE_PROBE = f"{_EVIDENCE}/probe.controller.ts"
+ROUTE_OUTSIDE = "backend/src/alumni-outcomes/probe.controller.ts"
+SCHOOL_PROBE = "backend/src/probe-refusal.helper.ts"
+SCHOOL_OWNER = f"{_EVIDENCE}/evidence-guard.ts"
+
+
 def run_fixture(config: str) -> list[dict]:
     with tempfile.TemporaryDirectory(prefix="brightpath-semgrep-rules-") as directory:
         root = Path(directory)
@@ -420,6 +455,10 @@ def run_fixture(config: str) -> list[dict]:
             "apps/flutter/lib/core/probe_nav.dart": FLUTTER_OBSERVER_FIXTURE,
             "apps/flutter/lib/core/monitoring/sentry_bootstrap.dart": FLUTTER_OBSERVER_FIXTURE,
             "apps/flutter/lib/other/sentry_bootstrap.dart": FLUTTER_OBSERVER_FIXTURE,
+            ROUTE_PROBE: ROUTE_FIXTURE,
+            ROUTE_OUTSIDE: ROUTE_FIXTURE,
+            SCHOOL_PROBE: SCHOOL_DETAIL_FIXTURE,
+            SCHOOL_OWNER: SCHOOL_DETAIL_FIXTURE,
         }
         for relative, source in fixtures.items():
             path = root / relative
@@ -568,6 +607,12 @@ def behavior_failures(config: str) -> list[str]:
         "brightpath-no-seeded-editor-fallback": {
             ("apps/portal/src/components/shared/TruthRenderFixture.tsx", line) for line in (62,)
         },
+        "brightpath-alumni-evidence-lifecycle-has-no-route": {
+            (ROUTE_PROBE, line) for line in (1, 3, 5, 8)
+        },
+        "brightpath-school-id-in-refusal-details": {
+            (SCHOOL_PROBE, line) for line in (2, 3, 4, 5)
+        },
     }
     for rule, required in expected.items():
         missing = required - found.get(rule, set())
@@ -656,6 +701,12 @@ def behavior_failures(config: str) -> list[str]:
         "brightpath-no-seeded-editor-fallback": {
             ("apps/portal/src/components/shared/TruthRenderFixture.tsx", line) for line in (63,)
         },
+        "brightpath-alumni-evidence-lifecycle-has-no-route": {(ROUTE_PROBE, 10)}
+        | {(ROUTE_OUTSIDE, line) for line in (1, 3, 5, 8)},
+        "brightpath-school-id-in-refusal-details": {
+            (SCHOOL_PROBE, line) for line in (6, 7, 8)
+        }
+        | {(SCHOOL_OWNER, line) for line in (2, 3, 4, 5)},
     }
     for rule, rejected in forbidden.items():
         bad = rejected & found.get(rule, set())

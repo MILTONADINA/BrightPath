@@ -8976,6 +8976,53 @@ name, ES-module `require`/`__dirname` and an inline `eslint-disable` over an
 undefined name fail, files outside `scripts/` and
 `deploy/` are not linted, and the gate step fails closed).
 
+### INV-STRUCT-014 — The governed alumni evidence lifecycle MUST declare no route
+
+**Applies to:** the non-test source of
+`backend/src/alumni-outcomes/governed-evidence`.
+
+**Normative:** That folder MUST NOT declare a Nest controller, module or route
+handler. The lifecycle is reached only through the services the alumni outcomes
+module registers (feature 49 AC5).
+
+**Falsified by:** a `@Controller`, `@Module` or route-handler decorator in that
+folder that the rule does not report. The rule reads that folder only: it says
+nothing about a controller elsewhere that injects the service.
+
+**Why:** Submit and publish of governed evidence have no release admission of
+their own on any route. A route declared beside the lifecycle would open them.
+The rule replaces a unit test that read the folder's source text, which gate
+`[44]` refuses as proof.
+
+**Enforced by:** gate `[8]` — `.claude/semgrep/brightpath-invariants.yml`
+`brightpath-alumni-evidence-lifecycle-has-no-route`; its canaries in gate
+`[30]` (`scripts/test_brightpath_semgrep_rules.py`).
+
+### INV-STRUCT-015 — A school id MUST enter refusal details only at the two approval refusals
+
+**Applies to:** the non-test source of `backend/src`.
+
+**Normative:** A `school_id`, `organization_id` or `organizationId` MUST NOT be
+put into a refusal's details outside
+`backend/src/alumni-outcomes/governed-evidence/evidence-guard.ts` and
+`backend/src/alumni/governed-policies/governed-policy-helper.ts`.
+
+**Falsified by:** an object literal carrying one of those keys, written as the
+`details` property, as an argument of `new DomainException` or as the result of
+a `*Prompt` function, in another non-test file that the rule does not report.
+The rule reads object literals written there: a payload built in a variable and
+passed by name is not reported.
+
+**Why:** An unregistered refusal code passes its details to the caller
+unchanged, so no redaction protects a school id another emitter adds
+(feature 30 FR-027). The rule replaces a unit test that parsed production
+source, which gate `[44]` refuses as proof.
+
+**Enforced by:** gate `[8]` — `.claude/semgrep/brightpath-invariants.yml`
+`brightpath-school-id-in-refusal-details`; its canaries in gate `[30]`
+(`scripts/test_brightpath_semgrep_rules.py`); and the redaction of registered
+codes in `backend/src/common/errors/error-contract-wave-c1-rows.school-id.spec.ts`.
+
 ## INV-SEC — secrets, headers, guards
 
 ### INV-SEC-144 — Production configuration MUST be discoverable and absent cron authentication MUST NOT look ready

@@ -1,5 +1,3 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { HttpExceptionFilter } from '../../common/filters/http-exception.filter';
 import type { VerifiedEvidence } from './evidence-contract';
@@ -238,18 +236,8 @@ describe.each(families)('%s creator to reviewer lifecycle', (family) => {
 });
 
 // The module registers the service; evidence-registration.spec.ts fails when a
-// default binding admits.
-it('AC5 no controller or route makes the lifecycle reachable', () => {
-  const folder = __dirname;
-  const sources = readdirSync(folder).filter(
-    (f) => !/\.(spec|test)\.ts$/.test(f),
-  );
-  expect(sources.length).toBeGreaterThan(0);
-  for (const file of sources)
-    expect(readFileSync(resolve(folder, file), 'utf8')).not.toMatch(
-      /@(Controller|Module|Get|Post)\(/,
-    );
-});
+// default binding admits. That this folder declares no controller or route
+// (AC5) is INV-STRUCT-014, a Semgrep rule.
 
 it('AC1 the approver prompt survives the real exception filter', async () => {
   const h = await build(metric());

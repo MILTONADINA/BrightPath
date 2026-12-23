@@ -1249,3 +1249,51 @@ rules:
           - metavariable-regex:
               metavariable: $GLOBAL
               regex: '^(window|globalThis|self)$'
+
+  # INV-STRUCT-014 — the governed alumni evidence lifecycle declares no route.
+  - id: brightpath-alumni-evidence-lifecycle-has-no-route
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-STRUCT-014: backend/src/alumni-outcomes/governed-evidence declares no
+      Nest controller, module or route handler (feature 49 AC5).
+    paths:
+      include: ["backend/src/alumni-outcomes/governed-evidence"]
+      exclude:
+        - "**/*.spec.ts"
+        - "**/*.test.ts"
+        - "**/*.spec-helper.ts"
+    pattern-regex: '@(Controller|Module|Get|Post|Put|Patch|Delete|All|Sse)\s*\('
+
+  # INV-STRUCT-015 — only the two approval refusals put a school id into refusal
+  # details; an unregistered code passes its details to the caller unchanged.
+  - id: brightpath-school-id-in-refusal-details
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-STRUCT-015: a school id goes into refusal details only in
+      alumni-outcomes/governed-evidence/evidence-guard.ts and
+      alumni/governed-policies/governed-policy-helper.ts.
+    paths:
+      include: ["backend/src"]
+      exclude:
+        - "**/*.spec.ts"
+        - "**/*.test.ts"
+        - "**/*.spec-helper.ts"
+        - "backend/src/alumni-outcomes/governed-evidence/evidence-guard.ts"
+        - "backend/src/alumni/governed-policies/governed-policy-helper.ts"
+    patterns:
+      - pattern-either:
+          - pattern: '({..., details: $PAYLOAD, ...})'
+          - pattern: new DomainException(..., $PAYLOAD, ...)
+          - patterns:
+              - pattern: 'const $PROMPT = (...) => $PAYLOAD;'
+              - metavariable-regex:
+                  metavariable: $PROMPT
+                  regex: '.*Prompt$'
+      - metavariable-pattern:
+          metavariable: $PAYLOAD
+          pattern-either:
+            - pattern: '({..., school_id: $SCHOOL, ...})'
+            - pattern: '({..., organization_id: $SCHOOL, ...})'
+            - pattern: '({..., organizationId: $SCHOOL, ...})'

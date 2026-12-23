@@ -2,11 +2,12 @@
  * BP-ERROR-CONTRACT-001 FR-003 with feature 30 FR-027: only the four
  * invite-an-approver refusals carry a school id in their details, and only
  * under the key their screen reads. Every other answer drops or redacts it.
+ *
+ * The unregistered pass-through (error-envelope.helper.ts) hands details on
+ * unchanged, so the only protection there is that no other emitter puts a school
+ * id into details: INV-STRUCT-015 (a Semgrep rule) holds that.
  */
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
 import { BadRequestException } from '@nestjs/common';
-import * as ts from 'typescript';
 import { filterException } from '../filters/error-envelope.fixture';
 import { redactDetails } from './error-contract.redaction';
 import {
@@ -85,79 +86,4 @@ describe('AC1 a school id travels only on the invite-and-name codes', () => {
       }
     },
   );
-});
-
-/**
- * The unregistered pass-through (error-envelope.helper.ts) hands details on
- * unchanged, so the only protection there is that no other emitter puts a school
- * id into details. This reads the production sources for that.
- */
-function productionFiles(folder: string): string[] {
-  return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(folder, entry.name);
-    if (entry.isDirectory()) return productionFiles(path);
-    return entry.name.endsWith('.ts') &&
-      !/\.(spec|test|spec-helper|d)\.ts$/.test(entry.name)
-      ? [path]
-      : [];
-  });
-}
-
-const SCHOOL_PROPERTIES = new Set([
-  'school_id',
-  'organizationId',
-  'organization_id',
-]);
-
-function namesSchool(literal: ts.ObjectLiteralExpression): boolean {
-  return literal.properties.some(
-    (property) =>
-      property.name !== undefined &&
-      SCHOOL_PROPERTIES.has(property.name.getText()),
-  );
-}
-
-/** True when the literal is a refusal payload: `details`, a prompt, a DomainException argument. */
-function isDetails(literal: ts.ObjectLiteralExpression): boolean {
-  let node: ts.Node = literal;
-  while (ts.isParenthesizedExpression(node.parent)) node = node.parent;
-  const parent = node.parent;
-  if (ts.isPropertyAssignment(parent))
-    return parent.name.getText() === 'details';
-  if (ts.isNewExpression(parent))
-    return parent.expression.getText() === 'DomainException';
-  if (ts.isArrowFunction(parent) && ts.isVariableDeclaration(parent.parent))
-    return /Prompt$/.test(parent.parent.name.getText());
-  return false;
-}
-
-function emitsSchool(path: string): boolean {
-  const text = readFileSync(path, 'utf8');
-  if (!/details|Prompt|DomainException/.test(text)) return false;
-  const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
-  let found = false;
-  const visit = (node: ts.Node): void => {
-    if (
-      ts.isObjectLiteralExpression(node) &&
-      namesSchool(node) &&
-      isDetails(node)
-    )
-      found = true;
-    ts.forEachChild(node, visit);
-  };
-  visit(file);
-  return found;
-}
-
-it('AC1 only the two approval refusals put a school id into refusal details', () => {
-  const root = join(__dirname, '..', '..');
-  expect(
-    productionFiles(root)
-      .filter(emitsSchool)
-      .map((path) => relative(root, path))
-      .sort(),
-  ).toEqual([
-    'alumni-outcomes/governed-evidence/evidence-guard.ts',
-    'alumni/governed-policies/governed-policy-helper.ts',
-  ]);
 });

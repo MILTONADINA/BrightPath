@@ -20,6 +20,7 @@ import {
 import { Request } from 'express';
 import { EffectCardinality } from '../../activities/activities-operations';
 import { SupabaseGuard } from '../../auth/supabase.guard';
+import { isImpersonatedRequest } from '../../common/request-identity';
 import { requireActorId } from '../../common/require-actor-id';
 import { requireTenantId } from '../../common/require-tenant-id';
 import { ProjectedResponse } from '../../common/validation/response-projection';
@@ -36,6 +37,7 @@ import {
   LearnerRecordVersionViewDto,
 } from './dto/learner-record-response.dto';
 import { LearnerRecordListService } from './learner-record-list.service';
+import { LearnerRecordRefusal } from './learner-record.refusal';
 import { LearnerRecordPublicationService } from './learner-record-publication.service';
 import { LearnerRecordsService } from './learner-records.service';
 import {
@@ -48,6 +50,13 @@ const caller = (req: Request) =>
     requireTenantId(req.user?.tenant_id),
     requireActorId(req.user?.sub),
   ] as const;
+
+/** Who drafts: a support impersonation session is refused, as at publication. */
+const drafter = (req: Request) => {
+  if (isImpersonatedRequest(req))
+    throw new LearnerRecordRefusal('LEARNER_RECORD.AUTHORITY.NOT_GRANTED');
+  return caller(req);
+};
 
 const FAMILY = new ParseEnumPipe(
   Object.fromEntries(LEARNER_RECORD_FAMILIES.map((name) => [name, name])),
@@ -78,21 +87,21 @@ export class LearnerRecordController {
   @ApiOperation({ summary: 'Draft a version of a student achievement' })
   @ProjectedResponse(LearnerRecordVersionViewDto, { created: true })
   draftAchievement(@Body() dto: AchievementDraftDto, @Req() req: Request) {
-    return this.records.draft(...caller(req), 'student-achievement', dto);
+    return this.records.draft(...drafter(req), 'student-achievement', dto);
   }
 
   @Post('student-certificate/versions')
   @ApiOperation({ summary: 'Draft a version of a school certificate' })
   @ProjectedResponse(LearnerRecordVersionViewDto, { created: true })
   draftCertificate(@Body() dto: CertificateDraftDto, @Req() req: Request) {
-    return this.records.draft(...caller(req), 'student-certificate', dto);
+    return this.records.draft(...drafter(req), 'student-certificate', dto);
   }
 
   @Post('sports-team-membership/versions')
   @ApiOperation({ summary: 'Draft a version of a sports team membership' })
   @ProjectedResponse(LearnerRecordVersionViewDto, { created: true })
   draftMembership(@Body() dto: MembershipDraftDto, @Req() req: Request) {
-    return this.records.draft(...caller(req), 'sports-team-membership', dto);
+    return this.records.draft(...drafter(req), 'sports-team-membership', dto);
   }
 
   @Post(':family/versions/:versionId/publication')

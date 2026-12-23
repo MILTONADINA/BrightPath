@@ -19,7 +19,11 @@ import { ProjectedResponse } from '../../common/validation/response-projection';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { DepartmentMembershipDraftDto } from './department-membership.dto';
 import { DepartmentMembershipService } from './department-membership.service';
-import { requireActor, type ActorRequest } from './school-record-actor.helper';
+import {
+  requireActor,
+  requireDrafter,
+  type ActorRequest,
+} from './school-record-actor.helper';
 import {
   SchoolRecordListQueryDto,
   SchoolRecordPageDto,
@@ -44,7 +48,7 @@ export class DepartmentMembershipController {
     @Body() dto: DepartmentMembershipDraftDto,
     @Req() req: ActorRequest,
   ) {
-    return this.memberships.draft(requireActor(req), {
+    return this.memberships.draft(requireDrafter(req), {
       ...dto,
       school_id: organizationId,
     });

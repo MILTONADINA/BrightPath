@@ -7,9 +7,9 @@
  * - No drafting source is shipped: `shippedSource` proves that refusal, and the
  *   positive drafting answers come from a revocable test source bound to the
  *   drafting port only.
- * - MEASURED, not a refusal: a support impersonation session is admitted on the
- *   drafting path (`impersonated`, `impersonatedDrafter`). The publisher check
- *   refuses impersonation.
+ * - A support impersonation session is refused on every drafting route and by
+ *   the publisher check. MEASURED, not a refusal: the version list still
+ *   answers an impersonated drafter (`impersonatedDrafter`, a read).
  */
 import { HttpException } from '@nestjs/common';
 import { DenyAllActivityCapabilityGrants } from '../../activities/activities-capability-grants.port';
@@ -241,7 +241,7 @@ async function proveSchoolDraft(spec: SchoolFamily): Promise<RowResult> {
       positive: 'ADMIT rows=1',
       siblingSchool: refused,
       foreignTenant: '403 SCHOOL_RECORD.NOT_SCHOOL_STAFF rows=0',
-      impersonated: 'ADMIT rows=1',
+      impersonated: refused,
       afterRevocation: refused,
       shippedSource: refused,
     },
@@ -455,7 +455,7 @@ async function proveLearnerDraft(method: string): Promise<RowResult> {
       positive: 'ADMIT rows=1',
       siblingSchool: '404 rows=0',
       foreignTenant: '404 rows=0',
-      impersonated: 'ADMIT rows=1',
+      impersonated: refused,
       afterRevocation: refused,
       shippedSource: refused,
     },

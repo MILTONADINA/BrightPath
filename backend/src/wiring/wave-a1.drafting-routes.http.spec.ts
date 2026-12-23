@@ -1,10 +1,13 @@
 /**
  * Feature 62 SR-002, SR-007 and feature 03 FR-012 at the HTTP routes of wave
- * a1: the caller never names the school in a request body.
+ * a1: the caller never names the school in a request body, and a support
+ * impersonation session drafts nothing (the publisher check refuses it too, so
+ * an administrator can never draft as a person and publish as themselves).
  */
 import request from 'supertest';
 import { W } from '../departments/school-records/school-record-world.spec-helper';
 import {
+  LEARNER_DRAFT_ROUTES,
   SCHOOL_DRAFT_ROUTES,
   draftingApp,
 } from './wave-a1.drafting-routes.spec-helper';
@@ -34,6 +37,37 @@ describe('wave a1 governed school record routes take the school from the path', 
       expect(sibling.text).toContain('SCHOOL_RECORD.DRAFT_NOT_ALLOWED');
       expect(t.world.rows(route.table)).toBe(1);
       await t.app.close();
+    },
+  );
+});
+
+describe('wave a1 drafting routes refuse a support impersonation session', () => {
+  it.each(
+    [...SCHOOL_DRAFT_ROUTES, ...LEARNER_DRAFT_ROUTES].map((route) => [
+      route.name,
+      route,
+    ]),
+  )(
+    'SR-002 FR-012 %s: an impersonated session is refused and writes nothing',
+    async (_name, route) => {
+      const own = await draftingApp();
+      const drafted = await request(own.app.getHttpServer())
+        .post(route.path(W.schoolA))
+        .send(route.body());
+      expect(drafted.status).toBe(201);
+      expect(own.world.rows(route.table)).toBe(1);
+      await own.app.close();
+
+      const support = await draftingApp(true);
+      const refused = await request(support.app.getHttpServer())
+        .post(route.path(W.schoolA))
+        .send(route.body());
+      expect(refused.status).toBe(403);
+      expect(refused.text).toMatch(
+        /SCHOOL_RECORD\.DRAFT_NOT_ALLOWED|LEARNER_RECORD\.AUTHORITY\.NOT_GRANTED/,
+      );
+      expect(support.world.rows(route.table)).toBe(0);
+      await support.app.close();
     },
   );
 });

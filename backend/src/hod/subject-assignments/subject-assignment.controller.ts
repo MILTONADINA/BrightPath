@@ -19,6 +19,7 @@ import { ProjectedResponse } from '../../common/validation/response-projection';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import {
   requireActor,
+  requireDrafter,
   type ActorRequest,
 } from '../../departments/school-records/school-record-actor.helper';
 import {
@@ -47,7 +48,7 @@ export class SubjectAssignmentController {
     @Body() dto: SubjectAssignmentDraftDto,
     @Req() req: ActorRequest,
   ) {
-    return this.assignments.draft(requireActor(req), {
+    return this.assignments.draft(requireDrafter(req), {
       ...dto,
       school_id: organizationId,
     });

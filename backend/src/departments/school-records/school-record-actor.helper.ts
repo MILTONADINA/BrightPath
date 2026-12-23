@@ -1,9 +1,19 @@
 import { ForbiddenException } from '@nestjs/common';
 import type { Request } from 'express';
-import type { SchoolRecordActor } from './school-record.types';
+import { isImpersonatedRequest } from '../../common/request-identity';
+import { refuse, type SchoolRecordActor } from './school-record.types';
 
 /** All these routes read of a request: the verified principal. */
 export type ActorRequest = Pick<Request, 'user'>;
+
+/**
+ * Who drafts. A support impersonation session is refused: the publisher check
+ * refuses it too, so nobody drafts as a person and publishes as themselves.
+ */
+export function requireDrafter(req: ActorRequest): SchoolRecordActor {
+  if (isImpersonatedRequest(req)) throw refuse('DRAFT_NOT_ALLOWED');
+  return requireActor(req);
+}
 
 /** The verified principal; nothing from the request body names the actor. */
 export function requireActor(req: ActorRequest): SchoolRecordActor {

@@ -8,6 +8,7 @@ import {
 import { REQUEST } from '@nestjs/core';
 import type { Prisma } from '@prisma/client';
 import { lockPersonDuties } from '../auth/person-duty-lock.helper';
+import { isImpersonatedRequest } from '../common/request-identity';
 import { PrismaService } from '../prisma/prisma.service';
 import { approverOperation } from './approver-families';
 import { holdsForbiddenDuty } from './approver-grants-duty.helper';
@@ -68,7 +69,7 @@ export class NamedApproverService implements NamedApproverPort {
     if (tx !== undefined) assertTransaction(tx);
     const user = this.request.user;
     const ids = checkedIds(user?.tenant_id, schoolOrInstitutionId, personId);
-    if (!ids || user?.actorSub || user?.impersonationSessionId)
+    if (!ids || isImpersonatedRequest(this.request))
       return 'APPROVER_NOT_NAMED';
     const { tenantId, schoolId } = ids;
     // Lock first, so a revocation or a new duty in flight is committed before

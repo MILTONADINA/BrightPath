@@ -19,6 +19,7 @@ import { ProjectedResponse } from '../../../common/validation/response-projectio
 import { SupabaseGuard } from '../../../auth/supabase.guard';
 import {
   requireActor,
+  requireDrafter,
   type ActorRequest,
 } from '../../../departments/school-records/school-record-actor.helper';
 import {
@@ -49,7 +50,7 @@ export class MilestoneDefinitionController {
     @Body() dto: MilestoneDefinitionDraftDto,
     @Req() req: ActorRequest,
   ) {
-    return this.definitions.draft(requireActor(req), {
+    return this.definitions.draft(requireDrafter(req), {
       ...dto,
       school_id: organizationId,
     });

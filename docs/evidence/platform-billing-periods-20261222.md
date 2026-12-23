@@ -314,7 +314,7 @@ Source: `docs/evidence/cloud-verify-billing-periods-r2-report.json` (findings F1
 - **BILL-R6 (under FR-010).** A verified payment is recorded for a school that was deactivated or archived after its invoice.
 - **BILL-R7 (order of 2026-12-22: a missed renewal gives 14 days of full access; FR-011).** With no unpaid due period, access ends 14 days after the latest billed period ends; after a cancellation it ends with that period. The scheduler entry delivers a standing even when opening refuses.
 - **BILL-R8 (INV-VERIFY-013 spirit).** Every billing guard has a test that fails without it.
-- **BILL-R9 (under FR-007).** The database refuses overlapping periods of one subscription, a JSON null or non-number count, a non-string rate, minimum or cut-off, and a standing revision that does not advance.
+- **BILL-R9 (under FR-007).** The database refuses overlapping periods of one subscription, a JSON null or non-number count, a non-string rate, minimum, cut-off, count provenance or price and region version, and a standing revision that does not advance.
 - **BILL-R10 (order of 2026-12-22: USD 2 per month).** A monthly period keeps the anchor day of the school's first period.
 - **BILL-R11 (under FR-008).** One provider reference marks at most one period paid. Port contract: `BillingPaymentPort.verify` returns a `providerRef` that is unique per provider charge and the one `periodId` that charge was made for.
 

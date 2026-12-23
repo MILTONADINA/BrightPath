@@ -43,6 +43,11 @@ ALTER TABLE public.platform_billing_periods
   ADD CONSTRAINT platform_billing_periods_measured CHECK (
     jsonb_typeof(snapshot->'learners'->'count') = 'number'
     AND jsonb_typeof(snapshot->'learners'->'cutoff') = 'string'
+    AND jsonb_typeof(snapshot->'learners'->'sourceVersion') = 'string'
+    AND jsonb_typeof(snapshot->'learners'->'evidenceRef') = 'string'
+    AND jsonb_typeof(snapshot->'price'->'version') = 'string'
+    AND jsonb_typeof(snapshot->'price'->'regionVersion') = 'string'
+    AND jsonb_typeof(snapshot->'price'->'region') = 'string'
     AND jsonb_typeof(snapshot->'price'->'rateMinor') = 'string'
     AND jsonb_typeof(snapshot->'price'->'minimumMinor') = 'string');
 

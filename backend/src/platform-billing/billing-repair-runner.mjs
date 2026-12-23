@@ -344,6 +344,21 @@ try {
     nullCutoff: await probe((s) => {
       s.learners.cutoff = null;
     }),
+    nullCountSource: await probe((s) => {
+      s.learners.sourceVersion = null;
+    }),
+    nullCountEvidence: await probe((s) => {
+      s.learners.evidenceRef = null;
+    }),
+    nullPriceVersion: await probe((s) => {
+      s.price.version = null;
+    }),
+    nullRegionVersion: await probe((s) => {
+      s.price.regionVersion = null;
+    }),
+    nullRegion: await probe((s) => {
+      s.price.region = null;
+    }),
     control: await probe(() => {}),
   };
   await service.refreshStanding(...as(A));

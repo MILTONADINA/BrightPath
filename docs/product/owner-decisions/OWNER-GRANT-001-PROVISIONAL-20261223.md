@@ -45,6 +45,19 @@ only, no tenant-wide named grant).
 **Never:** a label conferring anything; a role conferring every capability; a
 grant outside its school; a wildcard; a self-grant.
 
+## Rulings of 2026-12-23 on the route (L1 to L10)
+
+The window is at most 366 days and never past the issuer's appointment end.
+One step-up (password and code) serves one school; a Bearer caller is refused.
+Publishing and access-changing acts need the second factor. Ids that may reach
+past one school are refused until ruled one by one. Named grants end at exit,
+`payroll.recovery` included: feature 29 FR-018 says restricted recovery
+persists despite exit, an open conflict for the owner. Only a role grant is
+tenant membership. Addendum ids whose act no line on dev states, kept because
+they were ordered by name: duty rule, certificate, milestone and subject
+assignment drafting; evidence hold and national exam result drafting; the two
+TVET requests.
+
 ## 2. What the owner confirms before main (BM-033)
 
 1. A school with one administrator cannot give that administrator any
@@ -85,9 +98,9 @@ grant outside its school; a wildcard; a self-grant.
 | --- | --- | --- | --- | --- |
 | `employment.relationship.record` | 43:18 "As a school administrator changing a staff member's terms I want to schedule, location, compensation and benefits changes to create a new..." | named grant | REQUIRED | - |
 | `employment.terms.change` | 43:204 "/ POST / /staff/{id}/employment-terms / New effective term version (CAS expected_version) / Idempotency-Key + intent_id / tenant + leaf +..." | named grant | REQUIRED | - |
-| `employment.terms.notice` | 43:205 "/ POST / /staff/{id}/employment-terms/{v}/notice-acknowledgements / Bind employee notice/acceptance to the exact version / intent_id / th..." | named grant | NONE | - |
+| `employment.terms.notice` | 43:205 "/ POST / /staff/{id}/employment-terms/{v}/notice-acknowledgements / Bind employee notice/acceptance to the exact version / intent_id / th..." | named grant | REQUIRED | - |
 | `employment.terms.read` | the specs name no holder | no holder: refused | - | - |
-| `employment.schedule.publish` | 43:206 "/ POST / /staff/schedules and /staff/schedules/{id}/publish / Draft and publish schedule version / intent_id / employment.schedule.publish /" | named grant | NONE | - |
+| `employment.schedule.publish` | 43:206 "/ POST / /staff/schedules and /staff/schedules/{id}/publish / Draft and publish schedule version / intent_id / employment.schedule.publish /" | named grant | REQUIRED | - |
 | `employment.clock.manual` | 43:207 "/ POST / /staff/time-observations/manual / Manual entry with source and uncertainty / intent_id / employment.clock.manual /" | named grant | NONE | - |
 | `employment.clock.qr` | 43:208 "/ POST / /staff/time-observations/qr and /card / QR / card event (only if capability granted) / intent_id; replay protection / employment..." | no grant: own right (subject, participant or relationship check) | - | - |
 | `employment.clock.card` | 43:208 "/ POST / /staff/time-observations/qr and /card / QR / card event (only if capability granted) / intent_id; replay protection / employment..." | no grant: own right (subject, participant or relationship check) | - | - |
@@ -193,9 +206,9 @@ grant outside its school; a wildcard; a self-grant.
 | `ict.inventory.write` | 20:169 "/ Register / correct device / POST /it-support/devices, PATCH /it-support/devices/:deviceId / Register; correct custody (appends a custod..." | named grant | NONE | - |
 | `ict.service.read` | 20:174 "/ List service records / GET /it-support/services?after=&limit= / Owner/status metadata only / ict.service.read for the leaf / read-only /" | named grant | NONE | - |
 | `ict.service.write` | 20:170 "/ Register / update service record / POST /it-support/services, PATCH /it-support/services/:serviceId / Dependency metadata only / ict.se..." | named grant | REQUIRED | - |
-| `ict.integration.propose` | 20:176 "/ Propose / apply integration change / POST /it-support/integration-changes, POST /it-support/integration-changes/:id/apply / Configurati..." | named grant | REQUIRED | `ict.integration.review` |
+| `ict.integration.propose` | 20:176 "/ Propose / apply integration change / POST /it-support/integration-changes, POST /it-support/integration-changes/:id/apply / Configurati..." | named grant | REQUIRED | `ict.integration.review`, `ict.integration.apply` |
 | `ict.integration.review` | 20:175 "/ List / review integration change / GET /it-support/integration-changes?after=&limit=, POST /it-support/integration-changes/:id/review /..." | named grant | REQUIRED | `ict.integration.propose`, `ict.integration.apply` |
-| `ict.integration.apply` | 20:176 "/ Propose / apply integration change / POST /it-support/integration-changes, POST /it-support/integration-changes/:id/apply / Configurati..." | named grant | REQUIRED | `ict.integration.review` |
+| `ict.integration.apply` | 20:176 "/ Propose / apply integration change / POST /it-support/integration-changes, POST /it-support/integration-changes/:id/apply / Configurati..." | named grant | REQUIRED | `ict.integration.review`, `ict.integration.propose` |
 | `secret.inspect` | 20:139 "/ Capability separation / ict.support.* capabilities never include secrets, impersonation, identity recovery, provider activation, produc..." | never granted | - | - |
 | `identity.impersonate` | 20:139 "/ Capability separation / ict.support.* capabilities never include secrets, impersonation, identity recovery, provider activation, produc..." | never granted | - | - |
 | `identity.recover` | 20:139 "/ Capability separation / ict.support.* capabilities never include secrets, impersonation, identity recovery, provider activation, produc..." | never granted | - | - |
@@ -284,13 +297,13 @@ grant outside its school; a wildcard; a self-grant.
 | `alumni.outcomes.metric.withdraw` | the specs name no holder | no holder: refused | - | - |
 | `alumni.outcomes.metric.kill_switch` | the specs name no holder | no holder: refused | - | - |
 | `alumni.outcomes.cohort.freeze` | the specs name no holder | no holder: refused | - | - |
-| `alumni.outcomes.employment.read` | 49:27 "As a registrar, researcher or regulator reader I want to employment and salary outcomes to include nonrespondents in the approved denomin..." | named grant | NONE | - |
-| `alumni.outcomes.geography.read` | 49:27 "As a registrar, researcher or regulator reader I want to employment and salary outcomes to include nonrespondents in the approved denomin..." | named grant | NONE | - |
+| `alumni.outcomes.employment.read` | 49:27 "As a registrar, researcher or regulator reader I want to employment and salary outcomes to include nonrespondents in the approved denomin..." | refused until ruled one by one: may reach beyond one school | - | - |
+| `alumni.outcomes.geography.read` | 49:27 "As a registrar, researcher or regulator reader I want to employment and salary outcomes to include nonrespondents in the approved denomin..." | refused until ruled one by one: may reach beyond one school | - | - |
 | `alumni.chapters.create` | 49:36 "As a alumnus and chapter organizer I want to only consented coarse location to be used, with a minimum cohort, and a regional chapter to ..." | named grant | NONE | - |
 | `alumni.chapters.approve` | the specs name no holder | no holder: refused | - | - |
 | `alumni.chapters.read` | the specs name no holder | no holder: refused | - | - |
-| `alumni.outcomes.regulator.submit` | 49:54 "As a institution submitting outcomes to a regulator and marketing staff I want to a regulator submission to use that regulator's current ..." | named grant | REQUIRED | - |
-| `alumni.outcomes.regulator.correct` | 49:54 "As a institution submitting outcomes to a regulator and marketing staff I want to a regulator submission to use that regulator's current ..." | named grant | REQUIRED | - |
+| `alumni.outcomes.regulator.submit` | 49:54 "As a institution submitting outcomes to a regulator and marketing staff I want to a regulator submission to use that regulator's current ..." | refused until ruled one by one: may reach beyond one school | - | - |
+| `alumni.outcomes.regulator.correct` | 49:54 "As a institution submitting outcomes to a regulator and marketing staff I want to a regulator submission to use that regulator's current ..." | refused until ruled one by one: may reach beyond one school | - | - |
 | `alumni.journeys.read` | the specs name no holder | no holder: refused | - | - |
 | `alumni.international.wire.initiate` | the specs name no holder | no holder: refused | - | - |
 | `alumni.international.wire.reconcile` | the specs name no holder | no holder: refused | - | - |
@@ -299,19 +312,19 @@ grant outside its school; a wildcard; a self-grant.
 
 | Capability | Spec sentence (feature:line) | Proposal | MFA | Not with |
 | --- | --- | --- | --- | --- |
-| `alumni.invite` | 48:207 "/ POST / /alumni/invitations / Issue an invitation to a verified destination / Idempotency-Key; rate limited / alumni.invite + eligibility /" | named grant | NONE | - |
+| `alumni.invite` | 48:207 "/ POST / /alumni/invitations / Issue an invitation to a verified destination / Idempotency-Key; rate limited / alumni.invite + eligibility /" | named grant | REQUIRED | - |
 | `alumni.field.publication.review` | the specs name no holder | no holder: refused | - | - |
 | `finance.fund.allocate` | 48:210 "/ POST / /finance/fund-allocations / Allocate a settled contribution to a restricted fund / Idempotency-Key; lock on settlement; exact-mo..." | named grant | REQUIRED | `alumni.contribution.accept` |
 | `finance.fund.correct` | 48:211 "/ POST / /finance/fund-allocations/{id}/corrections / Append a linked correction / intent_id / finance.fund.correct /" | named grant | REQUIRED | - |
-| `alumni.contribution.accept` | 44:145 "/ POST / /alumni/contributions/{id}/accept / Version an acceptance under the valuation policy (in-kind) or offer acceptance (engagement) ..." | named grant | REQUIRED | `finance.fund.allocate` |
-| `alumni.contribution.schedule` | 44:27 "As a alumni-programme administrator I want to each contribution record to reference exactly one finance, in-kind or engagement aggregate ..." | named grant | NONE | - |
-| `alumni.contribution.verify` | 44:36 "As a finance approver I want to a donation to count as received money, and to produce a receipt, only when it resolves to an exact financ..." | named grant | REQUIRED | `alumni.contribution.schedule` |
-| `alumni.event.publish` | 48:72 "As a authorized event publisher I want to publish one exact media version only for the approved object/field audience and each identifiab..." | named grant | NONE | - |
-| `alumni.event.operate` | 48:214 "/ POST / /alumni/events/{id}/check-ins and /check-ins/{id}/corrections / Check-in evidence and corrections / intent_id; one valid item re..." | named grant | NONE | - |
-| `alumni.event.attendance` | 48:214 "/ POST / /alumni/events/{id}/check-ins and /check-ins/{id}/corrections / Check-in evidence and corrections / intent_id; one valid item re..." | named grant | NONE | - |
+| `alumni.contribution.accept` | 44:145 "/ POST / /alumni/contributions/{id}/accept / Version an acceptance under the valuation policy (in-kind) or offer acceptance (engagement) ..." | refused until ruled one by one: may reach beyond one school | - | - |
+| `alumni.contribution.schedule` | 44:27 "As a alumni-programme administrator I want to each contribution record to reference exactly one finance, in-kind or engagement aggregate ..." | refused until ruled one by one: may reach beyond one school | - | - |
+| `alumni.contribution.verify` | 44:36 "As a finance approver I want to a donation to count as received money, and to produce a receipt, only when it resolves to an exact financ..." | refused until ruled one by one: may reach beyond one school | - | - |
+| `alumni.event.publish` | 48:72 "As a authorized event publisher I want to publish one exact media version only for the approved object/field audience and each identifiab..." | named grant | REQUIRED | - |
+| `alumni.event.operate` | 48:214 "/ POST / /alumni/events/{id}/check-ins and /check-ins/{id}/corrections / Check-in evidence and corrections / intent_id; one valid item re..." | refused until ruled one by one: may reach beyond one school | - | - |
+| `alumni.event.attendance` | 48:214 "/ POST / /alumni/events/{id}/check-ins and /check-ins/{id}/corrections / Check-in evidence and corrections / intent_id; one valid item re..." | refused until ruled one by one: may reach beyond one school | - | - |
 | `alumni.event.media.publish` | 48:216 "/ POST / /alumni/events/{id}/media and /media/{id}/publish / Draft and publish a media version / intent_id; subject consent check / alumn..." | named grant | REQUIRED | - |
 | `alumni.event.thanks.author` | 48:218 "/ POST / /alumni/events/{id}/thanks and /thanks/{id}/dispatch / Compose and dispatch a thank-you / intent_id; consent re-check at dispatc..." | named grant | NONE | - |
-| `alumni.event.thanks.dispatch` | 48:218 "/ POST / /alumni/events/{id}/thanks and /thanks/{id}/dispatch / Compose and dispatch a thank-you / intent_id; consent re-check at dispatc..." | named grant | NONE | - |
+| `alumni.event.thanks.dispatch` | 48:218 "/ POST / /alumni/events/{id}/thanks and /thanks/{id}/dispatch / Compose and dispatch a thank-you / intent_id; consent re-check at dispatc..." | refused until ruled one by one: may reach beyond one school | - | - |
 | `alumni.onboarding.enabled` | 48:332 "- Flag. alumni.onboarding.enabled, alumni.fundalloc.enabled, alumni.eventops.enabled, server-evaluated from the signed profile; off means..." | not a capability (release flag): refused | - | - |
 | `alumni.fundalloc.enabled` | 48:332 "- Flag. alumni.onboarding.enabled, alumni.fundalloc.enabled, alumni.eventops.enabled, server-evaluated from the signed profile; off means..." | not a capability (release flag): refused | - | - |
 | `alumni.eventops.enabled` | 48:332 "- Flag. alumni.onboarding.enabled, alumni.fundalloc.enabled, alumni.eventops.enabled, server-evaluated from the signed profile; off means..." | not a capability (release flag): refused | - | - |
@@ -329,7 +342,7 @@ grant outside its school; a wildcard; a self-grant.
 | `mentorship.participate` | 45:27 "As a alumnus I want to withdrawing a field grant, changing audience or losing a relationship to take effect on direct lookup, search, cou..." | no grant: own right (subject, participant or relationship check) | - | - |
 | `mentorship.report` | 45:173 "/ GET / /mentorship/programme-report / Measures under an approved inventory / disclosure policy; completeness metadata / mentorship.report /" | named grant | NONE | - |
 | `mentorship.inventory.approve` | 45:45 "As a alumni-programme owner I want to mentors to opt in, eligible learners to request mentorship under age and guardian rules, explainabl..." | named grant | REQUIRED | - |
-| `alumni.story.publish` | 45:174 "/ POST / /alumni/success-stories / Draft and publish a verified story / intent_id; claim + subject authority / alumni.story.publish /" | named grant | NONE | - |
+| `alumni.story.publish` | 45:174 "/ POST / /alumni/success-stories / Draft and publish a verified story / intent_id; claim + subject authority / alumni.story.publish /" | named grant | REQUIRED | - |
 
 ### alumni-profile-consent (ALUMNI_FIELD_GRANTS)
 
@@ -347,13 +360,13 @@ grant outside its school; a wildcard; a self-grant.
 | --- | --- | --- | --- | --- |
 | `alumni.event.create` | 46:216 "/ POST / /alumni/events / Create a draft with local interval, zone, location reference, policy refs / Idempotency-Key + intent_id / tenan..." | named grant | NONE | - |
 | `alumni.event.update` | 46:217 "/ PATCH / /alumni/events/{id} / New version of a draft or published event (CAS expected_version) / intent_id / alumni.event.update /" | named grant | NONE | - |
-| `alumni.event.publish` | 46:218 "/ POST / /alumni/events/{id}/versions/{v}/publish / Publish the exact version (audience rule server-evaluated) / intent_id / alumni.event..." | named grant | NONE | - |
+| `alumni.event.publish` | 46:218 "/ POST / /alumni/events/{id}/versions/{v}/publish / Publish the exact version (audience rule server-evaluated) / intent_id / alumni.event..." | named grant | REQUIRED | - |
 | `alumni.event.read` | the specs name no holder | no holder: refused | - | - |
 | `alumni.event.reserve` | 46:45 "As a alumnus registering for an event I want to racing registration and waitlist requests to yield one versioned reservation result with ..." | no grant: own right (subject, participant or relationship check) | - | - |
-| `alumni.event.operate` | 46:223 "/ POST / /alumni/events/{id}/check-ins / Record check-in evidence / intent_id; one valid item retained / alumni.event.operate + exact eve..." | named grant | NONE | - |
-| `alumni.event.attendance` | 46:225 "/ POST / /alumni/events/{id}/attendance-decisions / Reasoned, versioned attendance decision from evidence / intent_id; CAS / alumni.event..." | named grant | NONE | - |
+| `alumni.event.operate` | 46:223 "/ POST / /alumni/events/{id}/check-ins / Record check-in evidence / intent_id; one valid item retained / alumni.event.operate + exact eve..." | refused until ruled one by one: may reach beyond one school | - | - |
+| `alumni.event.attendance` | 46:225 "/ POST / /alumni/events/{id}/attendance-decisions / Reasoned, versioned attendance decision from evidence / intent_id; CAS / alumni.event..." | refused until ruled one by one: may reach beyond one school | - | - |
 | `alumni.event.policy.manage` | 46:227 "/ POST / /alumni/registration-policies (+ /{id}/versions) / Create or version a registration/capacity policy (capacity, window, waitlist,..." | named grant | NONE | - |
-| `alumni.event.accommodation.record` | 46:231 "/ POST / /alumni/reservations/{id}/accommodation / Record an accommodation/dietary adjustment: operational text in the normal partition, ..." | named grant | NONE | - |
+| `alumni.event.accommodation.record` | 46:231 "/ POST / /alumni/reservations/{id}/accommodation / Record an accommodation/dietary adjustment: operational text in the normal partition, ..." | refused until ruled one by one: may reach beyond one school | - | - |
 | `alumni.event.accommodation.basis.read` | the specs name no holder | no holder: refused | - | - |
 | `alumni.event.fee.read` | 46:36 "As a event creator and finance preparer I want to registration windows and capacity to come from a versioned reservation policy and any f..." | named grant | NONE | - |
 
@@ -366,7 +379,7 @@ grant outside its school; a wildcard; a self-grant.
 | `alumni.newsletter.compose` | 47:173 "/ POST / /alumni/newsletters / /{id}/approve / Compose and approve content / intent_id / alumni.newsletter.compose / approve /" | named grant | NONE | `alumni.newsletter.approve` |
 | `alumni.newsletter.approve` | 47:173 "/ POST / /alumni/newsletters / /{id}/approve / Compose and approve content / intent_id / alumni.newsletter.compose / approve /" | named grant | REQUIRED | `alumni.newsletter.compose` |
 | `alumni.comms.emergency` | 47:143 "/ Emergency / alumni.comms.emergency is a distinct capability, never implied by newsletter or admin roles. /" | named grant | REQUIRED | - |
-| `alumni.community.link` | 47:176 "/ POST / /alumni/community-links / Publish an external link with owner, notices, exit / intent_id; validates fields / alumni.community.li..." | named grant | NONE | - |
+| `alumni.community.link` | 47:176 "/ POST / /alumni/community-links / Publish an external link with owner, notices, exit / intent_id; validates fields / alumni.community.li..." | named grant | REQUIRED | - |
 | `alumni.jobs.enabled` | 47:282 "- Flag. alumni.jobs.enabled, alumni.comms.enabled, alumni.community.enabled, server-evaluated from the signed profile; off means absent." | not a capability (release flag): refused | - | - |
 | `alumni.comms.enabled` | 47:282 "- Flag. alumni.jobs.enabled, alumni.comms.enabled, alumni.community.enabled, server-evaluated from the signed profile; off means absent." | not a capability (release flag): refused | - | - |
 | `alumni.community.enabled` | 47:282 "- Flag. alumni.jobs.enabled, alumni.comms.enabled, alumni.community.enabled, server-evaluated from the signed profile; off means absent." | not a capability (release flag): refused | - | - |
@@ -383,7 +396,7 @@ grant outside its school; a wildcard; a self-grant.
 | `analytics.support_cue.review` | 63:28 "As a teacher or pastoral lead I want to receive explainable low-engagement support cues that show their source limits and need my review" | named grant, plus the module assignment or relationship check | NONE | - |
 | `recognition.definition.author` | 63:38 "As a school administrator approving recognition and teacher awarding it I want to publish a badge only under an approved accessible recog..." | named grant | NONE | `recognition.definition.approve` |
 | `recognition.definition.approve` | 63:38 "As a school administrator approving recognition and teacher awarding it I want to publish a badge only under an approved accessible recog..." | named grant | REQUIRED | `recognition.definition.author` |
-| `recognition.award.publish` | 63:38 "As a school administrator approving recognition and teacher awarding it I want to publish a badge only under an approved accessible recog..." | named grant, plus the module assignment or relationship check | NONE | - |
+| `recognition.award.publish` | 63:38 "As a school administrator approving recognition and teacher awarding it I want to publish a badge only under an approved accessible recog..." | named grant, plus the module assignment or relationship check | REQUIRED | - |
 | `recognition.award.correct` | 63:38 "As a school administrator approving recognition and teacher awarding it I want to publish a badge only under an approved accessible recog..." | named grant, plus the module assignment or relationship check | NONE | - |
 | `recognition.audience.read` | 63:38 "As a school administrator approving recognition and teacher awarding it I want to publish a badge only under an approved accessible recog..." | named grant, plus the module assignment or relationship check | NONE | - |
 | `recognition.audience.read_assigned` | 63:38 "As a school administrator approving recognition and teacher awarding it I want to publish a badge only under an approved accessible recog..." | named grant, plus the module assignment or relationship check | NONE | - |
@@ -401,7 +414,7 @@ grant outside its school; a wildcard; a self-grant.
 
 | Capability | Spec sentence (feature:line) | Proposal | MFA | Not with |
 | --- | --- | --- | --- | --- |
-| `lms.quiz.publish` | 70:18 "As a teacher with a current staff assignment and quiz-publication capability I want to create a draft quiz, add versioned question types ..." | named grant, plus the module assignment or relationship check | NONE | - |
+| `lms.quiz.publish` | 70:18 "As a teacher with a current staff assignment and quiz-publication capability I want to create a draft quiz, add versioned question types ..." | named grant, plus the module assignment or relationship check | REQUIRED | - |
 | `lms.quiz.attempts_read` | 70:18 "As a teacher with a current staff assignment and quiz-publication capability I want to create a draft quiz, add versioned question types ..." | named grant, plus the module assignment or relationship check | NONE | - |
 | `lms.attempt.extend` | 70:18 "As a teacher with a current staff assignment and quiz-publication capability I want to create a draft quiz, add versioned question types ..." | named grant, plus the module assignment or relationship check | NONE | - |
 | `lms.attempt.reconcile` | 70:18 "As a teacher with a current staff assignment and quiz-publication capability I want to create a draft quiz, add versioned question types ..." | named grant, plus the module assignment or relationship check | NONE | - |
@@ -410,7 +423,7 @@ grant outside its school; a wildcard; a self-grant.
 
 | Capability | Spec sentence (feature:line) | Proposal | MFA | Not with |
 | --- | --- | --- | --- | --- |
-| `lms.assignment.publish` | 65:18 "As a class teacher or lecturer with a current staff assignment I want to create an assignment that belongs to exactly one tertiary course..." | named grant, plus the module assignment or relationship check | NONE | - |
+| `lms.assignment.publish` | 65:18 "As a class teacher or lecturer with a current staff assignment I want to create an assignment that belongs to exactly one tertiary course..." | named grant, plus the module assignment or relationship check | REQUIRED | - |
 | `lms.assignment.extend` | 65:18 "As a class teacher or lecturer with a current staff assignment I want to create an assignment that belongs to exactly one tertiary course..." | named grant, plus the module assignment or relationship check | NONE | - |
 | `lms.assignment.attempt.create` | 65:45 "As a learner (later profile) and auditor I want to each submission attempt to have one stable identity, an authoritative receipt that a r..." | no grant: own right (subject, participant or relationship check) | - | - |
 | `lms.assignment.attempt.withdraw` | 65:45 "As a learner (later profile) and auditor I want to each submission attempt to have one stable identity, an authoritative receipt that a r..." | no grant: own right (subject, participant or relationship check) | - | - |
@@ -422,7 +435,7 @@ grant outside its school; a wildcard; a self-grant.
 
 | Capability | Spec sentence (feature:line) | Proposal | MFA | Not with |
 | --- | --- | --- | --- | --- |
-| `assignment.publish` | 64:129 "/ Publish / Caller needs capability assignment.publish (name assigned by the operation catalogue) AND a current staff assignment to the t..." | named grant, plus the module assignment or relationship check | NONE | - |
+| `assignment.publish` | 64:129 "/ Publish / Caller needs capability assignment.publish (name assigned by the operation catalogue) AND a current staff assignment to the t..." | named grant, plus the module assignment or relationship check | REQUIRED | - |
 | `assignment.grade` | 64:131 "/ Grade / return / publish result / Needs assignment.grade plus current staff assignment to the submission's class/offering; the approval..." | named grant, plus the module assignment or relationship check | NONE | - |
 | `assignment.extend` | 64:132 "/ Extension / lateness review / Needs assignment.extend or assignment.lateness.review; a teacher may extend only for learners in their ow..." | named grant, plus the module assignment or relationship check | NONE | - |
 | `assignment.lateness.review` | 64:132 "/ Extension / lateness review / Needs assignment.extend or assignment.lateness.review; a teacher may extend only for learners in their ow..." | named grant, plus the module assignment or relationship check | NONE | - |
@@ -432,7 +445,7 @@ grant outside its school; a wildcard; a self-grant.
 | Capability | Spec sentence (feature:line) | Proposal | MFA | Not with |
 | --- | --- | --- | --- | --- |
 | `lms.forum.review` | 68:18 "As a teacher or lecturer with a current staff assignment I want to create a forum anchored to exactly one course offering or class in my ..." | named grant, plus the module assignment or relationship check | NONE | - |
-| `lms.forum.publish` | 68:18 "As a teacher or lecturer with a current staff assignment I want to create a forum anchored to exactly one course offering or class in my ..." | named grant, plus the module assignment or relationship check | NONE | - |
+| `lms.forum.publish` | 68:18 "As a teacher or lecturer with a current staff assignment I want to create a forum anchored to exactly one course offering or class in my ..." | named grant, plus the module assignment or relationship check | REQUIRED | - |
 | `lms.forum.manage` | 68:18 "As a teacher or lecturer with a current staff assignment I want to create a forum anchored to exactly one course offering or class in my ..." | named grant, plus the module assignment or relationship check | NONE | - |
 | `lms.forum.read_drafts` | 68:18 "As a teacher or lecturer with a current staff assignment I want to create a forum anchored to exactly one course offering or class in my ..." | named grant, plus the module assignment or relationship check | NONE | - |
 | `lms.topic.pin` | 68:27 "As a author and moderator I want to topics to be versioned rich text that renders safely, with pin/unpin and lock/unlock as attributable ..." | named grant, plus the module assignment or relationship check | NONE | - |
@@ -446,7 +459,7 @@ grant outside its school; a wildcard; a self-grant.
 | Capability | Spec sentence (feature:line) | Proposal | MFA | Not with |
 | --- | --- | --- | --- | --- |
 | `lms.discussion.topic.draft` | 67:18 "As a class or course participant with topic-authoring authority I want to request a topic draft and have an authorized publication transi..." | named grant, plus the module assignment or relationship check | NONE | - |
-| `lms.discussion.topic.publish` | 67:18 "As a class or course participant with topic-authoring authority I want to request a topic draft and have an authorized publication transi..." | named grant, plus the module assignment or relationship check | NONE | - |
+| `lms.discussion.topic.publish` | 67:18 "As a class or course participant with topic-authoring authority I want to request a topic draft and have an authorized publication transi..." | named grant, plus the module assignment or relationship check | REQUIRED | - |
 | `lms.discussion.reply` | 67:27 "As a participant with current topic, parent-reply and audience authority I want to create one attributable, bounded, versioned reply inde..." | no grant: own right (subject, participant or relationship check) | - | - |
 | `lms.discussion.read` | 67:27 "As a participant with current topic, parent-reply and audience authority I want to create one attributable, bounded, versioned reply inde..." | no grant: own right (subject, participant or relationship check) | - | - |
 | `lms.discussion.moderation.read` | 67:36 "As a participant or moderator I want to report, quarantine, block, escalate, correct and appeal through distinct operations, each with ex..." | named grant, plus the module assignment or relationship check | NONE | - |
@@ -464,7 +477,7 @@ grant outside its school; a wildcard; a self-grant.
 | `lms.discussion.retention.execute` | 67:54 "As a retention worker with separate authority I want to execute one approved content/evidence retention plan respecting holds, purpose, t..." | named grant | REQUIRED | - |
 | `lms.unlocking.graph.write` | 67:63 "As a teacher configuring sequential unlocking and learner progressing I want to module access to depend on versioned prerequisites and au..." | named grant, plus the module assignment or relationship check | NONE | - |
 | `lms.unlocking.state.read` | 67:63 "As a teacher configuring sequential unlocking and learner progressing I want to module access to depend on versioned prerequisites and au..." | named grant, plus the module assignment or relationship check | NONE | - |
-| `lms.unlocking.override` | 67:63 "As a teacher configuring sequential unlocking and learner progressing I want to module access to depend on versioned prerequisites and au..." | named grant, plus the module assignment or relationship check | NONE | - |
+| `lms.unlocking.override` | 67:63 "As a teacher configuring sequential unlocking and learner progressing I want to module access to depend on versioned prerequisites and au..." | named grant, plus the module assignment or relationship check | REQUIRED | - |
 
 ### lms-offline (LMS_CAPABILITY_GRANT_SOURCE)
 
@@ -527,15 +540,15 @@ grant outside its school; a wildcard; a self-grant.
 
 | Capability | Spec sentence (feature:line) | Proposal | MFA | Not with |
 | --- | --- | --- | --- | --- |
-| `academic.level.read` | 24:170 "/ Read level structure / GET /academic/level-structures?after=&limit=, GET /academic/level-structures/:id / Versioned structure with the ..." | named grant | NONE | - |
-| `academic.level.write` | 24:169 "/ Create / supersede level structure / POST /academic/level-structures, POST /academic/level-structures/:id/supersede / Effective-dated v..." | named grant | NONE | - |
-| `academic.subject.read` | 24:171 "/ Create / supersede / archive subject / POST /academic/subjects, POST /academic/subjects/:id/supersede, POST /academic/subjects/:id/arch..." | named grant | NONE | - |
-| `academic.subject.write` | 24:171 "/ Create / supersede / archive subject / POST /academic/subjects, POST /academic/subjects/:id/supersede, POST /academic/subjects/:id/arch..." | named grant | NONE | - |
+| `academic.level.read` | 24:170 "/---/---/---/---/---/" | named grant | NONE | - |
+| `academic.level.write` | 24:169 "/ Operation / Method and path (proposed) / Purpose / Authorization predicate / Idempotency /" | named grant | NONE | - |
+| `academic.subject.read` | 24:171 "/ Create / supersede level structure / POST /academic/level-structures, POST /academic/level-structures/:id/supersede / Effective-dated v..." | named grant | NONE | - |
+| `academic.subject.write` | 24:171 "/ Create / supersede level structure / POST /academic/level-structures, POST /academic/level-structures/:id/supersede / Effective-dated v..." | named grant | NONE | - |
 | `locale.policy.read` | the specs name no holder | no holder: refused | - | - |
-| `privacy.case.read` | 24:38 "As a data subject, authorized guardian or school privacy contact I want to submit a rights request that opens or reconciles exactly one c..." | named grant | REQUIRED | - |
-| `privacy.erasure.approve` | 24:173 "/ Approve / execute erasure plan / POST /privacy/rights-cases/:id/erasure-plan, POST /privacy/rights-cases/:id/erasure-plan/execute / Wor..." | named grant | REQUIRED | - |
-| `privacy.erasure.execute` | 24:173 "/ Approve / execute erasure plan / POST /privacy/rights-cases/:id/erasure-plan, POST /privacy/rights-cases/:id/erasure-plan/execute / Wor..." | named grant | REQUIRED | - |
-| `privacy.hold.write` | 24:38 "As a data subject, authorized guardian or school privacy contact I want to submit a rights request that opens or reconciles exactly one c..." | named grant | REQUIRED | - |
+| `privacy.case.read` | 24:38 "As a data subject, authorized guardian or school privacy contact I want to submit a rights request that opens or reconciles exactly one c..." | refused until ruled one by one: may reach beyond one school | - | - |
+| `privacy.erasure.approve` | 24:173 "/ Create / supersede / archive subject / POST /academic/subjects, POST /academic/subjects/:id/supersede, POST /academic/subjects/:id/arch..." | refused until ruled one by one: may reach beyond one school | - | - |
+| `privacy.erasure.execute` | 24:173 "/ Create / supersede / archive subject / POST /academic/subjects, POST /academic/subjects/:id/supersede, POST /academic/subjects/:id/arch..." | refused until ruled one by one: may reach beyond one school | - | - |
+| `privacy.hold.write` | 24:38 "As a data subject, authorized guardian or school privacy contact I want to submit a rights request that opens or reconciles exactly one c..." | refused until ruled one by one: may reach beyond one school | - | - |
 | `safeguarding.transport_location.read` | 24:58 "As a safeguarding lead I want to keep transport/location, counselling and conduct data in separate domains with their own authority and e..." | named grant | REQUIRED | - |
 | `safeguarding.counselling.read` | 24:58 "As a safeguarding lead I want to keep transport/location, counselling and conduct data in separate domains with their own authority and e..." | named grant | REQUIRED | - |
 | `safeguarding.conduct.read` | 24:58 "As a safeguarding lead I want to keep transport/location, counselling and conduct data in separate domains with their own authority and e..." | named grant | REQUIRED | - |
@@ -636,7 +649,7 @@ grant outside its school; a wildcard; a self-grant.
 | Capability | Spec sentence (feature:line) | Proposal | MFA | Not with |
 | --- | --- | --- | --- | --- |
 | `CURRICULUM_EDIT` | 88:90 "As a curriculum editor and publisher I want to programme and course versions authored without circular dependency, then published as one ..." | named grant | REQUIRED | - |
-| `TERTIARY_OFFERING_CREATE` | 88:81 "As a academic coordinator I want to to publish an offering from exact catalogue, programme and period versions, assign lecturers under wo..." | named grant | NONE | - |
+| `TERTIARY_OFFERING_CREATE` | 88:81 "As a academic coordinator I want to to publish an offering from exact catalogue, programme and period versions, assign lecturers under wo..." | named grant | REQUIRED | - |
 | `TERTIARY_WORKLOAD_ASSIGN` | 88:81 "As a academic coordinator I want to to publish an offering from exact catalogue, programme and period versions, assign lecturers under wo..." | named grant | REQUIRED | - |
 | `TERTIARY_WORKLOAD_OVERRIDE` | 88:81 "As a academic coordinator I want to to publish an offering from exact catalogue, programme and period versions, assign lecturers under wo..." | named grant | REQUIRED | - |
 | `TERTIARY_WORKLOAD_VIEW` | 88:81 "As a academic coordinator I want to to publish an offering from exact catalogue, programme and period versions, assign lecturers under wo..." | named grant | NONE | - |
@@ -751,14 +764,124 @@ grant outside its school; a wildcard; a self-grant.
 
 | Capability | Spec sentence (feature:line) | Proposal | MFA | Not with |
 | --- | --- | --- | --- | --- |
-| `finance.governance.fund_policy.draft` | no spec names a holder; inside one school: feature 30 FR-087 (PROVISIONAL) | named grant | REQUIRED | `finance.governance.fund_policy.publish` |
-| `finance.governance.fund_policy.publish` | no spec names a holder; inside one school: feature 30 FR-087 (PROVISIONAL) | named grant | REQUIRED | `finance.governance.fund_policy.draft` |
-| `finance.governance.provider_policy.draft` | no spec names a holder; inside one school: feature 30 FR-087 (PROVISIONAL) | named grant | REQUIRED | `finance.governance.provider_policy.publish` |
-| `finance.governance.provider_policy.publish` | no spec names a holder; inside one school: feature 30 FR-087 (PROVISIONAL) | named grant | REQUIRED | `finance.governance.provider_policy.draft` |
-| `finance.governance.fund.draft` | no spec names a holder; inside one school: feature 30 FR-087 (PROVISIONAL) | named grant | REQUIRED | `finance.governance.fund.publish` |
-| `finance.governance.fund.publish` | no spec names a holder; inside one school: feature 30 FR-087 (PROVISIONAL) | named grant | REQUIRED | `finance.governance.fund.draft` |
-| `finance.governance.provider.draft` | no spec names a holder; inside one school: feature 30 FR-087 (PROVISIONAL) | named grant | REQUIRED | `finance.governance.provider.publish` |
-| `finance.governance.provider.publish` | no spec names a holder; inside one school: feature 30 FR-087 (PROVISIONAL) | named grant | REQUIRED | `finance.governance.provider.draft` |
+| `finance.governance.fund_policy.draft` | the specs name no holder | refused until ruled one by one: may reach beyond one school | - | - |
+| `finance.governance.fund_policy.publish` | the specs name no holder | refused until ruled one by one: may reach beyond one school | - | - |
+| `finance.governance.provider_policy.draft` | the specs name no holder | refused until ruled one by one: may reach beyond one school | - | - |
+| `finance.governance.provider_policy.publish` | the specs name no holder | refused until ruled one by one: may reach beyond one school | - | - |
+| `finance.governance.fund.draft` | the specs name no holder | refused until ruled one by one: may reach beyond one school | - | - |
+| `finance.governance.fund.publish` | the specs name no holder | refused until ruled one by one: may reach beyond one school | - | - |
+| `finance.governance.provider.draft` | the specs name no holder | refused until ruled one by one: may reach beyond one school | - | - |
+| `finance.governance.provider.publish` | the specs name no holder | refused until ruled one by one: may reach beyond one school | - | - |
+
+### addendum-class-c (the class C sources where the spec names no holder)
+
+| Capability | Spec sentence (feature:line) | Proposal | MFA | Not with |
+| --- | --- | --- | --- | --- |
+| `tertiary.office.policy.record` | 62:120 "- FR-018 (BP-TERTIARY-UNIT-APPOINT-001): An academic-office appointment MUST be one effective-dated, versioned fact bound to an exact pub..." | named grant | REQUIRED | - |
+| `alumni.identity.bind` | 45:198 "Scope columns and delivery path (cross-spec conventions 8, 9 and 18). Every tenant-scoped table this file proposes or changes (parent, ch..." | named grant | REQUIRED | - |
+| `clinical.billing_catalogue.configure` | 07:109 "- FR-008 (BP-HEALTH-BILLING-001): The platform MUST create an authorized financial obligation from a clinical service without exposing di..." | named grant | REQUIRED | - |
+| `clinical.billing_payer.record` | 07:109 "- FR-008 (BP-HEALTH-BILLING-001): The platform MUST create an authorized financial obligation from a clinical service without exposing di..." | named grant | REQUIRED | - |
+| `clinical.read_purpose.configure` | 07:171 "/ Read scope / Clinical content (diagnosis, treatment, medication reason, screening values, free text) is readable only by principals hol..." | named grant | REQUIRED | - |
+| `security.duty_rule.draft` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | named grant | REQUIRED | `school.named_approver.access.duty_conflicts` |
+| `activity.certificate.draft` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | named grant | NONE | `school.named_approver.student-certificate` |
+| `lms.quiz.accommodation.record` | 71:133 "/ Accommodations / Separate partition; the attempt references the approved accommodation version by opaque id. /" | named grant | REQUIRED | `school.named_approver.quiz.accommodation` |
+| `lms.quiz.offline_source.configure` | 69:205 "Scope columns and delivery path (cross-spec conventions 8, 9 and 18). Every tenant-scoped table this file proposes or changes (parent, ch..." | named grant | NONE | - |
+| `clinical.medication_policy.configure` | 07:173 "/ Delegation ceiling / Prescriber and administering roles are configured by the school's clinical authority policy; a delegator cannot gr..." | named grant | REQUIRED | - |
+| `developmental_milestone.definition.draft` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | named grant | NONE | `school.named_approver.developmental_milestone` |
+| `placement.appeal_policy.configure` | 92:135 "- The accreditor/programme rule versions (placement required or not, plan structure, minimum evidence, frequency, assessor roles and sche..." | named grant | REQUIRED | - |
+| `tertiary.registration.prepare` | 62:8 "Input: Represent every operational institution - school, college, polytechnic, TVET or university - as one ADR-006 school leaf with versi..." | named grant | NONE | - |
+| `clinical.screening_protocol.approve` | 07:105 "- FR-006 (BP-HEALTH-SCREENING-001): The platform MUST record a consented screening observation under a named approved clinical protocol. ..." | named grant | REQUIRED | - |
+| `staff_subject_assignment.draft` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | named grant | NONE | `school.named_approver.staff_subject_assignment` |
+| `tertiary.registration.fee_policy.configure` | 88:153 "- Fees, payments and refunds belong to the finance lane; this feature only records whether a fee obligation is conditionally required by ..." | named grant | REQUIRED | - |
+| `employment.work_calendar.configure` | 43:204 "/ POST / /staff/{id}/employment-terms / New effective term version (CAS expected_version) / Idempotency-Key + intent_id / tenant + leaf +..." | named grant | NONE | - |
+
+### addendum-clinical (clinical encounter and read ports)
+
+| Capability | Spec sentence (feature:line) | Proposal | MFA | Not with |
+| --- | --- | --- | --- | --- |
+| `CLINICAL_ENCOUNTER_CREATE` | 07:172 "/ Write scope / Encounter, order, administration, emergency action, screening, referral and billing are separate capabilities. A principa..." | named grant, plus the module assignment or relationship check | REQUIRED | - |
+| `CLINICAL_ENCOUNTER_LIST` | 07:171 "/ Read scope / Clinical content (diagnosis, treatment, medication reason, screening values, free text) is readable only by principals hol..." | named grant, plus the module assignment or relationship check | REQUIRED | - |
+| `CLINICAL_MEDICATION_ORDER_LIST` | 07:171 "/ Read scope / Clinical content (diagnosis, treatment, medication reason, screening values, free text) is readable only by principals hol..." | named grant, plus the module assignment or relationship check | REQUIRED | - |
+| `CLINICAL_ENCOUNTER_READ` | 07:171 "/ Read scope / Clinical content (diagnosis, treatment, medication reason, screening values, free text) is readable only by principals hol..." | named grant, plus the module assignment or relationship check | REQUIRED | - |
+| `CLINICAL_MEDICATION_ORDER_READ` | 07:171 "/ Read scope / Clinical content (diagnosis, treatment, medication reason, screening values, free text) is readable only by principals hol..." | named grant, plus the module assignment or relationship check | REQUIRED | - |
+| `CLINICAL_CONTENT_READ` | 07:171 "/ Read scope / Clinical content (diagnosis, treatment, medication reason, screening values, free text) is readable only by principals hol..." | named grant, plus the module assignment or relationship check | REQUIRED | - |
+
+### addendum-timetable (TIMETABLE_CAPABILITY_GRANTS_TOKEN)
+
+| Capability | Spec sentence (feature:line) | Proposal | MFA | Not with |
+| --- | --- | --- | --- | --- |
+| `timetable.draft` | 89:170 "/ Draft operation / catalogued draft capability for the leaf school (timetable officer); can read/write only drafts of that school. /" | named grant | REQUIRED | `timetable.publish` |
+| `timetable.publish` | 89:171 "/ Publish operation / separate publish capability, not implied by draft; conflict-of-interest and separation-of-duty rules per policy (th..." | named grant | REQUIRED | `timetable.draft` |
+| `timetable.view` | 89:172 "/ View operation / learner sees only their own projection; teacher sees assigned classes; parent/guardian sees linked learners only where..." | named grant, plus the module assignment or relationship check | NONE | - |
+| `timetable.withdraw` | 89:173 "/ Withdraw/supersede operation / separate capability and effect; cannot publish. /" | named grant | REQUIRED | - |
+| `timetable.exception.record` | 89:95 "- FR-003 (BP-BLUEPRINT-0515-001): NestJS MUST evaluate collisions against the exact published offering versions and the configured collis..." | named grant | REQUIRED | - |
+| `timetable.utilization.read` | 89:99 "- FR-007 (BP-BLUEPRINT-0516-001): Utilization reporting MUST state scope, interval, source versions and completeness; a report with omitt..." | named grant | NONE | - |
+| `timetable.policy.configure` | 89:93 "- FR-001 (BP-BLUEPRINT-0514-001): The timetable projection model MUST be selected by the institution's configured, versioned allocation p..." | named grant | REQUIRED | - |
+
+### addendum-drafting (platform operations drafting acts)
+
+| Capability | Spec sentence (feature:line) | Proposal | MFA | Not with |
+| --- | --- | --- | --- | --- |
+| `evidence_hold.draft` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | named grant | REQUIRED | `school.named_approver.evidence_hold` |
+| `national_exam_result.draft` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | named grant | REQUIRED | `school.named_approver.national_exam_result` |
+
+### addendum-tvet (TVET request drafting)
+
+| Capability | Spec sentence (feature:line) | Proposal | MFA | Not with |
+| --- | --- | --- | --- | --- |
+| `tvet.assessor_qualification.request` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | named grant | NONE | - |
+| `tvet.placement_record.request` | no spec line on dev names a holder: feature 30 FR-088 (PROVISIONAL) | named grant | NONE | - |
+
+### addendum-records (cloud draft rows: records)
+
+| Capability | Spec sentence (feature:line) | Proposal | MFA | Not with |
+| --- | --- | --- | --- | --- |
+| `record-boundaries.report-card.issue` | 31:72 "As a teacher, school administrator and guardian (when enabled) I want to issue one content-addressed report-card projection from exact pu..." | named grant | REQUIRED | - |
+| `record-boundaries.report-card.reissue` | 31:72 "As a teacher, school administrator and guardian (when enabled) I want to issue one content-addressed report-card projection from exact pu..." | named grant | REQUIRED | - |
+| `transcript.issue` | 90:247 "/ Registrar / issuer / builds and signs artifacts within their school; the signing operation is separate from the preparer; issuer identi..." | named grant | REQUIRED | `transcript.prepare` |
+| `transcript.prepare` | 90:88 "As a learner, registrar and recipient I want to interim/final and official/unofficial to be independent labels, with the as-of source set..." | named grant | NONE | `transcript.issue` |
+| `transcript.request.read` | 90:299 "Portal (MUI v7), registrar and academic office (GradesManager, ReportCardGenerator, university registrar/Dashboard, dean/Dashboard, dvc/D..." | named grant | NONE | - |
+
+### addendum-counseling (cloud draft rows: counseling)
+
+| Capability | Spec sentence (feature:line) | Proposal | MFA | Not with |
+| --- | --- | --- | --- | --- |
+| `counseling.case.read` | 10:571 "* And amendments preserve the original version and authorized professionals see only assigned minimum case data" | named grant, plus the module assignment or relationship check | REQUIRED | - |
+| `counseling.disclose.authorize` | 10:48 "As a disclosure authorizer (a separately authorized professional) I want to authorize a disclosure by naming reason, recipient, lawful ba..." | named grant | REQUIRED | - |
+| `counseling.disclose.request` | 10:185 "/ POST / /counseling/cases/{caseId}/disclosures / RequestDisclosureDto {reason, recipient, lawful_basis_code, fields[], intent_id} / 201 ..." | named grant, plus the module assignment or relationship check | NONE | - |
+| `counseling.note.read` | 10:30 "So that the original wording is preserved, only assigned professionals read it, and administrators and referrers cannot" | named grant, plus the module assignment or relationship check | REQUIRED | - |
+| `counseling.note.write` | 10:28 "As an assigned counsellor I want to create and amend a case note under my assigned counseling purpose" | named grant, plus the module assignment or relationship check | NONE | - |
+| `counseling.plan.write` | 10:38 "As an assigned counsellor I want to create or revise a support plan and share only a recipient-specific action with a teacher" | named grant, plus the module assignment or relationship check | REQUIRED | - |
+| `counseling.referral.create` | 10:18 "As a class teacher (referrer) I want to submit a counseling referral that carries only the minimum fields and then see a permitted status..." | named grant | NONE | - |
+| `counseling.safeguarding.hold` | 10:58 "As a safeguarding lead I want to hold safeguarding evidence under a distinct restricted purpose and retention authority" | named grant | REQUIRED | - |
+| `counseling.safeguarding.read` | 10:191 "/ GET / /counseling/cases/{caseId}/safeguarding-holds / PageQueryDto / 200 Page<HoldDto> / counseling.safeguarding.read plus assignment; ..." | named grant, plus the module assignment or relationship check | REQUIRED | - |
+| `counseling.safety.act` | 10:580 "* When counsellor C shares one support action with teacher T, consent is then revoked (and in a second run T's assignment to learner L en..." | named grant, plus the module assignment or relationship check | REQUIRED | - |
+
+### addendum-people (cloud draft rows: people)
+
+| Capability | Spec sentence (feature:line) | Proposal | MFA | Not with |
+| --- | --- | --- | --- | --- |
+| `employment.capture.configure` | 43:45 "As a security-conscious administrator enabling QR or card capture I want to QR and card events to bind the current person and device or c..." | named grant | REQUIRED | - |
+| `employment.transition.record` | 16:58 "As a HR administrator I want to record resignation, contract end, retirement, death closure or transfer on the actual employee, contract ..." | named grant | REQUIRED | - |
+| `staff.directory.read` | 17:38 "As a ordinary line manager I want to see assignment and contact fields for my reports only" | named grant, plus the module assignment or relationship check | NONE | - |
+
+### addendum-tertiary (cloud draft rows: tertiary registration and hostel)
+
+| Capability | Spec sentence (feature:line) | Proposal | MFA | Not with |
+| --- | --- | --- | --- | --- |
+| `TERTIARY_DRAFT_DELEGATE` | 88:135 "- FR-023 (BP-TERTIARY-REGISTRATION-DRAFT-001; atomic requirement; full-scope proposal, outside the pilot subset): An authorised learner o..." | named grant, plus the module assignment or relationship check | NONE | - |
+| `TERTIARY_REGISTRATION_ADD` | 88:204 "/ Registration actors / The learner (self), or a delegated actor with an explicit current relationship and capability; an advisor or regi..." | named grant, plus the module assignment or relationship check | REQUIRED | - |
+| `TERTIARY_REGISTRATION_CORRECT` | 88:204 "/ Registration actors / The learner (self), or a delegated actor with an explicit current relationship and capability; an advisor or regi..." | named grant, plus the module assignment or relationship check | REQUIRED | - |
+| `TERTIARY_REGISTRATION_DROP` | 88:204 "/ Registration actors / The learner (self), or a delegated actor with an explicit current relationship and capability; an advisor or regi..." | named grant, plus the module assignment or relationship check | REQUIRED | - |
+| `TERTIARY_REGISTRATION_SUBMIT` | 88:204 "/ Registration actors / The learner (self), or a delegated actor with an explicit current relationship and capability; an advisor or regi..." | named grant, plus the module assignment or relationship check | REQUIRED | - |
+| `TERTIARY_REGISTRATION_SWAP` | 88:204 "/ Registration actors / The learner (self), or a delegated actor with an explicit current relationship and capability; an advisor or regi..." | named grant, plus the module assignment or relationship check | REQUIRED | - |
+| `TERTIARY_REGISTRATION_WITHDRAW` | 88:204 "/ Registration actors / The learner (self), or a delegated actor with an explicit current relationship and capability; an advisor or regi..." | named grant, plus the module assignment or relationship check | REQUIRED | - |
+
+### addendum-other (cloud draft rows: communication)
+
+| Capability | Spec sentence (feature:line) | Proposal | MFA | Not with |
+| --- | --- | --- | --- | --- |
+| `communication.outbox.read` | 09:216 "/ GET / /communication/dispatches/{id} / none / 200 {states per recipient and channel; verified cost_minor as exact integer text with ISO..." | named grant | NONE | - |
 
 ## 4. Bindings that are not capability grants
 

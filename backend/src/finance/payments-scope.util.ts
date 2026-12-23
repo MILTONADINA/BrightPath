@@ -108,8 +108,8 @@ export async function resolveAccessibleStudentIds(
   tenantId: string,
   userRoles: string[],
 ): Promise<string[] | null> {
-  const isEndUserOnly =
-    userRoles.length > 0 && userRoles.every((r) => LEARNER_ROLES.has(r));
+  // FR-009.a: no role is not staff; it sees its own and linked students only.
+  const isEndUserOnly = userRoles.every((r) => LEARNER_ROLES.has(r));
   if (!isEndUserOnly) return null; // staff: no student restriction
 
   const [selfRows, guardianRows] = await Promise.all([

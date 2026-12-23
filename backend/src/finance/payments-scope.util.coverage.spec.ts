@@ -187,15 +187,12 @@ describe('resolveAccessibleStudentIds', () => {
   };
   beforeEach(() => jest.resetAllMocks());
 
-  it('returns null (no restriction) for staff and empty roles', async () => {
+  it('returns null (no restriction) for staff', async () => {
     await expect(
       resolveAccessibleStudentIds(prisma as never, 'u1', 't1', [
         'admin',
         'parent',
       ]),
-    ).resolves.toBeNull();
-    await expect(
-      resolveAccessibleStudentIds(prisma as never, 'u1', 't1', []),
     ).resolves.toBeNull();
     expect(prisma.students.findMany).not.toHaveBeenCalled();
   });

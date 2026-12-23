@@ -9,7 +9,7 @@ import {
   type IssuePermissionBody,
   type PermissionChoice,
 } from './named-permissions-api';
-import { isoDay, latestEndDay, windowInstants } from './permission-window';
+import { isoDay, latestEndDay, latestEndNote, windowInstants } from './permission-window';
 
 const nameOf = (person: GrantablePerson) => person.display_name ?? 'Unnamed person';
 
@@ -120,7 +120,7 @@ export function NamedPermissionForm({
           required
           value={until}
           disabled={disabled}
-          helperText={`At the latest ${latest}`}
+          helperText={latestEndNote(new Date(), appointmentEnd)}
           slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: from || today, max: latest } }}
           onChange={(event) => setUntil(event.target.value)}
         />
@@ -143,7 +143,7 @@ export function NamedPermissionForm({
             capability: choice.capability,
             person_id: person.id,
             reason: reason.trim(),
-            ...windowInstants(from, until, new Date()),
+            ...windowInstants(from, until, new Date(), appointmentEnd),
           })
         }
       >

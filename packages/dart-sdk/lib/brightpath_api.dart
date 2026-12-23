@@ -3474,6 +3474,12 @@ export 'package:brightpath_api/src/model/progression_decisions_controller_histor
 export 'package:brightpath_api/src/model/progression_decisions_controller_list200_response.dart';
 export 'package:brightpath_api/src/model/progression_decisions_controller_record201_response.dart';
 export 'package:brightpath_api/src/model/progression_decisions_controller_reenter201_response.dart';
+export 'package:brightpath_api/src/model/progression_policies_controller_draft201_response.dart';
+export 'package:brightpath_api/src/model/progression_policies_controller_list200_response.dart';
+export 'package:brightpath_api/src/model/progression_policy_approval_dto.dart';
+export 'package:brightpath_api/src/model/progression_policy_draft_dto.dart';
+export 'package:brightpath_api/src/model/progression_policy_page_dto.dart';
+export 'package:brightpath_api/src/model/progression_policy_view_dto.dart';
 export 'package:brightpath_api/src/model/promote_enrollments_dto.dart';
 export 'package:brightpath_api/src/model/propose_exam_seat_plan_dto.dart';
 export 'package:brightpath_api/src/model/provider_callback_controller_receive200_response.dart';

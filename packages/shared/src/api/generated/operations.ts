@@ -11437,6 +11437,46 @@ export const API_OPERATIONS = {
       'x-brightpath-operation': 'PROGRESSION_REENTRY_RECORD',
     },
   },
+  ProgressionPoliciesController_approve: {
+    method: 'POST',
+    path: '/api/v1/progression/policy-versions/{id}/approve',
+    tags: ['Learner membership'],
+    extensions: {
+      'x-brightpath-capabilities': [],
+      'x-brightpath-effect': 'ZERO_OR_ONE',
+      'x-brightpath-operation': 'PROGRESSION_POLICY_APPROVE',
+    },
+  },
+  ProgressionPoliciesController_draft: {
+    method: 'POST',
+    path: '/api/v1/progression/policy-versions',
+    tags: ['Learner membership'],
+    extensions: {
+      'x-brightpath-capabilities': [],
+      'x-brightpath-effect': 'ZERO_OR_ONE',
+      'x-brightpath-operation': 'PROGRESSION_POLICY_DRAFT',
+    },
+  },
+  ProgressionPoliciesController_list: {
+    method: 'GET',
+    path: '/api/v1/progression/policy-versions',
+    tags: ['Learner membership'],
+    extensions: {
+      'x-brightpath-capabilities': [],
+      'x-brightpath-effect': 'NONE',
+      'x-brightpath-operation': 'PROGRESSION_POLICY_LIST',
+    },
+  },
+  ProgressionPoliciesController_read: {
+    method: 'GET',
+    path: '/api/v1/progression/policy-versions/{id}',
+    tags: ['Learner membership'],
+    extensions: {
+      'x-brightpath-capabilities': [],
+      'x-brightpath-effect': 'NONE',
+      'x-brightpath-operation': 'PROGRESSION_POLICY_READ',
+    },
+  },
   ProviderCallbackController_receive: {
     method: 'POST',
     path: '/api/v1/integrations/callbacks/{providerOperation}',

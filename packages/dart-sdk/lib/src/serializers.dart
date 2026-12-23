@@ -3284,6 +3284,12 @@ import 'package:brightpath_api/src/model/progression_decisions_controller_histor
 import 'package:brightpath_api/src/model/progression_decisions_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/progression_decisions_controller_record201_response.dart';
 import 'package:brightpath_api/src/model/progression_decisions_controller_reenter201_response.dart';
+import 'package:brightpath_api/src/model/progression_policies_controller_draft201_response.dart';
+import 'package:brightpath_api/src/model/progression_policies_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/progression_policy_approval_dto.dart';
+import 'package:brightpath_api/src/model/progression_policy_draft_dto.dart';
+import 'package:brightpath_api/src/model/progression_policy_page_dto.dart';
+import 'package:brightpath_api/src/model/progression_policy_view_dto.dart';
 import 'package:brightpath_api/src/model/promote_enrollments_dto.dart';
 import 'package:brightpath_api/src/model/propose_exam_seat_plan_dto.dart';
 import 'package:brightpath_api/src/model/provider_callback_controller_receive200_response.dart';
@@ -8522,6 +8528,12 @@ part 'serializers.g.dart';
   ProgressionDecisionsControllerList200Response,
   ProgressionDecisionsControllerRecord201Response,
   ProgressionDecisionsControllerReenter201Response,
+  ProgressionPoliciesControllerDraft201Response,
+  ProgressionPoliciesControllerList200Response,
+  ProgressionPolicyApprovalDto,
+  ProgressionPolicyDraftDto,
+  ProgressionPolicyPageDto,
+  ProgressionPolicyViewDto,
   PromoteEnrollmentsDto,
   ProposeExamSeatPlanDto,
   ProviderCallbackControllerReceive200Response,

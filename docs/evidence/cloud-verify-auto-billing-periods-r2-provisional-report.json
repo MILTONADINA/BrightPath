@@ -1,18 +1,9 @@
 {
   "verdict": "FIX",
-  "verdict_line": "FIX: PBR-5's lapse exemption never ends, so a once-lapsed school can skip periods and keep full access; PBR-3 is not built; the stack turns gates [62] [72] [73] red on dev and the two new tables have no Prisma model. No tenant leak, authority change or admission found.",
+  "verdict_line": "FIX: PBR-3 is not built; the stack turns gates [62] [72] red on dev and worsens [73]; the two new tables have no Prisma model; and a once-lapsed school can skip periods and keep full access (needs a CTO ruling). No tenant leak, authority change or admission found.",
   "head": "7549ba43527b6bcda084f441e8030b2a3bb4dc69",
   "base": "d366ff9af35dee758c8ccda38d7aa4c1d64f6ad9",
   "findings": [
-    {
-      "file": "backend/src/platform-billing/billing-payment.helper.ts",
-      "line": 51,
-      "clause": "PBR-5 (features/feature-93, FR-010)",
-      "severity": "high",
-      "command": "temporary spec src/platform-billing/zz-verifier-probe.spec.ts on the in-memory fixture, removed after: pnpm --filter backend exec jest src/platform-billing/zz-verifier-probe.spec.ts --maxWorkers=2",
-      "last_line": "PROBE paid period 6 only; periods 3 and 5 still unpaid {\"periods\":6,\"paid\":[\"2\",\"4\",\"6\"],\"standing\":\"full\"} ; control (opening period paid, period 2 skipped): {\"paid\":[\"1\",\"3\"],\"standing\":\"read_only\"}",
-      "what": "The lapse exemption never ends. The opening period stays unpaid for good, so EVERY later payment of a current period is marked endsTrialLapse, and billing-standing.helper.ts:33-43 then drops all earlier dues. A school that once lapsed its trial can skip every other period (or many in a row), pay only the current one and return to full access each time. A school that never lapsed stays read_only for the same skip. PBR-5 is about a lapsed trial school regaining access; after it has recovered, a later missed period should block until paid, as for any school. No committed test pays a second time after recovery. Repair: the marker is set only while no earlier payment has already ended the lapse (and add that test)."
-    },
     {
       "file": "backend/src/platform-billing/billing-period.store.ts",
       "line": 40,
@@ -29,7 +20,7 @@
       "severity": "high",
       "command": "gate sections [62] [72] [73] of scripts/ci-local-gates.sh, run on a local scratch merge of this head into origin/dev (never pushed)",
       "last_line": "[62] new violation platform_billing_periods: no-rls ; [72] NEW FR-008 UNREGISTERED_JSON_EXTENSION platform_billing_periods.snapshot ; [73] platform_billing_standing_revisions: POLICY_MISSING - no CREATE POLICY",
-      "what": "The piece does not stand alone against origin/dev. Those three gates are green on dev ([73] has one older mutation-proof failure there, 38/39) and go red with this stack (35/39). The cause is this migration, which came with the base pieces, not the builder's own commits: it enables row security through a DO/EXECUTE loop, creates no policy, declares no restore note or closed catalogue class. The builder's own migration adds nothing to these reds. The file is not on dev yet; [73] reads each new file statically, so a later forward migration cannot clear it."
+      "what": "The piece does not stand alone against origin/dev. [62] and [72] are green on dev and go red with this stack. [73] already fails on dev on one mutation-proof case (38/39, the review itself passes); with this stack four cases fail (35/39) and the migration review itself fails too. The cause is this migration, which came with the base pieces, not the builder's own commits: it enables row security through a DO/EXECUTE loop, creates no policy, declares no restore note or closed catalogue class. The builder's own migration adds nothing to these reds. The file is not on dev yet; [73] reads each new file statically, so a later forward migration cannot clear it."
     },
     {
       "file": "supabase/migrations/20261223093000_platform_billing_provisional_rules.sql",
@@ -39,6 +30,15 @@
       "command": "node scripts/check-new-table.mjs --base d366ff9a",
       "last_line": "FAIL  S5 Prisma model  [backend/prisma/schema.prisma [60] [72]]  (for platform_billing_quotes and for platform_billing_quote_charges)",
       "what": "Both new tables have no Prisma model. scripts/migration-replay-known-reverse-tables.txt states that a new table without a model fails gate [60]; the replay itself needs Docker and was not run, so the [60] red is read from that rule, the S5 red is run. The builder lists it under owner_must_add (schema.prisma is outside the lane). Adding the models may also make [72] ask for a JSON extension registration for platform_billing_quotes.snapshot."
+    },
+    {
+      "file": "backend/src/platform-billing/billing-payment.helper.ts",
+      "line": 51,
+      "clause": "PBR-5 (features/feature-93, FR-010)",
+      "severity": "high",
+      "command": "temporary spec src/platform-billing/zz-verifier-probe.spec.ts on the in-memory fixture, removed after: pnpm --filter backend exec jest src/platform-billing/zz-verifier-probe.spec.ts --maxWorkers=2",
+      "last_line": "PROBE paid period 6 only; periods 3 and 5 still unpaid {\"periods\":6,\"paid\":[\"2\",\"4\",\"6\"],\"standing\":\"full\"} ; control (opening period paid, period 2 skipped): {\"paid\":[\"1\",\"3\"],\"standing\":\"read_only\"}",
+      "what": "The lapse exemption never ends. The opening period stays unpaid, so EVERY later payment of a current period is marked endsTrialLapse, and billing-standing.helper.ts:33-43 then drops all earlier dues. A school that once lapsed its trial can skip every other period (or many in a row), pay only the current one and return to full access each time, while a school that never lapsed stays read_only for the same skip. The spec text the builder wrote can be read either way: 'a later missed renewal has the ordinary grace' says a recovered school is treated as usual, while 'Older unpaid periods stay recorded and unpaid; they no longer stop access' read literally covers any period older than the one just paid. The ruling itself speaks only of 'a lapsed trial school'. This needs a CTO ruling because the repair changes a money rule. If the exemption is meant to be one-time, set the marker only while no earlier payment has ended the lapse, and test a second skip. No committed test pays a second time after recovery."
     },
     {
       "file": "backend/src/platform-billing/billing-quote.helper.ts",
@@ -163,7 +163,7 @@
     },
     {
       "criterion": "PBR-5",
-      "result": "FAIL: recovery works, but the exemption is permanent",
+      "result": "OPEN: recovery works and its tests fail without it; whether the exemption may last for good needs a CTO ruling",
       "proof": "mutants no recovery (3 fail), old debts still block (3), ended period counts (1) are killed; probe shows repeat skipping keeps full access"
     },
     {
@@ -218,7 +218,7 @@
     }
   ],
   "gates": {
-    "how": "each section of scripts/ci-local-gates.sh run unchanged with the script's own helper functions; reds rerun at d366ff9a, origin/dev and a scratch merge. No baseline, allow or exception entry added.",
+    "how": "each section of scripts/ci-local-gates.sh run unchanged with the script's own helper functions; reds rerun at d366ff9a, origin/dev and a scratch merge. No baseline, allow or exception entry added. The base, dev and merge worktrees shared this head's installed dependencies and generated Prisma client.",
     "green_at_head": {
       "1": "PASS (1330 files)",
       "2": "PASS: 8231 source files scanned with four per-tree floors",
@@ -228,7 +228,6 @@
       "14": "PASS",
       "16": "PASS",
       "34b": "PASS (improved)",
-      "36": "PASS: 627 Flutter test files, 0 orphans (at this head [36] scans portal and Flutter, not backend)",
       "37": "PASS: 19825 source files, every role-rank call site is declared",
       "43": "PASS",
       "47": "PASS: 3097 Prisma date/money native types match 474 applied tables",
@@ -249,12 +248,14 @@
       "99": "security inventories: current",
       "15a (backend part)": "lint:ci exit 0",
       "tsc": "exit 0",
-      "backend build": "PASS: backend build artifact is complete (8018 source modules, 8018 emitted modules)"
+      "backend build": "PASS: backend build artifact is complete (8018 source modules, 8018 emitted modules)",
+      "36": "PASS: 3387 portal test files, 61 portal Playwright suites, 10 marketing suites, 7173 backend suites and 627 Flutter test files, 0 orphans",
+      "44 (behavioural part)": "PASS: behavioural proofs and selftest; only the cross-surface part of [44] is red (below)"
     },
     "red_from_this_stack": {
       "62": "new violation platform_billing_periods: no-rls (green on dev, red on the merge)",
       "72": "NEW FR-008 UNREGISTERED_JSON_EXTENSION platform_billing_periods.snapshot (green on dev, red on the merge)",
-      "73": "POLICY_MISSING - no CREATE POLICY; mutation proof 35/39 (dev alone 38/39)"
+      "73": "POLICY_MISSING - no CREATE POLICY; dev alone fails one mutation-proof case (38/39), the merge fails four (35/39) and the review itself"
     },
     "red_not_from_this_piece": {
       "8": "2 new semgrep fingerprints in two portal test files; merge with dev: 0 findings, green",
@@ -265,7 +266,7 @@
       "68": "2 reference-name findings in portal evidence files; same at d366ff9a; merge green",
       "89": "finance-student-statement.guard.ts has no admission proof; same at d366ff9a; merge green",
       "84": "whole repo-contract suite: 540 passed, 1 failed (surface-repo-conformance openapi digest); the same test fails at d366ff9a and passes 18/18 on the merge",
-      "6": "compile and build are green. Five sub-suites of the section fail: four for missing tools here (initdb not on PATH, /usr/bin/ssh-keygen absent) and the release artifact HTTP census (2751 !== 2756 routes), not run at base or merge; the piece adds no controller or module, so it cannot change the route count"
+      "6": "compile and build are green. Five sub-suites of the section fail: four for missing tools here (initdb not on PATH, /usr/bin/ssh-keygen absent) and the release artifact HTTP census (2751 !== 2756 routes). The census was not run at base or merge: it is attributed by reasoning only, because 'git diff --name-only d366ff9a...7549ba43' lists no module or controller file and no backend/src file outside platform-billing imports that folder"
     }
   },
   "standalone": {

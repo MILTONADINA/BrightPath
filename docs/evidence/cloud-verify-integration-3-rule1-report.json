@@ -1,0 +1,124 @@
+{
+  "verdict": "FIX",
+  "head": "8d4a15fad7eae33f171fad4c873c784ede161793",
+  "base_branch": "feature/q-integration-3-20261223",
+  "dev_head_seen": "c2d77b06cecd141c73ccb6687c96f869c91f3ddf",
+  "rule1_review": {
+    "entry": "BP-PROGRESSION-POLICY-001",
+    "answer": "NOT SAFE",
+    "reason": "The pending-registration list entry under review is not in this head. PENDING_REGISTRATION holds 7 rows (BM-041) and none for BP-PROGRESSION-POLICY-001, so the rule test is red: 'Tests: 1 failed, 13 passed, 14 total' (the brief expects 18 of 18). The four disabled rows themselves admit nobody (points a and b hold)."
+  },
+  "criteria": [
+    {
+      "id": "a",
+      "asks": "A release-restricted runtime, a production build and a missing or unknown marker each refuse all four routes",
+      "result": "HOLDS",
+      "evidence": "Temporary probe (then deleted) through the spec's own wiring, all four routes, for NODE_ENV=production, NODE_ENV=staging-unknown, NODE_ENV deleted and VERCEL=1: 16 of 16 answered 503 RELEASE_AUTHORITY_UNAVAILABLE, 0 rows written. Code: isReleaseRestrictedRuntime (backend/src/common/guards/release-admission.guard.ts:174) restricts anything not exactly development or test, and any Vercel marker; no handler of ProgressionPoliciesController carries a probe or release-control exemption.",
+      "limits": "Run with no signed boot policy installed (uninstalledBootSource). A signed manifest that lists these ids was not tried. The committed spec drives only POST draft through HTTP; the other three rows are checked at decideCatalogueGate only."
+    },
+    {
+      "id": "b",
+      "asks": "The pending id is in no first-school list, profile, register, receipt or signed file, and no release root selects these rows",
+      "result": "HOLDS",
+      "evidence": "git grep finds no progression policy id or route in docs/product (register, profiles, receipts), auth/role-grants, identity, release-authority, subscriptions or deploy. releaseLists() is list A + BP-RELEASE-TCB-001 + IDENTITY_REQUIREMENT_IDS + ACTIVE_RELEASE_PROFILE.enabled_operation_ids (empty). The rows have dependencies [] and no row depends on them. The practice allowlist() (deploy/selfhost/practice/practice-root-core.cjs:113) takes list A requirements or TCB_ALLOWED ids; publication mode adds a fixed id list; none is a progression policy id. The rule test's 'entry a root can enable' case passes at this head without any pending exemption for these rows."
+    },
+    {
+      "id": "c",
+      "asks": "The list is closed: any other unregistered id still fails the rule test",
+      "result": "HOLDS for closure; the entry itself is absent",
+      "evidence": "At head the four progression rows fail the entries rule. With four list rows added temporarily: 'Tests: 18 passed, 18 total'. Throwaway BP-THROWAWAY-001 on assessments.assessment.read: 'Tests: 1 failed, 17 passed, 18 total'. Throwaway on the four progression rows while listed: 'Tests: 2 failed, 16 passed, 18 total'. All edits restored; git status was clean."
+    },
+    {
+      "id": "d",
+      "asks": "The rows' classifications (effect, tenancy, paging for the list) are truthful",
+      "result": "DOES NOT HOLD (paging); effect and tenancy hold",
+      "evidence": "Paging: release-catalogue-list-paging.census.spec.ts is red: 'GET /api/v1/progression/policy-versions: NO_MODE, NO_SOURCE' ('Tests: 1 failed, 16 passed, 17 total'). Effect: ZERO_OR_ONE and INTENT_ID for the two POSTs and NONE for the two GETs match progression-policy-effect.helper.ts (one transaction, one intent row per effect). Tenancy: every policy-version and intent query read carries tenant_id and organization_id from the session; G3.3 catalogue-scope 10/10, G3.3 first-half 194/194, separation-of-duty 6/6. Label: the gate 'school-named-approver' on draft, list and read is narrower than the code (see F5)."
+    },
+    {
+      "id": "e",
+      "asks": "Does the admitting test prove anything real, or should it be worded 'would admit'",
+      "result": "Word it 'would admit'",
+      "evidence": "The compiled set is empty, so LearnerMembershipOperationGuard answers 404 in every runtime. More than that: LEARNER_MEMBERSHIP_OPERATION_ROWS gives PROGRESSION_POLICY_* no rows (learner-membership-operations.ts:324), so admittedLearnerMembershipOperations throws 'no-owned-requirement' (line 340) if anyone lists one. The spec's useValue override (progression-policy.entries.spec.ts:141) skips that factory, so it admits in a state no build can reach today. The set is the input of a release guard, so 'not a guard' is only literally true. What the case does show: outside a restricted runtime, with that gate filled, a grant-only named approver passes the named-approver check and writes one draft; and the global release guards still refuse when the set is filled."
+    }
+  ],
+  "six_point_bar": {
+    "1_real_route_test": "partly: only POST draft is driven through HTTP in the catalogue spec, with the enabled set overridden",
+    "2_stored_holder_admitted_in_real_wiring": "does not hold: no runtime admits anyone",
+    "3_screen_capability_ids": "not judged: no screen in this piece",
+    "4_admitting_record_written_by_a_product_chain": "not checked: the spec seeds the naming grant directly",
+    "5_way_in": "not judged: no screen in this piece",
+    "6_needed_record_producible": "not checked"
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "blocks",
+      "title": "The pending-registration entry is missing; the rule test is red",
+      "where": "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts:78",
+      "detail": "Rows progression.policy.version.draft, .approve, .versions.list and .version.read cite the unregistered BP-PROGRESSION-POLICY-001. The message of commit 64dd550c4 describes the pending id, but that commit touches neither this file nor feature 22. Likely the edits were never committed where it was built.",
+      "fix": "Before '] as const;' add four rows, each { operation, requirement: 'BP-PROGRESSION-POLICY-001', binding, ledger: 'BM-111' }: progression.policy.version.draft = POST /api/v1/progression/policy-versions; progression.policy.version.approve = POST /api/v1/progression/policy-versions/:id/approve; progression.policy.versions.list = GET /api/v1/progression/policy-versions; progression.policy.version.read = GET /api/v1/progression/policy-versions/:id. Verified here: 18 of 18."
+    },
+    {
+      "id": "F2",
+      "severity": "blocks",
+      "title": "Cataloguing the list read turns the paging census (INV-VERIFY-202) red",
+      "where": "backend/src/learner-membership/dto/progression-policy.dto.ts:145",
+      "detail": "ProgressionPolicyPageDto is { data, next_cursor, complete } with no required 'pagination' mode (NO_MODE). NO_SOURCE is because backend/operation-catalogue.json has none of the four routes (grep count 0): generated files are not yet regenerated. Regeneration alone will not clear NO_MODE. This is a .spec.ts file, so the default backend jest run includes it.",
+      "fix": "Declare a required pagination field (LIVE_KEYSET) on the page DTO, return it from listPolicyVersions, then run the generators in the order CLAUDE.md gives and rerun this census."
+    },
+    {
+      "id": "F3",
+      "severity": "fix",
+      "title": "Feature 22 does not cite the id as pending registration",
+      "where": "features/feature-22-learner-membership.md:105",
+      "detail": "The FR-012 policy publication line names neither BP-PROGRESSION-POLICY-001 nor BM-111.",
+      "fix": "Add the pending-registration citation to that line."
+    },
+    {
+      "id": "F4",
+      "severity": "minor",
+      "title": "The 'absent environment marker' case does not test an absent marker",
+      "where": "backend/src/release-catalogue/fragments/progression-policy.entries.spec.ts:185",
+      "detail": "jest.replaceProperty assigns the value, and process.env turns undefined into the string \"undefined\" (observed: typeof=string value=\"undefined\"). The case is a second unknown marker. The behaviour with NODE_ENV deleted is still a refusal (point a).",
+      "fix": "Delete process.env.NODE_ENV for that case and restore it afterwards."
+    },
+    {
+      "id": "F5",
+      "severity": "minor",
+      "title": "Gate label narrower than the check on draft, list and read",
+      "where": "backend/src/release-catalogue/fragments/progression-policy.entries.ts and the inline copy in release-catalogue.entries.ts",
+      "detail": "requirePolicyAuthor (progression-policy-author.helper.ts) admits a named approver OR a holder of the school-issued progression.policy.approve operation grant. Only approve is named-approver only.",
+      "fix": "Label those three rows to say 'named approver or approve-grant holder', in both copies."
+    }
+  ],
+  "follow_ups": [
+    "Assert the exact 503 RELEASE_AUTHORITY_UNAVAILABLE in the refusal cases (now status >= 400 and /^RELEASE/) and drive all four routes.",
+    "Once the four rows are listed, pending() exempts them in the 'entry a root can enable' case, so that case would no longer catch a root that reached them. Consider dropping the exemption there.",
+    "To activate later, registering the requirement is not enough: LEARNER_MEMBERSHIP_OPERATION_ROWS must name it and its global applicability cells must not be PENDING."
+  ],
+  "tests_run": [
+    { "file": "release-list-cites-registered-rows.repo-contract.test.ts (jest.repo-contract.config.js)", "at_head": "Tests: 1 failed, 13 passed, 14 total" },
+    { "file": "fragments/progression-policy.entries.spec.ts", "at_head": "Tests: 5 passed, 5 total" },
+    { "file": "release-catalogue-list-paging.census.spec.ts", "at_head": "Tests: 1 failed, 16 passed, 17 total" },
+    { "file": "G3.3.catalogue-scope-census.spec.ts", "at_head": "Tests: 10 passed, 10 total" },
+    { "file": "G3.3.first-half-operations.spec.ts", "at_head": "Tests: 194 passed, 194 total" },
+    { "file": "separation-of-duty.census.spec.ts", "at_head": "Tests: 6 passed, 6 total" },
+    { "file": "release-operation-disabled.census.G5.5.spec.ts", "at_head": "Tests: 6 passed, 6 total" },
+    { "file": "release-catalogue-fr-007.spec.ts", "at_head": "Tests: 6 passed, 6 total" }
+  ],
+  "check_lines": [
+    "PASS: 8391 backend files, 1724 findMany calls, zero unbounded",
+    "PASS: 8292 source files scanned with four per-tree floors"
+  ],
+  "owner_questions": [],
+  "notes": [
+    "The brief's file name says 'held'; its title says 'wanted now' and it was assigned by name, so it was done.",
+    "A local guard refused 'git checkout -b'; the branch was cut with 'git switch -c' on a clean tree."
+  ],
+  "not_done": [
+    "No other census or suite was run, so other reds from cataloguing these rows are not ruled out.",
+    "Whether the naming grant the spec seeds matches what the approver nomination route writes was not checked.",
+    "The reads' audit_policy 'denial-audited-no-payload' was not traced to a denial audit writer.",
+    "No type check: no product file was changed. No generated-file freshness gate was run."
+  ]
+}

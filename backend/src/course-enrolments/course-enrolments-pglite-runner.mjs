@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { replayChain } from '../../../scripts/lib/pglite-whole-chain-replay.mjs';
 
-const input = JSON.parse(readFileSync(0, 'utf8'));
+const input = JSON.parse(readFileSync(0).toString('utf8'));
 const { migrationsDir, migration, before, steps } = input;
 
 const { db, files, failures } = await replayChain(migrationsDir, {

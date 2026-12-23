@@ -6,8 +6,12 @@ import { assertOwnerRemainsAfterUserRemoval } from '../auth/tenant-owner-continu
 import { rolesGrantIdentityCapability } from '../common/capabilities/identity.capabilities';
 import { bumpPrincipalAuthority } from '../tenancy-lifecycle/authority-generation-bump.helper';
 import { ErrorCode } from '../common/errors/error-codes';
+import { asPrisma } from '../common/testing/in-memory-where';
+import { IdentityAccountService } from './identity-account.service';
 import {
+  ACCOUNT_STATUS_CUSTODY,
   ACCOUNT_STATUS_EDGES,
+  type AccountStatusCustody,
   type AccountStatusEdges,
 } from './identity-account-status-edges.token';
 import {
@@ -24,8 +28,10 @@ import {
   SUBJECT,
   T1,
   T2,
+  REASONS,
   baseWorld,
   body,
+  grant,
   request,
   role,
   service,
@@ -564,44 +570,69 @@ describe('AC7 the actor stays inside their own authority', () => {
   });
 });
 
-describe('AC8 one status per identity: no reach into another tenant', () => {
-  const grant = (tenant_id: string | null) => ({
-    principal_id: SUBJECT,
-    tenant_id,
-    organization_id: null,
-    role: null,
+describe('AC8 the shipped binding proves no status to be this tenant alone', () => {
+  const bound = () => {
+    const providers = Reflect.getMetadata(
+      MODULE_METADATA.PROVIDERS,
+      IdentityModule,
+    ) as Array<{ provide?: unknown; useValue?: unknown }>;
+    return providers.find(
+      (p) => p.provide !== undefined && p.provide === ACCOUNT_STATUS_CUSTODY,
+    );
+  };
+
+  it('binds a source that answers not proven without touching the database', async () => {
+    expect(bound()?.useValue).toEqual(expect.any(Function));
+    const w = statusWorld();
+    const source = bound()?.useValue as AccountStatusCustody;
+    await expect(source(asPrisma(w.tx), T1, SUBJECT)).resolves.toBe(false);
+    expect(w.tx.$queryRaw).not.toHaveBeenCalled();
+    expect(w.tx.user_roles.findMany).not.toHaveBeenCalled();
+    expect(w.tx.access_grants.findMany).not.toHaveBeenCalled();
   });
 
-  it.each([
+  it.each<[string, (data: World) => void]>([
+    ['nothing elsewhere', () => undefined],
     [
       'a role in another tenant',
-      (d: World) => d.user_roles.push(role(SUBJECT, 'teacher', null, T2)),
+      (d) => d.user_roles.push(role(SUBJECT, 'teacher', null, T2)),
     ],
     [
       'a platform role',
-      (d: World) =>
-        d.user_roles.push(role(SUBJECT, 'platform_admin', null, null)),
+      (d) => d.user_roles.push(role(SUBJECT, 'platform_admin', null, null)),
     ],
     [
       'a canonical grant in another tenant',
-      (d: World) => d.access_grants.push(grant(T2)),
+      (d) => d.access_grants.push(grant(SUBJECT, null, null, T2)),
     ],
     [
       'a canonical platform grant',
-      (d: World) => d.access_grants.push(grant(null)),
+      (d) => d.access_grants.push(grant(SUBJECT, null, null, null)),
     ],
-  ])('refuses an account holding %s', async (_n, add) => {
+  ])('refuses an account with %s and writes nothing', async (_n, add) => {
     const data = baseWorld();
     add(data);
     const w = statusWorld(data);
     const before = structuredClone(w.data);
-    await expect(
-      service(w, EVERY_EDGE).applyStatusTransition(
-        request(),
-        SUBJECT,
-        body('suspended'),
+    // The module's binding, then the service's own default.
+    for (const svc of [
+      service(
+        w,
+        EVERY_EDGE,
+        REASONS,
+        bound()?.useValue as AccountStatusCustody | undefined,
       ),
-    ).rejects.toMatchObject(FORBIDDEN_EDGE);
+      new IdentityAccountService(
+        asPrisma(w.prisma),
+        undefined,
+        EVERY_EDGE,
+        REASONS,
+      ),
+    ]) {
+      await expect(
+        svc.applyStatusTransition(request(), SUBJECT, body('suspended')),
+      ).rejects.toMatchObject(FORBIDDEN_EDGE);
+    }
     untouched(w, before);
   });
 
@@ -618,7 +649,7 @@ describe('AC8 one status per identity: no reach into another tenant', () => {
         SUBJECT,
         body('suspended'),
       ),
-    ).rejects.toMatchObject(FORBIDDEN_EDGE);
+    ).resolves.toMatchObject({ to_status: 'suspended' });
   });
 });
 

@@ -34,8 +34,8 @@ describe('FR-016 account status transition on the migration schema (PGlite)', ()
     'a status that changed after the read writes nothing',
     'the final tenant owner cannot be suspended',
     'an owner who cannot act does not count as a remaining owner',
-    'an account with a role row in another tenant is refused',
-    'an account with a canonical grant in another tenant is refused',
+    'an account with a role row in another tenant answers like one held here only',
+    'an account with a canonical grant in another tenant answers like one held here only',
     'no account reactivates itself by a hyphenless or braced id',
     'no account changes its own status on any edge',
     'a hyphenless subject id still queues a provider revoke the drain can read',
@@ -51,7 +51,7 @@ describe('FR-016 account status transition on the migration schema (PGlite)', ()
     'an owner row whose profile is in another tenant is no successor',
     'an owner of another tenant only is not this tenant owner',
     'no school or role of another tenant is read back',
-    'a revoked grant neither raises the ceiling nor counts as reach',
+    'a revoked grant does not raise the ceiling',
     'every role and grant write locks the identity row in the database',
   ])('%s', (name) => {
     expect(results[name]).toBe('pass');

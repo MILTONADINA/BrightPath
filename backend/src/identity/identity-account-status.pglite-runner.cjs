@@ -20,6 +20,13 @@ const {
   parseOwedProviderRevoke,
 } = require('../auth/provider-session-revoke-owed.helper');
 const { ACCOUNT_STATUSES } = require('./identity-account-status.rules');
+const {
+  UNSOURCED_ACCOUNT_STATUS_CUSTODY,
+} = require('./identity-account-status-edges.token');
+
+// Stands in for a bound source that answers "this status is this tenant's
+// alone to change". Production binds UNSOURCED_ACCOUNT_STATUS_CUSTODY.
+const SOLE_CUSTODY = async () => true;
 
 // OWNER-GRANT-001 is undecided, so the shipped capability table is empty and
 // the product refuses everybody. This test table stands in for the decision.
@@ -273,7 +280,12 @@ async function main() {
   let intent = 100;
   const apply = (subject, to, over = {}) =>
     applyAccountStatusTransition(
-      { prisma: over.prisma ?? prisma, edges: EDGES, reasonCodes: REASONS },
+      {
+        prisma: over.prisma ?? prisma,
+        edges: EDGES,
+        reasonCodes: REASONS,
+        custody: over.custody ?? SOLE_CUSTODY,
+      },
       { tenantId: TENANT, actorId: over.actor ?? ADMIN },
       subject,
       {
@@ -445,7 +457,12 @@ async function main() {
       );
       await assert.rejects(
         applyAccountStatusTransition(
-          { prisma, edges: EDGES, reasonCodes: REASONS },
+          {
+            prisma,
+            edges: EDGES,
+            reasonCodes: REASONS,
+            custody: SOLE_CUSTODY,
+          },
           { tenantId: TENANT, actorId: caps },
           caps.toUpperCase(),
           { intent_id: id(60), to_status: 'active', reason_code: 'self' },
@@ -539,62 +556,6 @@ async function main() {
       await apply(SOLE_OWNER, 'suspended', { intent: id(70) });
       assert.equal((await state(SOLE_OWNER)).status, 'suspended');
     },
-  );
-
-  // One fresh account per grant source, so each refusal has one cause.
-  const elsewhere = async (user, grant) => {
-    await db.query(`INSERT INTO auth.users (id, email) VALUES ($1, $2)`, [
-      user,
-      `${user.slice(-4)}@example.test`,
-    ]);
-    await db.query(
-      `SELECT set_config('app.tenant_bind_reason', 'provisioning_create', false)`,
-    );
-    await db.query(
-      `INSERT INTO public.profiles (id, tenant_id, email, full_name, status)
-       VALUES ($1, $2, $3, 'Test Person', 'active')
-       ON CONFLICT (id) DO UPDATE SET tenant_id = EXCLUDED.tenant_id, status = 'active'`,
-      [user, TENANT, `${user.slice(-4)}@example.test`],
-    );
-    await db.query(
-      `INSERT INTO public.user_roles (user_id, tenant_id, role) VALUES ($1, $2, 'teacher')`,
-      [user, TENANT],
-    );
-    await grant(user);
-    await assert.rejects(apply(user, 'closed'), {
-      code: 'IDENTITY.STATUS.EDGE_FORBIDDEN',
-    });
-    const [row] = await rows(
-      `SELECT status FROM public.profiles WHERE id = $1`,
-      [user],
-    );
-    assert.equal(row.status, 'active');
-  };
-
-  await scenario(
-    'an account with a role row in another tenant is refused',
-    () =>
-      elsewhere('abcdef00-0000-4000-8000-000000000021', (user) =>
-        db.query(
-          `INSERT INTO public.user_roles (user_id, tenant_id, role) VALUES ($1, $2, 'teacher')`,
-          [user, OTHER_TENANT],
-        ),
-      ),
-  );
-
-  await scenario(
-    'an account with a canonical grant in another tenant is refused',
-    () =>
-      elsewhere('abcdef00-0000-4000-8000-000000000022', (user) =>
-        db.query(
-          `INSERT INTO public.access_grants
-             (tenant_id, scope_kind, principal_id, operations, effective_from,
-              status, granted_by, intent_id, request_digest, grant_key)
-           VALUES ($1, 'TENANT', $2, ARRAY['test.operation'], now() - interval '1 hour',
-              'ACTIVE', $3, $4, $5, $5)`,
-          [OTHER_TENANT, user, FOREIGN, id(90), 'a'.repeat(64)],
-        ),
-      ),
   );
 
   // ---- repair round 1: the verifier's findings, on fresh accounts ----
@@ -850,6 +811,47 @@ async function main() {
     },
   );
 
+  // AC8: two fresh accounts that differ only in what another tenant holds.
+  const likeHeldHereOnly = async (addElsewhere) => {
+    const held = await person({ role: 'teacher' });
+    const alone = await person({ role: 'teacher' });
+    await addElsewhere(held);
+    const outcome = (user, over) =>
+      apply(user, 'closed', over).then(
+        (a) => ({ from: a.from_status, to: a.to_status }),
+        (e) => ({ status: e.getStatus(), response: e.getResponse() }),
+      );
+    // The shipped binding: the same refusal for both, nothing written.
+    const unsourced = { custody: UNSOURCED_ACCOUNT_STATUS_CUSTODY };
+    const refused = await outcome(alone, unsourced);
+    assert.equal(refused.response?.code, 'IDENTITY.STATUS.EDGE_FORBIDDEN');
+    assert.deepEqual(await outcome(held, unsourced), refused);
+    assert.equal(await statusOf(held), 'active');
+    // A source that answers the same for both: the same change for both.
+    assert.deepEqual(await outcome(held), await outcome(alone));
+    assert.equal(await statusOf(held), 'closed');
+  };
+
+  await scenario(
+    'an account with a role row in another tenant answers like one held here only',
+    () => likeHeldHereOnly((user) => legacy(user, 'teacher', OTHER_TENANT)),
+  );
+
+  await scenario(
+    'an account with a canonical grant in another tenant answers like one held here only',
+    () =>
+      likeHeldHereOnly((user) =>
+        db.query(
+          `INSERT INTO public.access_grants
+             (tenant_id, scope_kind, principal_id, operations, effective_from,
+              status, granted_by, intent_id, request_digest, grant_key)
+           VALUES ($1, 'TENANT', $2, ARRAY['test.operation'], now() - interval '1 hour',
+              'ACTIVE', $3, $4, $5, $5)`,
+          [OTHER_TENANT, user, FOREIGN, next(), 'd'.repeat(64)],
+        ),
+      ),
+  );
+
   await scenario(
     'no school or role of another tenant is read back',
     async () => {
@@ -871,10 +873,7 @@ async function main() {
         seen.push(result);
         return result;
       };
-      await assert.rejects(
-        apply(target, 'closed', { prisma: spy }),
-        code('IDENTITY.STATUS.EDGE_FORBIDDEN'),
-      );
+      await apply(target, 'closed', { prisma: spy });
       const text = JSON.stringify(seen);
       for (const foreign of [OTHER_SCHOOL, 'librarian', 'finance_approver'])
         assert.ok(!text.includes(foreign), `read back ${foreign}`);
@@ -882,7 +881,7 @@ async function main() {
   );
 
   await scenario(
-    'a revoked grant neither raises the ceiling nor counts as reach',
+    'a revoked grant does not raise the ceiling',
     async () => {
       const target = await person({ role: 'teacher' });
       for (const [tenant, school] of [

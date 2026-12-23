@@ -407,24 +407,46 @@ describe('AC18 the production binding lists no reason', () => {
   });
 });
 
-describe('AC8 the refusal for reach elsewhere is the edge refusal', () => {
-  it('is byte-identical to the refusal of an edge outside the table', async () => {
-    const reach = baseWorld();
-    reach.user_roles.push(role(SUBJECT, 'teacher', null, T2));
-    const refusals = await Promise.all(
-      [
-        suspend(statusWorld(reach)),
-        service(statusWorld(), []).applyStatusTransition(
-          request(),
-          SUBJECT,
-          body('suspended'),
-        ),
-      ].map((p) =>
-        p.catch((e: { getStatus(): number; getResponse(): unknown }) =>
-          JSON.stringify([e.getStatus(), e.getResponse()]),
-        ),
-      ),
+describe('AC8 what another tenant holds selects nothing', () => {
+  /** Everything the actor is answered and everything written here. */
+  const observed = async (data: World) => {
+    const w = statusWorld(data);
+    const answer = await suspend(w).then(
+      (applied) => ({ ...applied, effective_at: 'normalised' }),
+      (error: { getStatus(): number; getResponse(): unknown }) => ({
+        status: error.getStatus(),
+        response: error.getResponse(),
+      }),
     );
-    expect(refusals[0]).toBe(refusals[1]);
+    return {
+      answer,
+      stored: statusOf(w.data, SUBJECT),
+      audits: w.data.audit_logs.length,
+      notices: w.data.notifications.length,
+    };
+  };
+
+  it.each<[string, (data: World) => void]>([
+    [
+      'a role in another tenant',
+      (d) => d.user_roles.push(role(SUBJECT, 'teacher', null, T2)),
+    ],
+    [
+      'a platform role',
+      (d) => d.user_roles.push(role(SUBJECT, 'platform_admin', null, null)),
+    ],
+    [
+      'a canonical grant in another tenant',
+      (d) => d.access_grants.push(grant(SUBJECT, 'teacher', S2, T2)),
+    ],
+    [
+      'a canonical platform grant',
+      (d) =>
+        d.access_grants.push(grant(SUBJECT, 'platform_operator', null, null)),
+    ],
+  ])('answers and writes the same with %s', async (_n, add) => {
+    const data = baseWorld();
+    add(data);
+    expect(await observed(data)).toEqual(await observed(baseWorld()));
   });
 });

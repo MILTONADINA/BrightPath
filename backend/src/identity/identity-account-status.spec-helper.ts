@@ -4,7 +4,10 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import { asPrisma, matches, type Row } from '../common/testing/in-memory-where';
 import { IdentityAccountService } from './identity-account.service';
 import type { IdentityAccountStatusTransitionDto } from './dto/identity-account.dto';
-import type { AccountStatusEdges } from './identity-account-status-edges.token';
+import type {
+  AccountStatusCustody,
+  AccountStatusEdges,
+} from './identity-account-status-edges.token';
 import type { AccountStatus } from './identity-account-status.rules';
 
 /**
@@ -259,12 +262,25 @@ export function statusWorld(data: World = baseWorld()) {
   return { data, tx, prisma };
 }
 
+/**
+ * Stands in for a bound source that answers "this status is this tenant's alone
+ * to change" (AC8). Production binds no such source.
+ */
+export const SOLE_CUSTODY: AccountStatusCustody = () => Promise.resolve(true);
+
 export const service = (
   world: ReturnType<typeof statusWorld>,
   edges?: AccountStatusEdges,
   reasons: readonly string[] = REASONS,
+  custody: AccountStatusCustody = SOLE_CUSTODY,
 ) =>
-  new IdentityAccountService(asPrisma(world.prisma), undefined, edges, reasons);
+  new IdentityAccountService(
+    asPrisma(world.prisma),
+    undefined,
+    edges,
+    reasons,
+    custody,
+  );
 
 export const request = (
   over: Partial<RoleScopedRequest> = {},

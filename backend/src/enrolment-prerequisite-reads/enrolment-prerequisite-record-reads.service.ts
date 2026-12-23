@@ -111,6 +111,7 @@ export class EnrolmentPrerequisiteRecordReadsService {
         authorized_at: row.authorized_at.toISOString(),
         consumed: false,
       })),
+      pagination: 'LIVE_KEYSET' as const,
       next_cursor: hasMore
         ? encodeListCursor(page[page.length - 1].id, binding)
         : null,

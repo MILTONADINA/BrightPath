@@ -63,6 +63,8 @@ export class PublishedPrerequisiteKindsQueryDto {
 export class EnrolmentPrerequisiteRecordPageView {
   @ApiProperty({ type: [EnrolmentPrerequisiteRecordView] })
   data!: EnrolmentPrerequisiteRecordView[];
+  @ApiProperty({ type: String, enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
   @ApiProperty({
     type: String,
     nullable: true,

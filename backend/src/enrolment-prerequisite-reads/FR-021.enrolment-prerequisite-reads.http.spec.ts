@@ -210,6 +210,7 @@ describe('AC1: only the learner’s unused authorized records at the school', ()
         authorized_at: SHAPE_NOW.toISOString(),
         consumed: false,
       })),
+      pagination: 'LIVE_KEYSET',
       next_cursor: null,
       complete: true,
     });
@@ -236,6 +237,7 @@ describe('AC1: only the learner’s unused authorized records at the school', ()
   it('answers an empty page for a learner with no record', async () => {
     await expect(list()).resolves.toEqual({
       data: [],
+      pagination: 'LIVE_KEYSET',
       next_cursor: null,
       complete: true,
     });

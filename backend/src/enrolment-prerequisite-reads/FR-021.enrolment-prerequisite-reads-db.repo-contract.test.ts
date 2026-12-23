@@ -300,6 +300,7 @@ describe('FR-021 prerequisite reads on the committed migration chain', () => {
     }
     await expect(list(home, child)).resolves.toEqual({
       data: [],
+      pagination: 'LIVE_KEYSET',
       next_cursor: null,
       complete: true,
     });

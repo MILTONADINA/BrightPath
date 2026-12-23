@@ -12,7 +12,7 @@ Map<String, dynamic> _encodeSyncOperation(SyncOperation operation) => {
       'retries': operation.retries,
       'status': operation.status.name,
       'superseded': operation.superseded,
-      'conflictStrategy': operation.conflictStrategy.name,
+      'conflictStrategy': encodeConflictState(operation.conflict),
       'tenantId': operation.tenantId,
       'userId': operation.userId,
       'organizationId': operation.organizationId,
@@ -34,6 +34,10 @@ SyncOperation _decodeSyncOperation(Map<String, dynamic> json) {
       storedBucket != null &&
       storedBucket.isNotEmpty &&
       storedObservedAt != null;
+  final stored = SyncStatus.values.byName(
+    (json['status'] as String?) ?? 'pending',
+  );
+  final status = statusOfStoredMode(json['conflictStrategy'], stored);
   return SyncOperation(
     id: json['id'] as String,
     type: SyncOperationType.values.byName(json['type'] as String),
@@ -46,15 +50,14 @@ SyncOperation _decodeSyncOperation(Map<String, dynamic> json) {
     // A row captured before generations existed has no proof of the session it
     // belongs to, so it decodes as "no capture generation" and fails closed.
     captureGeneration: (json['captureGeneration'] as String?) ?? '',
-    // A missing or retired strategy name decodes as manual (FR-020): a stored
-    // label never selects a timestamp or server/client-wins resolution.
-    conflictStrategy: ConflictStrategy.values.asNameMap()[
-            json['conflictStrategy'] as String? ?? ''] ??
-        ConflictStrategy.manual,
+    // A stored label never selects a resolution (FR-020); only a recorded
+    // choice does.
+    conflict: decodeConflictState(json['conflictStrategy']),
     retries: (json['retries'] as int?) ?? 0,
-    status: SyncStatus.values.byName((json['status'] as String?) ?? 'pending'),
+    status: status,
     superseded: (json['superseded'] as bool?) ?? false,
-    lastError: json['lastError'] as String?,
+    lastError:
+        status == stored ? json['lastError'] as String? : reviewAgainMessage,
     lastAttemptAt: json['lastAttemptAt'] as int?,
     connectivityRetryNotBeforeAt: json['connectivityRetryNotBeforeAt'] as int?,
     // A pre-bucket deadline cannot be safely scoped/rebased after upgrade.

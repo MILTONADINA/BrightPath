@@ -222496,15 +222496,14 @@
         "type": "object",
         "properties": {
           "employeeId": {
-            "type": "string"
+            "type": "string",
+            "format": "uuid",
+            "description": "Staff record id of the school"
           },
           "employmentVersionId": {
             "type": "string"
           },
           "compensationVersionId": {
-            "type": "string"
-          },
-          "payeeAccountId": {
             "type": "string"
           },
           "inputsDigest": {
@@ -222528,7 +222527,6 @@
           "employeeId",
           "employmentVersionId",
           "compensationVersionId",
-          "payeeAccountId",
           "inputsDigest",
           "base",
           "adjustments"

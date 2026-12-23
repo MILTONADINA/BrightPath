@@ -99,8 +99,12 @@ describe('payroll payment journey: initiate, accept, settle, return, reconcile, 
     );
     expect(first).toEqual({ created: 2, instructions: 2 });
     expect(provider.calls).toHaveLength(2);
-    expect(await stateOf('emp-1')).toBe('INDETERMINATE');
-    expect(await stateOf('emp-2')).toBe('INDETERMINATE');
+    expect(await stateOf('e1111111-1111-4111-8111-111111111111')).toBe(
+      'INDETERMINATE',
+    );
+    expect(await stateOf('e2222222-2222-4222-8222-222222222222')).toBe(
+      'INDETERMINATE',
+    );
     const effectIds = provider.calls.map((c) => c.effectId);
     const persistedEffects = f.db.__tables.payroll_instructions.map(
       (r) => r.effect_id as string,
@@ -127,19 +131,26 @@ describe('payroll payment journey: initiate, accept, settle, return, reconcile, 
 
     // 3. Accept: authenticated batch acceptance resolves the lost responses.
     await f.controller.acceptBatch(f.req(APPROVER), runId, acceptance());
-    expect(await stateOf('emp-1')).toBe('ACCEPTED');
-    expect(await stateOf('emp-2')).toBe('ACCEPTED');
+    expect(await stateOf('e1111111-1111-4111-8111-111111111111')).toBe(
+      'ACCEPTED',
+    );
+    expect(await stateOf('e2222222-2222-4222-8222-222222222222')).toBe(
+      'ACCEPTED',
+    );
     // Acceptance is not settlement: nothing is marked paid yet.
     const accepted = await f.controller.paymentSummary(f.req(APPROVER), runId);
     expect(accepted.currencies[0].settled).toBe('0.00');
 
     // 4. Settle emp-2 through reconciliation citing authenticated evidence.
-    const emp1 = `${runId}:emp-1`;
-    const emp2 = `${runId}:emp-2`;
+    const emp1 = `${runId}:e1111111-1111-4111-8111-111111111111`;
+    const emp2 = `${runId}:e2222222-2222-4222-8222-222222222222`;
     const amount2 = accepted.instructions.find(
-      (i) => i.employeeId === 'emp-2',
+      (i) => i.employeeId === 'e2222222-2222-4222-8222-222222222222',
     )?.amount;
-    if (!amount2) throw new Error('no instruction for emp-2');
+    if (!amount2)
+      throw new Error(
+        'no instruction for e2222222-2222-4222-8222-222222222222',
+      );
     await f.evidence.ingest(f.actor(APPROVER), runId, {
       evidenceId: 'pev-journey-s2',
       instructionId: emp2,

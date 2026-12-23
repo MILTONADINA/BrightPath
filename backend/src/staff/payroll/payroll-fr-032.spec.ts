@@ -53,7 +53,7 @@ import {
   PAYROLL_ENV,
   PREPARER,
   TENANT,
-  seedPayrollPayees,
+  seedPayrollStaff,
 } from './payroll-test-fixture';
 
 const MINUTE = 60 * 1000;
@@ -83,7 +83,7 @@ describe('payroll approval, initiation and export need fresh step-up and per-pri
     for (const [k, v] of Object.entries(PAYROLL_ENV)) process.env[k] = v;
     reauthAt = fresh();
     const db = memoryPayrollPrisma();
-    await seedPayrollPayees(db);
+    seedPayrollStaff(db);
     const module = await Test.createTestingModule({
       imports: [
         ThrottlerModule.forRoot({

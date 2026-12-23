@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -10,7 +11,11 @@ import {
 } from '../common/graph-security-audit-policy-helper';
 import type { AuditCheckpointSigner } from './audit-checkpoint.port';
 import { toCheckpointRef } from './audit-chain.helper';
-import { writeAuditDisclosureReceipt } from './audit-disclosure.helper';
+import {
+  auditDisclosureDenied,
+  writeAuditDisclosureReceipt,
+} from './audit-disclosure.helper';
+import { revalidateExportPurpose } from './audit-export-purpose.helper';
 import {
   auditExportNdjson,
   verifyAuditCohort,
@@ -23,6 +28,8 @@ import {
   type AuditExportActor,
 } from './audit-export.helper';
 import type { SecurityAuditCreateExportDto } from './dto/security-audit.dto';
+
+const logger = new Logger('AuditExportRelease');
 
 /** Rejects an empty window or a missing irreversible-disclosure acknowledgement. */
 export function assertAuditExportRequest(
@@ -104,19 +111,8 @@ export async function releaseAuditExportDownload(
   const windowFrom = new Date(
     now.getTime() - AUDIT_EXPORT_LIMITS.downloadCapabilityTtlMs,
   );
-  const active = await prisma.audit_disclosure_receipts.count({
-    where: {
-      tenant_id: actor.tenantId,
-      kind: 'DOWNLOAD',
-      granted_at: { gte: windowFrom },
-    },
-  });
-  if (active >= AUDIT_EXPORT_LIMITS.maxConcurrentExportsPerTenant) {
-    throw new DomainException(
-      ErrorCode.AUDIT_EXPORT_LIMIT_REACHED,
-      'Too many concurrent exports',
-    );
-  }
+  // Refused early to spare the verification; decided again under the lock.
+  await assertDownloadPlaceFree(prisma, actor.tenantId, windowFrom);
   const scope = await cohortScopeFor(prisma, actor.tenantId, snapshot);
   const checkpoint = await prisma.audit_chain_checkpoints.findFirst({
     where: { id: manifest.checkpoint?.id ?? '', tenant_id: actor.tenantId },
@@ -140,24 +136,70 @@ export async function releaseAuditExportDownload(
     );
   }
   const capability = randomBytes(32).toString('hex');
-  await writeAuditDisclosureReceipt(prisma, {
+  const receipt = {
     tenantId: actor.tenantId,
     organizationId: snapshot.organization_id,
     actorId: actor.userId,
     support: actor.support,
-    kind: 'DOWNLOAD',
     route: 'GET /audit-logs/exports/:id/download',
     purpose: snapshot.purpose,
     snapshotId: snapshot.id,
     grantId: actor.grantId,
-    capabilityHash: sha256Hex(capability),
-    capabilityExpiresAt: new Date(
-      now.getTime() + AUDIT_EXPORT_LIMITS.downloadCapabilityTtlMs,
-    ),
     correlationId: actor.correlationId,
+  };
+  const lockKey = `audit-export:${actor.tenantId}`;
+  await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`;
+    await assertDownloadPlaceFree(tx, actor.tenantId, windowFrom);
+    await writeAuditDisclosureReceipt(tx, {
+      ...receipt,
+      kind: 'DOWNLOAD',
+      capabilityHash: sha256Hex(capability),
+      capabilityExpiresAt: new Date(
+        now.getTime() + AUDIT_EXPORT_LIMITS.downloadCapabilityTtlMs,
+      ),
+    });
   });
+  const mayContinue = async () => {
+    try {
+      if (!actor.revalidate) throw auditDisclosureDenied();
+      await actor.revalidate(snapshot.organization_id);
+      await revalidateExportPurpose(prisma, actor, snapshot, manifest.purpose);
+      return true;
+    } catch {
+      logger.warn(JSON.stringify({ event: 'audit.export.stopped' }));
+      await writeAuditDisclosureReceipt(prisma, {
+        ...receipt,
+        kind: 'DENIED',
+      }).catch(() =>
+        logger.error('audit.export.stopped receipt not persisted'),
+      );
+      return false;
+    }
+  };
   return {
     filename: `audit-evidence-${snapshot.id}.ndjson`,
-    body: auditExportNdjson(prisma, manifest, scope),
+    body: auditExportNdjson(prisma, manifest, scope, mayContinue),
   };
+}
+
+/** The tenant limit: download capabilities issued within their lifetime. */
+async function assertDownloadPlaceFree(
+  db: PrismaService | Prisma.TransactionClient,
+  tenantId: string,
+  windowFrom: Date,
+) {
+  const active = await db.audit_disclosure_receipts.count({
+    where: {
+      tenant_id: tenantId,
+      kind: 'DOWNLOAD',
+      granted_at: { gte: windowFrom },
+    },
+  });
+  if (active >= AUDIT_EXPORT_LIMITS.maxConcurrentExportsPerTenant) {
+    throw new DomainException(
+      ErrorCode.AUDIT_EXPORT_LIMIT_REACHED,
+      'Too many concurrent exports',
+    );
+  }
 }

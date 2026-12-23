@@ -10,8 +10,7 @@ import {
   PayrollFixture,
   PREPARER,
   TENANT,
-  payrollTestPayeeId,
-  seedPayrollPayees,
+  seedPayrollStaff,
 } from './payroll-test-fixture';
 
 /** Returns the stable refusal status and code carried in an HTTP exception. */
@@ -46,7 +45,10 @@ describe('US-29.2: a run freezes one cohort and its source snapshot (FR-005)', (
     const dto = createRunDto();
     const run = await f.controller.createRun(f.req(PREPARER), dto);
     const calc = await f.controller.calculate(f.req(PREPARER), run.runId);
-    expect(netEmployees(calc.result.lines)).toEqual(['emp-1', 'emp-2']);
+    expect(netEmployees(calc.result.lines)).toEqual([
+      'e1111111-1111-4111-8111-111111111111',
+      'e2222222-2222-4222-8222-222222222222',
+    ]);
 
     expect(
       await refusalOf(() =>
@@ -73,7 +75,7 @@ describe('US-29.2: a run freezes one cohort and its source snapshot (FR-005)', (
       run.runId,
       {
         members: dto.members.map((m) =>
-          m.employeeId === 'emp-1'
+          m.employeeId === 'e1111111-1111-4111-8111-111111111111'
             ? { ...m, base: { amount: '1200.00', currency: 'ZAR' } }
             : m,
         ),
@@ -99,7 +101,10 @@ describe('US-29.2: a run freezes one cohort and its source snapshot (FR-005)', (
       changed.run.runId,
     );
     expect(next.result.cohortDigest).not.toBe(frozen.result.cohortDigest);
-    expect(netEmployees(next.result.lines)).toEqual(['emp-1', 'emp-2']);
+    expect(netEmployees(next.result.lines)).toEqual([
+      'e1111111-1111-4111-8111-111111111111',
+      'e2222222-2222-4222-8222-222222222222',
+    ]);
   });
 
   it('FR-005: a source report with no change keeps the same frozen cohort and opens no version', async () => {
@@ -114,7 +119,10 @@ describe('US-29.2: a run freezes one cohort and its source snapshot (FR-005)', (
 
     const again = await f.controller.calculate(f.req(PREPARER), run.runId);
     expect(again.result.cohortDigest).toBe(frozen.result.cohortDigest);
-    expect(netEmployees(again.result.lines)).toEqual(['emp-1', 'emp-2']);
+    expect(netEmployees(again.result.lines)).toEqual([
+      'e1111111-1111-4111-8111-111111111111',
+      'e2222222-2222-4222-8222-222222222222',
+    ]);
   });
 
   it('FR-005: an employee hired after the freeze never enters the frozen run; only the linked version can carry them', async () => {
@@ -124,16 +132,15 @@ describe('US-29.2: a run freezes one cohort and its source snapshot (FR-005)', (
     await f.controller.approve(f.req(APPROVER), run.runId);
 
     const lateHire = {
-      employeeId: 'emp-3',
+      employeeId: 'e3333333-3333-4333-8333-333333333333',
       employmentVersionId: 'emp-ver-emp-3',
       compensationVersionId: 'comp-ver-emp-3',
-      payeeAccountId: payrollTestPayeeId('emp-3'),
       inputsDigest: 'sha256:inputs-emp-3',
       userId: 'user-emp-3',
       base: { amount: '900.00', currency: 'ZAR' },
       adjustments: [],
     };
-    await seedPayrollPayees(f.db, [lateHire]);
+    seedPayrollStaff(f.db, [lateHire.employeeId]);
     const changed = await f.controller.sourceChange(
       f.req(PREPARER),
       run.runId,
@@ -153,9 +160,9 @@ describe('US-29.2: a run freezes one cohort and its source snapshot (FR-005)', (
       changed.run.runId,
     );
     expect(netEmployees(next.result.lines)).toEqual([
-      'emp-1',
-      'emp-2',
-      'emp-3',
+      'e1111111-1111-4111-8111-111111111111',
+      'e2222222-2222-4222-8222-222222222222',
+      'e3333333-3333-4333-8333-333333333333',
     ]);
   });
 

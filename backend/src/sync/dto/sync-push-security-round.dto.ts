@@ -4,6 +4,7 @@ import {
   IsOptional,
   IsIn,
   IsISO8601,
+  Matches,
   MaxLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -30,7 +31,10 @@ export class SyncPushSecurityRoundDto {
       'now() at SYNC time, mis-ordering rounds/today and the activity log.',
   })
   @IsOptional()
-  @IsISO8601()
+  @IsISO8601({ strict: true, strictSeparator: true })
+  @Matches(/(Z|[+-]\d{2}:\d{2})$/, {
+    message: 'round_time must carry an explicit UTC offset',
+  })
   round_time?: string;
 
   @ApiPropertyOptional({ enum: ['clear', 'issue'] })

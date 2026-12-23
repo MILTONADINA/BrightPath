@@ -27,7 +27,7 @@
       "kdf": 7,
       "key-storage": 3,
       "mac": 27,
-      "random": 507,
+      "random": 506,
       "signature": 17,
       "webcrypto": 49
     },

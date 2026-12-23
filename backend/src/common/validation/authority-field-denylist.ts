@@ -630,7 +630,7 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'billing/subject-catalogue.service.ts SubjectCatalogueService.publish finds the draft by tenant + leaf and asks the school-named approver of that leaf on the writing transaction; no route mounts this DTO (the subject-catalogue routes are not mounted)',
+        'billing/subject-catalogue.service.ts SubjectCatalogueService.publish finds the draft by tenant + leaf and asks the school-named approver of that leaf on the writing transaction; draft and list (DraftSubjectCatalogueDto and ListSubjectCatalogueDto inherit this field) check no authority on the leaf: draft accepts any school of the tenant and writes a draft row for it, list reads the drafts of tenant + leaf without looking the school up. GATE: mount neither without an authority check on the leaf; today no route mounts these DTOs (the subject-catalogue routes are not mounted)',
     },
   'boarding/dto/boarding-leave-policy.dto.ts::ConfigureLeavePolicyDto.organization_id':
     {

@@ -16,16 +16,25 @@ export function staffedAt<T extends object>(
   ...schoolIds: string[]
 ): T {
   const doubles = prisma as Record<string, Record<string, unknown> | undefined>;
-  const staff = (doubles.staff ??= {});
-  staff.findMany ??= ({ where }: StaffRead) => {
+  // Not enumerable: specs walk a double's jest mocks and these are not ones.
+  const model = (name: string, method: unknown) => {
+    const delegate = (doubles[name] ??= {});
+    if (!delegate.findMany) {
+      Object.defineProperty(delegate, 'findMany', {
+        value: method,
+        writable: true,
+        configurable: true,
+      });
+    }
+  };
+  model('staff', ({ where }: StaffRead) => {
     const asked = where.OR?.[0]?.user_id?.in;
     return Promise.resolve(
       asked
         ? asked.map((user_id) => ({ user_id, profile_id: null }))
         : schoolIds.map((organization_id) => ({ organization_id })),
     );
-  };
-  const grants = (doubles.access_grants ??= {});
-  grants.findMany ??= () => Promise.resolve([]);
+  });
+  model('access_grants', () => Promise.resolve([]));
   return prisma;
 }

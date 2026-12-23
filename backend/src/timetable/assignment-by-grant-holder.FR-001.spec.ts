@@ -8,6 +8,7 @@ import request from 'supertest';
 import { hasLiveDefinableAssignment } from '../academic/assessment-definer-assignment.helper';
 import { listSchoolAssignments } from '../academic/assessment-assignments-school.helper';
 import { assertLiveAssignment } from '../academic-publication/grade-target.helper';
+import { listLiveQuizAssignments } from '../assessments/lms-quiz-journey-publish.helper';
 import { resolveGrantedAttendanceCohort } from '../attendance/attendance-grant-cohort.helper';
 import { getScopedClassSubjects } from '../classes/class-scoped-read.helper';
 import { ROLE_CAPABILITIES } from '../auth/role-grants/first-school-role.catalogue';
@@ -230,11 +231,29 @@ describe('FR-001 a teaching assignment names a staff-grant holder', () => {
       (await getScopedClassSubjects(db, SECTION, TENANT, scope)).map(
         (row) => row.teacher_id,
       ),
+      (
+        await listLiveQuizAssignments(
+          world.db as never,
+          TENANT,
+          SCHOOL,
+          ASSIGNEE,
+          new Date(),
+        )
+      ).length,
     ];
 
-    await expect(answers()).resolves.toEqual([true, [ASSIGNEE], [ASSIGNEE]]);
+    // Employed at a sibling school as well: that keeps nothing alive here.
+    world.rows('staff').push({
+      id: 'hired-at-sibling',
+      tenant_id: TENANT,
+      organization_id: SIBLING,
+      user_id: ASSIGNEE,
+      profile_id: null,
+      deleted_at: null,
+    });
+    await expect(answers()).resolves.toEqual([true, [ASSIGNEE], [ASSIGNEE], 1]);
     world.revoke(teacherGrant);
-    await expect(answers()).resolves.toEqual([false, [], [null]]);
+    await expect(answers()).resolves.toEqual([false, [], [null], 0]);
   });
 
   describe('an administrator of two schools', () => {

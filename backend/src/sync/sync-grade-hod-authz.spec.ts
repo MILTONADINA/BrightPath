@@ -65,6 +65,16 @@ describe('assertSyncGradeAuthorized (offline grade write)', () => {
       class_section_id: 'cs1',
       subject_id: 'sub1',
       teacher_id: 'u1',
+      AND: [
+        {
+          class_sections: {
+            OR: [
+              { classes: { organization_id: { in: ['school-1'] } } },
+              { programs: { organization_id: { in: ['school-1'] } } },
+            ],
+          },
+        },
+      ],
     });
     await expect(
       assertSyncGradeAuthorized(

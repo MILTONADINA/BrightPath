@@ -47,6 +47,28 @@ describe('attendance read scope', () => {
                         some: {
                           tenant_id: 'tenant-1',
                           teacher_id: 'user-1',
+                          AND: [
+                            {
+                              class_sections: {
+                                OR: [
+                                  {
+                                    classes: {
+                                      organization_id: {
+                                        in: ['school-a', 'school-b'],
+                                      },
+                                    },
+                                  },
+                                  {
+                                    programs: {
+                                      organization_id: {
+                                        in: ['school-a', 'school-b'],
+                                      },
+                                    },
+                                  },
+                                ],
+                              },
+                            },
+                          ],
                         },
                       },
                     },

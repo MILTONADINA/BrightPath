@@ -8,6 +8,7 @@ import {
   capturingTeacher,
   ORGANIZATION_1_TEACHER_CAPTURE,
 } from '../attendance/attendance-capture-grant.spec-helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 const T = 'tenant-1';
 const ME = 'user-1';
@@ -35,48 +36,54 @@ describe('SyncDeleteAuthzService', () => {
   };
 
   beforeEach(async () => {
-    prisma = {
-      ...capturingTeacher(ORGANIZATION_1_TEACHER_CAPTURE),
-      // FR-011 archive gate: no lifecycle transition => tenant not archived.
-      tenant_lifecycle_transitions: {
-        findFirst: jest.fn().mockResolvedValue(null),
+    prisma = staffedAt(
+      {
+        ...capturingTeacher(ORGANIZATION_1_TEACHER_CAPTURE),
+        // FR-011 archive gate: no lifecycle transition => tenant not archived.
+        tenant_lifecycle_transitions: {
+          findFirst: jest.fn().mockResolvedValue(null),
+        },
+        attendance_records: { findFirst: jest.fn() },
+        students: { findFirst: jest.fn() },
+        classes: { findFirst: jest.fn() },
+        clinic_visits: { findFirst: jest.fn() },
+        grades: { findFirst: jest.fn() },
+        security_rounds: { findFirst: jest.fn() },
+        // R76 HOD dept-guard tables (defaults: HOD heads dept-x, subject→dept-x).
+        tenants: {
+          findUnique: jest
+            .fn()
+            .mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+        },
+        hod_assignments: {
+          findMany: jest.fn().mockResolvedValue([{ department_id: 'dept-x' }]),
+        },
+        staff: { findFirst: jest.fn().mockResolvedValue(null) },
+        class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
+        departments: { findMany: jest.fn().mockResolvedValue([]) },
+        trade_departments: { findMany: jest.fn().mockResolvedValue([]) },
+        staff_subject_assignments: {
+          findMany: jest.fn().mockResolvedValue([{ staff_id: 'st-1' }]),
+        },
+        staff_departments: {
+          findMany: jest.fn().mockResolvedValue([{ department_id: 'dept-x' }]),
+        },
+        subjects: {
+          findFirst: jest.fn().mockImplementation(({ where }: any) =>
+            Promise.resolve({
+              department_id:
+                where.id === 'subj-hist' ? 'dept-history' : 'dept-x',
+            }),
+          ),
+        },
+        user_roles: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+        },
       },
-      attendance_records: { findFirst: jest.fn() },
-      students: { findFirst: jest.fn() },
-      classes: { findFirst: jest.fn() },
-      clinic_visits: { findFirst: jest.fn() },
-      grades: { findFirst: jest.fn() },
-      security_rounds: { findFirst: jest.fn() },
-      // R76 HOD dept-guard tables (defaults: HOD heads dept-x, subject→dept-x).
-      tenants: {
-        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
-      },
-      hod_assignments: {
-        findMany: jest.fn().mockResolvedValue([{ department_id: 'dept-x' }]),
-      },
-      staff: { findFirst: jest.fn().mockResolvedValue(null) },
-      class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
-      departments: { findMany: jest.fn().mockResolvedValue([]) },
-      trade_departments: { findMany: jest.fn().mockResolvedValue([]) },
-      staff_subject_assignments: {
-        findMany: jest.fn().mockResolvedValue([{ staff_id: 'st-1' }]),
-      },
-      staff_departments: {
-        findMany: jest.fn().mockResolvedValue([{ department_id: 'dept-x' }]),
-      },
-      subjects: {
-        findFirst: jest.fn().mockImplementation(({ where }: any) =>
-          Promise.resolve({
-            department_id: where.id === 'subj-hist' ? 'dept-history' : 'dept-x',
-          }),
-        ),
-      },
-      user_roles: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
-      },
-    };
+      'organization-1',
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SyncDeleteAuthzService,

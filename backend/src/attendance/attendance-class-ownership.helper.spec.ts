@@ -191,6 +191,16 @@ describe('assertCanMarkClass', () => {
         tenant_id: 'tenant-tag',
         teacher_id: 'subject-teacher-late',
         class_sections: { class_id: 'class-tag', tenant_id: 'tenant-tag' },
+        AND: [
+          {
+            class_sections: {
+              OR: [
+                { classes: { organization_id: { in: ['organization-1'] } } },
+                { programs: { organization_id: { in: ['organization-1'] } } },
+              ],
+            },
+          },
+        ],
       },
       select: { id: true },
     });

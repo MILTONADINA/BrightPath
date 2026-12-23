@@ -286,6 +286,18 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'enrolment.prerequisite-policy.draft',
   'enrolment.prerequisite-policy.publish',
   'enrolment.prerequisite.authorize',
+  // Self sign-up. signup.school.open is deliberately not here: it issues the
+  // founder's first administrator grant and a trial offer, so it is undecided.
+  // Creates empty custody for one new sign-up; no person or school exists.
+  'signup.intent.bootstrap',
+  // Reads the stage of the caller's own sign-up; changes nothing.
+  'signup.intent.resume',
+  // A person registers only themselves; no tenant or grant is touched.
+  'signup.person.register',
+  // A person confirms only their own mailbox; no tenant or grant is touched.
+  'signup.person.confirm',
+  // Reads the caller's own school standing; changes nothing.
+  'signup.school-standing.read',
   'enrolment.membership.create',
   'enrolment.existing_batch.validate',
   'enrolment.existing_batch.commit',

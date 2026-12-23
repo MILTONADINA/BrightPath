@@ -50,7 +50,12 @@ export async function fetchUserProfile(userId: string, readOptions: UserDataRead
     // so onboarding callers cannot route an existing user to signup.
     // Concurrent readers (AuthContext, onboarding checks) share one request.
     // Only the named no-profile answer is null (feature 21 OP-4).
-    const read = () => profileOrNoProfile(() => backendApi.get('/users/me/profile'));
+    const read = () =>
+        profileOrNoProfile(async () => {
+            // Called with no expected type, so the data keeps the client's own type.
+            const response = await backendApi.get('/users/me/profile');
+            return response;
+        });
     return readUserData('profile', read, { ...readOptions, subject: userId });
 }
 

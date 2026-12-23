@@ -10,7 +10,7 @@
       "severity": "high",
       "command": "python3 -I <scratch>/run_gates.py <tree> <logdir> 84",
       "last_line": "release-artifact/FR-003.release-catalogue-route-survival.repo-contract.test.ts:136 Expected - 0 / Received + 14",
-      "what": "NOT REPORTED BY THE BUILDER and not in proposed_patch. The four controllers are wrapped in familyControllersInBuild('BP-DEPT-BOARDING-001'), so a release-restricted build registers none of them, while all 14 bindings are listed in RELEASE_CATALOGUE_ENTRIES. FR-003 requires every catalogued HTTP binding to be routed in that build. It passes on the base. The direction is safe (routes withheld), but admitting the 14 ids could not give them a route while the family is NOT_LISTED. Needs a decision: keep the family wrap and change what is catalogued or what FR-003 expects, or drop the wrap and rely on manifest admission."
+      "what": "NOT REPORTED BY THE BUILDER and not in proposed_patch. The four controllers are wrapped in familyControllersInBuild('BP-DEPT-BOARDING-001'), so a release-restricted build registers none of them, while all 14 bindings are listed in RELEASE_CATALOGUE_ENTRIES. FR-003 requires every catalogued HTTP binding to be routed in that build. It passes on the base. The direction is safe (routes withheld), but admitting the 14 ids could not give them a route while the family is NOT_LISTED. Needs a decision: keep the family wrap and change what is catalogued or what FR-003 expects, or drop the wrap and rely on manifest admission. The builder's own FR-018 asks for both (no route in a release-restricted build, and each listed in the catalogue), so the spec and the FR-003 test disagree."
     },
     {
       "file": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts",
@@ -151,8 +151,8 @@
   "criteria": [
     {
       "check": 1,
-      "result": "PASS with exceptions",
-      "proof": "Head: 'Test Suites: 4 passed, 4 total; Tests: 59 passed, 59 total'. Business-rule mutants of FR-014..018 (locks, audit, scope lists, capacity, bed, dates, states, cancel/charge rules, version rules, guard, applicability, projections, paging mode, money) each turned a test red. Exceptions: B30, B32, B33 survived; B15 and B16 survive alone but die as a pair."
+      "result": "FAIL",
+      "proof": "FR-017 says every query carries the tenant and school predicates; 27 of 34 predicate mutants leave every test green, five of them the only protection. The rest of FR-014..018 is proven: head 'Test Suites: 4 passed, 4 total; Tests: 59 passed, 59 total', and the business-rule mutants (locks, audit, scope lists, capacity, bed, dates, states, cancel and charge rules, version rules, guard, applicability, projections, paging mode, money) each turned a test red. B30 (20-invoice limit) and B33 (finance lock), which no FR states, and B32 (soft-deleted invoice not live) also survived; B15 and B16 survive alone but die as a pair."
     },
     {
       "check": 2,
@@ -171,13 +171,13 @@
     },
     {
       "check": 5,
-      "result": "FAIL (low)",
-      "proof": "No self-action rule or test; see finding. Unreachable today."
+      "result": "FAIL",
+      "proof": "No self-action rule or test (low finding). Unreachable today: no grant source."
     },
     {
       "check": 6,
-      "result": "PASS with note",
-      "proof": "Static messages, no identifiers; codes are the generic CONFLICT / NOT_FOUND / BAD_REQUEST, the same bare Nest exceptions the sibling boarding module uses. Clients cannot tell one 409 from another."
+      "result": "PASS",
+      "proof": "Static messages, no identifiers. The codes are the generic CONFLICT / NOT_FOUND / BAD_REQUEST, from the same bare Nest exceptions the sibling boarding module uses, so a client cannot tell one 409 from another."
     },
     {
       "check": 7,
@@ -187,7 +187,7 @@
     {
       "check": 8,
       "result": "PASS",
-      "proof": "14 catalogue entries listed, none admitted (admission is per operation id in a signed manifest); four capability ids added with no grant source; no release profile, role or flag changed. The admission census shows ADMITTED/200 only because it overrides every route guard with canActivate true and its test profile enables every entry. Note: the charge is gated by BP-INVOICE-ISSUE-001 applicability while its catalogue row is filed under BP-BOARDING-PLACE-001."
+      "proof": "14 catalogue entries listed, none admitted (admission is per operation id in a signed manifest); four capability ids added with no grant source; no release profile, role or flag changed. The admission census shows ADMITTED/200 only because it overrides every route guard with canActivate true and its test profile enables every entry (production-mode-admission-census.spec.ts:245-256). Note: the charge is gated by BP-INVOICE-ISSUE-001 applicability while its catalogue row is filed under BP-BOARDING-PLACE-001."
     },
     {
       "check": 9,
@@ -217,7 +217,7 @@
     "[5]": "RED (change): FAIL: unbounded findMany queries (no top-level `take`)",
     "[5a]": "PASS (0 frozen findings)",
     "[6]": "RED (change): portal release-call census 20/21. RED (environment): initdb ENOENT. Build receipt CURRENT for head",
-    "[8]": "exit 0",
+    "[8]": "PASS. The section itself printed 'SKIP: semgrep not installed', so the ratchet was then run alone with the pinned semgrep 1.172.0: 'semgrep invariants: 0 findings / 0 fingerprints (baseline 0 / 0)' then 'PASS'",
     "[10]": "PASS",
     "[11]": "PASS",
     "[14]": "PASS",
@@ -231,7 +231,7 @@
     "[34b]": "PASS",
     "[36]": "PASS: 627 Flutter test files - 0 orphans",
     "[37]": "PASS",
-    "[38]": "exit 0",
+    "[38]": "Tests: 41 passed, 41 total",
     "[41]": "RED (change): CHECK DRIFT PROFILE-R2-PER-ID-TRACEABILITY.md. RED (both trees): 4 detector contract proofs",
     "[42]": "PASS",
     "[43]": "PASS",
@@ -256,7 +256,7 @@
     "[87]": "PASS (8/8)",
     "[89]": "RED (change): tertiary-accommodation.guard.ts has no admission proof; base PASS",
     "[90]": "PASS",
-    "[91]": "exit 0",
+    "[91]": "Tests: 17 passed, 17 total",
     "[92]": "PASS (1/1)",
     "[93]": "RED (change): wire-contract inventory and baseline stale; base PASS",
     "[94]": "exit 0, baseline intact",
@@ -279,6 +279,7 @@
     "Gate sections ran through a scratch harness that splits scripts/ci-local-gates.sh with its helper functions, not through the script itself. Its first split missed helpers, so [41] and [48] were rerun.",
     "Mutation runs used a scripted one-mutant-at-a-time loop in scratch worktrees, four spec files per run, not one file per command. Every mutant was restored and the worktrees ended clean.",
     "Some early shell commands chained steps, against the one-plain-command rule.",
+    "Installed semgrep 1.172.0 (the CI pin) in a scratch virtualenv to run the [8] ratchet.",
     "Installed openssh-client with apt (a gate needs ssh-keygen) and ran pnpm install with the frozen lockfile.",
     "Started the full backend suite once and stopped it without a result.",
     "The eight failing specs ran on head while the gate runner was using the same tree; both read only.",

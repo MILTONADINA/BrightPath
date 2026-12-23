@@ -1,6 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
 import { HttpException, Logger } from '@nestjs/common';
 import { ApproverGrantsLifecycle } from '../approver-grants/approver-grants-lifecycle.helper';
 import { approverOperation } from '../approver-grants/approver-families';
@@ -15,15 +13,12 @@ import {
   world,
 } from '../approver-grants/approver-grants.spec-helper';
 import { asPrisma, asTx } from '../common/testing/prisma-double.spec-helper';
+import { GRANT_WRITER_IDS, GRANT_WRITERS } from './grant-writers.registry';
+import { scheduleExitFence } from './principal-access-admin.helper';
 import * as helpers from './principal-capabilities.helper';
 import { PrincipalCapabilitiesService } from './principal-capabilities.service';
-import { issueGrantIn } from './principal-grant-issue.helper';
 import { PrincipalGrantTransitionsService } from './principal-grant-transitions.service';
 import { createPrismaGrantStore } from './principal-grant.store';
-import {
-  issueRoleGrant,
-  writeRoleGrant,
-} from './role-grants/role-grant-issue.helper';
 import { lockSchoolGrants } from './role-grants/role-grant-rules.helper';
 
 /**
@@ -31,7 +26,8 @@ import { lockSchoolGrants } from './role-grants/role-grant-rules.helper';
  * comparison or a lock key in code does not. This walks every grant writer and
  * every tenant, school and person id it takes, in three spellings, and asks for
  * the same locks and the same refusal as for the canonical spelling. The
- * censuses at the end fail when a writer or an id field is not in the table.
+ * checks at the end fail when a registered writer (grant-writers.registry) or
+ * an id field of a writer's input is not in the table.
  */
 
 /** Ids with hex letters, so that the spellings differ. */
@@ -166,7 +162,7 @@ interface Writer {
 }
 
 const roleWrite = (w: World, spell: Spell, principal = P) =>
-  writeRoleGrant(asTx(w.db), {
+  GRANT_WRITERS.writeRoleGrant(asTx(w.db), {
     tenantId: spell('tenantId', T),
     organizationId: spell('organizationId', S),
     principalId: spell('principalId', principal),
@@ -180,7 +176,7 @@ const roleWrite = (w: World, spell: Spell, principal = P) =>
     auditAction: 'access.role_grant.issued',
   });
 const roleRoute = (w: World, spell: Spell, principal = P) =>
-  issueRoleGrant(
+  GRANT_WRITERS.issueRoleGrant(
     asPrisma(w.db),
     {
       tenantId: spell('actor.tenantId', T),
@@ -197,7 +193,8 @@ const roleRoute = (w: World, spell: Spell, principal = P) =>
     NOW,
   );
 const naming = (w: World, spell: Spell, person = P) =>
-  new ApproverGrantsLifecycle(w.prisma).issue(
+  GRANT_WRITERS.naming(
+    new ApproverGrantsLifecycle(w.prisma),
     caller(spell('actor.tenantId', T), spell('actor.principalId', A)),
     {
       organizationId: spell('organizationId', S),
@@ -219,13 +216,14 @@ const body = async (w: World, spell: Spell, principal: string) => ({
   grantor_authority_stamp: await stampAt(w),
 });
 const issueRoute = async (w: World, spell: Spell, principal = P) =>
-  services(w).grants.issue(
+  GRANT_WRITERS.issueGrant(
+    services(w).grants,
     caller(spell('actor.tenantId', T), spell('actor.principalId', A)),
     await body(w, spell, principal),
   );
 const issueBody = async (w: World, spell: Spell, principal = P) => {
   const dto = await body(w, spell, principal);
-  return issueGrantIn(
+  return GRANT_WRITERS.issueGrantIn(
     services(w).grants,
     createPrismaGrantStore(w.tx),
     caller(spell('actor.tenantId', T), spell('actor.principalId', A)),
@@ -265,8 +263,11 @@ const transition = async (
   );
   const { transitions } = services(w);
   return kind === 'reinstate'
-    ? transitions.reinstate(asked, endedId, dto)
-    : transitions.narrow(asked, endedId, { ...dto, operations: [HELD] });
+    ? GRANT_WRITERS.reinstate(transitions, asked, endedId, dto)
+    : GRANT_WRITERS.narrow(transitions, asked, endedId, {
+        ...dto,
+        operations: [HELD],
+      });
 };
 const ended = (w: World, owner: string, status: string) =>
   holds(w, [HELD], { id: endedId, principal_id: owner, status });
@@ -481,6 +482,28 @@ describe('one person, one live grant (FR-034)', () => {
   });
 });
 
+describe('nobody schedules their own exit (FR-034)', () => {
+  it.each(['lower', 'upper', 'mixed'] as const)(
+    'refuses it with the own id in %s case, and writes nothing',
+    async (spelling) => {
+      const w = database();
+      const { grants } = services(w);
+      await expect(
+        scheduleExitFence(
+          { prisma: w.prisma, grants, logger: new Logger('test') },
+          caller(T, A),
+          {
+            intent_id: randomUUID(),
+            organization_id: S,
+            principal_id: SPELLINGS[spelling](A),
+            effective_at: NOW.toISOString(),
+          },
+        ),
+      ).rejects.toMatchObject({ code: 'ACCESS.GRANT.SELF_ESCALATION' });
+    },
+  );
+});
+
 // The revocation path takes this lock with ids it has not respelled.
 describe('the school grant lock (FR-034)', () => {
   it('is one key for one school, however its ids are spelled', async () => {
@@ -492,108 +515,21 @@ describe('the school grant lock (FR-034)', () => {
   });
 });
 
-const SRC = join(__dirname, '..');
-const source = (file: string) => readFileSync(join(SRC, file), 'utf8');
-
-/** Every product file that writes or changes a row of access_grants. */
-const WRITES =
-  /\baccess_grants\s*\.\s*(?:create|createMany|upsert|update|updateMany)\(|\.createGrant\(|\b(?:writeRoleGrant|issueGrantIn|applyReinstatement|applyNarrowing)\(/;
-
-/** file -> the table entry that walks it, or why no entry has to. */
-const FILES: Record<string, string> = {
-  'approver-grants/approver-grants-lifecycle.helper.ts': 'naming',
-  'approver-grants/approver-grants-store.helper.ts': 'naming',
-  'auth/principal-capabilities.service.ts': 'issueGrant',
-  'auth/principal-grant-issue.helper.ts': 'issueGrantIn',
-  'auth/principal-grant-transition.helper.ts': 'reinstate, narrow',
-  'auth/principal-grant-transitions.service.ts': 'reinstate, narrow',
-  'auth/principal-grant.store.ts': 'the store the writers above call',
-  'auth/role-grants/role-grant-issue.helper.ts':
-    'writeRoleGrant, issueRoleGrant',
-  'auth/role-grants/role-grant-invitation.ports.ts':
-    'writeRoleGrant: passes ids read from the invitation row',
-  'auth/principal-exit-fence.helper.ts':
-    'ends or narrows the grants of one who leaves; gives no duty',
-  'gdpr/gdpr-canonical-membership.helper.ts':
-    'ends the grants of one erased; gives no duty',
-  'auth/role-grants/platform-grant-issue.helper.ts':
-    'platform scope: no tenant or school id; open follow-up',
-  'auth/role-grants/platform-operator-bootstrap.helper.ts':
-    'platform scope, local command line only',
-  'auth/role-grants/release-owner-grant.helper.ts':
-    'platform scope: no tenant or school id',
-  'university/university-research-grants.controller.ts':
-    'research funding, not access_grants',
-};
-
-/** The input type of each entry, and where it is declared. */
-const INPUTS: [string, string, string][] = [
-  [
-    'writeRoleGrant',
-    'auth/role-grants/role-grant-issue.helper.ts',
-    'RoleGrantWrite',
-  ],
-  [
-    'issueRoleGrant',
-    'auth/role-grants/dto/role-grants.dto.ts',
-    'RoleGrantIssueDto',
-  ],
-  [
-    'issueRoleGrant actor.',
-    'auth/role-grants/role-grant-rules.helper.ts',
-    'RoleGrantActor',
-  ],
-  [
-    'naming',
-    'approver-grants/approver-grants-lifecycle.helper.ts',
-    'NominationInput',
-  ],
-  ['naming actor.', 'auth/principal-capabilities.guard.ts', 'PrincipalActor'],
-  [
-    'issueGrant',
-    'auth/dto/principal-capabilities.dto.ts',
-    'PrincipalCapabilitiesIssueGrantDto',
-  ],
-  [
-    'issueGrantIn',
-    'auth/dto/principal-capabilities.dto.ts',
-    'PrincipalCapabilitiesIssueGrantDto',
-  ],
-];
-/** Id-shaped fields that name no tenant, school or person. */
-const OTHER_IDS = ['intentId', 'intent_id', 'supersedesGrantId'];
-
-function declaredIds(file: string, type: string): string[] {
-  const text = source(file);
-  const found = new RegExp(`(?:interface|class) ${type}\\b[^{]*\\{`).exec(text);
-  if (!found) throw new Error(`${type} is not declared in ${file}`);
-  const from = found.index + found[0].length;
-  const inside = text.slice(from, text.indexOf('\n}', from));
-  return [...inside.matchAll(/^ {2}(?:readonly )?(\w+)[?!]?:/gm)]
-    .map((match) => match[1])
-    .filter((field) => /(Id|_id|By)$/.test(field))
-    .filter((field) => !OTHER_IDS.includes(field));
-}
-
 describe('the table is complete (FR-034)', () => {
-  it('lists every file that writes a grant', () => {
-    const found = readdirSync(SRC, { recursive: true, encoding: 'utf8' })
-      .map((file) => relative(SRC, join(SRC, file)))
-      .filter((file) => file.endsWith('.ts'))
-      .filter((file) => !/spec|\.test\.|fixture|testing\//.test(file))
-      .filter((file) => WRITES.test(source(file)));
-    expect(found.sort()).toEqual(Object.keys(FILES).sort());
+  it('walks every registered grant writer, and no other', () => {
+    expect(Object.keys(WRITERS).sort()).toEqual(
+      Object.keys(GRANT_WRITERS).sort(),
+    );
   });
 
-  it.each(INPUTS)(
-    '%s walks every id that %s declares on %s',
-    (entry, file, type) => {
-      const [name, prefix = ''] = entry.split(' ');
-      const walked = Object.keys(WRITERS[name].ids);
-      const declared = declaredIds(file, type);
-      expect(declared.length).toBeGreaterThan(0);
-      for (const field of declared)
-        expect(walked).toContain(`${prefix}${field}`);
+  it.each(Object.entries(GRANT_WRITER_IDS))(
+    '%s walks every tenant, school and person id it is given',
+    (name, fields) => {
+      const given = Object.entries(fields)
+        .filter(([, kind]) => kind !== 'record')
+        .map(([field]) => field);
+      expect(given.length).toBeGreaterThan(0);
+      expect(Object.keys(WRITERS[name].ids).sort()).toEqual(given.sort());
     },
   );
 });

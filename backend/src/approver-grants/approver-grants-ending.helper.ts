@@ -97,6 +97,13 @@ export interface NominationEnding {
 }
 
 const PAGE = 200;
+/** The most unended nominations one exit or erasure ends (INV-TRUTH-006). */
+const ENDING_CEILING = 1000;
+
+/** Ending part of them would leave the rest naming someone who has gone. */
+function assertEndingCeiling(count: number): void {
+  if (count > ENDING_CEILING) incomplete();
+}
 
 /** Unended nominations of the person, scheduled and expired ones included.
  * Without a school this is the erasure read: every school of the one tenant.
@@ -142,6 +149,7 @@ async function unended(
     });
     const gone = new Set(ended.map((row) => row.grant_id));
     found.push(...grants.filter((grant) => !gone.has(grant.id)));
+    assertEndingCeiling(found.length);
     after = rows[rows.length - 1].id;
     if (rows.length < PAGE) return found;
   }

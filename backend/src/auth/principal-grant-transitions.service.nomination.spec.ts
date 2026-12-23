@@ -146,7 +146,11 @@ describe('a reinstatement beside a named approver (FR-037)', () => {
     ['live, pair tenant-wide', {}, null],
     ['live, pair recorded for the school', {}, SCHOOL_A],
     ['at another school', { organization_id: SCHOOL_B }, null],
-    ['scheduled', { effective_from: new Date('2027-06-01Z') }, null],
+    [
+      'scheduled',
+      { effective_from: new Date(Date.now() + 200 * 86_400_000) },
+      null,
+    ],
   ])(
     'refuses a tenant-wide one beside a nomination %s',
     async (_label, over, pairSchool) => {

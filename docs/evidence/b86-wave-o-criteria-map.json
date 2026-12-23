@@ -1,0 +1,94 @@
+{
+  "wave": "o",
+  "brief": "docs/evidence/cloud-tasks/lead-wave-o.md on chore/b86-cloud-briefs-20261222",
+  "note": "Nothing is admitted, enabled or activated. Neither item is CONNECTED end to end: see missing.",
+  "entries": [
+    {
+      "item": "J004",
+      "clause": "PPS-1, PPS-2, PPS-4, PPS-5, PPS-6 (features/feature-01-academic-publication.md)",
+      "criterion": "AC1, AC2, AC3, AC4: a signed school policy exists only after two people act, and the grade journey reads that signed version",
+      "test": [
+        {
+          "file": "backend/src/academic-publication/policy-signer/policy-signer.spec.ts",
+          "name": "AC1 one person can no longer draft and sign the school policy"
+        },
+        {
+          "file": "backend/src/academic-publication/policy-signer/policy-signer-persistence.repo-contract.test.ts",
+          "name": "PPS-5 draft and sign with the same key are applied once in the database"
+        },
+        {
+          "file": "backend/src/academic-publication/academic-publication-policy-signing.spec.ts",
+          "name": "BP-ASSESSMENT-POLICY-001 draft then sign enables only that school and audits both effects"
+        },
+        {
+          "file": "backend/src/academic-publication/policy-signer/policy-refusal-codes.spec.ts",
+          "name": "is thrown as a proven-no-effect domain refusal with a registered envelope"
+        },
+        {
+          "file": "backend/src/wiring/wave-o.wiring.module.spec.ts",
+          "name": "compiles with its real providers"
+        },
+        {
+          "file": "backend/src/wiring/wave-o.wiring.module.spec.ts",
+          "name": "is imported by AppModule"
+        },
+        {
+          "file": "deploy/selfhost/tests/seed-publication-policy.test.mjs",
+          "name": "PPS-2/PPS-5 the policy is drafted by one principal and signed by another, with exactly these requests"
+        },
+        {
+          "file": "backend/src/wiring/wave-o.release-refusal.spec.ts",
+          "name": "AC4 wave o routes in a release-restricted runtime"
+        }
+      ],
+      "code": [
+        "backend/src/academic-publication/academic-publication-policy.service.ts",
+        "backend/src/academic-publication/academic-publication-policy.controller.ts",
+        "backend/src/academic-publication/academic-publication-policy.helper.ts",
+        "backend/src/academic-publication/policy-signer/policy-signer.helper.ts",
+        "backend/src/academic-publication/academic-publication.module.ts",
+        "backend/src/wiring/wave-o.wiring.module.ts",
+        "backend/src/common/errors/error-codes.ts",
+        "deploy/selfhost/seed/e2e-principals.mjs",
+        "supabase/migrations/20261223013000_publication_policy_drafter.sql"
+      ],
+      "missing": [
+        "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx:17 keeps the draft only in the drafter's page state and never reads GET policy/drafts/pending, so a second person cannot see or sign it.",
+        "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx:111 offers Sign only for a draft made in the same page session; on this backend that signature is refused 403 SELF_SIGN_FORBIDDEN, so the portal cannot sign any policy.",
+        "No test drives two signed-in people from the portal through to a grade draft; no real-PostgreSQL or browser journey was run."
+      ]
+    },
+    {
+      "item": "P1#58",
+      "clause": "PPS-6 (features/feature-01-academic-publication.md); row BP-ASSESSMENT-POLICY-001 of docs/product/PRODUCT_REQUIREMENT_REGISTER.csv",
+      "criterion": "AC4, AC5: the catalogue and wiring part of the portal draft-and-sign screen, listed and still refused",
+      "test": [
+        {
+          "file": "backend/src/release-catalogue/fragments/wave-o.entries.repo-contract.test.ts",
+          "name": "lists exactly the wave operations the compiled catalogue does not"
+        },
+        {
+          "file": "backend/src/release-catalogue/fragments/wave-o.entries.repo-contract.test.ts",
+          "name": "is in neither the compiled catalogue nor the admitted set"
+        },
+        {
+          "file": "backend/src/wiring/wave-o.release-refusal.spec.ts",
+          "name": "covers every policy route the module serves"
+        },
+        {
+          "file": "backend/src/wiring/wave-o.wiring.module.spec.ts",
+          "name": "is imported by AppModule"
+        }
+      ],
+      "code": [
+        "backend/src/release-catalogue/fragments/wave-o.entries.ts",
+        "backend/src/wiring/wave-o.wiring.module.ts",
+        "backend/src/academic-publication/academic-publication-policy.controller.ts"
+      ],
+      "missing": [
+        "backend/src/release-catalogue/fragments/wave-o.entries.ts is loaded by nothing: template, pending, draft and sign stay outside the compiled catalogue, so a release-restricted runtime answers 404 for them.",
+        "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx:111 the screen this item names cannot complete a signature until it offers the pending draft to a second person."
+      ]
+    }
+  ]
+}

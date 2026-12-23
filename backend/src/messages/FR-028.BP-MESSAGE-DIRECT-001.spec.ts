@@ -100,6 +100,11 @@ describe('BP-MESSAGE-DIRECT-001 FR-028 after a relationship is revoked search an
     };
     const create = jest.fn();
     const db = {
+      // FR-006: the replayed message is neither restricted nor restored.
+      comm_moderation_restrictions: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      comm_message_reports: { findMany: jest.fn().mockResolvedValue([]) },
       conversation_participants: {
         findFirst: jest.fn().mockResolvedValue({ id: 'p0' }),
       },

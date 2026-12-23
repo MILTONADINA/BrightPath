@@ -91,7 +91,7 @@ export class LmsAccessDraftService {
           return { id: prior.id, version };
         }
         const row = await tx.lms_access_decision_drafts.create({
-          data: { ...key, request_digest: digest },
+          data: { ...key, version_no: version, request_digest: digest },
         });
         await auditAccess(tx, actor, `${operation}.draft`, row.id);
         return { id: row.id, version };

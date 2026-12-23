@@ -29603,6 +29603,7 @@ model lms_access_decision_drafts {
   organization_id String   @db.Uuid
   intent_id       String
   drafter_id      String   @db.Uuid
+  version_no      Int
   request_digest  String
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 

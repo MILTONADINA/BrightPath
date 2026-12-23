@@ -51,7 +51,7 @@ function decision(patch: Record<string, unknown> = {}, over = {}) {
 
 function world(decisions: ReturnType<typeof decision>[]) {
   const findDecisions = jest.fn().mockResolvedValue(decisions);
-  const prisma = {
+  const prisma = Object.assign(new PrismaService(), {
     lms_capability_profile: {
       findMany: jest
         .fn()
@@ -86,13 +86,9 @@ function world(decisions: ReturnType<typeof decision>[]) {
         .mockResolvedValue([{ class_sections: { class_id: 'class-1' } }]),
     },
     student_course_enrollments: { findMany: jest.fn().mockResolvedValue([]) },
-  };
+  });
   const read = async () => [
-    ...(await guardianGrantedProjections(
-      prisma as unknown as PrismaService,
-      TENANT,
-      GUARDIAN,
-    )),
+    ...(await guardianGrantedProjections(prisma, TENANT, GUARDIAN)),
   ];
   return { findDecisions, read };
 }

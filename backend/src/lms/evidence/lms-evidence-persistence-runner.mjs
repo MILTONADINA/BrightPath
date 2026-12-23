@@ -337,6 +337,7 @@ try {
       module_id: unit,
       learner_id: learner,
       corrected_version: 1,
+      seen_evidence_version: 2,
       reason: 'revocation was an error',
     },
   );

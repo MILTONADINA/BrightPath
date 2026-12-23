@@ -12,6 +12,8 @@ CREATE TABLE public.lms_access_decision_drafts (
   organization_id uuid NOT NULL,
   intent_id text NOT NULL CHECK (btrim(intent_id) <> ''),
   drafter_id uuid NOT NULL,
+  -- The version the drafted decision would take (row version, FR-004).
+  version_no integer NOT NULL CHECK (version_no > 0),
   request_digest text NOT NULL CHECK (request_digest ~ '^[0-9a-f]{64}$'),
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT lms_access_draft_intent_key

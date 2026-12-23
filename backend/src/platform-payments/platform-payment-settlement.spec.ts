@@ -29,7 +29,8 @@ const scope: PlatformPaymentScope = {
   paymentId: expected.paymentId,
 };
 
-async function fixture(port?: PlatformSettlementPort) {
+/** A service over a journal with nothing reserved yet. */
+function build(port?: PlatformSettlementPort) {
   const journal = new MemoryJournal();
   const ledger = new PlatformPaymentJournalLedger(journal, runtime);
   const transport = new StripeSimulator();
@@ -58,11 +59,20 @@ async function fixture(port?: PlatformSettlementPort) {
     mpesa,
     port,
   );
-  await ledger.reserve(expected, 'stripe', stripeCustody.merchant);
-  await ledger.claim(expected);
-  await ledger.bind(expected, binding, 'initiation');
   return { journal, ledger, transport, provider, service, mpesa };
 }
+async function fixture(port?: PlatformSettlementPort) {
+  const built = build(port);
+  await built.ledger.reserve(expected, 'stripe', stripeCustody.merchant);
+  await built.ledger.claim(expected);
+  await built.ledger.bind(expected, binding, 'initiation');
+  return built;
+}
+const winner = {
+  status: 'paid' as const,
+  eventId: 'evt_winner',
+  fingerprint: 'winner',
+};
 const port = (state: PlatformSettlementState = 'settled') => ({
   settle: jest
     .fn<Promise<PlatformSettlementState>, [PlatformPaymentScope]>()
@@ -128,6 +138,38 @@ describe('Feature 93 S-1 and S-2: the settlement port', () => {
     await service.retireStranded(expected, 'stripe', {
       actorId: 'operator-1',
       evidence: 'provider shows none',
+    });
+    expect(settlement.settle).toHaveBeenCalledWith(scope);
+  });
+
+  it('AC1 is asked when another request claimed and paid first', async () => {
+    const settlement = port();
+    const { service, ledger } = build(settlement);
+    const claim = ledger.claim.bind(ledger);
+    jest.spyOn(ledger, 'claim').mockImplementationOnce(async (owner) => {
+      await claim(owner);
+      await ledger.bind(owner, binding, 'initiation');
+      await ledger.append(owner, winner);
+      return false;
+    });
+    await expect(service.collect(expected, 'stripe')).resolves.toMatchObject({
+      status: 'paid',
+      settlement: 'settled',
+    });
+    expect(settlement.settle).toHaveBeenCalledWith(scope);
+  });
+
+  it('AC1 is asked when the success lands before collect returns', async () => {
+    const settlement = port();
+    const { service, ledger } = build(settlement);
+    const bind = ledger.bind.bind(ledger);
+    jest.spyOn(ledger, 'bind').mockImplementationOnce(async (...args) => {
+      await bind(...args);
+      await ledger.append(args[0], winner);
+    });
+    await expect(service.collect(expected, 'stripe')).resolves.toMatchObject({
+      status: 'paid',
+      settlement: 'settled',
     });
     expect(settlement.settle).toHaveBeenCalledWith(scope);
   });

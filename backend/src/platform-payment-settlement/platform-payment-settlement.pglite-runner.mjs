@@ -95,6 +95,18 @@ const paidOnce = async (scope, reference, currency = 'USD') => {
   return invoice.paid_at;
 };
 
+/** A contradiction fact on this payment's journal, as the database records it. */
+const contradict = (scope) =>
+  h.db.query(
+    `INSERT INTO public.platform_payment_journal
+       (tenant_id,school_id,payment_id,sequence,provider,merchant,entry)
+     SELECT $1::uuid,$2::uuid,$3::uuid,
+       (SELECT max(sequence)+1 FROM public.platform_payment_journal
+         WHERE tenant_id=$1::uuid AND school_id=$2::uuid AND payment_id=$3::uuid),
+       'stripe',$4,'{"kind":"contradicted","actor":"provider","at":"2026-12-22T12:00:00Z","eventId":"e","fingerprint":"f"}'::jsonb`,
+    [scope.tenantId, scope.schoolId, scope.paymentId, stripeCustody.merchant],
+  );
+
 /** A collected card intent the provider now reports as succeeded. */
 const card = async (port = binding, paid = {}) => {
   const scope = await seed();
@@ -342,15 +354,7 @@ try {
   await section('AC4 a contradicted success is never settled', async () => {
     const { scope, transport } = await card();
     await h.stripeService(transport).service.reconcile(scope, 'stripe');
-    await h.db.query(
-      `INSERT INTO public.platform_payment_journal
-           (tenant_id,school_id,payment_id,sequence,provider,merchant,entry)
-         SELECT $1::uuid,$2::uuid,$3::uuid,
-           (SELECT max(sequence)+1 FROM public.platform_payment_journal
-             WHERE tenant_id=$1::uuid AND school_id=$2::uuid AND payment_id=$3::uuid),
-           'stripe',$4,'{"kind":"contradicted","actor":"provider","at":"2026-12-22T12:00:00Z","eventId":"e","fingerprint":"f"}'::jsonb`,
-      [scope.tenantId, scope.schoolId, scope.paymentId, stripeCustody.merchant],
-    );
+    await contradict(scope);
     assert.equal(await binding.settle(ownerOf(scope)), 'unsettled');
     await stillOwed(scope, 'contradicted');
   });
@@ -376,6 +380,55 @@ try {
       'unsettled',
     );
   });
+  await section(
+    'AC4 a payment is never settled from another payment of the same school',
+    async () => {
+      const owner = await h.tenant();
+      const transport = h.stripeStub();
+      // No settlement wired: each paid attempt waits, unapplied.
+      const { service, initiation } = h.stripeService(transport);
+      const collected = async () => {
+        const scope = await h.platform(await h.invoice('GH', owner));
+        await service.collect(scope, 'stripe');
+        const secret = await initiation.checkout(scope);
+        return { scope, intent: h.intents.get(secret.payment_intent_id) };
+      };
+      const succeed = async ({ scope, intent }) => {
+        Object.assign(intent, {
+          status: 'succeeded',
+          amount_received: 10000,
+        });
+        const read = await service.reconcile(scope, 'stripe');
+        assert.equal(read.status, 'paid');
+      };
+      const first = await collected();
+      const second = await collected();
+      await succeed(first);
+      // The other payment's success is not this one's.
+      assert.equal(await binding.settle(ownerOf(second.scope)), 'unsettled');
+      await stillOwed(second.scope, 'its own success is missing');
+      await stillOwed(first.scope, 'untouched');
+
+      await succeed(second);
+      const lock = ({ scope }) =>
+        h.prisma.$transaction((tx) => lockPaidAttempt(tx, ownerOf(scope)));
+      for (const attempt of [first, second])
+        assert.equal((await lock(attempt)).reference, attempt.intent.id);
+
+      // A contradiction holds only the payment it names.
+      await contradict(first.scope);
+      assert.equal(await binding.settle(ownerOf(second.scope)), 'settled');
+      await paidOnce(second.scope, second.intent.id);
+      await stillOwed(first.scope, 'contradicted');
+      // A settled neighbour is not read as this payment's state.
+      assert.equal(
+        await h.prisma.$transaction((tx) =>
+          appliedState(tx, ownerOf(first.scope)),
+        ),
+        'unsettled',
+      );
+    },
+  );
   await section(
     'AC2 the reference is taken only from the marker of this payment',
     async () => {

@@ -1,3 +1,4 @@
+import { assertMaterializationWithinLimit } from '../../common/materialization-limit.helper';
 import type { PrismaService } from '../../prisma/prisma.service';
 import {
   VERSION_CONTENT_INCLUDE,
@@ -10,7 +11,8 @@ const BATCH = 500;
 /**
  * FR-014: for each record the highest version published at or before `at`,
  * leaving out records whose version in force is a revocation. A draft is never
- * returned. Every batch is read, so the answer is never cut short.
+ * returned. Every batch is read, so the answer is never cut short; past the
+ * shared materialisation ceiling it is refused (INV-TRUTH-006).
  */
 export async function versionsInForce(
   prisma: PrismaService,
@@ -22,6 +24,7 @@ export async function versionsInForce(
 ): Promise<LearnerRecordVersionRow[]> {
   const newest = new Map<string, LearnerRecordVersionRow>();
   let after: string | undefined;
+  let read = 0;
   for (;;) {
     const batch = await prisma.learner_record_versions.findMany({
       where: {
@@ -36,6 +39,12 @@ export async function versionsInForce(
       take: BATCH,
       ...(after ? { cursor: { id: after }, skip: 1 } : {}),
     });
+    assertMaterializationWithinLimit(
+      read,
+      batch.length,
+      'Learner records in force',
+    );
+    read += batch.length;
     for (const row of batch) {
       const held = newest.get(row.record_id);
       if (!held || held.record_version < row.record_version) {

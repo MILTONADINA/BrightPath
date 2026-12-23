@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { PayloadTooLargeException } from '@nestjs/common';
 import { DenyAllActivityCapabilityGrants } from '../../activities/activities-capability-grants.port';
 import { DefaultLearnerRecordAuthority } from './learner-record-authority.port';
 import { versionsInForce } from './learner-record-in-force.helper';
@@ -90,6 +91,25 @@ describe('learner record edges', () => {
         response: { code: 'LEARNER_RECORD.VERSION.ALREADY_PUBLISHED' },
       },
     });
+  });
+
+  it('INV-TRUTH-006: refuses versions past the materialisation ceiling', async () => {
+    const t = setup();
+    const batch = Array.from({ length: 500 }, (_, n) => ({
+      id: `v${n}`,
+      record_id: `r${n}`,
+      record_version: 1,
+      action: 'SET',
+    }));
+    // 401 full batches are 200,500 rows, over the 200,000-row ceiling.
+    let reads = 0;
+    jest
+      .spyOn(t.tables.learner_record_versions, 'findMany')
+      .mockImplementation(() => Promise.resolve(reads++ < 401 ? batch : []));
+    await expect(
+      versionsInForce(t.prisma, { tenantId: t.world.tenant }, family, {}),
+    ).rejects.toBeInstanceOf(PayloadTooLargeException);
+    expect(reads).toBe(401);
   });
 
   it('LR-AC-2: reads every batch of versions, not only the first', async () => {

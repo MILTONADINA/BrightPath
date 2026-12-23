@@ -1,0 +1,12 @@
+diff --git a/backend/src/common/surface-repo-conformance.baseline.json b/backend/src/common/surface-repo-conformance.baseline.json
+index 2469a5e618..4c6cf79bb6 100644
+--- a/backend/src/common/surface-repo-conformance.baseline.json
++++ b/backend/src/common/surface-repo-conformance.baseline.json
+@@ -43,6 +43,6 @@
+     "contract_projection_stale|dart:tree"
+   ],
+   "projectionTreeDigests": {
+-    "dart": "sha256:5e5f0a71ea07dc6309c34624c1621d586bf412fd4a628fde7aa6331ed835f713"
++    "dart": "sha256:918a995a6d3abb6da31e9fd6714b97d6d21985288b7a7830e28785e05d54137a"
+   }
+ }

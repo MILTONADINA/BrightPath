@@ -7,7 +7,7 @@
     "Ten release tests changed what they assert and need the coordinator's acceptance",
     "No independent verifier has seen this round"
   ],
-  "head": "the commit titled 'wiring(wave-d): connecting lines', on top of the commit that adds this file",
+  "head": "the commit that corrects this file. 'wiring(wave-d): connecting lines' (ffab835cb4) is no longer last, but is still the only commit that touches app.module.ts and release-catalogue.entries.ts",
   "commits": [
     "31da807318 test(wiring): the role-grant doubles answer the duty-rule reads (AC1)",
     "4734753c38 fix(wiring): declare the nine authority fields (AC2)",
@@ -17,8 +17,11 @@
     "1042a6fab5 feat(wiring): wave d aggregate module and disabled catalogue rows",
     "5d40376257 fix(test): two wave d suites broke repository-wide source checks",
     "5db5bf5ac6 test(wiring): catalogued wave d routes stay refused until admitted",
-    "then: the evidence commit, then wiring(wave-d): connecting lines"
+    "41592437ab docs(evidence): wave d round 2 report, criteria map and owner list",
+    "ffab835cb4 wiring(wave-d): connecting lines",
+    "then: test(wiring): the release authority gate refuses every wave d row, and the commit that corrects this file"
   ],
+  "green_only_with": "1042a6fab5 and 5db5bf5ac6 compare the fragment with rows that arrive in ffab835cb4",
   "decisions_for_the_coordinator": [
     "Listing a row makes ReleaseOperationGuard defer for that route; ReleaseAdmissionGuard alone then refuses, as for every listed row no manifest admits. The alternative, deny_only, means the retained release.control.* receipts and would have changed us-39.3, the G5.5 list and the production census citation",
     "The 8 duty-rule rows carry BP-BLUEPRINT-0420-001, a judgement: feature 82 FR-015 to FR-019 name no BP id, and BP-GRANT-ISSUE-001 is on list A"
@@ -59,9 +62,10 @@
       "clause": "no cast funnel",
       "test": "git diff 7a0113f30a -- backend/src searched for the forbidden strings and helper names",
       "red": "69 matching added lines",
-      "green": "forbidden strings: only 3 lines in approver-grants/approver-grants.spec-helper.ts (outside this lane)",
+      "green": "rerun at head: added lines with a forbidden string or cast helper are approver-grants/approver-grants.spec-helper.ts (asPrisma, asTx) and auth/role-grants/role-grant-duty-rules.spec.ts (asRoot, lines 48, 51, 52), both outside this lane; the other matches are the words 'was never' in prose",
       "code": "bf8c7c7af2",
-      "left": "auth/role-grants/role-grant-duty-rules.spec.ts lines 48, 51, 52 call asRoot, a cast helper of a shared fake outside this lane; duty-conflicts/injected-double.spec-helper.ts injects doubles through Nest useValue, which the container does not type-check"
+      "left": "asRoot is a cast helper of a shared fake outside this lane; duty-conflicts/injected-double.spec-helper.ts injects doubles through Nest useValue, which the container does not type-check",
+      "plain_type_assertions_on_added_lines": "not forbidden by AC4, but present: audience service spec 11; duty-held.spec-helper, comm-lifecycle-fake, quiet-hours helper spec, dispatch audience spec, quiet-hours service spec 4 each; duty-rules.controller.spec 3; one each in duty-held-grants.helper, duty-rules-in-force.helper, duty-rules-standing.guard, duty-rules.rules.helper, profile-cell-publish.helper (production), duty pglite spec, duty-rules.spec-helper, release-evidence.spec-helper"
     },
     {
       "criterion": "AC5",
@@ -92,7 +96,7 @@
       "clause": "touched tests pass",
       "test": "cohort-membership-lifecycle.repo-contract.test",
       "red": "1 failed, 13 passed: 'Server has closed the connection'",
-      "green": "14/14 run alone twice",
+      "green": "14/14 run alone twice, again twice after 5d40376257 changed the probe",
       "code": "f1784b4929, 5d40376257"
     },
     {
@@ -136,6 +140,15 @@
       "code": "1042a6fab5, 5db5bf5ac6, connecting lines"
     },
     {
+      "criterion": "WIRING refusal at the release authority gate",
+      "clause": "FR-018 (feature 82); ADR-007 section 7",
+      "test": "release-catalogue/fragments/wave-d.authority-gate.spec",
+      "red": "mutation (the refusal case given a manifest listing every row): 'Received promise resolved instead of rejected'",
+      "green": "3/3: every row NOT_ENABLED at ingress with no manifest, open once a signed manifest lists it, on no closed list (control plane, prerequisite, first-school platform, pre-principal)",
+      "code": "test only",
+      "left": "not checked: whether an execution boundary resolves for these rows once a manifest admits them"
+    },
+    {
       "criterion": "WIRING approver bindings",
       "clause": "coordinator order 19:16 CST (3)",
       "test": "as AC3",
@@ -148,7 +161,7 @@
       "clause": "coordinator order 19:16 CST (4)",
       "test": "docs/evidence/b86-wave-d-criteria-map.json",
       "red": "not applicable (a document)",
-      "green": "45 rows, every title pattern matched a passing test",
+      "green": "46 rows, every title pattern matched a passing test",
       "code": "evidence commit"
     }
   ],
@@ -159,6 +172,9 @@
     { "command": "jest src/release-catalogue (after the last catalogue edit)", "last_line": "Test Suites: 1 failed, 35 passed, 36 total / Tests: 1 failed, 452 passed, 453 total (the FR-007 pin)" },
     { "command": "jest -c jest.repo-contract.config.js, one file each: comm lifecycle, cohort membership, profile cell, duty rules, pending migration", "last_line": "6/6, 14/14, 15/15, 6/6, 1/1" },
     { "command": "NODE_OPTIONS=--max-old-space-size=16384 npx tsc --noEmit --incremental false", "last_line": "exit 0, no errors" },
+    { "command": "jest src/release-catalogue/fragments/wave-d.authority-gate.spec.ts", "last_line": "Tests: 3 passed, 3 total" },
+    { "command": "node scripts/check-release-catalogue.mjs --inventory <fresh scratch inventory> (at head)", "last_line": "entries=202 failures=0 unmapped_new=0" },
+    { "command": "node scripts/check-edge-control-plane-rows.mjs (at head)", "last_line": "checked=74 failures=0" },
     { "command": "node scripts/check-tenancy-invariants.mjs", "last_line": "114 current / 114 recorded identities" },
     { "command": "node scripts/check-backend-jest-mount-scope.mjs", "last_line": "PASS: 7109 backend jest specs read only inside backend/" }
   ],
@@ -182,6 +198,11 @@
     "real-PostgreSQL regression: merge path",
     "No independent verifier for this round",
     "agent-lessons.jsonl not appended: outside this job's only writable path; lines are under lessons"
+  ],
+  "process_deviations": [
+    "The whole-backend type check ran twice (the second time because a spec was added after the first)",
+    "Folder runs were used besides one-file commands: the closing run, then the catalogue-reading folders again after the requirement ids changed",
+    "The approver gate spec passed on its first run; its failing line comes from a mutation, not from a test written before code"
   ],
   "lessons": [
     "anomaly: listing a route made ReleaseOperationGuard answer true in a production runtime | instance: refusal asserted through the admission guard and the gate verdict | cause: 'listed' is not 'disabled', and the tests ran one guard alone | check: assert release refusal through the guard that decides first | proof: resolved true, then 503 and NOT_ADMITTED",

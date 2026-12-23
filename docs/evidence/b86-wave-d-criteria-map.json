@@ -288,6 +288,13 @@
       "last_passing_line": "Tests: 9 passed, 9 total (run alone)"
     },
     {
+      "item": "WIRING",
+      "criterion": "the release authority gate refuses every row until a signed manifest lists it",
+      "file": "backend/src/release-catalogue/fragments/wave-d.authority-gate.spec.ts",
+      "title": "is refused at ingress, every row, while no manifest lists it",
+      "last_passing_line": "Tests: 3 passed, 3 total (run alone)"
+    },
+    {
       "item": "AC1/wiring",
       "criterion": "audience routes stay refused once catalogued",
       "file": "backend/src/communication/audiences/comm-audience.controller.spec.ts",

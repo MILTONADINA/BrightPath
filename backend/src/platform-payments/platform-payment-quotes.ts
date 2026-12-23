@@ -66,6 +66,15 @@ export class PostgresPlatformPaymentQuotes implements PlatformPaymentQuotePort {
     }
   }
 
+  async assertOutstanding(scope: PlatformPaymentScope): Promise<void> {
+    const result = await this.sql.query(
+      'SELECT public.platform_payment_covered($1::uuid,$2::uuid,$3::uuid) AS covered',
+      [scope.tenantId, scope.schoolId, scope.paymentId],
+    );
+    if (result.rows[0]?.covered !== true)
+      refuse('PLATFORM_PAYMENT_QUOTE_STALE');
+  }
+
   async load(scope: PlatformPaymentScope): Promise<PlatformPaymentExpected> {
     const result = await this.sql.query(
       // Only the platform's own reservation, its dispatch marker, or a reference

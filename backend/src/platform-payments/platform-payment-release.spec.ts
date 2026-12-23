@@ -39,6 +39,7 @@ function fixture() {
   const ledger = new PlatformPaymentJournalLedger(journal, runtime);
   const quotes: PlatformPaymentQuotePort = {
     load: jest.fn().mockResolvedValue(expected),
+    assertOutstanding: jest.fn(),
   };
   const provider = new StripePlatformPaymentAdapter(
     runtime,
@@ -157,6 +158,73 @@ describe('INV-MONEY-271 what frees a claim', () => {
       code: 'PLATFORM_PAYMENT_EXPECTATION_MISMATCH',
     });
     expect(journal.events).toEqual([]);
+  });
+
+  it('F3 holds a success the journal refuses as over what is due', async () => {
+    const { ledger, journal } = await reserved();
+    await ledger.bind(
+      expected,
+      { providerRef: 'pi_1', merchantRequestId: '' },
+      'initiation',
+    );
+    const real = journal.transact.bind(journal);
+    jest
+      .spyOn(journal, 'transact')
+      .mockRejectedValueOnce(
+        new PlatformPaymentError('PLATFORM_PAYMENT_OVER_OUTSTANDING'),
+      )
+      .mockImplementation(real);
+    const paid = {
+      status: 'paid' as const,
+      eventId: 'query:1',
+      fingerprint: 'f',
+    };
+    await ledger.append(expected, paid);
+    expect(journal.events.at(-1)).toMatchObject({
+      observation: {
+        status: 'indeterminate',
+        reportedStatus: 'paid',
+        mismatch: 'over_outstanding',
+      },
+    });
+    const count = journal.events.length;
+    await ledger.append(expected, paid);
+    expect(journal.events).toHaveLength(count);
+    expect(await ledger.get(expected)).toMatchObject({
+      status: 'indeterminate',
+      reconciliationRequired: true,
+    });
+  });
+
+  it('F3 passes on any other journal refusal of an observation', async () => {
+    const { ledger, journal } = await reserved();
+    jest
+      .spyOn(journal, 'transact')
+      .mockRejectedValueOnce(new Error('store lost'));
+    await expect(
+      ledger.append(expected, {
+        status: 'paid',
+        eventId: 'query:1',
+        fingerprint: 'f',
+      }),
+    ).rejects.toThrow('store lost');
+  });
+
+  it('F3 reads what is still due for one tenant, school and payment', async () => {
+    const query = jest.fn().mockResolvedValue({ rows: [{ covered: true }] });
+    const quotes = new PostgresPlatformPaymentQuotes({ query });
+    await quotes.assertOutstanding(expected);
+    expect(query).toHaveBeenCalledWith(expect.any(String), [
+      expected.tenantId,
+      expected.schoolId,
+      expected.paymentId,
+    ]);
+    for (const rows of [[{ covered: false }], []]) {
+      query.mockResolvedValueOnce({ rows });
+      await expect(quotes.assertOutstanding(expected)).rejects.toMatchObject({
+        code: 'PLATFORM_PAYMENT_QUOTE_STALE',
+      });
+    }
   });
 
   it('names a reference held elsewhere and keeps the claim', async () => {
@@ -307,6 +375,32 @@ describe('INV-MONEY-271 what frees a claim', () => {
     await expect(initiation.recover(expected)).rejects.toMatchObject(unknown);
     journal.events.push({ ...dispatched, at: '2026-12-21T09:00:00.000Z' });
     await expect(initiation.recover(expected)).rejects.toMatchObject(unknown);
+  });
+
+  it('F3 neither creates nor serves a card intent once less is due', async () => {
+    const { journal, quotes } = await reserved();
+    journal.events.push(dispatched);
+    jest
+      .mocked(quotes.assertOutstanding)
+      .mockRejectedValue(
+        new PlatformPaymentError('PLATFORM_PAYMENT_QUOTE_STALE'),
+      );
+    const transport = new StripeSimulator();
+    const request = jest.spyOn(transport, 'request');
+    const initiation = new StripeSandboxSubscriptionInitiation(
+      runtime,
+      stripeCustody,
+      ['pk', 'test', 'fixture'].join('_'),
+      quotes,
+      journal,
+      transport,
+    );
+    const stale = { code: 'PLATFORM_PAYMENT_QUOTE_STALE' };
+    await expect(initiation.recover(expected)).rejects.toMatchObject(stale);
+    await expect(initiation.checkout(expected)).rejects.toMatchObject(stale);
+    expect(
+      request.mock.calls.filter(([input]) => !input.url.endsWith('/account')),
+    ).toEqual([]);
   });
 
   it('never lets a refusal during recovery free the claim', async () => {

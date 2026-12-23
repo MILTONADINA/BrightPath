@@ -44,7 +44,10 @@ async function setup() {
   const service = new PlatformPaymentService(
     runtime,
     [adapter],
-    { load: () => Promise.resolve(kenya) },
+    {
+      load: () => Promise.resolve(kenya),
+      assertOutstanding: () => Promise.resolve(),
+    },
     ledger,
     new MpesaPlatformCallbackIntake(runtime, adapter, ledger, store),
   );

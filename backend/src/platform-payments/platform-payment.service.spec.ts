@@ -38,6 +38,7 @@ function fixture() {
   );
   const quotes: PlatformPaymentQuotePort = {
     load: jest.fn().mockResolvedValue(expected),
+    assertOutstanding: jest.fn(),
   };
   return {
     journal,

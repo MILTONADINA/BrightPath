@@ -37,6 +37,9 @@ const SECTIONS = [
   'a reservation no provider can take is refused before it is made',
   'a never-claimed reservation is cancelled on a recorded decision',
   'a completed payment in another currency makes the invoice not payable',
+  'a success for more than is still due is held for reconciliation',
+  'recovery after a lost card reply sends nothing once less is due',
+  'checkout serves no card secret once less is due',
   'P8-72 INV-MONEY-271 a platform collection and a school fee collection write separate ledgers',
 ];
 

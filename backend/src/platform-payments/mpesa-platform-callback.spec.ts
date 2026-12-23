@@ -20,7 +20,10 @@ function fixture(loseReply = true) {
   const journal = new MemoryJournal();
   const store = new MemoryMpesaCallbacks(journal);
   const ledger = new PlatformPaymentJournalLedger(journal, runtime);
-  const quotes = { load: jest.fn().mockResolvedValue(kenya) };
+  const quotes = {
+    load: jest.fn().mockResolvedValue(kenya),
+    assertOutstanding: jest.fn(),
+  };
   let callbackUrl = '',
     creates = 0;
   let reply: unknown = {

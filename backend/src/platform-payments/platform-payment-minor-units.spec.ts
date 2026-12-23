@@ -47,7 +47,13 @@ async function claimed(terms: PlatformPaymentExpected, provider: string) {
     provider === 'mpesa' ? mpesaCustody.shortcode : stripeCustody.merchant,
   );
   await ledger.claim(terms);
-  return { journal, quotes: { load: () => Promise.resolve(terms) } };
+  return {
+    journal,
+    quotes: {
+      load: () => Promise.resolve(terms),
+      assertOutstanding: () => Promise.resolve(),
+    },
+  };
 }
 
 async function cardCreate(amountMinor: string) {

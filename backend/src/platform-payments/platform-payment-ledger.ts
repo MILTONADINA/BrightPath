@@ -11,6 +11,7 @@ import type {
 } from './platform-payment-contract';
 import {
   fingerprint,
+  PlatformPaymentError,
   refuse,
   validateExpected,
 } from './platform-payment-helper';
@@ -230,6 +231,28 @@ export class PlatformPaymentJournalLedger implements PlatformPaymentLedger {
     scope: PlatformPaymentScope,
     observation: PlatformPaymentObservation,
   ) {
+    try {
+      await this.record(scope, observation);
+    } catch (error) {
+      if (
+        !(error instanceof PlatformPaymentError) ||
+        error.code !== 'PLATFORM_PAYMENT_OVER_OUTSTANDING'
+      )
+        throw error;
+      // Money for more than is still due is held for reconciliation.
+      await this.record(scope, {
+        ...observation,
+        status: 'indeterminate',
+        reportedStatus: 'paid',
+        mismatch: 'over_outstanding',
+      });
+    }
+  }
+
+  private async record(
+    scope: PlatformPaymentScope,
+    observation: PlatformPaymentObservation,
+  ) {
     const conflict = await this.journal.transact(scope, (events) => {
       const row = this.fold(scope, events);
       if (!row.binding && observation.status !== 'indeterminate')
@@ -284,7 +307,10 @@ export class PlatformPaymentJournalLedger implements PlatformPaymentLedger {
             e.kind === 'observed' &&
             e.observation.status === recorded.status &&
             e.observation.reportedStatus === recorded.reportedStatus &&
-            e.observation.mismatch === recorded.mismatch,
+            // A replay of a success already held as over what is due.
+            (e.observation.mismatch === recorded.mismatch ||
+              (!recorded.mismatch &&
+                e.observation.mismatch === 'over_outstanding')),
         )
       )
         return { entries: [], value: false };

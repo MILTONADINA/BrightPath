@@ -141,6 +141,8 @@ export class StripeSandboxSubscriptionInitiation implements StripePlatformInitia
       };
     });
     if (bound) return bound;
+    // A create may be the first the provider sees: never for more than is due.
+    await this.quotes.assertOutstanding(stored);
     const intent = await createStripeSubscriptionIntent(
       this.terms(stored),
       stored.paymentId,
@@ -158,6 +160,7 @@ export class StripeSandboxSubscriptionInitiation implements StripePlatformInitia
     if (!this.assertSandbox(this.custody)) refuse('PROVIDER_NOT_CONFIGURED');
     await this.account();
     const expected = await this.quotes.load(scope);
+    await this.quotes.assertOutstanding(scope);
     const binding = await this.journal.transact(scope, (events) => {
       const bound = events.find((e) => e.kind === 'bound');
       if (!bound || bound.kind !== 'bound')

@@ -50,7 +50,10 @@ async function mpesaFixture(bound = true) {
   const service = new PlatformPaymentService(
     runtime,
     [adapter],
-    { load: () => Promise.resolve(kenya) },
+    {
+      load: () => Promise.resolve(kenya),
+      assertOutstanding: () => Promise.resolve(),
+    },
     ledger,
     new MpesaPlatformCallbackIntake(runtime, adapter, ledger, store),
   );
@@ -239,7 +242,10 @@ describe('INV-MONEY-271 platform payment verification', () => {
           transport,
         ),
       ],
-      { load: () => Promise.resolve(expected) },
+      {
+        load: () => Promise.resolve(expected),
+        assertOutstanding: () => Promise.resolve(),
+      },
       new PlatformPaymentJournalLedger(journal, runtime),
     );
     const raw = stripeEvent();

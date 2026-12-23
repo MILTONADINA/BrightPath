@@ -2057,6 +2057,10 @@ refused with `PLATFORM_PAYMENT_NOT_PAYABLE` or, at claim and dispatch, with
 `PLATFORM_PAYMENT_QUOTE_STALE`, before anything is sent. A platform reservation
 never claimed MUST be cancellable by a recorded decision with actor and
 evidence; a claimed one is never cancelled.
+A card intent MUST NOT be created, by recovery either, and its secret MUST NOT
+be served, once less is due than the reservation. A success reported when less
+is due than its amount MUST be held as indeterminate with a reconciliation
+record naming it; it MUST NOT read as plain paid.
 A school MUST NOT be left charged, or with its claim used up, without a payment
 going out. A refusal decided before the claim consumes nothing. A failure after
 the claim where nothing was sent, and a definitive provider rejection, MUST
@@ -2119,7 +2123,9 @@ quarantined; a reference held by another reservation row being bound; a
 platform collection writing a school fee table, or either side importing the
 other's writer; a reservation made for an amount its provider cannot take, or
 while another currency has completed money on the invoice; a claimed attempt
-cancelled, or a cancel without actor and evidence.
+cancelled, or a cancel without actor and evidence; a create or a served client
+secret after the amount due fell below the reservation; a success over what is
+due read as paid.
 
 **Why:** the Daraja callback is unsigned and its status query carries no amount,
 so trusting the delivery would let anyone who holds the callback URL open a

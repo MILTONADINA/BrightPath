@@ -25,6 +25,8 @@ export interface PlatformPaymentScope {
 /** Re-read the immutable school quote and the platform's own reservation. */
 export interface PlatformPaymentQuotePort {
   load(scope: PlatformPaymentScope): Promise<PlatformPaymentExpected>;
+  /** Refuses QUOTE_STALE once less than this payment's amount is still due. */
+  assertOutstanding(scope: PlatformPaymentScope): Promise<void>;
 }
 
 export interface PlatformPaymentBinding {
@@ -45,7 +47,7 @@ export interface PlatformPaymentObservation {
   /** The provider's outcome while the payment was held; never authority. */
   reportedStatus?: 'paid' | 'failed';
   /** The provider's report differs from the quote: a reconciliation record. */
-  mismatch?: 'amount_mismatch' | 'currency_mismatch';
+  mismatch?: 'amount_mismatch' | 'currency_mismatch' | 'over_outstanding';
   /** Reference/review facts only; never independent payment authority. */
   mpesa?: {
     reason?: string;

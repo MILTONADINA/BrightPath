@@ -15,7 +15,10 @@ import {
 
 function fixture() {
   const journal = new MemoryJournal();
-  const quotes = { load: jest.fn().mockResolvedValue(expected) };
+  const quotes = {
+    load: jest.fn().mockResolvedValue(expected),
+    assertOutstanding: jest.fn(),
+  };
   const ledger = new PlatformPaymentJournalLedger(journal, runtime);
   const clock = { ...runtime };
   let creates = 0,

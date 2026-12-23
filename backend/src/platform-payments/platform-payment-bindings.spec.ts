@@ -24,7 +24,10 @@ import {
 const publicPart = ['pk', 'test', 'fixture'].join('_');
 function setup(terms = expected) {
   const journal = new MemoryJournal();
-  const quotes = { load: jest.fn().mockResolvedValue(terms) };
+  const quotes = {
+    load: jest.fn().mockResolvedValue(terms),
+    assertOutstanding: jest.fn(),
+  };
   const ledger = new PlatformPaymentJournalLedger(journal, runtime);
   let status = 200;
   let intent: unknown = { ...stripeIntent(), client_secret: 'test-secret-1' };

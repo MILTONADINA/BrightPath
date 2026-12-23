@@ -816,6 +816,92 @@ try {
       await assert.rejects(h.quotes.reserve(fresh), notPayable);
     },
   );
+  const entries = async (scope) =>
+    (
+      await h.db.query(
+        `SELECT entry FROM public.platform_payment_journal WHERE tenant_id=$1 AND school_id=$2 AND payment_id=$3 ORDER BY sequence`,
+        [scope.tenantId, scope.schoolId, scope.paymentId],
+      )
+    ).rows.map((r) => r.entry);
+  const stale = (error) => error.code === 'PLATFORM_PAYMENT_QUOTE_STALE';
+  await section(
+    'a success for more than is still due is held for reconciliation',
+    async () => {
+      for (const elsewhere of [60, 100]) {
+        const scope = await seed();
+        const { service, initiation } = h.stripeService(h.stripeStub());
+        await service.collect(scope, 'stripe');
+        const secret = await initiation.checkout(scope);
+        await h.completed(scope, elsewhere);
+        Object.assign(h.intents.get(secret.payment_intent_id), {
+          status: 'succeeded',
+          amount_received: 10000,
+        });
+        const held = await service.reconcile(scope, 'stripe');
+        assert.deepEqual(
+          [held.status, held.reconciliationRequired],
+          ['indeterminate', true],
+          `${elsewhere} elsewhere`,
+        );
+        const observed = (await entries(scope)).at(-1).observation;
+        assert.deepEqual(
+          [observed.mismatch, observed.reportedStatus],
+          ['over_outstanding', 'paid'],
+        );
+        const count = (await entries(scope)).length;
+        await service.reconcile(scope, 'stripe');
+        await service.reconcile(scope, 'stripe');
+        assert.equal((await entries(scope)).length, count, 'replay adds none');
+      }
+      // M-Pesa: the same hold through its own status query.
+      const kenya = await seed('KE');
+      const mpesa = h.mpesaService(h.mpesaStub());
+      await mpesa.collect(kenya, 'mpesa', PHONE);
+      await h.completed(kenya, 60);
+      assert.equal(
+        (await mpesa.reconcile(kenya, 'mpesa')).status,
+        'indeterminate',
+      );
+    },
+  );
+  await section(
+    'recovery after a lost card reply sends nothing once less is due',
+    async () => {
+      const scope = await seed();
+      const transport = h.stripeStub();
+      const real = transport.request.bind(transport);
+      let drop = true;
+      // The first request never reaches the provider.
+      transport.request = (input) => {
+        if (drop && input.method === 'POST') {
+          drop = false;
+          return Promise.reject(new Error('request lost'));
+        }
+        return real(input);
+      };
+      const { service } = h.stripeService(transport);
+      await assert.rejects(
+        service.collect(scope, 'stripe'),
+        (error) => error.code === 'PROVIDER_OUTCOME_UNKNOWN',
+      );
+      await h.completed(scope, 60);
+      await assert.rejects(service.reconcile(scope, 'stripe'), stale);
+      assert.equal(transport.posts, 0);
+      assert.ok(!(await kinds(scope)).includes('bound'));
+      assert.equal((await row(scope)).status, 'pending');
+    },
+  );
+  await section(
+    'checkout serves no card secret once less is due',
+    async () => {
+      const scope = await seed();
+      const { service, initiation } = h.stripeService(h.stripeStub());
+      await service.collect(scope, 'stripe');
+      assert.ok((await initiation.checkout(scope)).client_secret);
+      await h.completed(scope, 60);
+      await assert.rejects(initiation.checkout(scope), stale);
+    },
+  );
   const {
     settleFeePaymentInTransaction,
   } = require('../finance/mobile-money-settlement.queries.ts');

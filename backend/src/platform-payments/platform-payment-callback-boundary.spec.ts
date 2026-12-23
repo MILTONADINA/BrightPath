@@ -49,7 +49,7 @@ describe('callback coordinator defence against a faulty ledger binding', () => {
       const service = new PlatformPaymentService(
         runtime,
         [provider],
-        { load: jest.fn() },
+        { load: jest.fn(), assertOutstanding: jest.fn() },
         ledger,
       );
       const raw = stripeEvent();

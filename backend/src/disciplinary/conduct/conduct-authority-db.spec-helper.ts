@@ -79,6 +79,22 @@ function condition(value: unknown, cond: unknown): boolean {
     if (op === 'equals')
       return JSON.stringify(value) === JSON.stringify(operand);
     if (op === 'has') return Array.isArray(value) && value.includes(operand);
+    if (op === 'hasSome')
+      return (
+        Array.isArray(value) &&
+        Array.isArray(operand) &&
+        value.some((item) => operand.includes(item))
+      );
+    if (op === 'isEmpty')
+      return Array.isArray(value) && (value.length === 0) === operand;
+    if (op === 'is') return !!value && matches(record(value), record(operand));
+    // The query mode that goes with `contains`; this double folds case there.
+    if (op === 'mode') return operand === 'insensitive';
+    if (op === 'contains')
+      return (
+        typeof value === 'string' &&
+        value.toLowerCase().includes(String(operand).toLowerCase())
+      );
     if (op === 'not')
       return operand === null ? value != null : !condition(value, operand);
     if (op === 'none')
@@ -88,6 +104,8 @@ function condition(value: unknown, cond: unknown): boolean {
       );
     const v = scalar(value),
       bound = scalar(operand);
+    if (op === 'gt' && typeof v === 'string' && typeof bound === 'string')
+      return v > bound;
     if (op === 'gt' || op === 'lte') {
       if (typeof v !== 'number' || typeof bound !== 'number') return false;
       return op === 'gt' ? v > bound : v <= bound;
@@ -192,7 +210,11 @@ export class ConductAuthorityDb {
           throw new Error('audit unavailable');
         if (table === 'conduct_authority_events' && this.failEvent)
           throw new Error('event unavailable');
-        const data = args.data ?? {};
+        // The column default a nomination written by the product relies on.
+        const data =
+          table === 'access_grants'
+            ? { version: 1, ...args.data }
+            : (args.data ?? {});
         if (
           table === 'conduct_safety_assignments' &&
           this.rows(table).some((r) =>
@@ -223,7 +245,7 @@ export class ConductAuthorityDb {
       },
     };
   }
-  readonly client = () =>
+  readonly client = (inTransaction = false): ReturnType<typeof asPrisma> =>
     asPrisma(
       new Proxy(
         {},
@@ -231,15 +253,20 @@ export class ConductAuthorityDb {
           get: (_obj, p) => {
             // The database clock the named-approver check reads after its lock.
             if (p === '$queryRaw')
-              return () =>
-                Promise.resolve([
-                  { epoch_ms: Date.now(), isolation: this.isolation },
-                ]);
+              return (query: unknown) =>
+                Promise.resolve(
+                  // A tagged template is a published duty-rule read: none here.
+                  Array.isArray(query)
+                    ? []
+                    : [{ epoch_ms: Date.now(), isolation: this.isolation }],
+                );
             if (p === '$executeRaw')
               return (query: Prisma.Sql) => {
                 this.sqlCalls.push(query);
                 return Promise.resolve(0);
               };
+            // A transaction client opens no transaction of its own.
+            if (p === '$transaction' && inTransaction) return undefined;
             if (p === '$transaction')
               return async <T>(
                 fn: (
@@ -254,7 +281,7 @@ export class ConductAuthorityDb {
                 await previous;
                 const before = structuredClone(this.tables);
                 try {
-                  return await fn(this.client());
+                  return await fn(this.client(true));
                 } catch (error) {
                   this.tables = before;
                   throw error;

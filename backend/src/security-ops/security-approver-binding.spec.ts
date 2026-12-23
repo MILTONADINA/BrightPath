@@ -7,6 +7,12 @@
 import { ContextIdFactory } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import type { Type } from '@nestjs/common';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
+import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
+import {
+  REFUSE_REPORT_CARD_DELIVERY_APPROVERS,
+  authorizeDeliveryDecision,
+} from '../record-boundaries/report-cards/report-card-delivery-governance.helper';
 import { artifactDigest } from '../audit/api-provider-observability.helper';
 import { AuditModule } from '../audit/audit.module';
 import {
@@ -30,7 +36,12 @@ import {
 } from '../approver-grants/approver-grants.spec-helper';
 import { GovernedFakeDb } from '../common/security-content/governed-fake-db.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
-import { LifecycleDb } from './security-governed-lifecycle.spec-helper';
+import {
+  ACTOR as LIFECYCLE_ACTOR,
+  LifecycleDb,
+  decision as safetyDecision,
+  lifecycleFixture,
+} from './security-governed-lifecycle.spec-helper';
 import { SecurityEntryProceduresService } from './security-entry-procedures.service';
 import { SecurityGovernanceModule } from './security-governance.module';
 import { SecurityOpsFakeDb } from './security-ops-fake-db.spec-helper';
@@ -461,6 +472,153 @@ describe('AC2 operation evidence collection is bound to the named approver grant
     expect(f.domain.rows('operation_evidence_publications')).toHaveLength(0);
     await expect(f.list(PERSON)).resolves.toMatchObject({ data: [] });
   });
+});
+
+/** What a screen receives, through the production error filter. */
+function onTheWire(refusal: unknown) {
+  const previous = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  const json = jest.fn();
+  const response = { status: jest.fn(() => ({ json })), setHeader: jest.fn() };
+  const request = { path: '/x', url: '/x', method: 'POST', headers: {} };
+  try {
+    new HttpExceptionFilter().catch(
+      refusal,
+      new ExecutionContextHost([request, response]),
+    );
+  } finally {
+    process.env.NODE_ENV = previous;
+  }
+  return { status: response.status, json };
+}
+
+describe('AC3 every not-named refusal tells the screen to invite and name an approver', () => {
+  const INVITE = /[Ii]nvite (a person )?and name (them as )?an approver/;
+  const roundCommand = {
+    id: ASSIGNMENT,
+    roundId: ROUND,
+    officerId: OTHER,
+    windowStart: '2026-12-22T08:00:00Z',
+    windowEnd: '2026-12-22T12:00:00Z',
+    requiredCheckpoints: ['Gate A'],
+    completionRule: {
+      requireLocationFix: true,
+      requireCaptureInWindow: true,
+      allowLate: false,
+    },
+    reasonReference: 'plan-1',
+    evidenceReference: 'evidence-1',
+  };
+  const schoolOf = (grants: ReturnType<typeof world>) => {
+    for (const profile of grants.db.profiles.rows)
+      profile.organization_id = SCHOOL;
+    return grants;
+  };
+  const caught = (work: Promise<unknown>) =>
+    work.then(
+      () => {
+        throw new Error('expected a refusal');
+      },
+      (error: unknown) => error,
+    );
+
+  const cases: Array<[string, () => Promise<unknown>]> = [
+    [
+      'SECURITY_ROUND_APPROVER_NOT_NAMED',
+      async () => {
+        const grants = schoolOf(world());
+        const service = await resolve(
+          SecurityOpsModule,
+          SecurityRoundAssignmentLifecycleService,
+          joined(new SecurityOpsFakeDb(), grants.db),
+          { tenant_id: TENANT },
+        );
+        return caught(service.issue(actor(PERSON), roundCommand));
+      },
+    ],
+    [
+      'OPERATION_EVIDENCE_COLLECTOR_NOT_NAMED',
+      async () => {
+        const grants = schoolOf(world());
+        const reader = await resolve(
+          AuditModule,
+          OperationEvidencePublicationReader,
+          joined(new LifecycleDb(), grants.db),
+          { tenant_id: TENANT },
+        );
+        return caught(reader.list(actor(PERSON), {}));
+      },
+    ],
+    [
+      'SECURITY_LIFECYCLE_APPOINTEE_NOT_NAMED',
+      () => {
+        const f = lifecycleFixture();
+        // No appointment authority is bound in the product; this stands in.
+        f.authority.hasNamedApprover = () => Promise.resolve(false);
+        return caught(
+          f.safety.record(
+            LIFECYCLE_ACTOR,
+            safetyDecision,
+            new Date('2026-12-22T09:00:00Z'),
+          ),
+        );
+      },
+    ],
+    [
+      'SECURITY.VERSION.APPROVER_REQUIRED',
+      async () => {
+        const service = await resolve(
+          SecurityGovernanceModule,
+          SecurityEntryProceduresService,
+          joined(new GovernedFakeDb().client, world().db),
+          { tenant_id: TENANT },
+        );
+        return caught(
+          service.publish(actor(PERSON), DRAFT, {
+            intent_id: intent(30),
+            reason: 'reviewed',
+          }),
+        );
+      },
+    ],
+    [
+      'REPORT_CARD.DELIVERY.APPROVER_REQUIRED',
+      () =>
+        caught(
+          authorizeDeliveryDecision(
+            {
+              tenantId: TENANT,
+              organizationId: SCHOOL,
+              personId: PERSON,
+              scope: { tenantWide: false, organizationIds: [SCHOOL] },
+            },
+            {
+              reason: 'reviewed',
+              evidence: 'minute 4',
+              provenance: 'desk',
+              subjectId: OTHER,
+            },
+            REFUSE_REPORT_CARD_DELIVERY_APPROVERS,
+          ),
+        ),
+    ],
+  ];
+
+  it.each(cases)(
+    '%s reaches the wire with the prompt',
+    async (code, refuse) => {
+      const wire = onTheWire(await refuse());
+      expect(wire.status).toHaveBeenCalledWith(403);
+      expect(wire.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          error: expect.objectContaining({
+            code,
+            message: expect.stringMatching(INVITE),
+          }),
+        }),
+      );
+    },
+  );
 });
 
 describe('AC3 round assignment is bound to the named approver grant', () => {

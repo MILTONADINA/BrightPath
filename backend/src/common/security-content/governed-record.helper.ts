@@ -81,7 +81,7 @@ export async function requireNamedApprover(
   if (await approvers.isNamedApprover(schoolId, family, personId, tx)) return;
   throw versionRefusal(
     'APPROVER_REQUIRED',
-    'Only a person the school named for this record may publish it',
+    'Only a person the school named for this record may publish it. Invite a person and name them as an approver.',
     { family, next_step: INVITE },
   );
 }

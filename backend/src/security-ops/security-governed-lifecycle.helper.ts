@@ -85,7 +85,14 @@ export async function requireSomeoneNamed(
     source.hasNamedApprover &&
     !(await source.hasNamedApprover(schoolId, family, personId, tx))
   )
-    throw new ForbiddenException({ code, prompt: 'name_approver', family });
+    // Code and message are what reach a screen: the filter drops other fields.
+    throw new ForbiddenException({
+      code,
+      message:
+        'No approver named yet. Invite a person and name them as an approver.',
+      prompt: 'name_approver',
+      family,
+    });
 }
 
 export async function requireLifecycleAuthority(

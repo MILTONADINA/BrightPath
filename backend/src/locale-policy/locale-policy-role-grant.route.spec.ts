@@ -23,6 +23,11 @@ import { LocalePolicyLevelStructureService } from './locale-policy-level-structu
 import { LocalePolicySubjectController } from './locale-policy-subject.controller';
 import { LocalePolicySubjectInForceController } from './locale-policy-subject-in-force.controller';
 import { LocalePolicySubjectService } from './locale-policy-subject.service';
+import {
+  hoursFromNow,
+  type Row,
+  table,
+} from './locale-policy-stored-rows.spec-helper';
 
 const TENANT = '00000000-0000-4000-8000-00000000000a';
 const OTHER_TENANT = '00000000-0000-4000-8000-00000000000b';
@@ -32,51 +37,6 @@ const PERSON = '00000000-0000-4000-8000-0000000000d1';
 const ISSUER = '00000000-0000-4000-8000-0000000000d2';
 const RECORD = '00000000-0000-4000-8000-0000000000e1';
 const INTENT = '00000000-0000-4000-8000-0000000000f1';
-
-type Row = Record<string, unknown>;
-
-const operators: Record<string, (value: unknown, bound: unknown) => boolean> = {
-  in: (value, bound) => (bound as unknown[]).includes(value),
-  has: (value, bound) => (value as unknown[]).includes(bound),
-  isEmpty: (value, bound) => ((value as unknown[]).length === 0) === bound,
-  lte: (value, bound) => (value as Date) <= (bound as Date),
-  gt: (value, bound) => value !== null && (value as Date) > (bound as Date),
-  is: (value, bound) => value !== null && matches(value as Row, bound as Row),
-};
-
-/** Applies the filters sent; an unknown operator fails the test. */
-function matches(row: Row, where: Row): boolean {
-  return Object.entries(where).every(([key, condition]) => {
-    if (condition === undefined) return true;
-    if (key === 'AND')
-      return (condition as Row[]).every((part) => matches(row, part));
-    if (key === 'OR')
-      return (condition as Row[]).some((part) => matches(row, part));
-    if (key === 'NOT') return !matches(row, condition as Row);
-    const value = row[key] ?? null;
-    if (condition === null || typeof condition !== 'object')
-      return value === condition;
-    return Object.entries(condition).every(([operator, bound]) => {
-      const holds = operators[operator];
-      if (!holds) throw new Error(`unmodelled operator ${operator}`);
-      return holds(value, bound);
-    });
-  });
-}
-
-const table = (rows: Row[]) => {
-  const found = ({ where, take }: { where: Row; take?: number }) =>
-    rows.filter((row) => matches(row, where)).slice(0, take);
-  return {
-    findMany: (query: { where: Row; take?: number }) =>
-      Promise.resolve(found(query)),
-    findFirst: (query: { where: Row }) =>
-      Promise.resolve(found(query)[0] ?? null),
-  };
-};
-
-const hoursFromNow = (hours: number) =>
-  new Date(Date.now() + hours * 3_600_000);
 
 const roleGrant = (role: string | null, overrides: Row = {}): Row => ({
   id: 'grant-1',

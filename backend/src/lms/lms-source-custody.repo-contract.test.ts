@@ -19,6 +19,7 @@ it('retains referenced LMS sources and refuses a revoked grant through real Pris
     'measurement rewrite',
     'measurement removal',
     'published material source rewrite',
+    'published material file_url rewrite',
     'published material removal',
     'withdrawn material removal',
     'media representation removal',

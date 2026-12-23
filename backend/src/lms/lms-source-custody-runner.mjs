@@ -113,6 +113,18 @@ try {
     state: 'published', actor_id: approver, actor_authority_version: 'v1', audience_rule_version: 1,
     audience_anchor: '{}', reason: 'Publish', intent_id: id(215),
   });
+  // A published material whose source is a stored object.
+  const objectMaterial = id(240);
+  await seed('course_materials', {
+    id: objectMaterial, tenant_id: tenant, organization_id: school, course_id: course, material_type: 'document',
+    title: 'Synthetic object', uploaded_by: author, source_kind: 'object',
+    file_url: 'school/approved-object.pdf', publication_state: 'published', publication_version_no: 1,
+  });
+  await seed('lms_material_publication_versions', {
+    tenant_id: tenant, organization_id: school, material_id: objectMaterial, version_no: 1, base_version_no: 0,
+    state: 'published', actor_id: approver, actor_authority_version: 'v1', audience_rule_version: 1,
+    audience_anchor: '{}', reason: 'Publish', intent_id: id(241),
+  });
   await db.exec('SET session_replication_role = origin');
 
   // The in-transaction grant check through real Prisma SQL.
@@ -184,6 +196,7 @@ try {
   for (const [name, statement, refusal] of [
     ['published material source rewrite', `UPDATE public.course_materials SET external_url = 'https://other.example/x' ${own}`, custody],
     ['published material object swap', `UPDATE public.course_materials SET source_kind = 'object', file_url = 'other', external_url = NULL ${own}`, custody],
+    ['published material file_url rewrite', `UPDATE public.course_materials SET file_url = 'school/other-object.pdf' WHERE id = '${objectMaterial}'`, custody],
     ['published material removal', `DELETE FROM public.course_materials ${own}`, custody],
     ['published material truncate', `TRUNCATE public.course_materials CASCADE`, /lms\.material_source_custody|lms\.append_only/],
     ['media representation rewrite', `UPDATE public.lms_media_representations SET codec = 'vp9' WHERE id = '${id(218)}'`, appendOnly],

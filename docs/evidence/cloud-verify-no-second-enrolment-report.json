@@ -1,0 +1,144 @@
+{
+  "verdict": "FIX",
+  "head": "7874bfcab6",
+  "head_note": "One commit over 825d1351. Confirmed by git diff 825d1351 7874bfca: 13 files, only comments, test titles and the two spec rows renumbered FR-019/FR-020 to FR-020/FR-021. No code change.",
+  "criteria": [
+    {
+      "criterion": "Every writer refuses: single create",
+      "result": "FAILS for an upper-case student_id (finding F1). Holds for canonical lower-case ids.",
+      "code": "backend/src/enrollments/enrollment-capacity-guard.ts:79-105; backend/src/enrollments/enrollment-active-year-guard.ts:56; backend/src/enrolment-read/current-enrolments.helper.ts:213"
+    },
+    {
+      "criterion": "Every writer refuses: first class of a new learner",
+      "result": "Holds: the learner id is new, so no membership can exist. Capacity runs in a Serializable transaction but is affected by F1 for an upper-case section id. No test in the piece drives this writer.",
+      "code": "backend/src/students/students-create-helpers.service.ts:184-185; backend/src/students/students-mutations.service.ts:170-172"
+    },
+    {
+      "criterion": "Every writer refuses: class assignment",
+      "result": "Holds: learner and year come from database rows.",
+      "code": "backend/src/students/students-enroll-ops.service.ts:158-185"
+    },
+    {
+      "criterion": "Every writer refuses: transfer",
+      "result": "Held refusal holds (source row read from the database). Capacity of an upper-case target section is affected by F1 (by reading, not run). No test drives transferEnrollment.",
+      "code": "backend/src/enrollments/enrollments-mutations-transfer.helper.ts:126,141-142; backend/src/enrollments/enrollment-status-guard.ts:44-55"
+    },
+    {
+      "criterion": "Every writer refuses: bulk by rows",
+      "result": "FAILS for an upper-case student_id (F1).",
+      "code": "backend/src/enrollments/enrollment-bulk-enroll.helper.ts:49,79-96"
+    },
+    {
+      "criterion": "Every writer refuses: bulk by learners",
+      "result": "FAILS for upper-case studentIds (F1).",
+      "code": "backend/src/enrollments/enrollments-bulk.service.ts:89-96"
+    },
+    {
+      "criterion": "Every writer refuses: promotion, target year",
+      "result": "Holds for lower-case ids. By reading, not run: academicYearId is client text compared with ===, and the coherence guard only rejects a different spelling when the section id is lower-case and the section carries a year. Both routes sit behind LegacyProgressionReleaseGuard. The promote and batchPromote writers are not driven by a test, only their guard functions.",
+      "code": "backend/src/enrollments/enrollments-promotions.service.ts:81; backend/src/enrollments/enrollment-batch-promote.helper.ts:109; backend/src/enrollments/enrollment-promotion-writer.ts:80-100; backend/src/enrollments/enrollment-active-year-guard.ts:176-187"
+    },
+    {
+      "criterion": "Every writer refuses: promotion, old row of a held source year",
+      "result": "Holds: rows are re-read from the database.",
+      "code": "backend/src/enrollments/enrollment-active-year-guard.ts:126-139,186"
+    },
+    {
+      "criterion": "Every writer refuses: batch committer",
+      "result": "Holds: ids come from database rows. Confirmed reached by no route: LearnerBatchService passes learnerOnly true, and the enrolment batch passes its own commitItem.",
+      "code": "backend/src/enrollments/learner-batch/learner-batch-item-commit.helper.ts:179-188,222; backend/src/enrollments/learner-batch/learner-batch.service.ts:135-143"
+    },
+    {
+      "criterion": "Every writer refuses: legacy withdraw, complete, PATCH status",
+      "result": "Holds sequentially: student and year are read from the row. See other_races for concurrency.",
+      "code": "backend/src/enrollments/enrollment-status-guard.ts:44-55; backend/src/enrollments/enrollments-mutations.service.ts:135,175; backend/src/enrollments/enrollment-status-audit.helper.ts:68"
+    },
+    {
+      "criterion": "Every writer refuses: batch withdrawal",
+      "result": "Holds sequentially.",
+      "code": "backend/src/enrollments/enrollment-batch-withdraw.helper.ts:11-22,58-62"
+    },
+    {
+      "criterion": "Missed-writer sweep",
+      "result": "No missed writer that creates a student_enrollments row. Creating writers are exactly: capacity guard :105, bulk capacity guard :73, new learner :185, class assignment :185, transfer :142, promotion writer :100, batch committer :222; plus backend/prisma/seed.ts (developer seed, no product route). Sync only reads the table. Edge functions only read it. No SQL function or trigger writes it. Backup restore does not list it as restorable (and its routes are disabled by profile). One route changes a held row and is not covered: DELETE (follow_ups). Lifecycle cascades are exempt by FR-021 (student-status-transition.helper.ts:146, student-soft-delete.helper.ts:51, gdpr-erasure.service.ts:108)."
+    },
+    {
+      "criterion": "Tenant and school predicates on every new read",
+      "result": "Holds. No boundary finding. Membership facts carry tenant and organization on every query. The school is server-derived from the learner row (current-enrolments.helper.ts:222, tenant predicate) or the section's class (membership-roster.helper.ts schoolsOfSections, tenant predicate). The legacy row in currentEnrolmentOfLearner carries tenant and students.organization_id (:183). The stored capacity count carries tenant, section and class organization (membership-roster.helper.ts:86-117). The row re-reads by id carry tenant only (enrollment-status-guard.ts:45, enrollment-active-year-guard.ts:133, enrollment-batch-withdraw.helper.ts:17); school scope for those ids is enforced before them by EnrollmentWriteScopeGuard."
+    },
+    {
+      "criterion": "Capacity counts placed members inside the serializable transaction",
+      "result": "Transaction: holds for every creating writer (all run under a Serializable helper). Count: FAILS for an upper-case class section id (F1), where the count falls back to stored rows only and omits placed members.",
+      "code": "backend/src/enrollments/enrollment-roster-count.helper.ts:14-49; backend/src/enrollments/enrollment-capacity-guard.ts:51"
+    },
+    {
+      "criterion": "The FR-014 exit is unaffected",
+      "result": "Holds: the only caller passing 'allow' is the exit write; no exit code calls findActiveYearEnrollment. withdrawal.repo-contract 5/5 and withdrawal-route.repo-contract 3/3 pass.",
+      "code": "backend/src/enrollments/enrolment-exit-write.helper.ts:291-297"
+    },
+    {
+      "criterion": "Red shown for one of the later cases",
+      "result": "Shown for bulk by learners. With '&& !held.has(id)' removed: 'Expected: 0, Received: 1' at no-second-enrolment.repo-contract.test.ts:417. Restored; tree clean; 11/11 pass."
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "title": "An upper-case UUID gets past the no-second-enrolment refusal and the placed-member capacity count",
+      "cause": "Client ids are never canonicalised. @IsUUID accepts upper case and PostgreSQL matches it, but the new helpers compare the database's lower-case ids with the client's text using Set.has, Map.get and ===. So a held learner reads as not held (current-enrolments.helper.ts:213-245, then enrollment-held-year.helper.ts:26, enrollments-bulk.service.ts:96, enrollment-bulk-enroll.helper.ts:91-96), and a section's school is not found, so the count falls back to stored rows only (enrollment-roster-count.helper.ts:24-41).",
+      "reproduced": "Through the real controllers, real RolesGuard and EnrollmentWriteScopeGuard, only SupabaseGuard stubbed; a school admin signed in. Temporary probe, deleted, not committed.",
+      "output": [
+        "single create, lower-case student_id: http=409 stored=0",
+        "single create, UPPER student_id: http=201 stored=1",
+        "bulk by learners, UPPER studentIds: http=201 stored=1 (response lists the learner under 'failed' although the row was written)",
+        "bulk by rows, UPPER student_id: http=201 stored=1",
+        "full section (1 seat, 1 placed member), lower-case section id: http=400 stored=0",
+        "full section, UPPER section id: http=201 stored=1"
+      ],
+      "fix": "Lower-case every client UUID once, before the services (DTO transform or one pipe) on the enrolment, promotion and transfer bodies, or compare canonical ids inside the helpers and their callers. Add one upper-case case per writer to the database test."
+    }
+  ],
+  "other_races": [
+    "Legacy status changes check, then update, at the default isolation level: withdraw and complete (enrollments-mutations.service.ts:135,175), PATCH status (enrollment-status-audit.helper.ts:68), batch withdrawal (enrollments-bulk.service.ts:139). A placement that commits between the two lets an old row of a now-held year be changed. No second enrolment; for an unplaced membership the learner drops off the rosters that still read that row.",
+    "Section capacity against placement: placement checks cohort capacity only (migration 20261110124411), never section capacity, so a legacy enrolment and a placement of a different learner can both take the last seat, sequentially as well as concurrently. Publishing a cohort-section link moves a cohort into a section with no section capacity check (cohort-section-link.service.ts publish).",
+    "Note for the closing commit of known (a): single placement runs at read committed (enrolment-create.service.ts:37, common/natural-key-lock.helper.ts:10), so the Serializable legacy writers get no conflict detection against it.",
+    "No other race found: legacy against legacy is serialised by the learner row lock and Serializable; against the exit, the year is held before and after."
+  ],
+  "follow_ups": [
+    "MEDIUM: DELETE /enrollments/:id soft-deletes a row of a held year (enrollment-delete.helper.ts:21). For an unplaced membership this removes the learner from the rosters while the membership is in force. FR-021 does not list delete, but the held-year helper's header says legacy routes neither write nor change such a row.",
+    "FR-020 says the capacity count excludes rows of held learner-years, and held includes unplaced. The code excludes only superseded years, so an unplaced learner's old row is still counted (membership-roster.helper.ts:117; membership-facts.helper.ts:252-260). Conservative and consistent with FR-015; correct the row or the code.",
+    "Tests: every legacy refusal is proved at function or service level. The one HTTP case (test line 311) is on the roster route, which writes no enrolment with or without this change. Transfer, PATCH, the complete route, the promotion writers and new-learner first class are not driven.",
+    "Capacity reads all of the school's memberships and ends inside the Serializable transaction (ceiling 50,000, membership-facts.helper.ts). The history only grows, so expect retries, timeouts and then refusal at scale.",
+    "Pre-existing, closed by the same F1 fix: an upper-case section id skips the placement coherence check (enrollment-target-coherence-guard.ts) and adds zero seats on the bulk capacity path (enrollment-bulk-capacity-guard.ts).",
+    "Superseding a learner-batch item whose row is held answers 'The membership is no longer active' (learner-batch-supersede.helper.ts), which is not the reason.",
+    "enrollment_history (POST /academic/enrollment, academic-enrollment-create.service.ts:102-170) is a separate record that reads neither store. Outside FR-015's two stores; recorded only."
+  ],
+  "six_points": {
+    "item": "No second enrolment refusal (no new screen, capability or admitted actor)",
+    "1_real_route": "Does not hold for the legacy writers (function or service level). Single create is known (d).",
+    "2_stored_holder": "Holds for the roster batch route (access_grants row, real capability guard). Legacy routes stay label-gated, unchanged.",
+    "3_capability_ids": "Not applicable, no screen.",
+    "4_designed_chain": "Not shown: the test writes the access_grants row directly.",
+    "5_way_in": "Not applicable.",
+    "6_record_producible": "Not applicable."
+  },
+  "checks": {
+    "no-second-enrolment.repo-contract.test.ts": "Tests: 11 passed, 11 total",
+    "withdrawal.repo-contract.test.ts": "Tests: 5 passed, 5 total",
+    "withdrawal-route.repo-contract.test.ts": "Tests: 3 passed, 3 total",
+    "backend_tsc": "exit 0",
+    "gate_36": "PASS: 671 Flutter test files — 0 orphans",
+    "gate_43": "PASS (applied-schema deps: 0 RPC / 0 table / 0 column unapplied)",
+    "gate_44": "PASS (both scripts)",
+    "unbounded_queries": "PASS: 8336 backend files, 1732 findMany calls, zero unbounded",
+    "god_files": "PASS: 8283 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "Module unit specs (the builder's 945) not re-run: owner order, spec tests only.",
+    "The rest of the builder's 41 database tests not run; only the piece's file and the two exit files.",
+    "Upper-case academic_year_id on promotion and upper-case transfer target: by reading only.",
+    "Class assignment, promotion source year and sibling/tenant scope not shown red (one was asked for).",
+    "Not merged with 1b09e4a4b9 or current dev."
+  ]
+}

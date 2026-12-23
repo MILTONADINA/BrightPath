@@ -193,7 +193,7 @@ export const proveSubscriptionTerms: Prover = async (route) => {
   const actual: Record<string, string> = {
     productionSource: await decide(null),
     positive: await decide(live),
-    tenantPrincipal: await decide(live, {
+    anotherPrincipal: await decide(live, {
       user: { sub: ADMIN_A, tenant_id: TENANT_A },
     }),
     otherCapability: await decide(grantSet('tenant.restrict')),
@@ -209,7 +209,7 @@ export const proveSubscriptionTerms: Prover = async (route) => {
     expected: {
       productionSource: NOT_GRANTED,
       positive: admit,
-      tenantPrincipal: NOT_GRANTED,
+      anotherPrincipal: NOT_GRANTED,
       otherCapability: NOT_GRANTED,
       impersonated: '403',
       // The offer read changes nothing: the grant alone decides it in the
@@ -317,6 +317,7 @@ export const proveReleaseControl: Prover = async (route) => {
     world: ReturnType<typeof roleWorld>,
     tenantId: string | null,
     channel: 'bff' | 'bearer' = 'bff',
+    actorSub?: string,
   ) => {
     let reached = false;
     const reach = () => {
@@ -338,7 +339,7 @@ export const proveReleaseControl: Prover = async (route) => {
     ]);
     const req =
       channel === 'bff'
-        ? await bffSession(tenantId).request(route)
+        ? await bffSession(tenantId, actorSub).request(route)
         : sessionRequest(route, {
             user: {
               sub: PRINCIPAL_A1,
@@ -368,6 +369,7 @@ export const proveReleaseControl: Prover = async (route) => {
     actual.positive = await decide(platform, null);
     actual.bearerChannel = await decide(platform, null, 'bearer');
     actual.tenantPrincipal = await decide(school, TENANT_A);
+    actual.impersonated = await decide(platform, null, 'bff', ADMIN_A);
     platform.rows.splice(0, platform.rows.length);
     actual.roleRevoked = await decide(platform, null);
   } finally {
@@ -380,6 +382,8 @@ export const proveReleaseControl: Prover = async (route) => {
       positive: 'ADMIT',
       bearerChannel: '403',
       tenantPrincipal: NOT_PERMITTED,
+      // Neither guard nor handler reads the impersonation claim.
+      impersonated: 'ADMIT',
       roleRevoked: NOT_PERMITTED,
     },
   };
@@ -417,7 +421,8 @@ export const proveOpsSignal: Prover = async (route) => {
   const actual: Record<string, string> = {
     productionSource: await decide(PLATFORM_USER, true),
     positive: await decide(),
-    tenantPrincipal: await decide({
+    // Holds every tenant-scope grant of the source, no platform one.
+    anotherPrincipal: await decide({
       user: { sub: ADMIN_A, tenant_id: TENANT_A },
     }),
     impersonated: await decide(IMPERSONATED),
@@ -431,7 +436,7 @@ export const proveOpsSignal: Prover = async (route) => {
     expected: {
       productionSource: refused,
       positive: 'ADMIT',
-      tenantPrincipal: refused,
+      anotherPrincipal: refused,
       impersonated: '403',
       beforeRevocation: 'ADMIT',
       afterRevocation: refused,

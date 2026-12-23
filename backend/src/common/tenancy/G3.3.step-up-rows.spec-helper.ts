@@ -48,7 +48,7 @@ import {
 const ORIGIN = 'https://portal.matrix.example';
 
 /** One live BFF session of the principal; `request` passes the real intake. */
-export function bffSession(tenantId: string | null) {
+export function bffSession(tenantId: string | null, actorSub?: string) {
   const crypto = new BffSessionCrypto('v1', [
     {
       id: 'v1',
@@ -85,8 +85,8 @@ export function bffSession(tenantId: string | null) {
     amr: undefined,
     appMetadata: {},
     userMetadata: {},
-    actorSub: undefined,
-    impersonationSessionId: undefined,
+    actorSub,
+    impersonationSessionId: actorSub ? 'imp-1' : undefined,
   });
   const intake = new BffRequestIntakeGuard(
     policy,

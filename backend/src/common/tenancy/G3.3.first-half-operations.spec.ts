@@ -391,6 +391,17 @@ const MFA_PROOF: readonly string[] = [
   'identity.platform_administrator.invitation_issue',
 ];
 
+/** The only ids NOT_PROVEN may hold. Entries leave; none is ever added. */
+const NOT_PROVEN_CLOSED: readonly string[] = [
+  'meta.health.liveness',
+  'meta.health.readiness',
+  'meta.version_policy.check',
+  'public.lead.contact_submit',
+  'auth.bff.web_session_login',
+  'auth.bff.web_session_refresh',
+  'auth.bff.web_session_logout',
+];
+
 /** No principal or tenant authority is exercised for these; guard list pinned. */
 const NOT_PROVEN: Readonly<
   Record<string, { guards: string[]; reason: string }>
@@ -955,8 +966,10 @@ describe('PREFLIGHT G3.3 enumeration (INV-TENANCY-099)', () => {
     expect(all.filter((id, i) => all.indexOf(id) !== i)).toEqual([]);
   });
 
-  it('G3.3 NOT_PROVEN only shrinks', () => {
-    expect(Object.keys(NOT_PROVEN).length).toBeLessThanOrEqual(7);
+  it('G3.3 NOT_PROVEN holds no id outside the closed list', () => {
+    expect(
+      Object.keys(NOT_PROVEN).filter((id) => !NOT_PROVEN_CLOSED.includes(id)),
+    ).toEqual([]);
   });
 
   it('G3.3 STEP_UP is exactly the catalogued routes that declare RecentReauthGuard', () => {

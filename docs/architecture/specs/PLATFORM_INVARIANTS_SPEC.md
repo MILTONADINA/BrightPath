@@ -3726,18 +3726,28 @@ position in the catalogue, its operation class or the kind of its authority.
 **Normative:** (dated 2026-12-23) Every catalogue entry MUST have exactly one row,
 keyed by its catalogue operation id, that executes the real class that decides
 the operation's authority (the route guard, or the in-handler check) over a
-test double that applies the predicates the backend sends. A row MUST record the
-positive, sibling-school, foreign-tenant, impersonation and revocation answers;
-where an answer is not a refusal, the row MUST state the measured answer rather
-than omit the scenario. Where the production grant source grants nothing
+test double that applies the predicates the backend sends. A row for an
+operation with a school-scoped principal MUST record the positive,
+sibling-school, foreign-tenant, impersonation and revocation answers; where an
+answer is not a refusal, the row MUST state the measured answer rather than omit
+the scenario. A scenario that has no meaning for the operation is replaced, not
+silently dropped, by the refusals of its real gate: platform (tenant-less)
+authority has no sibling school and records a principal without the grant; an
+operation without a principal (provider signature, invitation or ceremony-link
+capability) records the refusal of a missing, wrong, expired or revoked
+credential with no effect, and that no request field names the tenant; a
+disabled operation records the refusal of its guard and of its handler; a
+session's own-record read records the session guard's answers and that no other
+account's or tenant's record is returned. Where the production grant source grants nothing
 (OWNER-GRANT-001 open), the row MUST prove that refusal and MAY prove the
 positive path only through a test source bound to the decider's own port.
 Coverage MUST NOT depend on an entry's index, on the catalogue's size or on a
 half of it: a proof that is split across files MUST be split by a stable key. An
 entry without a row MUST fail by naming its operation id, and so MUST a row
 without an entry. The only entries outside this rule are the ids named in the
-proof's `NOT_PROVEN` set, each with its compiled guard list pinned; that set MAY
-shrink and MUST NOT grow. A source-text assertion is never a row
+proof's `NOT_PROVEN` set, each with its compiled guard list pinned and each a
+member of the proof's closed id list; that set MAY shrink and MUST NOT grow or
+swap a member. A source-text assertion is never a row
 (INV-VERIFY-024).
 
 **Falsified by:** adding a catalogue entry without a row and the proof staying

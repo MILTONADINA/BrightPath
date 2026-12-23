@@ -1,0 +1,105 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: no tenant, school or permission bypass found; the admitting case does not meet the rules file (SupabaseGuard is overridden and the admitted person has a seeded user_roles row). The repair is in test code only.",
+  "head": "d74b0538dc",
+  "base_note": "feature/q-reads-2b-20261223 is at the pinned d74b0538dc on dev db162397a7. Dev has since moved to bda4527579; db162397a7..bda4527579 touches no file of this diff (portal, one feature doc, two scripts).",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "title": "The admitting case does not run the real guard chain with a grant-only holder, on either read",
+      "where": [
+        "backend/src/auth/role-grants/named-grant-route.spec-helper.ts:257 overrides SupabaseGuard, a guard on both controllers",
+        "backend/src/auth/role-grants/named-grant-route.spec-helper.ts:165-173 seeds a user_roles row (teacher) for PERSON, the admitted caller; line 148 also gives PERSON a teacher role grant",
+        "backend/src/academic-versions/academic-setup-reads.FR-001.spec.ts:139-145, 231, 292 admit PERSON in that world"
+      ],
+      "rule": "b86-cloud-RULES.md, THE ADMITTING CASE: a test that overrides any guard, or seeds a user_roles row for the admitted holder, proves nothing: in a verdict it is a FIX.",
+      "effect": "A refusal of a grant-only person by the real authentication chain would not be caught. By reading, SchoolCapabilityGuard reads the grant store and attendanceSchoolScope (non tenant-wide) reads profiles; neither reads user_roles. So no product defect is claimed here. This was not measured through the real chain.",
+      "repair": "For the admitting case of both reads: no user_roles row for the caller, and the real SupabaseGuard and JWT strategy (no overrideGuard), with a test-signed token."
+    }
+  ],
+  "criteria": [
+    {
+      "n": 1,
+      "holds": true,
+      "text": "Tenant and school predicates.",
+      "evidence": "academic-setup-reads.helper.ts: years root check 59-68 (id, tenant_id, parent null, school, active, unarchived); year cursor 83-84 and list 89-91 carry tenant_id (academic_years has no school column); staff predicate 137-139 carries tenant_id and organization_id and is used by the cursor 160-162 and the list 166-168; the name join 172-175 carries tenant_id; the profiles name read 188-190 carries tenant_id only, over ids taken from school-scoped staff rows. The school comes from the grants (school-capability.guard.ts:129) through attendanceSchoolScope (helper 53, 129)."
+    },
+    {
+      "n": 2,
+      "holds": true,
+      "text": "Foreign cursor equals unknown cursor (empty page).",
+      "evidence": "Years helper 82-88: looked up by id and tenant_id, then page([]). Staff helper 157-165: looked up with the full live predicate (tenant, school, live) plus id. Spec 266 (other tenant, years) and 323 (terminated, sibling school, other tenant, staff) compare the bodies and pass."
+    },
+    {
+      "n": 3,
+      "holds": true,
+      "text": "Name search: no injection, no wildcard past the school.",
+      "evidence": "helper 169-182: q goes into a Prisma contains filter (a bound value, no raw SQL), ANDed with the tenant and school predicate of 137-139, so no pattern can widen the rows. DTO academic-setup-reads.dto.ts caps q at 100. q is not passed through escapeLikeLiteral; see follow_ups."
+    },
+    {
+      "n": 4,
+      "holds": true,
+      "text": "staff-choices returns id and display name only; ended and soft-deleted staff excluded.",
+      "evidence": "helper 198-201 maps id and display_name; staff select 184 is id and profile_id; name select 193 is id and full_name; academic-staff-choices.controller.ts projects onto AcademicStaffChoicePageDto. helper 22 and 140-155: deleted_at null, status active, probation or on_leave, and no termination, resignation or contract end before the tenant's local date (136). Spec 292 excludes terminated, removed, sibling, foreign, contract-ended and resigned."
+    },
+    {
+      "n": 5,
+      "holds": false,
+      "text": "Impersonation and no grant refused; admitting case runs the real guard chain with a grant-only holder.",
+      "evidence": "Refusals hold: school-capability.guard.ts:83 refuses impersonation before any grant read and 99 reads current grants; spec 195-219 gives 403 for no administrator grant, sibling school, other tenant, ended, revoked and impersonated, on both reads. The admitting case fails the rule: see F1."
+    },
+    {
+      "n": 6,
+      "holds": true,
+      "text": "Standalone root school only, for years.",
+      "evidence": "A school with a parent gets a refusal, not an empty list: 409 ACADEMIC_YEAR_GROUP_TENANT_UNSUPPORTED (helper 69-79, spec 276). Same code and same conditions as year create (academic/academic-year-create-intent.helper.ts:46-48). In both, 'standalone' means the granted school has no parent."
+    },
+    {
+      "n": 7,
+      "holds": true,
+      "text": "Two catalogue entries and their FR-007 pinned rows; no shrink-only list grew.",
+      "evidence": "release-catalogue.entries.ts:3697 academic.year.list and 3736 academic.assignment.staff_choices (effect NONE, TENANT_SCHOOL, USER, registered requirement ids); release-catalogue-fr-007.spec.ts:203 and 221. The diff changes no baseline or allow-list file. release-catalogue-fr-007.spec.ts: 6 passed, 6 total."
+    },
+    {
+      "n": 8,
+      "holds": true,
+      "text": "30 routed tests rerun; two mutants; tree restored.",
+      "evidence": "academic-setup-reads.FR-001.spec.ts: 'Tests: 30 passed, 30 total'. Mutant 1, remove 'id: organizationId' from the years root check (helper 61): 'Tests: 1 failed, 29 passed, 30 total' (group-school refusal, expected 409, received 200). Mutant 2, remove 'organization_id: organizationId' from the staff predicate (helper 139): 'Tests: 3 failed, 27 passed, 30 total'. git status --porcelain empty after each restore. The repository hook refused git checkout, so each mutant was restored by the reverse edit."
+    }
+  ],
+  "six_points": {
+    "GET /academic/calendar-years": {
+      "1_real_route": "holds",
+      "2_stored_holder_in_real_wiring": "does not hold (F1: authentication guard stubbed)",
+      "3_screen_capability_ids": "not applicable, no screen in this piece",
+      "4_admitting_record_by_product_chain": "not proven here: the test inserts the access_grants row directly",
+      "5_way_in": "does not hold, no screen in this piece",
+      "6_record_producible": "by reading, POST /academic/calendar-years under the same capability"
+    },
+    "GET /academic/staff-choices": {
+      "1_real_route": "holds",
+      "2_stored_holder_in_real_wiring": "does not hold (F1: authentication guard stubbed)",
+      "3_screen_capability_ids": "not applicable, no screen in this piece",
+      "4_admitting_record_by_product_chain": "not proven here: the test inserts the access_grants row directly",
+      "5_way_in": "does not hold, no screen in this piece",
+      "6_record_producible": "by reading, staff hire writes staff.profile_id (staff/staff-core-create.helper.ts), so hired staff have a name"
+    }
+  },
+  "other_runs": [
+    "academic-year-create.spec.ts (changed by the diff): 20 passed, 20 total",
+    "deploy/selfhost/tests/first-school-smoke.test.mjs (changed by the diff): 17 pass, 0 fail",
+    "python3 scripts/code-quality-subgates.py unbounded-queries: PASS: 8332 backend files, 1717 findMany calls, zero unbounded",
+    "python3 scripts/code-quality-subgates.py god-files: PASS: 8284 source files scanned with four per-tree floors"
+  ],
+  "follow_ups": [
+    "Join step: backend/openapi.json publishes neither GET (calendar-years has only post; staff-choices is absent). Regenerate it and its downstream projections before a portal screen or a pull request; the openapi-freshness gate itself was not run.",
+    "Staff paging (helper 157-165): if the cursor staff member stops being live between two pages, the next page is empty with hasMore false, so a cut list reads as complete.",
+    "Outside this diff: assertStaffEmployedFor (academic-assignment-version.helper.ts:90-130) filters neither deleted_at nor employment_status, so the assignment write accepts a staff id that this list would hide. By reading.",
+    "Name search: q is not escaped with escapeLikeLiteral (common/exact-identifier.helper.ts), so % and _ may act as wildcards inside the school's own list. Not measured."
+  ],
+  "not_done": [
+    "No run of either read through the real SupabaseGuard and JWT strategy, and none with the user_roles seed removed (owner order: no test campaign).",
+    "No type check, no other suites, no gate sections, no database or deployment."
+  ]
+}

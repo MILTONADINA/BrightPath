@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import PlatformGrantsPage from '@/pages/platform/platform-grants/PlatformGrantsPage';
 import { leaveEditor, mountGuarded, unloadPrevented } from './guard-test-helper';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const api = vi.hoisted(() => ({ post: vi.fn() }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: api }));
@@ -10,7 +11,7 @@ vi.mock('@/components/web-session/useStepUp', () => ({
   useStepUp: () => ({ runWithStepUp: (_purpose: string, action: () => Promise<unknown>) => action() }),
 }));
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
-  useCapabilityProjection: () => ({ status: 'ready', fetchedAtMs: Date.now(), admitted: new Set(['BP-GRANT-ISSUE-001', 'BP-GRANT-REVOKE-001']) }),
+  useCapabilityProjection: () => ({ status: 'ready', fetchedAtMs: Date.now(), admitted: emittable(['BP-GRANT-ISSUE-001', 'BP-GRANT-REVOKE-001']) }),
 }));
 const person = '22222222-2222-4222-8222-222222222222';
 const grant = '33333333-3333-4333-8333-333333333333';

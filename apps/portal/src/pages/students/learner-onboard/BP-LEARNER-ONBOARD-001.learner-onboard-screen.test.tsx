@@ -24,13 +24,14 @@ vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: http }));
 
 import LearnerOnboardPage from './LearnerOnboardPage';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const COHORT = {
   id: '22222222-2222-4222-8222-222222222222', cohort_key: 'k', version_no: 1,
   calendar_version_id: '33333333-3333-4333-8333-333333333333', name: 'Grade 7 Blue', level_code: 'G7',
   capacity: 40, status: 'published', published_at: '2027-01-01T00:00:00Z',
 };
-const ready = (ids: string[]): CapabilityProjection => ({ status: 'ready', admitted: new Set(ids), fetchedAtMs: Date.now() });
+const ready = (ids: string[]): CapabilityProjection => ({ status: 'ready', admitted: emittable(ids), fetchedAtMs: Date.now() });
 
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

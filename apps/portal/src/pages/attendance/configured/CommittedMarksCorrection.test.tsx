@@ -9,10 +9,11 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { CommittedMarksCorrection } from './CommittedMarksCorrection';
 import { committedMarkRows } from './committed-mark-rows';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const admitted = new Set<string>();
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
-  useIsOperationAdmitted: (id: string | null | undefined) => (id ? admitted.has(id) : false),
+  useIsOperationAdmitted: (id: string | null | undefined) => (id ? emittable(admitted).has(id) : false),
 }));
 vi.mock('@/lib/backend-api', () => ({ backendApi: { get: vi.fn(), post: vi.fn() } }));
 

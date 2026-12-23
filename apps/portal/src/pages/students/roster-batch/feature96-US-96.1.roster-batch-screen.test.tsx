@@ -50,6 +50,7 @@ vi.mock('@/lib/api/learner-batches', async (importOriginal) => ({
 
 import RosterBatchPage from './RosterBatchPage';
 import { RosterBatchEntryButton } from './RosterBatchRoute';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const BATCH = '11111111-1111-4111-8111-111111111111';
 
@@ -130,7 +131,7 @@ describe('feature96 US-96.1 roster batch screen', () => {
     auth.school = 'org-1';
     access.projection = {
       status: 'ready',
-      admitted: new Set(['BP-LEARNER-ONBOARD-BATCH-001']),
+      admitted: emittable(['BP-LEARNER-ONBOARD-BATCH-001']),
       fetchedAtMs: Date.now(),
     };
     grants.fetchGrants.mockResolvedValue({ data: [] });
@@ -242,7 +243,7 @@ describe('feature96 US-96.1 roster batch screen', () => {
           ? { status: 'loading' }
           : {
               status: 'ready',
-              admitted: new Set(['BP-LEARNER-ONBOARD-BATCH-001']),
+              admitted: emittable(['BP-LEARNER-ONBOARD-BATCH-001']),
               fetchedAtMs: 0,
             };
       renderPage();

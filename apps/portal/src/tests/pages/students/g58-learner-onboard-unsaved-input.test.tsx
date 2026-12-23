@@ -24,6 +24,7 @@ vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: http }));
 
 import LearnerOnboardPage from '@/pages/students/learner-onboard/LearnerOnboardPage';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const COHORT = {
   id: '22222222-2222-4222-8222-222222222222',
@@ -38,7 +39,7 @@ const COHORT = {
 };
 const ready = (ids: string[]): CapabilityProjection => ({
   status: 'ready',
-  admitted: new Set(ids),
+  admitted: emittable(ids),
   fetchedAtMs: Date.now(),
 });
 

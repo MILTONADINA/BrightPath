@@ -47,6 +47,7 @@ import {
 } from '@/components/navigation/capability-projection/capabilityProjectionStore';
 // Loaded up front so the route's lazy import resolves at once.
 import '@/pages/attendance/ConfiguredSessionMark';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 // The whole route tree renders here; a loaded machine needs more than 1 s.
 configure({ asyncUtilTimeout: 10_000 });
@@ -70,7 +71,7 @@ function answer(config: InternalAxiosRequestConfig): unknown {
   if (url === '/me/capabilities') {
     return {
       release_state: 'ADMITTED', reason_code: 'x', surface: 'portal',
-      items: h.admitted.map((operation_id) => ({ operation_id, release_state: 'ADMITTED' })),
+      items: [...emittable(h.admitted)].map((operation_id) => ({ operation_id, release_state: 'ADMITTED' })),
       meta: { limit: 100, has_more: false, next_cursor: null, complete: true },
     };
   }

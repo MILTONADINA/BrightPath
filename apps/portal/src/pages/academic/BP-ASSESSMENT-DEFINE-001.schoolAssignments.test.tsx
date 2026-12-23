@@ -59,10 +59,11 @@ vi.mock('@/components/navigation/capability-projection/useCapabilityProjection',
 }));
 
 import AssessmentDefinitionForm from './AssessmentDefinitionForm';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const ready = (ids: string[]): CapabilityProjection => ({
   status: 'ready',
-  admitted: new Set(ids),
+  admitted: emittable(ids),
   fetchedAtMs: Date.now(),
 });
 

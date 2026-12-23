@@ -7,11 +7,12 @@ import { formatRosterBatchString } from '@/pages/students/roster-batch/roster-ba
 import type { LearnerBatchItem, LearnerBatchSummary } from '@/lib/api/learner-batches';
 import { leaveEditor, mountGuarded, unloadPrevented } from './guard-test-helper';
 import { stayInDialog } from './dialog-round2-helper';
+import { emittable } from '@/tests/support/capability-stand-in';
 const api = vi.hoisted(() => ({ fetchRosterOptions: vi.fn(), createLearnerBatch: vi.fn(), commitLearnerBatch: vi.fn(), listLearnerBatchItems: vi.fn(), supersedeLearnerBatchItem: vi.fn() }));
 vi.mock('@/lib/api/learner-batches', async (original) => ({ ...(await original<typeof import('@/lib/api/learner-batches')>()), ...api }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ getCurrentOrganizationId: () => 'school-1', profile: { id: 'self', tenant_id: 'tenant-1' } }) }));
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
-  useCapabilityProjection: () => ({ status: 'ready', fetchedAtMs: Date.now(), admitted: new Set(['BP-LEARNER-ONBOARD-BATCH-001']) }),
+  useCapabilityProjection: () => ({ status: 'ready', fetchedAtMs: Date.now(), admitted: emittable(['BP-LEARNER-ONBOARD-BATCH-001']) }),
 }));
 const item: LearnerBatchItem = { item_index: 0, item_id: 'item-1', learner_number: 'LN-1', first_name: 'Test', last_name: 'Learner',
   outcome: 'committed', error_code: null, validation_code: null, policy_version: null, effect_id: null,

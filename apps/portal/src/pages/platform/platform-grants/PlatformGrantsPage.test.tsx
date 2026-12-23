@@ -14,13 +14,14 @@ import { setCsrfProof } from '@/lib/web-session/csrf-proof';
 import { isStatusUrl, statusBodyOf } from '@/lib/web-session/bff-preprincipal-wire.fixture';
 import PlatformGrantsPage from './PlatformGrantsPage';
 import { platformGrantAdmission } from './platform-grants-api';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const mocks = vi.hoisted(() => ({
   post: vi.fn(), fetch: vi.fn(), admitted: ['BP-GRANT-ISSUE-001', 'BP-GRANT-REVOKE-001'],
 }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { get: vi.fn(), post: mocks.post } }));
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
-  useCapabilityProjection: () => ({ status: 'ready', fetchedAtMs: Date.now(), admitted: new Set(mocks.admitted) }),
+  useCapabilityProjection: () => ({ status: 'ready', fetchedAtMs: Date.now(), admitted: emittable(mocks.admitted) }),
 }));
 
 const RECIPIENT = '22222222-2222-4222-8222-222222222222';
@@ -53,7 +54,7 @@ afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); setCsrfP
 
 describe('platform grants page', () => {
   it('admits each operation from the fresh projection alone; a label is not an input', () => {
-    const ready = { status: 'ready' as const, fetchedAtMs: Date.now(), admitted: new Set(['BP-GRANT-ISSUE-001']) };
+    const ready = { status: 'ready' as const, fetchedAtMs: Date.now(), admitted: emittable(['BP-GRANT-ISSUE-001']) };
     expect(platformGrantAdmission(ready)).toEqual({ issue: true, revoke: false });
     expect(platformGrantAdmission({ ...ready, admitted: new Set<string>() })).toEqual({ issue: false, revoke: false });
     expect(platformGrantAdmission({ ...ready, fetchedAtMs: 0 })).toEqual({ issue: false, revoke: false });

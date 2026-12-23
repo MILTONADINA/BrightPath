@@ -12,6 +12,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StepUpProvider } from '@/components/web-session/useStepUp';
 import RoleGrantsPage from '@/pages/admin/role-grants/RoleGrantsPage';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { get: mocks.get, post: mocks.post } }));
@@ -21,7 +22,7 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({
 }) }));
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
   useCapabilityProjection: () => ({ status: 'ready', fetchedAtMs: Date.now(),
-    admitted: new Set(['BP-GRANT-ISSUE-001', 'BP-GRANT-REVOKE-001']) }),
+    admitted: emittable(['BP-GRANT-ISSUE-001', 'BP-GRANT-REVOKE-001']) }),
 }));
 
 const PRINCIPAL = '22222222-2222-4222-8222-222222222222';

@@ -7,11 +7,12 @@ import { describe, expect, it } from 'vitest';
 import type { CapabilityProjection } from './capabilityProjection.types';
 import { grantHomeRoute, routeAdmittedByGrant } from './grantRouting';
 import { NAV_OPERATION_BINDINGS } from './navOperationBindings';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const NOW = 1_800_000_000_000;
 const ready = (ids: string[]): CapabilityProjection => ({
   status: 'ready',
-  admitted: new Set(ids),
+  admitted: emittable(ids),
   fetchedAtMs: NOW,
 });
 

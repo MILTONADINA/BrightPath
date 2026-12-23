@@ -12,6 +12,7 @@ import type { CapabilityProjection } from './capabilityProjection.types';
 import { filterNavigation } from './filterNavigation';
 import { grantHomeRoute, routeAdmittedByGrant } from './grantRouting';
 import { NAV_OPERATION_BINDINGS } from './navOperationBindings';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const NOW = 10_000;
 const CONFIGURED = '/teacher/attendance/configured';
@@ -28,7 +29,7 @@ function grants(role: string): string[] {
 }
 
 const ready = (ids: readonly string[]): CapabilityProjection => ({
-  status: 'ready', admitted: new Set(ids), fetchedAtMs: NOW,
+  status: 'ready', admitted: emittable(ids), fetchedAtMs: NOW,
 });
 const teacher = grants('teacher');
 const before = Object.fromEntries(Object.entries(NAV_OPERATION_BINDINGS).filter(([route]) => !route.startsWith('/teacher/') && route !== GRADE_ENTRY));

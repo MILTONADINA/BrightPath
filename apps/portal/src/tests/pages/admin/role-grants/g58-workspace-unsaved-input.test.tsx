@@ -7,6 +7,7 @@ import {
   LEAVE_PROBE_NAME,
   renderWithLeaveProbe,
 } from '@/tests/components/unsaved-input/guarded-screen-harness';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: api }));
@@ -20,7 +21,7 @@ vi.mock('@/components/navigation/capability-projection/useCapabilityProjection',
   useCapabilityProjection: () => ({
     status: 'ready',
     fetchedAtMs: Date.now(),
-    admitted: new Set(['BP-GRANT-ISSUE-001', 'BP-GRANT-REVOKE-001']),
+    admitted: emittable(['BP-GRANT-ISSUE-001', 'BP-GRANT-REVOKE-001']),
   }),
 }));
 vi.mock('@/components/web-session/useStepUp', () => ({

@@ -18,9 +18,10 @@ import type { CapabilityProjection } from './capabilityProjection.types';
 import { filterNavigation, unadmittedNavigationExposures } from './filterNavigation';
 import { routeAdmittedByGrant } from './grantRouting';
 import { NAV_OPERATION_BINDINGS } from './navOperationBindings';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const NOW = 10_000;
-const ready = (ids: string[]): CapabilityProjection => ({ status: 'ready', admitted: new Set(ids), fetchedAtMs: NOW });
+const ready = (ids: string[]): CapabilityProjection => ({ status: 'ready', admitted: emittable(ids), fetchedAtMs: NOW });
 const loading: CapabilityProjection = { status: 'loading' };
 const FEATURE_24_PATHS = Object.values(LOCALE_POLICY_PATHS);
 const FEATURE_24_PREFIX = LOCALE_POLICY_PATHS.root;

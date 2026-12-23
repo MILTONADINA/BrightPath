@@ -97,22 +97,16 @@ export interface NominationEnding {
 }
 
 const PAGE = 200;
-/** The most unended nominations one exit or erasure ends (INV-TRUTH-006). */
-const ENDING_CEILING = 1000;
 
-/** Ending part of them would leave the rest naming someone who has gone. */
-function assertEndingCeiling(count: number): void {
-  if (count > ENDING_CEILING) incomplete();
-}
-
-/** Unended nominations of the person, scheduled and expired ones included.
+/** Unended nominations of the person, scheduled and expired ones included, one
+ * keyset page at a time: a path that removes access has no ceiling to stop at,
+ * and holds no more than a page (feature-30 FR-036, INV-TRUTH-006).
  * Without a school this is the erasure read: every school of the one tenant.
  */
-async function unended(
+async function* unendedPages(
   tx: Prisma.TransactionClient,
   input: NominationEnding,
-): Promise<SchoolGrant[]> {
-  const found: SchoolGrant[] = [];
+): AsyncGenerator<SchoolGrant[]> {
   let after: string | undefined;
   for (;;) {
     const rows = await tx.access_grants.findMany({
@@ -130,7 +124,7 @@ async function unended(
       orderBy: { id: 'asc' },
       take: PAGE,
     });
-    if (rows.length === 0) return found;
+    if (rows.length === 0) return;
     // By operation, not by the family list: the database keeps every
     // nomination append-only, listed today or not.
     const grants = rows
@@ -148,10 +142,9 @@ async function unended(
       take: PAGE,
     });
     const gone = new Set(ended.map((row) => row.grant_id));
-    found.push(...grants.filter((grant) => !gone.has(grant.id)));
-    assertEndingCeiling(found.length);
+    yield grants.filter((grant) => !gone.has(grant.id));
     after = rows[rows.length - 1].id;
-    if (rows.length < PAGE) return found;
+    if (rows.length < PAGE) return;
   }
 }
 
@@ -167,7 +160,7 @@ function incomplete(): never {
 export async function endNominations(
   tx: Prisma.TransactionClient,
   request: NominationEnding,
-): Promise<{ ended: string[] }> {
+): Promise<{ ended: number }> {
   // Checked before any read: an absent id drops a predicate, and an exit
   // without its school would end the nominations of every school (FR-034).
   const input: NominationEnding = {
@@ -182,31 +175,41 @@ export async function endNominations(
   };
   const schools = input.organizationId
     ? [input.organizationId]
-    : [
-        ...new Set(
-          (await unended(tx, input)).map((grant) => grant.organization_id),
-        ),
-      ].sort();
-  if (schools.length === 0) return { ended: [] };
+    : await schoolsOf(tx, input);
+  if (schools.length === 0) return { ended: 0 };
   for (const school of schools)
     await lockApproverSchool(tx, input.tenantId, school);
   const now = (await databaseNow(tx)) ?? incomplete();
-  const grants = await unended(tx, input);
   const locked = new Set(schools.map(canonicalSchoolId));
-  if (grants.some((g) => !locked.has(canonicalSchoolId(g.organization_id))))
-    incomplete();
-  if (grants.length > 0 && input.actorId === input.personId) {
-    new Logger('ApproverGrants').warn('nomination ending denied: self');
-    throw new ForbiddenException({ code: 'APPROVER_SELF_NAMING' });
+  let ended = 0;
+  for await (const grants of unendedPages(tx, input)) {
+    if (grants.some((g) => !locked.has(canonicalSchoolId(g.organization_id))))
+      incomplete();
+    if (grants.length > 0 && input.actorId === input.personId) {
+      new Logger('ApproverGrants').warn('nomination ending denied: self');
+      throw new ForbiddenException({ code: 'APPROVER_SELF_NAMING' });
+    }
+    for (const grant of grants)
+      await appendNominationEnding(tx, {
+        tenantId: input.tenantId,
+        actorId: input.actorId,
+        grant,
+        ...input.intent(grant),
+        reason: input.reason,
+        now,
+      });
+    ended += grants.length;
   }
-  for (const grant of grants)
-    await appendNominationEnding(tx, {
-      tenantId: input.tenantId,
-      actorId: input.actorId,
-      grant,
-      ...input.intent(grant),
-      reason: input.reason,
-      now,
-    });
-  return { ended: grants.map((grant) => grant.id) };
+  return { ended };
+}
+
+/** The schools an erasure has to lock, in ascending id order. */
+async function schoolsOf(
+  tx: Prisma.TransactionClient,
+  input: NominationEnding,
+): Promise<string[]> {
+  const schools = new Set<string>();
+  for await (const grants of unendedPages(tx, input))
+    for (const grant of grants) schools.add(grant.organization_id);
+  return [...schools].sort();
 }

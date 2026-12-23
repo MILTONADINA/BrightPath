@@ -6,12 +6,14 @@ import '../../../core/auth/auth_sign_out.dart';
 import '../../../core/auth/unsynced_intent_count.dart';
 import '../../../core/offline/connectivity_monitor.dart';
 import '../../../core/offline/sync_service.dart';
+import '../../../l10n/app_localizations_generated/l10n/app_localizations.dart';
 import 'logout_discard_dialog.dart';
 
 /// The sign-out prompt a pre-session screen hands to
 /// [AuthNotifier.signOutConfirmed] (ADR-012 7.1).
 DiscardConfirmer logoutPromptFor(BuildContext context, WidgetRef ref) =>
     (count) {
+      if (!count.readable) return _confirmKeepingWork(context);
       // The owner is taken before any drain: a session lost while syncing must
       // not turn the recount into "nothing left".
       final auth = ref.read(authProvider);
@@ -24,6 +26,34 @@ DiscardConfirmer logoutPromptFor(BuildContext context, WidgetRef ref) =>
         syncFirst: () => _syncFirst(ref, count, userId, tenantId),
       );
     };
+
+/// Unsent work could not be counted: say so, and that it stays on this phone,
+/// before the session ends. No count and no discard are offered.
+Future<bool> _confirmKeepingWork(BuildContext context) async {
+  if (!context.mounted) return false;
+  final l10n = AppLocalizations.of(context)!;
+  final leave = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Unsent work stays on this phone'),
+      content: const Text(
+        'We could not check for work that has not been sent. If you sign out, '
+        'that work is kept on this phone. It is not deleted.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(l10n.syncRepairCancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(l10n.logout),
+        ),
+      ],
+    ),
+  );
+  return leave ?? false;
+}
 
 /// "Sync first": the same foreground drain as the reconnect and periodic
 /// paths (SyncService.processQueue, which also drains typed intents). It is

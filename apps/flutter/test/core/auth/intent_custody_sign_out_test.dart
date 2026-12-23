@@ -272,19 +272,31 @@ void main() {
     await seedOutbox(rig.db, 'mine-outbox');
     final outbox = await rawRows(rig.db, 'operation_outbox');
     await rig.db.customStatement('DROP TABLE offline_intents');
-    var prompted = false;
+    final asked = <UnsyncedIntentCount>[];
 
     final result = await rig.signOut(
-      confirm: (_) async {
-        prompted = true;
+      confirm: (count) async {
+        asked.add(count);
         return true;
       },
     );
 
-    expect(prompted, isFalse);
+    // The person is told, and their "yes" still discards nothing.
+    expect([for (final c in asked) c.readable], [false]);
     expect(result.discardedUnsynced, isFalse);
     await rig.queue.init();
     expect([for (final o in rig.queue.all) o.id], ['legacy-1']);
     expect(await rawRows(rig.db, 'operation_outbox'), outbox);
+  });
+
+  test(
+      'ADR-012 7.1 intent custody AC5: staying signed in after the unreadable '
+      'notice cancels the sign-out', () async {
+    final rig = await SignOutRig.create();
+    await rig.db.customStatement('DROP TABLE offline_intents');
+
+    final result = await rig.signOut(confirm: (_) async => false);
+
+    expect(result.status, LogoutStatus.cancelled);
   });
 }

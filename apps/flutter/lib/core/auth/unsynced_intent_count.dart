@@ -8,7 +8,14 @@ class UnsyncedIntentCount {
     this.unsent = 0,
     this.sentUnacknowledged = 0,
     this.indeterminate = 0,
+    this.readable = true,
   });
+
+  /// False when a store could not be read: how much is unsynced is unknown,
+  /// and no answer to it discards anything.
+  final bool readable;
+
+  static const unreadable = UnsyncedIntentCount(readable: false);
 
   /// pending, failed (including held), conflicted.
   final int unsent;
@@ -78,4 +85,6 @@ Future<UnsyncedIntentCount> countUnsyncedWork({
     await loadTypedCount();
 
 /// Shown the count; returns true only on an explicit "discard and sign out".
+/// Shown an unreadable count it only says whether to sign out: nothing is
+/// discarded either way.
 typedef DiscardConfirmer = Future<bool> Function(UnsyncedIntentCount count);

@@ -642,3 +642,21 @@ Each of these is unknown today. None is filled with a guess.
   unencrypted; the workflow now encrypts it (`backup-database.yml:91-125`).
 - `docs/LAUNCH_REQUIREMENTS_AND_BUDGET.md` calls itself a historical estimate
   (`:3`); its M-Pesa rate (`:120`) is superseded.
+
+---
+
+## 5. Packet contract
+
+Added 2026-12-23 (roadmap item 50). Each clause is falsifiable and is checked by
+`node --test docs/ops/launch-packet.test.mjs`. That command is run by hand: no
+gate runs it, so passing it is not release evidence.
+
+| Clause | The packet MUST | Falsified by |
+|---|---|---|
+| LP-1 | Carry every numbered open fact of every document under `docs/` that says its items go to the launch packet, cited as `path#number`. | A numbered item with no `path#number` in the packet. |
+| LP-2 | Name every other document under `docs/` that sends a step, line or item to the launch packet. | Such a document whose path the packet never cites. |
+| LP-3 | Carry every payment action of the ratified 2026-10-07 owner action list, under its decision id. | A `[PAYMENT]` line whose first decision id the packet never names. |
+| LP-4 | State every figure of the recorded cost figure set (J-C20). | A number of that figure set that section 6 does not show. |
+| LP-5 | List every owner receipt and signature document held directly in `docs/product/receipts` or `docs/product/owner-decisions`, with the signed state its own status line gives. | A missing file, or `Signed` for a file whose status is not signed. |
+| LP-6 | Price nothing it cannot cite: a purchase's cost is either figures that appear on the cited repository lines, or `NOT ESTABLISHED`, `Do not buy` or `Not bought`. | A figure absent from every cited line, or a citation that does not resolve. |
+| LP-7 | Not instruct the owner against a later record, in the earlier rows either. | A row that contradicts the ratified spend rules, a signed receipt or a decision packet's status header. |

@@ -367,7 +367,6 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   OPS_SIGNAL: ['operations.signal.journey.read'],
   OPERATOR_DRAFT: [
     'profile.locale.evidence_submit',
-    'operations.signal_inventory.draft',
     'release.manifest.draft',
   ],
   OFFLINE_RECOVERY: [

@@ -1,12 +1,12 @@
 {
   "schema": "brightpath.production-mode-admission-census.v1",
   "runtime": "production",
-  "catalogue_entries": 183,
-  "request_count": 356,
+  "catalogue_entries": 182,
+  "request_count": 354,
   "summary": {
     "ADMITTED/OK": 148,
     "REFUSED/EXECUTION_IDENTITY_UNRESOLVED": 148,
-    "REFUSED/RELEASE.OPERATION.DISABLED": 46,
+    "REFUSED/RELEASE.OPERATION.DISABLED": 44,
     "REFUSED/NOT_ENABLED": 14
   },
   "rows": [
@@ -4383,42 +4383,6 @@
       "classification": "GAP",
       "citation": null,
       "refusal_site": "backend/src/release-authority/release-authority-gate.service.ts:105-109; backend/src/release-authority/release-authority-execution-registry.helper.ts:233-235"
-    },
-    {
-      "operation": "operations.signal_inventory.draft",
-      "operation_class": "BUSINESS_HTTP",
-      "scope": "PUBLICATION",
-      "binding": "POST /api/v1/ops/signal-inventory-drafts",
-      "requirement": "BP-BLUEPRINT-0420-001",
-      "first_release": false,
-      "channel": "BFF_SESSION",
-      "principal": "SCHOOL_LEAF",
-      "observed": "REFUSED",
-      "status": 404,
-      "response_code": "RELEASE.OPERATION.DISABLED",
-      "reason": "RELEASE.OPERATION.DISABLED",
-      "expected": "REFUSED",
-      "classification": "DESIGNED",
-      "citation": "docs/architecture/ADR/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.md:232-234 (OD-RUNTIME-4)",
-      "refusal_site": "backend/src/common/guards/release-operation.guard.ts:100-109; backend/src/release-catalogue/release-catalogue-gate.service.ts:44-51"
-    },
-    {
-      "operation": "operations.signal_inventory.draft",
-      "operation_class": "BUSINESS_HTTP",
-      "scope": "PUBLICATION",
-      "binding": "POST /api/v1/ops/signal-inventory-drafts",
-      "requirement": "BP-BLUEPRINT-0420-001",
-      "first_release": false,
-      "channel": "BEARER",
-      "principal": "SCHOOL_LEAF",
-      "observed": "REFUSED",
-      "status": 404,
-      "response_code": "RELEASE.OPERATION.DISABLED",
-      "reason": "RELEASE.OPERATION.DISABLED",
-      "expected": "REFUSED",
-      "classification": "DESIGNED",
-      "citation": "docs/architecture/ADR/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.md:232-234 (OD-RUNTIME-4)",
-      "refusal_site": "backend/src/common/guards/release-operation.guard.ts:100-109; backend/src/release-catalogue/release-catalogue-gate.service.ts:44-51"
     },
     {
       "operation": "operations.signal.journey.read",

@@ -68,7 +68,9 @@ export class OperatorDraftsController {
     return this.drafts.submit(actorId, draft, dto.intent_id);
   }
 
-  @Post('ops/signal-inventory-drafts')
+  // Not mounted: this handler carries no route decorator, so no request reaches
+  // it. Path ops/signal-inventory-drafts returns once the release-root selectors
+  // skip deny-only rows and its catalogue row can cite BP-OPS-SIGNAL-001.
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
   @ApiOperation({
     summary: 'Draft a signal inventory for another operator to approve',

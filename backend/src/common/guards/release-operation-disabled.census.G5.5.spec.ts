@@ -57,8 +57,8 @@ import {
 // FR-012 asset.stock.lot.quarantine_expired adds POST /api/v1/assets/stores/lots/quarantine-expired: 3239 -> 3240.
 // Integration round 4 adds the current publication-policy GET (measured).
 // The three approver naming routes are mounted: 3241 -> 3244 (measured).
-// The three operator draft routes (feature 30 FR-062): 3244 -> 3247.
-const COMPILED_BINDINGS = 3247;
+// Two operator draft routes mounted (feature 30 FR-062): 3244 -> 3246.
+const COMPILED_BINDINGS = 3246;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
 // Amendment 6: drain, payment-cleanup, subscription-lifecycle, event-feed-retention,
@@ -84,11 +84,11 @@ const COMPILED_BINDINGS = 3247;
 // Approver naming types its three routes, none admitted: 169 -> 172 (measured).
 // The grant-only teacher's by-id assessment read types one existing compiled
 // binding: 172 -> 173, compiled total unchanged. Listing is not enabling.
-// Three operator draft bindings: 173 -> 176. Listing is not enabling.
-const TYPED_CATALOGUE_BINDINGS = 176;
+// Two operator draft bindings: 173 -> 175. Listing is not enabling.
+const TYPED_CATALOGUE_BINDINGS = 175;
 /**
  * Amendment 4 OD-RUNTIME-4 retains the release-control receipts as deny-only.
- * The three operator draft routes (feature 30 FR-062) are deny-only too, like
+ * The two mounted operator draft routes (feature 30 FR-062) are deny-only, like
  * their uncatalogued approval routes, until execution definitions exist: each
  * line below is approved by "supervisor ruling 2026-12-23, owner confirms
  * before main" (ledger BM-043), review
@@ -99,9 +99,6 @@ const DENY_ONLY_BINDINGS = [
   // Draft of a release manifest for another operator to admit; supervisor
   // ruling 2026-12-23, owner confirms before main; verifier-integration-2.
   'POST /api/v1/control/manifest-drafts',
-  // Draft of a signal inventory for another operator to approve; supervisor
-  // ruling 2026-12-23, owner confirms before main; verifier-integration-2.
-  'POST /api/v1/ops/signal-inventory-drafts',
   // Locale evidence for another operator to admit; supervisor ruling
   // 2026-12-23, owner confirms before main; verifier-integration-2.
   'POST /api/v1/profile/locales/:locale/evidence-submissions',

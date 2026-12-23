@@ -32,7 +32,7 @@ import {
   name,
   universityOver,
   type Campus,
-} from './authority-source.school-nomination.spec-helper';
+} from './testing/authority-source.school-nomination.spec-helper';
 
 jest.setTimeout(300_000);
 

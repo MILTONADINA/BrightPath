@@ -3,9 +3,12 @@
  * the `terms` rows the journeys read, inside the publishing transaction. A term
  * row is this school's by (year, number) and `source_calendar_organization_id`;
  * any other holder of a number, typed or another school's, refuses the whole
- * publish. A number the new version drops is kept unchanged.
+ * publish. A number the new version drops is kept unchanged. So does a typed
+ * term, of any year, whose dates a published term would overlap: terms carry no
+ * school, so every school's readers would find two terms on one day.
  */
 import type { Prisma } from '@prisma/client';
+import { asDerivedRowWriter } from '../common/academic-derived-row.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 
@@ -63,32 +66,55 @@ export async function deriveCalendarTerms(
       { number: held.number },
     );
   }
-  for (const term of published) {
-    const data = {
-      name: term.label,
-      start_date: term.starts_on,
-      end_date: term.ends_on,
-    };
-    const row = existing.find((t) => t.number === term.term_no);
-    if (row) {
-      await tx.terms.updateMany({
-        where: {
-          id: row.id,
-          tenant_id: tenantId,
-          source_calendar_organization_id: organizationId,
-        },
-        data,
-      });
-    } else {
-      await tx.terms.create({
-        data: {
-          ...data,
-          tenant_id: tenantId,
-          academic_year_id: academicYearId,
-          number: term.term_no,
-          source_calendar_organization_id: organizationId,
-        },
-      });
-    }
+  const typed = await tx.terms.findFirst({
+    where: {
+      tenant_id: tenantId,
+      source_calendar_organization_id: null,
+      OR: published.map((t) => ({
+        start_date: { lte: t.ends_on },
+        end_date: { gte: t.starts_on },
+      })),
+    },
+    orderBy: { start_date: 'asc' },
+    select: { name: true, start_date: true, end_date: true },
+  });
+  if (typed) {
+    const clash = published.find(
+      (t) => typed.start_date <= t.ends_on && typed.end_date >= t.starts_on,
+    );
+    throw new DomainException(
+      ErrorCode.ACADEMIC_TERM_COLLISION,
+      `The term "${clash?.label}" would overlap the term "${typed.name}" that was entered by hand. Change the dates or remove that term, then publish again.`,
+    );
   }
+  await asDerivedRowWriter(tx, async () => {
+    for (const term of published) {
+      const data = {
+        name: term.label,
+        start_date: term.starts_on,
+        end_date: term.ends_on,
+      };
+      const row = existing.find((t) => t.number === term.term_no);
+      if (row) {
+        await tx.terms.updateMany({
+          where: {
+            id: row.id,
+            tenant_id: tenantId,
+            source_calendar_organization_id: organizationId,
+          },
+          data,
+        });
+      } else {
+        await tx.terms.create({
+          data: {
+            ...data,
+            tenant_id: tenantId,
+            academic_year_id: academicYearId,
+            number: term.term_no,
+            source_calendar_organization_id: organizationId,
+          },
+        });
+      }
+    }
+  });
 }

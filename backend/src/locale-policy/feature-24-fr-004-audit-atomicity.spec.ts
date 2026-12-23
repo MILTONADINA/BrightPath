@@ -69,6 +69,8 @@ function split(db: MockPrisma) {
       }
       out[model] = wrapped;
     }
+    // The derived-row guard setting is session state, not a row effect.
+    out.$executeRaw = db.$executeRaw;
     return out;
   };
   const tx = view('tx');

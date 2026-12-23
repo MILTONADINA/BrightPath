@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { requireTenantId } from '../common/require-tenant-id';
 import { Prisma } from '@prisma/client';
+import { refuseDerivedRow } from '../common/academic-derived-row.helper';
 import {
   createTermSafely,
   updateTermSafely,
@@ -82,7 +83,8 @@ export class TermsService {
       data.end_date === undefined &&
       data.is_current !== true
     ) {
-      await this.findOne(id, tenantId);
+      const term = await this.findOne(id, tenantId);
+      refuseDerivedRow(term.source_calendar_organization_id);
       return this.prisma.terms.update({
         where: { id, tenant_id: tenantId },
         data,

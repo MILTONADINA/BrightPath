@@ -94,6 +94,14 @@ afterAll(async () => {
   await db?.stop();
 });
 
+// Terms carry no school, so a typed row left behind is visible to every later
+// publish.
+afterEach(() =>
+  prisma.terms.deleteMany({
+    where: { tenant_id: tenantId, source_calendar_organization_id: null },
+  }),
+);
+
 async function year(name: string) {
   const row = await prisma.academic_years.create({
     data: {
@@ -233,6 +241,56 @@ describe('FR-003 a published calendar writes the term rows', () => {
     expect(answer.body.message).toContain('Y-held-');
     expect(await derived(yearId)).toEqual(before);
     expect(await status(versionId)).toBe('draft');
+  });
+
+  // Any typed term of the tenant, in any year: every school's readers see it.
+  it.each([
+    ['inside a published term', '2030-05-01', '2030-06-10'],
+    ['ending on the day one starts', '2030-03-01', '2030-04-05'],
+  ])(
+    'refuses the whole publish when a typed term lies %s',
+    async (where, start, end) => {
+      const yearId = await year(`Y-overlap ${where}`);
+      await prisma.terms.create({
+        data: {
+          tenant_id: tenantId,
+          academic_year_id: await year(`Y-typed ${where}`),
+          name: 'Typed short term',
+          number: 7,
+          start_date: day(start),
+          end_date: day(end),
+        },
+      });
+      const { answer, versionId } = await publish(admin, yearId, [
+        term(1),
+        term(2),
+      ]);
+      expect([answer.status, answer.body.code]).toEqual([
+        409,
+        'ACADEMIC.TERM_COLLISION',
+      ]);
+      expect(answer.body.message).toContain('"Term 2"');
+      expect(answer.body.message).toContain('"Typed short term"');
+      expect(answer.body.message).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}/);
+      expect(await derived(yearId)).toEqual([]);
+      expect(await status(versionId)).toBe('draft');
+    },
+  );
+
+  it('publishes beside a typed term that ends before the first one starts', async () => {
+    const yearId = await year('Y-clear');
+    await prisma.terms.create({
+      data: {
+        tenant_id: tenantId,
+        academic_year_id: await year('Y-typed clear'),
+        name: 'Typed earlier',
+        number: 7,
+        start_date: day('2030-01-01'),
+        end_date: day('2030-01-04'),
+      },
+    });
+    const { answer } = await publish(admin, yearId, [term(1)]);
+    expect(answer.status).toBeLessThan(300);
   });
 
   it('refuses a term name a term row cannot hold, without truncating', async () => {

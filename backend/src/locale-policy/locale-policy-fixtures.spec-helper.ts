@@ -81,6 +81,7 @@ export function mockPrisma() {
     // Publishing also writes the rows the journeys read (BM-085).
     grade_levels: model(),
     subjects: model(),
+    $executeRaw: jest.fn().mockResolvedValue(1),
     $transaction: jest.fn(),
   };
   db.$transaction.mockImplementation((fn: (tx: typeof db) => unknown) =>

@@ -6,6 +6,7 @@
  * school's date is derived: a later start is refused.
  */
 import type { Prisma } from '@prisma/client';
+import { asDerivedRowWriter } from '../common/academic-derived-row.helper';
 import { exactInsensitive } from '../common/exact-identifier.helper';
 import {
   resolveTenantTimezone,
@@ -48,34 +49,36 @@ export async function deriveGradeLevels(
     select: { id: true, code: true, source_record: true },
     take: codes.length,
   });
-  for (const level of levels) {
-    const data = {
-      name: level.name.normalize('NFC'),
-      level: level.ordinal,
-      is_active: true,
-    };
-    const row = existing.find((each) => each.code === level.code);
-    if (!row) {
-      await tx.grade_levels.create({
-        data: {
-          ...data,
-          ...school,
-          code: level.code,
-          // A level structure states no education level.
-          education_level: null,
-          source_record: LEVEL_SOURCE,
-        },
-      });
-    } else if (row.source_record) {
-      await tx.grade_levels.updateMany({
-        where: { id: row.id, ...school, source_record: LEVEL_SOURCE },
-        data,
-      });
+  await asDerivedRowWriter(tx, async () => {
+    for (const level of levels) {
+      const data = {
+        name: level.name.normalize('NFC'),
+        level: level.ordinal,
+        is_active: true,
+      };
+      const row = existing.find((each) => each.code === level.code);
+      if (!row) {
+        await tx.grade_levels.create({
+          data: {
+            ...data,
+            ...school,
+            code: level.code,
+            // A level structure states no education level.
+            education_level: null,
+            source_record: LEVEL_SOURCE,
+          },
+        });
+      } else if (row.source_record) {
+        await tx.grade_levels.updateMany({
+          where: { id: row.id, ...school, source_record: LEVEL_SOURCE },
+          data,
+        });
+      }
     }
-  }
-  await tx.grade_levels.updateMany({
-    where: { ...school, source_record: LEVEL_SOURCE, code: { notIn: codes } },
-    data: { is_active: false },
+    await tx.grade_levels.updateMany({
+      where: { ...school, source_record: LEVEL_SOURCE, code: { notIn: codes } },
+      data: { is_active: false },
+    });
   });
 }
 
@@ -117,25 +120,27 @@ export async function deriveSubject(
         : `The subject code ${version.code} is already used in your organisation.`,
     );
   }
-  const data = { code: version.code, name: version.name, is_active: true };
-  if (own) {
-    await tx.subjects.updateMany({
-      where: {
-        id: own.id,
+  await asDerivedRowWriter(tx, async () => {
+    const data = { code: version.code, name: version.name, is_active: true };
+    if (own) {
+      await tx.subjects.updateMany({
+        where: {
+          id: own.id,
+          tenant_id: scope.tenantId,
+          source_organization_id: scope.organizationId,
+        },
+        data,
+      });
+      return;
+    }
+    await tx.subjects.create({
+      data: {
+        ...data,
         tenant_id: scope.tenantId,
         source_organization_id: scope.organizationId,
+        source_subject_key: version.subject_key,
       },
-      data,
     });
-    return;
-  }
-  await tx.subjects.create({
-    data: {
-      ...data,
-      tenant_id: scope.tenantId,
-      source_organization_id: scope.organizationId,
-      source_subject_key: version.subject_key,
-    },
   });
 }
 
@@ -145,12 +150,14 @@ export async function retireDerivedSubject(
   scope: Scope,
   subjectKey: string,
 ): Promise<void> {
-  await tx.subjects.updateMany({
-    where: {
-      tenant_id: scope.tenantId,
-      source_organization_id: scope.organizationId,
-      source_subject_key: subjectKey,
-    },
-    data: { is_active: false },
+  await asDerivedRowWriter(tx, async () => {
+    await tx.subjects.updateMany({
+      where: {
+        tenant_id: scope.tenantId,
+        source_organization_id: scope.organizationId,
+        source_subject_key: subjectKey,
+      },
+      data: { is_active: false },
+    });
   });
 }

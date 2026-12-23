@@ -338,6 +338,7 @@ Order: (1) add empty `academic_level_structures`/`academic_levels`, `academic_su
 - An archived subject's derived row stays, inactive, and keeps its code (PROVISIONAL, BM-143): that code cannot be published again in the tenant, and the refusal says it belonged to an archived subject. Releasing it would rewrite a row history points at.
 - Stated limit (PROVISIONAL, BM-143): a level or subject change that takes effect after the school's current date, an archive with a later end date included, is refused (`LOCALE.FUTURE_EFFECTIVE_DATE_UNSUPPORTED`, 422) until effective-dated derivation is built; nothing about a derived row takes effect in the future.
 - The old label routes refuse to edit, move, archive or delete a row that carries a source (`ACADEMIC.ROW_DERIVED`, 409).
+- The database holds the same rule under every writer: only the publishing transaction changes a row with a source, and a delete passes only when its school or tenant is itself deleted. A backup restore that would replace a table holding such a row (or the academic years of a derived term) is refused before any write.
 
 ---
 

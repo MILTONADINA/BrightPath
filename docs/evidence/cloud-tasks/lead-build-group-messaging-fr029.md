@@ -22,3 +22,9 @@ no grant source can give the group-manage operation today, the creator path work
 
 Lane: the messaging module (`backend/src/messages/**`) and its tests, the FR-029 rows in that feature file, an additive migration
 in your own block only if a record needs one. Run only the tests you write or the spec names, the type check and the two checks.
+
+## Done means registered (CTO 12-23, binding; supersedes any line leaving generated files to the joiner)
+
+Every controller is registered in a module, and where routes changed the operation catalogue is regenerated with
+`node scripts/generate-operation-catalogue.mjs` (the OpenAPI file with `pnpm --filter backend swagger:export`), in their
+own commit. That is building, not testing.

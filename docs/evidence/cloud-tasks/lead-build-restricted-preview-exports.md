@@ -31,3 +31,9 @@ report any further reader of the notification text you find (file and line); fix
 message keeps its preview. Stored rows are not rewritten or deleted.
 
 Run only those tests, the type check and the two check scripts. Report head, last lines, readers covered, what is not done.
+
+## Done means registered (CTO 12-23, binding; supersedes any line leaving generated files to the joiner)
+
+Every controller is registered in a module, and where routes changed the operation catalogue is regenerated with
+`node scripts/generate-operation-catalogue.mjs` (the OpenAPI file with `pnpm --filter backend swagger:export`), in their
+own commit. That is building, not testing.

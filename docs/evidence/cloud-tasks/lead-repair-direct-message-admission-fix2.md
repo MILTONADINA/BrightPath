@@ -21,3 +21,14 @@ is already a ledger row. Run only those tests, the type check and the two check 
 
 Report: `verdict`, `closed` (finding, test, failing line, passing line, commit), `spec_rows_used`, `denied_by_default`,
 `not_closed`, `owner_questions`, `not_done`.
+
+## What to run (owner order 05:45, 12-23)
+
+Only the tests the spec names, one file each; the surface must compile; before a push the unbounded-queries and god-files
+checks exit 0. No gate sections, sweeps, mutants or probes.
+
+## Done means registered (CTO 12-23, binding; supersedes any line leaving generated files to the joiner)
+
+Every controller is registered in a module, and where routes changed the operation catalogue is regenerated with
+`node scripts/generate-operation-catalogue.mjs` (the OpenAPI file with `pnpm --filter backend swagger:export`), in their
+own commit. That is building, not testing.

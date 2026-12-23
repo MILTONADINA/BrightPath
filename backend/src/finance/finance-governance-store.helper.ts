@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { financeForbidden } from './finance-refusal';
 import {
+  governanceConflict,
   governanceUnavailable,
   type FinanceGovernanceActor,
   type FinanceGovernanceFamily,
@@ -150,4 +151,38 @@ export async function assertGovernedFundAdmits(
     ))
   )
     governanceUnavailable();
+}
+
+/**
+ * A fund is published once (FR-035). Publishing the same subject again while it
+ * is not retired by the new effective time would open a second fund beside the
+ * one that holds the money, and so would a second subject with the content of a
+ * live fund. Both are refused; the caller holds the school's record lock.
+ */
+export async function assertFundNotLive(
+  tx: Prisma.TransactionClient,
+  actor: { tenantId: string; organizationId: string },
+  draft: { subject_ref: string; content: Prisma.JsonValue },
+  previous: { event_kind: string; effective_from: Date } | null,
+  from: Date,
+): Promise<void> {
+  if (
+    previous &&
+    !(previous.event_kind === 'RETIRE' && previous.effective_from <= from)
+  )
+    governanceConflict();
+  const twins = await tx.$queryRaw<{ id: string }[]>`
+    SELECT p.id FROM public.finance_governance_versions p
+    WHERE p.tenant_id = ${actor.tenantId}::uuid
+      AND p.organization_id = ${actor.organizationId}::uuid
+      AND p.family = 'FUND' AND p.subject_ref <> ${draft.subject_ref}
+      AND p.event_kind = 'PUBLISH'
+      AND p.content = ${JSON.stringify(draft.content)}::jsonb
+      AND p.effective_to > ${from}
+      AND NOT EXISTS (SELECT 1 FROM public.finance_governance_versions n
+        WHERE n.tenant_id = p.tenant_id AND n.organization_id = p.organization_id
+          AND n.family = p.family AND n.subject_ref = p.subject_ref
+          AND n.version > p.version AND n.effective_from <= ${from})
+    LIMIT 1`;
+  if (twins.length) governanceConflict();
 }

@@ -16,6 +16,7 @@ import {
   policyAllows,
 } from './finance-governance-contract.helper';
 import {
+  assertFundNotLive,
   latestGovernanceVersion,
   lockGovernanceSchool,
   requireGovernanceGrant,
@@ -102,6 +103,8 @@ export async function publishGovernanceVersion(
       governanceUnavailable();
     policyId = policy.id;
   }
+  if (draft.family === 'FUND' && input.event_kind === 'PUBLISH')
+    await assertFundNotLive(tx, actor, draft, previous, from);
   if (
     input.event_kind === 'RETIRE' &&
     (!previous ||

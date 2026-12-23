@@ -83,6 +83,35 @@ function fixture() {
         (text.includes('_drafts') ? drafts : versions).push(row);
         return [row];
       }
+      if (text.includes('p.subject_ref <>')) {
+        const [tenant, school, subject, content, from] = values as [
+          string,
+          string,
+          string,
+          string,
+          Date,
+        ];
+        const scoped = versions.filter(
+          (r) =>
+            r.tenant_id === tenant &&
+            r.organization_id === school &&
+            r.family === 'FUND',
+        );
+        return scoped.filter(
+          (r) =>
+            r.subject_ref !== subject &&
+            r.event_kind === 'PUBLISH' &&
+            requestDigest(r.content as Prisma.JsonObject) ===
+              requestDigest(JSON.parse(content) as Prisma.JsonObject) &&
+            (r.effective_to as Date) > from &&
+            !scoped.some(
+              (n) =>
+                n.subject_ref === r.subject_ref &&
+                Number(n.version) > Number(r.version) &&
+                (n.effective_from as Date) <= from,
+            ),
+        );
+      }
       const source = text.includes('_drafts') ? drafts : versions;
       let rows = source.filter(
         (r) => r.tenant_id === values[0] && r.organization_id === values[1],
@@ -867,5 +896,77 @@ describe('FR-035 a retired governed fund takes no money', () => {
       expect(lock).toBeGreaterThanOrEqual(0);
       expect(read).toBeGreaterThan(lock);
     }
+  });
+});
+
+const conflict = {
+  response: { code: 'FINANCE.GOVERNANCE.VERSION_CONFLICT' },
+};
+
+describe('FR-035 a fund is published once', () => {
+  const later = new Date(now.getTime() + 3_600_000).toISOString();
+  async function published() {
+    const f = fixture();
+    const p = await f.draft('FUND_POLICY', { rules: [fund] });
+    await f.service.publish(actor, f.input(p.id), now);
+    const d = await f.draft('FUND', fund, 'fund-1');
+    const v = await f.service.publish(actor, f.input(d.id), now);
+    return { f, d, v };
+  }
+
+  it('refuses to publish a live fund again, from the same draft or a new one', async () => {
+    const { f, d, v } = await published();
+    const redraft = await f.draft('FUND', fund, 'fund-1');
+    for (const draftId of [d.id, redraft.id])
+      await expect(
+        f.service.publish(
+          actor,
+          f.input(draftId, { expected_previous_id: v.id }),
+          now,
+        ),
+      ).rejects.toMatchObject(conflict);
+    expect(f.execute).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses a second subject with the content of a live fund', async () => {
+    const { f } = await published();
+    const twin = await f.draft('FUND', fund, 'fund-2');
+    await expect(
+      f.service.publish(actor, f.input(twin.id), now),
+    ).rejects.toMatchObject(conflict);
+    expect(f.execute).toHaveBeenCalledTimes(1);
+  });
+
+  it('counts a fund as live until its retirement takes effect, then creates a new fund', async () => {
+    const { f, d, v } = await published();
+    const retired = await f.service.publish(
+      actor,
+      f.input(d.id, {
+        event_kind: 'RETIRE',
+        expected_previous_id: v.id,
+        effective_from: later,
+      }),
+      now,
+    );
+    const twin = await f.draft('FUND', fund, 'fund-2');
+    await expect(
+      f.service.publish(actor, f.input(twin.id), now),
+    ).rejects.toMatchObject(conflict);
+    await expect(
+      f.service.publish(
+        actor,
+        f.input(d.id, { expected_previous_id: retired.id }),
+        now,
+      ),
+    ).rejects.toMatchObject(conflict);
+    const again = await f.service.publish(
+      actor,
+      f.input(d.id, {
+        expected_previous_id: retired.id,
+        effective_from: later,
+      }),
+      now,
+    );
+    expect(again.fund_id).not.toBe(v.fund_id);
   });
 });

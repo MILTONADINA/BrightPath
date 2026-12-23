@@ -236,6 +236,15 @@ const ENTRIES = [
 
 const REQUIREMENTS = [...new Set(ENTRIES.map((e) => e.requirement))];
 
+/** Feature 96 FR-013: the link writes cite the enrolment row, DISABLED; their
+ * own rows are proven by fragments/cohort-section-links.entries.spec.ts. */
+const LINK_EFFECTS: Readonly<Record<string, readonly string[]>> = {
+  'BP-ENROLMENT-CREATE-001': [
+    'enrolment.cohort_section_link.draft',
+    'enrolment.cohort_section_link.publish',
+  ],
+};
+
 /** Row 20: two complete implementations over two policy stores. */
 const ROW_20 = {
   requirement: 'BP-ASSESSMENT-POLICY-001',
@@ -320,9 +329,12 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 15-22 release-catalogue entries', () => {
         RELEASE_CATALOGUE_ENTRIES.filter(
           (e) => e.requirement_id === requirement && e.effect_class !== 'NONE',
         ).map((e) => e.catalogue_operation_id),
-      ).toEqual(
-        ENTRIES.filter((e) => e.requirement === requirement).map((e) => e.id),
-      );
+      ).toEqual([
+        ...ENTRIES.filter((e) => e.requirement === requirement).map(
+          (e) => e.id,
+        ),
+        ...(LINK_EFFECTS[requirement] ?? []),
+      ]);
     },
   );
 

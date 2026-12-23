@@ -1,9 +1,9 @@
 import {
-  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import { assertScopeCoversOrganization } from '../common/organization-scope.helper';
@@ -12,26 +12,17 @@ import {
   SECTION_LINK_APPROVER_FAMILY,
   SectionLinkApprovers,
 } from './section-link-approvers.port';
+import {
+  LINK_VIEW,
+  mapTargetError,
+  refused,
+  sectionLinkPage,
+} from './cohort-section-link-view.helper';
 
 export interface SectionLinkDraft {
   organizationId: string;
   cohortVersionId: string;
   classSectionId: string;
-}
-
-function refused(code: string, message: string) {
-  return new ConflictException({ code, message });
-}
-
-/** The database owns the same-school, same-academic-year rule. */
-function mapTargetError(error: unknown): unknown {
-  return error instanceof Error &&
-    error.message.includes('enrolment.section_link_target_invalid')
-    ? refused(
-        'ENROLMENT_SECTION_LINK_TARGET_INVALID',
-        'The class section is not in this school and academic year',
-      )
-    : error;
 }
 
 /**
@@ -62,6 +53,19 @@ export class CohortSectionLinkService {
           select: { id: true },
         });
         if (!cohort) throw new NotFoundException('Cohort version not found');
+        // A repeated draft is the same draft, never a second one.
+        const open = await tx.cohort_section_link_versions.findFirst({
+          where: {
+            ...school,
+            cohort_version_id: cohort.id,
+            class_section_id: input.classSectionId,
+            status: 'draft',
+            drafted_by: actorId,
+          },
+          select: LINK_VIEW,
+          orderBy: { version_no: 'desc' },
+        });
+        if (open) return open;
         const newest = await tx.cohort_section_link_versions.findFirst({
           where: { ...school, cohort_version_id: cohort.id },
           select: { version_no: true },
@@ -77,6 +81,7 @@ export class CohortSectionLinkService {
               status: 'draft',
               drafted_by: actorId,
             },
+            select: LINK_VIEW,
           });
         } catch (error) {
           throw mapTargetError(error);
@@ -94,17 +99,7 @@ export class CohortSectionLinkService {
       tenant_id: tenantId,
       organization_id: input.organizationId,
     };
-    const named = await this.approvers.isNamedApprover(
-      input.organizationId,
-      SECTION_LINK_APPROVER_FAMILY,
-      actorId,
-    );
-    if (!named) {
-      throw new ForbiddenException({
-        code: 'ENROLMENT_SECTION_LINK_APPROVER_NOT_NAMED',
-        message: 'The school has not named you to approve this link',
-      });
-    }
+    await this.requireNamed(input.organizationId, actorId);
     const link = await this.prisma.cohort_section_link_versions.findFirst({
       where: { ...school, id: input.linkId },
     });
@@ -120,6 +115,8 @@ export class CohortSectionLinkService {
       'cohort-section-link',
       [tenantId, link.cohort_version_id],
       async (tx) => {
+        // Asked again in the writing transaction: a withdrawal in flight wins.
+        await this.requireNamed(input.organizationId, actorId, tx);
         const draft = await tx.cohort_section_link_versions.findFirst({
           where: { ...school, id: link.id, status: 'draft' },
           select: { id: true },
@@ -146,11 +143,50 @@ export class CohortSectionLinkService {
               published_by: actorId,
               published_at: new Date(),
             },
+            select: LINK_VIEW,
           });
         } catch (error) {
           throw mapTargetError(error);
         }
       },
     );
+  }
+
+  /** One school's links, keyset-paged by id, for a drafter or the approver. */
+  async list(
+    tenantId: string,
+    actorId: string,
+    organizationId: string,
+    query: { cursor?: string; limit?: number },
+  ) {
+    const named = await this.approvers.isNamedApprover(
+      organizationId,
+      SECTION_LINK_APPROVER_FAMILY,
+      actorId,
+    );
+    if (!named) {
+      const scope = await enrolmentGrantScope(this.prisma, tenantId, actorId);
+      assertScopeCoversOrganization(scope, organizationId, 'the school');
+    }
+    return sectionLinkPage(this.prisma, tenantId, organizationId, query);
+  }
+
+  private async requireNamed(
+    organizationId: string,
+    actorId: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<void> {
+    const named = await this.approvers.isNamedApprover(
+      organizationId,
+      SECTION_LINK_APPROVER_FAMILY,
+      actorId,
+      tx,
+    );
+    if (!named) {
+      throw new ForbiddenException({
+        code: 'ENROLMENT_SECTION_LINK_APPROVER_NOT_NAMED',
+        message: 'The school has not named you to approve this link',
+      });
+    }
   }
 }

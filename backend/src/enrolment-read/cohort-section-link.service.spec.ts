@@ -52,7 +52,11 @@ const targetError = new Error('enrolment.section_link_target_invalid');
 describe('FR-013 CohortSectionLinkService', () => {
   it('AC1 drafts the next version for the school', async () => {
     const h = harness();
-    h.links.findFirst.mockResolvedValue({ version_no: 2 });
+    // No open draft of this pair; the newest version of the cohort is 2.
+    h.links.findFirst.mockImplementation(
+      async ({ where }: { where: { status?: string } }) =>
+        where.status === 'draft' ? null : { version_no: 2 },
+    );
     await expect(h.service.draft('t1', 'a1', draft)).resolves.toMatchObject({
       tenant_id: 't1',
       organization_id: 'o1',

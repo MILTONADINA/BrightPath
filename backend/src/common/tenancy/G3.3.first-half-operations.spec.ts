@@ -116,6 +116,7 @@ import {
   proveTimetable,
 } from './G3.3.school-rows.spec-helper';
 import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
+import { proveSectionLink } from './G3.3.section-link-rows.spec-helper';
 import {
   proveOpsSignal,
   provePlatformInvitation,
@@ -147,6 +148,7 @@ const PROVERS = {
   ACADEMIC_READ: proveAcademicRead,
   ROLE_GRANT: proveRoleGrant,
   APPROVER_NOMINATION: proveApproverNomination,
+  SECTION_LINK: proveSectionLink,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
   RELEASE_CONTROL: proveReleaseControl,
@@ -283,6 +285,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'enrolment.prerequisite-policy.publish',
     'enrolment.prerequisite.authorize',
     'enrolment.membership.create',
+    'enrolment.cohort_section_link.draft',
     'progression.enrolment.withdraw',
     'attendance.policy.draft',
     'attendance.policy.publish',
@@ -338,6 +341,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'publication.grade.history.read',
   ],
   ROLE_GRANT: ['access.role_grant.issue', 'access.role_grant.revoke'],
+  SECTION_LINK: [
+    'enrolment.cohort_section_link.publish',
+    'enrolment.cohort_section_link.list',
+  ],
   APPROVER_NOMINATION: [
     'access.named_approver.read',
     'access.named_approver.issue',

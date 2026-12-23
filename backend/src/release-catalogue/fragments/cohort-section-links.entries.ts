@@ -1,0 +1,113 @@
+/**
+ * Catalogue rows of the three cohort-to-section link routes (feature 96 FR-013,
+ * which cites BP-ENROLMENT-CREATE-001), all DISABLED: listing is not enabling.
+ * No row has a boot rule and no release profile names these operations, so the
+ * release admission gate refuses each one until a signed manifest lists it.
+ * release-catalogue.entries.ts carries the same rows, because the build checks
+ * evaluate that file alone and cannot follow an import;
+ * cohort-section-links.entries.spec.ts keeps the two equal. Literal data only.
+ */
+import type { CatalogueEntry } from '../../common/release-operation-catalogue.helper';
+
+type Shared = Pick<
+  CatalogueEntry,
+  | 'operation_class'
+  | 'artifact_member'
+  | 'client_versions'
+  | 'requirement_id'
+  | 'acceptance_ids'
+  | 'scope_kind'
+  | 'authentication_class'
+  | 'dependencies'
+  | 'data_class'
+  | 'signals'
+  | 'effect_time_revalidation'
+>;
+
+const SHARED: Shared = {
+  operation_class: 'BUSINESS_HTTP',
+  artifact_member: 'backend',
+  client_versions: [],
+  requirement_id: 'BP-ENROLMENT-CREATE-001',
+  acceptance_ids: ['BP-ENROLMENT-CREATE-AC-001'],
+  scope_kind: 'TENANT_SCHOOL_RESOURCE',
+  authentication_class: 'USER',
+  dependencies: [],
+  data_class: 'TENANT_ACADEMIC_RECORD',
+  signals: ['operation_gate_denied_total'],
+  effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+};
+
+export const COHORT_SECTION_LINK_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
+  [
+    {
+      ...SHARED,
+      catalogue_operation_id: 'enrolment.cohort_section_link.draft',
+      binding:
+        'POST /api/v1/enrolment/schools/:organizationId/cohort-section-links',
+      effect_class: 'ZERO_OR_ONE',
+      gates: [
+        'supabase-session',
+        'school-capability',
+        'tenant-school-predicate',
+        'intent-idempotency',
+        'manifest-admission',
+      ],
+      audit_policy: 'append-only-versioned-record',
+      recovery_path: 'a repeated draft returns the same open draft',
+      purpose: 'draft the link of one cohort version to one class section',
+      resource_scope:
+        'one draft link at the path school, covered by the caller school grant',
+      duty_separation: 'the drafter never publishes the draft',
+      projection: 'the declared link fields only',
+      semantic_digest: 'sem.v1:enrolment.cohort_section_link.draft',
+      idempotency: 'INTENT_ID',
+    },
+    {
+      ...SHARED,
+      catalogue_operation_id: 'enrolment.cohort_section_link.publish',
+      binding:
+        'POST /api/v1/enrolment/schools/:organizationId/cohort-section-links/:linkId/publication',
+      effect_class: 'ZERO_OR_ONE',
+      gates: [
+        'supabase-session',
+        'named-approver',
+        'tenant-school-predicate',
+        'intent-idempotency',
+        'manifest-admission',
+      ],
+      audit_policy: 'append-only-versioned-record',
+      recovery_path:
+        'a repeated publication is refused; the list shows the published link',
+      purpose: 'publish a drafted cohort-to-section link',
+      resource_scope: 'one link (path id) of the path school',
+      duty_separation:
+        'only the person the school named for cohort_section_link, never the drafter',
+      projection: 'the declared link fields only',
+      semantic_digest: 'sem.v1:enrolment.cohort_section_link.publish',
+      idempotency: 'INTENT_ID',
+    },
+    {
+      ...SHARED,
+      catalogue_operation_id: 'enrolment.cohort_section_link.list',
+      binding:
+        'GET /api/v1/enrolment/schools/:organizationId/cohort-section-links',
+      effect_class: 'NONE',
+      gates: [
+        'supabase-session',
+        'school-capability-or-named-approver',
+        'read-only',
+        'tenant-school-predicate',
+        'manifest-admission',
+      ],
+      audit_policy: 'denial-audited-no-payload',
+      recovery_path: 'stateless read; no effect to replay',
+      purpose: 'list the cohort-to-section links of one school',
+      resource_scope: 'the links of the path school of the session tenant',
+      duty_separation:
+        'a holder of the enrolment capability or the named approver',
+      projection: 'the declared link page fields only',
+      semantic_digest: 'sem.v1:enrolment.cohort_section_link.list',
+      idempotency: 'NONE',
+    },
+  ];

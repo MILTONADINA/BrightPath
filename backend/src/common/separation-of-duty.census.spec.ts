@@ -67,6 +67,8 @@ const ROLE_GRANT_PROOFS = [
   'src/auth/role-grants/role-catalogue.LB-06-F04-F06.spec.ts',
 ] as const;
 const APPROVER_PROOF = 'src/approver-grants/approver-grants.spec.ts';
+const SECTION_LINK_PROOF =
+  'src/enrolment-read/cohort-section-link.service.spec.ts';
 
 /**
  * Feature 89's author/publisher restriction is policy-dependent, not approved:
@@ -151,6 +153,8 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   // (APPROVER_SELF_NAMING in the proof, for both).
   { id: 'access.named_approver.issue', proofs: [APPROVER_PROOF] },
   { id: 'access.named_approver.withdraw', proofs: [APPROVER_PROOF] },
+  // Feature 96 FR-013: the drafter of a link cannot publish it.
+  { id: 'enrolment.cohort_section_link.publish', proofs: [SECTION_LINK_PROOF] },
 ];
 
 /** Open rules and policy-dependent principal separation. Printed, not failed. */
@@ -294,6 +298,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'enrolment.prerequisite-policy.publish',
   'enrolment.prerequisite.authorize',
   'enrolment.membership.create',
+  // A draft is published by another person (the publish row); a read.
+  'enrolment.cohort_section_link.draft',
+  'enrolment.cohort_section_link.list',
   'enrolment.existing_batch.validate',
   'enrolment.existing_batch.commit',
   'enrolment.existing_batch.read',

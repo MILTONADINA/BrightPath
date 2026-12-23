@@ -1,0 +1,294 @@
+/**
+ * Feature 96 FR-013 over HTTP on the whole migration chain: the real module,
+ * controllers, guards and services. Only the session guard is stood in for, and
+ * every person holds access_grants rows only (no user_roles label).
+ */
+import { randomUUID } from 'node:crypto';
+import {
+  ValidationPipe,
+  type ExecutionContext,
+  type INestApplication,
+} from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { approverOperation } from '../approver-grants/approver-families';
+import { AuditModule } from '../audit/audit.module';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
+import { EnrolmentCreateModule } from '../enrolment-create/enrolment-create.module';
+import { PrismaModule } from '../prisma/prisma.module';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  seedCohort,
+  seedSchool,
+  seedTenant,
+  seedUser,
+  startChainDb,
+  type SeededSchool,
+} from './enrolment-read-db.spec-helper';
+
+const DAY = 86_400_000;
+
+describe('BP-ENROLMENT-CREATE-001 FR-013 the cohort-to-section link routes', () => {
+  let db: Awaited<ReturnType<typeof startChainDb>>;
+  let prisma: PrismaService;
+  let app: INestApplication;
+  let tenantId: string;
+  let school: SeededSchool;
+  let sibling: SeededSchool;
+  let cohortId: string;
+  let drafter: string;
+  let approver: string;
+  let stranger: string;
+  let siblingAdmin: string;
+
+  async function person(): Promise<string> {
+    const id = await seedUser(prisma, tenantId);
+    await prisma.profiles.upsert({
+      where: { id },
+      create: { id, tenant_id: tenantId },
+      update: { tenant_id: tenantId },
+    });
+    return id;
+  }
+
+  async function grant(
+    principal: string,
+    schoolId: string,
+    role: string | null,
+    operations: string[],
+  ) {
+    const actor = randomUUID();
+    const effective_from = new Date(Date.now() - DAY);
+    const intent = { intent_id: randomUUID(), request_digest: 'a'.repeat(64) };
+    const scope = { tenant_id: tenantId, organization_id: schoolId };
+    // A nomination is stored with its ISSUED event, as the naming path writes it.
+    await prisma.$transaction(async (tx) => {
+      const row = await tx.access_grants.create({
+        data: {
+          ...scope,
+          ...intent,
+          scope_kind: 'SCHOOL',
+          principal_id: principal,
+          role,
+          operations,
+          delegable: false,
+          granted_by: actor,
+          effective_from,
+          effective_to: new Date(Date.now() + 30 * DAY),
+          status: 'ACTIVE',
+          grant_key: randomUUID(),
+        },
+        select: { id: true },
+      });
+      if (role !== null) return;
+      await tx.access_grant_events.create({
+        data: {
+          ...scope,
+          ...intent,
+          grant_id: row.id,
+          kind: 'ISSUED',
+          to_version: 1,
+          effective_at: effective_from,
+          actor_id: actor,
+          reason: 'Named by the school',
+        },
+      });
+    });
+  }
+
+  beforeAll(async () => {
+    db = await startChainDb();
+    prisma = db.prisma;
+    tenantId = await seedTenant(prisma);
+    school = await seedSchool(prisma, tenantId);
+    sibling = await seedSchool(prisma, tenantId);
+    cohortId = await seedCohort(prisma, school);
+    [drafter, approver, stranger, siblingAdmin] = [
+      await person(),
+      await person(),
+      await person(),
+      await person(),
+    ];
+    await grant(drafter, school.schoolId, 'school_administrator', [
+      'BP-ENROLMENT-CREATE-001',
+    ]);
+    await grant(siblingAdmin, sibling.schoolId, 'school_administrator', [
+      'BP-ENROLMENT-CREATE-001',
+    ]);
+    await grant(stranger, school.schoolId, 'teacher', [
+      'BP-ATTENDANCE-COMMIT-001',
+    ]);
+    // A staff member by grant, named by the school: no role label anywhere.
+    await grant(approver, school.schoolId, 'teacher', [
+      'BP-ATTENDANCE-COMMIT-001',
+    ]);
+    await grant(approver, school.schoolId, null, [
+      approverOperation('cohort_section_link'),
+    ]);
+
+    const moduleRef = await Test.createTestingModule({
+      imports: [PrismaModule, AuditModule, EnrolmentCreateModule],
+    })
+      .overrideProvider(PrismaService)
+      .useValue(prisma)
+      .overrideGuard(SupabaseGuard)
+      .useValue({
+        canActivate: (context: ExecutionContext) => {
+          const req = context.switchToHttp().getRequest<{
+            headers: Record<string, string | undefined>;
+            user?: object;
+          }>();
+          req.user = {
+            sub: req.headers['x-test-user'],
+            tenant_id: tenantId,
+            ...(req.headers['x-test-impersonated']
+              ? { actorSub: randomUUID(), impersonationSessionId: 'imp-1' }
+              : {}),
+          };
+          return true;
+        },
+      })
+      .compile();
+    app = moduleRef.createNestApplication({ logger: false });
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    );
+    app.useGlobalFilters(new HttpExceptionFilter());
+    await app.init();
+  }, 600_000);
+
+  afterAll(async () => {
+    await app?.close();
+    await db.stop();
+  });
+
+  const base = (schoolId: string = school.schoolId) =>
+    `/enrolment/schools/${schoolId}/cohort-section-links`;
+  const as = (
+    test: request.Test,
+    user: string,
+    impersonated = false,
+  ): request.Test => {
+    test.set('x-test-user', user);
+    test.set('Idempotency-Key', randomUUID());
+    if (impersonated) test.set('x-test-impersonated', '1');
+    return test;
+  };
+  const draft = (
+    user: string,
+    body: Record<string, unknown> = {},
+    schoolId?: string,
+    impersonated = false,
+  ) =>
+    as(
+      request(app.getHttpServer()).post(base(schoolId)),
+      user,
+      impersonated,
+    ).send({
+      intent_id: randomUUID(),
+      cohort_version_id: cohortId,
+      class_section_id: school.sectionId,
+      ...body,
+    });
+  const publish = (user: string, linkId: string, impersonated = false) =>
+    as(
+      request(app.getHttpServer()).post(`${base()}/${linkId}/publication`),
+      user,
+      impersonated,
+    ).send({ intent_id: randomUUID() });
+  const list = (user: string, schoolId?: string, impersonated = false) =>
+    as(request(app.getHttpServer()).get(base(schoolId)), user, impersonated);
+  const linkCount = () =>
+    prisma.cohort_section_link_versions.count({
+      where: { tenant_id: tenantId },
+    });
+
+  it('a holder drafts once; a repeat returns the same open draft', async () => {
+    const first = await draft(drafter).expect(201);
+    expect(first.body).toMatchObject({
+      organization_id: school.schoolId,
+      cohort_version_id: cohortId,
+      class_section_id: school.sectionId,
+      version_no: 1,
+      status: 'draft',
+      drafted_by: drafter,
+      published_by: null,
+    });
+    const again = await draft(drafter).expect(201);
+    expect(again.body.id).toBe(first.body.id);
+    await expect(linkCount()).resolves.toBe(1);
+  });
+
+  it('drafting is refused without the capability, at a sibling school and when impersonated', async () => {
+    const before = await linkCount();
+    await draft(stranger).expect(403);
+    await draft(approver).expect(403);
+    // A school the caller holds no grant in is not disclosed.
+    await draft(siblingAdmin).expect(404);
+    await draft(drafter, {}, sibling.schoolId).expect(404);
+    await draft(drafter, {}, undefined, true).expect(403);
+    // Another school's section is never linkable.
+    await draft(drafter, { class_section_id: sibling.sectionId }).expect(409);
+    await draft(drafter, { extra: 'field' }).expect(400);
+    // FR-016: a write without its intent is refused.
+    await draft(drafter, { intent_id: undefined }).expect(400);
+    await expect(linkCount()).resolves.toBe(before);
+  });
+
+  it('only the named person publishes, never the drafter and never impersonated', async () => {
+    const link = (await draft(drafter).expect(201)).body as { id: string };
+    const unnamed = await publish(drafter, link.id).expect(403);
+    expect(JSON.stringify(unnamed.body)).toContain(
+      'ENROLMENT_SECTION_LINK_APPROVER_NOT_NAMED',
+    );
+    await publish(stranger, link.id).expect(403);
+    await publish(siblingAdmin, link.id).expect(403);
+    await publish(approver, link.id, true).expect(403);
+    await grant(drafter, school.schoolId, null, [
+      approverOperation('cohort_section_link'),
+    ]);
+    const own = await publish(drafter, link.id).expect(409);
+    expect(JSON.stringify(own.body)).toContain(
+      'ENROLMENT_SECTION_LINK_SECOND_PERSON_REQUIRED',
+    );
+
+    const published = await publish(approver, link.id).expect(201);
+    expect(published.body).toMatchObject({
+      id: link.id,
+      status: 'published',
+      published_by: approver,
+    });
+    const repeated = await publish(approver, link.id).expect(409);
+    expect(JSON.stringify(repeated.body)).toContain(
+      'ENROLMENT_SECTION_LINK_NOT_DRAFT',
+    );
+  });
+
+  it('the list shows the school to a holder or the approver only, paged', async () => {
+    await draft(drafter).expect(201);
+    const all = await list(drafter).expect(200);
+    expect(all.body.data.length).toBeGreaterThanOrEqual(2);
+    expect(all.body.meta).toMatchObject({ limit: 50, hasMore: false });
+    await list(approver).expect(200);
+    await list(stranger).expect(403);
+    await list(siblingAdmin).expect(403);
+    await list(drafter, undefined, true).expect(403);
+    const page = await list(drafter).query({ limit: 1 }).expect(200);
+    expect(page.body.data).toHaveLength(1);
+    expect(page.body.meta).toMatchObject({
+      hasMore: true,
+      nextCursor: page.body.data[0].id,
+    });
+    const rest = await list(drafter)
+      .query({ limit: 1, cursor: page.body.meta.nextCursor })
+      .expect(200);
+    expect(rest.body.data[0].id).not.toBe(page.body.data[0].id);
+    const other = await list(siblingAdmin, sibling.schoolId).expect(200);
+    expect(other.body.data).toEqual([]);
+  });
+});

@@ -42,6 +42,7 @@ import {
 import { RoleGrantsController } from '../../auth/role-grants/role-grants.controller';
 import { ApproverNominationsController } from '../../approver-grants/approver-nominations.controller';
 import { ApproverPathSchoolGuard } from '../../approver-grants/approver-path-school.guard';
+import { CohortSectionLinkController } from '../../enrolment-read/cohort-section-link.controller';
 import { FinanceCollectionCapabilityGuard } from '../../finance-collection/finance-collection-capability.guard';
 import { FinanceAdjustmentsAdmissionGuard } from '../../finance-adjustments/finance-adjustments-admission.guard';
 import { LocalePolicyCapabilityGuard } from '../../locale-policy/locale-policy-capability.guard';
@@ -92,6 +93,7 @@ type Decider =
   // Path school guard, then the service's live school_administrator grant at
   // that school (assertNominationReader, nominationAuthority).
   | 'NominationIssuerAuthority'
+  | 'SectionLinkServiceAuthority'
   | 'CommDispatchCapabilityGuard'; // exact per-request source, denies all until admitted
 // Merged-tree measurement: the original 89 tenant routes plus one dispatch
 // and 13 timetable routes; this suite verifies the entire decider partition.
@@ -108,7 +110,8 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   // The three approver naming routes (feature-30 FR-039).
   NominationIssuerAuthority: 3,
   RoleGrantsController: 2,
-  SchoolCapabilityGuard: 42,
+  SchoolCapabilityGuard: 43,
+  SectionLinkServiceAuthority: 2,
   CommDispatchCapabilityGuard: 1,
   TimetableCapabilityGuard: 13,
 };
@@ -118,7 +121,8 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
 // attendance reads).
 // Composed measurement: the quarantine effect adds one school-scoped route.
 // Approver naming adds its three school-path routes: 119 -> 122 (measured).
-const CATALOGUED_TENANT_ROUTES = 122;
+// The three cohort-to-section link routes: 122 -> 125 (measured).
+const CATALOGUED_TENANT_ROUTES = 125;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');
@@ -144,6 +148,13 @@ function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     guards.includes(ApproverPathSchoolGuard)
   )
     return 'NominationIssuerAuthority';
+  // FR-013: the service asks the named approver (publish) or the current
+  // grant (list) for the path school.
+  if (
+    r.controller === CohortSectionLinkController &&
+    guards.includes(ApproverPathSchoolGuard)
+  )
+    return 'SectionLinkServiceAuthority';
   if (r.controller === AcademicPublicationReadsController)
     return 'AcademicHandlerAdmission';
   if (

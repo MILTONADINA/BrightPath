@@ -31,7 +31,9 @@ export function RBACRouteWrapper({
   return (
     <RBACRoute path={path}>
       <ErrorBoundary>
-        {teacherEntry ? <TeacherEntryGate href={teacherEntry}>{screen}</TeacherEntryGate> : screen}
+        {teacherEntry
+          ? <TeacherEntryGate href={teacherEntry} address={path}>{screen}</TeacherEntryGate>
+          : screen}
       </ErrorBoundary>
     </RBACRoute>
   );

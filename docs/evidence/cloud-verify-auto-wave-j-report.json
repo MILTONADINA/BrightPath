@@ -1,0 +1,124 @@
+{
+  "verdict": "FIX",
+  "head": "bb7b133cc1ee7d552e909bb97950d59ed4a33cf2",
+  "findings": [
+    {
+      "file": "backend/src/release-catalogue/fragments/wave-j.entries.repo-contract.test.ts",
+      "line": 73,
+      "clause": "INV-VERIFY-024; wave ruling (iv); ci-local-gates.sh [44]",
+      "severity": "high",
+      "command": "node scripts/check-cross-surface-source-proofs.mjs",
+      "last_line": "FAIL: cross-surface source-only proof debt increased (INV-VERIFY-024): backend .../wave-j.entries.repo-contract.test.ts: 1 > 0",
+      "what": "A new test of this wave turns gate [44] red: it proves 'imports types only' by reading wave-j.entries.ts as text. With only that file moved aside the check prints PASS (rc=0), so the piece causes it. The builder did not run ci-local-gates.sh and lists no such red in owner_must_add. Replace the source-reading assertion with a behavioural one; the gate and its baseline are outside the lane."
+    },
+    {
+      "file": "backend/src/admissions/admissions-publication-authorship.helper.ts",
+      "line": 16,
+      "clause": "Verifier check 3 (a role name never grants anything); CLAUDE.md non-negotiable rule 10; lead-wave-j RULE (administrators and platform operators get nothing automatically)",
+      "severity": "medium",
+      "command": "temporary spec P4: the only school role of the author is set to platform_admin, vendor, driver, security or store_keeper; authorship.record, then publish by the named approver (pnpm --filter backend exec jest src/admissions/zz-verifier-probe.spec.ts --maxWorkers=2)",
+      "last_line": "Tests: 9 passed, 9 total",
+      "what": "AUTHOR_ROLES, a list of role names, decides who may write the authorship record. That record is the second half of the two-person control, so a role name alone, including platform and vendor roles and non-leadership support staff, supplies the second person. It grants no publication and no route reaches it, so this is FIX and not REJECT. The builder disclosed the choice in picks_for_the_owner; FR-023 was written by the same builder. Needs a school-named author grant or an explicit ruling that accepts a role list."
+    },
+    {
+      "file": "supabase/migrations/20261223060300_admission_publication_authorship.sql",
+      "line": 65,
+      "clause": "Verifier check 2; feature 04 FR-023 (authorship record is school-scoped)",
+      "severity": "medium",
+      "command": "mutant: drop a.organization_id = NEW.organization_id from the unknown-author EXISTS, then TS_NODE_PROJECT=backend/tsconfig.json node docs/evidence/b86-wave-j-persistence.mjs; mutant: drop organization_id from recordedAuthors (backend/src/admissions/admissions-publication-authorship.helper.ts:54), then jest admissions-named-publication.spec.ts and admissions-policy-publication.spec.ts",
+      "last_line": "DB mutant: PASS wave j persistence: 15 authorship rows, 47 audit rows. Service mutant: Tests: 107 passed, 107 total",
+      "what": "The school predicate on the author record has no test at either layer: it can be removed from the service or from the database guard and everything still passes. With both gone, a sibling school's record would satisfy 'recorded author' here. The code is correct today (temporary spec P2 refuses it and fails under the service mutant). The content predicate of the database guard also survives its mutant. Add a sibling-school-only author case to the jest spec and to the persistence script."
+    },
+    {
+      "file": "backend/src/admissions/admissions-publication-authorship.helper.ts",
+      "line": 64,
+      "clause": "Feature 04 FR-023 (nobody publishes values they authored; the author is an active person); verifier checks 1, 2 and 5",
+      "severity": "medium",
+      "command": "one mutant at a time against admissions-named-publication.spec.ts plus admissions-policy-publication.spec.ts",
+      "last_line": "Each listed mutant: Tests: 107 passed, 107 total",
+      "what": "Survivors in the builder's own code: the publisher-first lookup in recordedAuthors (no test where the approver AND a colleague both recorded the values); the activePerson check on authorship (authorship.service.ts:56); tenant_id and organization_id on the authorship replay lookup (authorship.service.ts:61); tenant_id on recordedAuthors and on staffMember. Temporary specs P1 and P3 show the first two behave correctly today and each fails under its mutant."
+    },
+    {
+      "file": "backend/src/common/capabilities/admissions.capabilities.ts",
+      "line": 60,
+      "clause": "Feature 30 operation metadata (mfa); verifier check 4",
+      "severity": "medium",
+      "command": "pnpm --filter backend exec jest src/admissions/admissions-named-publication.spec.ts --maxWorkers=2",
+      "last_line": "Tests: 42 passed, 42 total (publication succeeds with no mfaVerified)",
+      "what": "The wave now composes these four operations into the shared registry with mfa REQUIRED, but publication demands no second factor: a school-named nomination is issued with mfa NONE and the publisher never reads the metadata. Disclosed by the builder; unreachable while no route exists. Must be decided before any route."
+    },
+    {
+      "file": "backend/src/admissions/admissions-evidence-request.service.ts",
+      "line": 79,
+      "clause": "J118/J119/J120 governed lifecycle; publication effective_from and effective_to",
+      "severity": "medium",
+      "command": "temporary spec: publish criteria effective 2099, or ended 2001, then requestEvidence",
+      "last_line": "Tests: 2 passed, 2 total (both versions were read and bound to the request)",
+      "what": "INHERITED, not changed by this wave: the dependent reads take the highest version and ignore effective_from and effective_to (shown for evidence requests; a search of the non-publication admissions sources finds no use of either field). A published version that is not yet effective, or has ended, still drives the operation. Register it; do not charge it to this diff."
+    },
+    {
+      "file": "backend/src/admissions/admissions-policy-publication-input.helper.ts",
+      "line": 86,
+      "clause": "Feature 04 FR-023 (nobody publishes values they authored)",
+      "severity": "low",
+      "command": "temporary spec P5: approver records purposes [eligibility, identity], a colleague records [identity, eligibility], approver publishes the second order",
+      "last_line": "Tests: 9 passed, 9 total (publish resolved with version 1)",
+      "what": "Authorship matches the purpose list in array order although it is a set (unique, consumed with includes), so an approver recorded as author of the same set is not refused once a colleague records another order. The database guard compares the same ordered jsonb (read, not run). It needs a second author, which is the trust the builder already discloses. Sort the list in policyContent and in the guard."
+    },
+    {
+      "file": "backend/src/admissions/admissions-publication-grant.helper.ts",
+      "line": 65,
+      "clause": "Verifier check 2",
+      "severity": "low",
+      "command": "one mutant at a time: drop delegable; drop the effective window; drop the school-found check on authorship; drop the tenant predicate in each raw school lock",
+      "last_line": "Each listed mutant: Tests: 107 passed, 107 total",
+      "what": "Further predicates with no test. Other checks (NamedApproverService, activePerson, staffMember, the database guard) stand behind them. The raw SQL ones cannot be seen by the in-memory double."
+    },
+    {
+      "file": "backend/src/admissions/admissions-policy-publication.spec.ts",
+      "line": 149,
+      "clause": "Verifier check 6",
+      "severity": "low",
+      "command": "git diff ed000d007..bb7b133cc -- backend/src/admissions/admissions-policy-publication.spec.ts",
+      "last_line": "rejects.toMatchObject({ response: { code: 'APPROVER_NOT_NAMED' } })",
+      "what": "A sibling-school attempt was an opaque 'Publication not found'; it now answers APPROVER_NOT_NAMED or APPROVER_NOT_NAMED_YET, which tells a same-tenant caller whether that school has a usable approver for the family. No identifier is disclosed and no route exists."
+    },
+    {
+      "file": "docs/evidence/module-admissions-publication-persistence.mjs",
+      "line": 86,
+      "clause": "Evidence freshness",
+      "severity": "low",
+      "command": "TS_NODE_PROJECT=backend/tsconfig.json node docs/evidence/module-admissions-publication-persistence.mjs",
+      "last_line": "TypeError: Cannot read properties of undefined (reading 'user')",
+      "what": "The earlier persistence proof is broken by the new constructor, as the builder says in owner_must_add. No gate or workflow runs it, and none runs the new b86-wave-j-persistence.mjs either, so the database guards have no automated proof."
+    }
+  ],
+  "criteria": [
+    { "id": "AC1", "result": "PASS", "proof": "11 covering test files, one per command: 42, 65, 10, 4, 20, 10, 2, 1, 6, 4, 3 tests, all passed. Removing either requireNamedApprover step, the actor check or the grant assertion fails 8 to 32 tests." },
+    { "id": "AC2", "result": "PASS", "proof": "Removing WaveJWiringModule from AppModule, the metadata composition, or the publication module import each fails wave-j.wiring.spec.ts (1 of 6). git log shows one app.module.ts commit (19ff9d473)." },
+    { "id": "AC3", "result": "PASS with gaps", "proof": "Named approver publishes and the dependent operation reads it; author, un-named, administrator, sibling school, other tenant and impersonation are refused. Each of the four not-configured refusals, removed one at a time, fails its test. Gaps are the predicate and FR-023 findings above." },
+    { "id": "AC4", "result": "PASS", "proof": "This wave has no HTTP route and says so. A controller planted in the aggregate fails 'this wave has no HTTP route'; the planted-entry test opens only with an admitted id." },
+    { "id": "AC5", "result": "PASS with a gate red", "proof": "A planted bogus entry fails 2 of 4 tests; a runtime import fails 1. The fragment is empty, so the per-entry proof is vacuous by design. The source-reading test is the high finding." },
+    { "id": "AC6", "result": "PASS", "proof": "Renaming item J120 fails the map test. Every test name in the map was found in the named file." },
+    { "id": "check-2 tenant and school predicates", "result": "FAIL", "proof": "Predicates are present in the new queries, but removing several, including the school predicate of the author record at both layers, fails no test." },
+    { "id": "check-3 role names grant nothing", "result": "FAIL", "proof": "AUTHOR_ROLES, probe P4." },
+    { "id": "check-4 unbound or erroring source refuses", "result": "PASS", "proof": "No named approver, no recorded author, no published version and an unauthenticated actor all refuse; read errors propagate." },
+    { "id": "check-5 nobody acts on themselves", "result": "PASS with gaps", "proof": "The author is taken from the request and read back from the stored record; APPROVER_OWN_WORK in the service and in the database (the persistence run; --mutate=authorship fails). Gaps: both-authors case untested, list order (P5)." },
+    { "id": "check-6 stable codes, no protected identifier", "result": "PASS", "proof": "RESOURCE_NOT_FOUND, APPROVER_* and VALIDATION codes; refusal logs carry no identifier. Sibling-school disclosure is the low finding." },
+    { "id": "check-7 no cast, suppression, weakened test or baseline", "result": "PASS", "proof": "Scan of added lines found none; no script, workflow, baseline, pin, openapi, packages or operation catalogue file changed. tsc --noEmit exit 0; eslint on changed backend TypeScript exit 0." },
+    { "id": "check-8 nothing admitted or enabled", "result": "PASS", "proof": "Empty fragment; no profile, role or flag change. The composed operations are not delegable, so deriveDelegableSet excludes them and assertWithinCeiling still refuses an issue; only the refusal code changes from unknown operation to ceiling exceeded (by reading the code)." },
+    { "id": "check-9 additive migrations, RLS", "result": "PASS", "proof": "One new table with RLS, deny policy, revoke and append-only triggers; no row change. 20261222104000 edited in place: absent from origin/dev and origin/main. 739 migrations replayed, 0 failures. New triggers sort after the lock-holding guards." },
+    { "id": "check-10 lane", "result": "PASS", "proof": "All 25 changed files are in the builder's lane." },
+    { "id": "ruling-i requirement ids", "result": "PASS", "proof": "The wave adds no catalogue entry." },
+    { "id": "ruling-ii undecided routes", "result": "PASS (not applicable)", "proof": "The aggregate serves no route (compiledRoutesOf is empty; planted route detected)." },
+    { "id": "ruling-iii changed refusal tests", "result": "PASS (not applicable)", "proof": "No added or removed backend line mentions RELEASE.OPERATION.DISABLED or NOT_ADMITTED." },
+    { "id": "ruling-iv gates", "result": "FAIL", "proof": "Red from the piece: [44] second script. Green: [31] and baseline freshness, [43], [5a], [5] unbounded-queries subgate, [8] semgrep 1.172.0 (0 findings), [11], [34b], [42], [44] first script, [46/54], [47], [52], [55], [62], [64], [67], [68], [69], tenancy, role-rank, release-catalogue (unmapped_new=0), jest mount scope. [41] fails in the same three checks on the base ed000d007, so inherited. scan-unbounded-materialization fails on approver-grants-ending.helper.ts, which this diff does not change (inherited, not run on base)." }
+  ],
+  "not_done": [
+    "Canonical backend verification and migration replay gate [60] need Docker: not run.",
+    "The whole of scripts/ci-local-gates.sh and the full backend jest suite: not run. Only the sections listed under ruling-iv and the 11 covering test files.",
+    "The builder's claim of 214 suites / 3556 tests was not repeated.",
+    "No staging or hosted service; no HTTP or screen exists to exercise.",
+    "Temporary probe specs and mutants were run in a separate worktree and removed; this report is the only change on the branch."
+  ]
+}

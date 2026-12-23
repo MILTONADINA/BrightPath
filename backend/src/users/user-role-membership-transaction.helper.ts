@@ -4,10 +4,21 @@ import { PrismaService } from '../prisma/prisma.service';
 
 const SERIALIZABLE_ATTEMPTS = 3;
 
-function isRetryableSerializationError(error: unknown): boolean {
+export function isRetryableSerializationError(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
-  const candidate = error as { code?: string; meta?: { code?: string } };
-  return candidate.code === 'P2034' || candidate.meta?.code === '40001';
+  const candidate = error as {
+    code?: string;
+    meta?: {
+      code?: string;
+      driverAdapterError?: { cause?: { originalCode?: string } };
+    };
+  };
+  return (
+    candidate.code === 'P2034' ||
+    candidate.meta?.code === '40001' ||
+    // A raw statement answers P2010 and carries the SQLSTATE in the adapter.
+    candidate.meta?.driverAdapterError?.cause?.originalCode === '40001'
+  );
 }
 
 /**

@@ -9,6 +9,7 @@ import { ForbiddenException } from '@nestjs/common';
 import { EmploymentTransitionService } from './employment-transition.service';
 import { CreateEmploymentTransitionDto } from './dto/employment-transition.dto';
 import { authorizeStaffExit } from './staff-offboarding-authorization.helper';
+import { noCanonicalGrants } from './no-canonical-grants.spec-helper';
 
 jest.mock('./staff-offboarding-authorization.helper', () => ({
   ...jest.requireActual('./staff-offboarding-authorization.helper'),
@@ -72,6 +73,7 @@ function build(
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
+  noCanonicalGrants(tx);
   const prisma: any = {
     $transaction: jest.fn((cb: (t: unknown) => unknown) => cb(tx)),
   };

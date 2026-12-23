@@ -1,5 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import { offboardStaff } from './staff-offboarding.helper';
+import { noCanonicalGrants } from './no-canonical-grants.spec-helper';
 
 /**
  * INV-TENANCY-002 — DELETE /staff/:id deletes the target's role rows,
@@ -52,7 +53,7 @@ describe('staff offboarding — organization scope', () => {
     client.$transaction = jest.fn(
       (work: (tx: unknown) => unknown) => work(client) as unknown,
     );
-    return client as never;
+    return noCanonicalGrants(client) as never;
   };
 
   const supabase = {

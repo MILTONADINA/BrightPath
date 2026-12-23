@@ -4,7 +4,7 @@ import {
   STAFF_EXIT_REPORT_ON_ERROR,
 } from './staff-offboarding.helper';
 import type { StaffExitReportLine } from '../auth/web-credentials/staff-exit-report.helper';
-
+import { noCanonicalGrants } from './no-canonical-grants.spec-helper';
 const TENANT = '44444444-4444-4444-8444-444444444444';
 
 function makePrisma(opts: { failBff?: boolean } = {}) {
@@ -48,7 +48,7 @@ function makePrisma(opts: { failBff?: boolean } = {}) {
   client.$transaction = jest.fn((work: (tx: unknown) => unknown) =>
     work(client),
   );
-  return client;
+  return noCanonicalGrants(client);
 }
 
 const supabase: any = {
@@ -68,7 +68,7 @@ describe('FR-017 offboarding returns a per-item exit report after session revoca
     const result = await offboardStaff(
       prisma,
       supabase,
-      { id: 'staff-1', user_id: 'user-1' },
+      { id: 'staff-1', user_id: 'user-1', organization_id: 'school-1' },
       TENANT,
       'tenant-admin',
     );
@@ -90,7 +90,7 @@ describe('FR-017 offboarding returns a per-item exit report after session revoca
     const result = await offboardStaff(
       makePrisma(),
       supabase,
-      { id: 'staff-1', user_id: 'user-1' },
+      { id: 'staff-1', user_id: 'user-1', organization_id: 'school-1' },
       TENANT,
       'tenant-admin',
     );
@@ -201,7 +201,7 @@ describe('FR-017 offboarding returns a per-item exit report after session revoca
       await offboardStaff(
         makePrisma({ failBff: true }),
         supabase,
-        { id: 'staff-1', user_id: 'user-1' },
+        { id: 'staff-1', user_id: 'user-1', organization_id: 'school-1' },
         TENANT,
         'tenant-admin',
       );

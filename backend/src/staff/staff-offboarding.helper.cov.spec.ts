@@ -9,6 +9,7 @@ import {
 } from './staff-offboarding.helper';
 import { revokeAllUserSessions } from '../auth/session-tracking.helper';
 import { StaffBoundaryErrorCode } from './staff-boundary-errors';
+import { noCanonicalGrants } from './no-canonical-grants.spec-helper';
 
 jest.mock('../auth/tenant-owner-continuity.guard', () => ({
   assertOwnerRemainsAfterUserRemoval: jest.fn().mockResolvedValue(undefined),
@@ -78,7 +79,7 @@ function makePrisma(
     $queryRaw: jest.fn().mockResolvedValue([{ generation: BigInt(1) }]),
   };
   tx.$transaction = jest.fn((fn: (t: unknown) => unknown) => fn(tx));
-  return tx;
+  return noCanonicalGrants(tx);
 }
 
 const makeSupabase = (result: unknown = { error: null }) => ({

@@ -1,6 +1,7 @@
 import { ConflictException, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { offboardStaff as offboardStaffWithActor } from './staff-offboarding.helper';
+import { noCanonicalGrants } from './no-canonical-grants.spec-helper';
 
 function offboardStaff(
   prisma: Parameters<typeof offboardStaffWithActor>[0],
@@ -11,7 +12,7 @@ function offboardStaff(
   return offboardStaffWithActor(
     prisma,
     supabase,
-    staff,
+    { organization_id: 'school-1', ...staff },
     tenantId,
     'tenant-admin',
   );
@@ -69,7 +70,7 @@ describe('offboardStaff', () => {
     client.$transaction = jest.fn((work: (tx: unknown) => unknown) =>
       work(client),
     );
-    return client;
+    return noCanonicalGrants(client);
   };
 
   beforeEach(() => {
@@ -107,9 +108,9 @@ describe('offboardStaff', () => {
         String(sql.sql).includes('native_session_custody_unscoped_events'),
       ),
     ).toHaveLength(1);
-    // Owner-continuity read plus the feature 42 BFF revocation probe (this
-    // double answers "not installed", so no BFF statement runs).
-    expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
+    // Owner-continuity read, the FR-019 canonical survivor read, and the
+    // feature 42 BFF revocation probe (this double answers "not installed").
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(3);
     expect(prisma.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
       prisma.staff.updateMany.mock.invocationCallOrder[0],
     );
@@ -159,6 +160,18 @@ describe('offboardStaff', () => {
     ).rejects.toThrow('Assign another owner');
     expect(prisma.staff.updateMany).not.toHaveBeenCalled();
     expect(prisma.user_roles.deleteMany).not.toHaveBeenCalled();
+    expect(updateUserById).not.toHaveBeenCalled();
+  });
+
+  it('refuses to report an exit done when the staff record names no school', async () => {
+    await expect(
+      offboardStaff(
+        prisma,
+        supabase,
+        { id: 'staff-1', user_id: 'user-1', organization_id: null },
+        't-1',
+      ),
+    ).rejects.toThrow('Cannot determine which school');
     expect(updateUserById).not.toHaveBeenCalled();
   });
 

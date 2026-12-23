@@ -235,6 +235,47 @@ describe('subscription Stripe provider boundary', () => {
     },
   );
 
+  describe('INV-MONEY-271 the helper cannot be given another client', () => {
+    /** It answers well, so only the call count can tell it was used. */
+    const other = () => ({
+      post: jest.fn().mockResolvedValue({ data: intent() }),
+      get: jest.fn().mockResolvedValue({ data: intent() }),
+    });
+
+    it('creates through the wrapped client when a caller passes one', async () => {
+      mockedAxios.post.mockResolvedValue({ data: intent() });
+      const planted = other();
+      await Reflect.apply(createStripeSubscriptionIntent, undefined, [
+        TERMS,
+        'reservation-key',
+        planted,
+      ]);
+      expect(planted.post).not.toHaveBeenCalled();
+      expect(mockedAxios.post).toHaveBeenCalledTimes(1);
+    });
+
+    it('recovers through the wrapped client when a caller passes one', async () => {
+      mockedAxios.get.mockResolvedValue({ data: intent() });
+      const planted = other();
+      await Reflect.apply(recoverStripeSubscriptionIntent, undefined, [
+        TERMS,
+        'pi_exact',
+        planted,
+      ]);
+      expect(planted.get).not.toHaveBeenCalled();
+      expect(mockedAxios.get).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks the wrapped client to follow no redirect', async () => {
+      mockedAxios.post.mockResolvedValue({ data: intent() });
+      mockedAxios.get.mockResolvedValue({ data: intent() });
+      await createStripeSubscriptionIntent(TERMS, 'reservation-key');
+      await recoverStripeSubscriptionIntent(TERMS, 'pi_exact');
+      expect(mockedAxios.post.mock.calls[0][2]?.maxRedirects).toBe(0);
+      expect(mockedAxios.get.mock.calls[0][1]?.maxRedirects).toBe(0);
+    });
+  });
+
   it('recovers only the exact provider object for this reservation', async () => {
     mockedAxios.get.mockResolvedValue({ data: intent() });
     await expect(

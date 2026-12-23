@@ -1,7 +1,6 @@
 import {
   createStripeSubscriptionIntent,
   recoverStripeSubscriptionIntent,
-  type StripeSubscriptionHttp,
 } from '../finance/subscription-stripe-provider.helper';
 import type {
   PlatformPaymentExpected,
@@ -23,19 +22,10 @@ import {
 } from './platform-payment-helper';
 import { beforeSend } from './platform-payment-failure';
 
-class StripeHttpFailure extends Error {
-  readonly response: { status: number; data: unknown };
-  constructor(status: number, data: unknown) {
-    super('PROVIDER_OUTCOME_UNKNOWN');
-    this.response = { status, data };
-  }
-}
-
 /** Existing subscription provider helper, immutable dedicated custody and journal claim. */
 export class StripeSandboxSubscriptionInitiation implements StripePlatformInitiation {
   private readonly custody: StripePlatformCustody;
   private readonly dispatch: PlatformSandboxDispatch;
-  private readonly http: StripeSubscriptionHttp;
 
   constructor(
     private readonly runtime: PlatformPaymentRuntime,
@@ -43,35 +33,10 @@ export class StripeSandboxSubscriptionInitiation implements StripePlatformInitia
     private readonly publishableKey: string,
     private readonly quotes: PlatformPaymentQuotePort,
     private readonly journal: PlatformPaymentJournalPort,
-    transport: PlatformPaymentTransport,
+    private readonly transport: PlatformPaymentTransport,
   ) {
     this.custody = Object.freeze({ ...custody });
     this.dispatch = new PlatformSandboxDispatch(runtime, quotes, journal);
-    this.http = {
-      post: async (url, body, options) => {
-        const result = await transport.request({
-          method: 'POST',
-          url,
-          body,
-          headers: options.headers,
-          timeoutMs: options.timeout,
-        });
-        // The shared helper alone decides what a definitive rejection is.
-        if (result.status !== 200)
-          throw new StripeHttpFailure(result.status, result.body);
-        return { data: result.body };
-      },
-      get: async (url, options) => {
-        const result = await transport.request({
-          method: 'GET',
-          url,
-          headers: options.headers,
-          timeoutMs: options.timeout,
-        });
-        if (result.status !== 200) refuse('PROVIDER_OUTCOME_UNKNOWN');
-        return { data: result.body };
-      },
-    };
   }
 
   assertSandbox(custody: { merchant: string; secretKey: string }) {
@@ -100,7 +65,6 @@ export class StripeSandboxSubscriptionInitiation implements StripePlatformInitia
     const intent = await createStripeSubscriptionIntent(
       terms,
       stored.paymentId,
-      this.http,
       true,
     );
     return {
@@ -146,7 +110,6 @@ export class StripeSandboxSubscriptionInitiation implements StripePlatformInitia
     const intent = await createStripeSubscriptionIntent(
       this.terms(stored),
       stored.paymentId,
-      this.http,
       true,
     ).catch(() => {
       // An earlier intent may exist, so no refusal here frees the claim.
@@ -177,7 +140,6 @@ export class StripeSandboxSubscriptionInitiation implements StripePlatformInitia
     const intent = await recoverStripeSubscriptionIntent(
       this.terms(expected),
       binding.providerRef,
-      this.http,
     );
     if (!intent.clientSecret || intent.status === 'canceled')
       refuse('PROVIDER_OUTCOME_UNKNOWN');
@@ -208,11 +170,14 @@ export class StripeSandboxSubscriptionInitiation implements StripePlatformInitia
   }
 
   private async account() {
-    const result = await this.http.get('https://api.stripe.com/v1/account', {
+    const result = await this.transport.request({
+      method: 'GET',
+      url: 'https://api.stripe.com/v1/account',
       headers: { Authorization: `Bearer ${this.custody.secretKey}` },
-      timeout: 15000,
+      timeoutMs: 15000,
     });
-    if (object(result.data).id !== this.custody.merchant)
+    if (result.status !== 200) refuse('PROVIDER_OUTCOME_UNKNOWN');
+    if (object(result.body).id !== this.custody.merchant)
       refuse('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
   }
 }

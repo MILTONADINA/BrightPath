@@ -2007,6 +2007,11 @@ unverified. A replayed callback or a callback with no prior initiation MUST
 create no payment and no journal line. Money already verified is not undone by a later
 unsigned hint. A path without sandbox custody, or in a release runtime, refuses
 with a stable code before any I/O.
+The shared subscription provider request helpers and the platform HTTP
+transport MUST call their own provider client (`providerAxios` or `fetch`) and
+MUST NOT accept an HTTP client from their caller, so that no caller can replace
+it and the INV-SEC-098 census sees each call site. Those requests MUST NOT
+follow a redirect.
 An anomaly visible in the callback alone, including metadata that is not an
 object, MUST be journalled before any provider query once the callback's
 references match the stored binding (or as soon as they are bound), so a query
@@ -2102,7 +2107,9 @@ reconciliation record naming the mismatch; it MUST NOT be only refused, and MUST
 NOT become paid. The country is not a field the providers report: it is fixed by
 the quote against the school's country when the quote is published.
 
-**Falsified by:** a reconcile releasing a claim younger than one minute; a signed success for a given-up unbound attempt answered as not found; a platform writer passing a number to a provider request
+**Falsified by:** a caller-supplied HTTP client receiving a provider helper's or
+the platform transport's request; a Stripe or Daraja request that follows a
+redirect; a reconcile releasing a claim younger than one minute; a signed success for a given-up unbound attempt answered as not found; a platform writer passing a number to a provider request
 helper; a padded, signed, fractional or exponent amount text reaching a
 provider; a request or verdict that differs between an amount text and the equal
 number; a quote table with no index that leads with `tenant_id`; a callback or redirect alone making a payment paid; a payment

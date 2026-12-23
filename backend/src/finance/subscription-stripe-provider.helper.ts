@@ -15,18 +15,6 @@ const INTENT_STATUSES = new Set([
 export class DefinitiveStripeSubscriptionRejection extends Error {}
 export class UnknownStripeSubscriptionOutcome extends Error {}
 
-export interface StripeSubscriptionHttp {
-  post(
-    url: string,
-    body: string,
-    options: { headers: Record<string, string>; timeout: number },
-  ): Promise<{ data: unknown }>;
-  get(
-    url: string,
-    options: { headers: Record<string, string>; timeout: number },
-  ): Promise<{ data: unknown }>;
-}
-
 export type StripeSubscriptionTerms = {
   secretKey: string;
   livemode: boolean;
@@ -155,7 +143,6 @@ function definitiveRejection(error: unknown): boolean {
 export async function createStripeSubscriptionIntent(
   terms: StripeSubscriptionTerms,
   idempotencyKey: string,
-  http: StripeSubscriptionHttp = providerAxios,
   cardOnly = false,
 ): Promise<StripeSubscriptionIntent> {
   // Nothing has been sent, so the provider holds no intent.
@@ -174,7 +161,7 @@ export async function createStripeSubscriptionIntent(
   });
   let data: unknown;
   try {
-    const response = await http.post(
+    const response = await providerAxios.post(
       'https://api.stripe.com/v1/payment_intents',
       body.toString(),
       {
@@ -184,6 +171,7 @@ export async function createStripeSubscriptionIntent(
           'Idempotency-Key': idempotencyKey,
         },
         timeout: STRIPE_REQUEST_TIMEOUT_MS,
+        maxRedirects: 0,
       },
     );
     data = response.data;
@@ -203,17 +191,17 @@ export async function createStripeSubscriptionIntent(
 export async function recoverStripeSubscriptionIntent(
   terms: StripeSubscriptionTerms,
   paymentIntentId: string,
-  http: StripeSubscriptionHttp = providerAxios,
 ): Promise<StripeSubscriptionIntent> {
   // An earlier intent may exist, so this is unknown, never a rejection.
   if (malformedAmountText(terms)) throw new UnknownStripeSubscriptionOutcome();
   let data: unknown;
   try {
-    const response = await http.get(
+    const response = await providerAxios.get(
       `https://api.stripe.com/v1/payment_intents/${encodeURIComponent(paymentIntentId)}`,
       {
         headers: { Authorization: `Bearer ${terms.secretKey}` },
         timeout: STRIPE_REQUEST_TIMEOUT_MS,
+        maxRedirects: 0,
       },
     );
     data = response.data;

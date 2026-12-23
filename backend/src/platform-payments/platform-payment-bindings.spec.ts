@@ -1,3 +1,4 @@
+import axios from 'axios';
 import { StripeSandboxSubscriptionInitiation } from './stripe-sandbox-subscription';
 import { MpesaSandboxSubscriptionInitiation } from './mpesa-sandbox-subscription';
 import { PlatformSandboxDispatch } from './platform-payment-dispatch';
@@ -19,6 +20,8 @@ import {
   mpesaCallback,
   signed,
   stripeEvent,
+  replaceFetch,
+  replaceStripeClient,
 } from './platform-payment.spec-helper';
 
 const publicPart = ['pk', 'test', 'fixture'].join('_');
@@ -59,6 +62,8 @@ function setup(terms = expected) {
       };
     }),
   };
+  replaceStripeClient(transport);
+  replaceFetch(transport);
   const stripe = new StripeSandboxSubscriptionInitiation(
     runtime,
     stripeCustody,
@@ -72,7 +77,6 @@ function setup(terms = expected) {
     mpesaCustody,
     quotes,
     journal,
-    transport,
   );
   return {
     journal,
@@ -111,7 +115,6 @@ describe('concrete sandbox initiation bindings using the existing subscription h
       mobileOriginal,
       f.quotes,
       f.journal,
-      f.transport,
     );
     mobileOriginal.callbackUrl = 'https://other.example.test/';
     expect(mobile.assertSandbox(mpesaCustody)).toBe(true);
@@ -125,7 +128,6 @@ describe('concrete sandbox initiation bindings using the existing subscription h
         custody,
         f.quotes,
         f.journal,
-        f.transport,
       );
       await expect(
         candidate.initiate(
@@ -148,6 +150,44 @@ describe('concrete sandbox initiation bindings using the existing subscription h
       'PROVIDER_NOT_CONFIGURED',
     );
     expect(f.calls).toEqual([]);
+  });
+  it('INV-MONEY-271 sends a card create through the wrapped client, never the platform transport', async () => {
+    const f = setup();
+    const wrapped = jest.spyOn(axios, 'post').mockResolvedValue({
+      data: { ...stripeIntent(), client_secret: 'test-secret-1' },
+    });
+    await f.ledger.reserve(expected, 'stripe', stripeCustody.merchant);
+    await f.ledger.claim(expected);
+    await f.stripe.initiate(expected.tenantId, expected.invoiceId, expected);
+    expect(wrapped).toHaveBeenCalledTimes(1);
+    expect(f.calls.map((call) => call.method)).toEqual(['GET']);
+    wrapped.mockRestore();
+  });
+  it('INV-MONEY-271 sends an M-Pesa prompt through fetch even when handed a transport', async () => {
+    const f = setup(kenya);
+    const wrapped = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response('{"access_token":"test-token-1"}'))
+      .mockResolvedValueOnce(
+        new Response(
+          '{"ResponseCode":"0","CheckoutRequestID":"checkout-1","MerchantRequestID":"merchant-1","CustomerMessage":"Pending"}',
+        ),
+      );
+    await f.ledger.reserve(kenya, 'mpesa', mpesaCustody.shortcode);
+    await f.ledger.claim(kenya);
+    const initiation: MpesaSandboxSubscriptionInitiation = Reflect.construct(
+      MpesaSandboxSubscriptionInitiation,
+      [runtime, mpesaCustody, f.quotes, f.journal, f.transport],
+    );
+    await initiation.initiate(
+      kenya.tenantId,
+      kenya.invoiceId,
+      '254711111111',
+      kenya,
+    );
+    expect(f.calls).toEqual([]);
+    expect(wrapped).toHaveBeenCalledTimes(2);
+    wrapped.mockRestore();
   });
   it('collects Stripe cards with exact reservation metadata and recovers checkout without journalling secrets', async () => {
     const f = setup();
@@ -277,7 +317,6 @@ describe('concrete sandbox initiation bindings using the existing subscription h
               mpesaCustody,
               f.quotes,
               f.journal,
-              f.transport,
             );
       if (provider === 'stripe') {
         await expect(

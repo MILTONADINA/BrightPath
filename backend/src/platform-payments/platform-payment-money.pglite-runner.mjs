@@ -413,28 +413,19 @@ try {
     assert.equal(made.outcome, 'reserved');
     const scope = h.scopeFor(bill, made.payment_id);
     if (provider === 'mpesa') return { scope };
-    const intent = await createStripeSubscriptionIntent(
-      {
-        secretKey: stripeCustody.secretKey,
-        livemode: false,
-        amountMinor: '10000',
-        currency: 'USD',
-        tenantId: bill.tenantId,
-        invoiceId: bill.invoiceId,
-        paymentId: made.payment_id,
-      },
-      made.reservation_key,
-      {
-        post: async (url, body, options) => {
-          const reply = await transport.request({
-            method: 'POST',
-            url,
-            body,
-            headers: options.headers,
-          });
-          return { data: reply.body };
+    const intent = await h.through(transport, () =>
+      createStripeSubscriptionIntent(
+        {
+          secretKey: stripeCustody.secretKey,
+          livemode: false,
+          amountMinor: '10000',
+          currency: 'USD',
+          tenantId: bill.tenantId,
+          invoiceId: bill.invoiceId,
+          paymentId: made.payment_id,
         },
-      },
+        made.reservation_key,
+      ),
     );
     return { scope, intent };
   };

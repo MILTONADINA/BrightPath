@@ -24,6 +24,7 @@ import {
   mpesaCustody,
   mpesaInitiation,
   MpesaSimulator,
+  replaceStripeClient,
   runtime,
   signed,
   stripeCustody,
@@ -339,7 +340,6 @@ describe('INV-MONEY-271 what frees a claim', () => {
               mpesaCustody,
               quotes,
               journal,
-              new MpesaSimulator(),
             ).initiate(
               expected.tenantId,
               expected.invoiceId,
@@ -448,6 +448,7 @@ describe('INV-MONEY-271 what frees a claim', () => {
       );
     const transport = new StripeSimulator();
     const request = jest.spyOn(transport, 'request');
+    replaceStripeClient(transport);
     const initiation = new StripeSandboxSubscriptionInitiation(
       runtime,
       stripeCustody,
@@ -468,25 +469,32 @@ describe('INV-MONEY-271 what frees a claim', () => {
     const { journal, quotes } = await reserved();
     journal.events.push(dispatched);
     const transport = new StripeSimulator();
+    const refusing = {
+      request: jest.fn((input: Parameters<StripeSimulator['request']>[0]) =>
+        input.method === 'POST'
+          ? Promise.resolve({
+              status: 400,
+              body: { error: { type: 'invalid_request_error' } },
+            })
+          : transport.request(input),
+      ),
+    };
+    replaceStripeClient(refusing);
     const initiation = new StripeSandboxSubscriptionInitiation(
       runtime,
       stripeCustody,
       ['pk', 'test', 'fixture'].join('_'),
       quotes,
       journal,
-      {
-        request: (input) =>
-          input.method === 'POST'
-            ? Promise.resolve({
-                status: 400,
-                body: { error: { type: 'invalid_request_error' } },
-              })
-            : transport.request(input),
-      },
+      refusing,
     );
     await expect(initiation.recover(expected)).rejects.toMatchObject({
       code: 'PROVIDER_OUTCOME_UNKNOWN',
     });
+    // The create was really refused by the provider, not lost on the way.
+    expect(refusing.request).toHaveBeenCalledWith(
+      expect.objectContaining({ method: 'POST' }),
+    );
   });
 });
 

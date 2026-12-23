@@ -35,7 +35,7 @@ function fixture(loseReply = true) {
   };
   let duringCreate: (() => Promise<void>) | undefined;
   const wires: { url: string; body: unknown }[] = [];
-  const transport = new PlatformPaymentHttpTransport(async (url, init) => {
+  const provider = async (url: string | URL | Request, init?: RequestInit) => {
     const path = String(url);
     const body = typeof init?.body === 'string' ? JSON.parse(init.body) : null;
     wires.push({ url: path, body });
@@ -58,13 +58,15 @@ function fixture(loseReply = true) {
         path.includes('/oauth/') ? { access_token: 'test-token-1' } : reply,
       ),
     );
-  });
+  };
+  // One provider answers both the status query and the subscription helper.
+  jest.spyOn(globalThis, 'fetch').mockImplementation(provider);
+  const transport = new PlatformPaymentHttpTransport(provider);
   const initiation = new MpesaSandboxSubscriptionInitiation(
     runtime,
     mpesaCustody,
     quotes,
     journal,
-    transport,
   );
   const adapter = new MpesaPlatformPaymentAdapter(
     runtime,

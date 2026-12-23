@@ -1,3 +1,4 @@
+import axios from 'axios';
 import { createHmac } from 'node:crypto';
 import type {
   MpesaPlatformInitiation,
@@ -192,6 +193,56 @@ export class MpesaSimulator implements PlatformPaymentTransport {
       body: input.method === 'GET' ? this.oauth : this.result,
     });
   }
+}
+
+type Sent = Parameters<PlatformPaymentTransport['request']>[0];
+
+/** TEST ONLY: replaces the wrapped Stripe client; the simulator answers it. */
+export function replaceStripeClient(transport: PlatformPaymentTransport) {
+  const answer = async (input: Sent) => {
+    const result = await transport.request(input);
+    if (result.status !== 200)
+      throw Object.assign(new Error('provider refused'), {
+        response: { status: result.status, data: result.body },
+      });
+    return { data: result.body };
+  };
+  const text = (headers: object = {}) =>
+    Object.fromEntries(
+      Object.entries(headers).map(([name, value]) => [name, String(value)]),
+    );
+  jest.spyOn(axios, 'post').mockImplementation((url, body, config) =>
+    answer({
+      method: 'POST',
+      url,
+      body: String(body),
+      headers: text(config?.headers),
+      timeoutMs: config!.timeout!,
+    }),
+  );
+  jest.spyOn(axios, 'get').mockImplementation((url, config) =>
+    answer({
+      method: 'GET',
+      url,
+      headers: text(config?.headers),
+      timeoutMs: config!.timeout!,
+    }),
+  );
+}
+
+/** TEST ONLY: replaces fetch, the M-Pesa subscription helper's client. */
+export function replaceFetch(transport: PlatformPaymentTransport) {
+  jest.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+    const result = await transport.request({
+      method: init?.method === 'POST' ? 'POST' : 'GET',
+      url:
+        typeof url === 'string' ? url : url instanceof URL ? url.href : url.url,
+      headers: Object.fromEntries(new Headers(init?.headers)),
+      body: typeof init?.body === 'string' ? init.body : undefined,
+      timeoutMs: 15000,
+    });
+    return new Response(JSON.stringify(result.body), { status: result.status });
+  });
 }
 
 /** TEST ONLY. This is not persistence or a production fallback. */

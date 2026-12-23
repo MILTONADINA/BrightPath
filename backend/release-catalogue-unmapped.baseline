@@ -1194,7 +1194,6 @@ GET /api/v1/settings/integrations/email
 GET /api/v1/settings/integrations/sms
 GET /api/v1/settings/integrations/sso
 GET /api/v1/settings/integrations/whatsapp
-GET /api/v1/settings/locale-policy
 GET /api/v1/settings/role-descriptions
 GET /api/v1/settings/security-logs
 GET /api/v1/settings/system/:key

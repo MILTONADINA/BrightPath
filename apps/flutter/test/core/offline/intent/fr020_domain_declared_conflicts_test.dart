@@ -81,7 +81,8 @@ void main() {
     expect(await h.store.watchAttention(partitionB).first, isEmpty);
   });
 
-  test('legacy queue operations default to manual, never a timestamp win', () {
+  test('legacy queue operations are held for review, never a timestamp win',
+      () {
     final op = SyncOperation(
       id: 'legacy-1',
       type: SyncOperationType.create,
@@ -90,11 +91,13 @@ void main() {
       data: const {},
       tenantId: 'tenant-1',
     );
-    expect(op.conflictStrategy, ConflictStrategy.manual);
+    expect(op.conflict.resolution, isNull);
+    expect(op.toJson()['conflictStrategy'], 'held');
     final decoded = SyncOperation.fromJson({
       ...op.toJson(),
       'conflictStrategy': null,
     });
-    expect(decoded.conflictStrategy, ConflictStrategy.manual);
+    expect(decoded.conflict.resolution, isNull);
+    expect(decoded.toJson()['conflictStrategy'], 'held');
   });
 }

@@ -39,12 +39,13 @@ import {
   PREPARER,
   TENANT,
   testEncryption,
-  seedPayrollPayees,
+  seedPayrollStaff,
+  STAFF1,
+  STAFF2,
 } from './payroll-test-fixture';
 
 const scope = { tenantWide: false, organizationIds: [ORG] };
 const readScope = { tenantId: TENANT, organizationIds: [ORG] };
-const PAYEE_ACCOUNT = 'payee-acct-emp-1-7777';
 
 describe('FR-027: bank data is sealed at rest and payroll logs carry no pay values', () => {
   let app: INestApplication;
@@ -68,7 +69,7 @@ describe('FR-027: bank data is sealed at rest and payroll logs carry no pay valu
       );
     }
     db = memoryPayrollPrisma();
-    await seedPayrollPayees(db);
+    seedPayrollStaff(db);
     const module = await Test.createTestingModule({
       controllers: [PayrollController],
       providers: [
@@ -141,11 +142,9 @@ describe('FR-027: bank data is sealed at rest and payroll logs carry no pay valu
       .set('x-correlation-id', 'corr-27')
       .send(body);
 
-  it('SEC-013: HTTP uppercase payee UUIDs survive PostgreSQL round trips for initial and linked snapshots', async () => {
+  it('SEC-013: HTTP uppercase staff UUIDs survive PostgreSQL round trips for initial and linked snapshots', async () => {
     // Separate Node loads PGlite WASM without Jest's dynamic-import VM hooks.
-    const suppliedIds = createRunDto().members.map((m) =>
-      m.payeeAccountId.toUpperCase(),
-    );
+    const suppliedIds = [STAFF1, STAFF2].map((id) => id.toUpperCase());
     const converted: string[] = JSON.parse(
       execFileSync(
         process.execPath,
@@ -162,102 +161,71 @@ describe('FR-027: bank data is sealed at rest and payroll logs carry no pay valu
         { encoding: 'utf8' },
       ),
     );
-    const lookup = db.payroll_payee_accounts.findFirst;
-    const insert = db.payroll_cohort_members.create;
-    const canonical = (id: string): string => {
-      const index = suppliedIds.indexOf(id.toUpperCase());
-      if (index < 0) throw new Error('Unexpected UUID in round-trip fixture');
-      return converted[index];
-    };
-    jest
-      .spyOn(db.payroll_payee_accounts, 'findFirst')
-      .mockImplementation(async (args) =>
-        lookup({
-          ...args,
-          where: { ...args.where, id: await canonical(args.where.id) },
-        }),
-      );
-    jest
-      .spyOn(db.payroll_cohort_members, 'create')
-      .mockImplementation(async (args) =>
-        insert({
-          ...args,
-          data: {
-            ...args.data,
-            payee_account_id: await canonical(args.data.payee_account_id),
-          },
-        }),
-      );
-    {
-      const dto = createRunDto();
-      const storedIds = dto.members.map((m) => m.payeeAccountId);
-      for (const member of dto.members)
-        member.payeeAccountId = member.payeeAccountId.toUpperCase();
-      expect(dto.members[0].payeeAccountId).not.toBe(storedIds[0]);
-      const created = await post('/payroll/runs', PREPARER, dto).expect(201);
-      const runId: string = created.body.runId;
-      await post(`/payroll/runs/${runId}/calculations`, PREPARER).expect(201);
-      const unchanged = await post(
-        `/payroll/runs/${runId}/source-changes`,
-        PREPARER,
-        { members: dto.members },
-      ).expect(201);
-      expect(unchanged.body.changed).toBe(false);
-      dto.members[0].inputsDigest = 'updated-inputs';
-      const linked = await post(
-        `/payroll/runs/${runId}/source-changes`,
-        PREPARER,
-        { members: dto.members },
-      ).expect(201);
-      expect(linked.body.changed).toBe(true);
-      await post(
-        `/payroll/runs/${linked.body.run.runId}/calculations`,
-        PREPARER,
-      ).expect(201);
-      const hydrated = await app
-        .get(PayrollSandboxStore)
-        .find(readScope, linked.body.run.runId);
-      expect(hydrated?.members.map((m) => m.payeeAccountId)).toEqual(storedIds);
-      expect(hydrated?.snapshot.members.map((m) => m.payeeAccountId)).toEqual(
-        storedIds,
-      );
-      expect(
-        db.__tables.payroll_cohort_members.map((m) => m.payee_account_id),
-      ).toEqual([...storedIds, ...storedIds]);
-    }
+    // The server stores the spelling PostgreSQL itself returns.
+    expect(converted).toEqual([STAFF1, STAFF2]);
+    const dto = createRunDto();
+    for (const [index, member] of dto.members.entries())
+      member.employeeId = suppliedIds[index];
+    expect(dto.members[0].employeeId).not.toBe(converted[0]);
+    const created = await post('/payroll/runs', PREPARER, dto).expect(201);
+    const runId: string = created.body.runId;
+    await post(`/payroll/runs/${runId}/calculations`, PREPARER).expect(201);
+    const unchanged = await post(
+      `/payroll/runs/${runId}/source-changes`,
+      PREPARER,
+      { members: dto.members },
+    ).expect(201);
+    expect(unchanged.body.changed).toBe(false);
+    dto.members[0].inputsDigest = 'updated-inputs';
+    const linked = await post(
+      `/payroll/runs/${runId}/source-changes`,
+      PREPARER,
+      { members: dto.members },
+    ).expect(201);
+    expect(linked.body.changed).toBe(true);
+    await post(
+      `/payroll/runs/${linked.body.run.runId}/calculations`,
+      PREPARER,
+    ).expect(201);
+    const hydrated = await app
+      .get(PayrollSandboxStore)
+      .find(readScope, linked.body.run.runId);
+    expect(hydrated?.members.map((m) => m.employeeId)).toEqual(converted);
+    expect(hydrated?.snapshot.members.map((m) => m.employeeId)).toEqual(
+      converted,
+    );
+    expect(
+      db.__tables.payroll_cohort_members.map((m) => m.employee_id),
+    ).toEqual([...converted, ...converted]);
   }, 30000);
 
-  it('FR-027: the payee bank account is not held in plaintext, yet the approved run still resolves it for the bank file', async () => {
+  it('FR-027: no payee bank account is held; the approved run still exports, its bytes sealed at rest', async () => {
     const created = await post('/payroll/runs', PREPARER, createRunDto());
     const runId = created.body.runId as string;
-
-    const store = app.get(PayrollSandboxStore);
-    const atRest = await store.sealedPayees(readScope, runId);
-    expect(atRest).toHaveLength(2);
-    for (const sealed of atRest) {
-      expect(sealed).toMatch(/^enc:v1:/);
-      expect(sealed).not.toContain('payee-acct');
-      expect(sealed).not.toContain('7777');
-    }
-    expect(
-      (await store.find(readScope, runId))?.members[0].payeeAccountId,
-    ).toBe(createRunDto().members[0].payeeAccountId);
-    expect(
-      (await store.find(readScope, runId))?.snapshot.members[0].payeeAccountId,
-    ).toBe(createRunDto().members[0].payeeAccountId);
-
-    // Durable rows: the payee column is sealed and no table holds the account
-    // number in plaintext, anywhere in any column.
-    for (const row of db.__tables.payroll_payee_accounts) {
-      expect(String(row.encrypted_account)).toMatch(/^enc:v1:/);
-    }
-    const everyRow = JSON.stringify(db.__tables, (_k, v: unknown) =>
-      typeof v === 'bigint' ? v.toString() : v,
+    await post(`/payroll/runs/${runId}/calculations`, PREPARER).expect(201);
+    await post(`/payroll/runs/${runId}/approvals`, APPROVER).expect(201);
+    await app.get(PayrollExportService).generateBankFile(
+      {
+        tenantId: TENANT,
+        principalId: APPROVER,
+        organizationScope: scope,
+        stepUpAt: new Date().toISOString(),
+      },
+      runId,
     );
-    expect(everyRow).not.toContain(PAYEE_ACCOUNT);
+
+    // D29-NOPAYEE-001: no account row and no account reference anywhere.
+    expect(db.__tables.payroll_payee_accounts).toHaveLength(0);
+    for (const row of db.__tables.payroll_cohort_members)
+      expect(row.payee_account_id ?? null).toBeNull();
+    expect(db.__tables.payroll_exports).toHaveLength(1);
+    const sealed = String(db.__tables.payroll_exports[0].sealed_content);
+    expect(sealed).toMatch(/^enc:v1:/);
+    expect(sealed).not.toContain('staff_id');
+    expect(sealed).not.toContain(STAFF1);
   });
 
-  it('FR-027: a run outside the reader scope resolves nothing, not even sealed payees', async () => {
+  it('FR-027: a run outside the reader scope resolves nothing, not even a member', async () => {
     const created = await post('/payroll/runs', PREPARER, createRunDto());
     const runId = created.body.runId as string;
     const store = app.get(PayrollSandboxStore);
@@ -271,7 +239,6 @@ describe('FR-027: bank data is sealed at rest and payroll logs carry no pay valu
     };
     expect(await store.find(otherSchool, runId)).toBeNull();
     expect(await store.find(otherTenant, runId)).toBeNull();
-    expect(await store.sealedPayees(otherSchool, runId)).toEqual([]);
     expect(
       await store.find({ tenantId: TENANT, organizationIds: [] }, runId),
     ).toBeNull();
@@ -290,8 +257,8 @@ describe('FR-027: bank data is sealed at rest and payroll logs carry no pay valu
       '1000.00',
       '2000.00',
       '895.00',
-      PAYEE_ACCOUNT,
-      'payee-acct',
+      STAFF1,
+      STAFF2,
       'inputs-emp',
     ]) {
       expect(text).not.toContain(leaked);

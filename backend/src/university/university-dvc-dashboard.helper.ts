@@ -1,5 +1,6 @@
 import type { PrismaService } from '../prisma/prisma.service';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
+import { countTheses, findTheses } from './university-thesis-read.helper';
 
 function organizationWhere(context: UniversityAuthorizationContext) {
   return context.organizationScope.tenantWide
@@ -24,10 +25,7 @@ export async function universityDvcStats(
       students: { tenant_id: tenantId, ...organization },
     },
   };
-  const thesisWhere = {
-    tenant_id: tenantId,
-    students: { tenant_id: tenantId, ...organization },
-  };
+  const theses = { tenantId, scope: context.organizationScope };
   const [
     faculties,
     departments,
@@ -44,19 +42,14 @@ export async function universityDvcStats(
       },
     }),
     prisma.research_projects.count({ where: researchWhere }),
-    prisma.thesis_submissions.count({ where: thesisWhere }),
+    countTheses(prisma, theses),
     prisma.research_projects.count({
       where: {
         ...researchWhere,
         status: { in: ['pending', 'submitted', 'under_review'] },
       },
     }),
-    prisma.thesis_submissions.count({
-      where: {
-        ...thesisWhere,
-        status: { in: ['pending', 'submitted', 'under_review'] },
-      },
-    }),
+    countTheses(prisma, { ...theses, pendingOnly: true }),
   ]);
   return {
     faculties,
@@ -125,17 +118,10 @@ export function universityThesisSubmissions(
   prisma: PrismaService,
   context: UniversityAuthorizationContext,
 ) {
-  const { tenantId } = context;
-  return prisma.thesis_submissions.findMany({
-    where: {
-      tenant_id: tenantId,
-      students: { tenant_id: tenantId, ...organizationWhere(context) },
-    },
-    include: {
-      students: { select: { first_name: true, last_name: true } },
-      academic_programs: { select: { name: true } },
-    },
-    orderBy: { created_at: 'desc' },
-    take: 100,
-  });
+  const { tenantId, organizationScope } = context;
+  return findTheses(
+    prisma,
+    { tenantId, scope: organizationScope },
+    { skip: 0, take: 100 },
+  );
 }

@@ -402,6 +402,43 @@ On 2026-10-09 the owner delegated every open decision raised by these specs ("fo
 
 ---
 
+### FR-006 every reader of a restricted message 2026-12-23
+
+While a message-scope moderation restriction is in force on a conversation
+message, or cannot be decided, every read that returns that message MUST give
+only the permitted projection, its author's reads included: an empty body, no
+attachment file identity or download capability, and `moderated` where the shape
+carries a content type. This covers history and detail reads, every list's last
+message (the parent-teacher list included), a replayed send (the same
+`Idempotency-Key` or `clientMessageId`), the response to an edit and to a
+retried edit, and retained version history.
+
+A stored idempotent response is projected when it is read back. The stored row,
+the replay identity and the single effect do not change: a retry never runs the
+send or edit again, and a failed projection returns an error, never the stored
+body. Lifting the restriction restores the ordinary view.
+
+A moderation capability gives no wider view on these conversation routes;
+evidence is read under the moderation case and evidence-hold operations (FR-004).
+Stored content, versions and held evidence are not changed.
+
+The new-message notification stored for a recipient at send time keeps a preview
+of the body, so it is one of these reads. While the restriction is in force, or
+cannot be decided, the notification list (both routes) and both data exports
+MUST give that notification an empty body. A notification of an unrestricted
+message keeps its preview. The notification records the id of its message, so
+only that message's notification is withheld. A notification stored before it
+did records only its conversation: it is withheld while any message of that
+conversation is under a message-scope restriction in force, because which
+message it previews cannot be decided. Nothing stored is rewritten, so lifting
+the restriction restores the preview. A lookup that fails answers with an error,
+never the stored preview. The push itself carries no message text.
+
+An export answered again from a stored idempotent response (the same
+`Idempotency-Key`) is one of these reads. Its notification bodies are projected
+by the same rule as a first export, the body of a notification that can no
+longer be found is empty, and a lookup that fails answers with an error.
+
 ### FR-023 bounded implementation evidence 2026-12-06
 
 The current-state gaps recorded in the 2026-11-27 decisions above are historical,
@@ -433,14 +470,32 @@ The portal component remains unmounted under ROUTE_CLASSIFICATION's APP
 composition families. Its contradictory generic portal screen paragraph above
 does not widen that boundary. No grant source, provider or profile is enabled.
 
+**FR-023 effect-time gate meaning (2026-12-23).** For the `restriction` and
+`budget` gates of FR-023:
+
+- `restriction` MUST cover both FR-010 scopes in force: a `message` restriction on
+  the dispatched message, and a `conversation_send` restriction on the sender in
+  the dispatched conversation. Acceptance MUST refuse either with the generic
+  dispatch refusal and write nothing; a queued operation MUST be suppressed as
+  `MODERATION_RESTRICTED` before any provider effect.
+- `budget` MUST mean that the version covering now admits the message's bytes and
+  segments. Budget versions are append-only, so when the covering version is not
+  the one a row was reserved under, the segments accepted and reserved inside its
+  period, counting the row about to be sent, MUST also fit its period allowance:
+  a lowered allowance or a new period MUST suppress and release queued rows as
+  `BUDGET_NOT_CURRENT` until the remainder fits. Under the reserving version the
+  locked reservation already proves the fit and MUST NOT be counted again.
+
 Local row proofs are
+`backend/src/communication/outbox/comm-dispatch-effect-gates.fr-023.spec.ts`,
 `backend/src/communication/outbox/comm-dispatch-reference.fr-023.spec.ts`,
 `comm-dispatch-accept.row-proof-feature-09-fr-023.spec.ts` and
-`fr-023-gate-recheck.spec.ts` in that directory. The last still carries
-`NOT_PROVEN (real PostgreSQL and separate-process worker-death evidence not run)`:
-the database/provider doubles and isolated migration fixture are not canonical
-backend, live-provider, graph-convergence or release evidence. Whole-feature
-FR-022/FR-024 coverage is not claimed by this bounded FR-023 change.
+`fr-023-gate-recheck.spec.ts` in that directory, with real-PostgreSQL and
+separate-process worker-death cases in
+`comm-outbox-worker-death.postgres.integration.spec.ts`. The database/provider
+doubles and isolated migration fixture are not canonical backend, live-provider,
+graph-convergence or release evidence. Whole-feature FR-022/FR-024 coverage is
+not claimed by this bounded FR-023 change.
 
 ## Testing Strategy & Quality Gates
 

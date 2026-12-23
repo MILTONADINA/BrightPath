@@ -42,7 +42,7 @@ class OfflineReplayMeta {
     this.superseded = false,
     this.indeterminateReconciliation = false,
     this.acknowledged = false,
-    this.conflictStrategy = ConflictStrategy.lastWriteWins,
+    this.conflict = ConflictState.held,
     this.lastError,
     this.lastAttemptAt,
     this.connectivityRetryNotBeforeAt,
@@ -59,7 +59,7 @@ class OfflineReplayMeta {
 
   /// The server acknowledged the write; awaiting the read-model handoff.
   final bool acknowledged;
-  final ConflictStrategy conflictStrategy;
+  final ConflictState conflict;
   final String? lastError;
   final int? lastAttemptAt;
   final int? connectivityRetryNotBeforeAt;
@@ -126,7 +126,7 @@ class OfflineOperationRecord {
         userId: ownerPrincipal,
         organizationId: organizationId,
         captureGeneration: captureGeneration,
-        conflictStrategy: meta.conflictStrategy,
+        conflict: meta.conflict,
         retries: meta.attemptCount,
         status: syncStatusOf(state, acknowledged: meta.acknowledged),
         superseded: meta.superseded,

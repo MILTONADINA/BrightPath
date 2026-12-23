@@ -34,6 +34,8 @@ import {
   EditConversationMessageDto,
 } from './dto/conversation-crud.dto';
 import { requireTenantId } from '../common/require-tenant-id';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import { messageReplayView } from './message-replay-view.helper';
 import * as Docs from './conversations-crud.controller.swagger';
 import * as routes from './conversations-crud.controller.routes';
 import type { AuthenticatedRequest } from './conversations-crud.controller.routes';
@@ -50,6 +52,7 @@ export class ConversationsCrudController {
   // ── Message-scoped routes first so 'messages' isn't matched as a :id param ──
 
   @Patch('messages/:messageId')
+  @ReplayedThrough(messageReplayView)
   @ApiOperation({ summary: 'Edit a message as a new version (sender only)' })
   @ApiParam({ name: 'messageId', format: 'uuid' })
   editMessage(
@@ -111,6 +114,7 @@ export class ConversationsCrudController {
   }
 
   @Post(':id/messages')
+  @ReplayedThrough(messageReplayView)
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Send a message to a conversation' })
   @ApiParam({ name: 'id', format: 'uuid' })

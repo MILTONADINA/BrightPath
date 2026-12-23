@@ -24,7 +24,7 @@ void main() {
     await manager.init();
   });
 
-  Future<void> fillConflicted(int count) async {
+  Future<void> fillConflicted(int count, {String userId = ''}) async {
     // Bind this test's manager: a fill must never continue into a later
     // test's manager after setUp reassigns the shared variable.
     final target = manager;
@@ -33,12 +33,23 @@ void main() {
         makeOp(
           id: 'c-$i',
           entityId: 'entity-$i',
+          userId: userId,
           status: SyncStatus.conflicted,
           timestamp: i, // ascending so 'oldest' is deterministic
         ),
       );
     }
   }
+
+  const chosen = '2026-06-12T10:00:00.000Z';
+
+  /// The server refused the row and named [version].
+  Future<void> refusedAgainst(String id, String version) =>
+      manager.markConflicted(
+        id,
+        'changed on the server',
+        server: ServerVersion(updatedAt: version),
+      );
 
   group('conflict retention at capacity', () {
     test('a full queue preserves every conflict until explicit resolution',
@@ -87,9 +98,13 @@ void main() {
     });
 
     test('requeueConflicted resurrects them as pending for re-apply', () async {
-      await fillConflicted(2);
+      await fillConflicted(2, userId: 'user-1');
+      // Only a row with a named server version can be chosen.
+      expect(await manager.requeueConflicted(userId: 'user-1'), 0);
+      await refusedAgainst('c-0', chosen);
+      await refusedAgainst('c-1', chosen);
 
-      final requeued = await manager.requeueConflicted();
+      final requeued = await manager.requeueConflicted(userId: 'user-1');
 
       expect(requeued, 2);
       expect(manager.conflictedCount, 0);
@@ -104,12 +119,14 @@ void main() {
           id: 'c-keep',
           entityId: 'keep',
           table: 'grades',
+          userId: 'user-1',
           data: {'mark': 88},
           status: SyncStatus.conflicted,
         ),
       );
 
-      await manager.requeueConflicted();
+      await refusedAgainst('c-keep', chosen);
+      await manager.requeueConflicted(userId: 'user-1');
 
       final op = manager.pending.single;
       expect(op.id, 'c-keep');
@@ -119,22 +136,23 @@ void main() {
   });
 
   group('R13-05 — "Keep my changes" advances past the stale base version', () {
-    // A conflicted op ALWAYS carries the original `_base_updated_at` it was
-    // first sent with (set by the sync_payloads builders; markConflicted never
-    // touches data). If the keep-mine requeue replays that stale base, the
-    // backend (assertNoConflict) re-compares it against the still-newer server
-    // `updated_at` and returns ANOTHER 409 — an infinite conflict loop where
-    // the user's edit is never persisted. The fix strips the optimistic-
-    // concurrency sentinels and adds positive overwrite intent so the replay is
-    // an explicit client-wins write while keeping every user field.
+    // A conflicted op still carries the `_base_updated_at` it was first sent
+    // with. Replaying that stale base is refused again and again, so keep-mine
+    // moves the base to the server version the row was refused against and
+    // records the choice against it (FR-020). The base is never dropped: the
+    // server refuses the write if the record has moved since.
+    const later = '2026-06-12T11:00:00.000Z';
+
     test(
-        'a kept-mine requeue drops _base_updated_at/_version so a replay would '
-        'NOT re-conflict, but keeps the user field values', () async {
+        'a kept-mine requeue moves the base to the chosen server version and '
+        'keeps the user field values; a later change is not overwritten',
+        () async {
       await manager.enqueue(
         makeOp(
           id: 'c-loop',
           entityId: 'student-7',
           table: 'grades',
+          userId: 'user-1',
           data: {
             'id': 'student-7',
             'mark': 91, // the teacher's offline edit — MUST be kept
@@ -147,13 +165,15 @@ void main() {
         ),
       );
 
-      await manager.requeueConflicted();
+      await refusedAgainst('c-loop', chosen);
+      await manager.requeueConflicted(userId: 'user-1');
 
       final op = manager.pending.single;
-      // Base sentinels are gone and positive intent selects the backend's
-      // overwrite branch, so the replay syncs instead of re-conflicting.
-      expect(op.data.containsKey('_base_updated_at'), isFalse);
+      // The chosen version is the base and positive intent selects the
+      // backend's overwrite branch, which still compares that base.
+      expect(op.data['_base_updated_at'], chosen);
       expect(op.data.containsKey('_version'), isFalse);
+      expect(op.conflict.authorises(chosen), isTrue);
       expect(op.data['_client_intent'], 'overwrite');
       expect(op.data['_tombstone_token'], List.filled(64, 'b').join());
       // The user's field values are preserved verbatim (last-write-wins).
@@ -163,6 +183,12 @@ void main() {
       // Fresh retry budget so the next drain attempts it immediately.
       expect(op.retries, 0);
       expect(op.status, SyncStatus.pending);
+
+      await refusedAgainst('c-loop', later);
+      final held = manager.conflicted.single;
+      expect(held.data['_base_updated_at'], chosen);
+      expect(held.conflict.authorises(chosen), isFalse);
+      expect(held.conflict.authorises(later), isFalse);
     });
 
     test('the original conflicted op data map is not mutated in place',
@@ -176,20 +202,19 @@ void main() {
         makeOp(
           id: 'c-immutable',
           entityId: 'visit-2',
-          table: 'clinic_visits',
+          table: 'security_rounds',
+          userId: 'user-1',
           data: original,
           status: SyncStatus.conflicted,
         ),
       );
 
-      await manager.requeueConflicted();
+      await refusedAgainst('c-immutable', chosen);
+      await manager.requeueConflicted(userId: 'user-1');
 
-      // Stripping operates on a copy — the caller's source map is untouched.
-      expect(original.containsKey('_base_updated_at'), isTrue);
-      expect(
-        manager.pending.single.data.containsKey('_base_updated_at'),
-        isFalse,
-      );
+      // Re-basing operates on a copy — the caller's source map is untouched.
+      expect(original['_base_updated_at'], '2026-06-12T09:30:00.000Z');
+      expect(manager.pending.single.data['_base_updated_at'], chosen);
       expect(
         manager.pending.single.data.containsKey('_client_intent'),
         isFalse,
@@ -221,6 +246,7 @@ void main() {
         ),
       );
 
+      await refusedAgainst('selected', chosen);
       expect(
         await manager.requeueConflictById(
           'selected',
@@ -231,8 +257,7 @@ void main() {
       );
 
       expect(manager.pending.single.id, 'selected');
-      expect(
-          manager.pending.single.data.containsKey('_base_updated_at'), false,);
+      expect(manager.pending.single.data['_base_updated_at'], chosen);
       expect(manager.pending.single.data.containsKey('_version'), false);
       expect(manager.conflicted.single.id, 'sibling');
     });

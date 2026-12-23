@@ -40,6 +40,8 @@ import {
   type RoleCapability,
 } from '../../auth/role-grants/first-school-role.catalogue';
 import { RoleGrantsController } from '../../auth/role-grants/role-grants.controller';
+import { ApproverNominationsController } from '../../approver-grants/approver-nominations.controller';
+import { ApproverPathSchoolGuard } from '../../approver-grants/approver-path-school.guard';
 import { FinanceCollectionCapabilityGuard } from '../../finance-collection/finance-collection-capability.guard';
 import { FinanceAdjustmentsAdmissionGuard } from '../../finance-adjustments/finance-adjustments-admission.guard';
 import { LocalePolicyCapabilityGuard } from '../../locale-policy/locale-policy-capability.guard';
@@ -100,6 +102,9 @@ type Decider =
   | 'AlumniPolicyNamedApprover'
   // publishWirePrerequisite -> assertNamedApprover, on the held guard tx:
   | 'WirePrerequisiteNamedApprover'
+  // Path school guard, then the service's live school_administrator grant at
+  // that school (assertNominationReader, nominationAuthority).
+  | 'NominationIssuerAuthority'
   | 'CommDispatchCapabilityGuard'; // exact per-request source, denies all until admitted
 // Merged-tree measurement: the original 89 tenant routes plus one dispatch
 // and 13 timetable routes; this suite verifies the entire decider partition.
@@ -113,6 +118,8 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   FinanceCollectionCapabilityGuard: 20,
   LegacyRefundDelegation: 1,
   LocalePolicyCapabilityGuard: 7,
+  // The three approver naming routes (feature-30 FR-039).
+  NominationIssuerAuthority: 3,
   RoleGrantsController: 2,
   SchoolCapabilityGuard: 42,
   CommDispatchCapabilityGuard: 1,
@@ -155,8 +162,9 @@ function namedApproverDeciderOf(r: CompiledRoute): Decider | undefined {
 // bindings (three grade writes, three enrolment prerequisite writes, six
 // attendance reads).
 // Composed measurement: the quarantine effect adds one school-scoped route.
-// Wave c1 adds the five named-approver routes above (measured 119 -> 124).
-const CATALOGUED_TENANT_ROUTES = 124;
+// Wave c1's five named-approver routes and the three approver naming routes
+// (measured 119 -> 127).
+const CATALOGUED_TENANT_ROUTES = 127;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');
@@ -177,6 +185,11 @@ function deciderOf(r: CompiledRoute): Decider | 'NONE' {
   if (guards.includes(TimetableCapabilityGuard))
     return 'TimetableCapabilityGuard';
   if (r.controller === RoleGrantsController) return 'RoleGrantsController';
+  if (
+    r.controller === ApproverNominationsController &&
+    guards.includes(ApproverPathSchoolGuard)
+  )
+    return 'NominationIssuerAuthority';
   if (r.controller === AcademicPublicationReadsController)
     return 'AcademicHandlerAdmission';
   if (

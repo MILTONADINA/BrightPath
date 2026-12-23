@@ -46,6 +46,8 @@ import {
   DurableProcessMessageVersionDto,
   DurableProcessRetractMessageDto,
 } from './dto/message-versions.dto';
+import { ReplayedThrough } from '../../common/interceptors/idempotency.interceptor';
+import { messageVersionReplayView } from '../message-replay-view.helper';
 
 interface AuthenticatedRequest {
   user?: { sub?: string; userId?: string; tenant_id?: string };
@@ -80,6 +82,7 @@ export class MessageVersionsController {
   @ApiOperation({ summary: 'Append an edited version of your message' })
   @ApiParam({ name: 'messageId', format: 'uuid' })
   @DurableMutation('message.edit')
+  @ReplayedThrough(messageVersionReplayView)
   @ApiCreatedResponse({ type: DurableProcessMessageVersionDto })
   @ApiConflictResponse({ description: 'Stale base version or intent conflict' })
   async edit(

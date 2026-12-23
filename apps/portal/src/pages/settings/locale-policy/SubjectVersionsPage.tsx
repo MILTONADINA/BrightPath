@@ -34,7 +34,8 @@ import {
 } from '@/lib/api/locale-policy';
 import { EmptyState, FailureState, LoadingState, OfflineBanner } from './LocalePolicyScreenState';
 import { SubjectSupersedeAction } from './LocaleTransitionActions';
-import { ARCHIVE_REFUSED, CREATE_REFUSED, subjectOutcomeUnknown } from './subjectRefusals';
+import { writeOutcomeUnknown } from './degradedRules';
+import { ARCHIVE_REFUSED, CREATE_REFUSED } from './subjectRefusals';
 import { useSubjectReads } from './useSubjectReads';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -74,7 +75,7 @@ export default function SubjectVersionsPage() {
       void queryClient.invalidateQueries({ queryKey: ['locale-subjects-in-force', organizationId] });
     },
     onError: (error) => {
-      if (subjectOutcomeUnknown(error)) {
+      if (writeOutcomeUnknown(error)) {
         setMessage(
           'We could not confirm whether the subject was archived. Press Archive again to check. Nothing is archived twice.',
         );
@@ -106,7 +107,7 @@ export default function SubjectVersionsPage() {
       void queryClient.invalidateQueries({ queryKey: ['locale-subjects-in-force', organizationId] });
     },
     onError: (error) => {
-      if (subjectOutcomeUnknown(error)) {
+      if (writeOutcomeUnknown(error)) {
         setCreateUnconfirmed(true);
         return;
       }

@@ -190,6 +190,88 @@ try {
   assert.deepEqual(paged,held);
   assert.deepEqual((await service.listDrafts(T,{ tenantWide:false, organizationIds:[OTHER] },{},reader(U))).data,[]);
   console.log('J175/J196 recovery: PASS audit failure rolled back publication; revoked school-named approver refused; drafts paged one at a time inside the school');
+
+  // FR-035-AC-1: one refused grant per condition, beside one that is accepted.
+  const O2=randomUUID();
+  await db.transaction(async tx=>{
+    await tx.query('INSERT INTO organizations(id,tenant_id,name,type) VALUES ($1,$2,$3,$4)',[O2,T,'Second leaf','school']);
+    await tx.query('INSERT INTO schools(tenant_id,organization_id,name,type,level) VALUES ($1,$2,$3,$4,$5)',[T,O2,'Second leaf','k12','primary']);
+  });
+  const person=async(tag)=>{
+    const id=randomUUID();
+    await db.query('INSERT INTO auth.users(id) VALUES ($1)',[id]);
+    await db.query('INSERT INTO public.users(id,tenant_id,email,first_name,last_name) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (id) DO NOTHING',[id,T,'governance-'+tag+'@example.test','Synthetic','Principal']);
+    return id;
+  };
+  const row=async(over)=>{
+    const data={ id:randomUUID(), tenant_id:T, organization_id:O, scope_kind:'SCHOOL', status:'ACTIVE', effective_from:new Date(now.getTime()-60000), effective_to:null, granted_by:ADMIN, intent_id:randomUUID(), request_digest:'digest-0003', grant_key:'k-'+randomUUID(), role:null, mfa_condition:'NONE', purposes:[], forbidden_purposes:[], operations:['finance.governance.fund.publish'], ...over };
+    const keys=Object.keys(data);
+    await db.query('INSERT INTO access_grants('+keys.join(',')+') VALUES ('+keys.map((_,i)=>'$'+(i+1)).join(',')+')',Object.values(data));
+    return data.id;
+  };
+  const revoke=(grantId)=>db.query('INSERT INTO access_grant_revocations(tenant_id,organization_id,grant_id,revoked_by,reason,intent_id,request_digest,revoked_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)',[T,O,grantId,ADMIN,'school-revoked',randomUUID(),'digest-0004',now]);
+  const holder=async(tag,over,mfaVerified=true)=>{
+    const id=await person(tag);
+    const grantId=await row({ principal_id:id, ...over });
+    return { id, grantId, ask:()=>requireGovernanceGrant(api,{...actor(id),mfaVerified},'FUND','publish',now) };
+  };
+  await (await holder('control',{})).ask();
+  await (await holder('control-mfa',{ mfa_condition:'REQUIRED' })).ask();
+  const later=new Date(now.getTime()+3600000), earlier=new Date(now.getTime()-1000);
+  for(const [tag,over,mfa] of [
+    ['operation',{ operations:['finance.governance.fund.draft'] }],
+    ['sibling',{ organization_id:O2 }],
+    ['role',{ role:'teacher' }],
+    ['revoked-status',{ status:'REVOKED' }],
+    ['expired',{ effective_to:earlier }],
+    ['future',{ effective_from:later }],
+    ['mfa',{ mfa_condition:'REQUIRED' },false],
+    ['purpose',{ purposes:['audit'] }],
+    ['forbidden',{ forbidden_purposes:['audit'] }],
+  ]) await refusal((await holder(tag,over,mfa??true)).ask,'OPERATION.NOT_PERMITTED');
+  const revoked=await holder('revoked-row',{});
+  await revoke(revoked.grantId);
+  await refusal(revoked.ask,'OPERATION.NOT_PERMITTED');
+  for(const [tag,admin] of [
+    ['issuer-status',{ status:'SUPERSEDED' }],
+    ['issuer-expired',{ effective_to:earlier }],
+    ['issuer-future',{ effective_from:later }],
+    ['issuer-school',{ organization_id:O2 }],
+    ['issuer-role',{ role:'teacher' }],
+    ['issuer-revoked',{}],
+  ]) {
+    const issuer=await person(tag+'-admin');
+    const adminGrant=await row({ principal_id:issuer, granted_by:OTHER, operations:['BP-GRANT-ISSUE-001'], role:'school_administrator', ...admin });
+    if(tag==='issuer-revoked') await revoke(adminGrant);
+    await refusal((await holder(tag,{ granted_by:issuer })).ask,'OPERATION.NOT_PERMITTED');
+  }
+  for(const [change,undo] of [['is_active=false','is_active=true'],['archived_at=now()','archived_at=NULL']]) {
+    const live=await holder('org-'+change.slice(0,8),{});
+    await db.query('UPDATE organizations SET '+change+' WHERE id=$1',[O]);
+    await refusal(live.ask,'OPERATION.NOT_PERMITTED');
+    await db.query('UPDATE organizations SET '+undo+' WHERE id=$1',[O]);
+    await live.ask();
+  }
+  console.log('J175/J196 grants: PASS one refused grant per condition beside an accepted one');
+
+  // FR-035: a replay is the same creator in the same school; versions and the
+  // latest version belong to one school.
+  const P1=await person('publisher-one'), P2=await person('publisher-two');
+  const bothDuties=['fund_policy','provider_policy'].flatMap(f=>['finance.governance.'+f+'.draft','finance.governance.'+f+'.publish']);
+  await row({ principal_id:ADMIN, organization_id:O2, granted_by:OTHER, operations:['BP-GRANT-ISSUE-001'], role:'school_administrator' });
+  for(const principal_id of [P1,P2]) for(const organization_id of [O,O2]) await row({ principal_id, organization_id, operations:bothDuties });
+  const at=(userId,organizationId)=>({...actor(userId),organizationId});
+  const policyDraft=(userId,organizationId)=>service.draft(at(userId,organizationId),{family:'FUND_POLICY',subject_ref:'policy',content:{rules:[fund]},intent_id:randomUUID()},now);
+  const shared=randomUUID();
+  const inO2=await service.publish(at(P1,O2),publication(await policyDraft(P2,O2),{intent_id:shared}),now);
+  assert.equal(inO2.version,1);
+  const byOther=await service.publish(at(P2,O2),publication(await policyDraft(P1,O2),{intent_id:shared,expected_previous_id:inO2.id}),now);
+  assert.equal(byOther.version,2);
+  const inO=await service.publish(at(P1,O),publication(await policyDraft(P2,O),{intent_id:shared,expected_previous_id:fp2.id}),now);
+  assert.equal(inO.supersedes_id,fp2.id);
+  assert.equal(await governedPublicationCurrent(api,T,O2,inO.id,now),false);
+  await refusal(()=>service.publish(at(P1,O2),publication({id:fpd.id},{expected_previous_id:byOther.id}),now),'FINANCE.GOVERNANCE.NOT_AVAILABLE');
+  console.log('J175/J196 scope: PASS replay is per creator and school; one school never publishes the draft of another');
 } finally { await db.close(); }
 `;
 
@@ -214,4 +296,6 @@ it('J175/J196 replay the chain and exercise real policy, fund and provider write
   expect(output).toContain('J175/J196 constraints: PASS');
   expect(output).toContain('J175/J196 reading drafts: PASS');
   expect(output).toContain('J175/J196 recovery: PASS');
+  expect(output).toContain('J175/J196 grants: PASS');
+  expect(output).toContain('J175/J196 scope: PASS');
 }, 190_000);

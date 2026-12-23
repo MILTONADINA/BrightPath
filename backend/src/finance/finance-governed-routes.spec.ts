@@ -239,6 +239,24 @@ describe('FR-031/FR-032/FR-035 governed finance routes', () => {
     );
   });
 
+  it('FR-035-AC-1 counts only this session as elevated', async () => {
+    const spy = jest.spyOn(snapshot, 'requireRequestSnapshot');
+    for (const [subjectId, sessionProven, mfaVerified] of [
+      [USER, false, false],
+      [OTHER, true, false],
+      [USER, true, true],
+    ] as const) {
+      spy.mockReturnValue({ subjectId, mfa: { sessionProven } } as never);
+      await request(server()).get('/finance/governance/drafts').expect(200);
+      expect(governance.listDrafts).toHaveBeenLastCalledWith(
+        TENANT,
+        expect.anything(),
+        expect.anything(),
+        { userId: USER, mfaVerified, impersonated: false },
+      );
+    }
+  });
+
   it('FR-035-AC-5 refuses another school, unknown fields and impersonation', async () => {
     const draft = {
       organization_id: OTHER,

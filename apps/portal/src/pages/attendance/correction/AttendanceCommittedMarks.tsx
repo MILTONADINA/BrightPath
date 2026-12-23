@@ -24,6 +24,8 @@ export interface AttendanceCommittedMarksProps {
   learnerLabelOf?: (row: unknown) => string | undefined;
   operationId?: string | null;
   http?: CorrectionHttp;
+  /** Level of the list's heading where it sits inside another section. */
+  headingLevel?: 'h2' | 'h4';
 }
 
 function correctableMarks(
@@ -42,7 +44,7 @@ export function AttendanceCommittedMarks(props: AttendanceCommittedMarksProps) {
 
   return (
     <Box component="section" aria-labelledby="attendance-committed-marks-heading">
-      <Typography id="attendance-committed-marks-heading" component="h2" variant="h6" sx={{ mb: 1 }}>
+      <Typography id="attendance-committed-marks-heading" component={props.headingLevel ?? 'h2'} variant="h6" sx={{ mb: 1 }}>
         Committed marks
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>

@@ -141,6 +141,7 @@ describe('J045 committed attendance record', () => {
     committed = () => (failures-- > 0 ? refuse(reads()[0], 500, 'INTERNAL', 'The record read failed') : record);
     render(<CommittedRegister sessionId={sessionId} />);
     const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Could not load. Try again.');
     expect(alert).toHaveTextContent('The record read failed');
     expect(alert).toHaveTextContent(`Reference: ${correlation}`);
     const user = userEvent.setup();

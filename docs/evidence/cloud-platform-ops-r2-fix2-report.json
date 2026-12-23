@@ -2,7 +2,7 @@
   "verdict": "PARTIAL",
   "base": "bced5c0cc98d1d9f42d6d072127fe1c9db29d60a",
   "branch": "feature/cloud-platform-ops-r2-fix2-20261222",
-  "summary": "3 of 7 findings closed (F1, F2, F6). F3, F4 and F5 (HIGH) and F7 (LOW) need files outside the lane and were not edited. DONE is not reachable for a builder in this lane. Nothing is admitted, enabled or activated. F<n> below is the n-th finding of the round 2 verifier; repair_id is the original verifier's id.",
+  "summary": "3 of 7 findings closed (F1, F2, F6). F3, F4 and F5 (HIGH) and F7 (LOW) need files outside the lane and were not edited. DONE is not reachable for a builder in this lane. Nothing is admitted, enabled or activated. F<n> below is the n-th finding of the round 2 verifier; repair_id is the original verifier's id. OUT-OF-LANE EDIT, flagged: backend/src/communication/fr-016-report-rows.spec.ts (commit 3efeab19, test double and added assertions only; see design_choices).",
   "findings": [
     {
       "id": "F1",
@@ -64,10 +64,10 @@
       "repair_id": "F10",
       "severity": "LOW",
       "status": "closed",
-      "test": "backend/src/files/usage/files-legacy-purge.spec.ts \"lists the bytes again and drops a record whose bytes are gone\", \"keeps a record that is held over bytes no longer listed, for review\", \"keeps a record whose bytes are still listed\", \"keeps the record when the second transaction fails too, and sweeps on\", \"keeps the record when the store cannot be listed\"",
-      "failing_line": "before the code: Tests: 2 failed, 3 passed, 5 total (drop and held cases). Mutants: listing answer ignored: 2 failed; list-support check removed: 1 failed; second catch rethrows: 1 failed",
-      "passing_line": "Tests: 7 passed, 7 total",
-      "commit": "7cb16d88 22265da6",
+      "test": "backend/src/files/usage/files-legacy-purge.spec.ts \"lists the bytes again and drops a record whose bytes are gone\", \"keeps a record that is held over bytes no longer listed, for review\", \"keeps a record whose bytes are still listed\", \"keeps the record when the second transaction fails too, and sweeps on\", \"keeps the record when the store cannot be listed\", \"keeps a record while either of its two copies is still listed\", \"lists only the safe path of a record whose promoted path is not\"",
+      "failing_line": "before the code: Tests: 2 failed, 3 passed, 5 total (drop and held cases). Mutants: listing answer ignored: 2 failed; list-support check removed: 1 failed; second catch rethrows: 1 failed; only the first path listed: 2 failed; unsafe-path skip removed: 1 failed",
+      "passing_line": "Tests: 9 passed, 9 total",
+      "commit": "7cb16d88 22265da6 e4113984",
       "why_left": "Closed by the original finding's repair for functions that stay: per-record catch and log wording (round 1) plus the re-list added here. The two functions were not deleted: they have no runtime caller and their row-proof specs are outside the lane. Limits, written into GR-11: a record can still name gone bytes if the second transaction fails or the store gives no answer (the next sweep drops it unless a hold was placed first), if a hold is published before the second transaction takes its locks, or if the store finishes a delete after the listing."
     },
     {
@@ -75,7 +75,7 @@
       "repair_id": "F12",
       "severity": "LOW",
       "status": "left",
-      "test": "none in the repository; two-session probe on a throwaway local PostgreSQL 16 with a hand-made two-table schema that follows the two statement orders (not the product code, not part of any gate)",
+      "test": "none in the repository; two-session probe on a throwaway local PostgreSQL 16 with a hand-made two-table schema that follows the two statement orders (not the product code, not part of any gate). A second probe read the raw lock's error code through the repository's Prisma client and pg adapter",
       "failing_line": "today's order: retraction: ERROR: 40P01: deadlock detected; edit: committed",
       "passing_line": "",
       "commit": "",
@@ -104,7 +104,7 @@
       "clause": "feature-55 GR-11",
       "test": "files-legacy-purge.spec.ts",
       "red": "Tests: 2 failed, 3 passed, 5 total",
-      "green": "Tests: 7 passed, 7 total",
+      "green": "Tests: 9 passed, 9 total",
       "code": "backend/src/files/files-storage-gc.helper.ts settleLostPurge"
     }
   ],
@@ -127,26 +127,28 @@
     "3a. F5 RLS lint: add platform_record_drafts and platform_record_publications as PLATFORM_CONTROL_PLANE to scripts/migration-rls-control-plane-allowlist.json and re-pin ALLOWLIST_SIZE (123 to 125) and ALLOWLIST_SHA256 in scripts/check-migration-rls.mjs.",
     "3b. F5 persistence contract: register platform_record_drafts.content and school_record_drafts.content in JSON_EXTENSION_REGISTRY (backend/src/common/domain-persistence-contract/json-boundary.helper.ts) with validator, index and migration cases. Declare the two platform tables under a '-- Scope classes' header in a new migration (the existing comments in 20261223002500 lack that opening line, so they are not parsed) and record an independent review in scope-class.helper.ts; a header without the review only changes the finding to CLOSED_CLASS_CONTRACT_UNREVIEWED.",
     "3c. F5: delete the stale STATE entry webhook_retention_policies from scripts/migration-review-registry.json and re-pin; add 'revert first 20261223002501_nb_platform_ops_retention_policies_append_only' to the restore notes of 20261110124412 and 20261110124433 (scripts/migration-review-declarations.json); regenerate the operation catalogue after 2.",
-    "4. F7: backend/src/messages/message-versions/message-edit.helper.ts appendMessageEdit: as the first statement in the transaction run SELECT id FROM public.conversation_messages WHERE id = ${input.messageId}::uuid AND tenant_id = ${input.tenantId}::uuid FOR UPDATE, AND change the isolation level to ReadCommitted. Probe: the lock under Serializable gives the edit 40001 (could not serialize access due to concurrent update), which isVersionRace does not clearly cover; under ReadCommitted the edit waits and then sees the committed retraction, which the existing is_deleted check refuses. fr-013-message-edit.spec.ts and message-versions.service.cov.spec.ts have no $queryRaw fake and will need one if they drive the edit."
+    "4. F7: backend/src/messages/message-versions/message-edit.helper.ts appendMessageEdit: as the first statement in the transaction run SELECT id FROM public.conversation_messages WHERE id = ${input.messageId}::uuid AND tenant_id = ${input.tenantId}::uuid FOR UPDATE, AND change the isolation level to ReadCommitted. Both are needed. Measured with the repository's Prisma client and pg adapter on a throwaway database: the same lock under Serializable fails as PrismaClientKnownRequestError P2010, 'Raw query failed. Code: 40001 ... could not serialize access due to concurrent update', which isVersionRace (P2002, P2034) does not accept, so it would surface unmapped. Under ReadCommitted the edit waits and then reads the committed retraction, which the existing is_deleted check refuses (that refusal is by reading). The other route, keeping Serializable and teaching isVersionRace the raw 40001/40P01 case, also changes the retraction's retry and is not recommended. fr-013-message-edit.spec.ts and message-versions.service.cov.spec.ts have no $queryRaw fake and will need one if they drive the edit."
   ],
   "observations": [
-    "Today's edit/retraction deadlock picks the retraction as victim in the probe. The Prisma pg adapter maps 40P01 to TransactionWriteConflict and isVersionRace accepts P2034, so the retraction should be retried once (by reading; not run through Prisma)."
+    "Today's edit/retraction deadlock: in the probe the retraction was the victim, on its version insert. Either side can be. In the product that insert is a model call, and the pg adapter maps 40P01 to TransactionWriteConflict (P2034), which isVersionRace accepts, so the retraction should be retried once (by reading; not run through a model call). A raw statement that lost would surface as P2010 and not be retried."
   ],
   "commits": [
     "3efeab19",
     "619f0a22",
     "7cb16d88",
     "22265da6",
-    "plus the commit that adds this report"
+    "e0fb5107 (report)",
+    "e4113984",
+    "plus the commit that updates this report"
   ],
   "checks": [
-    "backend tsc --noEmit --incremental false: exit 0 on the final code.",
+    "backend tsc --noEmit --incremental false: exit 0 on the final code (after e4113984).",
     "eslint on each changed backend file: no error.",
     "check-tenancy-invariants: 436 findings, 114 current / 114 recorded. check-release-catalogue: failures=0 unmapped_new=0. security-inventories --check: current.",
     "Added lines scanned for casts, non-null assertions, suppressions and skip/only/todo: none found. No pin, baseline, floor or generated file changed; no migration added."
   ],
   "regression": {
-    "how": "The round 2 verifier's 100 spec files, one jest process per file (--maxWorkers=2; the contract test with jest.repo-contract.config.js), by a runner script outside the repository. Run after 7cb16d88; files-legacy-purge.spec.ts gained two tests afterwards and was rerun alone (7/7).",
+    "how": "The round 2 verifier's 100 spec files, one jest process per file (--maxWorkers=2; the contract test with jest.repo-contract.config.js), by a runner script outside the repository. Run after 7cb16d88; only files-legacy-purge.spec.ts changed afterwards and was rerun alone (9/9).",
     "files": 100,
     "passed": 98,
     "failed": 2,
@@ -158,7 +160,7 @@
       "src/analytics/governed-kcse-results.spec.ts: Tests: 9 passed, 9 total",
       "src/communication/fr-016-report-rows.spec.ts: Tests: 6 passed, 6 total",
       "src/files/usage/files-legacy-hold.helper.spec.ts: Tests: 13 passed, 13 total",
-      "src/files/usage/files-legacy-purge.spec.ts: Tests: 7 passed, 7 total",
+      "src/files/usage/files-legacy-purge.spec.ts: Tests: 9 passed, 9 total",
       "src/files/usage/governed-evidence-hold-retraction.spec.ts: Tests: 5 passed, 5 total",
       "src/files/usage/governed-evidence-hold-safety.spec.ts: Tests: 14 passed, 14 total",
       "src/files/usage/governed-evidence-hold-targets.spec.ts: Tests: 6 passed, 6 total",
@@ -174,5 +176,12 @@
     "The round 2 verifier's follow_ups are not findings and were not changed; the first (a later cleanup outcome hides an earlier INDETERMINATE, governed-evidence-hold-apply.helper.ts) is still open.",
     "Full backend suite, canonical Docker verification, coverage run, integration specs, OpenAPI freshness gate and semgrep ratchet: not run.",
     "A throwaway PostgreSQL directory, /var/lib/postgresql/bp-probe, is stopped but left in the build container: the command guard refused its removal."
+  ],
+  "sibling_sweeps": [
+    "F1: the other specs that drive retraction pass untouched: fr-018-disabled-operations (54/54), fr-014-message-retract (9/9), message-versions.controller.cov (3/3), message-versions.service.cov (15/15); governed-evidence-hold-retraction is in the regression (5/5).",
+    "F2: the sweep reads every non-spec backend source file and lists no other offender.",
+    "F3: DraftCallbackAccountDto holds the only two fields the ratchet still lists.",
+    "F6: purgeStoredObject has no record row to settle, so it keeps its log only. removeUnlessHeld deletes a rejected upload that has no record. The durable cleanup has its own attempt ledger (GR-13).",
+    "F7: among the lane's transactions, the held-upload and purge paths, and the message version helpers, the only Serializable one is appendMessageEdit itself."
   ]
 }

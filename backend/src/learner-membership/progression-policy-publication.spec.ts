@@ -842,17 +842,15 @@ describe('J165 governed progression policy publisher', () => {
 
   it('marks every coded refusal of the lifecycle as having had no effect', async () => {
     const f = await fixture();
-    expect(await refusal(f.service.draft(f.actor, f.draftInput()))).toMatchObject(
-      {
-        code: ErrorCode.PROGRESSION_CAPABILITY_NOT_GRANTED,
-        provenNoEffect: true,
-      },
-    );
+    expect(
+      await refusal(f.service.draft(f.actor, f.draftInput())),
+    ).toMatchObject({
+      code: ErrorCode.PROGRESSION_CAPABILITY_NOT_GRANTED,
+      provenNoEffect: true,
+    });
     await f.name();
     expect(
-      await refusal(
-        f.service.draft(f.actor, f.draftInput({ appeal_ref: '' })),
-      ),
+      await refusal(f.service.draft(f.actor, f.draftInput({ appeal_ref: '' }))),
     ).toMatchObject({ provenNoEffect: true });
     const id = await f.draft();
     await f.approve(approvalOf(id));

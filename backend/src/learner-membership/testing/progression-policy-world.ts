@@ -55,9 +55,7 @@ export function buildProgressionPolicyWorld() {
         ),
     },
     $queryRaw: () =>
-      Promise.resolve([
-        { epoch_ms: Date.now(), isolation: 'read committed' },
-      ]),
+      Promise.resolve([{ epoch_ms: Date.now(), isolation: 'read committed' }]),
     // Nest probes every provider for lifecycle hooks; the fake has none.
     onModuleInit: undefined,
     onModuleDestroy: undefined,
@@ -81,7 +79,7 @@ export function buildProgressionPolicyWorld() {
   }
 
   const person = (
-    tenantId = ids.tenant,
+    tenantId: string = ids.tenant,
     schoolId: string = ids.school,
     id: string = randomUUID(),
   ): PolicyPerson => {
@@ -223,9 +221,7 @@ export function sessionGuard(
 ): CanActivate {
   return {
     canActivate(context: ExecutionContext): boolean {
-      const request = context
-        .switchToHttp()
-        .getRequest<AuthenticatedRequest>();
+      const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
       const header = request.headers?.['x-test-person'];
       const who = typeof header === 'string' ? people.get(header) : undefined;
       if (!who) return false;

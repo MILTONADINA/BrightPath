@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 
-/** Internal producer contract. No route or release admission is supplied here. */
+/** Producer contract of the policy lifecycle. No release admission is supplied here. */
 export interface ProgressionPolicyActor {
   tenantId: string;
   organizationId: string;
@@ -52,6 +52,8 @@ export interface ProgressionPolicyApproval extends ProgressionPolicyRecord {
   base_version_id: string | null;
 }
 
+/** The school-named approver family that approves a policy version. */
+export const POLICY_APPROVER_FAMILY = 'progression.policy';
 export const POLICY_APPROVE = 'progression.policy.approve';
 export const POLICY_NAME_APPROVER = 'progression.policy.approver.issue';
 

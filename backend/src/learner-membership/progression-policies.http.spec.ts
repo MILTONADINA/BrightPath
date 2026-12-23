@@ -1,8 +1,4 @@
-import {
-  Logger,
-  ValidationPipe,
-  type INestApplication,
-} from '@nestjs/common';
+import { Logger, ValidationPipe, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';

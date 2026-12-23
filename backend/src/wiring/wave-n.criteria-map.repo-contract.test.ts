@@ -22,9 +22,9 @@ interface Entry {
 
 function findings(entries: readonly Entry[]): string[] {
   return [
-    ...ITEMS.filter((item) => !entries.some((entry) => entry.item === item)).map(
-      (item) => `${item}: not in the map`,
-    ),
+    ...ITEMS.filter(
+      (item) => !entries.some((entry) => entry.item === item),
+    ).map((item) => `${item}: not in the map`),
     ...entries.flatMap((entry) => [
       ...(entry.clause && entry.criterion
         ? []

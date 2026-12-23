@@ -20573,6 +20573,7 @@ model progression_policy_versions {
   appeal_ref        String?
   required_evidence Json     @default("[]")
   approved_by       String?  @db.Uuid
+  drafted_by        String?  @db.Uuid
   created_at        DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, id], map: "progression_policy_versions_scope_key")

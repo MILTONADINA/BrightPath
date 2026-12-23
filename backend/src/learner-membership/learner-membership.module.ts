@@ -22,7 +22,6 @@ import { ProgressionDecisionService } from './progression-decision.service';
 import { ProgressionDecisionsController } from './progression-decisions.controller';
 import { ProgressionReadService } from './progression-read.service';
 import { ProgressionReentryService } from './progression-reentry.service';
-import { ProgressionPolicyVersionsService } from './progression-policy-versions.service';
 import {
   APPROVED_HANDOVER_FIELDS,
   LEARNER_MEMBERSHIP_HANDOVER_FIELDS,
@@ -57,7 +56,6 @@ import { TransfersController } from './transfers.controller';
     ProgressionDecisionService,
     ProgressionCorrectionService,
     ProgressionReentryService,
-    ProgressionPolicyVersionsService,
     ProgressionReadService,
     ProgressionBatchService,
     TransferSagaService,

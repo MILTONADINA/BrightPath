@@ -105,6 +105,16 @@ function expectRefused(
 }
 
 describe('feature 61 FR-003 / US-61.1 family route admission', () => {
+  // FR-009: the refusals below are those of a release-restricted runtime. The
+  // other direction is family-route-admission.tertiary-ruling.spec.ts.
+  const jestNodeEnv = process.env.NODE_ENV;
+  beforeAll(() => {
+    process.env.NODE_ENV = 'production';
+  });
+  afterAll(() => {
+    process.env.NODE_ENV = jestNodeEnv;
+  });
+
   it('US-61.1: university and tvet routes map to BP-TERTIARY, which the register holds as LATER_TRANCHE', () => {
     const routes = tertiaryRoutes();
     expect(routes.length).toBeGreaterThan(20);

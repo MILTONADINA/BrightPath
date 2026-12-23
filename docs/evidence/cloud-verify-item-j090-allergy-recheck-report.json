@@ -1,0 +1,83 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT: the three checked criteria hold at e4db478b and no HIGH or CRITICAL finding was found. This does not say the head is joinable: gates were not run.",
+  "item": "J090",
+  "head": "e4db478bc07d25eac1d8b1cbc9b36e697ab43947",
+  "base_branch": "feature/cloud-item-j090-fix1-20261222",
+  "code_head": "a321be75 (the two commits above it add the builder's report only)",
+  "repair_diff": "ba672f15c1..e4db478b",
+  "brief": "docs/evidence/cloud-tasks/lead-held-verify-item-j090-allergy.md on chore/b86-cloud-briefs-20261222. The file name says held; the user asked for this brief by name, so it was run.",
+  "criteria": [
+    {
+      "criterion": "1a. The diet summary cannot drop a learner silently (101 and more)",
+      "result": "PASS",
+      "proof": [
+        "backend/src/boarding/boarding-diet-limit-summary.helper.ts:30-66 reads by keyset on lower(diet_limit), 100 per page, until a short page. There is no page ceiling.",
+        "The cursor predicate, GROUP BY and ORDER BY use the same lower(diet_limit) expression under the database default collation, so no group falls between two pages. A limit in force for the whole read is returned.",
+        "A failed page throws. requireAppliedSchema (backend/src/common/pending-schema.helper.ts) turns only a missing-schema error into 503 and rethrows every other error.",
+        "summariseDeclaredDietLimits has one caller (boarding-catering.service.ts:170), and apps/portal/src/pages/support/catering/Dashboard.tsx:270 renders every row with no slice.",
+        "boarding-diet-limit-summary.pglite.spec.ts: the 101st learner's 'no peanuts' is returned, 102 rows in all. Tests: 3 passed, 3 total."
+      ]
+    },
+    {
+      "criterion": "1b. The diet summary is scoped to the school",
+      "result": "PASS",
+      "proof": [
+        "The tenant comes from the token (requireTenantId) and the school scope from RolesGuard rows (backend/src/auth/roles.guard.ts:301). The route takes no school from the caller.",
+        "The predicate is on students.organization_id, joined on the same tenant, the same school as the declaration and a live learner. A missing scope falls back to an empty list, which is AND FALSE.",
+        "A caller with one school sees that school. A caller with a tenant-wide row, or rows in several schools, sees one merged count over those schools (see follow_ups).",
+        "The pglite spec covers one school for a school scope, and no other tenant for a tenant-wide scope."
+      ]
+    },
+    {
+      "criterion": "2. FR-003 accepts only a catalogued binding whose whole family the build withholds",
+      "result": "PASS",
+      "proof": [
+        "withheldOwners excuses a family only when the catalogue does not admit it, none of its declared controllers is registered in the release build and none of its legacy handlers is routed there. A binding with no owner in the unrestricted build still fails.",
+        "The controller list it reads is every controller of the release module graph (release-artifact.builder.ts), not only the routed ones.",
+        "The second case fails a missing route of an included family, of an admitted family that is not built, of a partly built family, of a family with one legacy door left, of no family and of no controller.",
+        "The repair changes no catalogue entry. Against 44978dfb the piece adds three entries only, the three diet-limit routes. That these are the only routes excused is inferred from that diff and the earlier red output, not printed by a run.",
+        "The sentence is in features/feature-13-department-policy.md as a PROVISIONAL row. No register, release profile or receipts file changed.",
+        "FR-003.release-catalogue-route-survival.repo-contract.test.ts: Tests: 2 passed, 2 total."
+      ]
+    },
+    {
+      "criterion": "3. Guardians see only their own child's limits",
+      "result": "PASS",
+      "proof": [
+        "findCurrentDietLimitGuardian requires a live learner in the tenant and a student_guardians link to a guardian record with the caller's user id. A link with custody 'none' refuses. With identity.relationships on, a live relationship is also required.",
+        "listDietLimits refuses 404 before any read and filters by tenant, the learner's current school and that learner. The cursor adds no row outside that filter.",
+        "Declare and withdraw use the same authority check. A stranger gets 404. No role grants access, and the responses carry no guardian or principal id.",
+        "boarding-diet-limits.spec.ts: Tests: 23 passed, 23 total. boarding-diet-limits.http.spec.ts: Tests: 11 passed, 11 total."
+      ]
+    }
+  ],
+  "findings": [],
+  "commands": [
+    { "run": "pnpm --filter backend exec jest src/boarding/boarding-diet-limit-summary.pglite.spec.ts --maxWorkers=2", "last": "Tests: 3 passed, 3 total" },
+    { "run": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/release-artifact/FR-003.release-catalogue-route-survival.repo-contract.test.ts --maxWorkers=2", "last": "Tests: 2 passed, 2 total" },
+    { "run": "pnpm --filter backend exec jest src/boarding/boarding-diet-limits.spec.ts --maxWorkers=2", "last": "Tests: 23 passed, 23 total" },
+    { "run": "pnpm --filter backend exec jest src/boarding/boarding-diet-limits.http.spec.ts --maxWorkers=2", "last": "Tests: 11 passed, 11 total" },
+    { "run": "pnpm --filter backend exec jest src/boarding/boarding-diet-limits.module.spec.ts --maxWorkers=2", "last": "Tests: 2 passed, 2 total" },
+    { "run": "pnpm --filter @brightpath/portal exec vitest run src/tests/pages/support/catering/Dashboard.test.tsx --no-coverage --maxWorkers=2", "last": "Tests 12 passed (12)" },
+    { "run": "pnpm --filter @brightpath/portal exec vitest run src/tests/lib/api/catering.test.ts --no-coverage --maxWorkers=2", "last": "Tests 12 passed (12)" },
+    { "run": "pnpm --filter backend exec tsc --noEmit --incremental false", "last": "exit 0, no output" },
+    { "run": "python3 scripts/code-quality-subgates.py unbounded-queries", "last": "PASS: 8280 backend files, 1698 findMany calls, zero unbounded" },
+    { "run": "python3 scripts/code-quality-subgates.py god-files", "last": "PASS: 8232 source files scanned with four per-tree floors" }
+  ],
+  "follow_ups": [
+    "Owner question (PROVISIONAL FR-003 row): the family catalogue input admits no family today, so a catalogued route of any wholly withheld family now passes this test. A profile that meant to admit such a route without admitting the family would not be caught here. No other check for that case was looked for.",
+    "Medium, from the earlier verification and outside this repair: boarding-diet-limit.helper.ts, declare, does not record the new intent_id when it returns an existing same-limit row. By reading, a late retry after withdrawal declares the limit again, and the same intent with other text is not refused INTENT_CONFLICT (FR-014 DL-2). It adds a restriction and does not lift one.",
+    "From the earlier verification, not re-probed: the guardian read is correct in code, but no test was found to fail if its student_id predicate is removed.",
+    "Low: a tenant-wide or multi-school caller gets merged diet counts with no school named, so a kitchen reading as such a caller cannot tell which school a limit belongs to.",
+    "Low: the response has no size cap and each 100 distinct texts costs one more grouped query. Pages are separate statements, so a limit declared during a read may appear only on the next load.",
+    "Outside this piece, as the builder notes: BoardingCateringService.listInventory still cuts at 500 rows without saying so.",
+    "Not re-run: the earlier verification reported gates red at ba672f15 because of this piece (wire-contract inventory, G3.4 catalogue counts, portal release-call census, R122 wiring, PROFILE-R2 traceability, reachability manifest, shared projection and census suites). The repair diff touches none of those files, so check them at join."
+  ],
+  "not_done": [
+    "No gate section, whole suite, mutant, probe, Docker or browser run (owner order of 05:45 CST 2026-12-23).",
+    "The builder's red-before-fix output was not reproduced.",
+    "supabase/migrations/tests/boarding_guardian_diet_limits.test.mjs (DL-6) not run: the repair changes no migration and it bears on none of the three criteria.",
+    "No real PostgreSQL: the summary paging was run on PGlite only."
+  ]
+}

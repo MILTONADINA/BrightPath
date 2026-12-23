@@ -16,6 +16,7 @@ import { matches, table } from '../auth/role-grants/role-grants.spec-helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { SupabaseStrategy } from '../auth/supabase.strategy';
 import { LIST_CURSOR_PATTERN } from '../common/bound-list-cursor.helper';
+import { matches as strictMatches } from '../common/testing/in-memory-where';
 import { ErrorCode } from '../common/errors/error-codes';
 import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
@@ -65,7 +66,12 @@ const klass = (id: string, over: Row = {}): Row => ({
   ...over,
 });
 
-function world(grants: Row[] = [grant()], revocations: Row[] = []) {
+function world(
+  grants: Row[] = [grant()],
+  revocations: Row[] = [],
+  staffSchool = SCHOOL,
+  subjectEnds: Date | null = null,
+) {
   const classes = [
     klass(HOMEROOM, { class_teacher_id: STAFF }),
     klass(SECTION, { code: null, capacity: null }),
@@ -103,11 +109,22 @@ function world(grants: Row[] = [grant()], revocations: Row[] = []) {
       [{ user_id: OTHER, tenant_id: TENANT, role: 'teacher', organization_id: SCHOOL }],
       [],
     ),
+    // Live records (FR-041 has its own spec for the ended ones).
     staff: table(
       [
-        { id: STAFF, tenant_id: TENANT, user_id: TEACHER, deleted_at: null },
-        { id: OTHER_STAFF, tenant_id: TENANT, user_id: OTHER, deleted_at: null },
-      ],
+        [STAFF, TEACHER],
+        [OTHER_STAFF, OTHER],
+      ].map(([id, userId]) => ({
+        id,
+        tenant_id: TENANT,
+        organization_id: staffSchool,
+        user_id: userId,
+        deleted_at: null,
+        employment_status: 'active',
+        termination_date: null,
+        resignation_date: null,
+        contract_end_date: null,
+      })),
       [],
     ),
     class_sections: table(
@@ -116,7 +133,10 @@ function world(grants: Row[] = [grant()], revocations: Row[] = []) {
     ),
     class_subjects: {
       findMany: jest.fn(async ({ where }: { where: Row }) =>
-        where.teacher_id === TEACHER && where.tenant_id === TENANT
+        where.teacher_id === TEACHER &&
+        where.tenant_id === TENANT &&
+        // The end of the assignment, as the query states it.
+        strictMatches({ effective_to: subjectEnds }, { OR: where.OR as Row[] })
           ? [
               {
                 class_section_id: 'section-2',
@@ -354,7 +374,9 @@ describe('FR-039 markable classes follow the stored grant', () => {
   });
 
   it('BP-ATTENDANCE-COMMIT-001 FR-039: never reaches a sibling school, where the same teacher is homeroom', async () => {
-    const response = await ask(world([grant({ organization_id: SIBLING })]));
+    const response = await ask(
+      world([grant({ organization_id: SIBLING })], [], SIBLING),
+    );
     expect(ids(response)).toEqual([SIBLING_CLASS]);
   });
 
@@ -364,6 +386,16 @@ describe('FR-039 markable classes follow the stored grant', () => {
     expect(none.status).toBe(200);
     expect(ids(none)).toEqual([]);
     expect(ids(await ask(world()))).not.toContain(OTHERS);
+  });
+
+  it('BP-ACADEMIC-ASSIGNMENT-001 FR-002: a subject assignment drops its class the day after it ends', async () => {
+    const today = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`);
+    const yesterday = new Date(today.getTime() - 86_400_000);
+    const ends = (day: Date) => world([grant()], [], SCHOOL, day);
+    expect(ids(await ask(ends(yesterday)))).toEqual([HOMEROOM, SECTION]);
+    // Two days ahead keeps the control independent of the school's time zone.
+    const later = new Date(today.getTime() + 2 * 86_400_000);
+    expect(ids(await ask(ends(later)))).toEqual([HOMEROOM, SECTION, SUBJECT]);
   });
 
   it('BP-ATTENDANCE-COMMIT-001 FR-039: refuses a person who holds only the label row', async () => {

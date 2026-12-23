@@ -10,6 +10,7 @@ import {
   ATTENDANCE_CLASS_SCOPE_UNRESOLVED,
   ATTENDANCE_SCHOOL_SCOPE_DENIED,
 } from './attendance-class-ownership.helper';
+import { liveClassTeacherStaff } from './attendance-class-teacher.helper';
 
 export const ATTENDANCE_COHORT_NOT_ASSIGNED =
   'You can only take attendance for a class you are assigned to';
@@ -76,14 +77,12 @@ export async function grantedCohortWhere(
     grantsAt(grants, id).some((g) => g.role !== 'teacher'),
   );
   const assignedOnly = schools.filter((id) => !whole.includes(id));
-  const staff = await prisma.staff.findFirst({
-    where: {
-      tenant_id: tenantId,
-      deleted_at: null,
-      OR: [{ user_id: actorId }, { profile_id: actorId }],
-    },
-    select: { id: true },
-  });
+  const staff = await liveClassTeacherStaff(
+    prisma,
+    tenantId,
+    actorId,
+    assignedOnly,
+  );
   const sections = staff
     ? await prisma.class_sections.findMany({
         // prisma-scan-allow-unbounded: the complete set of sections this staff
@@ -98,10 +97,9 @@ export async function grantedCohortWhere(
         organizationIds: assignedOnly,
       })
     : [];
-  const assigned = [
-    ...sections.map((s) => s.class_id),
-    ...taught.map((a) => a.parentClassId),
-  ].filter((id): id is string => Boolean(id));
+  const ids = (values: Array<string | null>) => [
+    ...new Set(values.filter((id): id is string => Boolean(id))),
+  ];
   return {
     tenant_id: tenantId,
     OR: [
@@ -109,8 +107,20 @@ export async function grantedCohortWhere(
       {
         organization_id: { in: assignedOnly },
         OR: [
-          ...(staff ? [{ class_teacher_id: staff.id }] : []),
-          { id: { in: [...new Set(assigned)] } },
+          // FR-041: a class or section teacher only in their staff record's own
+          // school, as the commit guard reads it.
+          ...(staff
+            ? [
+                {
+                  organization_id: staff.organization_id,
+                  OR: [
+                    { class_teacher_id: staff.id },
+                    { id: { in: ids(sections.map((s) => s.class_id)) } },
+                  ],
+                },
+              ]
+            : []),
+          { id: { in: ids(taught.map((a) => a.parentClassId)) } },
         ],
       },
     ],
@@ -125,14 +135,9 @@ async function teacherAssignedToCohort(
   cohortId: string,
   homeroomStaffId: string | null,
 ): Promise<boolean> {
-  const staff = await prisma.staff.findFirst({
-    where: {
-      tenant_id: tenantId,
-      deleted_at: null,
-      OR: [{ user_id: actorId }, { profile_id: actorId }],
-    },
-    select: { id: true },
-  });
+  const staff = await liveClassTeacherStaff(prisma, tenantId, actorId, [
+    organizationId,
+  ]);
   if (staff && homeroomStaffId === staff.id) return true;
   if (staff) {
     const section = await prisma.class_sections.findFirst({

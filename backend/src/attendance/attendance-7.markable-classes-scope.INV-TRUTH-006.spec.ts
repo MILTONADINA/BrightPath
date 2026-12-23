@@ -13,6 +13,9 @@ jest.mock('../teacher/teacher-effective-assignment.helper', () => ({
 describe('attendance-7: markable-classes feed is scoped, never tenant-wide', () => {
   function build(classes: Array<{ id: string }>) {
     const prisma = {
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+      },
       classes: {
         findMany: jest.fn(
           (args: { where: { id?: { gt?: string } }; take: number }) =>

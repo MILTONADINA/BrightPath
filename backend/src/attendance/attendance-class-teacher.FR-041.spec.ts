@@ -53,8 +53,16 @@ const staffRow = (over: Row = {}): Row => ({
   ...over,
 });
 
-/** The teacher is named on a section of [sectionClass]; no class-level name. */
-function world(staff: Row, sessionCohort = COHORT, sectionClass = COHORT) {
+/**
+ * The teacher is named on a section of [sectionClass]; no class-level name.
+ * With [timetableOnly] they are named nowhere and hold a timetable entry.
+ */
+function world(
+  staff: Row,
+  sessionCohort = COHORT,
+  sectionClass = COHORT,
+  timetableOnly = false,
+) {
   const harness = commitHarness();
   harness.reset();
   harness.prisma.attendance_sessions.findFirst.mockResolvedValue(
@@ -99,11 +107,28 @@ function world(staff: Row, sessionCohort = COHORT, sectionClass = COHORT) {
           id: 'section-1',
           tenant_id: TENANT,
           class_id: sectionClass,
-          class_teacher_id: STAFF,
+          class_teacher_id: timetableOnly ? null : STAFF,
         },
       ]),
       class_subjects: { findMany: jest.fn(async () => []) },
-      timetable_entries: { findMany: jest.fn(async () => []) },
+      timetable_entries: {
+        findMany: jest.fn(async () =>
+          timetableOnly
+            ? [
+                {
+                  class_section_id: 'section-1',
+                  subject_id: 'subject-1',
+                  class_sections: {
+                    id: 'section-1',
+                    class_id: sectionClass,
+                    classes: { organization_id: ORG, class_teacher_id: null },
+                  },
+                  subjects: { id: 'subject-1' },
+                },
+              ]
+            : [],
+        ),
+      },
       access_grants: table(
         [
           {
@@ -168,6 +193,11 @@ function world(staff: Row, sessionCohort = COHORT, sectionClass = COHORT) {
       },
       tenant_security_settings: {
         findUnique: jest.fn(async () => ({ require_mfa: false })),
+      },
+      // A write is admitted only for a tenant that is not archived.
+      tenant_lifecycle_transitions: {
+        findFirst: jest.fn(async () => null),
+        findMany: jest.fn(async () => []),
       },
       user_mfa: { findFirst: jest.fn(async () => null) },
       user_sessions: {
@@ -266,6 +296,14 @@ describe('FR-041 a class teacher is one only while their staff record is live', 
     const { data, harness } = world(staffRow());
     const response = await ask(data, 'commit');
     expect(response.status).toBe(201);
+    expect(harness.tx.attendance_commits.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('BP-ATTENDANCE-COMMIT-001 FR-039: lists a class held by timetable only, and admits the commit the offline replay sends for it', async () => {
+    const { data, harness } = world(staffRow(), COHORT, COHORT, true);
+    const listed = (await ask(data, 'list')).body.data.data as Row[];
+    expect(listed.map((row) => row.id)).toEqual([COHORT]);
+    expect((await ask(data, 'commit')).status).toBe(201);
     expect(harness.tx.attendance_commits.create).toHaveBeenCalledTimes(1);
   });
 

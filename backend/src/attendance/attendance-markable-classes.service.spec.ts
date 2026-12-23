@@ -11,6 +11,9 @@ const grant = (organizationId: string, role: string) =>
 
 describe('AttendanceMarkableClassesService', () => {
   const prisma = {
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+    },
     classes: { findMany: jest.fn() },
     staff: { findFirst: jest.fn() },
     class_sections: { findMany: jest.fn() },
@@ -29,7 +32,11 @@ describe('AttendanceMarkableClassesService', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    prisma.staff.findFirst.mockResolvedValue({ id: 'staff-a' });
+    prisma.tenants.findUnique.mockResolvedValue({ timezone: 'UTC' });
+    prisma.staff.findFirst.mockResolvedValue({
+      id: 'staff-a',
+      organization_id: 'school-a',
+    });
     prisma.class_sections.findMany.mockResolvedValue([
       { class_id: 'class-section' },
     ]);
@@ -53,8 +60,14 @@ describe('AttendanceMarkableClassesService', () => {
           {
             organization_id: { in: ['school-a'] },
             OR: [
-              { class_teacher_id: 'staff-a' },
-              { id: { in: ['class-section', 'class-subject'] } },
+              {
+                organization_id: 'school-a',
+                OR: [
+                  { class_teacher_id: 'staff-a' },
+                  { id: { in: ['class-section'] } },
+                ],
+              },
+              { id: { in: ['class-subject'] } },
             ],
           },
         ],

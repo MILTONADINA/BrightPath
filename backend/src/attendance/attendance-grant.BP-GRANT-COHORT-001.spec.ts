@@ -35,6 +35,7 @@ function prismaFake(homeroom: string | null = null) {
             : null,
       ),
     },
+    tenants: { findUnique: jest.fn(async () => ({ timezone: 'UTC' })) },
     staff: { findFirst: jest.fn(async () => ({ id: STAFF_ROW })) },
     class_sections: { findFirst: jest.fn(async () => null) },
     attendance_sessions: { findFirst: jest.fn(), create: jest.fn() },

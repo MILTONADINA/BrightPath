@@ -63,7 +63,35 @@ describe('RolesPermissionsController.checkPermission cross-tenant disclosure (IN
     expect(res).toEqual({ allowed: false, reason: 'Permission denied' });
   });
 
+  it('a tenant-A admin cannot learn that a tenant-B user holds a global owner row', async () => {
+    const prisma = grantsDb([{ ...globalPlatformAdminOfB, role: 'owner' }]);
+    const ctrl = new RolesPermissionsController(prisma as never);
+    const res = await ctrl.checkPermission(
+      {
+        user: { sub: 'admin-a', tenant_id: 't-A' },
+        organizationScope: { tenantWide: true, organizationIds: [] },
+      } as never,
+      { userId: 'platform-b', action: 'read', entityType: 'students' } as never,
+    );
+    expect(res).toEqual({ allowed: false, reason: 'Permission denied' });
+  });
+
   it('a caller checking its own identity still sees its own global grant', async () => {
+    const prisma = grantsDb([
+      { ...globalPlatformAdminOfB, user_id: 'admin-a', role: 'owner' },
+    ]);
+    const ctrl = new RolesPermissionsController(prisma as never);
+    const res = await ctrl.checkPermission(
+      {
+        user: { sub: 'admin-a', tenant_id: 't-A' },
+        organizationScope: { tenantWide: true, organizationIds: [] },
+      } as never,
+      { userId: 'admin-a', action: 'read', entityType: 'students' } as never,
+    );
+    expect(res).toEqual({ allowed: true });
+  });
+
+  it('a caller asking about itself gets no authority from its own platform label (INV-AUTHZ-350)', async () => {
     const prisma = grantsDb([
       { ...globalPlatformAdminOfB, user_id: 'admin-a' },
     ]);
@@ -75,7 +103,7 @@ describe('RolesPermissionsController.checkPermission cross-tenant disclosure (IN
       } as never,
       { userId: 'admin-a', action: 'read', entityType: 'students' } as never,
     );
-    expect(res).toEqual({ allowed: true });
+    expect(res).toEqual({ allowed: false, reason: 'Permission denied' });
   });
 
   it('a tenant-A admin still sees a tenant-A user grant in its own tenant', async () => {

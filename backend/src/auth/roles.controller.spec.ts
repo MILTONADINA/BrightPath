@@ -641,23 +641,29 @@ describe('RolesController', () => {
   // ========== CHECK PERMISSION — now in RolesPermissionsController ==========
 
   describe('checkPermission', () => {
-    it('should allow platform_admin all permissions', async () => {
-      mockPrismaService.user_roles.findFirst.mockResolvedValue({
-        id: 'platform-grant',
-      });
+    it('should give a platform_admin label no permission inside a tenant', async () => {
+      // INV-AUTHZ-350: the target holds only the platform label.
+      mockPrismaService.user_roles.findFirst.mockImplementationOnce(
+        ({ where }: { where: { role: { in: string[] } } }) =>
+          Promise.resolve(
+            where.role.in.includes('platform_admin')
+              ? { id: 'platform-grant' }
+              : null,
+          ),
+      );
       const result = await permissionsController.checkPermission(mockReq, {
         userId: 'user-1',
         action: 'delete',
         entityType: 'students',
       } as any);
-      expect(result).toEqual({ allowed: true });
+      expect(result).toEqual({ allowed: false, reason: 'Permission denied' });
       // R5-15/R5-16: the target lookup MUST be scoped to the caller's tenant
       // (or tenant-global), never an unscoped cross-tenant permission oracle.
       expect(mockPrismaService.user_roles.findFirst).toHaveBeenCalledWith({
         where: {
           user_id: 'user-1',
           OR: [{ tenant_id: 'tenant-1' }, { tenant_id: null }],
-          role: { in: ['platform_admin', 'owner'] },
+          role: { in: ['owner'] },
         },
         select: { id: true },
       });

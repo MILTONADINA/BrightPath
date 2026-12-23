@@ -20,6 +20,8 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { USER_ROLES } from '@/lib/constants/roles';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import { prodConsole } from '@/lib/production-logger';
+import { RoleChangeUnconfirmed } from './RoleChangeUnconfirmed';
+import { useRoleChangeOutcome } from './useRoleChangeOutcome';
 
 // Constants
 const QUERY_STALE_TIME = 5 * 60 * 1000; // 5 minutes
@@ -40,6 +42,7 @@ export function ManageRolesDialog({
   const queryClient = useQueryClient();
   const [pendingRoles, setPendingRoles] = useState<string[] | null>(null);
   const [hasChanges, setHasChanges] = useState(false);
+  const outcome = useRoleChangeOutcome(userId, open);
 
   // Fetch current roles
   const {
@@ -75,6 +78,7 @@ export function ManageRolesDialog({
         organization_id: organizationId,
       }));
     },
+    onMutate: outcome.reset,
     onSuccess: () => {
       toast.success('Roles updated successfully');
       setPendingRoles(null);
@@ -89,6 +93,7 @@ export function ManageRolesDialog({
     },
     onError: (err: unknown) => {
       prodConsole.error('Error updating roles:', err);
+      if (outcome.handleUnknown(err, [['staff'], ['staff-roles', userId, organizationId]])) return;
       const message =
         err instanceof Error ? err.message : 'Failed to update roles';
       toast.error(message);
@@ -189,6 +194,8 @@ export function ManageRolesDialog({
             ))}
           </Box>
         )}
+
+        <RoleChangeUnconfirmed show={outcome.unconfirmed} />
 
         <DialogFooter sx={{ gap: 1 }}>
           <Button

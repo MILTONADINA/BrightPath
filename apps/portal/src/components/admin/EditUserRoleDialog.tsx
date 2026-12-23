@@ -19,6 +19,8 @@ import { Box } from '@mui/material';
 import { canonicalRoleNames, canActorManageRole } from './edit-user-role-policy';
 import { OfflineFormBoundary } from "@/components/offline/OfflineFormBoundary";
 import { autofillTokenFor } from '@/lib/form-autofill-policy';
+import { RoleChangeUnconfirmed } from '@/components/staff/RoleChangeUnconfirmed';
+import { useRoleChangeOutcome } from '@/components/staff/useRoleChangeOutcome';
 
 interface EditUserRoleDialogProps {
   open: boolean;
@@ -43,6 +45,7 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
     phone: '',
   });
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
+  const outcome = useRoleChangeOutcome(user?.id, open);
   useEffect(() => {
     if (user) {
       setSelectedRoles(canonicalRoleNames(user.user_roles));
@@ -68,6 +71,7 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
         organization_id: user.organization_id || undefined,
       }));
     },
+    onMutate: outcome.reset,
     onSuccess: () => {
       toast.success('User updated successfully');
       void queryClient.invalidateQueries({ queryKey: ['tenant-users'] });
@@ -75,6 +79,7 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
       onOpenChange(false);
     },
     onError: async (error: unknown) => {
+      if (outcome.handleUnknown(error, [['tenant-users'], ['profile']])) return;
       const errorMessage = (error as Error).message || 'Failed to update user';
       toast.error(errorMessage);
       const { prodConsole } = await import('@/lib/production-logger');
@@ -270,6 +275,7 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
               })}
             </Box>
           </Box>
+          <RoleChangeUnconfirmed show={outcome.unconfirmed} />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel

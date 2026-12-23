@@ -25,6 +25,7 @@ import {
   sessionRow,
 } from './signup-integration.spec-helper';
 import { challengeId } from '../auth/self-signup/signup.spec-helper';
+import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { ReleaseOperationGuard } from '../common/guards/release-operation.guard';
 import { ReleaseDisableStateService } from '../release-control/release-disable-state.service';
 import { ReleaseCatalogueGateService } from '../release-catalogue/release-catalogue-gate.service';
@@ -194,6 +195,7 @@ describe('served pre-school BFF transport', () => {
       providers: [
         { provide: SIGNUP_PERSON_BFF_RUNTIME, useValue: f.runtime },
         Reflector,
+        ReleaseAdmissionGuard,
         ReleaseOperationGuard,
         ReleaseCatalogueGateService,
         {
@@ -214,7 +216,11 @@ describe('served pre-school BFF transport', () => {
       ],
     }).compile();
     app = module.createNestApplication();
-    app.useGlobalGuards(module.get(ReleaseOperationGuard));
+    // The application's order: admission first, then the operation catalogue.
+    app.useGlobalGuards(
+      module.get(ReleaseAdmissionGuard),
+      module.get(ReleaseOperationGuard),
+    );
     app.useGlobalPipes(
       new ValidationPipe({
         whitelist: true,
@@ -278,6 +284,28 @@ describe('served pre-school BFF transport', () => {
       .set(headers)
       .set('Cookie', cookie)
       .expect(200, { stage: 'school_details' });
+  });
+  it.each([
+    'tenant_id',
+    'school_id',
+    'subject_id',
+    'role',
+    'verified',
+    'method',
+  ])('rejects caller input %s on registration before effects', async (field) => {
+    await request(app.getHttpServer())
+      .post('/practice/signup/register')
+      .set(headers)
+      .set('Cookie', `__Host-bp_session=${f.handle}`)
+      .set('X-BP-CSRF', f.policy.csrfToken(f.handle))
+      .send({
+        email: 'founder@example.test',
+        password: 'test-password-1!',
+        [field]: 'injected',
+      })
+      .expect(400);
+    expect(f.query).not.toHaveBeenCalled();
+    expect(f.person.register).not.toHaveBeenCalled();
   });
   it('refuses unsafe, cross-session, malformed and fixation requests before effects', async () => {
     const cookie = `__Host-bp_session=${f.handle}`;
@@ -425,7 +453,7 @@ describe('served pre-school BFF transport', () => {
       f.runtime.openSchool = bound;
     }
   });
-  it('every route is uncatalogued and refused in a release runtime before its own authority', async () => {
+  it('every route is refused in a release runtime before its own authority', async () => {
     const prior = process.env.NODE_ENV;
     process.env.NODE_ENV = 'production';
     try {
@@ -438,7 +466,10 @@ describe('served pre-school BFF transport', () => {
       for (const route of routes) {
         const agent = request(app.getHttpServer());
         const call = route.get ? agent.get(route.path) : agent.post(route.path);
-        await call.set(headers).send({}).expect(404);
+        const refused = await call.set(headers).send({}).expect(503);
+        expect(JSON.stringify(refused.body)).toContain(
+          'RELEASE_AUTHORITY_UNAVAILABLE',
+        );
       }
       expect(f.query).not.toHaveBeenCalled();
       expect(f.admission.assertPractice).not.toHaveBeenCalled();

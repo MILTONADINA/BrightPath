@@ -482,6 +482,19 @@ describe('AC7 the actor stays inside their own authority', () => {
     });
   });
 
+  it('applies no role ceiling to a capability grant that carries no role', async () => {
+    const data = baseWorld();
+    data.access_grants.push({
+      principal_id: SUBJECT,
+      tenant_id: T1,
+      organization_id: null,
+      role: null,
+    });
+    await expect(apply(data)).resolves.toMatchObject({
+      to_status: 'suspended',
+    });
+  });
+
   it.each([
     ['a role in another school', role(SUBJECT, 'teacher', S2)],
     ['a tenant-wide role', role(SUBJECT, 'teacher', null)],

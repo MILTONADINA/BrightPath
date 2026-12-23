@@ -1,0 +1,106 @@
+{
+  "verdict": "ACCEPT",
+  "head": "b99369adec5abd31add5203d068cd077a4be08b9",
+  "branch": "feature/cloud-verify-backup-tenant-guard-joined-20261222",
+  "separation": {
+    "judged": "584e3b74ee..2e4488a8e1 (the 13 commits of origin/feature/cloud-backup-tenant-guard-fix2-20261222: 8d7626c1b5 to 2e4488a8e1) and the joiner's commit b99369adec (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md only)",
+    "not_judged": "pull request 931's side, 584e3b74ee..910e818999, including the dev commits it brought in",
+    "join_merge": "git show --cc --format= 1952f3e4bb prints nothing (no hand resolution)",
+    "no_overlap": "no file is changed on both sides of the merge (git diff --name-only 584e3b74ee 2e4488a8e1 against git diff --name-only 584e3b74ee 910e818999)",
+    "piece_unchanged_by_join": "git diff 2e4488a8e1 b99369adec -- backend/src/backup docs/evidence/backup-tenant-guard-report.json prints nothing; backend/src/common/require-tenant-id.ts is unchanged since 584e3b74ee"
+  },
+  "criteria": [
+    {
+      "criterion": "1. F6 closed: INV-TENANCY-012 states the service-level refusal and cites its test; traceability passes",
+      "result": "PASS",
+      "command": "node scripts/check-spec-traceability.mjs",
+      "last_line": "PASS",
+      "detail": "spec traceability: 559 clauses, 109 gates, 544 mechanical, 13 PROCESS, 0 UNENFORCED, 557 falsifiable / 0 not, 557 justified. The clause states the refusal at lines 3083-3087 and cites the spec at line 3137. Read through the checker's own parseClauses/enforcedBy/pathRefs, the Enforced by field yields 6 paths at 1952f3e4bb and 11 at b99369adec: the four citations the blank line hid (grades, two finance, auth-dev) and backup-tenant-refusal.INV-TENANCY-012.spec.ts.",
+      "clause_against_code": "13 exported or public entry points in backend/src/backup take a tenant id and each calls requireTenantId before its first database or provider call: BackupService.getStatus, exportData, restoreData; BackupExportService.getLastBackup, exportData; BackupRestoreService.restoreData; buildRestoreRow; assertRestoreFksInTenant; lockRestoreParents; assertNoCascadeWipe; assertBackupNamesCaller; reconcileRestoredEffects; reconcileAfterRestore. The private or unexported ones (exportTable, exportAll, validateEnvelope, readLedger, rawTenantCount, assertColumnInTenant) are reached only through one of those. An unnamed, empty, null or foreign payload tenant is refused by assertBackupNamesCaller.",
+      "cited_test_bites": "In a separate detached worktree, one mutant at a time, bytes restored after each. Baseline: Tests: 56 passed, 56 total. 12 of the 13 requireTenantId calls removed: 3 failed each. Payload comparison replaced with false: 7 failed. Absent payload tenant let through: 2 failed. One survivor (the call in BackupRestoreService.restoreData), see follow_ups."
+    },
+    {
+      "criterion": "2. Regression run of the piece's own tests, one file per command, --maxWorkers=2",
+      "result": "PASS",
+      "command_form": "pnpm --filter backend exec jest <path> --maxWorkers=2",
+      "total": "22 of 22 files pass, 307 tests, none skipped",
+      "last_line": {
+        "note": "jest's Tests: line for each file",
+        "src/backup/backup-tenant-refusal.INV-TENANCY-012.spec.ts": "Tests: 56 passed, 56 total",
+        "src/backup/dto/restore-backup.dto.spec.ts": "Tests: 16 passed, 16 total",
+        "src/backup/backup-restore-hardening.FR-003.spec.ts": "Tests: 3 passed, 3 total",
+        "src/backup/backup-restore.service.spec.ts": "Tests: 32 passed, 32 total",
+        "src/backup/backup.service.spec.ts": "Tests: 25 passed, 25 total",
+        "src/backup/backup-restore-fk-guard.spec.ts": "Tests: 11 passed, 11 total",
+        "src/backup/backup-restore-guard.helper.spec.ts": "Tests: 35 passed, 35 total",
+        "src/backup/backup-recovery-requirement.BP-BLUEPRINT-0436-001.spec.ts": "Tests: 11 passed, 11 total",
+        "src/backup/backup.controller.spec.ts": "Tests: 11 passed, 11 total",
+        "src/backup/backup-profile-disabled.FR-003.spec.ts": "Tests: 12 passed, 12 total",
+        "src/backup/backup-effect-reconciliation.FR-001.spec.ts": "Tests: 3 passed, 3 total",
+        "src/backup/backup-export.service.spec.ts": "Tests: 7 passed, 7 total",
+        "src/backup/backup-request-identity.controllers.spec.ts": "Tests: 4 passed, 4 total",
+        "src/backup/backup-restore-allowlist.spec.ts": "Tests: 4 passed, 4 total",
+        "src/backup/backup-restore-lock.helper.spec.ts": "Tests: 6 passed, 6 total",
+        "src/backup/backup-restore-reconcile.US-81.1.spec.ts": "Tests: 6 passed, 6 total",
+        "src/backup/backup.module.spec.ts": "Tests: 2 passed, 2 total",
+        "src/common/graph-security-operations-incidents-acceptance.spec.ts": "Tests: 11 passed, 11 total",
+        "src/common/raw-sql-identifier-guards.spec.ts": "Tests: 34 passed, 34 total",
+        "src/common/raw-sql-identifier-callsites.spec.ts": "Tests: 10 passed, 10 total",
+        "src/common/validation/dto-invariants.spec.ts": "Tests: 7 passed, 7 total",
+        "src/departments/FR-004.family-surface-sweep.spec.ts": "Tests: 1 passed, 1 total"
+      }
+    },
+    {
+      "criterion": "3. Ratchets [36], [43] and [44] of scripts/ci-local-gates.sh",
+      "result": "PASS",
+      "command": [
+        "node scripts/check-portal-orphan-tests.mjs --selftest",
+        "node scripts/check-portal-orphan-tests.mjs apps/portal/src",
+        "node scripts/check-applied-schema-deps.mjs --selftest",
+        "node scripts/check-applied-schema-deps.mjs",
+        "node scripts/check-behavioural-proofs.mjs --selftest",
+        "node scripts/check-behavioural-proofs.mjs",
+        "node scripts/check-cross-surface-source-proofs.mjs --selftest",
+        "node scripts/check-cross-surface-source-proofs.mjs"
+      ],
+      "last_line": {
+        "[36]": "PASS: 627 Flutter test files — 0 orphans",
+        "[43]": "PASS (applied-schema deps: 0 RPC / 0 table / 0 column unapplied, baseline 0/0/0, over 8565 files)",
+        "[44]": "PASS (both checks; behavioural proofs GROUP 1: 0, GROUP 2: 0, GROUP 3: 36 against baseline 36)"
+      }
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    {
+      "file": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "line": 3089,
+      "severity": "low",
+      "what": "The two new Normative sentences of INV-TENANCY-012 have no matching observation under Falsified by, which still describes only empty-string coercion. Add, for example: a backup entry point that reaches a database or provider call with a missing tenant id, or a restore payload with no tenantId that changes a row. The checker does not catch this: it only asks that the field exist."
+    },
+    {
+      "file": "backend/src/backup/backup-restore.service.ts",
+      "line": 61,
+      "severity": "low",
+      "what": "The requireTenantId call in BackupRestoreService.restoreData is not pinned: with it removed, backup-tenant-refusal.INV-TENANCY-012.spec.ts stays at 56 passed. No hole results, because validateEnvelope calls assertBackupNamesCaller, which refuses the same input before any database call. Either pin it (for example, a missing tenant with an invalid envelope expects ForbiddenException) or accept it as a second layer."
+    }
+  ],
+  "other_checks": {
+    "tsc": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no output (spec files are excluded by backend/tsconfig.json)",
+    "openapi": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+    "tenancy": "node scripts/check-tenancy-invariants.mjs: exit 0, 436 findings; 114 current / 114 recorded identities",
+    "security_inventories": "security inventories: current",
+    "existing_spec_edits": "Read the diff of the four edited existing specs: tenant id fixtures became UUIDs, one test was added for the status counts, and the two unnamed-payload tests now expect refusal while their original assertions run with a named payload. No assertion was weakened; git grep found no pin on these files under scripts, docs/release, docs/security, .claude or backend/scripts."
+  },
+  "notes": [
+    "The repository hook refuses git checkout, so this branch was created with git worktree add from the pinned head in a scratch folder; no file was overwritten.",
+    "No product file, test or check is changed on this branch. Mutants ran in a second, detached worktree; git status --porcelain was empty in both worktrees afterwards.",
+    "No MCP tool was called."
+  ],
+  "not_done": [
+    "Canonical Docker backend verification and whole-backend coverage: the rules forbid Docker.",
+    "Restore against real PostgreSQL: needs a database stack.",
+    "The whole of scripts/ci-local-gates.sh, including the semgrep ratchet: the brief asks for [36], [43] and [44] only.",
+    "eslint: not re-run; no source file differs from the fix2 head, where the reports record it."
+  ]
+}

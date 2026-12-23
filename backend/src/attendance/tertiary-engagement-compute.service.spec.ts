@@ -17,6 +17,7 @@ import { TertiaryEngagementComputeController } from './tertiary-engagement-compu
 import { TertiaryEngagementComputeService } from './tertiary-engagement-compute.service';
 import { TertiaryEngagementService } from './tertiary-engagement.service';
 import { TertiaryLifecycleRuntimeGuard } from './tertiary-lifecycle-runtime.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 
 jest.mock('./tertiary-attendance-decisions.helper', () => ({
   ...jest.requireActual('./tertiary-attendance-decisions.helper'),
@@ -295,11 +296,16 @@ describe('SL-ENGAGE engagement indicators from recorded attendance', () => {
   });
 
   it('J149 the route delegates with the server actor behind the release refusal', async () => {
-    const compute = jest.fn();
-    await new TertiaryEngagementComputeController(
-      {} as never,
-      { compute } as never,
-    ).compute({} as never, dto);
+    const prisma = asPrisma({});
+    const service = new TertiaryEngagementComputeService(prisma);
+    const compute = jest
+      .spyOn(service, 'compute')
+      .mockImplementation(jest.fn());
+    const req: RoleScopedRequest = { user: { sub: '' } };
+    await new TertiaryEngagementComputeController(prisma, service).compute(
+      req,
+      dto,
+    );
     expect(compute).toHaveBeenCalledWith('actor', dto);
     const [first] = Reflect.getMetadata(
       GUARDS_METADATA,

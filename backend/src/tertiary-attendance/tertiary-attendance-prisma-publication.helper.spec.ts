@@ -65,7 +65,7 @@ function setup(policies: 'effective' | 'lapsed' | 'none' = 'effective') {
   );
   jest
     .spyOn(db.course_session_batches, 'findFirst')
-    .mockImplementation(find as never);
+    .mockImplementation(jest.fn().mockImplementation(find));
   const batches = jest
     .spyOn(db.course_session_batches, 'updateMany')
     .mockResolvedValue({ count: 1 });

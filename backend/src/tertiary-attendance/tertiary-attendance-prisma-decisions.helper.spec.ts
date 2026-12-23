@@ -79,7 +79,9 @@ const correction = {
   captureTime: time,
   audit: write.audit,
 };
-const next = {
+const next: Parameters<
+  PrismaTertiaryAttendanceDecisions['commitRecordAggregate']
+>[2] = {
   sessionId: session.id,
   rosterVersion: 1,
   policyVersion: 2,
@@ -220,7 +222,7 @@ describe('deliberate decisions (FR-006, FR-007)', () => {
     await expect(commitAggregate(t)).resolves.toEqual(next);
     expect(t.create).not.toHaveBeenCalled();
     await expect(
-      commitAggregate(t, { ...next, decisions: { l1: 'late' as never } }),
+      commitAggregate(t, { ...next, decisions: { l1: 'late' } }),
     ).rejects.toThrow('Version conflict');
   });
 
@@ -355,7 +357,7 @@ describe('capture decisions', () => {
     });
     expect(t.create).not.toHaveBeenCalled();
     await expect(
-      commitAggregate(t, { ...next, decisions: { l1: 'late' as never } }),
+      commitAggregate(t, { ...next, decisions: { l1: 'late' } }),
     ).rejects.toThrow('Version conflict');
   });
 
@@ -475,7 +477,7 @@ describe('a successor cannot rewrite history or answer for a lost row', () => {
         session.id,
         {
           ...next,
-          decisions: { l1: 'late' as never, l2: 'present' },
+          decisions: { l1: 'late', l2: 'present' },
           committedIntentIds: ['i1', 'i2'],
         },
         'i2',

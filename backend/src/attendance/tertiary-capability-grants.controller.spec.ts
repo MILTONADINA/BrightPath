@@ -11,6 +11,10 @@ import { TertiaryAttendanceDecisionPageQueryDto } from './dto/tertiary-attendanc
 import { TertiaryAttendanceDecisionsModule } from './tertiary-attendance-decisions.module';
 import { TertiaryCapabilityGrantsController } from './tertiary-capability-grants.controller';
 import { TertiaryLifecycleRuntimeGuard } from './tertiary-lifecycle-runtime.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { asPrisma } from '../common/testing/prisma-double.spec-helper';
+import { TertiaryGrantLifecycleService } from './tertiary-grant-lifecycle.service';
+import { FakeApprovers } from './tertiary-lifecycle-fake.spec-helper';
 
 jest.mock('./tertiary-attendance-decisions.helper', () => ({
   ...jest.requireActual('./tertiary-attendance-decisions.helper'),
@@ -29,12 +33,16 @@ describe('SL-GRANT routes', () => {
   });
 
   it('J147 delegates each route with the server-resolved actor', async () => {
-    const service = { list: jest.fn(), grant: jest.fn(), revoke: jest.fn() };
-    const controller = new TertiaryCapabilityGrantsController(
-      {} as never,
-      service as never,
+    const prisma = asPrisma({});
+    const service = new TertiaryGrantLifecycleService(
+      prisma,
+      new FakeApprovers(new Set()),
     );
-    const req = {} as never;
+    jest.spyOn(service, 'list').mockImplementation(jest.fn());
+    jest.spyOn(service, 'grant').mockImplementation(jest.fn());
+    jest.spyOn(service, 'revoke').mockImplementation(jest.fn());
+    const controller = new TertiaryCapabilityGrantsController(prisma, service);
+    const req: RoleScopedRequest = { user: { sub: '' } };
     await controller.list(req, {});
     await controller.grant(req, {} as TertiaryGrantCapabilityDto);
     await controller.revoke(req, 'g', {} as TertiaryRevokeCapabilityDto);

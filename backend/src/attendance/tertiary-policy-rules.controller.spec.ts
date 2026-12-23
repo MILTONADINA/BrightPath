@@ -8,6 +8,10 @@ import {
 } from './dto/tertiary-policy-rule.dto';
 import { TertiaryLifecycleRuntimeGuard } from './tertiary-lifecycle-runtime.guard';
 import { TertiaryPolicyRulesController } from './tertiary-policy-rules.controller';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { asPrisma } from '../common/testing/prisma-double.spec-helper';
+import { FakeApprovers } from './tertiary-lifecycle-fake.spec-helper';
+import { TertiaryRuleLifecycleService } from './tertiary-rule-lifecycle.service';
 
 jest.mock('./tertiary-attendance-decisions.helper', () => ({
   ...jest.requireActual('./tertiary-attendance-decisions.helper'),
@@ -21,12 +25,16 @@ const invalid = async (type: new () => object, body: object) =>
 
 describe('SL-RULE routes', () => {
   it('J148 delegates each route with the server-resolved actor, behind the release refusal', async () => {
-    const service = { list: jest.fn(), draft: jest.fn(), publish: jest.fn() };
-    const controller = new TertiaryPolicyRulesController(
-      {} as never,
-      service as never,
+    const prisma = asPrisma({});
+    const service = new TertiaryRuleLifecycleService(
+      prisma,
+      new FakeApprovers(new Set()),
     );
-    const req = {} as never;
+    jest.spyOn(service, 'list').mockImplementation(jest.fn());
+    jest.spyOn(service, 'draft').mockImplementation(jest.fn());
+    jest.spyOn(service, 'publish').mockImplementation(jest.fn());
+    const controller = new TertiaryPolicyRulesController(prisma, service);
+    const req: RoleScopedRequest = { user: { sub: '' } };
     await controller.list(req, {});
     await controller.draft(req, {} as TertiaryDraftRuleDto);
     await controller.publish(req, 'r', {} as TertiaryPublishRuleDto);

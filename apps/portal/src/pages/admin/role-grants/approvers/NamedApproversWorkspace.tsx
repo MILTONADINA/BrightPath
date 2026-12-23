@@ -14,6 +14,7 @@ import {
   EMPTY_NAMING,
   fetchNominations,
   isDefiniteApproverRefusal,
+  releaseRefusal,
   sendApproverRequest,
   type ApproverRequest,
 } from './approvers-api';
@@ -153,7 +154,7 @@ export function NamedApproversWorkspace({
               </Button>
             }
           >
-            Could not load. Try again.
+            {releaseRefusal(nominations.error) ?? 'Could not load. Try again.'}
           </Alert>
         )}
         {nominations.data && (

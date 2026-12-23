@@ -84,8 +84,6 @@ const DENIALS: Record<string, string> = {
   'ACCESS.GRANT.STALE_GRANTOR':
     'Your authority has changed. Refresh your access before trying again.',
   'VALIDATION.FIELD_INVALID': 'Check the end date and time and the reason.',
-  'RELEASE.OPERATION.DISABLED': NOT_IN_RELEASE,
-  'RELEASE.AUTHORITY.UNAVAILABLE': NOT_IN_RELEASE,
 };
 const UNKNOWN =
   'The outcome could not be confirmed. Retry the same request before starting another.';
@@ -101,12 +99,17 @@ function refusalOf(error: unknown): { code: string | undefined; reference: strin
   return { code: data?.error?.code ?? data?.code, reference: data?.error?.correlation_id };
 }
 
+/** The release admits none of this here; the older authority code has no dot. */
+export function releaseRefusal(error: unknown): string | null {
+  return refusalOf(error).code?.startsWith('RELEASE') ? NOT_IN_RELEASE : null;
+}
+
 export function approverError(error: unknown): string {
   if (error instanceof Error && error.message === 'VERIFICATION_CANCELLED') {
     return 'Verification was not completed. Nothing was sent.';
   }
   const { code, reference } = refusalOf(error);
-  const message = (code && DENIALS[code]) || UNKNOWN;
+  const message = releaseRefusal(error) ?? ((code && DENIALS[code]) || UNKNOWN);
   return reference ? `${message} Reference: ${reference}` : message;
 }
 
@@ -114,7 +117,7 @@ export function approverError(error: unknown): string {
 export function isDefiniteApproverRefusal(error: unknown): boolean {
   if (error instanceof Error && error.message === 'VERIFICATION_CANCELLED') return true;
   const { code } = refusalOf(error);
-  if (code?.startsWith('RELEASE.')) return true;
+  if (releaseRefusal(error)) return true;
   return (
     !isSaveOutcomeUnknown(error) && !!code && Object.prototype.hasOwnProperty.call(DENIALS, code)
   );

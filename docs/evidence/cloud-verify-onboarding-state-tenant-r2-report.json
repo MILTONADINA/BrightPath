@@ -1,5 +1,5 @@
 {
-  "verdict": "ACCEPT",
+  "verdict": "FIX",
   "piece": "lead-held-verify-onboarding-state-tenant-r2 (BM-154), the delta",
   "head": "6b940064c0e854a32a6d153022382d495c781b0a",
   "base_branch": "fix/onboarding-state-tenant-20261223",
@@ -39,7 +39,12 @@
     {
       "criterion": "Can two sessions of two tenants race to adopt one row?",
       "result": "No in ordinary operation; one theoretical window, not reachable by any demonstrated path",
-      "evidence": "A session's tenant is profiles.tenant_id (request-authorization-snapshot.helper.ts:235), one value at a time, and every adoption is filtered by that same user_id, so another user cannot compete. Concurrent founder signups cannot give one user two tenants: guard_profile_tenant_binding (20261208010000, amended 20261208020000) refuses a change from a non-null tenant outside deprovision/gdpr_erasure, which rolls back the second signup RPC. Read from SQL, not run. The only window is a governed move of the profile from A to B (users-deprovision.helper.ts) between two in-flight requests of the same user. In it the analytics path is compare-and-set and the loser gets 409. The organization path relies on update({where:{id, OR:[tenant, null]}}) putting that predicate into the UPDATE itself; this was not observed on Postgres (see not_done). The row at stake is the user's own."
+      "evidence": "Every adoption is filtered by the caller's user_id, so another user cannot compete, and unique (user_id, persona) allows one row. PATCH, complete, analytics and the reads take the tenant from the session, which is profiles.tenant_id (request-authorization-snapshot.helper.ts:235), one value at a time. initialize takes it from the signup RPC or, on resume, from an owner/school_owner user_roles row (organization-init-authz.guard.ts); both pass through applyPostRpcConfiguration, which sets profiles.tenant_id to that tenant before the state write and is refused by guard_profile_tenant_binding (20261208010000, amended 20261208020000) if the profile is on another tenant. The same trigger rolls back a second concurrent founder signup. Read from code and SQL, not run. The only window is a governed move of the profile from A to B (users-deprovision.helper.ts) between two in-flight requests of one user. In it the analytics path is compare-and-set and the loser gets 409. The organization path relies on update({where:{id, OR:[tenant, null]}}) putting that predicate into the UPDATE itself; this was not observed on Postgres (see not_done). The row at stake is the user's own."
+    },
+    {
+      "criterion": "Admitting case runs the real guard chain with the holder the product creates",
+      "result": "holds for the founder; fails for the invited administrator",
+      "evidence": "See fix_reason. The founder's seeded school_admin label matches what POST /organization/initialize writes (organization-init.steps.ts:118-128: school_admin, or owner for a group)."
     }
   ],
   "spec_tests": {
@@ -67,14 +72,15 @@
   },
   "six_points": {
     "1_real_route": "holds over HTTP with real controllers, services, RolesGuard and validation pipe; only SupabaseGuard is replaced. The store is in memory and the signup RPC and upsert SQL are modelled.",
-    "2_stored_holder": "holds for the founder: the organization and onboarding routes are @SkipRoles; the analytics routes pass the real RolesGuard with a role row. No guard is overridden.",
+    "2_stored_holder": "holds for the founder, and for anyone signed in on the @SkipRoles organization and onboarding routes; fails for the invited administrator on the analytics route the AC3 case reads, which refuses a grant-only holder",
     "3_capability_ids": "not applicable: no screen",
-    "4_designed_chain": "partly: the founder's row is saved through PATCH /organization/onboarding-state, but most cases apply the signup RPC's effect directly (bindTenant), role row included. The invited-administrator case uses the same seeded label; this piece changes no authorization decision, and its writes there are @SkipRoles.",
+    "4_designed_chain": "holds for the founder (PATCH /organization/onboarding-state, then POST /organization/initialize writes the label; most cases apply that effect directly with bindTenant); fails for the invited administrator, whose seeded school_admin label no product route on that chain writes",
     "5_way_in": "not applicable: no new screen",
     "6_record_producible": "holds: PATCH /organization/onboarding-state and POST /organization/initialize"
   },
   "findings": [],
   "follow_ups": [
+    "Older behaviour, unchanged by this piece: the analytics onboarding-state routes (@Roles, label-only) answer 403 to a grant-only administrator, including POST /analytics/onboarding/state.",
     "Spec wording is wider than the code: FR-004.a says every onboarding-state read returns the user's own row, but GET /organization/onboarding-state answers a synthetic completed state for an unfinished row once the profile has a tenant (organization-onboarding-read.service.ts, Fallback 2; older behaviour). The new test covers only a finished row.",
     "POST /organization/initialize writes current_step 1 and completed_steps ['0'] over the founder's saved row, so later progress saved before it is not kept.",
     "A session with no tenant still reads and writes its own rows whatever tenant they carry, through /organization/onboarding-state and onboarding-complete (own = {}). Older behaviour, outside FR-004.a.",
@@ -82,12 +88,16 @@
     "A former-tenant user who founds a new school and holds an old-tenant school_admin row now gets 409 (before: 500) from initialize after the tenant is committed. Nothing is overwritten. Read from code, not run.",
     "In the two-tenant window above, if Prisma does carry the predicate into the UPDATE, the organization path's loser gets P2025, likely a 500 and not the 409 the analytics path gives. Two first saves of one persona can likewise answer 500 on the unique index.",
     "The adoption code keys on impersonationSessionId only; other guards test actorSub or impersonationSessionId. Align if support access returns.",
-    "bindTenant seeds role school_admin, while the signup RPCs write admin or owner. All three are in the analytics @Roles lists. Those lists are label-only, so a grant-only administrator was not shown to be admitted there (unchanged by this piece).",
     "Join step carried from the builder: drop the stale TENANCY-001 identity for onboarding-otp.service.ts from scripts/tenancy-invariants-baseline.json.",
     "The base branch uses the fix/ prefix, which the branching rules reject."
   ],
   "not_done": [
     "Nothing run on Postgres: the SQL Prisma emits for update with id plus OR, the interactive transaction, the raw upsert and the binding trigger were read or modelled only.",
     "Gates [36], [43], [44] and the backend type check were not run here (owner order: spec tests only); the builder reports them passing at 29463efe."
-  ]
+  ],
+  "fix_reason": {
+    "what": "No tenant leak was found. The FIX is the binding admitting-case rule (b86-cloud-RULES.md): the invited-administrator case (AC3, onboarding-state-adoption.http.spec.ts, 'saves, reads and completes a row in that tenant') seeds a user_roles school_admin row through bindTenant for a holder to whom the product gives only access_grants.",
+    "evidence": "The mounted acceptance, POST /identity/invitations/accept, binds the profile and writes an access_grants row through writeRoleGrant, no user_roles row (identity-invitation-accept.helper.ts:312; role-grant-invitation.ports.ts grantOnAcceptance). The legacy label-writing route POST /onboarding/invitation/accept always refuses. No access_grants trigger writes a label. RolesGuard reads only user_roles and refuses an empty set ('No roles assigned to this user'), so GET /analytics/onboarding/incomplete, which that case reads, admits the test's holder only because of the seeded label. Read from code, not run.",
+    "repair": "In that one case bind the tenant with no role row. Keep save, reads and completion on the @SkipRoles routes. Take the analytics read out of the case or assert its 403. No product code needs to change for the adoption rule; whether the analytics routes should admit a grant holder is a separate authorization decision."
+  }
 }

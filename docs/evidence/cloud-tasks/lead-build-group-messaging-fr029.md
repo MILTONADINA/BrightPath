@@ -2,7 +2,7 @@
 
 > CLOUD FORM (CTO, 2026-12-23, order O86). Rules: `docs/evidence/cloud-tasks/b86-cloud-RULES.md`; read it with
 > `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/b86-cloud-RULES.md`. This brief decides base, branch and delivery.
-> Base branch: `feature/cloud-direct-message-proof-fix2-20261222`, NOT the base the rules file names. Use its current head and report it.
+> Base branch: `feature/cloud-direct-message-proof-fix3-20261222`, NOT the base the rules file names. Use its current head and report it.
 > Deliver ONE new branch `feature/cloud-build-group-messaging-fr029-20261222`; push only that branch; open no pull request; merge nothing.
 > Commit `docs/evidence/cloud-build-group-messaging-fr029-report.json` on it. Nothing is admitted, enabled or activated. Call no MCP tool.
 

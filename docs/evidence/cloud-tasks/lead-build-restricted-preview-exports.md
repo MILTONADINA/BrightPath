@@ -17,6 +17,12 @@ The first 50 characters of a restricted message are stored in the recipient's no
 3. `POST /api/v1/gdpr/data-export` (an ADMIN or PRINCIPAL exporting the recipient): the same service; `gdpr.controller.ts` 96-98,
    authority `gdpr-export-subject.helper.ts` 16-23. These roles get the message text here with no evidence-read capability.
 
+4. The phone inbox reads (a later piece, `notification-inbox.helper.ts`, `toItem` `message: record.message`; it may not be on your
+   base) show the stored notification text as it is.
+
+**Where the fix belongs (CTO):** in the producer or in the restriction step (so the stored text is withheld once for every reader),
+not one filter per reader. If the base branch filtered at read time, move it there and keep the per-reader tests.
+
 ## Task
 
 A failing test first for EACH of readers 2 and 3 (and for 1 if the base has none), then the change: no reader of that preview text

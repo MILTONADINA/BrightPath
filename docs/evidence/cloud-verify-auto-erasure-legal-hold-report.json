@@ -1,0 +1,182 @@
+{
+  "verdict": "FIX",
+  "head": "c8876713a4b1fb7304e3523d53a55ff735093066",
+  "findings": [
+    {
+      "file": "backend/src/gdpr/gdpr-erasure-case.guard.ts",
+      "line": 167,
+      "clause": "features/feature-83 FR-013 'A legal hold wins over erasure' (school scope: each school where the subject has a role); builder AC1",
+      "severity": "high",
+      "command": "temporary repo-contract probe (removed after): approved learner fixture; canonical teacher grant at a second school issued with the production writer writeRoleGrant; hold at that school on the user id; GdprErasureService.requestDataErasure; `pnpm --filter backend exec jest -c jest.repo-contract.config.js src/gdpr/zz-verify-probe`",
+      "last_line": "Received: \"ERASURE ADMITTED\"",
+      "what": "A held person is erased. Canonical role grants live only in access_grants (no user_roles row) and the hold's school set never reads that table. Probe result: learner first_name ERASED and profile_id null, one completion recorded, the grant at the held school revoked with reason gdpr_erasure, profile disabled and name erased. The cascade itself reaches these grants (gdpr-canonical-membership.helper.ts endErasedTenantGrants). Repair: add the organization_id of the subject's access_grants in the tenant (the same set endErasedTenantGrants ends, scheduled grants included) to the school set, treat a tenant-scope grant with no school like a NULL user_roles row (any school; by code reading, not probed), and add a failing test with a canonical-only grant. Latent until something writes privacy_legal_holds: no production writer exists."
+    },
+    {
+      "file": "backend/src/gdpr/gdpr-erasure-legal-hold.spec.ts",
+      "line": 1,
+      "clause": "FR-013: held 'by user id'; verifier check 1",
+      "severity": "medium",
+      "command": "mutant run: one line removed, then `pnpm --filter backend exec jest src/gdpr/gdpr-erasure-legal-hold.spec.ts` and `... -c jest.repo-contract.config.js src/gdpr/gdpr-erasure-legal-hold`, then restored byte for byte; mutant: drop `subjectUserId,` from subjectRefs (guard.ts:184)",
+      "last_line": "spec: Tests: 17 passed, 17 total; db: Tests: 5 passed, 5 total",
+      "what": "No test proves a hold on the subject's user id. Every fixture has case subject_ref equal to the user id, so approved.subject_ref covers it. A case verified against a learner record id (rights-case-decision.service.ts verifyIdentity stores dto.subject_ref) depends on this line alone, and removing it would admit the erasure with all tests green. The code is correct today."
+    },
+    {
+      "file": "backend/src/gdpr/gdpr-erasure-legal-hold.spec.ts",
+      "line": 1,
+      "clause": "FR-013: school scope is 'the case's school plus each school where the subject has a ... profile ... record'",
+      "severity": "medium",
+      "command": "mutant run: one line removed, then `pnpm --filter backend exec jest src/gdpr/gdpr-erasure-legal-hold.spec.ts` and `... -c jest.repo-contract.config.js src/gdpr/gdpr-erasure-legal-hold`, then restored byte for byte; mutants: drop `approved,` (guard.ts:168); drop `...(profile ? [profile] : []),` (guard.ts:173)",
+      "last_line": "both mutants: spec: Tests: 17 passed, 17 total; db: Tests: 5 passed, 5 total",
+      "what": "Two of the six school sources the clause names have no test: the case's school and the profile's school. Every fixture puts them on the same school as the learner."
+    },
+    {
+      "file": "backend/src/gdpr/gdpr-erasure-case.guard.ts",
+      "line": 130,
+      "clause": "verifier check 2 (tenant predicate proven by a failing test)",
+      "severity": "low",
+      "command": "mutant run: one line removed, then `pnpm --filter backend exec jest src/gdpr/gdpr-erasure-legal-hold.spec.ts` and `... -c jest.repo-contract.config.js src/gdpr/gdpr-erasure-legal-hold`, then restored byte for byte; mutants: drop tenant_id from the students, staff, guardians, user_roles, profiles and clinic_visits reads (lines 130, 136, 143, 149, 153, 160)",
+      "last_line": "all six mutants: spec: Tests: 17 passed, 17 total; db: Tests: 5 passed, 5 total",
+      "what": "The predicates are present, but no test fails when one is removed. The hold query's own tenant, school and subject predicates each fail a test. Removing an identity-read predicate would widen refs and schools across tenants (more refusals), not disclose hold content."
+    },
+    {
+      "file": "backend/src/gdpr/gdpr-erasure-case.guard.ts",
+      "line": 191,
+      "clause": "verifier check 6; FR-013 refusal codes; builder owner_must_add",
+      "severity": "low",
+      "command": "temporary probe (removed after) of HttpExceptionFilter with both exceptions; `pnpm --filter backend exec jest src/common/filters/zz-verify-probe`",
+      "last_line": "Tests: 2 passed, 2 total",
+      "what": "Both codes and statuses reach the client unchanged with no identifier. Neither is registered: message_key error.unregistered, client_transition unavailable, and the 503 says retryable false / retryability never although the clause says to run the case again."
+    },
+    {
+      "file": "backend/src/gdpr/gdpr-erasure-case.guard.ts",
+      "line": 181,
+      "clause": "FR-013 'the hold is read inside the erasure transaction'",
+      "severity": "low",
+      "command": "code reading; not tested (no race harness)",
+      "last_line": "n/a",
+      "what": "A hold committed after the read and before the erasure commits does not stop it (no lock on the register). The builder reported this; no production writer exists yet."
+    },
+    {
+      "file": "backend/src/privacy-rights/rights-case-legal-hold.helper.ts",
+      "line": 1,
+      "clause": "FR-013, one hold rule across decision and execution (file is on origin/dev, not on this head)",
+      "severity": "low",
+      "command": "git show origin/dev:backend/src/privacy-rights/rights-case-legal-hold.helper.ts",
+      "last_line": "PR 929, merge 44978dfb4, landed after this base",
+      "what": "dev now reads the register at the decision and completion steps, so the builder's sweep items 1 and 2 are stale. It uses a different scope: the case's school only (all schools for a tenant-level case) and learner and profile ids only, no staff or guardian record ids. A hold this piece honours at execution may not except work items at decision. Not a defect of this head; needs one shared rule."
+    },
+    {
+      "file": "backend/src/gdpr/gdpr-erasure-legal-hold.spec.ts",
+      "line": 41,
+      "clause": "verifier check 7",
+      "severity": "low",
+      "command": "git diff 42b87d950..c8876713a -- backend | grep for casts and suppressions",
+      "last_line": "no `as any`, `as unknown as`, eslint-disable, ts-ignore, skip, only or todo",
+      "what": "Recorded for completeness: five new prisma-scan-allow-unbounded annotations in the guard (each with a completeness reason, the existing convention) and plain `as Row` / `as Row[]` / `as string | null` casts in the new spec. No test weakened, no baseline, floor or count lowered."
+    },
+    {
+      "file": "backend/src/gdpr/gdpr-subject-organization.guard.ts",
+      "line": 38,
+      "clause": "ADR-006 school authority (pre-existing, file not changed by this piece)",
+      "severity": "low",
+      "command": "code reading; not tested",
+      "last_line": "n/a",
+      "what": "The school-authority guard also ignores access_grants, so a school-scoped admin of one school may be able to erase a person holding a canonical grant at another. Outside this piece; worth its own brief together with the high finding."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "AC1: a held person's erasure is refused with a stable code, nothing erased",
+      "result": "FAIL",
+      "proof": "Refused for user_roles, learner, staff, guardian and visit cases (call removed: spec 17/17 and db 5/5 fail; restored: pass). Admitted when the held school is reached only by a canonical grant (high finding). The human decide step on this head still does not refuse; it is outside the lane (dev PR 929 now excepts held stores there)."
+    },
+    {
+      "criterion": "AC2: a released or expired hold no longer refuses",
+      "result": "PASS",
+      "proof": "Mutants: released_at filter removed -> spec 1 fail, db 4 fail; expiry filter removed -> spec 1 fail."
+    },
+    {
+      "criterion": "AC3: a hold of another tenant or out-of-scope school neither refuses nor discloses",
+      "result": "PASS",
+      "proof": "Mutants: hold tenant predicate removed -> spec 1 fail; hold school predicate removed -> spec 1, db 1 fail; subject predicate removed -> spec 1 fail; error text logged -> spec 1 fail."
+    },
+    {
+      "criterion": "AC4: a failed or unreadable hold read refuses",
+      "result": "PASS",
+      "proof": "Mutants: catch answers clear -> spec 1, db 1 fail; unknown not refused -> spec 1, db 1 fail. db suite passed three times at head."
+    },
+    {
+      "criterion": "Check 1: each criterion's test fails without the change and passes with it",
+      "result": "PASS with gaps",
+      "proof": "At head: spec 17/17, db 5/5. 30 mutants run; 21 caught. Survivors: user-id ref, case school, profile school, six identity-read tenant predicates."
+    },
+    {
+      "criterion": "Check 2: tenant and school predicates on every query",
+      "result": "PASS with gap",
+      "proof": "All new queries carry tenant_id; hold query carries school scope. Identity-read predicates untested (low)."
+    },
+    {
+      "criterion": "Check 3: a role name never grants anything",
+      "result": "PASS",
+      "proof": "New code reads only organization_id from user_roles."
+    },
+    {
+      "criterion": "Check 4: unbound or erroring source refuses",
+      "result": "PASS",
+      "proof": "Failed register read answers 503 with nothing erased; failed identity reads throw and roll back. No count or emptiness is reported."
+    },
+    {
+      "criterion": "Check 5: nobody acts on themselves",
+      "result": "NOT APPLICABLE",
+      "proof": "The change only adds a refusal; it adds no actor action. Route authority is unchanged."
+    },
+    {
+      "criterion": "Check 6: stable codes, no protected identifier",
+      "result": "PASS with note",
+      "proof": "Real-filter probe; codes unregistered (low)."
+    },
+    {
+      "criterion": "Check 7: no cast, suppression, weakened test or lowered count",
+      "result": "PASS with note",
+      "proof": "Both changed existing specs are fixture-only additions; gdpr-erasure.service.spec 30/30, gdpr.service.spec 27/27."
+    },
+    {
+      "criterion": "Check 8: nothing admitted or enabled",
+      "result": "PASS",
+      "proof": "No catalogue, profile, capability, role or flag file in the diff."
+    },
+    {
+      "criterion": "Check 9: migrations additive",
+      "result": "PASS",
+      "proof": "No migration in the diff."
+    },
+    {
+      "criterion": "Check 10: every changed file inside the Lane",
+      "result": "PASS",
+      "proof": "10 files: backend/src/gdpr/**, the legal-holds reader, features/feature-83, the builder's report."
+    },
+    {
+      "criterion": "Join: ratchet sections [43] and [44]",
+      "result": "PASS",
+      "proof": "check-applied-schema-deps exit 0 (0/0/0); check-behavioural-proofs and check-cross-surface-source-proofs, selftests and runs, exit 0."
+    },
+    {
+      "criterion": "Join: stands alone against origin/dev; module registered",
+      "result": "PASS",
+      "proof": "6 commits, 10 files over dev at 44978dfb4; git merge-tree merges with no conflict. No new module; GdprModule is registered (app.module.ts:348)."
+    },
+    {
+      "criterion": "Typecheck, lint, neighbouring tests",
+      "result": "PASS",
+      "proof": "tsc --noEmit exit 0; eslint on 8 changed files no diagnostics; legal-holds unit 14/14 and db 3/3; case replay db 16/16; unregistered-code ratchet 2/2."
+    }
+  ],
+  "not_done": [
+    "Real PostgreSQL: database proofs ran on PGlite with the replayed migration chain.",
+    "Docker / canonical backend verification, staging and hosted services (forbidden by the rules).",
+    "Full backend test suite, full scripts/ci-local-gates.sh, Semgrep ratchet (semgrep not installed).",
+    "Typecheck and tests on the tree merged with origin/dev (only the conflict-free merge was checked).",
+    "The read-then-commit race was not exercised.",
+    "The advisor review tool was rate limited; no second-model review of this verdict."
+  ]
+}

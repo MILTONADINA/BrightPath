@@ -8,7 +8,7 @@ import {
 } from './academic-transition-helpers';
 
 export function CohortSupersedeAction({ row, online }: { row: CohortVersion; online: boolean }) {
-  return <VersionTransitionAction operation="academic.cohort.supersede" label={`Supersede cohort ${row.name}`}
+  return <VersionTransitionAction operation="BP-ACADEMIC-COHORT-001" label={`Supersede cohort ${row.name}`}
     online={online} baseVersion={row.version_no} newIntent={newAcademicIntentId} failure={academicTransitionFailure}
     fields={[
       { name: 'calendar_version_id', label: 'New calendar version (UUID)', value: row.calendar_version_id },
@@ -28,7 +28,7 @@ export function CohortSupersedeAction({ row, online }: { row: CohortVersion; onl
 }
 
 export function AssignmentSupersedeAction({ row, online }: { row: AssignmentVersion; online: boolean }) {
-  return <VersionTransitionAction operation="academic.assignment.supersede" label={`Supersede assignment ${row.subject_code}`}
+  return <VersionTransitionAction operation="BP-ACADEMIC-ASSIGNMENT-001" label={`Supersede assignment ${row.subject_code}`}
     online={online} baseVersion={row.version_no} newIntent={newAcademicIntentId} failure={academicTransitionFailure}
     fields={[
       { name: 'cohort_version_id', label: 'New cohort version (UUID)', value: row.cohort_version_id },
@@ -45,7 +45,7 @@ export function AssignmentSupersedeAction({ row, online }: { row: AssignmentVers
 }
 
 export function AssignmentEndAction({ row, online }: { row: AssignmentVersion; online: boolean }) {
-  return <VersionTransitionAction operation="academic.assignment.end" label={`End assignment ${row.subject_code}`}
+  return <VersionTransitionAction operation="BP-ACADEMIC-ASSIGNMENT-001" label={`End assignment ${row.subject_code}`}
     online={online} baseVersion={row.version_no} newIntent={newAcademicIntentId} failure={academicTransitionFailure}
     fields={[{ name: 'effective_to', label: 'Last day the assignment holds (YYYY-MM-DD)', value: row.effective_to ?? '' }]}
     save={(values, intent) => withLocalValidation(() => ({

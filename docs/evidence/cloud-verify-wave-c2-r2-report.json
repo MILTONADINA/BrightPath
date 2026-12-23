@@ -1,0 +1,205 @@
+{
+  "verdict": "FIX",
+  "head": "69c8b4b4124b9e069e1e2b583e5e075f44fce37e",
+  "criteria": [
+    {
+      "point": "1",
+      "result": "PASS",
+      "command": "git merge-base --is-ancestor accfa16201 69c8b4b412 (also 4b2e670c9f); per spec_map entry: revert the change in a scratch worktree, one mutant at a time, pnpm exec jest <named spec> --maxWorkers=2, restore the file",
+      "last_line": "AC1 both merges are two-parent ancestors. AC2 has no behaviour change; billing specs pass. AC3 approver unbound: 7 failed, 29 passed. AC4 one code unbound: 1 failed, 8 passed. AC5 each portal-address refusal removed: 1 failed in each of 3 specs; passkey: 2 failed. AC6 trigger or RLS removed: persistence test fails. AC7 the only 4 pattern hits in added lines are test names containing 'was never'. AC8 guard forced open: wiring spec 1 failed, three HTTP specs 5 failed. WIRE one catalogue row dropped: 1 failed, 5 passed."
+    },
+    {
+      "point": "2",
+      "result": "PASS",
+      "command": "mutants of each fix for F2 to F8 (same method); git diff 7a0113f30a..69c8b4b412 and git grep for a caller that issues or ends a nomination",
+      "last_line": "F2 to F8 closed, each with a test that fails without it; F10 closed. F9 open (process clock on reads), not of a blocking kind. F1 open: exit and erasure code unchanged, but no route or service at this head issues a nomination and the generic grant route refuses the uncatalogued operation id, so not reachable. F1 MUST close before any issuing path ships."
+    },
+    {
+      "point": "3",
+      "result": "PASS",
+      "command": "remove, one at a time, the named-approver check of the research policy, registration policy, panel, qualification policy, qualification fact, welfare, placement and HR writers, and each self-approval check (the three assignment writers share one)",
+      "last_line": "every approver and self check removal turns a test red; the writers moved to read committed take the school grant lock and read their ledger inside one transaction; no other writer of these ledgers found. The boarding and HR writers' own lock line has no failing test (the approver check takes the same lock); see follow_ups. No real-PostgreSQL contention run."
+    },
+    {
+      "point": "4",
+      "result": "PASS",
+      "command": "judged each owner_questions, not_done and reds_left entry of docs/evidence/b86-wave-c2-r2-report.json against money, tenant or school boundary, sign-in or permission",
+      "last_line": "none of the three blocking kinds: billing has no Nest module or route; HR routes and unlisted operations fail closed; read committed writers hold the school lock; self-approval is refused without a second person on assignments. All are follow-ups. Two reported reds (route survival, TRUST_PROXY_HOPS) also count under ruling iv."
+    },
+    {
+      "point": "5",
+      "result": "PASS",
+      "command": "script: the 29 wave entries against LIST_A (55), staff assist (2), identity (14), finance (9), BP-RELEASE-TCB-001 and the hosted release root allowlist (118); git diff --name-only for manifests, profiles, flags",
+      "last_line": "0 wave entries in any list; no manifest, profile or flag changed. With the catalogue regenerated in a scratch tree: 29 of 29 refused when a signed test manifest omits them, 29 of 29 refused over Bearer, admitted over the web session only when listed."
+    },
+    {
+      "point": "i",
+      "result": "PASS",
+      "command": "same script as point 5",
+      "last_line": "requirement ids used (0606-001, 0505-001, 0597-001, 0596-001, BP-BOARDING-WELFARE-001, BP-BOARDING-PLACE-001, BP-EMPLOYMENT-TERMS-001) are in no release list; the two named known cases belong to other waves."
+    },
+    {
+      "point": "ii",
+      "result": "PASS",
+      "command": "read each of the 29 handlers to its service; approver and self-check mutants of point 3",
+      "last_line": "every route has an in-service decider that scopes tenant and school on the server before any write or returned record. Scoped existence reads precede it in a few writers (follow_ups). HR always refuses: its family is not on the closed list."
+    },
+    {
+      "point": "iii",
+      "result": "FAIL",
+      "command": "read the three tests changed by 2ecee7d4ab and their harnesses; git grep RELEASE_AUTHORITY_GATE",
+      "last_line": "none of the three mounts the authority gate; each passes through the guard's no-gate fallback and shows neither a manifest that omits the route nor one that admits it."
+    },
+    {
+      "point": "iv",
+      "result": "FAIL",
+      "command": "the ci-local-gates.sh section commands on head and, for reds, on 7a0113f30a; pnpm exec jest -c jest.repo-contract.config.js --maxWorkers=2",
+      "last_line": "piece-caused red in [5], [87], [44x] and [84] (Tests: 51 failed, 473 passed, 524 total; 50 from this change, 1 also fails on 7a0113f30a). [43] passes."
+    }
+  ],
+  "findings": [
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/boarding/assignment-http.spec.ts",
+      "line": 359,
+      "severity": "medium",
+      "what": "Ruling iii. Changed refusal test mounts both guards but no RELEASE_AUTHORITY_GATE (harness: assignment-http.spec-helper.ts:181-186), so 503 is the no-gate fallback; no omitted-manifest or admitting-manifest case. Test evidence gap only: the missing cases were run in a scratch tree and the routes behaved correctly."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/university/university-governance-http.spec.ts",
+      "line": 538,
+      "severity": "medium",
+      "what": "Ruling iii, same gap for the panel and qualification handlers. No bypass shown."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/university/university-lifecycles-http.spec.ts",
+      "line": 344,
+      "severity": "medium",
+      "what": "Ruling iii, same gap for the research and registration policy handlers. No bypass shown."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/boarding/assignment-history.service.ts",
+      "line": 70,
+      "severity": "medium",
+      "what": "Ruling iv, gate [5]: unbounded findMany reported at lines 70, 84 and 88 (green on 7a0113f30a). The take arrives through a spread, so runtime is bounded but the gate is red. Not listed in the report's reds_left."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/university/university-governance-roles.ts",
+      "line": 20,
+      "severity": "medium",
+      "what": "Ruling iv, gate [87]: the computed GOVERNANCE_ROUTE_ROLES makes @Roles unreadable to check-role-reachability in the five new university controllers (green on 7a0113f30a). Not listed in reds_left."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/server-runtime.helper.config-refusal-source.spec.ts",
+      "line": 1,
+      "severity": "low",
+      "what": "Ruling iv, gate [44x]: new source-reading spec raises backend proof debt from 0 to 1 (green on 7a0113f30a). Not listed in reds_left."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/boarding/boarding-assignments.module.ts",
+      "line": 30,
+      "severity": "medium",
+      "what": "Ruling iv, gate [84]: FR-003 route survival fails. Four catalogued boarding routes are not in the release-restricted build because their controllers sit behind the boarding family boundary. Needs an owner or CTO choice. The routes are absent there, so nothing is opened."
+    },
+    {
+      "kind": "not-fixed",
+      "file": "backend/src/server-runtime.helper.ts",
+      "line": 21,
+      "severity": "medium",
+      "what": "Ruling iv, gate [84]: TRUST_PROXY_HOPS is now required and three repo-contract suites do not set it (control-plane-prerequisites, adr007-unregistered-route.practice, boot-baseline-sign-in). They pass on 7a0113f30a, and pass on head with TRUST_PROXY_HOPS=1."
+    }
+  ],
+  "follow_ups": [
+    {
+      "file": "backend/src/auth/principal-exit-fence.helper.ts",
+      "line": 64,
+      "severity": "high",
+      "what": "F1, latent: exit and erasure (also gdpr/gdpr-canonical-membership.helper.ts:39) would fail on a nomination row, leaving sessions and grants live. Close before any route or job can issue a nomination."
+    },
+    {
+      "file": ".env.vercel.example",
+      "line": 1,
+      "severity": "medium",
+      "what": "No TRUST_PROXY_HOPS entry, and boot now fails without it. Check every deployment's settings before this ships."
+    },
+    {
+      "file": "backend/src/release-authority/production-mode-admission-census.spec.ts",
+      "line": 883,
+      "severity": "medium",
+      "what": "Regenerating the operation catalogue is not enough for the joiner. The census mocks SentryService as {} (a boarding refusal then answers 500) and reads only body.code (line 1096), while the boarding filter answers body.error.code. With both changed in a scratch tree the census passed 3 of 3."
+    },
+    {
+      "file": "backend/src/boarding/boarding-welfare-assignments.service.ts",
+      "line": 49,
+      "severity": "low",
+      "what": "No test fails when the writer's school lock is removed; same at boarding-placement-assignments.service.ts:49 and staff/hr-staff-assignments.service.ts:47."
+    },
+    {
+      "file": "backend/src/wiring/wave-c2.wiring.spec.ts",
+      "line": 118,
+      "severity": "low",
+      "what": "Does not check that AppModule imports WaveC2WiringModule; only the G3.3 census (already red on pins) notices its removal."
+    },
+    {
+      "file": "backend/src/university/panels/research-governance-query.service.ts",
+      "line": 20,
+      "severity": "low",
+      "what": "F9: process clock decides read authority (also line 47 and research-governance-availability.service.ts:112), against feature-30 FR-026."
+    },
+    {
+      "file": "backend/src/university/panels/research-governance.service.ts",
+      "line": 72,
+      "severity": "low",
+      "what": "The backdating refusal compares validFrom with the process clock (line 48)."
+    },
+    {
+      "file": "backend/src/university/qualifications/university-qualifications.service.ts",
+      "line": 73,
+      "severity": "low",
+      "what": "recordFact looks up programme and subject before the approver check, so an in-school caller who is not named can tell whether a subject exists."
+    },
+    {
+      "file": "backend/src/release-catalogue/release-catalogue.entries.ts",
+      "line": 611,
+      "severity": "low",
+      "what": "qualification_facts.record is labelled approver-only, but the subject may record a 'declared' conflict fact without a nomination. Correct the wording before ids are pinned."
+    },
+    {
+      "file": "backend/src/university/dto/university-lifecycle.dto.ts",
+      "line": 25,
+      "severity": "low",
+      "what": "FR-004 DTO ratchet red on organization_id (also a response view in university-governance.dto.ts). The input is checked against the caller's scope; needs a recorded classification."
+    },
+    {
+      "file": "docs/evidence/b86-wave-c2-owner-list.json",
+      "line": 34,
+      "severity": "low",
+      "what": "json_columns omits hr_staff_assignments.decision_request, hr_staff_assignment_endings.decision_request, platform_billing_period_events.payload and platform_billing_periods.snapshot."
+    },
+    {
+      "file": "backend/prisma/schema.prisma",
+      "line": 29771,
+      "severity": "low",
+      "what": "hr_staff_assignment_endings.effective_at is a date column; gate [93] reports it unmapped and the list view exposes it as a date-time. Also [62], [72], [93] and [99] are red on registrations and generated inventories (joiner)."
+    },
+    {
+      "file": "supabase/migrations/20261222194000_platform_billing_period_snapshots.sql",
+      "line": 1,
+      "severity": "low",
+      "what": "Billing questions (BP-05 against FR-009, lapsed trial, late first payment, early period, calendar publisher, undetermined tax) are unreachable today and must be settled before a module composes platform-billing."
+    }
+  ],
+  "not_done": [
+    "Canonical Docker backend run and the full backend jest suite; only targeted suites, the repo-contract set and the listed gates.",
+    "Gates that need Docker: [17] migration regression, the PostgreSQL 17 part of [60] with the Prisma schema match, and the provider account limiter test of [98].",
+    "No real-PostgreSQL contention test of the read committed writers or school locks; F1 judged from code and migration text, not re-run.",
+    "No staging or hosted service. Signed-manifest behaviour was proven with the census test keys only, in a scratch worktree with a regenerated catalogue and temporary harness edits that are not part of this branch.",
+    "Portal, marketing, Flutter and ledger gate sections that the change's new files do not feed."
+  ]
+}

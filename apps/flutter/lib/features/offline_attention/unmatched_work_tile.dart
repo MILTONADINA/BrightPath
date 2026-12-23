@@ -7,6 +7,7 @@ import '../../core/offline/sync_operation.dart';
 import '../../core/offline/sync_service.dart' show syncQueueProvider;
 import '../../l10n/l10n_context.dart';
 import '../../l10n/sync/sync_l10n.dart';
+import '../../shared/widgets/sync_accept_server_refresh.dart';
 import '../../shared/widgets/sync_conflict_row.dart';
 import '../sync_repair/data/sync_conflict_decisions.dart';
 import '../sync_repair/data/sync_conflict_discard.dart';
@@ -66,6 +67,7 @@ class _UnmatchedWorkTileState extends ConsumerState<UnmatchedWorkTile> {
       owner: owner,
       currentOwner: currentOwner,
       queue: ref.read(syncQueueProvider),
+      reloadEditors: (row) => refreshBeforeAcceptingServer(ref, row),
       log: ref.read(conflictDecisionLogProvider),
     );
     if (mounted) setState(() => _busy = false);
@@ -74,7 +76,9 @@ class _UnmatchedWorkTileState extends ConsumerState<UnmatchedWorkTile> {
       ConflictDiscardOutcome.alreadyHandled =>
         syncL10n.syncConflictAlreadyHandled,
       ConflictDiscardOutcome.failed => syncL10n.syncRepairDeleteFailed,
-      _ => null,
+      ConflictDiscardOutcome.editorCouldNotReload =>
+        syncL10n.syncConflictCloseEditorFirst,
+      ConflictDiscardOutcome.principalChanged => null,
     };
     if (message != null) {
       messenger.showSnackBar(SnackBar(content: Text(message)));

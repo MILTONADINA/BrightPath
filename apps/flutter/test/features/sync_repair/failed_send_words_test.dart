@@ -12,6 +12,9 @@ import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/auth/sync_session_fence.dart';
 import 'package:brightpath/core/database/app_database.dart' hide SyncOperation;
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
+import 'package:brightpath/core/offline/sync_owner_scope.dart';
+import 'package:brightpath/features/security/screens/observation_save_service.dart';
+import 'package:brightpath/features/transport/data/transport_capture_service.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_queue_drift_store.dart';
 import 'package:brightpath/core/offline/sync_replay_actions.dart';
@@ -207,6 +210,60 @@ void main() {
     expect(shown, contains('not been sent'));
     expect(shown, isNot(matches(_promise)));
   });
+
+  test('observation: a send that stays unconfirmed writes the queue again',
+      () async {
+    final kept = <String>[];
+    final settled = <String>[];
+    final result = await ObservationSaveService.withDeps(
+      send: (_) async => ObservationSyncOutcome.retry,
+      isOnline: () => true,
+      enqueue: (_) async {},
+      complete: (id) async => settled.add(id),
+      keep: (id) async => kept.add(id),
+      tenantId: () => 'tenant-1',
+      userId: () => 'user-a',
+    ).record(
+      roundId: '018f4444-4444-4444-8444-444444444444',
+      checkpoint: 'Gate A',
+      status: 'clear',
+      locationPresent: false,
+    );
+
+    expect(result.savedOffline, isTrue);
+    expect(kept, hasLength(1));
+    expect(settled, isEmpty);
+  });
+
+  for (final online in [true, false]) {
+    test(
+        'transport ${online ? 'unconfirmed' : 'offline'}: the queue is written '
+        'again after the capture stays unsent', () async {
+      final kept = <String>[];
+      final result = await TransportCaptureService(
+        send: (_) async => throw DioException.connectionError(
+          requestOptions: RequestOptions(path: '/transport'),
+          reason: 'no route',
+        ),
+        isOnline: () => online,
+        enqueue: (_) async {},
+        complete: (_) async => fail('an unsent capture stays'),
+        commit: (_) async => fail('nothing was confirmed'),
+        keep: (id) async => kept.add(id),
+        owner: () => SyncOwnerScope.require(
+          tenantId: 'tenant-1',
+          userId: 'user-a',
+        ),
+      ).capture(
+        transportBoardingOfflineAction,
+        '018f2222-2222-4222-8222-222222222222',
+        _boarding(),
+      );
+
+      expect(result.state, TransportCaptureState.savedOnDevice);
+      expect(kept, hasLength(1));
+    });
+  }
 
   test('no other saved-on-device words promise a later send', () {
     for (final words in [

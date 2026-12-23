@@ -13,6 +13,7 @@ import 'package:brightpath/core/auth/sync_session_fence.dart';
 import 'package:brightpath/core/database/app_database.dart' hide SyncOperation;
 import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
+import 'package:brightpath/core/offline/sync_conflict_refresh.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/core/offline/sync_status_banner.dart';
@@ -98,6 +99,7 @@ Future<_App> _pump(
   WidgetTester tester, {
   List<SyncOperation>? rows,
   String? school = 'org-a',
+  List<dynamic> overrides = const [],
 }) async {
   FlutterSecureStorage.setMockInitialValues({});
   tester.view.physicalSize = const Size(800, 1600);
@@ -129,6 +131,7 @@ Future<_App> _pump(
       appDatabaseProvider.overrideWithValue(db),
       syncQueueProvider.overrideWithValue(queue),
       syncServiceProvider.overrideWith((_) => throw UnimplementedError()),
+      ...overrides.cast(),
     ],
   );
   addTearDown(container.dispose);
@@ -243,6 +246,43 @@ void main() {
       expect(
         [for (final entry in jsonDecode(log!) as List) entry['decision']],
         ['delete_unmatched'],
+      );
+      await _end(tester);
+    });
+  }
+
+  for (final (id, reloads) in const [
+    ('lost-conflict', true),
+    ('lost-failed', false),
+  ]) {
+    testWidgets(
+        'with an open editor that cannot reload, $id is '
+        '${reloads ? 'kept until that screen is closed' : 'deleted'}',
+        (tester) async {
+      final editor = Object();
+      final registry = SyncConflictRefreshRegistry()
+        ..register(
+          owner: editor,
+          tables: {'table_lost_conflict', 'table_lost_failed'},
+          callback: (_) async => throw StateError('server unreachable'),
+        );
+      final app = await _pump(
+        tester,
+        overrides: [
+          syncConflictRefreshRegistryProvider.overrideWithValue(registry),
+        ],
+      );
+      await app.open(tester, '/offline/attention');
+
+      await tester.tap(_delete(id));
+      await _settle(tester);
+      await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+      await _settle(tester);
+
+      expect(app.ids.contains(id), reloads);
+      expect(
+        find.textContaining('Close that screen'),
+        reloads ? findsOneWidget : findsNothing,
       );
       await _end(tester);
     });

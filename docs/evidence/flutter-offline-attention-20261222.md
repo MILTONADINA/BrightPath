@@ -81,7 +81,8 @@ nothing. The typed outbox store now notifies its own writes, so an open screen r
 - The replay rule is stated twice: the queue store's default and `offlineRecordReplayRuleProvider`. Both are
   `FIRST_SCHOOL_PORTAL_V1`, which admits nothing; a release that admits an operation must change both.
 - A record with an empty `organization_id` (written before school binding) is kept on the device, and neither
-  counted nor shown.
+  counted nor shown. **Superseded (2026-12-23):** it is still not counted by the section; "Needs attention" lists it
+  apart.
 - Device behaviour (TalkBack, VoiceOver, a real encrypted store) is not proven by host tests.
 
 ## Verification

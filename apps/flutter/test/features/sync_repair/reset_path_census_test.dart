@@ -21,15 +21,22 @@ const _queueFiles = {
   'lib/core/offline/sync_failed_queue_mutations.dart',
 };
 
-/// The one caller, which runs it through `resetOwnFailedIntents`.
+/// The reset caller, which runs it through `resetOwnFailedIntents`.
 const _resetPath = 'lib/features/sync_repair/screens/sync_repair_screen.dart';
+
+/// The one other caller: the confirmed delete of one row with no school, which
+/// no school's reset policy or server advisory can cover (ruled 2026-12-23).
+const _unmatchedPath =
+    'lib/features/offline_attention/unmatched_work_discard.dart';
 
 /// Every file that reaches the delete more often than it may.
 List<String> secondCallers(Map<String, String> sources) => [
       for (final entry in sources.entries)
         if (!_queueFiles.contains(entry.key) &&
             _delete.allMatches(entry.value.replaceAll(_comment, '')).length >
-                (entry.key == _resetPath ? 1 : 0))
+                (entry.key == _resetPath || entry.key == _unmatchedPath
+                    ? 1
+                    : 0))
           entry.key,
     ];
 
@@ -43,7 +50,8 @@ const _conflictQueueFiles = {
   'lib/core/offline/sync_queue_conflict_mutations.dart',
 };
 
-/// The one caller: the confirmed "use the server version" for one row.
+/// The caller of the confirmed "use the server version" for one row; the
+/// school-less delete is the other.
 const _conflictPath =
     'lib/features/sync_repair/data/sync_conflict_discard.dart';
 
@@ -53,7 +61,9 @@ List<String> conflictDiscarders(Map<String, String> sources) => [
             _conflictDiscard
                     .allMatches(entry.value.replaceAll(_comment, ''))
                     .length >
-                (entry.key == _conflictPath ? 1 : 0))
+                (entry.key == _conflictPath || entry.key == _unmatchedPath
+                    ? 1
+                    : 0))
           entry.key,
     ];
 
@@ -101,7 +111,26 @@ void main() {
     );
   });
 
-  test('only the confirmed one-row path discards a conflicted row', () {
+  test('the school-less delete uses owner-scoped removals, from one button',
+      () {
+    final sources = productionSources();
+
+    expect(sources[_unmatchedPath], contains('discardFailed('));
+    expect(sources[_unmatchedPath], contains('discardConflictById('));
+    expect(
+      [
+        for (final entry in sources.entries)
+          if (entry.value.replaceAll(_comment, '').contains(
+                    'discardUnmatchedChange(',
+                  ) &&
+              entry.key != _unmatchedPath)
+            entry.key,
+      ],
+      ['lib/features/offline_attention/unmatched_work_tile.dart'],
+    );
+  });
+
+  test('only the confirmed one-row paths discard a conflicted row', () {
     final sources = productionSources();
 
     expect(conflictDiscarders(sources), isEmpty);

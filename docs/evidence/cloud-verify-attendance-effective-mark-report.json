@@ -1,0 +1,102 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: the in-place bulk entry write reads prior marks through a capped cross-product query, so it can miss a correction, accept the superseded mark and answer with it; no other reader was found using a superseded mark, and no tenant, school or permission breach was found.",
+  "brief": "docs/evidence/cloud-tasks/lead-held-verify-attendance-effective-mark.md (the file name says held; it was dispatched by name, so it was run)",
+  "base_branch": "feature/cloud-attendance-effective-mark-20261222",
+  "head": "ce107d32b12e04fcac83e304bde07c8bfdcac535",
+  "judged_diff": "44978dfb..ce107d32 (correction piece and effective-mark piece); the builder's own changes are d3a37868..ce107d32",
+  "gates_on_head": {
+    "reader contract tests": "Tests: 29 passed, 29 total (jest -c jest.repo-contract.config.js)",
+    "attendance-effective-mark.helper.spec.ts": "Tests: 7 passed, 7 total",
+    "attendance-effective-mark.census.spec.ts": "Tests: 2 passed, 2 total",
+    "attendance-register-correction.http.spec.ts": "Tests: 34 passed, 34 total",
+    "attendance-register-correction.entries.spec.ts": "Tests: 4 passed, 4 total",
+    "attendance_entry_corrections.test.mjs": "# tests 4 # pass 4 # fail 0",
+    "_shared/attendance-effective-mark_test.ts": "ok | 3 passed | 0 failed",
+    "generate-student-report/attendance-entries_test.ts": "ok | 9 passed | 0 failed",
+    "get-attendance-report/handler_test.ts": "ok | 17 passed | 0 failed",
+    "generate-pdf-report/handler_test.ts": "ok | 9 passed | 0 failed",
+    "backend tsc --noEmit": "exit 0",
+    "[36] portal orphan tests": "selftest exit 0; scan exit 0, last line: PASS: 627 Flutter test files — 0 orphans",
+    "[43] applied schema": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 8577 files / PASS",
+    "[44] behavioural proofs": "PASS",
+    "[44] cross-surface source proofs": "PASS",
+    "unbounded-queries": "PASS: 8284 backend files, 1696 findMany calls, zero unbounded",
+    "god-files": "PASS: 8233 source files scanned with four per-tree floors",
+    "generate-operation-catalogue --check": "sha256:3803999cff44294914d03f502d3c2f2acee82bed1d692893fbe66bfbc8602599 count=3328 unclassified=67 check",
+    "environment": "[36], [43] and [44] were run by their own script commands, not through ci-local-gates.sh. Deno 2.9.0 (the .deno-version pin) was installed outside the repository; a PATH shim set DENO_CERT to the container proxy CA bundle. scripts/test-edge-functions.sh ran unchanged, lock frozen."
+  },
+  "criteria": [
+    {
+      "n": 1,
+      "criterion": "Every reader of an attendance mark returns the corrected mark",
+      "result": "FAIL",
+      "basis": "reading and tests",
+      "detail": "No reader missing from the builder's list was found. Searched: every attendance_entries mention in backend/src and supabase/functions; migrations for views or functions that read the mark (only an updated_at index or trigger file and the new freeze trigger); apps/portal/src, apps/flutter/lib, apps/marketing/src and packages/shared/src for direct table reads (none; the clients read API answers or their own cache of them); backup export (reads the legacy attendance table, not entries); record-boundaries exports (commit marks, a separate store). One listed reader is incomplete: F1."
+    },
+    {
+      "n": 2,
+      "criterion": "Approving a corrected register approves the corrected marks; a correction after approval is refused and nothing changes",
+      "result": "PASS",
+      "basis": "reading and tests",
+      "detail": "Approval writes no mark. updateRecord predicates status != approved, so PATCH cannot move an approved register away; correction checks the status and repeats it inside the append transaction (attendance-register-correction-write.helper.ts appendRegisterCorrection), so an approval committed after the read refuses the correction. Sync refuses entries on an approved register."
+    },
+    {
+      "n": 3,
+      "criterion": "The original mark is still stored and shown as history; no path rewrites or deletes it",
+      "result": "PASS for a corrected mark",
+      "basis": "reading and tests",
+      "detail": "The stored status of a corrected entry is frozen by trigger; corrections are append-only by trigger (this holds for service_role); entry and register foreign keys are ON DELETE RESTRICT. Entry reads and write answers carry original_status, except the F1 answer. A mark never corrected can still be rewritten by the older in-place path: see follow_ups."
+    },
+    {
+      "n": 4,
+      "criterion": "Every correction read carries the tenant and school predicate",
+      "result": "PASS",
+      "basis": "reading and tests",
+      "detail": "Raw SQL and the correction and reopening reads carry tenant and school in the query. latestCorrection, correctedMarkShifts and the edge embed carry the tenant in the query and match the school in code (effectiveEntry, withEffectiveMark). The sync source-version aggregate carries the tenant and the school scope of its entries. No way to cross a tenant or school boundary was found."
+    },
+    {
+      "n": 5,
+      "criterion": "Correction and approval operations are disabled and on no release list; the named catalogue entries are right",
+      "result": "PASS",
+      "basis": "reading and tests",
+      "detail": "attendance.register.mark.correct and attendance.register.reopen are typed entries, answered RELEASE.OPERATION.DISABLED / NOT_ADMITTED with nothing admitted, and no profile or manifest names them. PATCH /api/v1/attendance/records/:id (approval) has no typed entry: a release-restricted runtime refuses it (ReleaseOperationGuard, NOT_COMPILED_TYPED_ENTRY); an unrestricted runtime reports only and serves all three."
+    },
+    {
+      "n": 6,
+      "criterion": "Own tests, the type check, [36], [43], [44]",
+      "result": "PASS",
+      "basis": "run",
+      "detail": "See gates_on_head."
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "blocks": true,
+      "proof": "by reading; not run (the owner order limits a verifier to the spec tests)",
+      "file": "backend/src/attendance/attendance-entry-transaction.helper.ts:50-64",
+      "summary": "The prior-mark lookup asks for every requested register crossed with every requested learner, with take: 500 and no orderBy. When that product holds more than 500 rows, a requested entry can be left out, and its correction is never seen.",
+      "scenario": "POST /api/v1/attendance/entries/bulk accepts up to 500 rows over several registers. For example 30 rows spread over 20 committed registers and 30 learners, where those registers already hold marks for those learners, gives a product of up to 600 rows. A corrected entry outside the 500 returned goes to the create branch, which is an upsert. If the request carries the stored (superseded) mark, the freeze trigger does not fire, the request succeeds, and the answer shows the superseded mark with no original_status (rules 11, 13 and 14 broken). If it carries the effective mark, the status differs from the stored one and the trigger raises an untyped database error instead of leaving the entry as it is.",
+      "limits": "Stored rows are not changed and later reads still show the effective mark; no count, report or approval uses the answer. The portal marking screen writes one register, so a hand-built request is needed. The take: 500 predates this work; relying on it to find corrections is new.",
+      "fix": "Read the exact requested pairs, not the product: where { tenant_id, organization_id: { in: organizationIds }, OR: data.map((e) => ({ attendance_record_id: e.attendance_record_id, student_id: e.student_id })) }, take: data.length. (record, student) is unique and the request is capped at 500, so the read is complete. Add one test: a bulk write whose product exceeds 500, carrying the stored mark of a corrected entry, is ATTENDANCE_CORRECTION_CONFLICT."
+    }
+  ],
+  "follow_ups": [
+    "Same cap, older consequence: a committed, never-corrected mark left out of the prior read is rewritten by the upsert with no correction_reason and no correction fact. The F1 fix closes this too.",
+    "The older in-place path (POST /attendance/entries and /entries/bulk with correction_reason, attendance-entry-correction.helper.ts) still overwrites the stored mark of a submitted or reopened register that has no correction: no version, no window, no BP-ATTENDANCE-CORRECT-001 check, prior value only in audit_logs. This is at odds with FR-010 (nothing overwritten in place). Only the teacher role holds the capture grant and it also holds CORRECT, so no role gains a permission. Owner or CTO decision.",
+    "Approval PATCH has no typed catalogue entry, so a release-restricted runtime cannot approve at all. It also needs a capture grant the school administrator does not hold (builder's finding).",
+    "Approval carries no version precondition: a correction made after the approver looked at the register is approved with it.",
+    "Apply migration 20261223120000 before deploying: every mark read and in-place write now needs it (backend 503, edge functions 500), even with both operations disabled. Deploy the three edge functions with the backend.",
+    "The database does not tie a correction row's tenant and school to its entry's; only the application code does.",
+    "Both new operations carry requirement_id BP-ATTENDANCE-CORRECT-001, a first-release row; do not name them in a signed manifest yet.",
+    "The census spec counts table names in backend/src and supabase/functions only. It does not scan SQL, the portal or Flutter, and it cannot tell that a listed read is complete (F1 passes it).",
+    "Inherited, from the builder's report and not rerun here: catalogue and census specs stay red until their pins are updated (inherited_red); hard deletes reaching a corrected entry are refused; no portal screen shows original_status."
+  ],
+  "not_done": [
+    "F1 was not reproduced by a run.",
+    "No mutants, probes, whole suites, full ci-local-gates.sh or Docker run (owner order).",
+    "No real PostgreSQL or PostgREST: the reader and migration tests use PGlite and the edge tests use fake clients. Table grants for the service role were not checked on a database.",
+    "The builder's inherited-red list was not verified."
+  ]
+}

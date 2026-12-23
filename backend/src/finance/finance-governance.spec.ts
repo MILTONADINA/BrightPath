@@ -1165,6 +1165,12 @@ describe('FR-035 the grant and every scoped read state their predicates', () => 
     expect(render(visible, [])).toContain(
       'AND g.organization_id = d.organization_id',
     );
+    const borrowed = readableDraftSql(
+      actor.tenantId,
+      { userId: actor.userId, mfaVerified: true, impersonated: true },
+      now,
+    );
+    expect(borrowed.sql).toBe('AND FALSE');
   });
 
   it('keeps tenant, school and creator in every draft and version read', async () => {

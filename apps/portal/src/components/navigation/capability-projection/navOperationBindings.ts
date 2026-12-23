@@ -130,6 +130,4 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // backend/src/academic-publication/academic-publication-grades.controller.ts:60,83.
   // Append after attendance so existing grant landing routes stay unchanged.
   '/grades/class-entry': 'BP-GRADE-DRAFT-001',
-  // PlatformAdministratorInvitationsController.issue: POST /platform/tenants/:tenantId/administrator-invitations (PlatformInvitationGate).
-  '/platform-admin/administrator-invitations': 'BP-INVITATION-ISSUE-001',
 });

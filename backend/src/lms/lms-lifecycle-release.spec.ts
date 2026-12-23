@@ -1,4 +1,7 @@
-/** AC5: every lifecycle route is uncatalogued, so a release runtime refuses it. */
+/**
+ * AC5: every lifecycle route is catalogued and admitted by nothing, so a
+ * release runtime refuses it.
+ */
 import 'reflect-metadata';
 import {
   RequestMethod,
@@ -11,6 +14,7 @@ import {
   PATH_METADATA,
 } from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
+import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { ReleaseOperationGuard } from '../common/guards/release-operation.guard';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import { ReleaseCatalogueGateService } from '../release-catalogue/release-catalogue-gate.service';
@@ -90,8 +94,18 @@ it.each(routes)(
     const method =
       RequestMethod[Reflect.getMetadata(METHOD_METADATA, handler) as number];
     expect(catalogue.bindingOf(context)).toBe(`${method} /api/v1${path}`);
-    await expect(guard.canActivate(context)).rejects.toMatchObject({
-      response: { code: 'RELEASE.OPERATION.DISABLED' },
+    // Typed and not admitted: the catalogue's verdict is disabled ...
+    await expect(catalogue.evaluate(context)).resolves.toMatchObject({
+      verdict: { allow: false, code: 'RELEASE.OPERATION.DISABLED' },
+    });
+    // ... and a request is refused by the two global guards in their order:
+    // the operation guard defers a typed entry, the admission guard refuses.
+    const admission = new ReleaseAdmissionGuard(new Reflector());
+    const serve = async () =>
+      (await admission.canActivate(context)) &&
+      (await guard.canActivate(context));
+    await expect(serve()).rejects.toMatchObject({
+      response: { code: 'RELEASE_AUTHORITY_UNAVAILABLE' },
     });
   },
 );

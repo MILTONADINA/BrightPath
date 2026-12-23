@@ -266,6 +266,10 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives', () => {
 
     // And an authorized override corrects the completion version, with
     // history retained (append-only, superseding chain).
+    // The two overrides below must not share a millisecond: the database clock
+    // is finer, and a tie would order them by their random ids.
+    let tick = 0;
+    db.databaseNow = () => new Date(Date.now() + (tick += 1));
     db.tables.lms_completion_evidence.push(evidence(3, false));
     const first = await overrides.override(teacher, course, {
       intent_id: f67Uuid(),

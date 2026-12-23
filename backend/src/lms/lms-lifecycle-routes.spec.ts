@@ -20,6 +20,14 @@ import {
 jest.mock('../audit/integrity/audit-legacy-with-fact.helper', () => ({
   writeAuditWithFact: jest.fn(),
 }));
+// Not yet on the closed list: see wave-f-families.spec-helper.
+jest.mock('../approver-grants/approver-families', () =>
+  jest
+    .requireActual<typeof import('../wiring/wave-f-families.spec-helper')>(
+      '../wiring/wave-f-families.spec-helper',
+    )
+    .familiesWith('lms.transfer_limits', 'lms.media_representations'),
+);
 
 interface Read {
   name: string;

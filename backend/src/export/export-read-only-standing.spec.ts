@@ -23,9 +23,15 @@ import {
 } from '../school-standing/school-standing.service';
 import {
   account,
+  day,
   now,
   scope,
 } from '../tenancy-lifecycle/trial-lifecycle.spec-helper';
+import {
+  trialAccessAt,
+  type TrialAccess,
+  type TrialAccount,
+} from '../tenancy-lifecycle/trial-lifecycle-state.helper';
 import { ExportController } from './export.controller';
 import { ExportStudentsController } from './export-students.controller';
 import { ExportGradesController } from './export-grades.controller';
@@ -289,15 +295,98 @@ describe('INV-AUTHZ-558 a read-only school exports its own data', () => {
     students.exportStudents.mockClear();
   });
 
-  const standings = [
-    ['a trial-expired school', () => row.endsAt],
-    ['a school in its trial', () => now],
-  ] as const;
+  const paidUntil = new Date(now.getTime() + 90 * day);
+  const paidAccount = (subscriptionStatus: string) =>
+    account({
+      subscriptionStatus,
+      paidStartsAt: now,
+      paidEndsAt: paidUntil,
+    });
+  interface Standing {
+    record: () => TrialAccount;
+    instant: () => Date;
+    /** What the tenant's own subscription row says in this standing. */
+    subscription: string | null;
+    exports: boolean;
+  }
+  /** One per value of the standing type; a new value does not compile. */
+  const STANDINGS: Record<TrialAccess['mode'], Standing> = {
+    trial: {
+      record: () => account(),
+      instant: () => now,
+      subscription: null,
+      exports: true,
+    },
+    read_only: {
+      record: () => account(),
+      instant: () => account().endsAt,
+      subscription: null,
+      exports: true,
+    },
+    paid: {
+      record: () => paidAccount('active'),
+      instant: () => new Date(now.getTime() + day),
+      subscription: 'active',
+      exports: true,
+    },
+    grace: {
+      record: () => paidAccount('past_due'),
+      instant: () => new Date(paidUntil.getTime() + day),
+      subscription: 'past_due',
+      exports: true,
+    },
+    // A suspended tenant is a lifecycle restriction, not a plan standing:
+    // INV-AUTHZ-558 gives it no exemption.
+    restricted: {
+      record: () => account({ tenantStatus: 'suspended' }),
+      instant: () => now,
+      subscription: null,
+      exports: false,
+    },
+  };
+  const modes = Object.keys(STANDINGS) as TrialAccess['mode'][];
 
-  describe.each(standings)('for %s', (_name, instant) => {
+  describe.each(modes)('for a school whose standing is %s', (mode) => {
+    const standing = STANDINGS[mode];
+    // A tenant row per request keeps one standing from caching into another.
+    let own: INestApplication;
+    const ask = (verb: 'get' | 'post', path: string) =>
+      request(own.getHttpServer())[verb](path).send({});
+
+    beforeAll(async () => {
+      own = await exportApp();
+    });
+    afterAll(() => own.close());
+    beforeEach(() => {
+      row = standing.record();
+      at = standing.instant();
+      prisma.tenant_subscription.findUnique.mockResolvedValue(
+        standing.subscription
+          ? { status: standing.subscription, current_period_end: paidUntil }
+          : null,
+      );
+    });
+    afterEach(() => {
+      prisma.tenant_subscription.findUnique.mockResolvedValue(null);
+    });
+
+    it('is that standing', () => {
+      expect(trialAccessAt(row, at).mode).toBe(mode);
+    });
+
+    if (!standing.exports) {
+      it.each(EXPORT_ROUTES)('%s %s is refused', async (verb, path) => {
+        const refused = await ask(verb, path);
+        expect([admittedHandlers, refused.body?.error?.code]).toEqual([
+          0,
+          'SUBSCRIPTION.INACTIVE',
+        ]);
+      });
+      return;
+    }
+
     it.each(EXPORT_ROUTES)('%s %s passes every guard', async (verb, path) => {
-      at = instant();
-      const response = await call(verb, path);
+      const response = await ask(verb, path);
       // The interceptor runs only after every guard admitted the request.
       expect([admittedHandlers, response.body?.error?.code]).toEqual([
         1,
@@ -305,9 +394,8 @@ describe('INV-AUTHZ-558 a read-only school exports its own data', () => {
       ]);
     });
 
-    it('returns the own-school student data and no other', async () => {
-      at = instant();
-      const response = await call(
+    it('returns the own-school data and reads no other school', async () => {
+      const response = await ask(
         'get',
         `/export/students/csv?tenantId=${TENANT_B}&organizationId=${SCHOOL_B}`,
       ).expect(200);
@@ -362,15 +450,6 @@ describe('INV-AUTHZ-558 a read-only school exports its own data', () => {
   it('widens no entitlement on a route that is not a data export', async () => {
     const refused = await call('get', '/reports/templates').expect(403);
     expect(refused.body.error.code).toBe('FEATURE_NOT_ENTITLED');
-  });
-
-  it('exports nothing for a restricted school', async () => {
-    row = account({ tenantStatus: 'suspended' });
-    for (const [verb, path] of [
-      ['get', '/export/students/csv'],
-      ['post', '/exports'],
-    ] as const)
-      await call(verb, path).expect(402);
   });
 
   it.each(WRITE_ROUTES)('%s %s stays refused', async (verb, path) => {

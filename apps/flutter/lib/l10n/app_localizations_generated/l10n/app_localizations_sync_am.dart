@@ -90,4 +90,39 @@ class SyncLocalizationsAm extends SyncLocalizations {
   @override
   String get syncConflictStaysInReview =>
       'This change stays in review. Nothing was changed.';
+
+  @override
+  String get syncConflictUseServer => 'Use the server version';
+
+  @override
+  String get syncConflictDiscardTitle => 'Delete your unsynced change?';
+
+  @override
+  String syncConflictDiscardWarning(String change) {
+    return 'Warning: this permanently removes your unsynced change from this device: $change. The server version stays. This cannot be undone. Copy the details first if you may need them.';
+  }
+
+  @override
+  String get syncConflictDiscarded =>
+      'Your change was removed from this device. The server version stays.';
+
+  @override
+  String get syncConflictAlreadyHandled => 'This change was already updated.';
+
+  @override
+  String get syncPreloadUnavailable =>
+      'Downloading data to use offline is not available.';
+
+  @override
+  String syncRepairNotThisSchool(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count changes on this account are not from your current school and stay on this device.',
+      one:
+          '1 change on this account is not from your current school and stays on this device.',
+    );
+    return '$_temp0';
+  }
 }

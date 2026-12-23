@@ -13,5 +13,12 @@
   "syncResetWarningKept": "{count, plural, =1{1 other unsynced change stays queued on this device.} other{{count} other unsynced changes stay queued on this device.}}",
   "syncResetWarningCopyFirst": "Copy the details first if you may need them.",
   "syncRepairRpoStatement": "Changes that have not synced are stored only on this device. If the device is lost, or its local store is corrupted, before they sync, those changes cannot be recovered.",
-  "syncConflictStaysInReview": "This change stays in review. Nothing was changed."
+  "syncConflictStaysInReview": "This change stays in review. Nothing was changed.",
+  "syncConflictUseServer": "Use the server version",
+  "syncConflictDiscardTitle": "Delete your unsynced change?",
+  "syncConflictDiscardWarning": "Warning: this permanently removes your unsynced change from this device: {change}. The server version stays. This cannot be undone. Copy the details first if you may need them.",
+  "syncConflictDiscarded": "Your change was removed from this device. The server version stays.",
+  "syncConflictAlreadyHandled": "This change was already updated.",
+  "syncPreloadUnavailable": "Downloading data to use offline is not available.",
+  "syncRepairNotThisSchool":"{count, plural, =1{1 change on this account is not from your current school and stays on this device.} other{{count} changes on this account are not from your current school and stay on this device.}}"
 }

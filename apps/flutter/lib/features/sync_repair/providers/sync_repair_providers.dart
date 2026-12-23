@@ -16,6 +16,7 @@ final syncRepairScopeProvider = Provider<SyncRepairScope>((ref) {
     operations: ref.watch(syncQueueProvider).all,
     tenantId: auth.tenantId,
     userId: auth.user?.id,
+    schoolId: auth.organizationId,
   );
 });
 

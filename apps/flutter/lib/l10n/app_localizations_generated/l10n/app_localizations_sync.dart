@@ -203,6 +203,48 @@ abstract class SyncLocalizations {
   /// In en, this message translates to:
   /// **'This change stays in review. Nothing was changed.'**
   String get syncConflictStaysInReview;
+
+  /// No description provided for @syncConflictUseServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the server version'**
+  String get syncConflictUseServer;
+
+  /// No description provided for @syncConflictDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your unsynced change?'**
+  String get syncConflictDiscardTitle;
+
+  /// No description provided for @syncConflictDiscardWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning: this permanently removes your unsynced change from this device: {change}. The server version stays. This cannot be undone. Copy the details first if you may need them.'**
+  String syncConflictDiscardWarning(String change);
+
+  /// No description provided for @syncConflictDiscarded.
+  ///
+  /// In en, this message translates to:
+  /// **'Your change was removed from this device. The server version stays.'**
+  String get syncConflictDiscarded;
+
+  /// No description provided for @syncConflictAlreadyHandled.
+  ///
+  /// In en, this message translates to:
+  /// **'This change was already updated.'**
+  String get syncConflictAlreadyHandled;
+
+  /// No description provided for @syncPreloadUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading data to use offline is not available.'**
+  String get syncPreloadUnavailable;
+
+  /// No description provided for @syncRepairNotThisSchool.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change on this account is not from your current school and stays on this device.} other{{count} changes on this account are not from your current school and stay on this device.}}'**
+  String syncRepairNotThisSchool(int count);
 }
 
 class _SyncLocalizationsDelegate

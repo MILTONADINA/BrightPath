@@ -42,10 +42,17 @@ const _conflictQueueFiles = {
   'lib/core/offline/sync_queue_conflict_mutations.dart',
 };
 
+/// The one caller: the confirmed "use the server version" for one row.
+const _conflictPath =
+    'lib/features/sync_repair/data/sync_conflict_discard.dart';
+
 List<String> conflictDiscarders(Map<String, String> sources) => [
       for (final entry in sources.entries)
         if (!_conflictQueueFiles.contains(entry.key) &&
-            _conflictDiscard.hasMatch(entry.value.replaceAll(_comment, '')))
+            _conflictDiscard
+                    .allMatches(entry.value.replaceAll(_comment, ''))
+                    .length >
+                (entry.key == _conflictPath ? 1 : 0))
           entry.key,
     ];
 
@@ -93,8 +100,20 @@ void main() {
     );
   });
 
-  test('no production file discards a conflicted row outside the queue', () {
-    expect(conflictDiscarders(_productionSources()), isEmpty);
+  test('only the confirmed one-row path discards a conflicted row', () {
+    final sources = _productionSources();
+
+    expect(conflictDiscarders(sources), isEmpty);
+    expect(_conflictDiscard.allMatches(sources[_conflictPath]!), hasLength(1));
+    expect(sources[_conflictPath], contains('discardConflictById('));
+    expect(
+      conflictDiscarders({
+        ...sources,
+        _conflictPath:
+            '${sources[_conflictPath]}\nfinal again = q.discardConflicted;',
+      }),
+      [_conflictPath],
+    );
   });
 
   test('a conflict discard call or tear-off fails the census', () {

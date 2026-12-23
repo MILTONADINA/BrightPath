@@ -92,6 +92,11 @@ class SyncConflictRow extends StatelessWidget {
       );
 }
 
+/// The change named for a person: its kind, a safe summary and its reference.
+String describeConflictedChange(SyncOperation operation) =>
+    '${_operationLabel(operation.table)}, ${_safeSummary(operation)}, '
+    'reference ${_shortReference(operation.id)}';
+
 String _safeSummary(SyncOperation operation) {
   switch (operation.table) {
     case 'grades':

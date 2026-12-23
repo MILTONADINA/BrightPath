@@ -159,6 +159,7 @@ void main() {
         operations: queue.all,
         tenantId: _tenant,
         userId: 'teacher-a',
+        schoolId: 'org-a',
       );
       expect(scope.unsyncedCount, 2);
       expect(scope.failedCount, 1);
@@ -190,6 +191,7 @@ void main() {
           operations: queue.all,
           tenantId: _tenant,
           userId: 'teacher-a',
+          schoolId: 'org-a',
         ),
         api: SyncRepairApi(RecordingApiClient()),
         discardOwnFailed: (userId, tenantId) =>
@@ -209,6 +211,7 @@ void main() {
           operations: queue.all,
           tenantId: _tenant,
           userId: 'teacher-a',
+          schoolId: 'org-a',
         ),
         api: SyncRepairApi(unacknowledgedApi),
         discardOwnFailed: (userId, tenantId) =>
@@ -252,6 +255,7 @@ void main() {
           operations: queue.all,
           tenantId: _tenant,
           userId: 'teacher-a',
+          schoolId: 'org-a',
         ),
         api: AdvisoryServer().api,
         discardOwnFailed: (userId, tenantId) =>
@@ -371,6 +375,7 @@ void main() {
         operations: queue.all,
         tenantId: _tenant,
         userId: 'teacher-a',
+        schoolId: 'org-a',
       );
       expect(repairScope.unsyncedCount, 4);
       expect(

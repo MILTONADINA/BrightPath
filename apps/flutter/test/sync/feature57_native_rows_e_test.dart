@@ -168,6 +168,7 @@ void main() {
               () => FakeAuthNotifier(
                 fakeUserId: 'teacher-a',
                 fakeTenantId: _tenant,
+                fakeOrganizationId: 'org-a',
               ),
             ),
             apiClientProvider.overrideWithValue(
@@ -274,6 +275,7 @@ void main() {
               () => FakeAuthNotifier(
                 fakeUserId: 'teacher-a',
                 fakeTenantId: _tenant,
+                fakeOrganizationId: 'org-a',
               ),
             ),
             apiClientProvider.overrideWithValue(

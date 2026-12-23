@@ -127,7 +127,8 @@ class _StubApiClient implements ApiClient {
 }
 
 class SwitchingAuth extends FakeAuthNotifier {
-  SwitchingAuth() : super(fakeUserId: 'user-a');
+  SwitchingAuth({super.fakeOrganizationId = 'org-a'})
+      : super(fakeUserId: 'user-a');
 
   void switchTo(String userId) {
     state = state.copyWith(
@@ -153,6 +154,7 @@ SyncOperation queuedOp(
       table: 'messages',
       entityId: 'entity-$id',
       tenantId: tenantId,
+      organizationId: 'org-a',
       userId: userId,
       data: {'content': 'body-$id'},
     );
@@ -218,7 +220,11 @@ Future<GoRouter> pumpBannerApp(
     ProviderScope(
       overrides: [
         authProvider.overrideWith(
-          auth ?? () => FakeAuthNotifier(fakeUserId: 'user-a'),
+          auth ??
+              () => FakeAuthNotifier(
+                    fakeUserId: 'user-a',
+                    fakeOrganizationId: 'org-a',
+                  ),
         ),
         syncQueueProvider.overrideWithValue(queue),
         syncStateProvider.overrideWithValue(const SyncState(failedCount: 1)),

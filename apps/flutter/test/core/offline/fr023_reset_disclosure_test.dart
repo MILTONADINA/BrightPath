@@ -21,6 +21,7 @@ SyncOperation _op(String id, String userId, {String tenantId = 'tenant-1'}) =>
       table: 'messages',
       entityId: 'entity-$id',
       tenantId: tenantId,
+      organizationId: 'org-a',
       userId: userId,
       data: const {'content': 'x'},
     );

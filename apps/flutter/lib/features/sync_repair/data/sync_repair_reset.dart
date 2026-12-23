@@ -27,6 +27,7 @@ typedef SyncRepairDeviceState = ({
   Iterable<SyncOperation> operations,
   String? tenantId,
   String? userId,
+  String? schoolId,
 });
 
 class SyncRepairResetResult {
@@ -85,13 +86,16 @@ Future<SyncRepairResetResult> resetOwnFailedIntents({
   }
   SyncRepairResetOutcome? stopReason() {
     final now = readDevice();
-    if (now.tenantId != tenantId || now.userId != userId) {
+    if (now.tenantId != tenantId ||
+        now.userId != userId ||
+        now.schoolId != scope.schoolId) {
       return SyncRepairResetOutcome.principalChanged;
     }
     final failed = buildSyncRepairScope(
       operations: now.operations,
       tenantId: tenantId,
       userId: userId,
+      schoolId: scope.schoolId,
     ).failedIds;
     if (!scope.failedIds.containsAll(failed)) {
       return SyncRepairResetOutcome.changed;

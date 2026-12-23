@@ -33,7 +33,7 @@ class SyncRepairScreen extends ConsumerStatefulWidget {
 class _SyncRepairScreenState extends ConsumerState<SyncRepairScreen> {
   bool _busy = false;
 
-  Future<void> _export(Iterable<SyncOperation>? operations) =>
+  Future<void> _export(Iterable<SyncOperation> operations) =>
       copyFailedSyncOperations(
         context,
         ref,
@@ -77,6 +77,7 @@ class _SyncRepairScreenState extends ConsumerState<SyncRepairScreen> {
             operations: container.read(syncQueueProvider).all,
             tenantId: now.tenantId,
             userId: now.user?.id,
+            schoolId: now.organizationId,
           );
         },
         discardOwnFailed: (userId, tenantId) =>
@@ -147,7 +148,9 @@ class _SyncRepairScreenState extends ConsumerState<SyncRepairScreen> {
               key: const ValueKey('repair-export'),
               icon: const Icon(Icons.copy),
               label: Text(l10n.syncRepairExport),
-              onPressed: scope.failedCount == 0 ? null : () => _export(null),
+              onPressed: scope.failedCount == 0
+                  ? null
+                  : () => _export(scope.ownUnsynced),
             ),
           if (policy.quarantine)
             OutlinedButton.icon(

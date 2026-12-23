@@ -42,6 +42,7 @@ SyncOperation _op(String id, String userId, SyncStatus status) => SyncOperation(
       entityId: 'entity-$id',
       data: {'id': 'entity-$id'},
       tenantId: 'tenant-1',
+      organizationId: 'org-a',
       userId: userId,
       status: status,
       timestamp: 1700000000000,
@@ -55,6 +56,7 @@ SyncRepairScope _scope() => buildSyncRepairScope(
       ],
       tenantId: 'tenant-1',
       userId: 'user-a',
+      schoolId: 'org-a',
     );
 
 Widget _host(
@@ -65,7 +67,12 @@ Widget _host(
     ProviderScope(
       overrides: [
         if (queue != null) syncQueueProvider.overrideWithValue(queue),
-        authProvider.overrideWith(() => FakeAuthNotifier(fakeUserId: 'user-a')),
+        authProvider.overrideWith(
+          () => FakeAuthNotifier(
+            fakeUserId: 'user-a',
+            fakeOrganizationId: 'org-a',
+          ),
+        ),
         syncRepairScopeProvider.overrideWithValue(_scope()),
         syncRepairPolicyProvider.overrideWithValue(policy),
         syncRepairApiProvider.overrideWithValue(api),

@@ -58,6 +58,13 @@ class SyncRepairDisclosureSection extends StatelessWidget {
               key: const ValueKey('repair-locked-foreign'),
             ),
           ],
+          if (scope.otherSchoolCount > 0) ...[
+            const SizedBox(height: 8),
+            Text(
+              context.syncL10n.syncRepairNotThisSchool(scope.otherSchoolCount),
+              key: const ValueKey('repair-other-school'),
+            ),
+          ],
         ],
       ),
     );

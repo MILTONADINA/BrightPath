@@ -26,6 +26,7 @@ SyncOperation _op(
       entityId: 'entity-$id',
       data: {'id': 'entity-$id'},
       tenantId: tenantId,
+      organizationId: 'org-a',
       userId: userId,
       status: status,
       timestamp: timestamp,
@@ -53,11 +54,19 @@ class _FakeRepairApi implements SyncRepairApi {
 
 const _allow = SyncRepairPolicy(resetFailed: true);
 
-SyncRepairDeviceState _device(List<SyncOperation> ops) =>
-    (operations: ops, tenantId: 'tenant-1', userId: 'user-a');
+SyncRepairDeviceState _device(List<SyncOperation> ops) => (
+      operations: ops,
+      tenantId: 'tenant-1',
+      userId: 'user-a',
+      schoolId: 'org-a',
+    );
 
 SyncRepairScope _scope(List<SyncOperation> ops) => buildSyncRepairScope(
-    operations: ops, tenantId: 'tenant-1', userId: 'user-a',);
+      operations: ops,
+      tenantId: 'tenant-1',
+      userId: 'user-a',
+      schoolId: 'org-a',
+    );
 
 void main() {
   final ops = [
@@ -73,8 +82,10 @@ void main() {
       final scope = _scope(ops);
       expect(scope.unsyncedCount, 2);
       expect(scope.lockedForeignCount, 2);
-      expect(scope.ownUnsynced.map((op) => op.id),
-          isNot(contains('foreign-user')),);
+      expect(
+        scope.ownUnsynced.map((op) => op.id),
+        isNot(contains('foreign-user')),
+      );
     });
 
     test('recovery point is the oldest own unsynced intent', () {
@@ -90,6 +101,7 @@ void main() {
         operations: ops,
         tenantId: 'tenant-1',
         userId: null,
+        schoolId: 'org-a',
       );
       expect(scope.unsyncedCount, 0);
       expect(scope.lockedForeignCount, 4);

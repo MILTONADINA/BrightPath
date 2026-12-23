@@ -1,0 +1,100 @@
+{
+  "verdict": "FIX",
+  "head": "ce107d32b12e04fcac83e304bde07c8bfdcac535",
+  "base": "d3a378682f93495fe3a07b3ab8bf55bc7d53a4c8",
+  "summary": "The effective-mark behaviour holds for every reader checked and its spec tests pass. One defect needs a further round: the new census spec reads outside backend/ from the canonical jest lane. No tenant or school boundary crossing, authority change, admission or money change found.",
+  "findings": [
+    {
+      "file": "backend/src/attendance/attendance-effective-mark.census.spec.ts",
+      "line": 11,
+      "clause": "INV-VERIFY-097",
+      "severity": "medium",
+      "command": "read census.spec.ts lines 11-12 and 83 against PLATFORM_INVARIANTS_SPEC.md line 17990 and scripts/check-backend-jest-mount-scope.mjs (not executed: the owner order excludes gate sections and probes)",
+      "last_line": "const REPO = resolve(__dirname, '../../..');",
+      "what": "The spec is *.spec.ts, so the canonical jest config collects it, and it walks REPO/backend/src and REPO/supabase/functions. The canonical backend run mounts only backend/, where those paths do not exist, so readdirSync throws inside the describe body and the suite fails; INV-VERIFY-097 forbids the read and the gate [84] mount-scope check exists to refuse it. It passes on a full checkout (2 passed), which is why it looked green. Fix: move it to *.repo-contract.test.ts so jest.repo-contract.config.js runs it."
+    },
+    {
+      "file": "supabase/functions/get-attendance-report/index.ts",
+      "line": 393,
+      "clause": "feature 31 rule 14 (features/feature-31-record-boundaries.md:153), INV-CONTRACT-008",
+      "severity": "low",
+      "command": "read of the three report functions' error paths (not executed against a database without the tables)",
+      "last_line": "status: 500,",
+      "what": "Rule 14 says the answer while the correction tables are not applied is the named 503. get-attendance-report, generate-pdf-report (index.ts:526) and generate-student-report (index.ts:325) answer their generic 500. They fail closed (no stored mark is shown), and the builder states this in design_choices; either name the 503 or narrow the rule to the backend."
+    },
+    {
+      "file": "features/feature-31-record-boundaries.md",
+      "line": 150,
+      "clause": "feature 31 rule 11; CLAUDE.md rules 9 and 10",
+      "severity": "low",
+      "command": "search backend/openapi.json for original_status",
+      "last_line": "0 occurrences",
+      "what": "The API answers original_status, but no DTO or OpenAPI shape publishes it, so no generated client can name it and no portal screen shows the original beside a corrected mark. The original is kept and is in the raw answer and the learner export. Publish the field before the correction operations are enabled; the screen stays an owner question."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "1 spec first: effective mark, original kept, no silent change after approval",
+      "result": "proven",
+      "evidence": "feature 31 rules 10-14, committed (26cceb2e) before the tests (09500d3d). Commit 3664d4e2 narrowed rule 11 to what is built (entry reads and the export name the original); consistent with the brief."
+    },
+    {
+      "criterion": "2 one test per reader; approval records the corrected value; correction on an approved register refused",
+      "result": "proven",
+      "command": "pnpm --filter backend exec jest -c jest.repo-contract.config.js src/attendance/attendance-effective-mark.readers.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "Tests:       29 passed, 29 total",
+      "note": "The rules file's plain command finds no tests for this file (testRegex *.spec.ts); it needs the repo-contract config. An 'Postgres idle client error: Connection terminated unexpectedly' line is logged; the suite passes."
+    },
+    {
+      "criterion": "2 helper behaviour, fail closed without the corrections",
+      "result": "proven",
+      "command": "pnpm --filter backend exec jest src/attendance/attendance-effective-mark.helper.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       7 passed, 7 total"
+    },
+    {
+      "criterion": "3 one helper used by every reader; census fails on a new reader",
+      "result": "behaviour proven; census test placed in the wrong lane (finding 1)",
+      "command": "pnpm --filter backend exec jest src/attendance/attendance-effective-mark.census.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       2 passed, 2 total",
+      "note": "Also read: no migration defines a view or function that selects from attendance_entries, the portal has no direct table read, and the delta pull and offline pack read no attendance. The edge functions carry their own copy of the rule."
+    },
+    {
+      "criterion": "3 edge report readers",
+      "result": "proven with fake clients only",
+      "command": "bash scripts/test-edge-functions.sh <file> (Deno 2.9.0; a scratch shim set DENO_CERT to the proxy CA bundle, wrapper unchanged)",
+      "last_line": "student report: ok | 9 passed | 0 failed; class report: ok | 17 passed | 0 failed; PDF report: ok | 9 passed | 0 failed; shared helper: ok | 3 passed | 0 failed"
+    },
+    {
+      "criterion": "4 correction and reopen disabled, on no release list or profile; approval route entry named",
+      "result": "proven",
+      "command": "pnpm --filter backend exec jest src/release-catalogue/fragments/attendance-register-correction.entries.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       4 passed, 4 total",
+      "note": "The diff adds only two inventory rows to operation-catalogue.json. No typed entry exists for PATCH /api/v1/attendance/records/:id, as the builder reports; the joiner decides."
+    },
+    {
+      "criterion": "5 tenant and school predicates on every correction read; no stored mark rewritten or deleted; no migration edited",
+      "result": "proven",
+      "evidence": "Relation loads predicate tenant_id and match the school in effectiveEntry (backend/src/attendance/attendance-effective-mark.helper.ts:60); raw SQL predicates tenant, school and entry; edge reads filter the embed by the caller's tenant and match the entry's school. In-place and sync writers leave a corrected status unwritten or refuse. The diff touches no migration."
+    },
+    {
+      "criterion": "done means registered",
+      "result": "proven",
+      "command": "node scripts/generate-operation-catalogue.mjs --check",
+      "last_line": "sha256:3803999cff44294914d03f502d3c2f2acee82bed1d692893fbe66bfbc8602599 count=3328 unclassified=67 check"
+    }
+  ],
+  "checks": {
+    "backend tsc --noEmit --incremental false": "exit 0",
+    "python3 scripts/code-quality-subgates.py unbounded-queries": "PASS: 8284 backend files, 1696 findMany calls, zero unbounded",
+    "python3 scripts/code-quality-subgates.py god-files": "PASS: 8233 source files scanned with four per-tree floors"
+  },
+  "changed_assertions_reviewed": "The changed lines of the older backend specs were read: added correction-read mocks, expected queries that now include the correction read, one raw-SQL argument index, one include constant turned into a function. No assertion removed or weakened. Those specs were not rerun.",
+  "not_done": [
+    "The builder's inherited_red list was not rerun or judged (catalogue census pins, dto-invariants on base_version_no, response-projection ceiling and others): not spec tests of this piece, and no suite or gate section was run.",
+    "The canonical Docker backend run, gate [84] and the OpenAPI freshness check were not run.",
+    "The edge embedded read and its embedded tenant filter are not proven against a real PostgREST.",
+    "The edge functions were not type checked (the test wrapper runs with --no-check).",
+    "Deploy order remains as the builder states: migration 20261223120000 before this code, or backend attendance reads answer 503 and the three report functions 500."
+  ],
+  "owner_questions": []
+}

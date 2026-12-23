@@ -1,9 +1,9 @@
 {
   "verdict": "DONE",
   "brief": "lead-repair-cross-tenant-target-ids (ledger BM-059)",
-  "base": "db162397a75c9f4f3fbd049c687ce484b5f3fef7 (dev; had not moved from the pin)",
+  "base": "db162397a75c9f4f3fbd049c687ce484b5f3fef7 (dev head when the branch was made). dev has since moved to bda4527579; no file is changed on both sides, a merge-tree check is clean, and dev does not use INV-TENANCY-100. Not merged; checks were not rerun on it.",
   "branch": "fix/cross-tenant-target-ids-20261223",
-  "head": "the commit that adds this file; code head 69e1e2eebb",
+  "head": "tip of the branch; code head 69e1e2eebb",
   "spec": [
     "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md INV-TENANCY-100",
     "features/feature-23-library.md (Seat holder scope row)",

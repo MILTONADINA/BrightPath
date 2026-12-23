@@ -4,8 +4,22 @@
   "base": "938a1fcd82",
   "branch": "feature/cloud-p1-16-rows-gates45-20261222",
   "head_before_report": "4b2ff8a76f",
-  "rows_proven": ["G4.5", "G5.3"],
-  "rows_not_proven": ["G4.1", "G4.6", "G4.7", "G5.1", "G5.4", "G5.5", "G5.6", "G5.7", "G5.8"],
+  "rows_with_a_counting_title_added": [
+    "G4.5",
+    "G5.3"
+  ],
+  "row_status_note": "A counting title is test evidence for part or all of a row's sentence (see limits). Both rows stay PENDING: the ledger closer for G4.5 is OWNER and for G5.3 is BROWSER.",
+  "rows_not_proven": [
+    "G4.1",
+    "G4.6",
+    "G4.7",
+    "G5.1",
+    "G5.4",
+    "G5.5",
+    "G5.6",
+    "G5.7",
+    "G5.8"
+  ],
   "spec_map": [
     {
       "criterion": "G4.5",
@@ -14,7 +28,7 @@
       "red": "No red: the behaviour already exists on the base and no product code changed for this row. No mutation proof was run (owner order: no mutants). The backend file first failed 3 of 3 with 404 because the test had not overridden two more shipped guards; that was a test setup fault.",
       "green": "backend: 'Tests: 3 passed, 3 total'; portal: 'Tests 1 passed (1)'",
       "code": "backend/src/files/g45-upload-lifecycle-http.spec.ts; apps/portal/src/tests/lib/files/g45-reservation-upload-client.test.ts",
-      "limits": "Guards are overridden in the backend test (release 1 admits no upload route; the shipped refusal is proven by files/g45-upload-path-census.spec.ts). Storage, database and scanner are fakes."
+      "limits": "Covers the lifecycle order, the server choosing the address, the stored-byte check and the assignment client. It does not cover the sentence 'clients never choose or list provider paths' for the whole portal: apps/portal/src/lib/api/storage.ts:49 listFiles takes a client bucket and path (no caller found), and legacy multipart helpers remain at apps/portal/src/lib/api/documents.ts:119-160 and apps/portal/src/lib/api/lms/extended.ts:31 (BP-BLUEPRINT-0064-R04-AC-001 counts legacy paths against conformance even when contained). The scanner is unconfigured (OWNER-FILE-001) and the first-release file exclusion is unsigned. Guards are overridden in the backend test (release 1 admits no upload route; the shipped refusal is proven by files/g45-upload-path-census.spec.ts). Storage, database and scanner are fakes."
     },
     {
       "criterion": "G5.3",
@@ -55,9 +69,9 @@
     },
     {
       "row": "G5.5",
-      "why": "The row ledger records that runtime revocation against a built artifact needs a catalogue decision and the owner's boot-policy material (docs/evidence/preflight-g5-5-projection-revocation-20261203.md, N1 and N2).",
+      "why": "Two reasons. The test below fails for role holders, and runtime revocation against a built artifact needs a catalogue decision and the owner's boot-policy material (docs/evidence/preflight-g5-5-projection-revocation-20261203.md, N1 and N2). Not fixed: GET /me/capabilities is refused in a release artifact today (finding F1 there), so moving role holders onto the projection needs that decision first.",
       "needs": "Owner boot-policy material, a decision on cataloguing GET /me/capabilities (finding F1 there) and an installed stack.",
-      "observed": "Read from code, no test run: for a principal with legacy roles, apps/portal/src/hooks/useCapabilities/useCapabilities.ts:70 admits a deep link from the client role table before it consults the current capability projection (line 71), so client navigation for role holders is not current-capability scoped. Not changed: the projection route is refused in a release artifact today, so moving role holders onto it would need that decision first."
+      "failing_test_not_committed": "Real RBACRoute and useCapabilities, MODE=production, /teacher/attendance (an enabled screen), current capability projection ready and admitting nothing. 'G5.5 a principal with no role and no current capability is refused' passed; 'G5.5 a role holder with no current capability is refused' failed with 'AssertionError: expected <div></div> to be null' ('Tests 1 failed | 1 passed (2)'). apps/portal/src/hooks/useCapabilities/useCapabilities.ts:69 admits the link from the client role table before line 70 consults the projection. This is client presentation only; the backend still authorizes each call."
     },
     {
       "row": "G5.6",
@@ -79,7 +93,8 @@
   "commits": [
     "91d0c44f78 fix(portal): do not queue a write made offline and send it on reconnect",
     "4b2ff8a76f test(p1-16): G4.5 row proof for the private upload lifecycle",
-    "this report (the commit after 4b2ff8a76f)"
+    "31bae178a6 docs(p1-16): report for the Gate 4 and 5 row proofs",
+    "one more report correction commit (the branch head)"
   ],
   "migrations": [],
   "checks": {
@@ -88,7 +103,8 @@
     "unbounded_queries": "PASS: 8273 backend files, 1695 findMany calls, zero unbounded",
     "god_files": "PASS: 8233 source files scanned with four per-tree floors",
     "row_ledger_test": "node --test docs/evidence/cloud-build-p1-16-ledger.test.mjs: # pass 74, # fail 0",
-    "not_run": "No gate sections, whole suites, Docker or browser runs (owner order)."
+    "not_run": "No gate sections, whole suites, Docker or browser runs (owner order).",
+    "existing_test_of_query_defaults": "src/tests/production-readiness/performance-security.test.ts: Tests 12 passed (12); unchanged"
   },
   "owner_must_add": [
     "Join step, map existing_titles.with_row_label_and_requirement_id for G4.5: 'backend/src/files/g45-upload-lifecycle-http.spec.ts: G4.5 API-FILE-001 an upload is attachable only after reserve, transfer, confirm into quarantine, scan and a separate attach'",
@@ -103,7 +119,7 @@
     "Upload exclusion for the first release is still unsigned. Default taken: G4.5 is proven on the private lifecycle in source; nothing is enabled or admitted."
   ],
   "design_choices": [
-    "A row got no title when its own sentence needs something only an owner, host, device or Docker can supply, even where part of it is testable.",
+    "A title was added where a test through real code passes and needs no owner, host, device or Docker, with what it leaves out under limits; a row whose sentence still needs one of those, or whose test fails, got none. The ledger closer alone did not decide it (G4.5 is closer OWNER, for the alternative of signing the file exclusion).",
     "The G5.3 defect was fixed rather than left failing, under the owner order to fix the cause of a red you hold. The fix is one app-wide default on the only application QueryClient: every write without its own setting is now sent at once and fails offline instead of waiting. Only the G5.3 test, the type checks and the two pre-push checks were run against it.",
     "The G4.1 defect was left unfixed: one route would not change the row, and route changes would require regenerating openapi.json and the clients.",
     ".claude/skills/row-proof/SKILL.md, named by the brief, was not on the base or the briefs branch; the brief's own definition was followed."

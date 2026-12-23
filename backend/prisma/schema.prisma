@@ -7300,6 +7300,7 @@ model tenants {
   rights_access_exports                             rights_access_exports[]
   rights_export_capabilities                        rights_export_capabilities[]
   subscription_policies                  subscription_policies[]
+  access_write_fences access_write_fences[]
 
   @@index([country_preset_id], map: "idx_tenants_country_preset_id")
   @@index([created_at(sort: Desc)], map: "idx_tenants_created_at")
@@ -21730,6 +21731,21 @@ model access_grants {
   @@unique([tenant_id, intent_id], map: "access_grants_tenant_intent_key")
   @@index([tenant_id, principal_id, status, effective_from], map: "idx_access_grants_principal_window")
   @@index([tenant_id, organization_id, id], map: "idx_access_grants_org_keyset")
+  @@schema("public")
+}
+
+/// FEATURE-30 FR-019 (migration 20261223215300): one row per school and per person that
+/// every grant writer and every removal writes, so a concurrent write aborts the removal.
+/// It carries no authority and no history. subject_kind has a database check constraint,
+/// and row level security denies every direct client role.
+model access_write_fences {
+  tenant_id    String  @db.Uuid
+  subject_kind String  @db.VarChar(8)
+  subject_id   String  @db.Uuid
+  writes       BigInt  @default(1)
+  tenants      tenants @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([tenant_id, subject_kind, subject_id])
   @@schema("public")
 }
 

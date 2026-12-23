@@ -28,9 +28,7 @@ import {
   PLATFORM_OPERATORS,
   REFUSING_PLATFORM_OPERATORS,
 } from '../common/security-content/governed-record.helper';
-import { RedirectAllowlistLifecycleController } from '../common/security-content/redirect-allowlist-lifecycle.controller';
 import { RedirectAllowlistLifecycleModule } from '../common/security-content/redirect-allowlist-lifecycle.module';
-import { SecurityProfileLifecycleController } from '../common/session-custody/security-profile-lifecycle.controller';
 import { SecurityProfileLifecycleModule } from '../common/session-custody/security-profile-lifecycle.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
@@ -66,16 +64,6 @@ const WAVE: Array<[string, Type<unknown>, Array<Type<object>>]> = [
       FacilitySafetyDecisionsController,
       SecurityRoundAssignmentsController,
     ],
-  ],
-  [
-    'SecurityProfileLifecycleModule',
-    SecurityProfileLifecycleModule,
-    [SecurityProfileLifecycleController],
-  ],
-  [
-    'RedirectAllowlistLifecycleModule',
-    RedirectAllowlistLifecycleModule,
-    [RedirectAllowlistLifecycleController],
   ],
   ['AuditModule', AuditModule, [OperationEvidencePublicationsController]],
   [
@@ -205,7 +193,7 @@ describe('AC2 every wave route is refused in a release runtime', () => {
 
   it('answers RELEASE_AUTHORITY_UNAVAILABLE on all of them', async () => {
     const routes = controllers.flatMap(routesOf);
-    expect(routes.length).toBeGreaterThan(30);
+    expect(routes).toHaveLength(26);
     const previous = process.env.NODE_ENV;
     process.env.NODE_ENV = 'production';
     try {

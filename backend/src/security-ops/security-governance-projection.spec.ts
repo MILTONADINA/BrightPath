@@ -1,7 +1,5 @@
 import 'reflect-metadata';
 import type { Type } from '@nestjs/common';
-import { RedirectAllowlistLifecycleController } from '../common/security-content/redirect-allowlist-lifecycle.controller';
-import { SecurityProfileLifecycleController } from '../common/session-custody/security-profile-lifecycle.controller';
 import {
   RESPONSE_DTO_KEY,
   declaredResponseKeys,
@@ -14,8 +12,6 @@ const ROUTES = ['draft', 'publish', 'drafts', 'versions', 'inForce'] as const;
 const CONTROLLERS = [
   SecurityEntryProceduresController,
   SecurityRetentionPoliciesController,
-  SecurityProfileLifecycleController,
-  RedirectAllowlistLifecycleController,
 ];
 const bound = (controller: { prototype: object }, route: string) =>
   Reflect.getMetadata(

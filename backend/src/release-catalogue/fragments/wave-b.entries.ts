@@ -33,11 +33,6 @@ function waveBEntries(): CatalogueEntry[] {
     'release-applicability',
     'tenant-school-predicate',
   ];
-  const platform = [
-    'supabase-session',
-    'release-applicability',
-    'platform-operator',
-  ];
   const schoolScope =
     'one school of the caller tenant, derived from the caller membership or the stored record';
   const published =
@@ -125,92 +120,6 @@ function waveBEntries(): CatalogueEntry[] {
           'security.retention_policy.in_force.read',
           'GET /api/v1/security-ops/retention-policies/in-force',
           'read the retention policy in force for one record kind',
-          'the version in force or a not-available state',
-        ],
-      ],
-    },
-    {
-      requirement: 'BP-BLUEPRINT-0156-001',
-      acceptance: ['BP-BLUEPRINT-0156-AC-001'],
-      scope: 'PUBLICATION',
-      authentication: 'CONTROL_PLANE',
-      data: 'PLATFORM_SECURITY_CONFIGURATION',
-      gates: platform,
-      resource: 'the server deployment publication; no tenant data',
-      duty: 'one platform operator drafts; a different operator approves',
-      recovery: published,
-      rows: [
-        [
-          'platform.security_profile.draft.create',
-          'POST /api/v1/platform/security-profiles/drafts',
-          'draft one security profile version',
-          'the stored draft',
-        ],
-        [
-          'platform.security_profile.publish',
-          'POST /api/v1/platform/security-profiles/drafts/:draftId/publish',
-          'approve one security profile draft as a second operator',
-          'the publication record',
-        ],
-        [
-          'platform.security_profile.draft.read',
-          'GET /api/v1/platform/security-profiles/drafts',
-          'list the drafts of one security profile',
-          'a bounded page of drafts',
-        ],
-        [
-          'platform.security_profile.version.read',
-          'GET /api/v1/platform/security-profiles/versions',
-          'list the published versions of one security profile',
-          'a bounded page of versions',
-        ],
-        [
-          'platform.security_profile.in_force.read',
-          'GET /api/v1/platform/security-profiles/in-force',
-          'read the security profile version the deployment is bound to',
-          'the bound version',
-        ],
-      ],
-    },
-    {
-      requirement: 'BP-BLUEPRINT-0423-001',
-      acceptance: ['BP-BLUEPRINT-0423-AC-001'],
-      scope: 'PUBLICATION',
-      authentication: 'CONTROL_PLANE',
-      data: 'PLATFORM_SECURITY_CONFIGURATION',
-      gates: platform,
-      resource: 'the server deployment publication; no tenant data',
-      duty: 'one platform operator drafts; a different operator approves',
-      recovery: published,
-      rows: [
-        [
-          'platform.redirect_allowlist.draft.create',
-          'POST /api/v1/platform/redirect-allowlist/drafts',
-          'draft one complete redirect origin list for a surface',
-          'the stored draft',
-        ],
-        [
-          'platform.redirect_allowlist.publish',
-          'POST /api/v1/platform/redirect-allowlist/drafts/:draftId/publish',
-          'approve one redirect allowlist draft as a second operator',
-          'the publication record',
-        ],
-        [
-          'platform.redirect_allowlist.draft.read',
-          'GET /api/v1/platform/redirect-allowlist/drafts',
-          'list the redirect allowlist drafts of one surface',
-          'a bounded page of drafts',
-        ],
-        [
-          'platform.redirect_allowlist.version.read',
-          'GET /api/v1/platform/redirect-allowlist/versions',
-          'list the published redirect allowlist versions of one surface',
-          'a bounded page of versions',
-        ],
-        [
-          'platform.redirect_allowlist.in_force.read',
-          'GET /api/v1/platform/redirect-allowlist/in-force',
-          'read the redirect origins in force for one surface',
           'the version in force or a not-available state',
         ],
       ],

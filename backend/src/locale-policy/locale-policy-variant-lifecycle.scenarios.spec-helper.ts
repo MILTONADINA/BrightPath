@@ -171,6 +171,7 @@ export function variantScenarios(db: () => PrismaService): void {
     const facts = (id: string) =>
       db().control_plane_audit_facts.findMany({
         where: { resource_id: id },
+        take: 10,
       });
     await expect(facts(draft.id)).resolves.toMatchObject([
       { action: 'LOCALE_VARIANT_DRAFT', actor_id: DRAFTER },

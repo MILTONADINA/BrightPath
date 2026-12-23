@@ -101,9 +101,11 @@ export class LocalePolicyJurisdictionLifecycleService {
     query: LocalePolicyJurisdictionPageQueryDto,
   ) {
     await this.requireReader(actorId);
-    const rows = await this.prisma.jurisdiction_profile_drafts.findMany(
-      keysetArgs({ tenant_id: query.tenant_id }, query),
-    );
+    const { take, ...page } = keysetArgs({ tenant_id: query.tenant_id }, query);
+    const rows = await this.prisma.jurisdiction_profile_drafts.findMany({
+      ...page,
+      take,
+    });
     return recordPage(rows, query.limit, jurisdictionDraftView);
   }
 
@@ -112,9 +114,11 @@ export class LocalePolicyJurisdictionLifecycleService {
     query: LocalePolicyJurisdictionPageQueryDto,
   ) {
     await this.requireReader(actorId);
-    const rows = await this.prisma.jurisdiction_profile_publications.findMany(
-      keysetArgs({ tenant_id: query.tenant_id }, query),
-    );
+    const { take, ...page } = keysetArgs({ tenant_id: query.tenant_id }, query);
+    const rows = await this.prisma.jurisdiction_profile_publications.findMany({
+      ...page,
+      take,
+    });
     return recordPage(rows, query.limit, jurisdictionPublicationView);
   }
 

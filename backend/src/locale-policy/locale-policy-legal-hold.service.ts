@@ -83,9 +83,14 @@ export class LocalePolicyLegalHoldService {
     actor: LocalePolicyActor,
     query: LocalePolicyLegalHoldPageQueryDto,
   ) {
-    const rows = await this.prisma.privacy_legal_holds.findMany(
-      keysetArgs(this.scoped(actor, query.organization_id), query),
+    const { take, ...page } = keysetArgs(
+      this.scoped(actor, query.organization_id),
+      query,
     );
+    const rows = await this.prisma.privacy_legal_holds.findMany({
+      ...page,
+      take,
+    });
     return recordPage(rows, query.limit, holdView);
   }
 
@@ -93,9 +98,14 @@ export class LocalePolicyLegalHoldService {
     actor: LocalePolicyActor,
     query: LocalePolicyLegalHoldPageQueryDto,
   ) {
-    const rows = await this.prisma.privacy_legal_hold_drafts.findMany(
-      keysetArgs(this.scoped(actor, query.organization_id), query),
+    const { take, ...page } = keysetArgs(
+      this.scoped(actor, query.organization_id),
+      query,
     );
+    const rows = await this.prisma.privacy_legal_hold_drafts.findMany({
+      ...page,
+      take,
+    });
     return recordPage(rows, query.limit, holdDraftView);
   }
 

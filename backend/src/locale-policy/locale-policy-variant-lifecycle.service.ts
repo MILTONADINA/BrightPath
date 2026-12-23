@@ -92,18 +92,22 @@ export class LocalePolicyVariantLifecycleService {
 
   async listDrafts(actorId: string, query: LocalePolicyRecordPageQueryDto) {
     await this.requireReader(actorId);
-    const rows = await this.prisma.institution_schema_variant_drafts.findMany(
-      keysetArgs({}, query),
-    );
+    const { take, ...page } = keysetArgs({}, query);
+    const rows = await this.prisma.institution_schema_variant_drafts.findMany({
+      ...page,
+      take,
+    });
     return recordPage(rows, query.limit, variantDraftView);
   }
 
   async listPublished(actorId: string, query: LocalePolicyRecordPageQueryDto) {
     await this.requireReader(actorId);
+    const { take, ...page } = keysetArgs({}, query);
     const rows =
-      await this.prisma.institution_schema_variant_publications.findMany(
-        keysetArgs({}, query),
-      );
+      await this.prisma.institution_schema_variant_publications.findMany({
+        ...page,
+        take,
+      });
     return recordPage(rows, query.limit, variantPublicationView);
   }
 

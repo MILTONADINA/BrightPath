@@ -19,6 +19,11 @@ vi.mock('@/lib/backend-api', () => ({
   },
 }));
 
+// The enrolment section (FR-039) shows nothing until a projection admits it.
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
+  useCapabilityProjection: () => ({ status: 'loading' }),
+}));
+
 import CohortVersionsPage from './CohortVersionsPage';
 
 expect.extend(toHaveNoViolations);

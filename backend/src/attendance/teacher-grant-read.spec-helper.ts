@@ -347,7 +347,12 @@ export function teacherRequest(world: TeacherWorld, over: RequestOver = {}) {
         role: row.role as string,
         organization_id: row.organization_id as string | null,
       })),
-    mfa: { requireMfa: false, factor: null, sessionProven: true },
+    mfa: {
+      requireMfa: false,
+      factor: null,
+      sessionProven: true,
+      hasVerifiedFactor: false,
+    },
     sessionRevoked: false,
   };
   attachSnapshot(req, snapshot);

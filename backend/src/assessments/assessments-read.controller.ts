@@ -110,11 +110,7 @@ export class AssessmentsReadController {
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = requireTenantId(req.user.tenant_id);
-    return this.assessmentsService.getStatistics(
-      id,
-      tenantId,
-      readCaller(req),
-    );
+    return this.assessmentsService.getStatistics(id, tenantId, readCaller(req));
   }
 
   @Get(':id/grades')

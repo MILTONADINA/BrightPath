@@ -21,7 +21,6 @@ import {
   seedAssignment,
   seedClass,
   seedLabel,
-  seedSectionHomeroom,
   seedStaff,
   seedTeacherGrant,
   teacherRequest,

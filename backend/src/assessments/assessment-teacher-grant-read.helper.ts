@@ -76,9 +76,7 @@ export async function assertAssessmentByIdReadable(
     { tenantWide: false, organizationIds: [organizationId] },
   );
   const target = { classSectionId: null, parentClassId, organizationId };
-  if (
-    !assignments.some((a) => assignmentMatchesTarget(a, target, subjectId))
-  ) {
+  if (!assignments.some((a) => assignmentMatchesTarget(a, target, subjectId))) {
     throw new ForbiddenException(ASSESSMENT_NOT_TAUGHT);
   }
   return where;

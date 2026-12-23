@@ -160,7 +160,10 @@ describe('FR-027 GET /communication/capabilities', () => {
       capabilities: ['communication.report', 'communication.outbox.read'],
       undetermined: [],
     });
-    expect(res.headers['cache-control']).toBe('no-store');
+    // The global no-store for authenticated responses; the route loosens none.
+    expect(res.headers['cache-control']).toBe(
+      'no-store, no-cache, must-revalidate, proxy-revalidate',
+    );
     for (const value of [TENANT, SCHOOL, ACTOR]) {
       expect(JSON.stringify(res.body.data)).not.toContain(value);
     }

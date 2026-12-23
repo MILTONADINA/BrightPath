@@ -1,4 +1,4 @@
-import { Controller, Get, Header, Query, Req, UseGuards } from '@nestjs/common';
+import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -39,7 +39,6 @@ export class CommSafetyCapabilitiesController {
   constructor(private readonly capabilities: CommSafetyCapabilitiesService) {}
 
   @Get()
-  @Header('Cache-Control', 'no-store')
   @ApiOperation({
     summary: 'The communication safety capabilities the caller currently holds',
   })

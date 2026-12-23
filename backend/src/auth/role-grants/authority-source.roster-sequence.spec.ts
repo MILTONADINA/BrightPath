@@ -70,16 +70,66 @@ describe('AS-R2-AC5 roster sequence', () => {
     await expect(second()).resolves.toEqual({ granted: true });
   });
 
-  it('raises the mark even when the newer roster does not name the caller', async () => {
+  // FR-067 (verifier F8): a signed-in stranger moves no mark.
+  it('AS-R4-AC7 a caller the roster does not name leaves the mark alone', async () => {
     const marks = memoryRosterMark();
+    const raise = jest.spyOn(marks, 'raise');
     const older = roster(1);
     const newer = roster(2, { person_id: 'op-2' });
     await expect(instance(() => newer, marks)()).resolves.toEqual(
       refused('NOT_ON_ROSTER'),
     );
+    expect(raise).not.toHaveBeenCalled();
+    await expect(instance(() => older, marks)()).resolves.toEqual({
+      granted: true,
+    });
+  });
+
+  it('AS-R4-AC7 a named but revoked caller still records the newer roster', async () => {
+    const marks = memoryRosterMark();
+    const older = roster(1);
+    const newer = roster(2, { revoked: true });
+    await expect(instance(() => newer, marks)()).resolves.toEqual(
+      refused('ROSTER_ENTRY_REVOKED'),
+    );
     await expect(instance(() => older, marks)()).resolves.toEqual(
       refused('ROSTER_SUPERSEDED'),
     );
+  });
+
+  // FR-067 (verifier F6): no single roster can exhaust the order.
+  it.each([
+    ['with no mark yet', 0],
+    ['above the recorded mark', 7],
+  ])(
+    'AS-R4-AC7 records at most 1000 above, %s',
+    async (_name, recorded) => {
+      const marks = memoryRosterMark();
+      if (recorded) await instance(() => roster(recorded), marks)();
+      const beyond = roster(recorded + 1001);
+      await expect(instance(() => beyond, marks)()).resolves.toEqual(
+        refused('ROSTER_SEQUENCE_OUT_OF_RANGE'),
+      );
+      await expect(marks.read({} as never)).resolves.toEqual(
+        recorded ? expect.objectContaining({ sequence: recorded }) : null,
+      );
+      const edge = roster(recorded + 1000);
+      await expect(instance(() => edge, marks)()).resolves.toEqual({
+        granted: true,
+      });
+    },
+  );
+
+  it('AS-R4-AC7 the top sequence number locks nobody out', async () => {
+    const marks = memoryRosterMark();
+    const top = roster(Number.MAX_SAFE_INTEGER);
+    await instance(() => roster(1), marks)();
+    await expect(instance(() => top, marks)()).resolves.toEqual(
+      refused('ROSTER_SEQUENCE_OUT_OF_RANGE'),
+    );
+    await expect(instance(() => roster(2), marks)()).resolves.toEqual({
+      granted: true,
+    });
   });
 
   it('refuses another roster at the same sequence', async () => {

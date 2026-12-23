@@ -46,16 +46,8 @@ export async function downloadFile(reference: StorageReference): Promise<Blob> {
   return data;
 }
 
-export async function listFiles(
-  bucket: string,
-  path: string
-): Promise<Array<{ name: string; id: string }>> {
-  const { data } = await backendApi.get<Array<{ name: string; id: string }>>(
-    '/storage/list',
-    { params: { bucket, path } }
-  );
-  return data;
-}
+// J070: there is no storage listing (feature 26 FR-012, feature 54): a client
+// names a server record, never a bucket path.
 
 export async function createSignedUrl(
   reference: StorageReference,

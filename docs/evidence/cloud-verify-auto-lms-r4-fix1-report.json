@@ -2,7 +2,7 @@
   "verdict": "FIX",
   "verdict_line": "FIX: F14 and F16 (both LOW) are listed findings that are still open. The other 14 are fixed, each with a test that fails when the repair is removed; the regression run passes; no new blocking finding.",
   "head": "eaa69275350e62e508c4e8175fcef9ca223a1a34",
-  "how_the_verdict_was_read": "The brief says ACCEPT only when every listed finding is fixed. F14 needs an owner rule decision and F16 needs owner acceptance with no code change; the earlier verifier marked both non-blocking and the repair brief let a LOW finding be left with a reason. Those reasons check out. A supervisor who does not count owner-decision items as open findings can read this report as ACCEPT: nothing else stands in the way.",
+  "how_the_verdict_was_read": "The brief requires every listed finding to be fixed with its test, and its non-blocking rule covers new findings only. F14 and F16 are both LOW, the earlier verifier marked them non-blocking, and both wait on the owner. Nothing else is open.",
   "criteria": [
     {
       "finding": "F1",
@@ -15,7 +15,7 @@
       "result": "PASS",
       "command": "pnpm --filter backend exec jest src/lms/lms-completion-override-order.spec.ts --maxWorkers=2 --no-coverage -t 'strictly increasing as the row clock' (repair removed)",
       "last_line": "on head: Tests: 27 passed, 27 total | repair removed: Tests: 1 failed, 26 skipped, 27 total",
-      "note": "Tie half: the named tie test fails when the old last-id-wins behaviour is put back (1 failed). It does not fail when only the guard at lms-completion-override.helper.ts:36 is deleted; see follow_ups."
+      "note": "Flake: material-progress.service.spec.ts passed in each of 25 separate runs on the head (the earlier verifier saw 7 of 25 fail). Tie half: the named tie test fails when the old last-id-wins behaviour is put back (1 failed). It does not fail when only the guard at lms-completion-override.helper.ts:36 is deleted; see follow_ups."
     },
     {
       "finding": "F3",

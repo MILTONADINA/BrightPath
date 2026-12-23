@@ -67,16 +67,6 @@ export class PayrollMemberDto {
   adjustments!: PayrollAdjustmentDto[];
 }
 
-export class PayrollGrantDto {
-  @ApiProperty() @IsString() @MaxLength(64) principalId!: string;
-
-  @ApiProperty({ type: [String] })
-  @IsArray()
-  @ArrayMaxSize(10)
-  @IsString({ each: true })
-  capabilities!: string[];
-}
-
 export class PayrollRunCreateDto {
   @ApiProperty() @IsUUID() organizationId!: string;
   @ApiProperty({ example: 'ZA' }) @Matches(/^[A-Z]{2}$/) countryCode!: string;
@@ -103,13 +93,6 @@ export class PayrollRunCreateDto {
   @ValidateNested({ each: true })
   @Type(() => PayrollMemberDto)
   members!: PayrollMemberDto[];
-
-  @ApiProperty({ type: [PayrollGrantDto] })
-  @IsArray()
-  @ArrayMaxSize(100)
-  @ValidateNested({ each: true })
-  @Type(() => PayrollGrantDto)
-  grants!: PayrollGrantDto[];
 }
 
 export class PayrollSourceChangeDto {

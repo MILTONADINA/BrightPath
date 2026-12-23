@@ -93,6 +93,8 @@ export const APPROVER_FAMILIES = [
   'national_exam_result',
   'evidence_hold',
   'employment.assignments',
+  // Feature 29 D29-APPROVER: who approves a payroll run or correction.
+  'payroll.run_approval',
 ] as const;
 export type ApproverFamily = (typeof APPROVER_FAMILIES)[number];
 export const APPROVER_OPERATION_PREFIX = 'school.named_approver.';

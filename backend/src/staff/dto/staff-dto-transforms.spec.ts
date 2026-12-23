@@ -15,7 +15,6 @@ import { PayrollRunListQueryDto } from './payroll-runs-read.dto';
 import {
   PayrollAdjustmentDto,
   PayrollAmountDto,
-  PayrollGrantDto,
   PayrollMemberDto,
   PayrollRunCreateDto,
   PayrollSourceChangeDto,
@@ -72,12 +71,10 @@ describe('staff body DTOs build nested instances for validation', () => {
     const member = { base: { amount: '1.00' }, adjustments: [{ code: 'A' }] };
     const run = plainToInstance(PayrollRunCreateDto, {
       members: [member],
-      grants: [{ capability: 'x' }],
     });
     expect(run.members[0]).toBeInstanceOf(PayrollMemberDto);
     expect(run.members[0].base).toBeInstanceOf(PayrollAmountDto);
     expect(run.members[0].adjustments[0]).toBeInstanceOf(PayrollAdjustmentDto);
-    expect(run.grants[0]).toBeInstanceOf(PayrollGrantDto);
     expect(
       plainToInstance(PayrollSourceChangeDto, { members: [member] }).members[0],
     ).toBeInstanceOf(PayrollMemberDto);

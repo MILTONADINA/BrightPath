@@ -26,7 +26,10 @@ import { assertPayrollEnabled } from './payroll-profile-gate';
 import { PayrollRuntimeProfile } from './payroll-profile';
 import { PayrollPayeeVault } from './payroll-payee-vault';
 import { PrismaService } from '../../prisma/prisma.service';
-import { PayrollRunRepository } from './payroll-run.repository';
+import {
+  PayrollRunRepository,
+  type PayrollWriteCheck,
+} from './payroll-run.repository';
 import { PayrollPayslipRecords } from './payroll-payslip.repository';
 
 /** Member as frozen into a run: cohort identity plus the sandbox pay inputs. */
@@ -69,7 +72,6 @@ export interface StoredPayrollRun {
   snapshot: PayrollSnapshot;
   members: PayrollRunMember[];
   ruleSet: PayrollRuleSet;
-  grants: Record<string, string[]>;
   status: PayrollRunStatus;
   calculation: PayrollCalculationResult | null;
   approvals: PayrollApproval[];
@@ -141,8 +143,12 @@ export class PayrollSandboxStore {
   }
 
   /** Persist one run's new facts and state in one transaction with its audit rows. */
-  async put(run: StoredPayrollRun, actorId: string): Promise<StoredPayrollRun> {
-    const [saved] = await this.repository.save([run], actorId);
+  async put(
+    run: StoredPayrollRun,
+    actorId: string,
+    authorize?: PayrollWriteCheck,
+  ): Promise<StoredPayrollRun> {
+    const [saved] = await this.repository.save([run], actorId, authorize);
     return saved;
   }
 
@@ -222,11 +228,4 @@ export function runRef(run: StoredPayrollRun): PayrollRunRef | null {
 export function hasCurrentApproval(run: StoredPayrollRun): boolean {
   const ref = runRef(run);
   return ref !== null && run.approvals.some((a) => isApprovalCurrent(a, ref));
-}
-
-export function capabilitiesOf(
-  run: StoredPayrollRun,
-  principalId: string,
-): string[] {
-  return run.grants[principalId] ?? [];
 }

@@ -7,6 +7,7 @@ import {
   PayrollFixture,
   PREPARER,
   RECOVERY,
+  ORG,
 } from './payroll-test-fixture';
 import { refusalOf } from './payroll-rows.spec-helper';
 
@@ -24,13 +25,8 @@ describe('feature 29 requirement rows FR-017..FR-022', () => {
   beforeEach(async () => {
     f = await createPayrollFixture();
     const base = createRunDto();
-    const run = await f.controller.createRun(f.req(PREPARER), {
-      ...base,
-      grants: [
-        ...base.grants,
-        { principalId: RECONCILER, capabilities: ['payroll.reconcile'] },
-      ],
-    });
+    f.authority.grant(ORG, RECONCILER, 'payroll.reconcile');
+    const run = await f.controller.createRun(f.req(PREPARER), base);
     runId = run.runId;
     await f.controller.calculate(f.req(PREPARER), runId);
     await f.controller.approve(f.req(APPROVER), runId);

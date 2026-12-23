@@ -33,6 +33,7 @@ import { PAYROLL_STEP_UP_READER, PayrollStepUpGuard } from './payroll-step-up';
 import {
   APPROVER,
   createRunDto,
+  fixtureAuthority,
   memoryPrincipalCounter,
   ORG,
   PAYROLL_ENV,
@@ -80,6 +81,7 @@ describe('FR-027: bank data is sealed at rest and payroll logs carry no pay valu
         PayrollProfileService,
         PayrollRunService,
         PayrollApprovalService,
+        ...fixtureAuthority().providers,
         PayrollExportService,
         { provide: PayrollBankFileAdapter, useClass: SandboxBankFileAdapter },
         PayrollPaymentService,
@@ -248,7 +250,7 @@ describe('FR-027: bank data is sealed at rest and payroll logs carry no pay valu
     const created = await post('/payroll/runs', PREPARER, createRunDto());
     const runId = created.body.runId as string;
     await post(`/payroll/runs/${runId}/calculations`, PREPARER).expect(201);
-    // The preparer holds no approval capability on this run: refused.
+    // The school did not name the preparer as an approver: refused.
     await post(`/payroll/runs/${runId}/approvals`, PREPARER).expect(403);
     await post(`/payroll/runs/${runId}/approvals`, APPROVER).expect(201);
 
@@ -265,7 +267,7 @@ describe('FR-027: bank data is sealed at rest and payroll logs carry no pay valu
     }
     expect(text).toContain('PayrollController.createRun');
     expect(text).toContain('PayrollController.calculate');
-    expect(text).toContain('REFUSED:payroll.capability_missing');
+    expect(text).toContain('REFUSED:APPROVER_NOT_NAMED');
     expect(text).toContain(runId);
     expect(text).toContain('corr-27');
   });

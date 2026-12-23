@@ -10,6 +10,7 @@ import {
   PAYROLL_ENV,
   type PayrollFixture,
   PREPARER,
+  ORG,
 } from './payroll/payroll-test-fixture';
 
 export const KEY = 'sandbox-test-key';
@@ -46,13 +47,8 @@ export async function payrollShapeWorld(
 ): Promise<PayrollFixture & { runId: string; pay: () => Promise<void> }> {
   const f = await createPayrollFixture(env, new LostResponseProvider());
   const base = createRunDto();
-  const run = await f.controller.createRun(f.req(PREPARER), {
-    ...base,
-    grants: [
-      ...base.grants,
-      { principalId: RECONCILER, capabilities: ['payroll.reconcile'] },
-    ],
-  });
+  f.authority.grant(ORG, RECONCILER, 'payroll.reconcile');
+  const run = await f.controller.createRun(f.req(PREPARER), base);
   await f.controller.calculate(f.req(PREPARER), run.runId);
   await f.controller.approve(f.req(APPROVER), run.runId);
   const pay = async () => {

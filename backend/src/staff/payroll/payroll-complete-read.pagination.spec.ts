@@ -50,12 +50,6 @@ function seed(db: ReturnType<typeof memoryPayrollPrisma>) {
     organization_id: O,
     rule_set_id: 'rs',
   });
-  t.payroll_run_grants.push(
-    ...shuffled(
-      idx(N).map((i) => scoped({ principal_id: `p${i}`, capability: 'c' })),
-    ),
-    { ...noise, principal_id: 'x', capability: 'c' },
-  );
   t.payroll_cohort_members.push(
     ...shuffled(
       idx(N).map((i) => scoped({ employee_id: `e${i}`, input_ordinal: i })),
@@ -147,11 +141,10 @@ describe('payroll complete reads follow the cursor across pages', () => {
     seed(db);
   });
 
-  it('hydrates all 12 tables plus lines with nothing dropped or repeated', async () => {
+  it('hydrates all 11 tables plus lines with nothing dropped or repeated', async () => {
     const findMany = (name: string) =>
       jest.spyOn((db as any)[name], 'findMany');
     const spies = {
-      payroll_run_grants: findMany('payroll_run_grants'),
       payroll_lines: findMany('payroll_lines'),
     };
     const rows = (await loadRunRows(
@@ -172,11 +165,6 @@ describe('payroll complete reads follow the cursor across pages', () => {
     };
     const seq = (f: (i: number) => string, n = N) => idx(n).map(f);
 
-    expectKeys(
-      rows.grants,
-      ['principal_id'],
-      seq((i) => `p${i}`),
-    );
     expectKeys(
       rows.members,
       ['employee_id'],
@@ -228,7 +216,7 @@ describe('payroll complete reads follow the cursor across pages', () => {
       ['correction_id'],
       seq((i) => `k${i}`),
     );
-    expect(rows.calculationCount).toBe(N); // all 12th-table calculations walked
+    expect(rows.calculationCount).toBe(N); // every calculation walked
     expect(rows.calculation?.id).toBe(`calc${N - 1}`); // latest = highest version
     expectKeys(
       rows.lines,
@@ -236,18 +224,8 @@ describe('payroll complete reads follow the cursor across pages', () => {
       seq((i) => `calc${N - 1}|${i}`, LINES),
     );
 
-    // several round trips really happened (3 + 3 + 1 rows, and 3 + 3 + empty)
-    expect(spies.payroll_run_grants).toHaveBeenCalledTimes(3);
+    // several round trips really happened (3 + 3 + empty)
     expect(spies.payroll_lines).toHaveBeenCalledTimes(3);
-    expect(spies.payroll_run_grants.mock.calls[1][0]).toMatchObject({
-      take: 3,
-      skip: 1,
-      cursor: {
-        tenant_id_organization_id_run_id_principal_id_capability: {
-          principal_id: 'p2',
-        },
-      },
-    });
   });
 
   it('currentApprovalKeys sees every approval and every invalidation', async () => {

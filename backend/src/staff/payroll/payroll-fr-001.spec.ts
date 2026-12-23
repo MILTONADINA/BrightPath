@@ -6,6 +6,7 @@ import {
   PAYROLL_ENV,
   PayrollFixture,
   PREPARER,
+  ORG,
 } from './payroll-test-fixture';
 
 /** Returns the stable refusal code and HTTP status carried in an exception. */
@@ -24,16 +25,10 @@ async function refusalOf(
   throw new Error('expected a refusal');
 }
 
-/** The preparer also holds payroll.approve, so only the separation policy stops self-approval. */
-function preparerCanApproveDto() {
-  const dto = createRunDto();
-  return {
-    ...dto,
-    grants: [
-      ...dto.grants,
-      { principalId: PREPARER, capabilities: ['payroll.approve'] },
-    ],
-  };
+/** The preparer is also a named approver, so only the separation policy stops self-approval. */
+function preparerCanApproveDto(f: PayrollFixture) {
+  f.authority.name(ORG, PREPARER);
+  return createRunDto();
 }
 
 describe('US-29.3: independent approval binds the exact cohort and calculation (FR-001)', () => {
@@ -45,7 +40,7 @@ describe('US-29.3: independent approval binds the exact cohort and calculation (
     f = await createPayrollFixture();
     const run = await f.controller.createRun(
       f.req(PREPARER),
-      preparerCanApproveDto(),
+      preparerCanApproveDto(f),
     );
     await f.controller.calculate(f.req(PREPARER), run.runId);
 
@@ -79,7 +74,7 @@ describe('US-29.3: independent approval binds the exact cohort and calculation (
     });
     const run = await f.controller.createRun(
       f.req(PREPARER),
-      preparerCanApproveDto(),
+      preparerCanApproveDto(f),
     );
     await f.controller.calculate(f.req(PREPARER), run.runId);
 
@@ -99,7 +94,7 @@ describe('US-29.3: independent approval binds the exact cohort and calculation (
       await refusalOf(() =>
         f.controller.approve(f.req('unlisted-1'), run.runId),
       ),
-    ).toEqual({ status: 403, code: 'payroll.capability_missing' });
+    ).toEqual({ status: 403, code: 'APPROVER_NOT_NAMED' });
   });
 
   it('FR-001: a missing separation policy refuses approval instead of assuming a default', async () => {
@@ -119,7 +114,7 @@ describe('US-29.3: independent approval binds the exact cohort and calculation (
     f = await createPayrollFixture();
     const run = await f.controller.createRun(
       f.req(PREPARER),
-      preparerCanApproveDto(),
+      preparerCanApproveDto(f),
     );
     const calc = await f.controller.calculate(f.req(PREPARER), run.runId);
 

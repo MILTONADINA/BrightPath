@@ -46,6 +46,7 @@ import {
 import {
   APPROVER,
   createRunDto,
+  fixtureAuthority,
   INITIATE_BODY,
   memoryPrincipalCounter,
   testEncryption,
@@ -105,6 +106,7 @@ describe('payroll approval, initiation and export need fresh step-up and per-pri
         PayrollProfileService,
         PayrollRunService,
         PayrollApprovalService,
+        ...fixtureAuthority().providers,
         PayrollExportService,
         { provide: PayrollBankFileAdapter, useClass: SandboxBankFileAdapter },
         PayrollPaymentService,

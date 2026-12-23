@@ -15,7 +15,6 @@ import {
 } from './payroll-profile';
 import { RELEASE_OPERATION_DISABLED } from './payroll-profile-gate';
 import {
-  capabilitiesOf,
   findVisibleRun,
   hasCurrentApproval,
   PayrollActor,
@@ -26,6 +25,7 @@ import {
   runRef,
   StoredBankExport,
 } from './payroll-run-context';
+import { PayrollRunAuthority } from './payroll-run-authority';
 
 /** Payroll must be enabled and the export separately admitted (OWNER-EXPORT-001). */
 function requireExportAdmitted(profile: PayrollRuntimeProfile): void {
@@ -73,6 +73,7 @@ export class PayrollExportService {
     private readonly store: PayrollSandboxStore,
     private readonly profiles: PayrollProfileService,
     private readonly adapter: PayrollBankFileAdapter,
+    private readonly authority: PayrollRunAuthority,
   ) {}
 
   /**
@@ -88,7 +89,9 @@ export class PayrollExportService {
     requireFreshStepUp(actor);
     const run = await findVisibleRun(this.store, actor, runId);
     if (
-      !capabilitiesOf(run, actor.principalId).includes(PAYROLL_EXPORT_RETRIEVE)
+      !(await this.authority.capabilitiesOf(actor, run)).includes(
+        PAYROLL_EXPORT_RETRIEVE,
+      )
     ) {
       throw refuse(403, PAYROLL_CAPABILITY_MISSING);
     }
@@ -151,7 +154,7 @@ export class PayrollExportService {
         contentDigest: record.contentDigest,
       },
       caller: {
-        capabilities: capabilitiesOf(run, actor.principalId),
+        capabilities: await this.authority.capabilitiesOf(actor, run),
         tenantId: actor.tenantId,
         organizationId: run.organizationId,
       },

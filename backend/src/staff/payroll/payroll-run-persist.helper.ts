@@ -199,15 +199,6 @@ async function createRunRoot(
       revision: 0,
     },
   });
-  const grants = Object.entries(run.grants).flatMap(([principalId, caps]) =>
-    [...new Set(caps)].map((capability) => ({
-      ...scope,
-      run_id: run.id,
-      principal_id: principalId,
-      capability,
-    })),
-  );
-  if (grants.length) await db.payroll_run_grants.createMany({ data: grants });
   for (const [index, m] of run.members.entries()) {
     await db.payroll_cohort_members.create({
       data: {

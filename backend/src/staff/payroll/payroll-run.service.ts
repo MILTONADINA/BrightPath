@@ -73,9 +73,6 @@ export class PayrollRunService {
         manualRecovery: resolved.manualRecovery,
       });
     }
-    const grants = Object.fromEntries(
-      dto.grants.map((g) => [g.principalId, [...g.capabilities]]),
-    );
     const run: StoredPayrollRun = {
       id: runId,
       tenantId: actor.tenantId,
@@ -86,7 +83,6 @@ export class PayrollRunService {
       snapshot: frozen.snapshot,
       members,
       ruleSet: resolved.ruleSet,
-      grants,
       status: 'FROZEN',
       calculation: null,
       approvals: [],

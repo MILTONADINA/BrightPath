@@ -2,13 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { payrollAggregate } from './payroll-privacy';
 import { PayrollProfileService } from './payroll-profile';
 import {
-  capabilitiesOf,
   findVisibleRun,
   PayrollActor,
   PayrollSandboxStore,
   refuse,
   requireEnabled,
 } from './payroll-run-context';
+import { PayrollRunAuthority } from './payroll-run-authority';
 
 /**
  * Payroll aggregates for one run (FR-028). Visibility is decided first: a run
@@ -21,6 +21,7 @@ export class PayrollAggregateService {
   constructor(
     private readonly store: PayrollSandboxStore,
     private readonly profiles: PayrollProfileService,
+    private readonly authority: PayrollRunAuthority,
   ) {}
 
   async aggregates(actor: PayrollActor, runId: string, purpose: string) {
@@ -33,7 +34,7 @@ export class PayrollAggregateService {
         tenantId: actor.tenantId,
         organizationId: run.organizationId,
         purpose,
-        capabilities: capabilitiesOf(run, actor.principalId),
+        capabilities: await this.authority.capabilitiesOf(actor, run),
       },
       run: { tenantId: run.tenantId, organizationId: run.organizationId },
       lines: run.calculation.lines,

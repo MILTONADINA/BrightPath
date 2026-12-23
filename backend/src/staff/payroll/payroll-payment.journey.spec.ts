@@ -12,6 +12,7 @@ import {
   PAYROLL_ENV,
   PayrollFixture,
   PREPARER,
+  ORG,
 } from './payroll-test-fixture';
 
 const KEY = 'sandbox-test-key';
@@ -71,13 +72,8 @@ describe('payroll payment journey: initiate, accept, settle, return, reconcile, 
     provider = new LossyProvider();
     f = await createPayrollFixture(PAYROLL_ENV, provider);
     const base = createRunDto();
-    const run = await f.controller.createRun(f.req(PREPARER), {
-      ...base,
-      grants: [
-        ...base.grants,
-        { principalId: RECONCILER, capabilities: ['payroll.reconcile'] },
-      ],
-    });
+    f.authority.grant(ORG, RECONCILER, 'payroll.reconcile');
+    const run = await f.controller.createRun(f.req(PREPARER), base);
     runId = run.runId;
     await f.controller.calculate(f.req(PREPARER), runId);
     await f.controller.approve(f.req(APPROVER), runId);

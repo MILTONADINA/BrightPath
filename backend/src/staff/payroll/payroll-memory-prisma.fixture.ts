@@ -63,20 +63,6 @@ const PAYROLL_MODELS: Record<string, ModelSpec> = {
       },
     ],
   },
-  payroll_run_grants: {
-    uniques: [
-      {
-        name: 'payroll_run_grants_pkey',
-        keys: [
-          'tenant_id',
-          'organization_id',
-          'run_id',
-          'principal_id',
-          'capability',
-        ],
-      },
-    ],
-  },
   payroll_payee_accounts: { generatedId: true, uniques: [] },
   staff: { uniques: [{ name: 'staff_pkey', keys: ['id'] }] },
   payroll_cohort_members: {

@@ -1,22 +1,18 @@
+import { ForbiddenException } from '@nestjs/common';
 import { PayrollCorrectionService } from './payroll-correction.service';
 import {
   PAYROLL_CORRECTION_PARENT_PENDING,
   PAYROLL_CORRECTION_UNKNOWN,
 } from './payroll-corrections';
-import {
-  PAYROLL_CAPABILITY_APPROVE,
-  PAYROLL_CAPABILITY_MISSING,
-  PAYROLL_SELF_APPROVAL_DENIED,
-} from './payroll-approval';
+import { PAYROLL_SELF_APPROVAL_DENIED } from './payroll-approval';
 
 jest.mock('./payroll-run-context', () => ({
   ...jest.requireActual('./payroll-run-context'),
   requireEnabled: jest.fn(),
   requireFreshStepUp: jest.fn(),
   findVisibleRun: jest.fn(),
-  capabilitiesOf: jest.fn(),
 }));
-import { capabilitiesOf, findVisibleRun } from './payroll-run-context';
+import { findVisibleRun } from './payroll-run-context';
 
 const version = (
   id: string,
@@ -45,16 +41,25 @@ function run(versions: unknown[]) {
   };
 }
 
-function build(
-  versions: unknown[],
-  caps: string[] = [PAYROLL_CAPABILITY_APPROVE],
-) {
+function build(versions: unknown[], named = true) {
   (findVisibleRun as jest.Mock).mockResolvedValue(run(versions));
-  (capabilitiesOf as jest.Mock).mockReturnValue(caps);
+  const refused = () =>
+    Promise.reject(new ForbiddenException({ code: 'APPROVER_NOT_NAMED' }));
+  const approvers = {
+    requireNamedApprover: jest.fn(() =>
+      named ? Promise.resolve() : refused(),
+    ),
+    requireNamedApproverInTransaction: jest.fn().mockResolvedValue(undefined),
+  };
   const store = { put: jest.fn().mockResolvedValue(undefined) };
   const profiles = { current: jest.fn().mockReturnValue({}) };
   return {
-    service: new PayrollCorrectionService(store as never, profiles as never),
+    service: new PayrollCorrectionService(
+      store as never,
+      profiles as never,
+      approvers as never,
+    ),
+    approvers,
     store,
   };
 }
@@ -62,16 +67,16 @@ function build(
 const actor = { principalId: 'approver-1' } as never;
 
 describe('PayrollCorrectionService.approveCorrection coverage', () => {
-  it('refuses an actor without the approve capability and stores nothing', async () => {
+  it('refuses an actor the school did not name and stores nothing', async () => {
     const { service, store } = build(
       [version('c-1', 'PENDING', { preparerId: 'prep-1' })],
-      [],
+      false,
     );
     await expect(
       service.approveCorrection(actor, 'run-1', 'c-1'),
     ).rejects.toMatchObject({
       status: 403,
-      response: { code: PAYROLL_CAPABILITY_MISSING },
+      response: { code: 'APPROVER_NOT_NAMED' },
     });
     expect(store.put).not.toHaveBeenCalled();
   });
@@ -113,7 +118,7 @@ describe('PayrollCorrectionService.approveCorrection coverage', () => {
   });
 
   it('approves a pending correction, persists it and reports headroom', async () => {
-    const { service, store } = build([
+    const { service, store, approvers } = build([
       version('c-1', 'PENDING', { preparerId: 'prep-1' }),
     ]);
     const out = await service.approveCorrection(actor, 'run-1', 'c-1');
@@ -123,6 +128,21 @@ describe('PayrollCorrectionService.approveCorrection coverage', () => {
       approverId: 'approver-1',
     });
     expect(store.put).toHaveBeenCalledTimes(1);
+    // The write carries the nomination check for its own transaction.
+    const [, , inTransaction] = store.put.mock.calls[0] as [
+      unknown,
+      string,
+      (tx: unknown) => Promise<void>,
+    ];
+    expect(approvers.requireNamedApproverInTransaction).not.toHaveBeenCalled();
+    await inTransaction('tx');
+    expect(approvers.requireNamedApproverInTransaction).toHaveBeenCalledWith(
+      'tx',
+      undefined,
+      undefined,
+      'payroll.run_approval',
+      'approver-1',
+    );
     expect(out.headroom).toBeDefined();
   });
 

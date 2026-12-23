@@ -45,6 +45,8 @@ import { EmploymentRelationshipsLinkageService } from './employment-relationship
 import { EmploymentRelationshipsDuplicatesService } from './employment-relationships-duplicates.service';
 import { EmploymentRelationshipsLinkageController } from './employment-relationships-linkage.controller';
 import { StaffV1DataClassProfileBinder } from './staff-v1-data-class.helper';
+import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
+import { PayrollRunAuthority } from './payroll/payroll-run-authority';
 import { PayrollController } from './payroll.controller';
 import { PayrollPayslipController } from './payroll.payslip.controller';
 import { PayrollRecoveryController } from './payroll.recovery.controller';
@@ -108,7 +110,7 @@ import { EmploymentRestorationRemedyController } from './employment-restoration-
 
 @Module({
   // FR-002: staff seats are held through QuotaReservationService.
-  imports: [TenancyLifecycleModule],
+  imports: [TenancyLifecycleModule, ApproverGrantsModule],
   providers: [
     StaffService,
     StaffCoreService,
@@ -143,6 +145,7 @@ import { EmploymentRestorationRemedyController } from './employment-restoration-
     PayrollProfileService,
     PayrollPayeeVault,
     PayrollSandboxStore,
+    PayrollRunAuthority,
     PayrollRunService,
     PayrollApprovalService,
     PayrollExportService,

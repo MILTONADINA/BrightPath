@@ -10,6 +10,7 @@ import {
   PayrollFixture,
   PREPARER,
   INITIATE_BODY,
+  ORG,
 } from './payroll-test-fixture';
 
 const RECONCILER = 'recon-1';
@@ -39,13 +40,8 @@ describe('payroll settlement results stay attributable and unresolved (FR-022)',
   beforeEach(async () => {
     f = await createPayrollFixture();
     const base = createRunDto();
-    const run = await f.controller.createRun(f.req(PREPARER), {
-      ...base,
-      grants: [
-        ...base.grants,
-        { principalId: RECONCILER, capabilities: ['payroll.reconcile'] },
-      ],
-    });
+    f.authority.grant(ORG, RECONCILER, 'payroll.reconcile');
+    const run = await f.controller.createRun(f.req(PREPARER), base);
     runId = run.runId;
     await f.controller.calculate(f.req(PREPARER), runId);
     await f.controller.approve(f.req(APPROVER), runId);

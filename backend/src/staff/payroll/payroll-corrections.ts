@@ -1,3 +1,4 @@
+import { canonicalPersonId } from '../../auth/canonical-ids.helper';
 import { Prisma } from '@prisma/client';
 import {
   derivePaymentState,
@@ -152,7 +153,8 @@ export function approveCorrection(input: {
   if (target.status === 'APPROVED') {
     return { ok: true, version: target, replay: true, known: [...input.known] };
   }
-  if (target.preparerId === input.approverId) {
+  const approver = canonicalPersonId(input.approverId);
+  if (canonicalPersonId(target.preparerId ?? '') === approver) {
     return { ok: false, code: PAYROLL_SELF_APPROVAL_DENIED };
   }
   if (index > 0 && input.known[index - 1].status !== 'APPROVED') {

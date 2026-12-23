@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
+import { NamedApproverService } from '../../approver-grants/named-approver.service';
+import { PAYROLL_APPROVER_FAMILY } from './payroll-run-authority';
 import {
   approveRun,
+  PAYROLL_CAPABILITY_APPROVE,
   PAYROLL_CAPABILITY_MISSING,
   PAYROLL_SELF_APPROVAL_DENIED,
 } from './payroll-approval';
@@ -9,7 +12,6 @@ import {
   PayrollRuntimeProfile,
 } from './payroll-profile';
 import {
-  capabilitiesOf,
   findVisibleRun,
   PayrollActor,
   PayrollSandboxStore,
@@ -25,11 +27,14 @@ export class PayrollApprovalService {
   constructor(
     private readonly store: PayrollSandboxStore,
     private readonly profiles: PayrollProfileService,
+    private readonly approvers: NamedApproverService,
   ) {}
 
   /**
    * FR-001 / FR-002: a second authorized approver binds the exact cohort and
    * calculation digests. The preparer cannot approve under the profile policy.
+   * D29-APPROVER: the approver is one the stored run's school named, asked
+   * again inside the transaction that records the approval.
    */
   async approve(actor: PayrollActor, runId: string) {
     const profile = this.profiles.current();
@@ -40,12 +45,18 @@ export class PayrollApprovalService {
     if (!ref || (run.status !== 'CALCULATED' && run.status !== 'APPROVED')) {
       throw refuse(409, 'payroll.run_state_invalid');
     }
+    const school = run.organizationId;
+    await this.approvers.requireNamedApprover(
+      school,
+      PAYROLL_APPROVER_FAMILY,
+      actor.principalId,
+    );
     const outcome = approveRun(
       {
         run: ref,
         preparerId: run.preparerId,
         approverId: actor.principalId,
-        approverCapabilities: capabilitiesOf(run, actor.principalId),
+        approverCapabilities: [PAYROLL_CAPABILITY_APPROVE],
         policy: { separationOfDuties: separationPolicy(profile, run) },
         approvedAt: new Date().toISOString(),
       },
@@ -65,6 +76,14 @@ export class PayrollApprovalService {
           approvals: [...run.approvals, outcome.approval],
         },
         actor.principalId,
+        (tx) =>
+          this.approvers.requireNamedApproverInTransaction(
+            tx,
+            actor.tenantId,
+            school,
+            PAYROLL_APPROVER_FAMILY,
+            actor.principalId,
+          ),
       );
     }
     return { approval: outcome.approval, replay: outcome.replay };

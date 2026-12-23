@@ -2,7 +2,6 @@ import { NotFoundException } from '@nestjs/common';
 import { PayrollPayslipIssueService } from './payroll-payslip-issue.service';
 import { payslipFor } from './payroll-documents';
 import {
-  capabilitiesOf,
   findVisibleRun,
   hasCurrentApproval,
   payrollReadScope,
@@ -17,7 +16,6 @@ jest.mock('./payroll-run-context', () => {
     requireEnabled: jest.fn(),
     requireFreshStepUp: jest.fn(),
     findVisibleRun: jest.fn(),
-    capabilitiesOf: jest.fn(),
     hasCurrentApproval: jest.fn(),
     payrollReadScope: jest.fn(),
     runRef: jest.fn(),
@@ -43,9 +41,11 @@ describe('PayrollPayslipIssueService', () => {
     },
     repository: { recordRead: jest.fn(), currentApprovalKeys: jest.fn() },
   };
+  const authority = { capabilitiesOf: jest.fn() };
   const service = new PayrollPayslipIssueService(
     store as never,
     profiles as never,
+    authority as never,
   );
 
   beforeEach(() => {
@@ -57,7 +57,7 @@ describe('PayrollPayslipIssueService', () => {
   });
 
   it('issues slips and counts only fresh records', async () => {
-    (capabilitiesOf as jest.Mock).mockReturnValue(['payroll.export']);
+    authority.capabilitiesOf.mockResolvedValue(['payroll.export']);
     (runRef as jest.Mock).mockReturnValue({
       id: 'run-1',
       version: 1,
@@ -98,7 +98,7 @@ describe('PayrollPayslipIssueService', () => {
   });
 
   it('refuses a missing export capability and a slip that cannot be built', async () => {
-    (capabilitiesOf as jest.Mock).mockReturnValue([]);
+    authority.capabilitiesOf.mockResolvedValue([]);
     (findVisibleRun as jest.Mock).mockResolvedValue({
       id: 'run-1',
       members: [],
@@ -108,7 +108,7 @@ describe('PayrollPayslipIssueService', () => {
     ).rejects.toMatchObject({
       status: 403,
     });
-    (capabilitiesOf as jest.Mock).mockReturnValue(['payroll.export']);
+    authority.capabilitiesOf.mockResolvedValue(['payroll.export']);
     (runRef as jest.Mock).mockReturnValue(null);
     await expect(
       service.issue(actor, 'run-1', { intentId: 'intent-1' }),
@@ -147,7 +147,7 @@ describe('PayrollPayslipIssueService', () => {
       calculation: { contentDigest: 'd' },
     });
     (hasCurrentApproval as jest.Mock).mockReturnValue(true);
-    (capabilitiesOf as jest.Mock).mockReturnValue([]);
+    authority.capabilitiesOf.mockResolvedValue([]);
     await expect(service.read(actor, 'slip-1')).resolves.toMatchObject({
       payslipId: 'slip-1',
       employeeId: 'emp-1',

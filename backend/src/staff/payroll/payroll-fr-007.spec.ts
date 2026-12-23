@@ -11,6 +11,7 @@ import {
   createRunDto,
   PayrollFixture,
   PREPARER,
+  ORG,
 } from './payroll-test-fixture';
 
 /**
@@ -184,13 +185,8 @@ describe('payroll corrections append linked versions (FR-007)', () => {
 
   it('FR-007: the preparer cannot approve its own correction even with payroll.approve', async () => {
     const base = createRunDto({ start: '2026-12-01', end: '2026-12-31' });
-    const run = await f.controller.createRun(f.req(PREPARER), {
-      ...base,
-      grants: [
-        ...base.grants,
-        { principalId: PREPARER, capabilities: ['payroll.approve'] },
-      ],
-    });
+    f.authority.name(ORG, PREPARER);
+    const run = await f.controller.createRun(f.req(PREPARER), base);
     await f.controller.calculate(f.req(PREPARER), run.runId);
     await f.controller.approve(f.req(APPROVER), run.runId);
     await f.corrections.correct(f.req(PREPARER), run.runId, {

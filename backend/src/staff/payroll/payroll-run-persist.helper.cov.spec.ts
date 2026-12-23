@@ -54,7 +54,6 @@ function run(overrides: Partial<StoredPayrollRun> = {}): StoredPayrollRun {
       },
     ],
     ruleSet: rs,
-    grants: { 'prep-1': ['payroll.read', 'payroll.read'] },
     status: 'DRAFT',
     calculation: null,
     approvals: [],
@@ -149,7 +148,6 @@ describe('writeRunState uncovered branches', () => {
       }),
       initiationIntentId: 'idem-test-1',
       separationRequired: false,
-      grants: { 'prep-1': ['payroll.read'] },
       members: [
         {
           employeeId: STAFF1,
@@ -182,16 +180,8 @@ describe('writeRunState uncovered branches', () => {
         }),
       }),
     );
-    expect(api.payroll_run_grants.createMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: [
-          expect.objectContaining({
-            principal_id: 'prep-1',
-            capability: 'payroll.read',
-          }),
-        ],
-      }),
-    );
+    // D29-APPROVER: a run stores no per-run authority.
+    expect(api.payroll_run_grants.createMany).not.toHaveBeenCalled();
     const inputs = calls.find((c) => c.model === 'payroll_cohort_inputs');
     const rows = inputs?.data as Array<Record<string, unknown>>;
     expect(rows[0].amount_raw).toBe('10.00');
@@ -217,7 +207,7 @@ describe('writeRunState uncovered branches', () => {
     });
     const saved = await writeRunState(
       db,
-      run({ grants: {} }),
+      run(),
       null,
       null,
       'actor-1',

@@ -7,19 +7,14 @@ import {
   INITIATE_BODY,
   PayrollFixture,
   PREPARER,
+  ORG,
 } from './payroll-test-fixture';
 import { refusalOf } from './payroll-rows.spec-helper';
 
-/** Preparer also holds payroll.approve, so only separation of duties can stop self-approval. */
-function preparerCanApproveDto() {
-  const dto = createRunDto();
-  return {
-    ...dto,
-    grants: [
-      ...dto.grants,
-      { principalId: PREPARER, capabilities: ['payroll.approve'] },
-    ],
-  };
+/** The preparer is also a named approver, so only the separation policy stops self-approval. */
+function preparerCanApproveDto(f: PayrollFixture) {
+  f.authority.name(ORG, PREPARER);
+  return createRunDto();
 }
 
 const changedMembers = () =>
@@ -43,7 +38,7 @@ describe('feature 29 requirement rows FR-001..FR-009', () => {
   }
 
   it('BP-PAYROLL-APPROVAL-001 FR-001: self-approval is denied with no approval row, and a second approver binds the exact cohort and calculation hash', async () => {
-    const { runId, calc } = await calculatedRun(preparerCanApproveDto());
+    const { runId, calc } = await calculatedRun(preparerCanApproveDto(f));
     expect(
       await refusalOf(() => f.controller.approve(f.req(PREPARER), runId)),
     ).toEqual({ status: 403, code: 'payroll.self_approval_denied' });

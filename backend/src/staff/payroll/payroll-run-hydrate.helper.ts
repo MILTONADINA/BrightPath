@@ -94,7 +94,6 @@ export async function loadRunRows(
   });
   if (!run) return null;
   const [
-    grants,
     members,
     inputs,
     calculations,
@@ -107,23 +106,6 @@ export async function loadRunRows(
     corrections,
     correctionApprovals,
   ] = await Promise.all([
-    readAllPayrollRows(
-      'payroll run grants',
-      (take, c) =>
-        db.payroll_run_grants.findMany({
-          where,
-          orderBy: [{ principal_id: 'asc' }, { capability: 'asc' }],
-          take,
-          ...payrollCursorArgs(c),
-        }),
-      payrollPkCursor([
-        'tenant_id',
-        'organization_id',
-        'run_id',
-        'principal_id',
-        'capability',
-      ]),
-    ),
     readAllPayrollRows(
       'payroll cohort members',
       (take, c) =>
@@ -304,7 +286,6 @@ export async function loadRunRows(
   return {
     run,
     ruleSet,
-    grants,
     members,
     inputs,
     calculation: latest,
@@ -363,10 +344,6 @@ export function hydrateRun(
   if (!frozen.ok || frozen.snapshot.cohortDigest !== run.cohort_digest) {
     throw payrollStoreIntegrity();
   }
-  const grants: Record<string, string[]> = {};
-  for (const g of rows.grants) {
-    (grants[g.principal_id] ??= []).push(g.capability);
-  }
   return {
     id: run.id,
     tenantId: run.tenant_id,
@@ -377,7 +354,6 @@ export function hydrateRun(
     snapshot: frozen.snapshot,
     members,
     ruleSet,
-    grants,
     status: run.status as PayrollRunStatus,
     calculation: hydrateCalculation(rows),
     approvals: hydrateApprovals(rows),

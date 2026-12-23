@@ -91,10 +91,6 @@ function baseRows(): any {
         currency_raw: 'KES',
       },
     ],
-    grants: [
-      { principal_id: 'p1', capability: 'payroll.approve' },
-      { principal_id: 'p1', capability: 'payroll.prepare' },
-    ],
     calculation: null,
     lines: [],
     approvals: [],
@@ -134,7 +130,6 @@ describe('hydrateRun', () => {
     expect(run.members[0].adjustments).toEqual([
       { id: 'adj-1', amount: '5.00', currency: undefined },
     ]);
-    expect(run.grants).toEqual({ p1: ['payroll.approve', 'payroll.prepare'] });
     expect(run.ruleSet).toEqual(RULESET_DOC);
   });
 

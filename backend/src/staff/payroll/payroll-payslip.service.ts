@@ -2,7 +2,6 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { payslipFor } from './payroll-documents';
 import { PayrollProfileService } from './payroll-profile';
 import {
-  capabilitiesOf,
   findVisibleRun,
   hasCurrentApproval,
   PayrollActor,
@@ -10,6 +9,7 @@ import {
   runRef,
   PayrollSandboxStore,
 } from './payroll-run-context';
+import { PayrollRunAuthority } from './payroll-run-authority';
 
 /**
  * Payslip read (FR-023, FR-024). Only an approved run with a current approval
@@ -21,6 +21,7 @@ export class PayrollPayslipService {
   constructor(
     private readonly store: PayrollSandboxStore,
     private readonly profiles: PayrollProfileService,
+    private readonly authority: PayrollRunAuthority,
   ) {}
 
   async payslip(actor: PayrollActor, runId: string, employeeId: string) {
@@ -40,7 +41,7 @@ export class PayrollPayslipService {
         ownEmployeeId:
           run.members.find((m) => m.userId === actor.principalId)?.employeeId ??
           null,
-        capabilities: capabilitiesOf(run, actor.principalId),
+        capabilities: await this.authority.capabilitiesOf(actor, run),
       },
     });
     if (!slip) throw new NotFoundException({ code: 'NOT_FOUND' });

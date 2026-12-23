@@ -1,3 +1,4 @@
+import { canonicalPersonId } from '../../auth/canonical-ids.helper';
 /**
  * Independent approval bound to exact digests (FR-001, FR-002, US-29.3).
  * An approval names the approver, run version, cohort digest, calculation
@@ -58,7 +59,8 @@ export function approveRun(
   }
   if (
     request.policy.separationOfDuties &&
-    request.approverId === request.preparerId
+    canonicalPersonId(request.approverId) ===
+      canonicalPersonId(request.preparerId)
   ) {
     return { ok: false, code: PAYROLL_SELF_APPROVAL_DENIED };
   }

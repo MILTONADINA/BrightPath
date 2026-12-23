@@ -8,13 +8,13 @@ import {
 import { PayrollProfileService } from './payroll-profile';
 import { PayrollProviderEvidenceRepository } from './payroll-provider-evidence.repository';
 import {
-  capabilitiesOf,
   findVisibleRun,
   PayrollActor,
   PayrollSandboxStore,
   refuse,
   requireFreshStepUp,
 } from './payroll-run-context';
+import { PayrollRunAuthority } from './payroll-run-authority';
 import { PAYROLL_CAPABILITY_MISSING } from './payroll-approval';
 import { PAYROLL_IDEMPOTENCY_KEY_REUSED } from './payroll-corrections';
 
@@ -34,6 +34,7 @@ export class PayrollReconciliationService {
     private readonly store: PayrollSandboxStore,
     private readonly profiles: PayrollProfileService,
     private readonly evidence: PayrollProviderEvidenceRepository,
+    private readonly authority: PayrollRunAuthority,
   ) {}
 
   async recordReconciliation(
@@ -49,7 +50,7 @@ export class PayrollReconciliationService {
     requireFreshStepUp(actor);
     const run = await findVisibleRun(this.store, actor, dto.runId);
     if (
-      !capabilitiesOf(run, actor.principalId).includes(
+      !(await this.authority.capabilitiesOf(actor, run)).includes(
         PAYROLL_CAPABILITY_RECONCILE,
       )
     ) {

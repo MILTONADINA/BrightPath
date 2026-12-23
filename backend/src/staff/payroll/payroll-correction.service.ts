@@ -14,14 +14,12 @@ import {
 } from './payroll-corrections';
 import {
   PAYROLL_APPROVAL_STALE,
-  PAYROLL_CAPABILITY_APPROVE,
   PAYROLL_CAPABILITY_MISSING,
   PAYROLL_SELF_APPROVAL_DENIED,
 } from './payroll-approval';
 import { formatMinorUnits } from './payroll-money';
 import { PayrollProfileService } from './payroll-profile';
 import {
-  capabilitiesOf,
   findVisibleRun,
   hasCurrentApproval,
   PayrollActor,
@@ -31,19 +29,22 @@ import {
   requireFreshStepUp,
   StoredPayrollRun,
 } from './payroll-run-context';
+import { NamedApproverService } from '../../approver-grants/named-approver.service';
+import { PAYROLL_APPROVER_FAMILY } from './payroll-run-authority';
 
 /**
  * Linked correction versions and remaining payable headroom (FR-007, FR-008,
  * US-29.6). Only the preparer of an approved run may append a version. The
  * parent is never edited; the newest version is the parent of the next one.
  * A correction is PENDING and excluded from payable totals until a different
- * approver with payroll.approve approves it (FR-007, separation of duties).
+ * person the school named as approver approves it (FR-007, D29-APPROVER).
  */
 @Injectable()
 export class PayrollCorrectionService {
   constructor(
     private readonly store: PayrollSandboxStore,
     private readonly profiles: PayrollProfileService,
+    private readonly approvers: NamedApproverService,
   ) {}
 
   async recordCorrection(
@@ -106,13 +107,12 @@ export class PayrollCorrectionService {
     requireEnabled(this.profiles.current());
     requireFreshStepUp(actor);
     const run = await findVisibleRun(this.store, actor, runId);
-    if (
-      !capabilitiesOf(run, actor.principalId).includes(
-        PAYROLL_CAPABILITY_APPROVE,
-      )
-    ) {
-      throw refuse(403, PAYROLL_CAPABILITY_MISSING);
-    }
+    const school = run.organizationId;
+    await this.approvers.requireNamedApprover(
+      school,
+      PAYROLL_APPROVER_FAMILY,
+      actor.principalId,
+    );
     const outcome = approveCorrection({
       known: run.versions ?? [],
       correctionId,
@@ -125,6 +125,14 @@ export class PayrollCorrectionService {
       await this.store.put(
         { ...run, versions: outcome.known },
         actor.principalId,
+        (tx) =>
+          this.approvers.requireNamedApproverInTransaction(
+            tx,
+            actor.tenantId,
+            school,
+            PAYROLL_APPROVER_FAMILY,
+            actor.principalId,
+          ),
       );
     }
     return {

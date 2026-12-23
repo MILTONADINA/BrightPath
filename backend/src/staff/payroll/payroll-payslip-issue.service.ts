@@ -14,7 +14,6 @@ import {
 } from './payroll-page.helper';
 import { PayrollProfileService } from './payroll-profile';
 import {
-  capabilitiesOf,
   findVisibleRun,
   hasCurrentApproval,
   PayrollActor,
@@ -25,6 +24,7 @@ import {
   requireFreshStepUp,
   runRef,
 } from './payroll-run-context';
+import { PayrollRunAuthority } from './payroll-run-authority';
 
 /** FR-024: a payslip never claims bank initiation or settlement. */
 export const PAYROLL_PAYSLIP_NOTICE =
@@ -45,13 +45,18 @@ export class PayrollPayslipIssueService {
   constructor(
     private readonly store: PayrollSandboxStore,
     private readonly profiles: PayrollProfileService,
+    private readonly authority: PayrollRunAuthority,
   ) {}
 
   async issue(actor: PayrollActor, runId: string, dto: PayrollPayslipIssueDto) {
     requireEnabled(this.profiles.current());
     requireFreshStepUp(actor);
     const run = await findVisibleRun(this.store, actor, runId);
-    if (!capabilitiesOf(run, actor.principalId).includes(ISSUE_CAPABILITY)) {
+    if (
+      !(await this.authority.capabilitiesOf(actor, run)).includes(
+        ISSUE_CAPABILITY,
+      )
+    ) {
       throw refuse(403, PAYROLL_CAPABILITY_MISSING);
     }
     const ref = runRef(run);
@@ -104,7 +109,7 @@ export class PayrollPayslipIssueService {
     const run = await findVisibleRun(this.store, actor, found.record.runId);
     const isSelf =
       found.record.userId !== null && found.record.userId === actor.principalId;
-    const isRole = capabilitiesOf(run, actor.principalId).some((c) =>
+    const isRole = (await this.authority.capabilitiesOf(actor, run)).some((c) =>
       PAYROLL_ROLE_CAPABILITIES.includes(c),
     );
     const current =

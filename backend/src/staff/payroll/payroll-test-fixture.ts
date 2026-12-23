@@ -1,8 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { SupabaseGuard } from '../../auth/supabase.guard';
+import { NamedApproverService } from '../../approver-grants/named-approver.service';
+import { storedPayrollAuthority } from './payroll-authority.spec-helper';
+import { PayrollRunAuthority } from './payroll-run-authority';
 import { type RoleScopedRequest } from '../../auth/roles.guard';
 import {
-  DenyAllPayrollGrantSource,
   PAYROLL_GRANT_SOURCE,
   PayrollCapabilityGuard,
 } from './payroll-capability.guard';
@@ -117,6 +119,7 @@ export interface PayrollFixture {
   store: PayrollSandboxStore;
   /** The in-memory tables behind the durable store (spec inspection only). */
   db: ReturnType<typeof memoryPayrollPrisma>;
+  authority: ReturnType<typeof storedPayrollAuthority>;
   req: (principalId: string, tenantId?: string) => RoleScopedRequest;
   actor: (principalId: string) => PayrollActor;
   restoreEnv: () => void;
@@ -149,6 +152,26 @@ export function memoryPrincipalCounter() {
   };
 }
 
+/** What the fixture school stored: who it named and what it granted. */
+export function fixtureAuthority() {
+  const authority = storedPayrollAuthority();
+  authority.name(ORG, APPROVER);
+  authority.grant(
+    ORG,
+    APPROVER,
+    'payroll.approve',
+    'payroll.export',
+    'payroll.aggregate.read',
+  );
+  authority.grant(ORG, RECOVERY, 'payroll.recovery');
+  const providers = [
+    { provide: PAYROLL_GRANT_SOURCE, useValue: authority.grants },
+    { provide: NamedApproverService, useValue: authority.approvers },
+    PayrollRunAuthority,
+  ];
+  return { authority, providers };
+}
+
 export async function createPayrollFixture(
   env: Record<string, string | undefined> = PAYROLL_ENV,
   initiation: PayrollInitiationAdapter = new SandboxInitiationAdapter(),
@@ -163,6 +186,7 @@ export async function createPayrollFixture(
     else process.env[k] = v;
   }
   const db = sharedDb;
+  const { authority, providers } = fixtureAuthority();
   seedPayrollStaff(db);
   const module: TestingModule = await Test.createTestingModule({
     controllers: [
@@ -207,7 +231,7 @@ export async function createPayrollFixture(
       PayrollPayslipService,
       { provide: EncryptionService, useFactory: () => testEncryption() },
       PayrollCapabilityGuard,
-      { provide: PAYROLL_GRANT_SOURCE, useClass: DenyAllPayrollGrantSource },
+      ...providers,
     ],
   })
     .overrideGuard(SupabaseGuard)
@@ -237,6 +261,7 @@ export async function createPayrollFixture(
     bankExports: module.get(PayrollExportController),
     store: module.get(PayrollSandboxStore),
     db,
+    authority,
     req,
     actor: (principalId: string) => ({
       tenantId: TENANT,
@@ -301,17 +326,6 @@ export function createRunDto(
     members: [
       member(STAFF1, EMP1_USER, '1000.00'),
       member(STAFF2, EMP2_USER, '2000.00'),
-    ],
-    grants: [
-      {
-        principalId: APPROVER,
-        capabilities: [
-          'payroll.approve',
-          'payroll.export',
-          'payroll.aggregate.read',
-        ],
-      },
-      { principalId: RECOVERY, capabilities: ['payroll.recovery'] },
     ],
   };
 }

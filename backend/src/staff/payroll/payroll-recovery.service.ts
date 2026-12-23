@@ -1,11 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { derivePaymentState } from './payroll-payment';
 import {
-  capabilitiesOf,
   findVisibleRun,
   PayrollActor,
   PayrollSandboxStore,
 } from './payroll-run-context';
+import { PayrollRunAuthority } from './payroll-run-authority';
 
 /** Run-scoped grant that outlives the profile switch and staff access (FR-018). */
 export const PAYROLL_RECOVERY_CAPABILITY = 'payroll.recovery';
@@ -18,12 +18,15 @@ export const PAYROLL_RECOVERY_CAPABILITY = 'payroll.recovery';
  */
 @Injectable()
 export class PayrollRecoveryService {
-  constructor(private readonly store: PayrollSandboxStore) {}
+  constructor(
+    private readonly store: PayrollSandboxStore,
+    private readonly authority: PayrollRunAuthority,
+  ) {}
 
   async instructionStates(actor: PayrollActor, runId: string) {
     const run = await findVisibleRun(this.store, actor, runId);
     if (
-      !capabilitiesOf(run, actor.principalId).includes(
+      !(await this.authority.capabilitiesOf(actor, run)).includes(
         PAYROLL_RECOVERY_CAPABILITY,
       )
     ) {

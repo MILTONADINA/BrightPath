@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
 import {
   payrollCursorArgs,
@@ -32,6 +33,9 @@ export interface PayrollRunListRow {
   currency: string;
   seq: bigint;
 }
+
+/** A check the writing transaction makes before it records anything. */
+export type PayrollWriteCheck = (tx: Prisma.TransactionClient) => Promise<void>;
 
 /**
  * Prisma-backed payroll run repository. The backend connects as service_role,
@@ -87,9 +91,11 @@ export class PayrollRunRepository {
   async save(
     runs: StoredPayrollRun[],
     actorId: string,
+    authorize?: PayrollWriteCheck,
   ): Promise<StoredPayrollRun[]> {
     try {
       return await this.prisma.$transaction(async (tx) => {
+        await authorize?.(tx);
         const saved: StoredPayrollRun[] = [];
         for (const run of runs) {
           const scope = {

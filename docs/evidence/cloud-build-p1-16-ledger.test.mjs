@@ -194,6 +194,31 @@ test('NOT_PROVEN repair F4: G2.1 closes with engineering while bindings are unma
   assert.equal(row.closer, 'ENG');
 });
 
+const CLASSIFICATION = 'docs/evidence/preflight-v1-classification-20261217.md';
+
+/** The per-row class and gap cells of the classification, written by an earlier job. */
+const classified = new Map(
+  read(CLASSIFICATION)
+    .split('\n')
+    .filter((line) => /^\| G\d\.\d \|/.test(line))
+    .map((line) => {
+      const cells = line.split('|').map((cell) => cell.trim());
+      return [cells[1], { class: cells[5], missing: cells[7], also: cells[8] }];
+    })
+);
+
+test('NOT_PROVEN repair F5: a row naming engineering work first does not close with review', () => {
+  for (const [id, work] of [
+    ['G3.4', /census/],
+    ['G3.6', /parser-differential/],
+    ['G1.5', /fixtures not extended/],
+  ]) {
+    assert.match(classified.get(id).missing, work);
+    assert.equal(ledgerRow(id).closer, 'ENG', id);
+  }
+  assert.match(ledgerRow('G1.5').missing, /fixtures are not extended/);
+});
+
 test('a dropped, duplicated, promoted or mis-cited entry is refused', () => {
   const [item] = map.items;
   const [first, ...rest] = ledger;

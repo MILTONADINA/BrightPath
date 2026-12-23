@@ -105,7 +105,9 @@ describe('sign-up release-catalogue entries', () => {
     }
   });
 
-  it('BOOTSTRAP(5) puts the school-opening entry on no release list', () => {
+  // Operation id and boot fields only. The requirement id it cites is still a
+  // list A row, so "on no release list" is not yet proven.
+  it('BOOTSTRAP(5) gives the school-opening entry no boot or pre-principal admission', () => {
     const open = entries.find(
       (entry) => entry.catalogue_operation_id === 'signup.school.open',
     );

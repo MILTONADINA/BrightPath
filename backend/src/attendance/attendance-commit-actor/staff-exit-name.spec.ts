@@ -182,8 +182,9 @@ describe('J045: committer name after a staff exit', () => {
     jest
       .mocked(authorizeStaffExit)
       .mockResolvedValueOnce({ tenantWide: false, organizationIds: [ORG] });
-    await expect(
-      exit(world([role(TENANT, SIBLING_ORG)])),
-    ).resolves.toEqual({ person_id: USER, display_name: 'Amina Otieno' });
+    await expect(exit(world([role(TENANT, SIBLING_ORG)]))).resolves.toEqual({
+      person_id: USER,
+      display_name: 'Amina Otieno',
+    });
   });
 });

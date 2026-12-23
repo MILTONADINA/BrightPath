@@ -96,9 +96,7 @@ function grant(over: Row = {}): Row {
 
 function fixture() {
   return {
-    user_roles: table([
-      { id: 'r1', user_id: COMMITTER, tenant_id: TENANT_A },
-    ]),
+    user_roles: table([{ id: 'r1', user_id: COMMITTER, tenant_id: TENANT_A }]),
     access_grants: table([]),
     access_grant_revocations: table([]),
     classes: table([
@@ -602,6 +600,36 @@ describe('committed register read: who committed (J045)', () => {
         ]),
       }),
     ).resolves.toBeNull();
+  });
+
+  it('ignores a revocation fact recorded under another tenant', async () => {
+    await expect(
+      committedBy({
+        user_roles: table([]),
+        access_grants: table([grant()]),
+        access_grant_revocations: table([
+          { grant_id: 'g1', tenant_id: TENANT_B },
+        ]),
+      }),
+    ).resolves.toBe('Amina Otieno');
+  });
+
+  it('finds a current grant that sorts after a full page of revoked ones', async () => {
+    const ids = Array.from(
+      { length: 101 },
+      (_, i) => `g${String(i).padStart(3, '0')}`,
+    );
+    await expect(
+      committedBy({
+        user_roles: table([]),
+        access_grants: table(ids.map((id) => grant({ id }))),
+        access_grant_revocations: table(
+          ids
+            .slice(0, 100)
+            .map((id) => ({ grant_id: id, tenant_id: TENANT_A })),
+        ),
+      }),
+    ).resolves.toBe('Amina Otieno');
   });
 
   it('shows no name for a disabled account that still has a role row', async () => {

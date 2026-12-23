@@ -90,7 +90,7 @@ export class CommittedActorDto {
     type: String,
     nullable: true,
     description:
-      'Their name in this tenant; null when this tenant holds no name for them',
+      'Their name in this tenant; null when this tenant holds no name for them or they have left it',
   })
   display_name!: string | null;
 }

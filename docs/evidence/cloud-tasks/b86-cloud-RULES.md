@@ -64,6 +64,11 @@ files; the type check for what it touches; the ratchets behind gates [36], [43] 
 has a migration; section [32] only if it touches a portal guard. Run no other section, whatever an older brief says. Every
 verdict line carries the state of [36], [43], [44] and the own tests on the judged head.
 
+## Before your last push (CTO, 2026-12-23)
+
+Run `python3 scripts/code-quality-subgates.py unbounded-queries` and `python3 scripts/code-quality-subgates.py god-files`.
+Both must exit 0 (they are required checks and also scan `.spec-helper.ts` files). Put both last lines in your report.
+
 ## Gate state on every report (binding for every verifier and repair, CTO 2026-12-23)
 
 Every report carries `gates_on_head` (only the sections of the merge bar above): `"green: [..sections run..]"`, or `"red: [..sections..]"` naming each red section and

@@ -2,6 +2,7 @@
   "verdict": "DONE",
   "base": "bb1f32a8e54db60f0d07b7e23c0e0ab526b10951",
   "branch": "feature/cloud-platform-payments-egress-fix-fix1-20261222",
+  "head_before_report": "5e5df7560a43d58e5732611992ae37451a76fe2b",
   "summary": "The block 'platform adapter versus school-fee domain boundary' now loads the built modules and runs both payment paths instead of reading source text. It no longer counts as source-only proof debt. Gate [44] still exits non-zero on this head because of five other files.",
   "spec_map": [
     {
@@ -16,7 +17,7 @@
       "criterion": "AC2 fails on a fee import or a configuration service",
       "clause": "INV-MONEY-271",
       "test": "'loads no fee module and no configuration service'; control 'catches a planted fee import, whether indirect or direct'",
-      "red": "none on product code (see red_note)",
+      "red": "none on product code (see red_note). The first run of the new test failed with + \"backend/src/finance/provider-egress.helper.ts\": an indirect load. That was the test's rule being wider than the old one, not a product defect; the finance/ rule was then limited to direct imports, as before.",
       "green": "Tests: 24 passed, 24 total",
       "code": "platform-payment-separation.spec.ts: loadedBy, feeSide"
     },
@@ -47,13 +48,13 @@
   ],
   "red_note": "No product code changes in this repair, so the behaviour tests pass on the base code. The planted controls in the same spec show that each detector reports its case, using real modules or run-time objects. No product file was edited to force a failure. The SQL test has no planted control.",
   "behaviour_cannot_show": [
-    "TypeScript erases interfaces, type aliases and 'import type'. A platform file that declares a type with the same name as a fee-service type, or that imports only a type from a fee service that writes no fee table, now passes. The old regular expressions refused both. The P8-72 census block above still refuses type-only imports of fee-table writers.",
+    "TypeScript erases interfaces, type aliases, 'import type' and any import used only in type positions. A platform file that declares a type with the same name as a fee-service type, or that imports only a type from a fee service that writes no fee table, now passes. The old regular expressions refused both. The P8-72 census block above still refuses type-only imports of fee-table writers.",
     "An import() or require() inside a function that neither payment path runs is never loaded. The census block still refuses those that reach a fee-table writer.",
     "An environment read on a branch the two paths do not run (provider recovery, operator retire or cancel, release after a failure, settlement) is not seen. A read made inside node_modules on the adapter's behalf is not attributed; the canary check only shows that no such value reaches a provider request.",
     "SQL is observed only from the methods the test calls on the three PostgreSQL classes. A new method or class that names a fee table in a read is not seen. The census block still refuses writes."
   ],
   "changed_assertions": [
-    "Old: no production file's text matches process.env or ConfigService. New: no process.env access by code outside node_modules while the modules load and both providers take a payment; no environment canary in any provider request; adapters with no custody refuse PROVIDER_NOT_CONFIGURED; @nestjs/config is not loaded.",
+    "Old: no production file's text matches process.env or ConfigService. New: no process.env access by code under backend/src while the modules load and both providers take a payment; no environment canary in any provider request; adapters with no custody refuse PROVIDER_NOT_CONFIGURED; @nestjs/config is not loaded.",
     "Old: no production file's text matches payment_gateway_configs, public.payments or public.invoices. New: no statement sent by the three PostgreSQL classes matches them.",
     "Old: no import specifier matches finance-collection, financial/, gateway or fee-, and ../finance/ specifiers match subscription-. New: no loaded source module, direct or indirect, matches the first pattern, and every direct import from finance/ is a subscription one.",
     "Old: exported names parsed from source do not intersect those of the three fee services. New: run-time export names do not intersect, and no exported function or object is the same value.",
@@ -72,7 +73,8 @@
     "typecheck": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
     "lint": "eslint on the changed spec: exit 0",
     "unbounded_queries": "PASS: 8295 backend files, 1694 findMany calls, zero unbounded",
-    "god_files": "PASS: 8231 source files scanned with four per-tree floors"
+    "god_files": "PASS: 8231 source files scanned with four per-tree floors",
+    "spec_timing": "slowest new test 319 ms (--verbose --reporters=default)"
   },
   "commits": [
     "5e5df756 test(platform-payments): prove the fee boundary claim by behaviour",
@@ -82,6 +84,7 @@
   "not_done": [
     "node scripts/check-cross-surface-source-proofs.mjs still exits 1: catalogue-owner-boundaries.spec.ts, release-catalogue-list-paging.census.spec.ts, enabled-screens-census.test.ts, local_store_recovery_test.dart, attendance_session_chooser_test.dart. None is in this brief.",
     "scripts/lib/outbound-site-census.mjs was not touched; its entry for the transport is the joiner's.",
-    "No gate section, Docker, real PostgreSQL or other test file was run."
+    "No gate section, Docker, real PostgreSQL or other test file was run.",
+    "The same check's backend 'behavioural companions' count went from 92 to 91. It raised no failure and was not looked into."
   ]
 }

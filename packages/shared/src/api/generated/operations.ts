@@ -12462,6 +12462,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/organization/schools/{id}/archive',
     tags: ['Organization'],
   },
+  SchoolCapabilityGrantsController_grant: {
+    method: 'POST',
+    path: '/api/v1/access/schools/{organizationId}/capabilities',
+    tags: ['Access - School capability grants'],
+  },
+  SchoolCapabilityGrantsController_withdraw: {
+    method: 'POST',
+    path: '/api/v1/access/schools/{organizationId}/capabilities/{id}/withdrawals',
+    tags: ['Access - School capability grants'],
+  },
   SchoolCreateController_create: {
     method: 'POST',
     path: '/api/v1/organization/schools',

@@ -1,12 +1,12 @@
 {
   "totals": {
-    "fields": 486,
+    "fields": 484,
     "decimal": 199,
-    "date": 287,
-    "mappedFields": 36,
-    "mappings": 39,
+    "date": 285,
+    "mappedFields": 34,
+    "mappings": 37,
     "unmapped": 450,
-    "handlersWithResponseDto": 859
+    "handlersWithResponseDto": 854
   },
   "mapped": [
     {
@@ -260,26 +260,6 @@
       "projected": false,
       "handler": "backend/src/finance/payments-gateway.controller.ts:60",
       "decimalScale": 2
-    },
-    {
-      "model": "progression_policy_versions",
-      "field": "effective_from",
-      "kind": "Date",
-      "dto": "ProgressionPolicyViewDto",
-      "property": "effective_from",
-      "dtoFile": "backend/src/learner-membership/dto/progression-policy.dto.ts",
-      "projected": true,
-      "handler": "backend/src/learner-membership/progression-policies.controller.ts:49"
-    },
-    {
-      "model": "progression_policy_versions",
-      "field": "effective_to",
-      "kind": "Date",
-      "dto": "ProgressionPolicyViewDto",
-      "property": "effective_to",
-      "dtoFile": "backend/src/learner-membership/dto/progression-policy.dto.ts",
-      "projected": true,
-      "handler": "backend/src/learner-membership/progression-policies.controller.ts:49"
     },
     {
       "model": "result_mappings",
@@ -1905,14 +1885,14 @@
       "table": "learner_memberships",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/learner-membership/learner-membership-transition.helper.ts:153"
+      "serializer": "backend/src/learner-membership/learner-membership-transition.helper.ts:140"
     },
     {
       "model": "learner_memberships",
       "table": "learner_memberships",
       "field": "effective_to",
       "kind": "Date",
-      "serializer": "backend/src/learner-membership/learner-membership-transition.helper.ts:153"
+      "serializer": "backend/src/learner-membership/learner-membership-transition.helper.ts:140"
     },
     {
       "model": "leave_balance_ledger",
@@ -2570,14 +2550,14 @@
       "table": "progression_decisions",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/learner-membership/progression-batch-item.helper.ts:164"
+      "serializer": "backend/src/learner-membership/progression-batch-item.helper.ts:133"
     },
     {
-      "model": "progression_policy_intents",
-      "table": "progression_policy_intents",
-      "field": "answered_effective_to",
+      "model": "progression_policy_versions",
+      "table": "progression_policy_versions",
+      "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/learner-membership/progression-policy-effect.helper.ts:101"
+      "serializer": "backend/src/learner-membership/learner-membership-transition.helper.ts:65"
     },
     {
       "model": "progression_reentries",

@@ -3,7 +3,7 @@
  * class from one authorized prerequisite record. The server authorizes and
  * decides; nothing is queued.
  */
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -49,15 +49,19 @@ export function MembershipPanel({ organizationId, handoff }: Props) {
     enabled: classListAvailable,
     retry: false,
   });
+  /** A record was handed over since the last send: it is not part of what was sent. */
+  const handedOver = useRef(false);
   const write = useEnrolmentWrite<Omit<MembershipBody, 'intent_id'>, Membership>(createMembership, () => {
-    setLearner(null);
     setCohort(null);
     setEffectiveFrom('');
-    setRecordId('');
     setShowErrors(false);
+    if (handedOver.current) return;
+    setLearner(null);
+    setRecordId('');
   });
   useEffect(() => {
     if (!handoff) return;
+    handedOver.current = true;
     setLearner(handoff.learner);
     setRecordId(handoff.recordId);
   }, [handoff]);
@@ -74,6 +78,7 @@ export function MembershipPanel({ organizationId, handoff }: Props) {
     if (!online || write.pending) return;
     if (!learner || !UUID.test(learner.id) || !cohort || !UUID.test(cohort.id)) return;
     if (!DATE.test(effectiveFrom) || !UUID.test(trimmedRecord)) return;
+    handedOver.current = false;
     write.submit({
       organization_id: organizationId,
       learner_id: learner.id,

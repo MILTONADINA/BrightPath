@@ -28,10 +28,13 @@ const PAGE = 100;
 /** Cursor pages followed before the class list reports it was cut short. */
 const CLASS_PAGES = 10;
 
-/** One server page of learners; a longer list is narrowed by the search term. */
-export async function searchLearners(search: string): Promise<Choices> {
+/**
+ * One server page of one school's learners; a longer list is narrowed by the
+ * search term. The server checks the school against what the caller reads.
+ */
+export async function searchLearners(organizationId: string, search: string): Promise<Choices> {
   const response = await backendApi.get<LearnerRow[]>(ENROLMENT_PATHS.listLearners, {
-    params: { page: 1, limit: PAGE, ...(search ? { search } : {}) },
+    params: { page: 1, limit: PAGE, organization_id: organizationId, ...(search ? { search } : {}) },
   });
   // The transport lifts the envelope's `meta` onto the response.
   const meta = (response as typeof response & { meta?: { hasMore?: boolean } }).meta;

@@ -172,7 +172,9 @@ describe(`${ID} portal single-learner enrolment`, () => {
     type('Find learner', ' Amina ');
     fireEvent.click(screen.getByRole('button', { name: 'Search learners' }));
     await waitFor(() =>
-      expect(http.get).toHaveBeenCalledWith('/students', { params: { page: 1, limit: 100, search: 'Amina' } }),
+      expect(http.get).toHaveBeenCalledWith('/students', {
+        params: { page: 1, limit: 100, organization_id: SCHOOL, search: 'Amina' },
+      }),
     );
   });
 

@@ -22,7 +22,7 @@ export function LearnerField({ organizationId, value, onChange, showError, disab
   const available = useListAdmission(LEARNER_LIST_CAPABILITIES);
   const query = useQuery({
     queryKey: ['enrolment-learners', organizationId, term],
-    queryFn: () => searchLearners(term),
+    queryFn: () => searchLearners(organizationId, term),
     enabled: available,
     retry: false,
   });

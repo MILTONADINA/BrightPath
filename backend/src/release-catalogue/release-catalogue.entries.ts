@@ -73,6 +73,19 @@ const PROVIDER_WRITE_GATES: readonly string[] = [
   'intent-idempotency',
   'manifest-admission',
 ];
+// Feature 19 FR-031/FR-032/FR-035 governed records. FR-031 to FR-035 add no
+// register row and admit no operation; see the block that lists them.
+const F19_GOVERNED_READ_GATES: readonly string[] = [
+  'supabase-session',
+  'finance-role',
+  'school-scope',
+  'release-applicability',
+  'manifest-admission',
+];
+const F19_GOVERNED_WRITE_GATES: readonly string[] = [
+  ...F19_GOVERNED_READ_GATES,
+  'intent-idempotency',
+];
 // A provider callback carries no user session: signature, tenant correlation and
 // provider-event idempotency replace it, as the auth callback entry declares.
 const PROVIDER_CALLBACK_GATES: readonly string[] = [
@@ -91,6 +104,9 @@ const PROVIDER_CALLBACK_GATES: readonly string[] = [
 const FINANCE_ACCEPTANCE_BY_REQUIREMENT: Readonly<
   Record<string, readonly string[]>
 > = {
+  // Not a finance row: the catalogue-closure row the FR-031/FR-032/FR-035
+  // entries cite, because no register row exists for them.
+  'BP-RELEASE-OPERATIONS-001': ['BP-RELEASE-AC-005'],
   'BP-FIN-MANUAL-SETTLEMENT-001': [
     'BP-FIN-MANUAL-SETTLEMENT-AC-001',
     'BP-BLUEPRINT-0057-R01-AC-001',
@@ -2896,6 +2912,113 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     signal: 'finance_provider_callback_total',
     revalidation: ['PROVIDER_GATE', 'ENTITLEMENT', 'PROFILE'],
     providerCallback: true,
+  }),
+
+  // ------------------- FEATURE 19 governed records (FR-031, FR-032, FR-035)
+  //
+  // DISABLED. A literal copy of finance/finance-governance.release-fragment.ts,
+  // held equal by release-catalogue-finance-governance.spec.ts. No release
+  // profile or manifest names these ids.
+
+  financeOperation({
+    id: 'finance.governance_draft.list',
+    binding: 'GET /api/v1/finance/governance/drafts',
+    requirement: 'BP-RELEASE-OPERATIONS-001',
+    effect: 'NONE',
+    gates: [...F19_GOVERNED_READ_GATES, 'school-grant'],
+    purpose:
+      'read one bounded page of school fund and provider rule drafts the caller may see',
+    resourceScope:
+      'drafts of the families the caller holds a school grant for, inside the caller tenant and schools',
+    dutySeparation: 'read-only; it drafts and publishes nothing',
+    projection: 'the drafts of one page and its continuation metadata',
+    recovery: 'repeat the read; no state changes',
+    signal: 'finance_governance_draft_read_total',
+    revalidation: ['RELATIONSHIP', 'PROFILE'],
+  }),
+  financeOperation({
+    id: 'finance.governance_draft.create',
+    binding: 'POST /api/v1/finance/governance/drafts',
+    requirement: 'BP-RELEASE-OPERATIONS-001',
+    effect: 'ZERO_OR_ONE',
+    gates: [...F19_GOVERNED_WRITE_GATES, 'school-grant'],
+    purpose: 'draft one school fund or provider rule version',
+    resourceScope:
+      'the named school inside the caller tenant, re-checked against the caller scope',
+    dutySeparation: 'the drafter can never publish the same draft',
+    projection: 'the stored draft',
+    recovery:
+      'intent replay returns the same draft; the same intent with other content is refused',
+    signal: 'finance_governance_draft_created_total',
+    revalidation: ['RELATIONSHIP', 'PROFILE'],
+  }),
+  financeOperation({
+    id: 'finance.governance_version.publish',
+    binding: 'POST /api/v1/finance/governance/publications',
+    requirement: 'BP-RELEASE-OPERATIONS-001',
+    effect: 'ZERO_OR_ONE',
+    gates: [...F19_GOVERNED_WRITE_GATES, 'school-grant'],
+    purpose: 'publish or retire one drafted fund or provider rule version',
+    resourceScope:
+      'one draft of the named school inside the caller tenant, under a current policy',
+    dutySeparation:
+      'a school-granted person other than the drafter publishes; the drafter is refused',
+    projection: 'the append-only published version',
+    recovery:
+      'intent replay returns the same version; a stale predecessor is refused',
+    signal: 'finance_governance_version_published_total',
+    revalidation: ['RELATIONSHIP', 'PROFILE'],
+    dependencies: ['finance.governance_draft.create'],
+  }),
+  financeOperation({
+    id: 'finance.procurement_draft.list',
+    binding: 'GET /api/v1/finance/procurement/governed/drafts',
+    requirement: 'BP-RELEASE-OPERATIONS-001',
+    effect: 'NONE',
+    gates: F19_GOVERNED_READ_GATES,
+    purpose:
+      'read one bounded page of supplier and purchase order drafts awaiting publication',
+    resourceScope: 'pending drafts inside the caller tenant and schools',
+    dutySeparation: 'read-only; it drafts and publishes nothing',
+    projection: 'the drafts of one page and its continuation metadata',
+    recovery: 'repeat the read; no state changes',
+    signal: 'finance_procurement_draft_read_total',
+    revalidation: ['RELATIONSHIP', 'PROFILE'],
+  }),
+  financeOperation({
+    id: 'finance.procurement_draft.create',
+    binding: 'POST /api/v1/finance/procurement/governed/drafts',
+    requirement: 'BP-RELEASE-OPERATIONS-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_GOVERNED_WRITE_GATES,
+    purpose: 'draft one supplier or purchase order version',
+    resourceScope:
+      'the named school inside the caller tenant, re-checked against the caller scope',
+    dutySeparation: 'the drafter can never publish the same draft',
+    projection: 'the stored draft and its database-computed total',
+    recovery:
+      'intent replay returns the same draft; the same intent with other content is refused',
+    signal: 'finance_procurement_draft_created_total',
+    revalidation: ['RELATIONSHIP', 'PROFILE'],
+  }),
+  financeOperation({
+    id: 'finance.procurement_draft.publish',
+    binding:
+      'POST /api/v1/finance/procurement/governed/drafts/:draftId/publish',
+    requirement: 'BP-RELEASE-OPERATIONS-001',
+    effect: 'ZERO_OR_ONE',
+    gates: [...F19_GOVERNED_WRITE_GATES, 'named-approver'],
+    purpose: 'publish one supplier or purchase order draft as a named approver',
+    resourceScope:
+      'one draft (path id) of a school inside the caller tenant and schools',
+    dutySeparation:
+      'a named approver other than the drafter publishes; the drafter is refused',
+    projection: 'the append-only published version',
+    recovery:
+      'intent replay returns the same version; a stale predecessor is refused',
+    signal: 'finance_procurement_published_total',
+    revalidation: ['RELATIONSHIP', 'PROFILE'],
+    dependencies: ['finance.procurement_draft.create'],
   }),
 
   // ------------------- ACADEMIC PUBLICATION READ-BACKS (feature 01, list A)

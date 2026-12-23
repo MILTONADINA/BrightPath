@@ -2,9 +2,9 @@
  * Feature 19 FR-031/FR-032/FR-035: the piece's release-catalogue fragment.
  *
  * DISABLED. Listing an operation here admits nothing: no release profile or
- * manifest names these ids, so the global ReleaseOperationGuard answers every
- * one of them with 404 RELEASE.OPERATION.DISABLED in a release-restricted
- * runtime. FR-031 to FR-035 add no register row and admit no operation, so each
+ * manifest names these ids. In a release-restricted runtime the global
+ * ReleaseOperationGuard defers a typed entry to ReleaseAdmissionGuard, which
+ * refuses it. FR-031 to FR-035 add no register row and admit no operation, so each
  * entry cites the catalogue-closure row, never a finance requirement it would
  * then appear to deliver.
  *

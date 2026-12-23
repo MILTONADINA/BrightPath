@@ -46,8 +46,8 @@ import { ProcurementGovernanceService } from './procurement-governance.service';
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
 /**
- * Feature 19 FR-031/FR-032. Not mounted: the module and release-catalogue
- * owners admit it. An impersonated session has no authority here.
+ * Feature 19 FR-031/FR-032. Mounted and catalogued DISABLED: no release admits
+ * it. An impersonated session has no authority here.
  */
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')

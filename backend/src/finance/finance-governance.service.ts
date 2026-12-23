@@ -23,7 +23,7 @@ import { publishGovernanceVersion } from './finance-governance-publish.helper';
 import { listGovernanceDrafts } from './finance-governance-list.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
-/** Unregistered deliberately: A6 requires catalogue and contract owner handoff.
+/** Registered in FinanceModule; its routes are catalogued DISABLED.
  * Pattern: fee-policy-publish.service.ts:110-165 (lock, independent immutable
  * publication, transactional audit). No provider SDK or credential intake.
  */

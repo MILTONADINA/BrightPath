@@ -53,8 +53,8 @@ function mfaProven(req: RoleScopedRequest, userId: string): boolean {
 }
 
 /**
- * Feature 19 FR-035. Not mounted: the module and release-catalogue owners admit
- * it. The role narrows the route; the school's exact grant decides.
+ * Feature 19 FR-035. Mounted and catalogued DISABLED: no release admits it.
+ * The role narrows the route; the school's exact grant decides.
  */
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')

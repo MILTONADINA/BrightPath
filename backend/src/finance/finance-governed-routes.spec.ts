@@ -13,7 +13,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ROLES_KEY } from '../auth/roles.decorator';
 import * as snapshot from '../auth/request-authorization-snapshot.helper';
-import { ErrorCode } from '../common/errors/error-codes';
+import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { ReleaseOperationGuard } from '../common/guards/release-operation.guard';
 import {
   compiledRoutesOf,
@@ -351,11 +351,17 @@ describe('FR-031/FR-032/FR-035 governed finance routes', () => {
           'finance',
           'bursar',
         ]);
+        // Catalogued and DISABLED: the operation gate defers to admission,
+        // which refuses because no release authority admits the operation.
+        const context = routeContext(route);
+        await expect(guard.canActivate(context)).resolves.toBe(true);
         await expect(
-          guard.canActivate(routeContext(route)),
+          Promise.resolve().then(() =>
+            new ReleaseAdmissionGuard(new Reflector()).canActivate(context),
+          ),
         ).rejects.toMatchObject({
-          code: ErrorCode.RELEASE_OPERATION_DISABLED,
-          status: 404,
+          status: 503,
+          response: { code: 'RELEASE_AUTHORITY_UNAVAILABLE' },
         });
       }
     } finally {

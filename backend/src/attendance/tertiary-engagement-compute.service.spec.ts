@@ -178,6 +178,23 @@ describe('SL-ENGAGE engagement indicators from recorded attendance', () => {
     }
   });
 
+  // Each statement spells the whole source chain out (the schema-dependency
+  // scan reads one template at a time), so the two copies must not drift.
+  it('J149 counts and totals read one identical source chain', async () => {
+    facts(8);
+    await service.compute(actor(), dto);
+    // The chain ends where its last CTE closes; the two SELECTs differ after it.
+    const end = 'q.session_id = m.session_id )';
+    const chains = prisma.$queryRaw.mock.calls
+      .map(([q]: [{ sql: string }]) => q.sql.replace(/\s+/g, ' ').trim())
+      .filter((q: string) => q.startsWith('WITH held AS ('))
+      .map((q: string) => q.slice(0, q.indexOf(end) + end.length));
+    expect(chains).toHaveLength(2);
+    expect(chains[0]).toContain('s.ends_at <= clock_timestamp()');
+    expect(chains[0].endsWith(end)).toBe(true);
+    expect(chains[1]).toBe(chains[0]);
+  });
+
   it('J149 an unrecorded rostered learner marks the source incomplete', async () => {
     facts(8, 1);
     await service.compute(actor(), dto);

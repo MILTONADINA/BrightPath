@@ -158,6 +158,34 @@ test('NOT_PROVEN repair F2: row G3.1 does not call an unimported client a persis
   assert.match(row.missing, /cookie, CSRF and mixed-credential/);
 });
 
+const json = (file) => JSON.parse(read(file));
+
+/** Portal save units with no receipt suite, split by whether anyone has reviewed them. */
+function receiptCounts() {
+  const units = Object.values(json('apps/portal/src/tests/receipts/receipt-census.json').units);
+  const residue = units.filter((unit) => unit.residue);
+  return {
+    units: units.length,
+    residue: residue.length,
+    unreviewed: residue.filter((unit) => unit.residue.includes('not yet reviewed')).length,
+    reviewed: residue.filter((unit) => unit.residue.startsWith('Reviewed ')).length,
+  };
+}
+
+test('NOT_PROVEN repair F3: the G5.2 counts separate unreviewed from reviewed units', () => {
+  const count = receiptCounts();
+  assert.equal(count.unreviewed + count.reviewed, count.residue);
+  const split = `${count.unreviewed} are not yet reviewed and ${count.reviewed} were reviewed on 2026-12-18`;
+  assert.equal(
+    ledgerRow('G5.2').missing,
+    `${count.residue} of ${count.units} portal save units have no receipt suite: ${split}.`
+  );
+  const note = json(
+    'docs/evidence/cloud-build-p1-16-report.json'
+  ).corrected_since_classification_38bdc9d133.find((line) => line.startsWith('G5.2'));
+  assert.ok(note.includes(split), note);
+});
+
 test('a dropped, duplicated, promoted or mis-cited entry is refused', () => {
   const [item] = map.items;
   const [first, ...rest] = ledger;

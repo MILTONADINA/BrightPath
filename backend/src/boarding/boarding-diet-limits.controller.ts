@@ -33,6 +33,7 @@ import {
   DietLimitPageView,
   DietLimitView,
   ListDietLimitsQueryDto,
+  WithdrawDietLimitDto,
 } from './dto/boarding-diet-limit.dto';
 
 /**
@@ -82,7 +83,7 @@ export class BoardingDietLimitsController {
   @Post('diet-limits/:id/withdraw')
   @ApiOperation({
     summary:
-      'Withdraw a declared diet limit; the row is kept and a repeat changes nothing',
+      'Withdraw a declared diet limit (idempotent by intent_id); the row is kept',
   })
   @ProjectedResponse(DietLimitView, {
     created: true,
@@ -92,12 +93,15 @@ export class BoardingDietLimitsController {
     description: 'Another current guardian declared this limit',
   })
   @ApiNotFoundResponse({ description: 'Diet limit not found' })
+  @ApiConflictResponse({ description: 'INTENT_CONFLICT' })
   withdraw(
     @Param('id', ParseUUIDPipe) id: string,
+    @Body() data: WithdrawDietLimitDto,
     @Req() req: BoardingRequest,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const actorId = requireActorId(req.user?.sub);
-    return withdrawDietLimit(this.prisma, tenantId, actorId, id);
+    const { intent_id } = data;
+    return withdrawDietLimit(this.prisma, tenantId, actorId, id, intent_id);
   }
 }

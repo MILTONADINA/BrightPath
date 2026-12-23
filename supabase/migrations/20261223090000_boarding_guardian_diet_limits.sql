@@ -8,7 +8,7 @@
 -- organization_id, pinned to the learner's school by a composite foreign key.
 -- RLS enabled, deny-all for client roles. The backend (service_role, which
 -- bypasses RLS) is the only reader and writer and predicates tenant and school
--- explicitly. Withdrawal sets withdrawn_at and withdrawn_by; rows are never
+-- explicitly. Withdrawal sets withdrawn_at, withdrawn_by and withdraw_intent_id; rows are never
 -- deleted by the application. guardian_id deliberately has no foreign key:
 -- removing a guardian record must not silently lift a learner's diet limit.
 
@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS public.boarding_diet_limits (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   withdrawn_at TIMESTAMPTZ,
   withdrawn_by UUID,
+  withdraw_intent_id UUID,
   CONSTRAINT boarding_diet_limits_student_fkey
     FOREIGN KEY (tenant_id, organization_id, student_id)
     REFERENCES public.students (tenant_id, organization_id, id)
@@ -37,11 +38,17 @@ CREATE TABLE IF NOT EXISTS public.boarding_diet_limits (
   CONSTRAINT boarding_diet_limits_text_check
     CHECK (btrim(diet_limit) <> ''),
   CONSTRAINT boarding_diet_limits_withdrawal_check
-    CHECK ((withdrawn_at IS NULL) = (withdrawn_by IS NULL))
+    CHECK (
+      (withdrawn_at IS NULL) = (withdrawn_by IS NULL)
+      AND (withdrawn_at IS NULL) = (withdraw_intent_id IS NULL)
+    )
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS boarding_diet_limits_intent_key
   ON public.boarding_diet_limits (tenant_id, declared_by, intent_id);
+
+CREATE UNIQUE INDEX IF NOT EXISTS boarding_diet_limits_withdraw_intent_key
+  ON public.boarding_diet_limits (tenant_id, withdrawn_by, withdraw_intent_id);
 
 CREATE UNIQUE INDEX IF NOT EXISTS boarding_diet_limits_current_key
   ON public.boarding_diet_limits (tenant_id, organization_id, student_id, guardian_id, lower(diet_limit))

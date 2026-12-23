@@ -11,7 +11,6 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
-import { BoardingPlacementListMetaDto } from './placement-list.dto';
 
 /** One line: runs of white space become one space and the ends are trimmed. */
 function oneLine({ value }: { value: unknown }): unknown {
@@ -47,6 +46,16 @@ export class DeclareDietLimitDto {
     message: 'diet_limit must not contain control characters',
   })
   diet_limit!: string;
+}
+
+/** DL-3: a withdrawal is replayed by its own intent. */
+export class WithdrawDietLimitDto {
+  @ApiProperty({
+    description: 'Client-generated idempotency key for this withdrawal',
+    format: 'uuid',
+  })
+  @IsUUID()
+  intent_id!: string;
 }
 
 /** Query for the guardian read: one learner, keyset cursor, at most 100. */
@@ -90,10 +99,15 @@ export class DietLimitView {
   @ApiProperty({ type: Boolean }) declared_by_me!: boolean;
 }
 
-/** `listDietLimits`: `boardingPage` of `DietLimitView` rows. */
+/** `listDietLimits`: a keyset page, newest declaration first. */
 export class DietLimitPageView {
-  @ApiProperty({ type: Boolean }) success!: boolean;
-  @ApiProperty({ type: [DietLimitView] }) data!: DietLimitView[];
-  @ApiProperty({ type: BoardingPlacementListMetaDto })
-  meta!: BoardingPlacementListMetaDto;
+  @ApiProperty({ type: [DietLimitView] }) items!: DietLimitView[];
+  @ApiProperty({ type: String, enum: ['LIVE_KEYSET'] }) pagination!: string;
+  @ApiProperty({ type: 'integer' }) total!: number;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Send as after for the next page; null on the last page',
+  })
+  next_cursor!: string | null;
 }

@@ -5840,15 +5840,17 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     dependencies: [],
     data_class: 'TENANT_LEARNER_RECORD',
     effect_class: 'ZERO_OR_ONE',
-    idempotency: 'NONE',
+    idempotency: 'INTENT_ID',
     gates: [
       'supabase-session',
       'current-relationship-resource-purpose',
       'manifest-admission',
+      'intent-idempotency',
     ],
     audit_policy: 'state-change-audited-without-limit-text',
     signals: [DENIAL_SIGNAL],
-    recovery_path: 'repeat the withdrawal; declare again to restore the limit',
+    recovery_path:
+      'replay the same intent_id; declare again to restore the limit',
     purpose: 'withdraw one declared diet limit, keeping the row',
     resource_scope:
       'the caller guardian link to one live learner, at the learner current school',

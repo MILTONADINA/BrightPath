@@ -51,6 +51,11 @@ function dietLimitView(row: LimitRow, actorId: string) {
 
 const learnerNotFound = () => new NotFoundException('Learner not found');
 const limitNotFound = () => new NotFoundException('Diet limit not found');
+const intentConflict = () =>
+  new ConflictException({
+    code: 'INTENT_CONFLICT',
+    message: 'Intent id was used for another diet limit',
+  });
 
 const applied = <T>(run: () => Promise<T>) =>
   requireAppliedSchema('Boarding diet limits', DIET_LIMIT_MIGRATION, run);
@@ -113,10 +118,7 @@ export function declareDietLimit(
         ) {
           return dietLimitView(replay, actorId);
         }
-        throw new ConflictException({
-          code: 'INTENT_CONFLICT',
-          message: 'Intent id was used for another diet limit',
-        });
+        throw intentConflict();
       }
 
       const current = await tx.boarding_diet_limits.findMany({
@@ -193,8 +195,10 @@ export function listDietLimits(
     ]);
     const page = boardingPage(rows, limit, total);
     return {
-      ...page,
-      data: page.data.map((row) => dietLimitView(row, actorId)),
+      items: page.data.map((row) => dietLimitView(row, actorId)),
+      pagination: 'LIVE_KEYSET',
+      total,
+      next_cursor: page.meta.nextCursor,
     };
   });
 }
@@ -208,6 +212,7 @@ export function withdrawDietLimit(
   tenantId: string,
   actorId: string,
   id: string,
+  intentId: string,
 ) {
   return applied(() =>
     prisma.$transaction(async (tx) => {
@@ -230,6 +235,15 @@ export function withdrawDietLimit(
       await lockLiveBoardingStudent(tx, found.student_id, tenantId);
       const row = await find();
       if (!row) throw limitNotFound();
+      const used = await tx.boarding_diet_limits.findFirst({
+        where: {
+          tenant_id: tenantId,
+          withdrawn_by: actorId,
+          withdraw_intent_id: intentId,
+        },
+        select: { id: true },
+      });
+      if (used && used.id !== row.id) throw intentConflict();
       if (row.withdrawn_at) return dietLimitView(row, actorId);
       if (
         row.declared_by !== actorId &&
@@ -251,7 +265,11 @@ export function withdrawDietLimit(
           organization_id: row.organization_id,
           withdrawn_at: null,
         },
-        data: { withdrawn_at: new Date(), withdrawn_by: actorId },
+        data: {
+          withdrawn_at: new Date(),
+          withdrawn_by: actorId,
+          withdraw_intent_id: intentId,
+        },
       });
       const after = await find();
       if (!after) throw limitNotFound();

@@ -120,6 +120,7 @@
 - **FR-028** (BP-OFFLINE-APPROVAL-DRAFT-001, BP-OFFLINE-CONFLICT-001, BP-OFFLINE-DOCUMENT-CUSTODY-001, BP-OFFLINE-FOREGROUND-RECOVERY-001, BP-OFFLINE-INTENT-001, BP-OFFLINE-JOURNEY-ADMISSION-001, BP-OFFLINE-PRELOAD-001, BP-OFFLINE-PULL-001, BP-OFFLINE-REPAIR-001, BP-OFFLINE-SEND-001, BP-OFFLINE-STATUS-UX-001, BP-OFFLINE-STORAGE-ARCHITECTURE-001, BP-OFFLINE-UNSUPPORTED-TRANSPORT-001, BP-OFFLINE-VERIFICATION-001): Every sync, preload, pull and conflict operation MUST predicate tenant, school leaf and resource explicitly because Prisma uses `service_role` and bypasses RLS; the principal and scope come from the verified session, never the body; DTOs are validated (strict, whitelisted) and `backend/openapi.json` plus both client projections are regenerated; lists are paginated (max 100) and effectful sends implement the durable idempotency contract.
 - **FR-029** (BP-OFFLINE-APPROVAL-DRAFT-001, BP-OFFLINE-CONFLICT-001, BP-OFFLINE-DOCUMENT-CUSTODY-001, BP-OFFLINE-FOREGROUND-RECOVERY-001, BP-OFFLINE-INTENT-001, BP-OFFLINE-JOURNEY-ADMISSION-001, BP-OFFLINE-PRELOAD-001, BP-OFFLINE-PULL-001, BP-OFFLINE-REPAIR-001, BP-OFFLINE-SEND-001, BP-OFFLINE-STATUS-UX-001, BP-OFFLINE-STORAGE-ARCHITECTURE-001, BP-OFFLINE-UNSUPPORTED-TRANSPORT-001, BP-OFFLINE-VERIFICATION-001): The portal is online-only in `FIRST_SCHOOL_PORTAL_V1` (LB-18): the generic portal offline queue (`apps/portal/src/lib/offline/queue-manager.ts`, `useOffline.ts`, `offline-replay.ts`) and the stale service worker MUST be disabled and purged before activation, every `BP-OFFLINE-*` row is disabled, and the server MUST refuse offline operations that the signed profile does not list.
 - **FR-030** (BP-OFFLINE-PULL-001, BP-OFFLINE-PRELOAD-001): A pulled or preloaded row MUST be stored only for an approved table, with only its approved columns, within approved row and byte bounds; with no approval nothing is stored and no pull is sent.
+- **FR-031** (BP-OFFLINE-PULL-001, BP-OFFLINE-PRELOAD-001): An answer to a pull or preload MUST apply only to the copy it was requested from: when lost authority is observed, the partition is locked or another writer commits after the request was sent, the answer MUST write no row, store no descriptor and move no cursor. A revocation is final for that copy: no answer requested before it may write rows or clear the lock after it. A late preload returns the partition's lock reason (`SYNC.PRELOAD.SCOPE_REVOKED` when none is stored), or `CURSOR_GAP` when only another writer changed the copy, and asks for no further page; a late pull reports the partition locked, or incomplete when only another writer changed the copy. The rule does not stop a refusal from locking or purging, which only takes away. Added 2026-12-23: an independent verifier found that a preload answer arriving after a revocation wrote rows and cleared the lock, and the rule that fixed it had no clause.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
@@ -825,6 +826,44 @@ BLUEPRINT.md offline chapters (candidates BP-CAND-0018, 0069, 0070, 0185, 0303, 
 *   **When** both requests are sent and the device is lost
 *   **Then** both invalid requests are denied
 *   **And** the physical-loss RPO remains explicit
+
+#### Scenario: A preload answer asked before a revocation writes nothing and leaves the lock
+*Acceptance criteria:* FR-031-AC-1
+
+*Device tests: `apps/flutter/test/core/offline/pull/pull_projection_revocation_test.dart`, titles "a preload answer asked before a revocation writes nothing and leaves the lock", "a revocation seen with nothing stored still stops the preload that was out", "on a copy already locked for capacity, a revocation seen meanwhile still wins", "a late refusal carrying a dataset label does not unlock the copy" and "no further page is asked once authority is lost".*
+
+*   **Given** a preload whose request is out
+*   **When** lost authority is observed before its answer arrives, with or without a stored descriptor
+*   **Then** no row and no descriptor is written and no lock is cleared
+*   **And** no further page is asked
+
+#### Scenario: A pull answer asked before a revocation writes nothing
+*Acceptance criteria:* FR-031-AC-2
+
+*Device tests: `pull_projection_revocation_test.dart`, title "a pull answer asked before a revocation is dropped even with nothing stored"; `apps/flutter/test/sync/feature57_native_rows_c_test.dart`, the FR-016 title.*
+
+*   **Given** a pull whose request is out
+*   **When** the server refuses another request for lost authority before the answer arrives
+*   **Then** the answer reports the partition locked, writes no row and moves no cursor
+
+#### Scenario: Of two writers of one copy the answer that was in flight across the other is dropped
+*Acceptance criteria:* FR-031-AC-3
+
+*Device tests: `pull_projection_revocation_test.dart`, titles "a bootstrap pull overtaken by a preload is dropped", "a preload overtaken by a bootstrap pull is dropped" and "a preload run stops when a pull changes the copy between its pages".*
+
+*   **Given** a pull and a preload of one partition
+*   **When** one commits while the other's request is out
+*   **Then** the late pull reports incomplete, or the late preload returns `CURSOR_GAP`
+*   **And** the rows and cursor the first one committed stay
+
+#### Scenario: A preload asked after a revocation may refresh the locked copy
+*Acceptance criteria:* FR-031-AC-4
+
+*Device tests: `pull_projection_revocation_test.dart`, title "a preload asked after the revocation refreshes the locked copy".*
+
+*   **Given** a locked partition
+*   **When** a preload is requested afterwards and the server grants it
+*   **Then** its rows replace the copy and the lock is cleared
 
 ---
 

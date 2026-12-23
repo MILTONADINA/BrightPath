@@ -24,9 +24,10 @@ export async function listPriceListPlans(
     },
   });
   if (!plans.length) return [];
-  // prisma-scan-allow-unbounded: one row per unique tier of the <=200 plans.
+  // tier is unique, so there is at most one definition per listed plan.
   const definitions = await prisma.plan_definitions.findMany({
     where: { tier: { in: plans.map((plan) => plan.name) } },
+    take: plans.length,
     select: { tier: true, description: true, yearly_price: true },
   });
   const byTier = new Map(definitions.map((row) => [row.tier, row]));

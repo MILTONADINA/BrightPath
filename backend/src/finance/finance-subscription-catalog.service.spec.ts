@@ -86,6 +86,8 @@ describe('FinanceSubscriptionCatalogService', () => {
     expect(prisma.plan_definitions.findMany.mock.calls[0][0].where).toEqual({
       tier: { in: ['pro', 'bare'] },
     });
+    // The tier column is unique, so one row per listed plan is the most there is.
+    expect(prisma.plan_definitions.findMany.mock.calls[0][0].take).toBe(2);
   });
 
   it('FR-034 listPlans asks for no definitions when the price list is empty', async () => {

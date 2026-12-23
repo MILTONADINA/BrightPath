@@ -1,0 +1,158 @@
+{
+  "verdict": "FIX",
+  "head": "36f45344ece56866f80727edb28e72c2b04d8087",
+  "summary": "The check works for what it claims to catch on the real tree: every mutant aimed at its five failure rules failed the spec. The record it guards is not truthful about custody class: all 28 census rows assert REGENERABLE, no owner record settles that for most of them, and no test can see it. That breaks the builder's own FR-023 and makes a design_choices claim in the builder report false. One medium finding and six low ones. Nothing widens authority or touches tenant data. The builder branch moved during this run; see outside_pinned_head.",
+  "findings": [
+    {
+      "file": "backend/src/common/provider-key-census.ts",
+      "line": 33,
+      "clause": "Feature 80 FR-023 (where no owner record decides a custody class, the entry MUST say so and name the open owner decision), FR-008",
+      "severity": "medium",
+      "command": "node tools/mutant.js invent-nonregenerable-class (sets custody_class NON_REGENERABLE on AUTH_CEREMONY_HASH_KEY, then runs jest on the census spec)",
+      "last_line": "Tests:       32 passed, 32 total",
+      "what": "The row() default records custody_class REGENERABLE and all 28 rows carry it. The session key rows and, through OPS-KEYS-001-CUSTODY, the platform secrets have a basis; provider keys and most BrightPath keys have no owner record and name no open custody decision. BFF_SUBJECT_REFERENCE_KEY records REGENERABLE and also lists its custody class as open. censusEntryProblems never reads custody_class, so an invented class passes. The file header (lines 5-6) and the builder report design_choices ('No cadence, custody class or token replacement is invented') are both false for this head. An invented cadence also passes (mutant invent-cadence, 32 passed), so AC2 'names each undecided question' is only partly enforced."
+    },
+    {
+      "file": "backend/src/common/provider-key-census.ts",
+      "line": 31,
+      "clause": "Feature 80 FR-008 (consumers, revocation procedure, compromise recovery)",
+      "severity": "low",
+      "command": "search env.get names in supabase/functions (tests excluded), then read supabase/functions/process-fee-reminders/index.ts:61-79",
+      "last_line": "supabase/functions/process-fee-reminders/index.ts:68: const expectedCronSecret = Deno.env.get(\"CRON_SECRET\") ?? \"\";",
+      "what": "Census rows default to consumers ['backend'] and store VERCEL_ENV although Edge functions read ten of those names (STRIPE_SECRET_KEY, four MPESA names, two MTN names, AFRICASTALKING_API_KEY, RESEND_API_KEY, CRON_SECRET). The sharpest case is CRON_SECRET (row at line 206): following its revocation text ('Replace the value in the store and redeploy') leaves the old value in Supabase secrets, where process-fee-reminders still accepts it. Rated low because the existing core inventory has the same convention (ENCRYPTION_KEY lists ['backend']) and the companion markdown says to rotate CRON_SECRET on both sides. The lead may rate it higher."
+    },
+    {
+      "file": "backend/src/common/provider-key-census.helper.ts",
+      "line": 82,
+      "clause": "Feature 80 FR-023 (every secret-shaped name a shipped file reads MUST be listed)",
+      "severity": "low",
+      "command": "node tools/mutant.js new-read-const-suffix and new-read-object-map (a new source file reads an unlisted key through X_TOKEN_VARIABLE = 'NAME', or through { secret: 'NAME' } in an X_ENV map)",
+      "last_line": "Tests:       32 passed, 32 total",
+      "what": "Both shapes pass the census spec, and the backend already uses both idioms (CEREMONY_HASH_KEY_VARIABLE, the *_ENV maps). The clause states no shape limit. Rated low because gate [75] (check-production-env-census.mjs) failed for both probes ('ACMEPAY_...: missing from backend/.env.production.example'), and adding that template line makes the census spec see the name. The spec alone, which the report calls the enforcement, does not."
+    },
+    {
+      "file": "backend/src/common/provider-key-census.ts",
+      "line": 172,
+      "clause": "Feature 80 FR-023 (an entry MUST record the backend files that read it)",
+      "severity": "low",
+      "command": "node tools/mutant.js drop-one-of-several-readers (removes one STRIPE_SECRET_KEY reader, then runs jest on the census spec)",
+      "last_line": "Tests:       32 passed, 32 total",
+      "what": "read_by completeness is not checked: only listed paths are verified. It is already incomplete for SENTRY_DSN, which privacy-rights/telemetry-release-manifest.ts:69 and crash-diagnostic.helper.ts:471 read through env[inv.killSwitchKey]; only common/monitoring/sentry.service.ts is listed."
+    },
+    {
+      "file": "backend/src/common/provider-key-census.ts",
+      "line": 83,
+      "clause": "OPS-KEYS-001-CUSTODY session key overlap rule",
+      "severity": "low",
+      "command": "read docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.json, id OPS-KEYS-001-CUSTODY",
+      "last_line": "keep the old key at least the absolute lifetime and until no rollback target predates the addition, then remove",
+      "what": "The row cites OPS-KEYS-001-CUSTODY but says only 'keep the old key through the rollback horizon', dropping the 'at least the absolute lifetime' floor in both rotation and revocation text. The older core BFF_SESSION_KEYS row has the same omission."
+    },
+    {
+      "file": "backend/src/common/provider-key-census.ts",
+      "line": 192,
+      "clause": "Feature 80 FR-008 (environment, consumers)",
+      "severity": "low",
+      "command": "grep SMTP_PASS in backend/.env.production.example and deploy/selfhost/docker-compose.yml",
+      "last_line": "deploy/selfhost/docker-compose.yml:123:      GOTRUE_SMTP_PASS: ${SMTP_PASS:-}",
+      "what": "SMTP_PASS is recorded as environment 'local staging', a local-sink password. The same name is declared by the production template (line 285, as an email provider API key) and is passed to GoTrue by the self-host stack. The row is right about what the backend code reads and understates what the credential is."
+    },
+    {
+      "file": "backend/src/common/provider-key-census.spec.ts",
+      "line": 1,
+      "clause": "INV-VERIFY-024; brief: add no baseline, allow or exception entry",
+      "severity": "low",
+      "command": "delete line 1, node scripts/check-cross-surface-source-proofs.mjs, restore the line",
+      "last_line": "  backend backend/src/common/provider-key-census.spec.ts: 1 > 0",
+      "what": "Gate [44] passes only because of the INV-VERIFY-024-CLASS header, which the checker counts as an explicit exemption (backend 82 without it, 83 with it). The header is the gate's designed route for a corpus sweep and the spec does prove its rules behaviourally, but the builder report does not mention it. Whether it counts as an 'exception entry' is the lead's call."
+    }
+  ],
+  "criteria": [
+    { "id": "AC1 every secret-shaped name is accounted for", "result": "PASS", "proof": "Mutants template-unrecorded, new-source-read and row-removed each gave '1 failed, 31 passed'. Today's tree: the census reports no unlisted name and gate [75] passes (215 names). Limit: finding on helper line 82." },
+    { "id": "AC2 every entry records each FR-008 field and names each undecided question", "result": "FAIL", "proof": "blank-issuer and entry-check-stubbed are caught, but invent-cadence and invent-nonregenerable-class pass, and the rows assert an undecided custody class." },
+    { "id": "AC3 every not-a-secret row has a reason", "result": "PASS", "proof": "Mutant blank-reason: 1 failed, 31 passed." },
+    { "id": "AC4 names only", "result": "PASS", "proof": "Mutant value-in-record (an sk_test_ shape): 1 failed, 31 passed. The pattern catches only the listed value shapes. No .env value was read." },
+    { "id": "AC5 each rule fires on a seeded case", "result": "PASS", "proof": "gaps-always-empty: 4 seeded cases failed. On the real tree bogus-row, reader-path-wrong, read-key-no-reader and duplicate-list each failed one test." },
+    { "id": "AC6 keystores and webhook URLs are secret names", "result": "PASS", "proof": "drop-keystore-word failed KEYSTORE_BASE64; drop-webhook-pattern failed SLACK_WEBHOOK and ALERTS_WEBHOOK_URL." },
+    { "id": "AC7 an unrecorded template key fails on the real tree", "result": "PASS", "proof": "Redone on head: 1 failed, 31 passed. The builder report's red and green lines for AC7 count 28 tests, so they predate its final commit." },
+    { "id": "item 7, 8, 38 'already built, nothing changed'", "result": "PASS", "proof": "Rerun on head: egress-census.test.mjs 7/7; check-portal-csp.mjs PASS; security-inventories.test.mjs 21/21, crypto inventory 35 findings, 0 unreviewed. Not mutated: this piece changed nothing there. The reading of item 38 stays an inference." },
+    { "id": "check 1 tests fail without the change", "result": "FAIL", "proof": "AC2 above; all other builder criteria pass." },
+    { "id": "check 2 tenant and school predicates", "result": "PASS", "proof": "Not applicable: the diff adds 6 files and no query." },
+    { "id": "check 3 a role name grants nothing", "result": "PASS", "proof": "Not applicable: no authorization code in the diff." },
+    { "id": "check 4 an erroring or empty source refuses", "result": "PASS", "proof": "empty-source-walk and empty-template-list each failed 'scans a real population' and one more test. A missing template throws in readFileSync." },
+    { "id": "check 5 nobody acts on themselves", "result": "PASS", "proof": "Not applicable: no actor in the diff." },
+    { "id": "check 6 stable refusal codes", "result": "PASS", "proof": "Not applicable: no refusal in the diff." },
+    { "id": "check 7 no cast, suppression, skip or lowered floor", "result": "PASS", "proof": "git diff -G for as any, as unknown as, eslint-disable, @ts-ignore, skip, only, todo over backend: no file. No baseline or floor file changed. See the low finding on the CLASS header." },
+    { "id": "check 8 nothing admitted or enabled", "result": "PASS", "proof": "No catalogue, profile, capability, role or flag file in the diff. generate-operation-catalogue.mjs --check exit 0: sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf count=3326 unclassified=67 check" },
+    { "id": "check 9 migrations additive", "result": "PASS", "proof": "Not applicable: no migration in the diff." },
+    { "id": "check 10 every file inside the lane", "result": "PASS", "proof": "The 6 changed files are the 6 the builder report lists as its lane. The builder brief set no lane in advance." }
+  ],
+  "stands_alone": {
+    "against_origin_dev": "08ccbd0afd75604e142a47bab732f16e9ca61044",
+    "brings": "5 commits, 6 added files; merge base 44978dfb4c4b83b59349aa9ee7ee3e0e8043f573",
+    "trial_merge": "git merge-tree --write-tree: no conflicts (tree 1057ab3bfdf5e2e32ddee1286ed92b6ade6d0cda). dev's 2 newer commits touch no backend env template, backend/src/common, feature 80 or docs/security. The spec was not run on the merged tree.",
+    "module_registration": "Nothing to register: the piece adds no module, controller or route. The census and helper are imported only by the spec."
+  },
+  "checks": [
+    "census spec on head: Tests: 32 passed, 32 total",
+    "census and secret-inventory specs with coverage: 38 passed; provider-key-census.ts 100% all columns; helper 100% statements, functions, lines, 96.96% branches",
+    "eslint on the 3 new backend files: no diagnostic",
+    "tsc: a single-file strict run on the spec and its imports printed nothing; gate [6] built the backend and emitted the module graph. The full-project tsc command was not run."
+  ],
+  "gate_sections": {
+    "method": "Each section of scripts/ci-local-gates.sh run verbatim from a scratch copy with the script's own helper functions.",
+    "[1]": "PASS (1329 files)",
+    "[2]": "PASS: 8231 source files scanned with four per-tree floors",
+    "[5]": "PASS (1/1, floor 1)",
+    "[5a]": "capped-result completeness ratchet: PASS (0 frozen finding(s), 0 resolved fingerprint(s))",
+    "[6]": "RED in this container, same on base. Last line PASS (21/21, floor 21). The build and module graph pass. Four suites fail (hosted operator concurrency, amendment 4 signing, owner receipt, owner-cells packet) with identical failing test names on head and on 44978dfb; initdb and ssh-keygen are absent.",
+    "[8]": "semgrep invariants: 0 findings / 0 fingerprints (baseline 0 / 0) PASS (semgrep 1.190.0, installed unpinned into a scratch venv)",
+    "[10]": "PASS (15444 backend, 8409 portal, 797 flutter, 605 edge files scanned)",
+    "[11]": "PASS",
+    "[14]": "PASS",
+    "[15a]": "PASS: scripts/deploy zero-warning lint",
+    "[34b]": "PASS (improved — tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)",
+    "[35]": "PASS: all 109 gates parsed and 541 active gate sources scanned",
+    "[36]": "PASS: 627 Flutter test files — 0 orphans (backend: PASS: 7170 backend suites — 0 orphans)",
+    "[37]": "PASS: 19821 source files — every role-rank call site is declared",
+    "[41]": "RED in this container, same on base: detector contract (4 failures), INV-VERIFY-221 reconciliation (8/9) and K14 subset freshness (0/3), identical names on 44978dfb. Its last line is a PASS for a later sub-check.",
+    "[43]": "PASS",
+    "[44]": "PASS (only with the CLASS header; see findings)",
+    "[46]": "PASS: 2224 whole request-object bindings across 1096 controllers use validated DTO classes",
+    "[54]": "OK: 0 unvalidated binding(s) (baseline 0)",
+    "[56]": "PASS: 3205 operations / 3157 success responses; 1360 schema omissions (exact baseline sealed)",
+    "[57]": "PASS: 31 maintenance/proposal paths are registered and shrink-only",
+    "[64]": "PASS (11/11, floor 11)",
+    "[67]": "PASS (17 tests, floor 17)",
+    "[68]": "PASS: no third-party source text in 1521 tracked Markdown files (floor 200); no reference names in tracked text or paths",
+    "[75]": "section fail=0; PASS: production env census (8024 source files, 215 names in template AND backend table)",
+    "[84]": "RED in this container, same on base: 518/519, release-authority/boot-baseline-v2.repo-contract.test.ts 'owner show ...'",
+    "[85]": "PASS: INV-VERIFY-010 — 491 gate sources, 152 directory walkers",
+    "[89]": "PASS: 32 known guard(s) without admission evidence (baseline, shrink-only); no new guard lacks an admission proof.",
+    "[90]": "PASS: no suite mocks its own subject and no invoke double branches on the request payload.",
+    "[91]": "section fail=0 (last line is the jest footer)",
+    "[92]": "PASS (1/1, floor 1)",
+    "[94]": "mutation score: allowlist 5 files, baseline intact; section fail=0",
+    "[96]": "PASS (15/15, floor 15)",
+    "[97]": "PASS: repository root layout (70 tracked entries, all reviewed KEEP)",
+    "[98]": "RED in this container, same on base: SEC-087 real provider limiter isolation (0/1)",
+    "[99]": "PASS (21/21, floor 21); security inventories: current"
+  },
+  "outside_pinned_head": {
+    "note": "While this ran, origin/feature/cloud-item-p6-53-20261222 moved to c00106d16ed7c236cd1e9c4d669928c6518496bb (commits df6e2e9a and c00106d1). The verdict does not cover them. Only the following was measured or read there.",
+    "census_spec": "Tests: 33 passed, 33 total",
+    "gates": "[36] and [43] pass. [44] is RED: 'backend backend/src/common/provider-key-census.spec.ts: 1 > 0', because df6e2e9a removed the INV-VERIFY-024-CLASS header.",
+    "builder_report_claim": "The revised report says sections [36], [43], [44] exit 0 and names a rerun of check-behavioural-proofs.mjs only; [44] also runs check-cross-surface-source-proofs.mjs, which fails.",
+    "read_not_tested": "df6e2e9a adds 'Custody class' as an open decision and a custody_record field, which is aimed at the medium finding. It changes no consumers value, read shape, read_by list, session rotation text or SMTP_PASS environment."
+  },
+  "not_done": [
+    "No verification of c00106d1 beyond outside_pinned_head.",
+    "Canonical Docker backend verification, the full backend suite and its coverage gate.",
+    "The full ci-local-gates.sh run. Sections not fed by the 6 changed files (portal, marketing, Flutter, Edge, migration, deploy, container and Docker sections, including [76]) were not run.",
+    "[6], [41], [84] and [98] could not be shown green in this container; they are red on the base too.",
+    "Full-project backend tsc --noEmit.",
+    "The roadmap note that numbers items 7, 8, 11 and 38 is not in the repository.",
+    "The OPS-KEYS-001 source document cited by the owner decision is not in the repository, so its full custody class list was not checked.",
+    "Item 8 activation and deployed-response evidence: needs a deployment and owner authorization."
+  ]
+}

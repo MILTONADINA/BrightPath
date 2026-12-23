@@ -22,8 +22,7 @@ export class LmsGovernedAuthorityService implements LmsGovernedAuthority {
       schoolId,
       family,
       personId,
-      // No time argument: with a transaction the check reads the clock itself.
-      undefined,
+      // With a transaction the check reads the database clock itself.
       transaction,
     );
   }

@@ -8,24 +8,8 @@ export const LMS_EVIDENCE_OPERATIONS = {
   media: 'lms.media.representation.record',
 } as const;
 export type EvidenceFamily = keyof typeof LMS_EVIDENCE_OPERATIONS;
-export type EvidenceTx = AuditLogWithFactTx &
-  Pick<
-    Prisma.TransactionClient,
-    | 'audit_logs'
-    | 'access_grants'
-    | 'access_grant_revocations'
-    | '$executeRaw'
-    | '$queryRaw'
-    | 'organizations'
-    | 'profiles'
-    | 'course_units'
-    | 'course_offerings'
-    | 'course_materials'
-    | 'lms_discussion_policy_versions'
-    | 'lms_completion_evidence'
-    | 'lms_measurement_evidence'
-    | 'lms_media_representations'
-  >;
+// The whole transaction client: the named-approver check takes it as is.
+export type EvidenceTx = AuditLogWithFactTx & Prisma.TransactionClient;
 
 export interface EvidenceActor {
   tenantId: string;

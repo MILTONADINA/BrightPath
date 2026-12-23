@@ -1,0 +1,69 @@
+{
+  "verdict": "ACCEPT",
+  "brief": "docs/evidence/cloud-tasks/lead-held-verify-assignment-by-grant-delta.md",
+  "head": "d7133a8fce",
+  "delta": "e984a801f2..d7133a8fce",
+  "criteria": {
+    "1_no_non_spec_file_differs": {
+      "holds": true,
+      "evidence": "git diff --stat e984a801f2 d7133a8fce -- . ':!*.spec.ts' ':!*.spec-helper.ts' ':!*.test.ts' printed nothing (exit 0). The delta is 48 files: 43 *.spec.ts and 5 *.spec-helper.ts."
+    },
+    "2_repaired_case_turns_red_without_each_school_clause": {
+      "holds": true,
+      "evidence": "backend/src/timetable/assignment-by-grant-holder.FR-001.spec.ts has the non-deleted SIBLING staff row before the revoke and listLiveQuizAssignments in answers(). Untouched: 13 passed, 13 total.",
+      "removals": [
+        {
+          "removed": "organization_id: schoolId in the staff read of assigneesCountingAt (backend/src/teacher/teaching-assignee.helper.ts)",
+          "red": "Tests: 1 failed, 12 skipped, 13 total. After the revoke: received true, [ASSIGNEE], [ASSIGNEE], 0 against false, [], [null], 0, so the definer check, the school assignment list and the section subject read each turned red."
+        },
+        {
+          "removed": "the AND school clause returned by liveAssignmentOnly (same file)",
+          "red": "Tests: 1 failed, 12 skipped, 13 total. After the revoke: listLiveQuizAssignments length 1 against 0; the other three answers unchanged."
+        }
+      ],
+      "restored": "Both removals were undone by hand; git status --porcelain was empty afterwards."
+    },
+    "3_six_pinned_filters": {
+      "holds": true,
+      "evidence": "All six assert the whole filter exactly (toEqual, or toHaveBeenCalledWith on the whole argument). The diff ignoring whitespace only adds lines in each expected object: AND:[{class_sections:{OR:[classes, programs]}}] with the school list the brief names (school-1, organization-1, school-a and school-b, org-s, school-1, school-1). No old term was removed and no matcher changed. The only other expect lines changed in the delta are the two answers() lines of criterion 2. No added objectContaining, toMatchObject, expect.any, guard override, user_roles seed or skip."
+    },
+    "4_fixtures_and_matchers": {
+      "holds": true,
+      "evidence": "AND (assessment-assignment-school-bound.spec.ts, assessment-definition-teacher-scope.spec.ts, both from e984a801f2) requires every part, and a missing relation fails closed. The teacher-scope in filter answers false for an empty list. NOT (sync-grade-draft-grant.FR-004.spec.ts) is negation of the object form; the NOT that reaches it is operationalSchoolWhere's type: 'group', and organizations.type is NOT NULL, so it answers as Prisma does there. Edges where they are kinder than Prisma are in follow_ups; none is reached by an admit or deny case found here."
+    },
+    "5_section_with_no_school": {
+      "holds": true,
+      "evidence": "classes.organization_id and programs.organization_id are NOT NULL. class_sections.class_id and program_id are both nullable, and the program_id foreign key is ON DELETE SET NULL, so a program-only section would be left with no school if its program were deleted. No product write was found that creates one: the only class_sections create (classes/class-scoped-write.helper.ts) always sets class_id and never program_id; the other writes change is_active or class_teacher_id. If such a row existed, the school clause matches nothing and getScopedClassSubjects asks about school '' and names nobody: it fails closed."
+    }
+  },
+  "findings": [],
+  "tests": {
+    "changed_spec_files": "43 files, 691 tests passed, 0 failed, one jest command per file",
+    "matcher_specs_from_e984a801f2": "assessment-assignment-school-bound.spec.ts 4 passed; assessment-definition-teacher-scope.spec.ts 7 passed",
+    "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8330 backend files, 1718 findMany calls, zero unbounded (exit 0)",
+    "god_files": "PASS: 8283 source files scanned with four per-tree floors (exit 0)"
+  },
+  "six_point_bar": {
+    "item": "Feature 31 FR-001, a staff-grant holder named as subject teacher",
+    "1_real_route": "Holds for the write (POST /timetables/assign-teacher through TimetableModule). The four readers are called directly, not through routes.",
+    "2_stored_holder_in_real_wiring": "Holds for the write: the only guard overridden is SupabaseGuard, to supply the session, and the assignee and the administrator hold access_grants rows with no user_roles row.",
+    "3_screen_capability_ids": "No screen in this piece.",
+    "4_stored_record_from_product_routes": "Not assessed: the test seeds grants in its in-memory world.",
+    "5_way_in": "No screen in this piece.",
+    "6_record_producible_through_product": "Not assessed."
+  },
+  "follow_ups": [
+    "sync-grade-draft-grant.FR-004.spec.ts matcher: an array-form NOT would pass every row, and NOT over a null column would admit it where Prisma excludes it. Neither is reached today.",
+    "assessment-definition-teacher-scope.spec.ts matcher: the in shortcut ignores any operator beside in.",
+    "staffedAt answers every asked person as staff at any school, so specs using it cannot catch a per-school regression in assigneesCountingAt. The FR-001 acceptance case does catch it (criterion 2).",
+    "teacher-class-counts.service.spec.ts fixtures join classes onto a section whose class_id is null, which Prisma cannot return.",
+    "If a section ever carried a class at one school and a program at another, the liveAssignmentOnly clause would count either school while getScopedClassSubjects takes the class school first. No product write sets program_id on class_sections today.",
+    "The piece's merge base with dev is bda45275; dev is now c2d77b06ce. git merge-tree of dev and d7133a8fce is clean, and dev's change to school-capability-holding.helper.ts adds code without changing isStaffMemberOfSchool."
+  ],
+  "not_done": [
+    "The builder's total of 350 spec files and 4458 passed was not reproduced: only the changed spec files and the two matcher specs were run.",
+    "Unchanged specs that import a changed spec helper were not run.",
+    "The tree merged with current dev was not type checked or tested."
+  ]
+}

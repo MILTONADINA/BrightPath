@@ -4,7 +4,7 @@
 > confers no authority, admits, enables and activates nothing, is not a release
 > manifest and assigns no `catalogue_operation_id`. Only the owner can sign it.
 > Every value below is a term to be decided, not an offer to any school and not
-> public wording.
+> public wording. It raises no ceiling for public claims under INV-TRUTH-028.
 
 | Field | Value |
 | --- | --- |
@@ -24,7 +24,7 @@ of this redraft, so this is written as a new draft.
 
 | Source | Record | Authority |
 | --- | --- | --- |
-| S-OC001 | `docs/product/owner-decisions/OWNER-COMMERCIAL-001.md`, ratified by `docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07_RATIFICATION_RECEIPT.md` | Owner-ratified on 2026-12-11. It governs the first school and public pricing |
+| S-OC001 | Decision `OWNER-COMMERCIAL-001` in `docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md`, ratified by `docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07_RATIFICATION_RECEIPT.md` | Owner-ratified on 2026-12-11. It governs the first school and public pricing |
 | S-SPEC | `features/feature-36-tenancy-lifecycle.md` and `features/feature-93-workflow-account-release-recovery.md` | Draft specifications, not signed by the owner |
 | S-ORDER-1222 | `origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/inputs/verify-platform-payments-r11/bld-platform-payments-r11-1222.md`, section "The target these jobs build" | Orders of 2026-12-22: a direction, not a signature. No record of them was found under `docs/product` |
 | S-CTO-1223 | `origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/lead-build-billing-provisional-rules.md` | CTO decision under the owner's delegation of 2026-12-23, not an owner signature. The unmerged billing branch still words these rules as provisional |
@@ -34,8 +34,8 @@ of this redraft, so this is written as a new draft.
 A `PROPOSED` row is one the orders need. It stays disabled until the owner signs
 a profile, the row's register cells are dispositioned and signed operation
 admission exists. A `NOT_ADDRESSED` row is one the orders say nothing about; it
-stays disabled. "Every module" in the orders is a price term: it does not admit
-any operation.
+stays disabled. The orders speak of "all modules" and "every module"; what that
+covers is question Q-13, and this draft admits no operation.
 
 ## 3. Trial and payment terms
 
@@ -75,8 +75,8 @@ counted.
 
 | Row | Draft state | Proposed outcome | Owner questions | Code on this base |
 | --- | --- | --- | --- | --- |
-| `BP-SAAS-CATALOG-001` | PROPOSED | One versioned price list with the region map, trial length and SMS cap | Q-1, Q-8 | `backend/src/tenancy-lifecycle/commercial-offer.service.ts` presents offers; it holds no price list |
-| `BP-SAAS-TRIAL-001` | PROPOSED | One trial per school and verified owner email, per T-02 to T-09 | Q-1, Q-2 | `backend/src/tenancy-lifecycle/tenant-trial.service.ts` starts a trial by operator action; `backend/src/common/guards/subscription.guard.ts` does not read that trial record |
+| `BP-SAAS-CATALOG-001` | PROPOSED | One versioned price list with the region map, trial length and SMS cap | Q-1, Q-8, Q-13 | `backend/src/tenancy-lifecycle/commercial-offer.service.ts` presents offers; it holds no price list |
+| `BP-SAAS-TRIAL-001` | PROPOSED | One trial per school and verified owner email, per T-02 to T-09 | Q-1, Q-2, Q-13 | `backend/src/tenancy-lifecycle/tenant-trial.service.ts` starts a trial by operator action; `backend/src/common/guards/subscription.guard.ts` does not read that trial record |
 | `BP-SAAS-ACTIVATE-001` | PROPOSED | Activate from the approved terms and a server-verified payment | Q-1, Q-12 | `backend/src/tenancy-lifecycle/subscription-activation.service.ts` |
 | `BP-SAAS-RENEW-001` | PROPOSED | One period per school with a frozen count and price, per T-05, T-14, T-15 and T-20 to T-23 | Q-7, Q-8 | `backend/src/subscriptions/lifecycle/saas-renewal.service.ts`; no per-school billing period |
 | `BP-SAAS-PAST-DUE-001` | PROPOSED | Reminders, 14 days of full access, then read-only with export | Q-3, Q-4 | `backend/src/subscriptions/lifecycle/saas-past-due.service.ts`; the guard answers 402 to an expired subscription |
@@ -123,10 +123,11 @@ enabled, nothing is charged and nobody is admitted.
 | Q-10 | Which countries may sign up? `CLAUDE.md` rule 7 requires a profile to name its subset, and legal, privacy and hosting preconditions are per country | `BP-TENANT-PROVISION-001` |
 | Q-11 | Approve the provider candidates, their accounts and their terms | `BP-PAYMENT-INITIATE-001`, `BP-PAYMENT-CALLBACK-001` |
 | Q-12 | A roadmap item words it as "a school opens only on a payment the server verified"; the orders open a school at once on a trial. Confirm that the payment condition applies to reopening and to the paid period, not to first opening | `BP-SAAS-ACTIVATE-001`, `BP-TENANT-PROVISION-001` |
+| Q-13 | The orders open a school with "every module" and price "all modules". Which register rows and operations does that include for a trial and for a paid school? | `BP-SAAS-CATALOG-001`, `BP-SAAS-TRIAL-001` |
 
 ## 6. Before this can be signed
 
-1. The owner answers Q-1 to Q-12.
+1. The owner answers Q-1 to Q-13.
 2. The orders of 2026-12-22 are recorded in a signed decision record.
 3. The remaining register rows are partitioned, and each proposed row's global
    acceptance cells are dispositioned (BP-GLOBAL-AC-013).

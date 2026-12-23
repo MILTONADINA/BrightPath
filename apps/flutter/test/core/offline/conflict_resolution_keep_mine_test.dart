@@ -266,11 +266,13 @@ void main() {
       expect(queue.all.single.status, SyncStatus.committed);
     });
 
-    test('attendance keep mine is accepted without a re-conflict loop',
+    test('attendance keep mine on a draft register applies, with no loop',
         () async {
       final server = FakeSyncServer();
-      final t1 =
-          server.write('register-1', registerFields('register-1', 'present'));
+      final t1 = server.write(
+        'register-1',
+        registerFields('register-1', 'present', register: 'draft'),
+      );
       final queue = await makeQueue([
         _op('attendance_records', registerFields('register-1', 'absent')),
       ]);
@@ -291,10 +293,35 @@ void main() {
       expect(queue.all, isEmpty);
     });
 
+    test('attendance keep mine that only adds a pupil applies', () async {
+      final server = FakeSyncServer();
+      final t1 =
+          server.write('register-1', registerFields('register-1', 'present'));
+      final queue = await makeQueue([
+        _op(
+          'attendance_records',
+          registerFields('register-1', 'present', added: 'absent'),
+        ),
+      ]);
+      await _service(server, queue).processQueue();
+
+      expect(await _keepMine(queue), isTrue);
+      await _service(server, queue).processQueue(force: true);
+
+      expect(server.sent.single['_base_updated_at'], t1);
+      expect(server.effects, 1);
+      expect(queue.all, isEmpty);
+    });
+
+    // A changed mark on a register that has left draft is covered by
+    // conflict_resolution_register_test.dart.
     test('attendance: a register that moved after the choice is not sent',
         () async {
       final server = FakeSyncServer()
-        ..write('register-1', registerFields('register-1', 'present'));
+        ..write(
+          'register-1',
+          registerFields('register-1', 'present', register: 'draft'),
+        );
       final queue = await makeQueue([
         _op('attendance_records', registerFields('register-1', 'absent')),
       ]);
@@ -343,7 +370,10 @@ void main() {
     test('attendance replayed after a lost answer is recognised, not resent',
         () async {
       final server = FakeSyncServer()
-        ..write('register-1', registerFields('register-1', 'present'));
+        ..write(
+          'register-1',
+          registerFields('register-1', 'present', register: 'draft'),
+        );
       final queue = await makeQueue([
         _op('attendance_records', registerFields('register-1', 'absent')),
       ]);

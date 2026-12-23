@@ -1,3 +1,4 @@
+import 'conflict_resolution_register.dart';
 import 'sync_operation.dart';
 
 export 'conflict_resolution_codec.dart' show reviewAgainMessage;
@@ -15,12 +16,14 @@ const _markers = ['_base_updated_at', '_version', '_client_intent'];
 /// version for the next choice.
 ///
 /// Identity, owner, school and capture generation are unchanged (ADR-012 F7:
-/// never re-bound); retry and back-off bookkeeping starts again.
+/// never re-bound); retry and back-off bookkeeping starts again. A register the
+/// server would refuse on any base stays in review ([needsRegisterCorrection]).
 SyncOperation? keptMine(
   SyncOperation op, {
   required String resolvedBy,
   required int at,
 }) {
+  if (needsRegisterCorrection(op)) return null;
   final data = Map<String, dynamic>.of(op.data);
   final server = op.conflict.server;
   final isGrade = op.table == 'grades';
@@ -65,10 +68,13 @@ SyncOperation? keptMine(
 }
 
 /// Records on a row just held for review the version it was refused against.
-/// Runs in the same durable mutation as the hold.
+/// Runs in the same durable mutation as the hold, so a register that needs the
+/// correction step says so before anyone chooses.
 void holdAgainst(List<SyncOperation> queue, String id, ServerVersion? server) {
   for (final op in queue) {
-    if (op.id == id) op.conflict = op.conflict.observed(server);
+    if (op.id != id) continue;
+    op.conflict = op.conflict.observed(server);
+    if (needsRegisterCorrection(op)) op.lastError = registerCorrectionMessage;
   }
 }
 

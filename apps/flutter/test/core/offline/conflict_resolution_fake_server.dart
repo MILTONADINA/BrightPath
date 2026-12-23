@@ -66,7 +66,8 @@ class FakeSyncServer extends RecordingApiClient {
       final base = body['_base_updated_at'] as String?;
       final newer = base != null &&
           DateTime.parse(existing.updatedAt).isAfter(DateTime.parse(base));
-      if (table == 'attendance_records' && (base == null || newer)) {
+      if (table == 'attendance_records' &&
+          (base == null || newer || _refusesRegisterWrite(existing, body))) {
         throw _refusal(path, id, existing);
       }
       if (table == 'grades') {
@@ -125,11 +126,30 @@ class FakeSyncServer extends RecordingApiClient {
           'attendance_entries': row.fields['entries'],
       };
 
+  /// An approved register takes no entries, and a sync push carries no
+  /// correction reason, so no committed mark can be changed by one
+  /// (sync-upsert.runners.ts, `rewritesCommittedMark`).
+  static bool _refusesRegisterWrite(
+    ServerRow row,
+    Map<String, dynamic> body,
+  ) {
+    final entries = body['entries'] as List? ?? const [];
+    final status = row.fields['status'];
+    if (status == 'approved') return entries.isNotEmpty;
+    if (status == 'draft') return false;
+    final stored = {
+      for (final e in row.fields['entries'] as List? ?? const [])
+        (e as Map)['student_id']: e['status'],
+    };
+    return entries.any((e) {
+      final prior = stored[(e as Map)['student_id']];
+      return prior != null && prior != e['status'];
+    });
+  }
+
   DioException _refusal(String path, String id, ServerRow row) {
     final options = RequestOptions(path: path);
-    final record = Map<String, dynamic>.of(row.fields)
-      ..remove('entries')
-      ..['updated_at'] = row.updatedAt;
+    final record = _record(id, row)..remove('entries');
     return DioException(
       requestOptions: options,
       type: DioExceptionType.badResponse,
@@ -185,12 +205,21 @@ Map<String, dynamic> gradeFields(String id, num marks) => {
       'max_marks': 100,
     };
 
-Map<String, dynamic> registerFields(String id, String status) => {
+/// One register with [mark] for student-1. [register] is the parent's
+/// lifecycle status; [added] is a mark for a second pupil.
+Map<String, dynamic> registerFields(
+  String id,
+  String mark, {
+  String register = 'submitted',
+  String? added,
+}) =>
+    {
       'id': id,
       'class_id': 'class-1',
       'date': '2026-07-31',
-      'status': 'submitted',
+      'status': register,
       'entries': [
-        {'student_id': 'student-1', 'status': status},
+        {'student_id': 'student-1', 'status': mark},
+        if (added != null) {'student_id': 'student-2', 'status': added},
       ],
     };

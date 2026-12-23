@@ -13,7 +13,8 @@ final class ServerVersion {
 
   /// Null unless [updatedAt] is a readable time. Only the [authored] fields of
   /// [record] are kept, so both versions stay comparable and nothing else from
-  /// the server is stored on the device.
+  /// the server is stored on the device. A register's lifecycle `status` is
+  /// kept with its marks: it decides whether a mark can still change.
   static ServerVersion? of(
     Object? updatedAt, {
     Object? record,
@@ -24,7 +25,11 @@ final class ServerVersion {
     }
     final kept = <String, Object?>{};
     if (record is Map) {
-      for (final key in authored) {
+      final wanted = {
+        ...authored,
+        if (authored.contains('entries')) 'status',
+      };
+      for (final key in wanted) {
         if (key.startsWith('_')) continue;
         final entries = record['attendance_entries'];
         if (key == 'entries' && entries is List) {

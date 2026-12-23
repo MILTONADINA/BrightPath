@@ -228,8 +228,9 @@ void main() {
     expect(queue.all, isEmpty);
   });
 
-  test('Keep Mine attendance replay reaches backend instead of re-conflicting',
-      () async {
+  test(
+      'Keep Mine attendance replay is sent on the chosen version, not parked '
+      'again by the preflight', () async {
     final api = _AttendanceLookupApi({
       'data': {
         'id': 'record-1',

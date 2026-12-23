@@ -291279,11 +291279,18 @@
           },
           "meta": {
             "$ref": "#/components/schemas/PageMetaDto"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
           "data",
-          "meta"
+          "meta",
+          "pagination"
         ]
       },
       "AddRoomDto": {
@@ -291376,11 +291383,18 @@
           },
           "meta": {
             "$ref": "#/components/schemas/PageMetaDto"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
           "data",
-          "meta"
+          "meta",
+          "pagination"
         ]
       },
       "AllocateBedDto": {

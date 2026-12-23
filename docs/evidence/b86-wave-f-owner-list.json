@@ -353,7 +353,7 @@
           "POST /api/v1/tertiary/attendance/sessions/:id/corrections",
           "GET /api/v1/tertiary/attendance/sessions/:id/roster"
         ],
-        "decider": "TertiaryAttendanceAdmissionGuard and assertAdmitted (flags off and no role holds a capability, so every request is refused); the session list and roster also read only the assigned lecturer",
+        "decider": "TertiaryAttendanceAdmissionGuard and assertAdmitted (flags off and no role holds a capability, so every request is refused); the session list also returns only sessions the caller teaches or is rostered on, and the roster only to the assigned lecturer",
         "evidence": [
           [
             "backend/src/tertiary-attendance/tertiary-attendance-sessions.controller.ts",

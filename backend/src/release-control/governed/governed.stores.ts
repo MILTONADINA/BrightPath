@@ -4,6 +4,8 @@
  * tenant_id and organization_id itself: the backend role bypasses RLS.
  */
 import { Prisma } from '@prisma/client';
+import { DomainException } from '../../common/errors/domain.exception';
+import { ErrorCode } from '../../common/errors/error-codes';
 import type { PrismaService } from '../../prisma/prisma.service';
 import type { SchoolScope } from './governed.ports';
 
@@ -42,6 +44,9 @@ export interface NewPublication {
 }
 
 const PAGE = 500;
+
+/** More keys than this under one prefix refuses the read; none is left out. */
+export const GOVERNED_IN_FORCE_CEILING = 10_000;
 const WITH_PUBLICATION = { publication: true } as const;
 
 /** Publication filter: only what was published at or before `now`. */
@@ -217,6 +222,11 @@ export async function inForceUnder(
   for (;;) {
     const page = await store.inForcePage(family, prefix, now, after);
     out.push(...page);
+    if (out.length > GOVERNED_IN_FORCE_CEILING)
+      throw new DomainException(
+        ErrorCode.PROVIDER_CALLBACK_UNAVAILABLE,
+        'Callback not accepted; retry later',
+      );
     if (page.length < PAGE) return out;
     after = page[page.length - 1].record_key;
   }

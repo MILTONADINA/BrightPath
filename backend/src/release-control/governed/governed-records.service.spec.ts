@@ -131,3 +131,29 @@ describe('GR-04 reading past one page', () => {
     expect(rows).toHaveLength(501);
   });
 });
+
+describe('GR-04 the in-force read has a ceiling', () => {
+  it('refuses more keys than the ceiling instead of holding them all', async () => {
+    const s = setup();
+    // Full pages of new keys, far past the ceiling, then an empty one.
+    let pages = 0;
+    const findMany = jest.fn(() => {
+      pages += 1;
+      return Promise.resolve(
+        pages > 40
+          ? []
+          : Array.from({ length: 500 }, (_, i) => ({
+              record_key: `p|${pages}|${i}`,
+            })),
+      );
+    });
+    jest
+      .spyOn(s.db.platform_record_drafts, 'findMany')
+      .mockImplementation(findMany);
+    await expect(
+      inForceUnder(s.prisma, 'platform', 'f', 'p|', new Date()),
+    ).rejects.toMatchObject({ code: 'PROVIDER.CALLBACK.UNAVAILABLE' });
+    // 10,000 keys are the ceiling; the page that passes it is the last read.
+    expect(findMany).toHaveBeenCalledTimes(21);
+  });
+});

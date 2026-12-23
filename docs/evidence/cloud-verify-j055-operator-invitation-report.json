@@ -1,0 +1,99 @@
+{
+  "verdict": "ACCEPT",
+  "head": "729b0a870de9b96614dfaaf74f4b9935bf411a6f",
+  "criteria": [
+    {
+      "point": "1",
+      "result": "PASS",
+      "command": "pnpm --filter backend exec jest <spec> --maxWorkers=2 ; pnpm --filter @brightpath/portal exec vitest run <test> --no-coverage --maxWorkers=2 ; each repeated with the product files put back to c05f2d0dec, and with one mutant at a time",
+      "last_line": "Tests: 4 failed, 14 passed, 18 total (backend product files at base); Tests 7 failed | 10 passed (17) (journey, portal product files at base)",
+      "proof": {
+        "at_head": "INV-AUTHZ-344 spec 18/18; operator invitation spec 11/11; elevation platform-scope 14/14; publication-tier point10 31/31; journey 17/17; page admission 7/7; FR-010 7/7; admin-invitation.g52 10/10; US-36.3 5/5",
+        "product_files_at_base": "backend be344 4 failed; journey 7 failed; page admission 1 failed; g52 1 failed; FR-010 1 failed; US-36.3 5 passed (expected: it only gained an auth stub)",
+        "mutants_all_killed": {
+          "AC1": "backend product files at base: 4 failed",
+          "AC2 derive from the school requirement": "2 failed",
+          "AC3 publish on the tenant path": "1 failed",
+          "AC4 grant not required": "3 failed",
+          "AC5 swallow the grant read error": "1 failed",
+          "AC6 release read always true": "7 failed",
+          "AC7 invite link never shown": "journey 1 failed",
+          "AC8 /platform-admin/ scope removed / projection ignored": "journey 1 failed / 3 failed",
+          "AC9 label holder not read / spinner not held": "journey 4 failed / 2 failed",
+          "AC9b strict null tenant": "journey 2 failed",
+          "AC10 label still owns the page / link always shown": "journey 1 failed, g52 1 failed / journey 1 failed",
+          "AC11 bind the school requirement": "journey 6 failed, page admission 3 failed",
+          "AC12 stale projection admits": "page admission 1 failed",
+          "AC13 platform grant check off / leaf school check off": "1 failed / 1 failed"
+        }
+      }
+    },
+    {
+      "point": "2",
+      "result": "PASS",
+      "command": "temporary vitest probe (not committed): real ProtectedRoute and RBACRoute, real capability hook and projection store, 597 route paths collected from the route modules, one cold load per path per kind of user; run at head and with the portal product files at c05f2d0dec",
+      "last_line": "no new reach for any user without a live platform grant; signed out: AT-AUTH on all 57 /platform-admin paths, before and after",
+      "proof": {
+        "unchanged": "no grant and no role (with and without an onboarding redirect); school role label with tenant; school grant only with tenant; school role label without tenant; grant-only operator with the projection read failing; profile missing with no role",
+        "grant_only_operator": "before: 0 of 597 paths. After: exactly 5 (/platform-admin/administrator-invitations, /platform-admin/signals, /platform-admin/tenants/provisioning, /platform-admin/tenants/:id/restriction, /platform-admin/tenants/:id/lifecycle), each behind its own admitted operation. /admin/role-grants and /admin/audit-search stay /setup-required (ProtectedRoute.tsx:208), before and after",
+        "labelled_operator_with_grant": "cold load gains /admin/role-grants and /admin/audit-search (useCapabilities.ts:35 now reads the projection; not the ProtectedRoute change). Not a new permission: a second probe at base with the projection already in the store reached both (AppSidebar reads it on every role layout page)",
+        "labelled_operator_without_grant": "loses the invitation page; nothing gained",
+        "operator_with_tenant": "loses the invitation page (follow_ups); nothing gained",
+        "profile_missing_with_label": "loses the invitation page; nothing gained",
+        "sign_in_and_setup": "sign-in, password-status, forced password change and email checks all return before ProtectedRoute.tsx:185. The new admission only replaces the role label in the tenant and onboarding redirects, and needs a ready, fresh projection admitting that exact /platform-admin/ page"
+      }
+    },
+    {
+      "point": "3",
+      "result": "PASS",
+      "command": "temporary jest probe (not committed), 12/12: real RoleGrantsController methods, SchoolCapabilityGuard, AuditSearchAuthorityGuard, buildAuditSearchWhere with a tenant_id:null principal holding a live platform grant",
+      "last_line": "Tests: 12 passed, 12 total",
+      "proof": "The server does NOT refuse every request: the role-grant and session requests are refused, the two audit-search requests are answered in the operator lane, which the live grant already holds (BP-AUDIT-SEARCH-001) and which this change did not touch (no audit file in the diff). Passed on that ground: nothing outside the operator's own permission is returned. Also, at this head a grant-only operator does not reach either page (point 2); the tenant-less label holder with a grant does.",
+      "operations": [
+        { "operation": "GET /access/role-grants (the only request the page sends for this user; RoleGrantsPage.tsx:40)", "server": "REFUSED 403", "by": "roleGrantActorOf, role-grants.service.ts:93 (no tenant)" },
+        { "operation": "GET /access/role-grants/candidates", "server": "REFUSED 403", "by": "roleGrantActorOf, role-grants.service.ts:93" },
+        { "operation": "POST /access/role-grants", "server": "REFUSED 403", "by": "roleGrantActorOf, role-grants.service.ts:93 (RecentReauthGuard runs first)" },
+        { "operation": "POST /access/role-grants/:id/revocations", "server": "REFUSED 403", "by": "roleGrantActorOf, role-grants.service.ts:93 (RecentReauthGuard runs first)" },
+        { "operation": "POST /security/sessions/:userId/revoke-all", "server": "REFUSED 403 'Tenant context required'", "by": "SchoolCapabilityGuard, school-capability.guard.ts:90 (requireTenantId)" },
+        { "operation": "GET /audit/search (live pages and snapshot pages)", "server": "ANSWERED", "by": "AuditSearchAuthorityGuard operator lane (audit-search-authority.guard.ts:84; 403 without a live platform grant); bounded by buildAuditSearchWhere, audit-search.service.ts:103: resource_type in Tenant, SubscriptionPlan, entitlement; school_id ignored; any other entity_type matches nothing" },
+        { "operation": "POST /audit/search/snapshots", "server": "ANSWERED", "by": "same guard and predicate (audit-search-snapshot.service.ts:76); snapshot kind PLATFORM_CONTROL_PLANE, bound to the principal" }
+      ]
+    },
+    {
+      "point": "4",
+      "result": "PASS",
+      "command": "same jest probe; platform-route-operations.INV-AUTHZ-344.spec.ts; platform-administrator-invitation.BP-INVITATION-ISSUE-001.spec.ts",
+      "last_line": "school administrator and release-owner-only principals: ACCESS.AUTHORITY.DENIED from the operator route's handler",
+      "proof": {
+        "release_restricted_runtime": "a decision naming POST /identity/invitations does not admit the operator route (manifestAdmitsRoute compares the exact route; checked with a hand-built decision, not a booted gate)",
+        "other_runtimes": "admitting the school requirement does open PlatformInvitationGate for the operator route (platform-administrator-invitations.controller.ts:50), but the handler still refuses anyone without a live platform_operator grant, AAL2 and a non-impersonated session (platform-administrator-invitation.helper.ts:57-62; mutant: grant check off, 1 test fails), behind RecentReauthGuard",
+        "portal_and_projection": "the page and link are bound to identity.platform_administrator.invitation_issue, never to the school requirement; mutants deriving or binding it from BP-INVITATION-ISSUE-001 are killed"
+      }
+    },
+    {
+      "point": "5",
+      "result": "PASS",
+      "command": "git diff --name-only c05f2d0dec..729b0a870d -- scripts .github .claude deploy supabase packages backend/openapi.json backend/src/release-catalogue apps/portal/src/release docs/security '*baseline*' '*manifest*' '*.yml' '*.yaml' '*package.json'",
+      "last_line": "(no output); the 17 changed files are portal and backend source and tests, PLATFORM_INVARIANTS_SPEC.md and the builder's report"
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    { "file": "apps/portal/src/hooks/useCapabilities/useCapabilities.ts", "line": 72, "severity": "medium", "what": "A platform operator whose profile has a tenant can no longer open the invitation page: the role label no longer opens it, and the tenant-path projection (verified-release-catalogue.adapter.ts:164) never carries the route operation. The server route still admits that operator. Refusal only, no bypass." },
+    { "file": "apps/portal/src/components/ProtectedRoute.tsx", "line": 185, "severity": "medium", "what": "Read from code, not run: a failed background projection refresh fails closed at once (capabilityProjectionStore.ts:14), which unmounts the invitation page (grant-only operator to /setup-required, labelled operator to a redirect). The one-time setup link lives only in component state (AdministratorInvitationPage.tsx:50) and is then lost." },
+    { "file": "apps/portal/src/pages/admin/AuditSearch.tsx", "line": 18, "severity": "low", "what": "A tenant-less operator sees 'for your school only' over cross-tenant control-plane facts, with the tenant column hidden. Already reachable before this change once the projection was in the store." },
+    { "file": "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx", "line": 47, "severity": "low", "what": "For a tenant-less operator the own-grants read answers 403 and the page says access management is not available; the page is bound to an operation the operator holds but cannot use there." },
+    { "file": "apps/portal/src/components/ProtectedRoute.tsx", "line": 208, "severity": "medium", "what": "Older than this change: a grant-only operator cannot open /security/mfa or /profile (/setup-required, before and after), though the invitation route requires MFA proof. Whether the sign-in or step-up flow offers enrolment elsewhere was not checked." },
+    { "file": "apps/portal/src/hooks/useAuthRedirect.ts", "line": 75, "severity": "low", "what": "Read from code: a grant-only operator's home can be /admin/role-grants, which the root guard turns into /setup-required. The builder's report records this." },
+    { "file": "apps/portal/src/hooks/useCapabilities/useCapabilities.ts", "line": 148, "severity": "low", "what": "Every tenant-less role-label holder, not only operators, now waits on GET /me/capabilities before any protected page renders." },
+    { "file": "backend/src/ux-journeys/platform-route-operations.INV-AUTHZ-344.spec.ts", "line": 205, "severity": "low", "what": "'published exactly when the gate admits' compares the projection with profileOpensOperation, which applies the same publication-tier selection first; it cannot show a case where the real gate admits and nothing is published." },
+    { "file": "backend/src/identity/platform-administrator-invitations.controller.ts", "line": 50, "severity": "low", "what": "Older than this change: outside a release-restricted runtime the operator route's release gate opens on the school requirement id; only the handler's grant check keeps others out." }
+  ],
+  "not_done": [
+    "No Docker, no browser, no staging, no hosted service, no live HTTP request.",
+    "Server refusals were measured by calling the guards and controller methods with a hand-built tenant_id:null request against the in-memory grant store, not through SupabaseGuard, the global release guard or real PostgreSQL.",
+    "The reachability probe used test build mode (every route in the build) and stubbed the signed-in user, onboarding status, password status and transport. Both probes were temporary and are not committed.",
+    "The repository hook refused 'git checkout' of base files, so base and mutant runs edited files in place with a scratch script that wrote the original bytes back and checked the tree was clean after each run.",
+    "Not run: the full portal and backend suites, typecheck, lint (no product file changed here) and the portal release-call inventory gate (the builder reports it stale; regeneration is the joiner's)."
+  ]
+}

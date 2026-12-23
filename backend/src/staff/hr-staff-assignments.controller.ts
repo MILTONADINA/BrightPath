@@ -25,7 +25,7 @@ import { AssignmentHistoryService } from '../boarding/assignment-history.service
 import { DutyAssignmentListQueryDto } from '../boarding/dto/assignment-decision.dto';
 import {
   AssignmentPageDto,
-  AssignmentReceiptDto,
+  HrAssignmentReceiptDto,
 } from '../boarding/dto/assignment-response.dto';
 import { HrAssignmentDecisionDto } from './dto/hr-assignment-decision.dto';
 import { HrStaffAssignmentsService } from './hr-staff-assignments.service';
@@ -59,7 +59,7 @@ export class HrStaffAssignmentsController {
     summary:
       'Append a hr assignment issue, correction or revocation; ZERO_OR_ONE by intent_id',
   })
-  @ProjectedResponse(AssignmentReceiptDto, { created: true })
+  @ProjectedResponse(HrAssignmentReceiptDto, { created: true })
   @ApiResponse({
     status: 400,
     description: 'Invalid DTO or ASSIGNMENT_DECISION_INVALID',
@@ -79,7 +79,11 @@ export class HrStaffAssignmentsController {
         target_id: dto.target_id,
       },
     );
-    return { id: row.id };
+    // A revocation's row is the ending: its receipt says when the end is.
+    return {
+      id: row.id,
+      ...('effective_at' in row ? { effective_at: row.effective_at } : {}),
+    };
   }
 
   @Get()

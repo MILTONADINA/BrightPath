@@ -606,6 +606,14 @@ describe.each(items)('$item $name assignment routes', (entry) => {
     };
     const revoked = await send(revoke);
     expect(revoked.status).toBe(201);
+    // A staff revocation's receipt also says when the assignment ends.
+    if (entry.name === 'staff')
+      expect(
+        String(
+          (revoked.body as { data: { effective_at?: string } }).data
+            .effective_at,
+        ),
+      ).toContain(day);
     for (const [payload, first] of [
       [issue, issued],
       [revoke, revoked],

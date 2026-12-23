@@ -6,6 +6,16 @@ export class AssignmentReceiptDto {
   id!: string;
 }
 
+export class HrAssignmentReceiptDto extends AssignmentReceiptDto {
+  @ApiPropertyOptional({
+    type: Date,
+    format: 'date-time',
+    description:
+      'Calendar date a revocation ends the assignment, serialized as midnight UTC.',
+  })
+  effective_at?: Date;
+}
+
 export class AssignmentListItemDto extends AssignmentReceiptDto {
   @ApiProperty({ format: 'date-time' })
   effective_from!: Date;

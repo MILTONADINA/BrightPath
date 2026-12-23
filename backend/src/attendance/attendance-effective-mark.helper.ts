@@ -80,8 +80,10 @@ export function effectiveRegister<
     attendance_entries: StoredMark[];
   },
 >(register: R) {
-  const entries: R['attendance_entries'][number][] =
+  const entries: R['attendance_entries'][number][] | undefined =
     register.attendance_entries;
+  // No entries loaded means no mark in the answer, so nothing to translate.
+  if (!entries) return register;
   return {
     ...register,
     attendance_entries: entries.map((entry) =>

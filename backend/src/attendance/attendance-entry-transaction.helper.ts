@@ -62,7 +62,7 @@ export async function upsertAttendanceEntriesInTransaction(
   const existingMap = new Map(
     existingEntries.map((entry) => [
       `${entry.attendance_record_id}|${entry.student_id}`,
-      effectiveEntry(entry, leafOf(entry.attendance_record_id)),
+      effectiveEntry(entry, entry.organization_id),
     ]),
   );
   // Feature 31, rule 13: a corrected mark is never rewritten in place.

@@ -1,7 +1,7 @@
 > CLOUD FORM (CTO, supervisor order 2026-12-23 01:50). (1) Your rules are `docs/evidence/cloud-tasks/b86-cloud-RULES.md`; read it with
 > `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/b86-cloud-RULES.md`. This brief's Lane and acceptance criteria are binding.
-> (2) Base branch: `dev`, NOT the base the rules file names. `git rev-parse HEAD` must print `522919361f` (if dev has moved,
-> run `git switch --detach 522919361f` first and cut your branch there). Your piece stands alone against dev.
+> (2) Base branch: `dev`, NOT the base the rules file names. `git rev-parse HEAD` must print `a070271e60` (if dev has moved,
+> run `git switch --detach a070271e60` first and cut your branch there). Your piece stands alone against dev.
 > (3) Deliver ONE new branch `feature/cloud-build-p5-39-20261222`; push only that branch; open no pull request; merge nothing.
 > (4) Register your own module if you add one (entries DISABLED). Call no MCP tool. Nothing is admitted or enabled.
 > (5) Whenever you add or change a file under `backend/src`, run sections [36], [43] and [44] of `scripts/ci-local-gates.sh`

@@ -1,20 +1,150 @@
 {
+  "brief": "lead-held-verify-integration-2",
   "verdict": "FIX",
   "head": "d1ca5a48ad",
-  "status": "INTERIM: committed early because a HIGH finding is open; the checks listed under not_done are still running",
-  "criteria": [],
-  "rule1_review": [],
+  "verdict_reason": [
+    "H1: src/release-catalogue has 1 red test at this head. The base branch has since fixed it (fce748b6, test only).",
+    "Item 1: the signal draft row cites BP-BLUEPRINT-0420-001, a borrowed requirement id.",
+    "Research holder families: the admitted holder in the tests has a seeded user_roles row, and a grant-only holder is refused.",
+    "Teacher grant reads: the admitting tests run the route's declared guards but then call the controller directly."
+  ],
+  "rule1_review": [
+    {
+      "subject": "DENY_ONLY G5.5 line 101: POST /api/v1/control/manifest-drafts",
+      "review": "SAFE",
+      "why": "Release-restricted runtime: ReleaseOperationGuard answers 404 RELEASE.OPERATION.DISABLED even when the admission double lists the id; with the real ReleaseAdmissionGuard over the uninstalled boot source it is 503. Development and test: 403 PROFILE.CAPABILITY.NOT_GRANTED. No database call in any case. The deny-only row behaves like no row at the gate, so it opens nothing."
+    },
+    {
+      "subject": "DENY_ONLY G5.5 line 104: POST /api/v1/ops/signal-inventory-drafts",
+      "review": "SAFE",
+      "why": "Same four results as line 101. The requirement id on this row is wrong (criteria item 1); that does not change what the deny-only entry admits."
+    },
+    {
+      "subject": "DENY_ONLY G5.5 line 107: POST /api/v1/profile/locales/:locale/evidence-submissions",
+      "review": "SAFE",
+      "why": "Same four results as line 101."
+    },
+    {
+      "subject": "How the three lines were proved",
+      "review": "NOTE",
+      "why": "Temporary spec, deleted and not committed: real CohortProfilesModule providers, real release guards, fake Prisma, only SupabaseGuard overridden; 4 of 4 passed. In development and test the release guards only report, for every entry. There the refusal comes from NoOperatorRoster, not from the entry. Once a roster is bound, a rostered and stepped-up operator would be served in development and test and still refused in release-restricted runtimes."
+    },
+    {
+      "subject": "Migration row-security allowlist: platform_operator_roster_marks (20261223215500)",
+      "review": "SAFE",
+      "why": "RLS enabled with a deny-all policy for anon and authenticated. REVOKE ALL from PUBLIC, anon, authenticated and service_role removes the default GRANT ALL to service_role set by 20260420140000; service_role then gets SELECT and INSERT only. Triggers refuse UPDATE, DELETE and TRUNCATE for every role. Written and read only by PrismaOperatorRosterMark. The migration owner role keeps its rights. No route returns a row. Read from the SQL and code, not observed on a database."
+    },
+    {
+      "subject": "Migration row-security allowlist: platform_operator_drafts (20261223215600)",
+      "review": "SAFE",
+      "why": "Same RLS, revoke, grant and trigger shape. Written only by OperatorDraftsService.submit; read by it and by ManifestTransitionAuthority. No tenant or anonymous principal can read or write it. Allowlist is 125 entries and the recomputed sha256 2b11a6bb31de31d8d0e0248359d10eb7074e0e9462e44f3b240fd694d6a420a1 equals the pin in scripts/check-migration-rls.mjs. The scope-class contracts anchor to real feature-30 headings."
+    }
+  ],
+  "criteria": [
+    {
+      "item": "1. Requirement id on the signal inventory draft row",
+      "result": "FIX",
+      "detail": "BP-BLUEPRINT-0420-001 (docs/product/PRODUCT_SPEC.md:2677) is 'authorize current principal, tenant, school, resource, purpose and entitlement at NestJS'; its acceptance line is about revoking a leaf grant behind a cached admin rank. Nothing in it is about signal inventory drafts. It was borrowed to keep the row off the first-school list (commit 87c27afb changed it from BP-OPS-SIGNAL-001). Restoring BP-OPS-SIGNAL-001 alone is not safe: that id is on the list and deploy/selfhost/practice/practice-root-core.cjs allowlist() enables every row with a listed requirement, with no deny_only filter. Suggestion, not verified: skip deny_only rows in that builder and cite the fitting id, or register a requirement that covers signal inventory drafting. The other two draft ids read as fitting their routes."
+    },
+    {
+      "item": "2. Migration row-security allowlist entries and contracts commit",
+      "result": "SAFE per entry",
+      "detail": "See rule1_review. The signup functions re-created in 20261223215400 match 20261208010000 except the added tenant_owner_records insert in both."
+    },
+    {
+      "item": "3. Migration renames 215500 and 215600",
+      "result": "HOLDS",
+      "detail": "Commit 50721f5d renames only; SQL unchanged. Order 215300 (dev) < 215400 < 215500 < 215600. No live reference to the old numbers outside docs/evidence. The 215400 restore note is incomplete: follow-up F1."
+    },
+    {
+      "item": "4. G3.3 operator-draft rows",
+      "result": "HOLDS as census rows only",
+      "detail": "G3.3.first-half-operations.spec.ts passed. The rows call the controller directly with faked grant source, step-up and drafts service, so they are not admitting evidence. See follow-up F2."
+    },
+    {
+      "item": "5. Deny-only commit",
+      "result": "HOLDS, but it left a test red",
+      "detail": "The three rows are refused as reviewed in rule1_review. See finding H1."
+    },
+    {
+      "item": "6. Owner-record clause renumber to FR-074, FR-075, AS-R7",
+      "result": "HOLDS",
+      "detail": "FR-072, FR-074, FR-075 and AS-R7 are each defined once and the citations agree. There is no FR-073 anywhere (a gap, not a collision). Dev's FR-072a and FR-072b do not collide."
+    },
+    {
+      "item": "7. Conflict resolutions",
+      "result": "HOLDS",
+      "detail": "Read with git show --remerge-diff. role-grants.module.ts keeps SchoolApproverNominationSource and PrismaTenantOwnerRecords, each token bound once; feature 30 keeps both sections; release-catalogue.entries.ts has the closing brace restored; G5.5 counts 3247 and 176 and the spec passes."
+    },
+    {
+      "item": "8. Finance pieces removed; gate [72]",
+      "result": "HOLDS",
+      "detail": "No finance_governance or finance_procurement table, migration, route or entry is added by this head. The remaining procurement hits are the older module already on dev. check-domain-persistence-contract.mjs exit 0: '554 findings (FR-001=21, FR-006=5, FR-008=302, FR-014=226); 554 recorded debt'."
+    },
+    {
+      "item": "Member: staff permission sources (b8e30437f0), six points",
+      "result": "PARTIAL: 1 holds with faked signed roster and port; 2 and 4 do not hold",
+      "detail": "Shipped wiring binds NoOperatorRoster, so every platform operator capability refuses everyone, and no product route writes a roster. Fail closed. Points 3 and 5 do not apply (no screen). Point 6 not checked. The school-named source serves only the five research capabilities and shares the research member's problem."
+    },
+    {
+      "item": "Member: research holder families (05090f41c1), six points",
+      "result": "FIX: 1 holds; 2 and 4 do not hold for a grant-only holder",
+      "detail": "research-capability-routes.FR-071.spec.ts goes over HTTP through the module's own guards, but campus() takes world() from approver-grants.spec-helper.ts:139, which seeds user_roles rows for the admitted person. ResearchSchoolScopeGuard takes school scope from user_roles rows and the FR-022 membership read does the same, so an operator-chain holder with only access_grants rows is refused (the spec's own cases 'a nominee who left the school' and 'a caller whose role row has ended' show 403). Points 3 and 5 do not apply. Point 6 not checked. It fails closed."
+    },
+    {
+      "item": "Member: tenant owner record (afb4b10130), six points",
+      "result": "1, 2 and 4 hold for a self-signed-up founder",
+      "detail": "tenant-owner-routes.repo-contract.test.ts uses the real RolesGuard and a record written by real sign-up; SupabaseGuard is overridden and the BFF principal check mocked. An invitation-path owner is refused today: recorded as the brief says, not held. Self sign-up is off on dev."
+    },
+    {
+      "item": "Member: teacher grant reads, six points",
+      "result": "FIX on point 1; the route guards admit a grant-only teacher",
+      "detail": "The three teacher-grant specs use a teacher with no user_roles row and run the guards read from the route's own metadata (only SupabaseGuard skipped), then call the controller method directly (teacher-grant-read.spec-helper.ts admit()). The admitting-case rule counts a direct controller call as a FIX; no HTTP test of these grant paths was found. GET attendance/markable-classes and GET events are not catalogued, so a release-restricted runtime refuses them for everyone (the builder's report says so). No tenant or school leak found in the grant paths read."
+    },
+    {
+      "item": "Member: P6 item 51 (SEC-132, SEC-135, SEC-126)",
+      "result": "No defect found in SEC-135 or SEC-126",
+      "detail": "SEC-135: the three send steps now ask a capability. The report card module binds a deny-all source (spec), and the builder's report says all three refuse every caller, so point 2 does not hold by design and report card email is unavailable until a grant source exists. Its tests run the capability guard alone, with no HTTP route. SEC-126: lookup binds the step-up to the digest of a non-digest intent id; the evidence digest is unchanged and the two new cases passed. SEC-132 is not permission code and was checked only by its spec."
+    },
+    {
+      "item": "Member: J101 repair (353eaf5c96)",
+      "result": "Read holds; database proof not run",
+      "detail": "Thesis reads stay tenant-bound and the school bound is now the project's current programme, as the feature 77 change in this head states. university-thesis-read.postgres.integration.spec.ts was not run (no Docker)."
+    }
+  ],
   "findings": [
     {
       "id": "H1",
       "severity": "HIGH",
-      "finding": "The head is red. src/release-catalogue/release-catalogue-us-39.3.spec.ts:68 expects 5 deny_only catalogue rows and finds 8. Commit 1148065b added deny_only to the three operator draft rows and updated G5.5 but not this second pin.",
-      "evidence": "pnpm --filter backend exec jest src/release-catalogue/release-catalogue-us-39.3.spec.ts --maxWorkers=2 -> Expected length: 5, Received length: 8; Tests: 1 failed, 24 passed, 25 total. deny_only rows: 5 at dev bda4527579 and at 1148065b^, 8 at d1ca5a48ad.",
-      "fix": "Name the three new bindings in that test (the same approval as the G5.5 lines) and rerun the file. The per-entry gate assertions after line 68 do not run while the length assertion fails."
+      "title": "The release-catalogue suite is red at d1ca5a48ad",
+      "evidence": "pnpm --filter backend exec jest src/release-catalogue: 'Test Suites: 1 failed, 38 passed, 39 total; Tests: 1 failed, 494 passed, 495 total'. release-catalogue-us-39.3.spec.ts:68 expects 5 deny-only rows; there are 8 (5 on dev). The failing case is the one that guards the deny-only set.",
+      "status": "Fixed on the base branch by fce748b6, which names the eight rows. That file, run temporarily over this tree and then removed: 'Tests: 25 passed, 25 total'. It is not part of the judged head."
     }
   ],
-  "follow_ups": [],
+  "follow_ups": [
+    "F1. The 20261223215400 restore note says to drop the table in a new migration. initialize_tenant_for_signup and the group signup function now insert into it, so the note must also restore the previous function bodies or every sign-up breaks.",
+    "F2. G3.3.operator-draft-rows.spec-helper.ts says the shipped module's grant source admits nobody but binds DenyAllCohortProfilesCapabilityGrants; the module binds RoleGrantCohortProfilesGrants.",
+    "F3. The 215600 header says only the cohort-profiles drafts service uses the table; manifest-transition-authority.ts reads it too.",
+    "F4. authority-source.release.spec.ts AS-AC6 controller list omits OperatorDraftsController.",
+    "F5. The DENY_ONLY comments name a review path under merge-receipts/; this brief's report path is docs/evidence/.",
+    "F6. The base branch moved after this brief: d1ca5a48ad to fce748b6, one commit, one spec file. dev moved from bda4527579 to d01e226abb (product code and migrations); a trial merge of this head with it reports no conflicts, and it was not built or tested."
+  ],
+  "tests_run": [
+    "pnpm --filter backend exec jest src/common/guards/release-operation-disabled.census.G5.5.spec.ts: Tests: 6 passed, 6 total",
+    "pnpm --filter backend exec jest src/release-catalogue: Tests: 1 failed, 494 passed, 495 total",
+    "members' changed spec files (integration, G5.5 and release-catalogue excluded), jest --runTestsByPath: 66 suites, Tests: 1390 passed",
+    "repo-contract tenant-owner-record, tenant-owner-routes, authority-source.operator-drafts, authority-source.roster-mark: 4 suites, Tests: 61 passed",
+    "node scripts/check-domain-persistence-contract.mjs: exit 0, 554 = 554"
+  ],
+  "check_lines": [
+    "PASS: 8363 backend files, 1717 findMany calls, zero unbounded",
+    "PASS: 8285 source files scanned with four per-tree floors"
+  ],
   "not_done": [
-    "RULE 1 written review, items 1 to 8 and the members' admitting tests are not yet written up."
+    "university-thesis-read.postgres.integration.spec.ts and any run against a real database.",
+    "The repo-contract release-artifact and practice-root tests.",
+    "The check-migration-rls gate itself (its allowlist hash was recomputed instead).",
+    "The full backend suite, type check and gate script; no code was changed.",
+    "Six-point item 6 for every member."
   ]
 }

@@ -5,6 +5,7 @@ import type {
   PublishedOperation,
 } from '../common/graph-ux-journeys-policy-helper';
 import {
+  FINANCE_APPROVAL_CAPABILITIES,
   ROLE_CAPABILITIES,
   SCHOOL_ROLES,
   type RoleCapability,
@@ -28,6 +29,7 @@ import {
   StagingUxReleaseCatalogue,
 } from './staging-release-catalogue.adapter';
 import type { StagingOperatorRelease } from './staging-operator-publication.helper';
+import { rowOfCapability } from './approve-duty-publication.helper';
 import {
   openedRouteOperations,
   platformOperatorOperations,
@@ -93,6 +95,12 @@ export class VerifiedUxReleaseCatalogue implements UxReleaseCataloguePort {
         set.add(surface);
         surfaces.set(id, set);
       }
+    }
+    // FR-009c: a listed row also publishes its approve duty on the same
+    // surfaces; only a holder of the duty is ever granted it.
+    for (const duty of FINANCE_APPROVAL_CAPABILITIES) {
+      const on = surfaces.get(rowOfCapability(duty));
+      if (on) surfaces.set(duty, on);
     }
     // FR-009a: a named school capability is published only on the surfaces of
     // the requirement its catalogue row names, when a profile lists it.
@@ -186,7 +194,10 @@ export class LiveUxOperationGrants implements UxOperationGrantPort {
       capabilities: SCHOOL_CAPABILITIES,
     });
     const school = grants
-      .filter((g) => admittedAt.get(g.organizationId)?.has(g.capability))
+      // A profile lists rows; an approve duty is admitted through its row.
+      .filter((g) =>
+        admittedAt.get(g.organizationId)?.has(rowOfCapability(g.capability)),
+      )
       .map((g) => g.capability);
     const named = await this.namedAt(
       tenantId,

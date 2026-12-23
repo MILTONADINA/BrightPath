@@ -12,6 +12,7 @@ import {
   platformPublished,
   platformScopeOperations,
 } from './platform-operator-operations.helper';
+import { withApprovalDuties } from './approve-duty-publication.helper';
 import {
   stagingOperatorPublication,
   withoutRoleRefused,
@@ -43,8 +44,9 @@ export class StagingUxReleaseCatalogue implements UxReleaseCataloguePort {
   current(): Promise<UxReleaseCatalogue> {
     // FR-009a: on this non-restricted stack the named school capabilities are
     // published too; only the ones held at the acting school are ever answered.
+    // FR-009c: a named row also publishes its approve duty, for its holder.
     const published = new Set<string>([
-      ...this.projection,
+      ...withApprovalDuties(this.projection),
       ...Object.keys(SCHOOL_CAPABILITIES),
     ]);
     return Promise.resolve({
@@ -105,13 +107,14 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
           this.prisma,
         )
       : [];
+    const askable = withApprovalDuties(this.projection);
     const grants = await schoolCapabilityGrants(this.prisma, {
       tenantId,
       principalId: actorUserId,
-      capabilities: [...this.projection],
+      capabilities: askable,
     });
     const admitted = grants
-      .filter((g) => this.projection.has(g.capability))
+      .filter((g) => askable.includes(g.capability))
       .map((g) => g.capability);
     const platform = await platformOperatorOperations(this.prisma, {
       principalId: actorUserId,

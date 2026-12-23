@@ -234,6 +234,8 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
     who: Who,
     world: World = {},
     release: ReleaseAdmissionSet = staging(),
+    /** Requirement ids a verified SCHOOL profile lists; absent: staging. */
+    profile?: string[],
   ): Promise<string[]> {
     const module = await Test.createTestingModule({
       imports: [UxJourneysModule],
@@ -242,7 +244,20 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
       .overrideProvider(PrismaService)
       .useValue(database(world))
       .overrideProvider(ReleaseAuthorityProfileReader)
-      .useValue({ installed: () => false })
+      .useValue({
+        installed: () => profile !== undefined,
+        admittedProfiles: () =>
+          Promise.resolve({
+            ok: true,
+            profiles: [
+              {
+                surface: 'PORTAL',
+                requirements: profile ?? [],
+                scope: { kind: 'SCHOOL', leaf_school_id: SCHOOL },
+              },
+            ],
+          }),
+      })
       .overrideProvider(RELEASE_ADMISSION_SET)
       .useValue(release)
       .overrideGuard(SupabaseGuard)
@@ -432,5 +447,61 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
         ),
       ),
     ).resolves.toBe(false);
+  });
+
+  const APPROVER_SESSION: Who = { sub: APPROVER, tenant_id: TENANT };
+  const APPROVES = [
+    'BP-FIN-CORRECTION-001:APPROVE',
+    'BP-PAYMENT-REVERSAL-001:APPROVE',
+  ];
+
+  it('INV-AUTHZ-045 FR-009c: a finance approver is answered the approve ids beside what it was answered before', async () => {
+    await expect(answered(APPROVER_SESSION)).resolves.toEqual([
+      ...APPROVES,
+      'BP-STATEMENT-VIEW-001',
+    ]);
+  });
+
+  it('INV-AUTHZ-045 FR-009c: an approve id follows its manifest row, and a preparer is never answered one', async () => {
+    const onlyReversal = staging(['BP-PAYMENT-REVERSAL-001']);
+    await expect(
+      answered(APPROVER_SESSION, {}, onlyReversal),
+    ).resolves.toEqual(['BP-PAYMENT-REVERSAL-001:APPROVE']);
+    const grants = [grant(APPROVER, { role: 'finance_preparer' })];
+    await expect(answered(APPROVER_SESSION, { grants })).resolves.toEqual([
+      'BP-FIN-CORRECTION-001',
+      'BP-PAYMENT-REVERSAL-001',
+      'BP-STATEMENT-VIEW-001',
+    ]);
+  });
+
+  it.each([
+    [
+      'the profile lists the rows',
+      ['BP-PAYMENT-REVERSAL-001', 'BP-FIN-CORRECTION-001'],
+      [
+        'BP-FIN-CORRECTION-001:APPROVE',
+        'BP-PAYMENT-REVERSAL-001:APPROVE',
+      ],
+    ],
+    [
+      'the profile lists one row',
+      ['BP-FIN-CORRECTION-001'],
+      ['BP-FIN-CORRECTION-001:APPROVE'],
+    ],
+    ['the profile lists neither', ['BP-STATEMENT-VIEW-001'], ['BP-STATEMENT-VIEW-001']],
+  ])(
+    'INV-AUTHZ-045 FR-009c: on a verified release, when %s',
+    async (_case, listed, expected) => {
+      await expect(
+        answered(APPROVER_SESSION, {}, EMPTY_RELEASE_ADMISSION, listed),
+      ).resolves.toEqual(expected);
+    },
+  );
+
+  it('INV-AUTHZ-045 FR-009c: with no signed input no approve id is answered', async () => {
+    await expect(
+      answered(APPROVER_SESSION, {}, EMPTY_RELEASE_ADMISSION),
+    ).resolves.toEqual([]);
   });
 });

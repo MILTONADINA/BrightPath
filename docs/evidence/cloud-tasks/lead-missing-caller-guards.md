@@ -1,5 +1,12 @@
 # b86 cloud: Backend: four methods look up a missing caller id, and backup restore has no tenant guard of its own
 
+> CHANGE 2026-12-22 19:20 CST (CTO): the backup part of this brief is WITHDRAWN. A job on the Mac owns `backend/src/backup/**`:
+> do not read-modify or create anything under `backend/src/backup/`. Do only the academic services. Before you start, check
+> what the base already refuses (commit ad0f20b679 added tenant refusals to the terms and courses services): build only what is
+> still open, and never edit `backend/src/academic/courses.service.spec.ts` or `backend/src/academic/terms.service.spec.ts`
+> (their hashes are pinned): new tests go in new spec files.
+
+
 Base branch: chore/b85-cloud-base-20261222
 Deliver by pushing ONE new branch named feature/cloud-missing-caller-guards-20261222 cut from the base branch; never push to dev, main or the base branch; open no pull request; merge nothing.
 

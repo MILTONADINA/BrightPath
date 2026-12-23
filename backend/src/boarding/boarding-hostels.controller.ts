@@ -10,6 +10,7 @@ import {
   boardingRequestScope,
 } from './boarding-request-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
+import { BoardingTertiaryAccommodationUnavailableGuard } from './boarding-owner-boundary.guard';
 
 /**
  * BoardingHostelsController — university hostels listing (tertiary boarding).
@@ -21,6 +22,7 @@ export class BoardingHostelsController {
   constructor(private readonly service: BoardingHostelsService) {}
 
   @Get('hostels')
+  @UseGuards(BoardingTertiaryAccommodationUnavailableGuard)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
   @ApiOperation({ summary: 'List university hostels with optional filters' })
   @ApiQuery({ name: 'type', required: false })

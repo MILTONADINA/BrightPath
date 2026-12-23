@@ -92,7 +92,7 @@ async function policyCall(method: string, caller: Caller): Promise<string> {
   const actorOf = (who: PolicyPerson, impersonated = false) => {
     const request = {
       user: Object.assign(
-        { sub: who.id, tenant_id: who.tenantId },
+        { sub: who.id, userId: who.id, tenant_id: who.tenantId },
         impersonated ? { actorSub: randomUUID() } : {},
       ),
     };

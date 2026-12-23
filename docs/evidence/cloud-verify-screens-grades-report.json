@@ -1,0 +1,65 @@
+{
+  "verdict": "ACCEPT",
+  "head": "96e5bfef4360803762af0ae9e2bdea55663afb8e (feature/cloud-screens-grades-20261222; piece commits b197fcd8c6..96e5bfef43)",
+  "scope": "J008 mean score report and screen. Tenant, school and permission scope. No product file, test or check changed.",
+  "criteria": [
+    {
+      "criterion": "1. Another tenant or an ungranted school never enters the report; no grant is refused",
+      "result": "HOLDS",
+      "evidence": [
+        "backend/src/grades/mean-score-report.projection.ts:103-104 predicates the source rows on the session tenant and the granted schools; :93-94 joins the version on the same tenant and school; :78 returns nothing for an empty school list.",
+        "backend/src/auth/role-grants/school-capability.guard.ts:98-129 reads live grants only, refuses when there are none, and sets the request scope to exactly the granted schools. The request takes no school or tenant input (query DTO: limit and cursor only).",
+        "backend/src/reports/report-projection.service.ts:73 refuses an empty scope; :147 filters the page again by tenant and school.",
+        "Only school_administrator holds the capability (backend/src/auth/role-grants/first-school-role.catalogue.ts:196 and :222), so a grant of another role in a sibling school does not widen the scope.",
+        "Spec test FR-020-AC-002 passes: an ungranted person is refused, and the sibling school's and tenant B's published 0 on the same assessment id do not enter."
+      ]
+    },
+    {
+      "criterion": "2. The entry and screen ask for the capability GET /me/capabilities emits, and the route admits exactly that holder",
+      "result": "HOLDS for the backend route and the sidebar; the portal page gate is wider (follow_up 1)",
+      "evidence": [
+        "apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts:83 binds the screen to BP-REPORT-VIEW-001; the sidebar filter admits an entry only from the capability projection.",
+        "backend/src/reports/report-projection.controller.ts:45-46 is SupabaseGuard plus SchoolCapabilityGuard with BP-REPORT-VIEW-001, with no @Roles. No other controller under 'reports' declares a GET that would shadow /reports/assessment-mean-scores (analytics: GET templates and POST report-card only).",
+        "Both /me/capabilities adapters emit requirement ids: staging (backend/src/ux-journeys/staging-release-catalogue.adapter.ts, run by the spec test) and verified profile (backend/src/ux-journeys/verified-release-catalogue.adapter.ts, read only)."
+      ]
+    },
+    {
+      "criterion": "3. Migration 20261223210100 touches only its projection version; no grant or RLS is widened",
+      "result": "HOLDS",
+      "evidence": [
+        "supabase/migrations/20261223210100_report_projection_assessment_mean_scores_version.sql:21-23 is one INSERT into public.report_projection_versions with ON CONFLICT DO NOTHING. The file has no GRANT, REVOKE, policy or ALTER statement.",
+        "No migration version on origin/dev 8dfddb4aa0 collides with it."
+      ]
+    },
+    {
+      "criterion": "4. J008 against the six bar points",
+      "result": "See six_bar_points"
+    }
+  ],
+  "six_bar_points": {
+    "1_real_route_or_routed_screen": "HOLDS. The portal test renders the real principalRoutes element (network stubbed). The backend test runs the real guard metadata, guard, controller method, service and SQL, not an HTTP request.",
+    "2_stored_holder_in_real_wiring": "HOLDS BY READING. The guard is real and the grant store is an in-memory fake that applies the where clauses; the Nest module and the global guards were not booted.",
+    "3_capability_ids_emitted": "HOLDS for BP-REPORT-VIEW-001, shown with a staging set built in the test. Whether a dev manifest or profile names it was not established.",
+    "4_admitting_record_from_a_product_chain": "HOLDS BY READING. POST /access/role-grants (role-grants.controller.ts:80, recent re-authentication) reaches issueRoleGrant; a platform operator grants school_administrator (first-school-role.catalogue.ts:308). The test calls issueRoleGrant directly. The first operator grant is a bootstrap fact.",
+    "5_way_in": "HOLDS. Sidebar 'Mean Scores', gated on BP-REPORT-VIEW-001. The concrete path matches the release screen row /principal/reports/projections/:projection (apps/portal/src/release/enabled-screens.ts). On a release-restricted runtime the read is refused (follow_up 2).",
+    "6_record_producible_through_the_product": "HOLDS BY READING. Publication writes the current projection the report reads (grade-publication.service.ts:110) behind grant-gated draft, submit, approve and publish routes, with a signed school policy. The test inserts grade rows directly into a reduced schema; the queried columns exist in backend/prisma/schema.prisma."
+  },
+  "findings": [],
+  "follow_ups": [
+    "1. Portal page gate: the role labels principal (roles-academic.ts:15), deputy_academics (roles-extended.ts:64) and admin (roles-admin.ts:57) open the screen shell at this address without the grant. These lines predate the piece, the backend refuses the read, and the sidebar does not offer the entry.",
+    "2. Release-restricted runtime: GET /reports/:projection has no release catalogue entry (release-catalogue.entries.ts, row 43 note near :5329), so a profile holding BP-REPORT-VIEW-001 would offer the screen and the read would be refused. The builder reported this; it fails closed.",
+    "3. The spec test does not prove the tenant predicate on its own: the tenant B row is also excluded by the school list. The predicate is present at mean-score-report.projection.ts:103."
+  ],
+  "tests_run": {
+    "pnpm --filter backend exec jest src/grades/FR-020.mean-score-report.spec.ts --maxWorkers=2": "Test Suites: 1 passed, 1 total; Tests:       5 passed, 5 total",
+    "pnpm --filter @brightpath/portal exec vitest run src/tests/routes/J008.mean-score-report-route.test.tsx --no-coverage --maxWorkers=2": "Test Files  1 passed (1); Tests  5 passed (5)",
+    "python3 scripts/code-quality-subgates.py unbounded-queries": "PASS: 8324 backend files, 1710 findMany calls, zero unbounded",
+    "python3 scripts/code-quality-subgates.py god-files": "PASS: 8283 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "No type check: this branch changes no product code.",
+    "No other test, including the changed FR-010 pinned list, no gate section, no mutants and no browser or Docker run.",
+    "The red-before-code lines in the builder report were not reproduced.",
+    "The builder report's join_steps were not checked or applied."
+  ]
+}

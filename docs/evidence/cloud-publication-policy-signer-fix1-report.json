@@ -2,7 +2,14 @@
   "verdict": "PARTIAL",
   "summary": "F1 to F5 and F8 are closed with tests. F6 (medium) and F7 (low) need files outside the lane and are left, so this is not DONE. Nothing is admitted, enabled or activated.",
   "base": "31520e0df6f12348982da680a9438d6170e14fbe",
-  "branch": "feature/cloud-publication-policy-signer-fix1-20261222",
+  "branch": "claude/brightpath-cloud-brief-b86-36s4u6",
+  "delivery": {
+    "collision": "The push to feature/cloud-publication-policy-signer-fix1-20261222 was rejected (fetch first). That branch already holds another session's delivery of this same brief, head d22a6c6b4e3971c3357c65cf49663295972eaa81. It was left untouched. This work is on this session's designated branch instead, which departs from the brief's 'push only that branch'.",
+    "do_not_merge_both": "Both add supabase/migrations/20261223013001_publication_policy_drafter_guard.sql and a trigger of the same name, with different function names. Take one migration.",
+    "their_trigger_is_stricter": "Theirs also refuses a signed_at change on a signed row with no drafter. This one compares signed_by only, so such a signature can still be re-dated here.",
+    "what_this_branch_pins_that_theirs_does_not": "Measured by running the same mutants against head d22a6c6b4e: these 7 pass all 281 tests there and fail a test here: loadSignedAcademicPolicy without superseded; newer-signed lookup without superseded; supersede without superseded; signing update without tenant; signing update without school; signing update without the unsuperseded predicate; replay row load without tenant. Their tests also catch the version lookup without tenant or school, and the newer-signed lookup and supersede without tenant.",
+    "f6_prefer_theirs": "Their F6 change was tried with the catalogue entry and the two pins (6 passed). The figures below are arithmetic only, and their suggested operation id is publication.policy.pending_draft.read."
+  },
   "findings": [
     {
       "id": "F1",
@@ -176,6 +183,7 @@
     "backend/src/release-authority/boot-baseline-v2.repo-contract.test.ts :: owner show produces exact baseline, school and WIDEN bytes without signing... fails the same way on the untouched base 31520e0df6 (run in a detached worktree). Last line: Tests:       1 failed, 31 passed, 32 total"
   ],
   "not_done": [
+    "Delivery on the brief's branch name (see delivery.collision).",
     "F6 and F7 (outside the lane).",
     "Real PostgreSQL: the integration specs, scripts/run-r124-finance-postgres-regression.sh and two concurrent sessions were not run (no Docker).",
     "check-openapi-freshness was not re-run; the verifier measured it failing.",

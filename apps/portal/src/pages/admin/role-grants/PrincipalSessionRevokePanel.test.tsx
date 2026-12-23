@@ -9,6 +9,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { PrincipalSessionRevokePanel } from './PrincipalSessionRevokePanel';
 import { revokedCount, sessionRevokeAdmitted } from './session-revoke-api';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { get: mocks.get, post: mocks.post } }));
@@ -16,7 +17,7 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'act
 
 const SCHOOL = '11111111-1111-4111-8111-111111111111';
 const TEACHER = '22222222-2222-4222-8222-222222222222';
-const ready = (ids: string[]) => ({ status: 'ready' as const, admitted: new Set(ids), fetchedAtMs: Date.now() });
+const ready = (ids: string[]) => ({ status: 'ready' as const, admitted: emittable(ids), fetchedAtMs: Date.now() });
 
 function mount() {
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>

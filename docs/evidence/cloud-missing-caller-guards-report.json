@@ -1,0 +1,65 @@
+{
+  "verdict": "DONE",
+  "spec_map": [
+    {
+      "criterion": "AC1 (CoursesService.create)",
+      "clause": "INV-TENANCY-001",
+      "test": "backend/src/academic/courses.service.missing-caller.spec.ts: create refuses before any database call",
+      "red": "expect(received).toEqual(expected): Expected Array [] / Received Array [\"profiles.findUnique\"]; Tests: 1 failed, 1 total",
+      "green": "Tests: 1 passed, 1 total",
+      "code": "backend/src/academic/courses.service.ts:26 (ForbiddenException, as findAll)"
+    },
+    {
+      "criterion": "AC1 (ProgramsService.create)",
+      "clause": "INV-TENANCY-001",
+      "test": "backend/src/academic/programs.service.missing-caller.spec.ts: create refuses before any database call",
+      "red": "expect(received).toEqual(expected): Expected Array [] / Received Array [\"profiles.findUnique\"]; Tests: 2 failed, 2 total",
+      "green": "Tests: 2 passed, 2 total",
+      "code": "backend/src/academic/programs.service.ts:26 (BadRequestException, as findAll)"
+    },
+    {
+      "criterion": "AC1 (ProgramsService.getEnrollmentCounts)",
+      "clause": "INV-TENANCY-001",
+      "test": "backend/src/academic/programs.service.missing-caller.spec.ts: getEnrollmentCounts refuses before any database call",
+      "red": "expect(received).toEqual(expected): Expected Array [] / Received Array [\"profiles.findUnique\"]; Tests: 2 failed, 2 total",
+      "green": "Tests: 2 passed, 2 total",
+      "code": "backend/src/academic/programs.service.ts:82 (BadRequestException, as findAll)"
+    },
+    {
+      "criterion": "AC1 (TermsService.findAll)",
+      "clause": "INV-TENANCY-001",
+      "test": "backend/src/academic/terms.service.missing-caller.spec.ts: findAll refuses before any database call",
+      "red": "expect(received).toEqual(expected): Expected Array [] / Received Array [\"profiles.findUnique\"]; Tests: 1 failed, 1 total",
+      "green": "Tests: 1 passed, 1 total",
+      "code": "backend/src/academic/terms.service.ts:36 (BadRequestException, the refusal findAll already raised for a caller with no tenant)"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "INV-TENANCY-001",
+      "test": "courses.service.spec.ts, programs.service.spec.ts, terms.service.spec.ts, academic-coverage-gaps.spec.ts (all unchanged)",
+      "red": "not applicable: regression baseline, passing on the untouched base (23, 31 and 34 tests for the three service specs)",
+      "green": "23, 31, 34 and 17 tests passed after the change; programs.service.ts is 200 lines by wc -l (limit 200)",
+      "code": "backend/src/academic/require-caller-id.helper.ts:8"
+    }
+  ],
+  "checks": {
+    "typecheck": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no diagnostics",
+    "lint": "eslint on the seven changed backend files: exit 0",
+    "tenancy_probe": "node scripts/check-tenancy-invariants.mjs: exit 0, 114 current / 114 recorded identities, 310 triaged BASELINE, same as the untouched base",
+    "not_run": "semgrep ratchet, the other gates of scripts/ci-local-gates.sh, the full backend suite, canonical backend verification (needs Docker, which the brief forbids)"
+  },
+  "changed_assertions": [],
+  "commits": [
+    "0f4f26f4e5d9e61e2346bd6bbc7d7e5740f1f5b5 fix(tenancy): refuse a missing caller id before the academic profile lookups",
+    "plus the commit that adds this report"
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "AC2 (restoreData tenant guard): withdrawn by the CTO change note of 2026-12-22 19:20 CST in the brief. Nothing under backend/src/backup/ was read, changed or created.",
+    "Outside this brief, not changed: these also call profiles.findUnique on a caller id with no guard at the lookup: academic-enrollment-create.service.ts:28 (resolveTenant), academic-timetable-init.service.ts:52 (tenant), academic-years.service.ts:67 (findAll), program-enrollments.service.ts:32 (resolveTenant), program-pages.service.ts:33 (findPage), research-project-organization-scope.helper.ts:26, subject-option-groups.service.ts:27 (tenant). Their controllers and callers were not checked, and only backend/src/academic was searched, for where: { id: userId | actorUserId | actorId }."
+  ],
+  "notes": [
+    "The guard is an argument of the lookup, so it throws before Prisma is called and each query stays in its service. scripts/tenancy-blindspot-triage.md cites these queries by file and line: an earlier uncommitted draft that moved them into a helper failed the tenancy probe.",
+    "programs.service.ts is now at its 200 line limit; the next addition to it needs an extraction."
+  ]
+}

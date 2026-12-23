@@ -13930,7 +13930,22 @@ model institution_schema_variant_publications {
   @@schema("public")
 }
 
-/// ZERO_OR_ONE store of the lifecycle writes that have no school.
+/// ZERO_OR_ONE store of the jurisdiction writes (LC-007): one tenant per row.
+model locale_policy_jurisdiction_intents {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id     String   @db.Uuid
+  actor_id      String   @db.Uuid
+  operation     String
+  intent_id     String   @db.VarChar(128)
+  effect_digest String   @db.VarChar(64)
+  record_id     String   @db.Uuid
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, actor_id, operation, intent_id], map: "locale_policy_jurisdiction_intents_key")
+  @@schema("public")
+}
+
+/// ZERO_OR_ONE store of the platform-wide lifecycle writes (schema variants).
 model locale_policy_control_intents {
   id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   actor_id      String   @db.Uuid

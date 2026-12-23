@@ -9,7 +9,7 @@ import {
   CONTROL_PLANE_AUTHORITY,
   type ControlPlaneAuthorityPort,
 } from './locale-policy-authority.ports';
-import { runWithControlIntent } from './locale-policy-control-intent.helper';
+import { runWithTenantIntent } from './locale-policy-control-intent.helper';
 import {
   insertJurisdictionDraft,
   readJurisdictionDraft,
@@ -44,8 +44,9 @@ export class LocalePolicyJurisdictionLifecycleService {
     return mapLifecycleRace(
       () =>
         this.prisma.$transaction((tx) =>
-          runWithControlIntent(
+          runWithTenantIntent(
             tx,
+            dto.tenant_id,
             {
               actorId,
               operation: 'LOCALE_JURISDICTION_DRAFT',
@@ -71,8 +72,9 @@ export class LocalePolicyJurisdictionLifecycleService {
     return mapLifecycleRace(
       () =>
         this.prisma.$transaction((tx) =>
-          runWithControlIntent(
+          runWithTenantIntent(
             tx,
+            dto.tenant_id,
             {
               actorId,
               operation: 'LOCALE_JURISDICTION_PUBLISH',

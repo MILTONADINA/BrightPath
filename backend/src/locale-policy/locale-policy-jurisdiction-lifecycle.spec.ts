@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { prismaStub } from '../grades/prisma-stub.spec-helper';
 import type { PrismaService } from '../prisma/prisma.service';
+import { resolveJurisdiction } from '../settings/locale-policy.helper';
 import { CONTROL_PLANE_AUTHORITY } from './locale-policy-authority.ports';
 import { LocalePolicyJurisdictionLifecycleController } from './locale-policy-jurisdiction-lifecycle.controller';
 import { jurisdictionScenarios } from './locale-policy-jurisdiction-lifecycle.scenarios.spec-helper';
@@ -10,6 +11,7 @@ import { LocalePolicyJurisdictionLifecycleService } from './locale-policy-jurisd
 import { lifecycleApp } from './locale-policy-lifecycle-app.spec-helper';
 import { memoryDb } from './locale-policy-memory-db.spec-helper';
 import {
+  APPROVER,
   DRAFTER,
   operators,
 } from './locale-policy-variant-lifecycle.scenarios.spec-helper';
@@ -17,8 +19,61 @@ import {
 const uniques = {
   jurisdiction_profiles: [['tenant_id', 'matrix_version']],
   jurisdiction_profile_publications: [['draft_id'], ['supersedes_profile_id']],
-  locale_policy_control_intents: [['actor_id', 'operation', 'intent_id']],
+  locale_policy_jurisdiction_intents: [
+    ['tenant_id', 'actor_id', 'operation', 'intent_id'],
+  ],
 };
+
+// No unique key here: a row of another tenant that the schema's keys would
+// refuse shows that the predicates alone keep the tenants apart.
+describe('J127 tenant predicates the schema also enforces', () => {
+  it('[LC-007] publication rows of another tenant never decide this tenant', async () => {
+    const memory = memoryDb();
+    const prisma = await prismaStub(memory.db);
+    const [tenant, other] = [randomUUID(), randomUUID()];
+    memory.rowsOf('tenants').push({ id: tenant }, { id: other });
+    const service = new LocalePolicyJurisdictionLifecycleService(
+      prisma,
+      operators,
+    );
+    const draft = await service.draft(DRAFTER, {
+      intent_id: 'intent-planted-0001',
+      tenant_id: tenant,
+      country_code: 'ZZ',
+      matrix_version: 'test-1',
+      rights_deadline_policy_ref: 'test-matrix#rights',
+      retention_policy_ref: 'test-matrix#retention',
+      effective_from: '2026-01-01T00:00:00.000Z',
+      reason: 'synthetic test record',
+    });
+    const planted = {
+      tenant_id: other,
+      effective_from: new Date('2999-01-01T00:00:00.000Z'),
+    };
+    const publications = memory.rowsOf('jurisdiction_profile_publications');
+    publications.push({
+      ...planted,
+      id: randomUUID(),
+      draft_id: draft.id,
+      profile_id: randomUUID(),
+      supersedes_profile_id: null,
+    });
+    const published = await service.publish(APPROVER, draft.id, {
+      intent_id: 'intent-planted-0002',
+      tenant_id: tenant,
+      decision_ref: 'DEC',
+    });
+    publications.push({
+      ...planted,
+      id: randomUUID(),
+      draft_id: randomUUID(),
+      profile_id: published.profile_id,
+      supersedes_profile_id: null,
+    });
+    const inForce = await resolveJurisdiction(prisma, tenant);
+    expect(inForce?.matrix_version).toBe('test-1');
+  });
+});
 
 describe('J127 jurisdiction profile lifecycle', () => {
   const memory = memoryDb(uniques);
@@ -39,9 +94,9 @@ describe('J127 jurisdiction profile lifecycle', () => {
 describe('J127 jurisdiction profile routes', () => {
   const apps: INestApplication[] = [];
   const tenant = randomUUID();
-  const make = async (admit: boolean) => {
+  const make = async (admit: boolean, ...others: string[]) => {
     const memory = memoryDb(uniques);
-    memory.rowsOf('tenants').push({ id: tenant });
+    memory.rowsOf('tenants').push(...[tenant, ...others].map((id) => ({ id })));
     const app = await lifecycleApp({
       controller: LocalePolicyJurisdictionLifecycleController,
       providers: [
@@ -88,6 +143,32 @@ describe('J127 jurisdiction profile routes', () => {
       .expect(200);
     expect(list.body.data).toHaveLength(1);
     await request(server).get(`${base}?tenant_id=${tenant}`).expect(200);
+  });
+
+  it('[LC-007] another tenant cannot read, publish or replay through the routes', async () => {
+    const other = randomUUID();
+    const server = await make(true, other);
+    const post = (path: string, send: object) =>
+      request(server).post(`${base}${path}`).send(send);
+    const mine = await post('/drafts', body).expect(201);
+    // The same intent id under the other tenant is that tenant's own write.
+    const theirs = await post('/drafts', {
+      ...body,
+      tenant_id: other,
+    }).expect(201);
+    expect(theirs.body.tenant_id).toBe(other);
+    expect(theirs.body.id).not.toBe(mine.body.id);
+    const listed = await request(server)
+      .get(`${base}/drafts?tenant_id=${other}`)
+      .expect(200);
+    expect(listed.body.data.map((row: { id: string }) => row.id)).toEqual([
+      theirs.body.id,
+    ]);
+    await post(`/drafts/${mine.body.id}/publish`, {
+      intent_id: 'intent-route-0007',
+      tenant_id: other,
+      decision_ref: 'DEC',
+    }).expect(404);
   });
 
   it('[AC5] refuses malformed input, an oversized page and a mismatched key', async () => {

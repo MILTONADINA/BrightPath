@@ -62,10 +62,12 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_institution_schema_variant_publications_fir
   ON public.institution_schema_variant_publications (kind, code)
   WHERE supersedes_variant_id IS NULL;
 
+-- LC-007: platform-wide writes only. A write about one tenant is stored in a
+-- tenant-scoped table, and the CHECK below keeps it out of this one.
 CREATE TABLE IF NOT EXISTS public.locale_policy_control_intents (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   actor_id      uuid NOT NULL,
-  operation     text NOT NULL,
+  operation     text NOT NULL CHECK (operation IN ('LOCALE_VARIANT_DRAFT', 'LOCALE_VARIANT_PUBLISH')),
   intent_id     varchar(128) NOT NULL,
   effect_digest varchar(64) NOT NULL,
   record_id     uuid NOT NULL,

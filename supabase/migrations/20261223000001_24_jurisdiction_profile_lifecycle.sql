@@ -1,13 +1,14 @@
 -- Feature 24, audit J127: the lifecycle of jurisdiction_profiles
 -- (features/feature-24-locale-policy.md, LC-001..LC-006).
 --
--- Additive: one unique index, two new, empty tables and append-only triggers.
+-- Additive: one unique index, three new, empty tables and append-only triggers.
 -- No existing row is read, rewritten or imported, and no country, matrix or
 -- period is seeded. Platform control-plane data about one tenant: tenant_id on
 -- every row, no school column; RLS enabled, client roles denied and revoked.
 --
 -- Forward recovery: nothing here is destructive. To take the lifecycle out, add
--- a new migration that drops jurisdiction_profile_publications and
+-- a new migration that drops locale_policy_jurisdiction_intents,
+-- jurisdiction_profile_publications and
 -- jurisdiction_profile_drafts, the triggers
 -- trg_locale_jurisdiction_profiles_append_only and
 -- trg_locale_jurisdiction_profiles_no_truncate, and the index
@@ -61,6 +62,37 @@ CREATE TABLE IF NOT EXISTS public.jurisdiction_profile_publications (
 CREATE UNIQUE INDEX IF NOT EXISTS uq_jurisdiction_profile_publications_first
   ON public.jurisdiction_profile_publications (tenant_id)
   WHERE supersedes_profile_id IS NULL;
+
+-- LC-007: the stored intent of a jurisdiction write lives with its tenant.
+CREATE TABLE IF NOT EXISTS public.locale_policy_jurisdiction_intents (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id     uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+  actor_id      uuid NOT NULL,
+  operation     text NOT NULL CHECK (operation IN ('LOCALE_JURISDICTION_DRAFT', 'LOCALE_JURISDICTION_PUBLISH')),
+  intent_id     varchar(128) NOT NULL,
+  effect_digest varchar(64) NOT NULL,
+  record_id     uuid NOT NULL,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT locale_policy_jurisdiction_intents_key
+    UNIQUE (tenant_id, actor_id, operation, intent_id)
+);
+
+DROP TRIGGER IF EXISTS trg_locale_jurisdiction_intents_append_only ON public.locale_policy_jurisdiction_intents;
+CREATE TRIGGER trg_locale_jurisdiction_intents_append_only
+  BEFORE UPDATE OR DELETE ON public.locale_policy_jurisdiction_intents
+  FOR EACH ROW EXECUTE FUNCTION public.bp_locale_append_only_guard();
+DROP TRIGGER IF EXISTS trg_locale_jurisdiction_intents_no_truncate ON public.locale_policy_jurisdiction_intents;
+CREATE TRIGGER trg_locale_jurisdiction_intents_no_truncate
+  BEFORE TRUNCATE ON public.locale_policy_jurisdiction_intents
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_locale_append_only_guard();
+
+ALTER TABLE public.locale_policy_jurisdiction_intents ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS locale_policy_jurisdiction_intents_deny_direct ON public.locale_policy_jurisdiction_intents;
+CREATE POLICY locale_policy_jurisdiction_intents_deny_direct ON public.locale_policy_jurisdiction_intents
+  FOR ALL TO anon, authenticated
+  USING (false)
+  WITH CHECK (false);
+REVOKE ALL ON public.locale_policy_jurisdiction_intents FROM PUBLIC, anon, authenticated;
 
 -- LC-001: append-only in the database.
 DROP TRIGGER IF EXISTS trg_locale_jurisdiction_drafts_append_only ON public.jurisdiction_profile_drafts;

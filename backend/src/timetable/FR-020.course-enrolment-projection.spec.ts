@@ -22,7 +22,7 @@ const KEPT = '00000000-0000-4000-8000-000000000901';
 const ENDED = '00000000-0000-4000-8000-000000000902';
 
 /** Slots, section registrations and course enrolments are filtered by real WHEREs. */
-async function build() {
+async function build(absent?: string) {
   const db = new TertiaryMemoryDb();
   const school = { tenant_id: TENANT, organization_id: ORG };
   db.seed('course_enrollments', {
@@ -63,6 +63,14 @@ async function build() {
   ]) {
     Object.assign(prisma, { [table]: db.delegate(table) });
   }
+  if (absent) {
+    const missing = Object.assign(new Error('table does not exist'), {
+      code: 'P2021',
+    });
+    Object.assign(prisma, {
+      [absent]: { findMany: () => Promise.reject(missing) },
+    });
+  }
   prisma.students.findFirst.mockResolvedValue({ id: STUDENT });
   prisma.timetable_policy_versions.findFirst.mockResolvedValue({
     ...POLICY,
@@ -95,4 +103,17 @@ describe('FR-020 the personal timetable reads course enrolments in force', () =>
     expect(result.slots.map((s) => s.slot_no)).toEqual([1, 2]);
     expect(result.version_conflicts).toEqual([]);
   });
+
+  it.each(['tertiary_course_enrolments', 'tertiary_course_enrolment_ends'])(
+    'AC6 while %s is not applied, the refusal names its own migration',
+    async (table) => {
+      const service = await build(table);
+      await expect(
+        service.project(ACTOR, TENANT, SCOPE, STUDENT, PERIOD),
+      ).rejects.toMatchObject({
+        status: 503,
+        migration: '20261223016000_tertiary_course_enrolments.sql',
+      });
+    },
+  );
 });

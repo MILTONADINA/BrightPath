@@ -58,6 +58,13 @@ describe('FR-020 the offerings of the course enrolments in force', () => {
     expect(await read(db)).toEqual(['kept', 'taken-again']);
   });
 
+  it('AC3 an offering with two enrolments in force is listed once', async () => {
+    const db = new TertiaryMemoryDb();
+    enrol(db, 'twice');
+    enrol(db, 'twice');
+    expect(await read(db)).toEqual(['twice']);
+  });
+
   it('AC3 a learner with no enrolment reads no end facts', async () => {
     const db = new TertiaryMemoryDb();
     const ends = jest.fn();

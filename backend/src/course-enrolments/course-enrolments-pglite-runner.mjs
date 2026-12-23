@@ -1,8 +1,8 @@
 // Child process for course-enrolments-db.repo-contract.test.ts. Replays every
 // committed migration before the one under test into one in-process PostgreSQL,
-// seeds rows that already exist, applies the migration under test, then runs the
-// steps in order. PGlite is ESM, so jest cannot load it in its own process.
-import { readFileSync } from 'node:fs';
+// seeds rows that already exist, applies the migration under test and the later
+// files of its reserved block, then runs the steps in order. PGlite is ESM, so jest cannot load it in its own process.
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { replayChain } from '../../../scripts/lib/pglite-whole-chain-replay.mjs';
@@ -86,11 +86,18 @@ async function all(list) {
 }
 
 const seeded = await all(before);
+const block = readdirSync(migrationsDir)
+  .filter((name) => name.startsWith(migration.slice(0, 12)))
+  .filter((name) => name.endsWith('.sql') && name >= migration)
+  .sort();
 let applied = null;
-try {
-  await db.exec(readFileSync(join(migrationsDir, migration), 'utf8'));
-} catch (error) {
-  applied = String(error.message);
+for (const name of block) {
+  try {
+    await db.exec(readFileSync(join(migrationsDir, name), 'utf8'));
+  } catch (error) {
+    applied = `${name}: ${error.message}`;
+    break;
+  }
 }
 const results = await all(steps);
 process.stdout.write(

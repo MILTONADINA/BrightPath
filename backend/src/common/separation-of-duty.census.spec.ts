@@ -91,6 +91,62 @@ const TIMETABLE_SINGLE_ACTOR_BY_DOCUMENTS = [
   'timetable.version.withdraw',
 ] as const;
 
+/**
+ * Wave c1: the drafter, the person concerned and the school-named approver are
+ * held apart; each row lists the specs that refuse the same person.
+ */
+const QUALIFICATION_PROOFS = [
+  'src/tvet/competency/tvet-assessor-qualification.spec.ts',
+  'src/tvet/tvet.module.approvers.spec.ts',
+] as const;
+const PLACEMENT_RECORD_PROOFS = [
+  'src/tvet/tvet-placement-record.spec.ts',
+  'src/tvet/tvet.module.approvers.spec.ts',
+] as const;
+const DISCLOSURE_PROOF =
+  'src/alumni/governed-policies/directory-disclosure.spec.ts';
+const COST_APPROVAL_PROOF =
+  'src/alumni/governed-policies/cost-approval.spec.ts';
+const ALUMNI_APPROVERS_PROOF = 'src/alumni/alumni.module.approvers.spec.ts';
+const WIRE_PREREQUISITE_PROOF =
+  'src/alumni-outcomes/alumni-wire-prerequisites.spec.ts';
+const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
+  {
+    id: 'tvet.assessor_qualification_request.create',
+    proofs: [QUALIFICATION_PROOFS[0]],
+  },
+  {
+    id: 'tvet.assessor_qualification_request.review',
+    proofs: QUALIFICATION_PROOFS,
+  },
+  {
+    id: 'tvet.placement_record_request.create',
+    proofs: [PLACEMENT_RECORD_PROOFS[0]],
+  },
+  {
+    id: 'tvet.placement_record_request.review',
+    proofs: PLACEMENT_RECORD_PROOFS,
+  },
+  { id: 'alumni.directory_disclosure_policy.draft', proofs: [DISCLOSURE_PROOF] },
+  {
+    id: 'alumni.directory_disclosure_policy.publish',
+    proofs: [DISCLOSURE_PROOF, ALUMNI_APPROVERS_PROOF],
+  },
+  { id: 'alumni.cost_owner_approval.request', proofs: [COST_APPROVAL_PROOF] },
+  {
+    id: 'alumni.cost_owner_approval.approve',
+    proofs: [COST_APPROVAL_PROOF, ALUMNI_APPROVERS_PROOF],
+  },
+  { id: 'alumni.wire_prerequisite.draft', proofs: [WIRE_PREREQUISITE_PROOF] },
+  {
+    id: 'alumni.wire_prerequisite.publish',
+    proofs: [
+      WIRE_PREREQUISITE_PROOF,
+      'src/alumni-outcomes/alumni-outcomes.module.approvers.spec.ts',
+    ],
+  },
+];
+
 /** Entries whose duty-separation text names two distinct actors, with proofs. */
 const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   {
@@ -146,6 +202,7 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   { id: 'publication.grade.decide', proofs: [GRADE_APPROVAL_PROOF] },
   { id: 'publication.grade.publish', proofs: [...GRADE_PUBLICATION_PROOFS] },
   { id: 'access.role_grant.issue', proofs: ROLE_GRANT_PROOFS },
+  ...WAVE_C1_TWO_ACTOR_ENTRIES,
 ];
 
 /** Open rules and policy-dependent principal separation. Printed, not failed. */
@@ -165,6 +222,13 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // Wave c1 reads and the cost revocation: the text names no second person.
+  'tvet.assessor_qualification_request.list',
+  'tvet.placement_record_request.list',
+  'alumni.directory_disclosure_policy.list',
+  'alumni.cost_owner_approval.list',
+  'alumni.cost_owner_approval.revoke',
+  'alumni.wire_prerequisite.list',
   // Amendment 6: these ten exact machine triggers involve no human requesting actor.
   'scheduler.jobs.drain',
   'scheduler.payments.cleanup',

@@ -117,6 +117,7 @@ import {
 } from './G3.3.school-rows.spec-helper';
 import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
+import { proveSchoolCapabilityRead } from './G3.3.school-capability-read-rows.spec-helper';
 import {
   proveOpsSignal,
   provePlatformInvitation,
@@ -149,6 +150,7 @@ const PROVERS = {
   ROLE_GRANT: proveRoleGrant,
   APPROVER_NOMINATION: proveApproverNomination,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
+  SCHOOL_CAPABILITY_READ: proveSchoolCapabilityRead,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
   RELEASE_CONTROL: proveReleaseControl,
@@ -344,6 +346,11 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'access.named_approver.read',
     'access.named_approver.issue',
     'access.named_approver.withdraw',
+  ],
+  SCHOOL_CAPABILITY_READ: [
+    'access.school_capability.catalogue.read',
+    'access.school_capability.grant.read',
+    'access.school_capability.grantee.read',
   ],
   SCHOOL_CAPABILITY_GRANT: [
     'access.school_capability.issue',

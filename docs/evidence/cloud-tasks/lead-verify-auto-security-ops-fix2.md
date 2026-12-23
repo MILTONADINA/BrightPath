@@ -60,3 +60,13 @@ Commit `docs/evidence/cloud-verify-auto-security-ops-fix2-report.json`:
 When the piece adds files under `backend/src`, run the ratchet sections [43] and [44] of `scripts/ci-local-gates.sh`. Check
 that the piece stands alone against `origin/dev` (say how many commits and files it brings) and that its module is
 registered. A failure the piece causes is a finding.
+
+## Gate sections (CTO 12-23, binding; supersedes any list of single sections above)
+
+Run EVERY section of `scripts/ci-local-gates.sh` that the piece's changed files feed and that needs no Docker. Whenever the
+piece adds or changes a file under `backend/src`, that is at least the three ratchets [36] (every backend suite reaches
+product), [43] (every table is defined in a migration) and [44] (no source-only proof). List each section's last line in
+your report. A red the piece causes is a failure; add no baseline, allow or exception entry.
+
+Also check that the piece stands alone against `origin/dev` (say how many commits and files it brings) and that its module
+is registered.

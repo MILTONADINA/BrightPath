@@ -2,7 +2,7 @@
 
 > CLOUD FORM (CTO, 2026-12-23). Rules: `docs/evidence/cloud-tasks/b86-cloud-RULES.md`; read it with
 > `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/b86-cloud-RULES.md`. This brief decides base, branch and delivery.
-> Base branch: `dev`, NOT the base the rules file names. `git rev-parse HEAD` must print `78382c48b9` (if dev has moved, run `git switch --detach 78382c48b9` first and cut there).
+> Base branch: `dev`, NOT the base the rules file names. `git rev-parse HEAD` must print `897a851405` (if dev has moved, run `git switch --detach 897a851405` first and cut there).
 > Deliver ONE new branch `feature/cloud-research-project-self-appoint-20261222`; push only that branch; open no pull request; merge nothing.
 > Commit `docs/evidence/cloud-research-project-self-appoint-report.json` on it. Nothing is admitted, enabled or activated. Call no MCP tool.
 

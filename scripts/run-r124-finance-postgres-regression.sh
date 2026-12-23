@@ -93,7 +93,7 @@ readonly GUARDED_HISTORY_JEST_TEST_FILES=(
   "src/communication/outbox/comm-outbox-worker-death.postgres.integration.spec.ts"
   "src/university/university-thesis-read.postgres.integration.spec.ts"
 )
-readonly GUARDED_HISTORY_JEST_TEST_FLOOR=244
+readonly GUARDED_HISTORY_JEST_TEST_FLOOR=266
 # OWNER-2026-11-08-LOCAL / INV-CONTRACT-008: the writer database replays the WHOLE
 # repository migration chain, derived from the directory (never a hand list), so
 # the proof cannot silently run against a stale schema. The chain begins with the

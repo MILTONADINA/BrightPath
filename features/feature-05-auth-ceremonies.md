@@ -1357,6 +1357,7 @@ These exact paths are this feature's `implementation_paths` in `features/anchors
 - Self-service sign-up, magic links, OTP sign-in, account-status and contact transitions, age transition and multi-tenant switching (off in release 1 by OWNER-IDENTITY-001).
 - Any country, language or provider availability claim.
 - Support or emergency impersonation (`/auth/impersonation/*`, existing routes in the auth module): not a ceremony of this feature; denied in FIRST_SCHOOL_PORTAL_V1 and owned by a future break-glass operation (OPEN item under Dependencies).
+- PROVISIONAL (J069, 2026-12-23): no client writes a login attempt. A `login_attempts` row is a server fact (the failed rows feed lockout), so no `POST /security/login-attempts` route exists or is published and the portal MUST NOT export a caller for one. The published reads (`GET /security/login-attempts/{userId}`, `GET /security/login-attempts/failed-count`) are unchanged. A login-attempts screen waits for a named holder of the per-user read and a server writer on the BFF sign-in path.
 
 ---
 

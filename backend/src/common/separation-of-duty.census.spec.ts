@@ -303,6 +303,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'academic.assignment.end',
   // Feature 31 FR-001: the reads behind the academic setup screens, and the
   // class teacher of a section (one administrator act, no second actor).
+  // Reason: rows of members reads 2b (87a23b6c71) and class teacher
+  // (edb1da921a). Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
   'academic.year.list',
   'academic.assignment.staff_choices',
   'academic.calendar.list',
@@ -316,6 +320,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'enrolment.prerequisite-policy.publish',
   'enrolment.prerequisite.authorize',
   'enrolment.membership.create',
+  // Reason: the two reads of member J002 (4bab44a138), one actor each.
+  // Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
   'enrolment.prerequisite-policy.read',
   'enrolment.membership.list',
   'enrolment.existing_batch.validate',

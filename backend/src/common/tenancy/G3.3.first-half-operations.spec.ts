@@ -285,6 +285,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'academic.assignment.assign',
     'academic.assignment.supersede',
     'academic.assignment.end',
+    // Reason: school-scoped rows of members reads 2b (87a23b6c71) and class
+    // teacher (edb1da921a). Ledger BM-172.
+    // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+    // supervisor ruling 2026-12-23, owner confirms before main
     'academic.year.list',
     'academic.assignment.staff_choices',
     'academic.calendar.list',
@@ -298,6 +302,9 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'enrolment.prerequisite-policy.publish',
     'enrolment.prerequisite.authorize',
     'enrolment.membership.create',
+    // Reason: school-scoped reads of member J002 (4bab44a138). Ledger BM-172.
+    // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+    // supervisor ruling 2026-12-23, owner confirms before main
     'enrolment.prerequisite-policy.read',
     'enrolment.membership.list',
     'progression.enrolment.withdraw',

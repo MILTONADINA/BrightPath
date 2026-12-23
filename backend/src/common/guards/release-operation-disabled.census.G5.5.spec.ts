@@ -59,6 +59,11 @@ import {
 // The three approver naming routes are mounted: 3241 -> 3244 (measured).
 // The school capability grant issue and withdraw routes: 3244 -> 3246 (measured).
 // Integration 4 mounts twelve new routes: 3246 -> 3258 (measured).
+// Reason: the routes of members named-grant reads (4c4af65916), reads 2b
+// (87a23b6c71), class teacher (edb1da921a), J002 (4bab44a138) and grade chain
+// (76c8b93981). Ledger BM-172.
+// Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+// supervisor ruling 2026-12-23, owner confirms before main
 const COMPILED_BINDINGS = 3258;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
@@ -87,6 +92,11 @@ const COMPILED_BINDINGS = 3258;
 // Integration 4 types sixteen reads and writes, none admitted: three named
 // grant lists, six setup reads, three class teacher routes, two enrolment reads
 // and two grade lists: 174 -> 190 (measured).
+// Reason: in that order, members named-grant reads (4c4af65916), reads 2b
+// (87a23b6c71), class teacher (edb1da921a), J002 (4bab44a138) and grade chain
+// (76c8b93981). Ledger BM-172.
+// Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+// supervisor ruling 2026-12-23, owner confirms before main
 const TYPED_CATALOGUE_BINDINGS = 190;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [

@@ -116,6 +116,11 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   // the named grant screen (FR-095 to FR-097).
   CapabilityIssuerAuthority: 5,
   RoleGrantsController: 2,
+  // Integration 4: 42 -> 53 (measured). Reason: the eleven school-scoped
+  // routes of members reads 2b (87a23b6c71), class teacher (edb1da921a) and
+  // J002 (4bab44a138). Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
   SchoolCapabilityGuard: 53,
   CommDispatchCapabilityGuard: 1,
   TimetableCapabilityGuard: 13,
@@ -130,6 +135,10 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
 // named grant screen lists: 124 -> 127 (measured).
 // Six academic setup reads, three class teacher routes and two enrolment reads:
 // 127 -> 138 (measured).
+// Reason: the rows of members reads 2b (87a23b6c71), class teacher
+// (edb1da921a) and J002 (4bab44a138). Ledger BM-172.
+// Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+// supervisor ruling 2026-12-23, owner confirms before main
 const CATALOGUED_TENANT_ROUTES = 138;
 
 const reflector = new Reflector();

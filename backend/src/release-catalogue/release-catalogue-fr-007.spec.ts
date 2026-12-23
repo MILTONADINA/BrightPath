@@ -256,6 +256,9 @@ const PINNED: Record<string, string> = {
   'enrolment.prerequisite.authorize': 'POST /api/v1/enrolment-prerequisites',
   'enrolment.membership.create': 'POST /api/v1/enrolment-memberships',
   // Feature 31 FR-041/FR-042: the two reads behind the enrol action.
+  // Reason: the rows of member J002 (4bab44a138). Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
   'enrolment.prerequisite-policy.read':
     'GET /api/v1/enrolment-prerequisite-policies/published',
   'enrolment.membership.list': 'GET /api/v1/enrolment-memberships',

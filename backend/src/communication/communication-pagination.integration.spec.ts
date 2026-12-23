@@ -14,6 +14,7 @@ import { CommunicationApprovalsController } from './communication-approvals.cont
 import { CommunicationApprovalsService } from './communication-approvals.service';
 import { CommunicationTemplatesReadController } from './communication-templates-read.controller';
 import { CommunicationTemplatesReadService } from './communication-templates-read.service';
+import { seededCommCapabilityProviders } from './comm-seeded-grants.spec-helper';
 
 const templates = Array.from({ length: 201 }, (_, index) => ({
   id: `template-${index + 1}`,
@@ -148,6 +149,10 @@ describe('communication aggregate pagination contracts', () => {
         CommunicationApprovalsService,
         { provide: PrismaService, useValue: prisma },
         { provide: AuditService, useValue: { log: jest.fn() } },
+        ...seededCommCapabilityProviders('tenant-1', 'user-1', [
+          'communication.message.send',
+          'communication.broadcast.send',
+        ]),
       ],
     })
       .overrideGuard(SupabaseGuard)

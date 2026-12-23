@@ -5,6 +5,7 @@
  * school predicates evaluated here are the only isolation on this path.
  */
 import { ForbiddenException } from '@nestjs/common';
+import { RolesGuard } from '../auth/roles.guard';
 import { AttendanceMarkableClassesController } from './attendance-markable-classes.controller';
 import { AttendanceMarkableClassesService } from './attendance-markable-classes.service';
 import { requireAttendanceCaptureGrants } from './attendance-capture-grant.helper';
@@ -30,11 +31,7 @@ import {
   type TeacherWorld,
 } from './teacher-grant-read.spec-helper';
 
-const OWN = [
-  'class-1-homeroom',
-  'class-2-section-homeroom',
-  'class-3-subject',
-];
+const OWN = ['class-1-homeroom', 'class-2-section-homeroom', 'class-3-subject'];
 
 function world(): TeacherWorld {
   const w = teacherWorld();
@@ -160,9 +157,7 @@ describe('FR-002 markable classes for a grant-only teacher', () => {
     });
     expect(ids(rest)).toEqual(OWN.slice(2));
     expect(rest.meta).toMatchObject({ hasMore: false, nextCursor: null });
-    expect(ids(await list(w, {}, { page: 2, limit: 2 }))).toEqual(
-      OWN.slice(2),
-    );
+    expect(ids(await list(w, {}, { page: 2, limit: 2 }))).toEqual(OWN.slice(2));
   });
 
   it('FR-002 an assigned-nowhere grant holder lists nothing', async () => {
@@ -202,6 +197,26 @@ describe('FR-002 markable classes for a grant-only teacher', () => {
       'Role-grant authority is not available while impersonating.',
     );
     expect(w.db.access_grants.findMany).not.toHaveBeenCalled();
+  });
+
+  it('INV-TRUTH-001 a failed role read surfaces and is not replaced by the grant', async () => {
+    const w = world();
+    seedTeacherGrant(w);
+    const roles = jest
+      .spyOn(RolesGuard.prototype, 'canActivate')
+      .mockRejectedValueOnce(new Error('role read unavailable'));
+    await expect(list(w)).rejects.toThrow('role read unavailable');
+    expect(w.db.access_grants.findMany).not.toHaveBeenCalled();
+    roles.mockRestore();
+  });
+
+  it('INV-TRUTH-001 a failed grant read surfaces, never as a refusal', async () => {
+    const w = world();
+    seedTeacherGrant(w);
+    w.db.access_grants.findMany.mockRejectedValue(
+      new Error('grant read unavailable'),
+    );
+    await expect(list(w)).rejects.toThrow('grant read unavailable');
   });
 
   it('FR-002 the labelled teacher keeps the role-row answer', async () => {

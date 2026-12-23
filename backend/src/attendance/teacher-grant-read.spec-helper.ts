@@ -2,10 +2,9 @@
  * In-memory world for the grant-only teacher reads (markable classes, one
  * assessment, the event feed). Every table EVALUATES the where-clause the code
  * sends, relation filters included, so removing a tenant, school, assignment or
- * grant predicate changes what a test sees. `runRoute` runs the handler's own
- * declared guards (authentication excluded) before the handler.
+ * grant predicate changes what a test sees. `admit` runs the route's own
+ * declared guards (authentication excluded).
  */
-/* eslint-disable @typescript-eslint/require-await -- in-memory async stand-ins for Prisma calls */
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
 import { attachSnapshot } from '../auth-ceremonies/authorization-snapshot.helper';
@@ -57,8 +56,7 @@ export function matchesDeep(row: Row, where: Where | undefined): boolean {
   if (!where) return true;
   return Object.entries(where).every(([key, cond]) => {
     if (cond === undefined) return true;
-    if (key === 'OR')
-      return (cond as Where[]).some((w) => matchesDeep(row, w));
+    if (key === 'OR') return (cond as Where[]).some((w) => matchesDeep(row, w));
     if (key === 'AND')
       return (cond as Where[]).every((w) => matchesDeep(row, w));
     const value = row[key] ?? null;
@@ -100,9 +98,13 @@ export function memoryTable(rows: Row[]) {
   };
   return {
     rows,
-    findMany: jest.fn(async (query?: Query) => select(query)),
-    findFirst: jest.fn(async (query?: Query) => select(query)[0] ?? null),
-    findUnique: jest.fn(async (query?: Query) => select(query)[0] ?? null),
+    findMany: jest.fn((query?: Query) => Promise.resolve(select(query))),
+    findFirst: jest.fn((query?: Query) =>
+      Promise.resolve(select(query)[0] ?? null),
+    ),
+    findUnique: jest.fn((query?: Query) =>
+      Promise.resolve(select(query)[0] ?? null),
+    ),
   };
 }
 
@@ -139,7 +141,8 @@ export function teacherWorld() {
     realtime_event_retention: memoryTable([]),
   };
   const db = Object.assign(grants, tables);
-  return { db, prisma: db as unknown as PrismaService };
+  const prisma: PrismaService = db as never;
+  return { db, prisma };
 }
 
 export type TeacherWorld = ReturnType<typeof teacherWorld>;
@@ -373,7 +376,7 @@ export async function admit(
     switchToHttp: () => ({ getRequest: () => req }),
   } as never;
   for (const guard of guards) {
-    if ((guard as unknown) === SupabaseGuard) continue;
+    if (guard.name === SupabaseGuard.name) continue;
     await new guard(new Reflector(), prisma).canActivate(context);
   }
 }

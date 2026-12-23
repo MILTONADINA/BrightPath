@@ -216,6 +216,25 @@ describe('FR-007 event feed for a grant-only teacher', () => {
     expect(w.db.access_grants.findMany).not.toHaveBeenCalled();
   });
 
+  it('INV-TRUTH-001 a failed role read surfaces and is not replaced by the grant', async () => {
+    const w = world();
+    seedTeacherGrant(w);
+    w.db.user_roles.findMany.mockRejectedValue(
+      new Error('role read unavailable'),
+    );
+    await expect(poll(w)).rejects.toThrow('role read unavailable');
+    expect(w.db.access_grants.findMany).not.toHaveBeenCalled();
+  });
+
+  it('INV-TRUTH-001 a failed grant read surfaces, never as a refusal', async () => {
+    const w = world();
+    seedTeacherGrant(w);
+    w.db.access_grants.findMany.mockRejectedValue(
+      new Error('grant read unavailable'),
+    );
+    await expect(poll(w)).rejects.toThrow('grant read unavailable');
+  });
+
   it('FR-007 the labelled teacher is served by the role rows, as before', async () => {
     const w = world();
     seedLabel(w, 'teacher', SCHOOL_A);

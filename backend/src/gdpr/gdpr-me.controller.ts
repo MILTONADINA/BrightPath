@@ -20,6 +20,8 @@ import { SkipRoles } from '../auth/skip-roles.decorator';
 import { SelfDataExportDto } from './dto/self-data-export.dto';
 import { SelfDataErasureDto } from './dto/self-data-erasure.dto';
 import { requireTenantId } from '../common/require-tenant-id';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import { exportReplayView } from './gdpr-export-replay-view.helper';
 
 interface AuthenticatedRequest {
   user?: { sub?: string; tenant_id?: string };
@@ -52,6 +54,7 @@ export class GdprMeController {
   @Post('data-export')
   @SkipRoles()
   @ApiOperation({ summary: "Request an export of the caller's own data" })
+  @ReplayedThrough(exportReplayView)
   async requestMyDataExport(
     @Body() dto: SelfDataExportDto,
     @Request() req: AuthenticatedRequest,

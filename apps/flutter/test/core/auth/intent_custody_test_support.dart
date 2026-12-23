@@ -9,6 +9,7 @@ import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/app_secure_storage.dart';
 import 'package:brightpath/core/auth/auth_sign_out.dart';
 import 'package:brightpath/core/auth/native_logout.dart';
+import 'package:brightpath/core/auth/native_logout_port.dart';
 import 'package:brightpath/core/auth/revocation_tombstone.dart';
 import 'package:brightpath/core/auth/unsynced_intent_count.dart';
 import 'package:brightpath/core/database/app_database.dart' hide SyncOperation;
@@ -116,7 +117,7 @@ class SignOutRig {
   final SyncQueueManager queue;
   final ProviderContainer container;
 
-  static Future<SignOutRig> create() async {
+  static Future<SignOutRig> create({NativeLogoutPort? port}) async {
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
     final dir = await Directory.systemTemp.createTemp('intent-custody-');
@@ -133,6 +134,7 @@ class SignOutRig {
         revocationTombstoneStoreProvider.overrideWithValue(
           RevocationTombstoneStore(() async => dir),
         ),
+        if (port != null) nativeLogoutPortProvider.overrideWithValue(port),
       ],
     );
     addTearDown(() async {

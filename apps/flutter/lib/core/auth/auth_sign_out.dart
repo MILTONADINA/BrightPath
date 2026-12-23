@@ -98,15 +98,20 @@ Future<LogoutResult> runNativeSignOut(
     tombstones: ref.read(revocationTombstoneStoreProvider),
     clock: ref.read(logoutClockProvider),
   );
-  // The typed rows the count saw. A purge happens only when nothing was
-  // unsynced (no rows here) or the person confirmed the count, so a row that
-  // was never counted is never purged.
+  // The rows the count saw. A purge happens only when nothing was unsynced or
+  // the person confirmed the count, so a row that was never counted is never
+  // purged: it stays with its owner.
   var counted = TypedWorkSnapshot.empty;
+  var countedOperations = <String>{};
   return logout.run(
     userId: userId,
     tenantId: tenantId,
     sessionId: providerSessionIdOf(accessToken),
-    loadIntents: () => _queuedOperations(ref),
+    loadIntents: () async {
+      final operations = await _queuedOperations(ref);
+      countedOperations = {for (final operation in operations) operation.id};
+      return operations;
+    },
     loadTypedCount: () async {
       if (userId == null || tenantId == null) return UnsyncedIntentCount.none;
       counted =
@@ -130,9 +135,11 @@ Future<LogoutResult> runNativeSignOut(
       // AuthNotifier's ref is a self-dependency and silently fails.
       if (purgeOwnerQueue && userId != null && tenantId != null) {
         try {
-          await ref
-              .read(syncQueueProvider)
-              .purgeOwner(userId: userId, tenantId: tenantId);
+          await ref.read(syncQueueProvider).purgeCounted(
+                userId: userId,
+                tenantId: tenantId,
+                ids: countedOperations,
+              );
         } catch (e) {
           debugPrint('[Auth] Owner queue purge failed (non-fatal): $e');
         }

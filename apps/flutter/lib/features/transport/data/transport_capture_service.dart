@@ -2,7 +2,6 @@ import '../../../core/offline/sync_owner_scope.dart';
 import '../../../core/offline/sync_queue.dart';
 import '../../../core/offline/sync_replay_actions.dart';
 import '../../../core/offline/sync_replay_scope.dart';
-import '../../../core/offline/sync_school_stamp.dart';
 import 'transport_copy.dart';
 
 typedef TransportSend = Future<Map<String, dynamic>> Function(
@@ -21,24 +20,12 @@ class TransportCaptureResult {
   final String message;
   final String? code;
 
-  /// The send failed and nothing could be kept; [advice] is what to do now.
-  final String? advice;
-
   const TransportCaptureResult(
     this.state,
     this.message, {
     this.duplicate = false,
     this.code,
-  }) : advice = null;
-
-  TransportCaptureResult.unsent(String this.advice)
-      : state = TransportCaptureState.refused,
-        message = '$notSentNothingSaved $advice',
-        duplicate = false,
-        code = null;
-
-  /// The words to show; [notSent] is the localised "nothing was saved" line.
-  String shown(String notSent) => advice == null ? message : '$notSent $advice';
+  });
 }
 
 /// Captures a boarding, alighting or incident durably first, then sends it
@@ -52,12 +39,6 @@ class TransportCaptureService {
   final TransportQueueStep complete;
   final TransportQueueStep commit;
 
-  /// Writes the queue after a capture stays unsent, so it reads as it is.
-  final TransportQueueStep? keep;
-
-  /// Whether a capture may be kept on the device (feature 27 FR-005).
-  final bool Function(SyncOperation operation) keeps;
-
   const TransportCaptureService({
     required this.send,
     required this.isOnline,
@@ -65,8 +46,6 @@ class TransportCaptureService {
     required this.owner,
     required this.complete,
     required this.commit,
-    this.keep,
-    this.keeps = isKeepable,
   });
 
   /// [captureId] is the `event_id` (custody) or `id` (incident).
@@ -96,39 +75,30 @@ class TransportCaptureService {
       userId: scope.userId,
       data: {...payload, offlineActionKey: action},
     );
-    // Feature 27 FR-005: a capture that may not be kept is still sent.
-    final kept = keeps(operation);
-    if (kept) {
-      try {
-        await enqueue(operation);
-      } catch (_) {
-        // Not durably held: say so and pin the manual procedure.
-        return const TransportCaptureResult(
-          TransportCaptureState.refused,
-          TransportCopy.notConfirmedManual,
-        );
-      }
+    try {
+      await enqueue(operation);
+    } catch (_) {
+      // Not durably held: say so and pin the manual procedure.
+      return const TransportCaptureResult(
+        TransportCaptureState.refused,
+        TransportCopy.notConfirmedManual,
+      );
     }
-    Future<TransportCaptureResult> unsent() async => kept
-        ? _keptUnsent(action, operation.id)
-        : TransportCaptureResult.unsent(
-            action == transportIncidentOfflineAction
-                ? TransportCopy.emergencyNow
-                : TransportCopy.notConfirmedManual,
-          );
-    if (!isOnline()) return unsent();
+    if (!isOnline()) return _saved(action);
     try {
       final answer = await runInSyncReplayScope(
         operation,
         () => send(operation.data),
       );
-      if (kept) await commit(operation.id);
+      await commit(operation.id);
       return _fromAnswer(action, answer);
     } catch (error) {
       final failure = classifyTransportFailure(error);
-      if (failure.kind == TransportFailureKind.unconfirmed) return unsent();
+      if (failure.kind == TransportFailureKind.unconfirmed) {
+        return _saved(action);
+      }
       // A decided refusal recorded nothing; the capture leaves the device.
-      if (kept) await complete(operation.id);
+      await complete(operation.id);
       return TransportCaptureResult(
         TransportCaptureState.refused,
         failure.message,
@@ -137,15 +107,12 @@ class TransportCaptureService {
     }
   }
 
-  Future<TransportCaptureResult> _keptUnsent(String action, String id) async {
-    await keep?.call(id);
-    return TransportCaptureResult(
-      TransportCaptureState.savedOnDevice,
-      action == transportIncidentOfflineAction
-          ? TransportCopy.emergencyProcess
-          : '${TransportCopy.savedOnDevice} ${TransportCopy.notConfirmedManual}',
-    );
-  }
+  TransportCaptureResult _saved(String action) => TransportCaptureResult(
+    TransportCaptureState.savedOnDevice,
+    action == transportIncidentOfflineAction
+        ? TransportCopy.emergencyProcess
+        : '${TransportCopy.savedOnDevice} ${TransportCopy.notConfirmedManual}',
+  );
 
   TransportCaptureResult _fromAnswer(
     String action,

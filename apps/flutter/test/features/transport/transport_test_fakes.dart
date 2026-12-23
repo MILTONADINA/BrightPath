@@ -33,32 +33,29 @@ DioException transportError(int status, String code, {String path = '/x'}) =>
     );
 
 DioException networkDown() => DioException(
-      requestOptions: RequestOptions(path: '/x'),
-      type: DioExceptionType.connectionError,
-      message: 'network down',
-    );
+  requestOptions: RequestOptions(path: '/x'),
+  type: DioExceptionType.connectionError,
+  message: 'network down',
+);
 
 Map<String, dynamic> manifestJson(List<(String, String)> learners) => {
-      'tripId': tripA,
-      'tripDate': '2026-10-12',
-      'learners': [
-        for (final (id, state) in learners)
-          {
-            'studentId': id,
-            'name': 'Learner ${id.substring(id.length - 1)}',
-            'admissionNumber': 'ADM-${id.substring(id.length - 1)}',
-            'state': state,
-          },
-      ],
-      'counts': {
-        'uncertain': learners.where((l) => l.$2 == 'uncertain').length,
+  'tripId': tripA,
+  'tripDate': '2026-10-12',
+  'learners': [
+    for (final (id, state) in learners)
+      {
+        'studentId': id,
+        'name': 'Learner ${id.substring(id.length - 1)}',
+        'admissionNumber': 'ADM-${id.substring(id.length - 1)}',
+        'state': state,
       },
-      'progressText': '1 of ${learners.length} learners recorded',
-      'physicalHeadcountRequired': true,
-      'headcountPrompt':
-          'Check the children on board yourself. This app does not replace your headcount.',
-      'overCapacity': false,
-    };
+  ],
+  'counts': {'uncertain': learners.where((l) => l.$2 == 'uncertain').length},
+  'progressText': '1 of ${learners.length} learners recorded',
+  'physicalHeadcountRequired': true,
+  'headcountPrompt': 'Check the children on board yourself. This app does not replace your headcount.',
+  'overCapacity': false,
+};
 
 /// Transport API whose network answers are scripted per call.
 class FakeTransportApi extends TransportApi {
@@ -91,9 +88,6 @@ class FakeOutbox {
 
   TransportCaptureService service(FakeTransportApi api, {bool online = true}) =>
       TransportCaptureService(
-        // The journeys cover the kept capture: transport actions are not in
-        // the native catalogue, so production sends them unkept (FR-005).
-        keeps: (_) => true,
         send: api.send,
         isOnline: () => online,
         enqueue: (op) async => ops.putIfAbsent(op.id, () => op),
@@ -112,19 +106,18 @@ Widget transportHarness(
   required FakeOutbox outbox,
   bool online = true,
   List<Map<String, dynamic>> queued = const [],
-}) =>
-    ProviderScope(
-      overrides: [
-        transportApiProvider.overrideWithValue(api),
-        // Empty, uninitialized: the manifest read acknowledges nothing.
-        syncQueueProvider.overrideWithValue(
-          isolatedSyncQueue(storage: FakeSecureStorage()),
-        ),
-        isOnlineProvider.overrideWithValue(online),
-        transportQueuedCapturesProvider.overrideWith((ref) => queued),
-        transportCaptureServiceProvider.overrideWithValue(
-          outbox.service(api, online: online),
-        ),
-      ],
-      child: MaterialApp(home: child),
-    );
+}) => ProviderScope(
+  overrides: [
+    transportApiProvider.overrideWithValue(api),
+    // Empty, uninitialized: the manifest read acknowledges nothing.
+    syncQueueProvider.overrideWithValue(
+      isolatedSyncQueue(storage: FakeSecureStorage()),
+    ),
+    isOnlineProvider.overrideWithValue(online),
+    transportQueuedCapturesProvider.overrideWith((ref) => queued),
+    transportCaptureServiceProvider.overrideWithValue(
+      outbox.service(api, online: online),
+    ),
+  ],
+  child: MaterialApp(home: child),
+);

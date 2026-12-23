@@ -34,16 +34,17 @@ SyncOperation stampOperationSchool(SyncOperation operation) {
   return operation.copyWith(organizationId: school);
 }
 
-/// Whether the queue may keep [operation] for later: its operation is in the
-/// native catalogue and it can be bound to a school (feature 27 FR-005, online
-/// actions). An online action that may not be kept is still sent.
-bool isKeepable(SyncOperation operation) {
+/// Whether an online action is sent with no journal entry: its operation is in
+/// the native catalogue but its record cannot be bound to a school (feature 27
+/// FR-005). Everything else takes the journal, which refuses what the release
+/// does not catalogue.
+bool sendsWithoutJournal(SyncOperation operation) {
   if (catalogueOperationIdOf(operation) == null) return false;
   try {
     stampOperationSchool(operation);
-    return true;
-  } on SyncSchoolUnconfirmed {
     return false;
+  } on SyncSchoolUnconfirmed {
+    return true;
   }
 }
 

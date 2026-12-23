@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../l10n/sync/sync_l10n.dart';
 import '../providers/round_providers.dart';
 import '../widgets/security_outage_panel.dart';
 import 'observation_save_service.dart';
@@ -72,11 +71,7 @@ class _RecordObservationScreenState
       );
       if (!mounted) return;
       if (!result.success) {
-        setState(
-          () => _error = result.nothingSaved
-              ? context.syncL10n.syncNotSentNothingSaved
-              : result.message,
-        );
+        setState(() => _error = result.message);
         return;
       }
       ScaffoldMessenger.of(context)

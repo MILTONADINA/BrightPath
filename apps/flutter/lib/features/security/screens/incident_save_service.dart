@@ -49,11 +49,9 @@ class IncidentSaveService {
   final IncidentComplete _complete;
   final IncidentComplete _commit;
   final IncidentComplete _keep;
-  final bool Function(SyncOperation) _keeps;
 
   IncidentSaveService(WidgetRef ref)
-      : _keeps = isKeepable,
-        _create = ref.read(securityApiProvider).createIncident,
+      : _create = ref.read(securityApiProvider).createIncident,
         _isOnline = (() => ref.read(isOnlineProvider)),
         // Feature 27 FR-003: the online outbox journal is not offline
         // queueing; an offline save is refused unless the profile admits it.
@@ -82,9 +80,7 @@ class IncidentSaveService {
     IncidentComplete? complete,
     IncidentComplete? commit,
     IncidentComplete? keep,
-    bool Function(SyncOperation)? keeps,
   })  : _keep = keep ?? ((_) async {}),
-        _keeps = keeps ?? isKeepable,
         _create = create,
         _isOnline = isOnline,
         _enqueue = enqueue,
@@ -118,8 +114,8 @@ class IncidentSaveService {
         offlineActionKey: createSecurityIncidentOfflineAction,
       },
     );
-    // Feature 27 FR-005: a report that may not be kept is still sent.
-    final kept = _keeps(operation);
+    // Feature 27 FR-005: with no school to bind it to, the report is still sent.
+    final kept = !sendsWithoutJournal(operation);
     if (kept) {
       try {
         await _enqueue(operation);

@@ -2,8 +2,8 @@ part of 'file_upload_service.dart';
 
 extension _FileUploadServiceEnqueue on FileUploadService {
   /// Queue an upload; [reconcile] carries ids needed for replay write-back.
-  /// An online upload that may not be kept is staged only (feature 27 FR-005):
-  /// `kept` false, and nothing is queued.
+  /// An online upload that cannot be bound to a school is staged only (feature
+  /// 27 FR-005): `kept` false, and nothing is queued.
   Future<({SyncOperation operation, bool kept})> _stageAndEnqueue(
     File file, {
     required bool claimed,
@@ -22,7 +22,7 @@ extension _FileUploadServiceEnqueue on FileUploadService {
       context: context,
       reconcile: reconcile,
     );
-    if (!isKeepable(operation)) {
+    if (sendsWithoutJournal(operation)) {
       if (claimed) return (operation: operation, kept: false);
       await _outbox.deleteIfOwned(staged.path);
       throw FileUploadNotSavedException(notSentNothingSaved);

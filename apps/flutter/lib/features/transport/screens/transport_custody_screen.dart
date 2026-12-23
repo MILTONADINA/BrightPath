@@ -5,7 +5,6 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/offline/connectivity_monitor.dart';
 import '../../../core/offline/sync_replay_actions.dart';
-import '../../../l10n/sync/sync_l10n.dart';
 import '../data/transport_capture_service.dart';
 import '../data/transport_copy.dart';
 import '../data/transport_custody_payloads.dart';
@@ -106,8 +105,8 @@ class TransportCustodyScreen extends ConsumerWidget {
           view: queuedStudents.contains(learner.studentId)
               ? TransportRowView.savedOnDevice
               : online
-                  ? TransportRowView.confirmed
-                  : TransportRowView.unconfirmed,
+              ? TransportRowView.confirmed
+              : TransportRowView.unconfirmed,
           onBoard: () => _board(context, ref, learner),
           onAlight: () => _alight(context, ref, learner),
         ),
@@ -120,7 +119,9 @@ class TransportCustodyScreen extends ConsumerWidget {
     TransportManifestLearner learner,
   ) async {
     final eventId = _uuid.v4();
-    final result = await ref.read(transportCaptureServiceProvider).capture(
+    final result = await ref
+        .read(transportCaptureServiceProvider)
+        .capture(
           transportBoardingOfflineAction,
           eventId,
           transportBoardingPayload(
@@ -141,7 +142,9 @@ class TransportCustodyScreen extends ConsumerWidget {
     final input = await showTransportAlightSheet(context, learner.name);
     if (input == null) return;
     final eventId = _uuid.v4();
-    final result = await ref.read(transportCaptureServiceProvider).capture(
+    final result = await ref
+        .read(transportCaptureServiceProvider)
+        .capture(
           transportAlightingOfflineAction,
           eventId,
           transportAlightingPayload(
@@ -162,8 +165,8 @@ class TransportCustodyScreen extends ConsumerWidget {
     WidgetRef ref,
     TransportCaptureResult result,
   ) {
-    final words = result.shown(context.syncL10n.syncNotSentNothingSaved);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(words)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(result.message)));
     ref.invalidate(transportManifestProvider(tripId));
   }
 }
@@ -176,12 +179,12 @@ class _OfflineBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListTile(
-        key: const Key('transport-offline-banner'),
-        leading: Icon(online ? Icons.cloud_upload_outlined : Icons.cloud_off),
-        title: Text(online ? 'Waiting to confirm' : 'You are offline'),
-        subtitle: Text(
-          '$queuedCount capture(s) saved on this device, not confirmed. '
-          '${TransportCopy.notConfirmedManual}',
-        ),
-      );
+    key: const Key('transport-offline-banner'),
+    leading: Icon(online ? Icons.cloud_upload_outlined : Icons.cloud_off),
+    title: Text(online ? 'Waiting to confirm' : 'You are offline'),
+    subtitle: Text(
+      '$queuedCount capture(s) saved on this device, not confirmed. '
+      '${TransportCopy.notConfirmedManual}',
+    ),
+  );
 }

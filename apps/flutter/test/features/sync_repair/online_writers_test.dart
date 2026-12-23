@@ -1,10 +1,10 @@
 // test/features/sync_repair/online_writers_test.dart
 //
-// Feature 27 FR-005, online actions (ruled 2026-12-23): an online action does
-// not depend on whether its record can be kept. Each online writer runs over
-// the production queue and store; only the network is substituted. A record is
-// journaled only with a school and a catalogued operation; otherwise the action
-// is sent with no journal entry, and a failed send leaves nothing behind.
+// Feature 27 FR-005, school binding (ruled 2026-12-23): a catalogued online
+// action of a signed-in person with no school is still sent, with no journal
+// entry. Each writer runs over the production queue and store; only the network
+// is substituted. An operation outside the catalogue stays refused before it is
+// sent.
 
 import 'dart:io';
 
@@ -34,6 +34,16 @@ import 'reset_path_host.dart' show SwitchingAuth;
 
 /// The exact words of a failed send that left nothing on the device.
 const _nothingSaved = 'Could not be sent. Nothing was saved on this device.';
+
+const _incident = <String, dynamic>{
+  'id': '018f7777-7777-4777-8777-777777777777',
+  'incident_type': 'Theft',
+  'severity': 'high',
+  'title': 'Stolen bike',
+  'description': 'Bike missing from the rack',
+  'location': 'Parking Lot',
+  'occurred_at': '2026-08-10T09:15:00.000Z',
+};
 
 /// The network: records what the device held when each request left.
 class _Server extends ApiClient {
@@ -172,90 +182,37 @@ Future<_App> _app(
 /// went, and the words shown if not.
 typedef _Sent = ({String path, bool ok, String words});
 
-typedef _Writer = ({bool catalogued, Future<_Sent> Function(_App) send});
-
-final _writers = <String, _Writer>{
-  'incident': (
-    catalogued: true,
-    send: (app) async {
-      final result = await IncidentSaveService(app.ref).save(const {
-        'id': '018f7777-7777-4777-8777-777777777777',
-        'incident_type': 'Theft',
-        'severity': 'high',
-        'title': 'Stolen bike',
-        'description': 'Bike missing from the rack',
-        'location': 'Parking Lot',
-        'occurred_at': '2026-08-10T09:15:00.000Z',
-      });
-      return (
-        path: '/security-ops/incidents',
-        ok: result.success,
-        words: result.errorMessage ?? '',
-      );
-    },
-  ),
-  'file upload': (
-    catalogued: true,
-    send: (app) async {
-      final photo = File('${app.outbox.path}/source.jpg')
-        ..writeAsStringSync('bytes');
-      final service = FileUploadService(
-        apiClient: app.server,
-        protocol: _Storage(app.server),
-        isOnline: () => true,
-        syncQueue: app.queue,
-        currentTenantId: () => 'tenant-1',
-        currentUserId: () => 'user-a',
-        outbox: FileUploadOutbox(
-          directory: () async => Directory('${app.outbox.path}/staged'),
-        ),
-      );
-      try {
-        await service.upload(photo);
-        return (path: '/files/upload', ok: true, words: '');
-      } on FileUploadException catch (error) {
-        return (path: '/files/upload', ok: false, words: error.message);
-      }
-    },
-  ),
-  'transport capture': (
-    catalogued: false,
-    send: (app) async {
-      final result =
-          await app.ref.read(transportCaptureServiceProvider).capture(
-                transportBoardingOfflineAction,
-                '018f2222-2222-4222-8222-222222222222',
-                transportBoardingPayload(
-                  tripId: '018f1111-1111-4111-8111-111111111111',
-                  eventId: '018f2222-2222-4222-8222-222222222222',
-                  studentId: '018f3333-3333-4333-8333-333333333333',
-                  capturedAt: DateTime.utc(2026, 10, 12, 6, 40),
-                ),
-              );
-      return (
-        path: '/transport/trips/018f1111-1111-4111-8111-111111111111/boardings',
-        ok: result.state.name == 'recorded',
-        words: result.message,
-      );
-    },
-  ),
-  'observation': (
-    catalogued: false,
-    send: (app) async {
-      final result = await ObservationSaveService(app.ref).record(
-        roundId: '018f4444-4444-4444-8444-444444444444',
-        checkpoint: 'Gate A',
-        status: 'clear',
-        locationPresent: false,
-      );
-      return (
-        path: '/security-ops/rounds/018f4444-4444-4444-8444-444444444444/'
-            'observations',
-        ok: result.success,
-        words: result.message,
-      );
-    },
-  ),
+/// The online writers whose operation the native catalogue names.
+final _writers = <String, Future<_Sent> Function(_App)>{
+  'incident': (app) async {
+    final result = await IncidentSaveService(app.ref).save(_incident);
+    return (
+      path: '/security-ops/incidents',
+      ok: result.success,
+      words: result.errorMessage ?? '',
+    );
+  },
+  'file upload': (app) async {
+    final photo = File('${app.outbox.path}/source.jpg')
+      ..writeAsStringSync('bytes');
+    final service = FileUploadService(
+      apiClient: app.server,
+      protocol: _Storage(app.server),
+      isOnline: () => true,
+      syncQueue: app.queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-a',
+      outbox: FileUploadOutbox(
+        directory: () async => Directory('${app.outbox.path}/staged'),
+      ),
+    );
+    try {
+      await service.upload(photo);
+      return (path: '/files/upload', ok: true, words: '');
+    } on FileUploadException catch (error) {
+      return (path: '/files/upload', ok: false, words: error.message);
+    }
+  },
 };
 
 /// Files the upload left behind in the staging area.
@@ -267,42 +224,20 @@ int _staged(_App app) {
 }
 
 void main() {
-  for (final MapEntry(key: name, value: writer) in _writers.entries) {
+  for (final MapEntry(key: name, value: send) in _writers.entries) {
     group(name, () {
-      if (writer.catalogued) {
-        testWidgets('with a school it journals, then sends', (tester) async {
-          final app = await _app(tester, school: 'org-a');
-          final sent = await tester.runAsync(() => writer.send(app));
+      testWidgets('with a school it journals, then sends', (tester) async {
+        final app = await _app(tester, school: 'org-a');
+        final sent = await tester.runAsync(() => send(app));
 
-          expect(sent!.ok, isTrue, reason: sent.words);
-          expect(app.server.held[sent.path], 1, reason: 'held while sending');
-        });
-      } else {
-        testWidgets('with a school it sends and journals nothing',
-            (tester) async {
-          final app = await _app(tester, school: 'org-a');
-          final sent = await tester.runAsync(() => writer.send(app));
-
-          expect(sent!.ok, isTrue, reason: sent.words);
-          expect(app.server.held[sent.path], 0);
-          expect(app.queue.all, isEmpty);
-        });
-
-        testWidgets('a failed send with a school leaves nothing and says so',
-            (tester) async {
-          final app = await _app(tester, school: 'org-a', up: false);
-          final sent = await tester.runAsync(() => writer.send(app));
-
-          expect(sent!.ok, isFalse);
-          expect(sent.words, startsWith(_nothingSaved));
-          expect(app.queue.all, isEmpty);
-        });
-      }
+        expect(sent!.ok, isTrue, reason: sent.words);
+        expect(app.server.held[sent.path], 1, reason: 'held while sending');
+      });
 
       testWidgets('with no school it sends and journals nothing',
           (tester) async {
         final app = await _app(tester, school: null);
-        final sent = await tester.runAsync(() => writer.send(app));
+        final sent = await tester.runAsync(() => send(app));
 
         expect(sent!.ok, isTrue, reason: sent.words);
         expect(app.server.held[sent.path], 0);
@@ -313,7 +248,7 @@ void main() {
       testWidgets('a failed send with no school leaves nothing and says so',
           (tester) async {
         final app = await _app(tester, school: null, up: false);
-        final sent = await tester.runAsync(() => writer.send(app));
+        final sent = await tester.runAsync(() => send(app));
 
         expect(app.server.held, contains(sent!.path), reason: sent.words);
         expect(sent.ok, isFalse);
@@ -328,15 +263,7 @@ void main() {
     final app = await _app(tester, school: null, up: false);
     late IncidentSaveResult result;
     await tester.runAsync(() async {
-      result = await IncidentSaveService(app.ref).save(const {
-        'id': '018f7777-7777-4777-8777-777777777777',
-        'incident_type': 'Theft',
-        'severity': 'high',
-        'title': 'Stolen bike',
-        'description': 'Bike missing from the rack',
-        'location': 'Parking Lot',
-        'occurred_at': '2026-08-10T09:15:00.000Z',
-      });
+      result = await IncidentSaveService(app.ref).save(_incident);
     });
     await tester.pumpWidget(
       MaterialApp(
@@ -356,4 +283,46 @@ void main() {
 
     expect(find.text(_nothingSaved), findsOneWidget);
   });
+
+  for (final school in ['org-a', null]) {
+    final session = school == null ? 'with no school' : 'with a school';
+
+    testWidgets('transport capture stays refused before sending, $session',
+        (tester) async {
+      final app = await _app(tester, school: school);
+      final result = await tester.runAsync(
+        () => app.ref.read(transportCaptureServiceProvider).capture(
+              transportBoardingOfflineAction,
+              '018f2222-2222-4222-8222-222222222222',
+              transportBoardingPayload(
+                tripId: '018f1111-1111-4111-8111-111111111111',
+                eventId: '018f2222-2222-4222-8222-222222222222',
+                studentId: '018f3333-3333-4333-8333-333333333333',
+                capturedAt: DateTime.utc(2026, 10, 12, 6, 40),
+              ),
+            ),
+      );
+
+      expect(result!.state.name, 'refused');
+      expect(app.server.held, isEmpty);
+      expect(app.queue.all, isEmpty);
+    });
+
+    testWidgets('observation stays refused before sending, $session',
+        (tester) async {
+      final app = await _app(tester, school: school);
+      final result = await tester.runAsync(
+        () => ObservationSaveService(app.ref).record(
+          roundId: '018f4444-4444-4444-8444-444444444444',
+          checkpoint: 'Gate A',
+          status: 'clear',
+          locationPresent: false,
+        ),
+      );
+
+      expect(result!.success, isFalse);
+      expect(app.server.held, isEmpty);
+      expect(app.queue.all, isEmpty);
+    });
+  }
 }

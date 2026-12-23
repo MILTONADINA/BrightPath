@@ -80,6 +80,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
   } as never;
 
   beforeEach(() => {
+    process.env.FRONTEND_URL = 'https://portal.example.test';
     $transaction.mockReset();
     inviteUserByEmail.mockReset();
     deleteUser.mockReset();
@@ -128,6 +129,20 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
       data: { user: null },
       error: null,
     });
+  });
+
+  it('refuses with no portal address: nothing is sent or written', async () => {
+    delete process.env.FRONTEND_URL;
+
+    await expect(
+      svc.create(dto, 'creator-1', 'tenant-1'),
+    ).rejects.toMatchObject({
+      status: 503,
+      response: { code: 'FRONTEND_NOT_CONFIGURED' },
+    });
+    expect((prisma as any).security_audit_events.create).not.toHaveBeenCalled();
+    expect($transaction).not.toHaveBeenCalled();
+    expect(inviteUserByEmail).not.toHaveBeenCalled();
   });
 
   it('preflights the tenant organization and stamps it on profile and staff', async () => {

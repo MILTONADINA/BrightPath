@@ -115,6 +115,10 @@ jest.mock('../tenancy-lifecycle/quota-reservation.helper', () => ({
   commitHeldSeatsInTransaction: jest.fn().mockResolvedValue(undefined),
 }));
 
+beforeEach(() => {
+  process.env.FRONTEND_URL = 'https://portal.example.test';
+});
+
 describe('W2-01a staff identity custody', () => {
   beforeEach(() => {
     jest

@@ -24,6 +24,7 @@ import {
   updateStaffRecord,
 } from './staff-update.helper';
 import { StaffSeatReservation } from './staff-seat-reservation.helper';
+import { requirePortalAddress } from '../onboarding/invitation-reissue-delivery.helper';
 import * as provisioning from './staff-provisioning-context.helper';
 import {
   BackendProvisioningPending,
@@ -62,6 +63,7 @@ export class StaffCoreService {
 
     const requestedStaffNumber = createStaffDto.staffNumber?.trim() || null;
     const staffNumber = requestedStaffNumber || generateStaffNumber();
+    const frontendUrl = requirePortalAddress(process.env.FRONTEND_URL);
     const begun = await beginBackendProvisioningSaga(this.prisma, {
       tenantId,
       operationId:
@@ -71,7 +73,7 @@ export class StaffCoreService {
       role: createStaffDto.role,
       organizationId: context.organizationId,
       source: 'backend-staff-create',
-      frontendUrl: process.env.FRONTEND_URL ?? '',
+      frontendUrl,
       expectedResources: ['profile', 'public_user', 'staff'],
       // A fallback number is generated only after the pre-effect reservation.
       // It is not caller intent: including its randomness in the fingerprint

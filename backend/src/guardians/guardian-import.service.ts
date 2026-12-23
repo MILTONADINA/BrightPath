@@ -11,6 +11,7 @@ import { SCHOOL_IMPORT_AUTHORIZING_ROLES } from '../onboarding/inviter-authorizi
 import { rollbackProvisionedAuthUser } from '../common/auth-user-rollback.helper';
 import { normalizeAdmissionNumber } from '../students/student-admission-number.helper';
 import { ImportGuardianLinkDto } from './dto/import-guardian-link.dto';
+import { requirePortalAddress } from '../onboarding/invitation-reissue-delivery.helper';
 import { commitGuardianImport } from './guardian-import.helper';
 import {
   BackendProvisioningPending,
@@ -58,6 +59,7 @@ export class GuardianImportService {
       SCHOOL_IMPORT_AUTHORIZING_ROLES,
     );
 
+    const frontendUrl = requirePortalAddress(process.env.FRONTEND_URL);
     const begun = await beginBackendProvisioningSaga(this.prisma, {
       tenantId,
       operationId:
@@ -67,7 +69,7 @@ export class GuardianImportService {
       role: 'parent',
       organizationId: student.organization_id,
       source: 'backend-guardian-import',
-      frontendUrl: process.env.FRONTEND_URL ?? '',
+      frontendUrl,
       expectedResources: ['guardian', 'profile', 'public_user', 'role'],
       effect: dto,
     });

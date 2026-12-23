@@ -144,6 +144,10 @@ const dto = {
   phone: '+254000000001',
 };
 
+beforeEach(() => {
+  process.env.FRONTEND_URL = 'https://portal.example.test';
+});
+
 describe('W2-03a guardian provisioning ownership', () => {
   it.each(['concurrent', 'equal'])(
     'R3 guardian: %s foreign creation is held despite echoed metadata',

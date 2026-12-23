@@ -189,6 +189,10 @@ const passThroughSeats = {
   settleQuietly: jest.fn().mockResolvedValue(undefined),
 };
 
+beforeEach(() => {
+  process.env.FRONTEND_URL = 'https://portal.example.test';
+});
+
 describe('FR-013 hiring creates no roles, grants or sessions', () => {
   it('the staff employment transaction writes only profile, user, staff and its audit rows', async () => {
     const auditCreate = jest.fn(() => ({}));

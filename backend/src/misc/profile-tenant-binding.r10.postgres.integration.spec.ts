@@ -111,6 +111,7 @@ async function importStaff(id: string, address: string) {
 describePg('INV-TENANCY-027 R10 profile tenant boundary on PostgreSQL', () => {
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = 'r10-offline-proof-key';
+    process.env.FRONTEND_URL = 'https://portal.example.test';
     await pool.query(
       "INSERT INTO public.tenants(id,name,type,slug,country_code,currency,timezone) VALUES ($1::uuid,'A','school',$1::text,'KE','KES','Africa/Nairobi'),($2::uuid,'B','school',$2::text,'KE','KES','Africa/Nairobi')",
       [a, b],

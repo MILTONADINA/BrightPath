@@ -184,6 +184,10 @@ function fixture(delegate: 'profiles' | 'public_users', late: boolean) {
   };
 }
 
+beforeEach(() => {
+  process.env.FRONTEND_URL = 'https://portal.example.test';
+});
+
 describe('R5 staff transactional attachment and delayed custody', () => {
   beforeEach(() => {
     jest

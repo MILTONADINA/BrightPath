@@ -12,7 +12,12 @@ import { INVITATION_EXPIRY_HOURS } from './invitation-token.helper';
  * the setting exists.
  */
 export function requirePortalUrl(configService: ConfigService): string {
-  const url = configService.get<string>('FRONTEND_URL')?.trim();
+  return requirePortalAddress(configService.get<string>('FRONTEND_URL'));
+}
+
+/** Refuses before any effect when the portal address is not configured. */
+export function requirePortalAddress(value: string | undefined): string {
+  const url = value?.trim();
   if (!url) {
     throw Object.assign(
       new ServiceUnavailableException({

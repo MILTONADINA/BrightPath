@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:a0734add6c4955403995b407ff15ea2610f9c03f3ebe2b2c43265e019dd22018",
-  "count": 3330,
+  "digest": "sha256:cca010f4a550f13595ecbbd1f8702ffac8ff0cf6027bad77d0df82bd1c904af0",
+  "count": 3331,
   "unclassified_count": 67,
   "operations": [
     {
@@ -1554,6 +1554,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/academic-publication/academic-publication-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/academic-publication/grades/draft-assessments",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/academic-publication/grades/draft-assessments",
+      "owning_module": "academic-publication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic-publication/academic-publication-draft-assessments.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/academic-publication/grades/drafts/:assessmentId/cohort",

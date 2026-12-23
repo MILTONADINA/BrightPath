@@ -174,6 +174,8 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/academic-publication/grades/published',
   'publication.grade.awaiting.read':
     'GET /api/v1/academic-publication/grades/awaiting-publication',
+  'publication.grade.draft.assessments.read':
+    'GET /api/v1/academic-publication/grades/draft-assessments',
   'publication.grade.history.read':
     'GET /api/v1/academic-publication/grades/history/:learnerId',
   'publication.grade.draft.cohort.read':

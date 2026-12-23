@@ -2977,9 +2977,25 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     resourceScope:
       'the draft roster of one assessment inside the caller tenant and leaf school, at most 100 learners per response',
     dutySeparation:
-      'read-only; the draft duty alone changes what this read returns, and the draft grant admits no other read',
+      'read-only; the draft duty alone changes what this read returns, and the draft grant admits no other duty read',
     projection:
       'roster labels, the exact maximum and each listed learner newest version; no rank, ability or risk field',
+  }),
+  // FR-022 (provisional): the teacher's way into list A row 30. Whether the
+  // first-release manifest names it is the owner's (BM-028).
+  academicPublicationRead({
+    id: 'publication.grade.draft.assessments.read',
+    binding: 'GET /api/v1/academic-publication/grades/draft-assessments',
+    requirement: 'BP-GRADE-DRAFT-001',
+    acceptanceIds: ['BP-GRADE-DRAFT-AC-001'],
+    purpose:
+      'list the assessments of the drafter own current teaching assignments, to open grade entry from',
+    resourceScope:
+      'assessments matching the caller current class and subject assignments inside the caller tenant and leaf school',
+    dutySeparation:
+      'read-only; assignment and definition change what this read returns, never the draft duty',
+    projection:
+      'assessment identifier, name, subject, class and maximum; no learner data',
   }),
 
   // ------------------ LEARNER BATCH INPUT CHOICES (feature 96, INV-AUTHZ-046)

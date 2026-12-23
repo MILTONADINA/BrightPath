@@ -30,6 +30,9 @@ export const ACADEMIC_PUBLICATION_OPERATIONS = {
   /** FR-020: the publisher's approved, unpublished versions; not authorized history. */
   GRADE_AWAITING_PUBLICATION_READ:
     'academic-publication.grade.awaiting-publication.read',
+  /** FR-022: the assessments of the drafter's own current assignments. */
+  GRADE_DRAFT_ASSESSMENTS_READ:
+    'academic-publication.grade.draft.assessments.read',
 } as const;
 
 export type AcademicPublicationOperation =
@@ -61,6 +64,7 @@ export const ACADEMIC_PUBLICATION_GRANTS: Readonly<
   [OPS.GRADE_REVIEW_QUEUE_READ]: [],
   [OPS.GRADE_DRAFT_COHORT_READ]: [],
   [OPS.GRADE_AWAITING_PUBLICATION_READ]: [],
+  [OPS.GRADE_DRAFT_ASSESSMENTS_READ]: [],
 });
 
 /**

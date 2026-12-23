@@ -82,8 +82,9 @@ const ENTRIES = [
   },
 ] as const;
 
-/** Further supporting reads a row holds beside its read-back (FR-020). */
+/** Further supporting reads a row holds beside its read-back (FR-020, FR-022). */
 const OTHER_READS: Readonly<Record<string, readonly string[]>> = {
+  'BP-GRADE-DRAFT-001': ['publication.grade.draft.assessments.read'],
   'BP-GRADE-PUBLISH-001': ['publication.grade.awaiting.read'],
 };
 

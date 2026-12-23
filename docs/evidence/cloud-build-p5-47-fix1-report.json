@@ -162,7 +162,8 @@
     "7d2c13ab test(sync): a refused reconnect send does not block the same work under current authority",
     "1ced3685 test(sync): prove feature 14 FR-003 foreign identifiers are denied by the backend and under row security",
     "8ec52590 docs(evidence): correct the p5-47 open-row reasons and record the FR-003 proof",
-    "ed6b980d docs(evidence): report the p5-47 repair as partial with each finding's status"
+    "ed6b980d docs(evidence): report the p5-47 repair as partial with each finding's status",
+    "580983c1 docs(evidence): state the p5-47 open-row counts conditionally and why three rows were not attempted"
   ],
   "not_done": [
     "F1, F2, F3 (rest), F4, F7, F8: see each finding. The re-verify rule in the brief makes a left finding a FIX.",
@@ -174,7 +175,7 @@
     "No Flutter or portal test was run. No real database was used by the sync unit tests (mocked Prisma).",
     "Sections of scripts/ci-local-gates.sh not listed under gate_sections were not run: they need Docker or cover files this piece does not change (portal, Flutter, edge functions, migrations, hooks, workflows).",
     "The repo's after-change commands for a controller or DTO were checked, not regenerated: gate [26] reports backend/openapi.json current and the operation catalogue check passes.",
-    "The commits list ends one short of the branch head: a file cannot hold its own hash. The head is one evidence-only commit after ed6b980d."
+    "The commits list ends one short of the branch head: a file cannot hold its own hash. The head is one evidence-only commit after 580983c1."
   ],
   "gate_sections": {
     "[1]": "PASS (1329 files)",
@@ -235,5 +236,10 @@
     "eslint on each changed or new TypeScript file": "no findings",
     "tsc --noEmit --incremental false (backend)": "exit 0",
     "[36], [43], [44]": "PASS (see gate_sections)"
+  },
+  "final_checks": {
+    "commits entries, cloud-build-p5-47-report.json": "PASS 5 commits entries each start with a hash",
+    "commits entries, cloud-build-p5-47-fix1-report.json": "PASS 9 commits entries each start with a hash",
+    "gate [68], [75] and [97] rerun at 580983c1, after the evidence files existed": "[68] no third-party source text in 1520 tracked Markdown files; [75] public-secret-prefix: PASS files=8473 names=55; [97] PASS; each section fail=0"
   }
 }

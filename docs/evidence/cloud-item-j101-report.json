@@ -56,7 +56,7 @@
       "criterion": "AC6 the submission date is the school-local day of the latest version",
       "clause": "FR-025, FR-023",
       "test": "university-thesis-read.helper.spec.ts 'gives the calendar day in the school time zone'; database list case (Nairobi and America/Chicago)",
-      "red": "TypeError: Cannot read properties of undefined (reading 'submission_date') (the old read returned no row)",
+      "red": "database list case (lists the new model newest first ...): - Expected -17 / + Received +102, an assertion failure; mutation \"school time zone ignored\": 1 failed of 8. The unit case failed before the code with a TypeError, so it is not cited as the red line.",
       "green": "Tests: 9 passed, 9 total",
       "code": "backend/src/university/university-thesis-read.helper.ts:74,98"
     }
@@ -136,7 +136,7 @@
       "file": "scripts/wire-contract-inventory.json",
       "lines": "3344 and 3351",
       "change": "\"serializer\": \"backend/src/university/university-dvc-dashboard.helper.ts:129\" becomes \"serializer\": \"NONE\" for thesis_submissions.defense_date and thesis_submissions.submission_date",
-      "how": "node scripts/check-wire-contract-roundtrip.mjs --write (previewed here: exactly these two lines change and the checker then passes; then reverted)",
+      "how": "node scripts/check-wire-contract-roundtrip.mjs --write. Previewed here: exactly these two lines changed; the checker then exited 0 (PASS: 484 fields, 34 mapped, 450 unmapped, baseline 450) and jest -c jest.repo-contract.config.js wire-contract-roundtrip passed 6 of 6. The two lines were then put back, so the committed branch still fails gate [93].",
       "needed_for": "gate [93]"
     },
     {
@@ -151,16 +151,17 @@
     "openapi_freshness": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
     "tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: no diagnostics",
     "eslint": "no findings on the seven changed TypeScript files",
-    "gate_36": "PASS",
-    "gate_43": "PASS (0 RPC / 0 table / 0 column unapplied)",
-    "gate_44": "PASS (both checkers)",
+    "gate_36": "PASS (selftest and checker)",
+    "gate_43": "PASS (selftest and checker; 0 RPC / 0 table / 0 column unapplied)",
+    "gate_44": "PASS (both selftests and both checkers)",
     "gate_93": "FAIL: committed scripts/wire-contract-inventory.json is stale (see owner_must_add)",
     "other_checkers": "check-tenancy-invariants and check-domain-persistence-contract exit 0; check-direct-db-calls, scan-unbounded-materialization, scan-capped-result-completeness, check-spec-traceability, check-skip-ratchet, check-test-double-reimplementation and assertion-free-spec-ratchet report PASS",
-    "spec_checker": "python3 features/check_specs.py . exits 1 on the untouched base; its output on this branch is byte-identical"
+    "spec_checker": "python3 features/check_specs.py . exits 1 on the untouched base; its output on this branch is byte-identical",
+    "gate_8_semgrep": "semgrep 1.172.0 (the version CI pins) in a throwaway venv: 0 findings (baseline 0), 0 scan errors, PASS",
+    "more_tests": "university-coverage-gaps.spec.ts 21 of 21 passed; node --test scripts/r122-verification-wiring.test.mjs 62 of 62 passed, so an unlisted Postgres spec does not fail that test"
   },
   "not_done": [
     "scripts/ci-local-gates.sh was not run as a whole; only the checkers listed in checks.",
-    "semgrep is not installed here, so the invariants ratchet (gate 8) was not run.",
     "No coverage run, no full backend suite, no Docker canonical verification (Docker is forbidden by the rules).",
     "No portal change and no portal test run: the response shape the portal reads is unchanged."
   ]

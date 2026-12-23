@@ -11,7 +11,6 @@ import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
-import { EnrolmentExitReadGuard } from '../enrollments/enrolment-exit-read.guard';
 import { EnrolmentExitController } from '../enrollments/enrolment-exit.controller';
 import { EnrolmentExitService } from '../enrollments/enrolment-exit.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -79,8 +78,6 @@ describe('FR-016 withdrawal route', () => {
           return true;
         },
       })
-      .overrideGuard(EnrolmentExitReadGuard)
-      .useValue({ canActivate: () => true })
       .compile();
     app = module.createNestApplication();
     app.useGlobalPipes(new BrightPathValidationPipe());
@@ -112,7 +109,16 @@ describe('FR-016 withdrawal route', () => {
     const id = await member(school);
     const response = await withdraw(id);
     expect(response.status).toBe(200);
-    expect(response.body).toMatchObject({ enrolment_id: id });
+    // The civil day is a date, never a timestamp (column @db.Date).
+    expect(response.body).toMatchObject({
+      enrolment_id: id,
+      ended_on: '2026-03-02',
+    });
+    const read = await request(app.getHttpServer()).get(
+      `/enrollments/${id}/exit`,
+    );
+    expect(read.status).toBe(200);
+    expect(read.body).toMatchObject({ ended_on: '2026-03-02' });
     await expect(ends(id)).resolves.toBe(1);
   });
 

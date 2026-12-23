@@ -85,7 +85,7 @@
    "finding": "regression",
    "result": "FAIL",
    "command": "one jest command per file, --maxWorkers=2",
-   "last_line": "15 suites red; no expectation weakened, no skip, cast, suppression or lowered floor found in the repair diff"
+   "last_line": "15 suites red. git diff -G over backend, scripts, apps and packages from 69c8b4b4 to e8455ba7 finds no changed line with a cast, suppression, skip, only, todo, baseline or floor; the one changed expectation setup is the F1 test, which keeps its 503 assertions"
   }
  ],
  "findings": [
@@ -94,42 +94,42 @@
    "file": "backend/src/university/university-governance-http.spec.ts",
    "line": 538,
    "severity": "medium",
-   "what": "F2, ruling iii. The changed refusal test is UNCHANGED by the repair: it mounts no authority gate, so its 503 is the no-gate fallback. The omitted and admitting manifest cases for these 13 routes are in university-research-decision.branches.spec.ts (red under M1 and M2), and the no-manifest case is in wiring/wave-c2.wiring.spec.ts. Test-shape gap only, no bypass. Remaining repair: mount the gate in this harness, or a CTO ruling that accepts the sibling specs."
+   "what": "Earlier F2, ruling iii. The changed refusal test is UNCHANGED by the repair: it mounts no authority gate, so its 503 is the no-gate fallback. The omitted and admitting manifest cases for these 13 routes are in university-research-decision.branches.spec.ts (red under M1 and M2), and the no-manifest case is in wiring/wave-c2.wiring.spec.ts. Test-shape gap only, no bypass. Remaining repair: mount the gate in this harness, or a CTO ruling that accepts the sibling specs."
   },
   {
    "kind": "not-fixed",
    "file": "backend/src/university/university-lifecycles-http.spec.ts",
    "line": 344,
    "severity": "medium",
-   "what": "F3, ruling iii. Same as F2 for the research and registration policy handlers; sibling cases are in university-research-policy-readers.spec.ts and university-published-policy-readers.spec.ts."
+   "what": "Earlier F3, ruling iii. Same as earlier F2 for the research and registration policy handlers; sibling cases are in university-research-policy-readers.spec.ts and university-published-policy-readers.spec.ts."
   },
   {
    "kind": "not-fixed",
    "file": "backend/src/university/university-governance-roles.ts",
    "line": 20,
    "severity": "medium",
-   "what": "F5. Not applied to source (patch file only). Gate [87] is red: @Roles is unreadable in the five university controllers. With the patch applied in a scratch checkout the gate passes; the patch was then removed."
+   "what": "Earlier F5. Not applied to source (patch file only). Gate [87] is red: @Roles is unreadable in the five university controllers. With the patch applied in a scratch checkout the gate passes; the patch was then removed."
   },
   {
    "kind": "not-fixed",
    "file": "backend/src/server-runtime.helper.config-refusal-source.spec.ts",
    "line": 1,
    "severity": "low",
-   "what": "F6. Not applied (patch only). Gate [44] is red: backend proof debt 1 > 0. The patch closes it with an INV-VERIFY-024-CLASS exemption marker, which is an exception entry; see follow_ups."
+   "what": "Earlier F6. Not applied (patch only). Gate [44] is red: backend proof debt 1 > 0. The patch closes it with an INV-VERIFY-024-CLASS exemption marker, which is an exception entry; see follow_ups."
   },
   {
    "kind": "not-fixed",
    "file": "backend/src/server-runtime.helper.ts",
    "line": 21,
    "severity": "medium",
-   "what": "F8. Not applied (patch only). Gate [84]: boot-baseline-sign-in 3 of 3, control-plane-prerequisites 29 of 29 and adr007 practice 17 of 17 fail for lack of TRUST_PROXY_HOPS; two sibling unit specs fail 34 more. All pass with the patch."
+   "what": "Earlier F8. Not applied (patch only). Gate [84]: boot-baseline-sign-in 3 of 3, control-plane-prerequisites 29 of 29 and adr007 practice 17 of 17 fail for lack of TRUST_PROXY_HOPS; two sibling unit specs fail 34 more. All pass with the patch."
   },
   {
    "kind": "not-fixed",
    "file": "backend/operation-catalogue.json",
    "line": 1,
    "severity": "high",
-   "what": "NEW gate red caused by the piece (ruling iv). [6]: the backend production build exits 1 because 25 built wave routes are not in the generated catalogue, so this head does not pass its deploy build. The same staleness turns red: catalogue suites, check-release-catalogue, unmapped ratchet, portal release-call census, artifact HTTP census and revocation, the three G3.4 proofs in [17] and G2.2 in [66]. All green on the merge base. DECLARED by the builder as joiner regeneration; the builder may not write this file."
+   "what": "NEW gate red caused by the piece (ruling iv). [6]: the backend production build exits 1 because 25 built wave routes are not in the generated catalogue, so this head does not pass its deploy build. The same staleness turns red: catalogue suites, check-release-catalogue, unmapped ratchet, portal release-call census, artifact HTTP census and revocation and G2.2 in [66]. The three G3.4 proofs in [17] report a university route missing from their census, likely the same staleness (not tested by regenerating). All green on the merge base. DECLARED by the builder as joiner regeneration; the builder may not write this file."
   },
   {
    "kind": "not-fixed",
@@ -206,7 +206,7 @@
    "file": "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts",
    "line": 1,
    "severity": "medium",
-   "what": "Regression run does not pass: 15 suites are red (see regression_run). Excluding F7 and F8, they are the pin and census suites (fr-007, G5.5, G3.3 scope and first half, separation of duty, G3.6, dto-invariants, fr-020, production admission census); each passes on the merge base 7a0113f30a and fails the same way on the pre-repair head 69c8b4b4. DECLARED as joiner pins; the builder may not move them."
+   "what": "Regression run does not pass: 15 suites are red (see regression_run). Excluding earlier F7 and F8, they are the pin and census suites (fr-007, G5.5, G3.3 scope and first half, separation of duty, G3.6, dto-invariants, fr-020, production admission census); each passes on the merge base 7a0113f30a and fails the same way on the pre-repair head 69c8b4b4. DECLARED as joiner pins; the builder may not move them."
   }
  ],
  "follow_ups": [
@@ -776,7 +776,7 @@
    "result": "FAIL",
    "last_line": "FAIL test_network_posture (exit 1)",
    "cause": "environment",
-   "note": "Docker and the portal Chromium absent; the image-pin suite is 9/10 on the merge base too.",
+   "note": "Docker and the portal Chromium absent. regression.sh fails the same 20 tests (37 pass) and the image-pin suite the same 1 on the merge base; the other Docker and browser suites of this section were not run there.",
    "fail_lines": [
     "FAIL: self-host browser policy trials (Playwright exit 1, verifier exit 1)",
     "FAIL: self-host public JWKS, provider ES256 and built verifier (INV-SEC-026, INV-SEC-104, INV-SEC-146) (exit 1, 0/7, floor 6):",
@@ -1388,7 +1388,9 @@
  ],
  "design_choices": [
   "findings holds each listed finding still open and each gate red the piece causes (ruling iv), both as kind not-fixed, the vocabulary the earlier verifier used for gate reds. No money, tenant, sign-in or permission defect was found.",
-  "F2 and F3 are judged by the text of ruling iii (per changed test), not by the sibling coverage."
+  "F2 and F3 are judged by the text of ruling iii (per changed test), not by the sibling coverage.",
+  "F1 passes under the same reading: its stated gap (authority gate, omitted manifest, admitting manifest) is closed in the named spec file, and its no-manifest case was already in the wiring spec, which the earlier finding did not ask to move.",
+  "Criteria ids F1 to F8 are the earlier verifier's; findings say earlier F<n> because a next brief numbers findings by position."
  ],
  "disclosures": [
   "The full script was stopped by its 2 hour background limit after [43]; rows 1 to 21 come from it. Rows 22 onward come from a generated copy (same setup, helpers and section text) run in a second checkout of the same head, which finished with GATES: FAILED.",

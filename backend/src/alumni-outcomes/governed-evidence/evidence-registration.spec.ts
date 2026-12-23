@@ -20,7 +20,28 @@ import {
   subjects,
 } from './evidence-fixtures.spec';
 import { GovernedAlumniEvidenceService } from './governed-alumni-evidence.service';
-import { asDouble } from '../../common/testing/prisma-double.spec-helper';
+import { prismaTxDouble } from '../../common/testing/prisma-double.spec-helper';
+import { NamedApproverService } from '../../approver-grants/named-approver.service';
+
+// The refusing cases hold the closed list without the four names
+// approver-grants round 4 adds, before and after it joins.
+jest.mock('../../approver-grants/approver-families', () => {
+  const actual = jest.requireActual<
+    typeof import('../../approver-grants/approver-families')
+  >('../../approver-grants/approver-families');
+  const pending = [
+    'METRIC_VALUES',
+    'GEOGRAPHY',
+    'JOURNEY',
+    'WIRE_PREREQUISITE',
+  ];
+  return {
+    ...actual,
+    APPROVER_FAMILIES: actual.APPROVER_FAMILIES.filter(
+      (family: string) => !pending.includes(family),
+    ),
+  };
+});
 
 const code = (value: string) => ({ response: { code: value } });
 const open = { isAdmitted: jest.fn().mockResolvedValue(true) };
@@ -30,6 +51,8 @@ async function registered(h: Harness, replaced: [string, unknown][] = []) {
   const builder = Test.createTestingModule({
     providers: [
       ...Reflect.getMetadata('providers', AlumniOutcomesModule),
+      // Imported by the module; the approver binding asks it.
+      NamedApproverService,
       { provide: PrismaService, useValue: h.prisma },
     ],
   });
@@ -44,7 +67,8 @@ describe('AC3 registered default bindings', () => {
     'refuse every %s step before any access',
     async (family) => {
       const h = await build(factories[family]());
-      const service = (await registered(h)).get(GovernedAlumniEvidenceService);
+      const module = await registered(h);
+      const service = await module.resolve(GovernedAlumniEvidenceService);
       for (const step of [
         () => service.submit(ctx, family, receiptId),
         () => service.publish(reviewer, family, receiptId),
@@ -66,7 +90,7 @@ describe('AC3 registered default bindings', () => {
     const admission = module.get<EvidenceReleaseAdmission>(
       EVIDENCE_RELEASE_ADMISSION,
     );
-    const approvers = module.get<NamedEvidenceApprover>(
+    const approvers = await module.resolve<NamedEvidenceApprover>(
       NAMED_EVIDENCE_APPROVER,
     );
     const reader = module.get<EvidenceReceiptReader>(EVIDENCE_RECEIPT_READER);
@@ -75,17 +99,16 @@ describe('AC3 registered default bindings', () => {
       approvers.isNamedApprover(ctx.organizationId, 'JOURNEY', ctx.actorId),
     ).resolves.toBe(false);
     await expect(
-      reader.loadVerified(asDouble({}), ctx, 'JOURNEY', receiptId),
+      reader.loadVerified(prismaTxDouble({}), ctx, 'JOURNEY', receiptId),
     ).resolves.toBeNull();
   });
 
   it('with only release opened, the default receipt reader still refuses', async () => {
     const h = await build();
     const module = await registered(h, [[EVIDENCE_RELEASE_ADMISSION, open]]);
+    const service = await module.resolve(GovernedAlumniEvidenceService);
     await expect(
-      module
-        .get(GovernedAlumniEvidenceService)
-        .submit(ctx, 'METRIC_VALUES', receiptId),
+      service.submit(ctx, 'METRIC_VALUES', receiptId),
     ).rejects.toMatchObject(code('ALUMNI.EVIDENCE.UNAVAILABLE'));
     expect(h.tx.alumni_evidence_submissions.rows).toHaveLength(0);
   });
@@ -96,7 +119,7 @@ describe('AC3 registered default bindings', () => {
       [EVIDENCE_RELEASE_ADMISSION, open],
       [EVIDENCE_RECEIPT_READER, h.reader],
     ]);
-    const service = module.get(GovernedAlumniEvidenceService);
+    const service = await module.resolve(GovernedAlumniEvidenceService);
     await service.submit(ctx, 'METRIC_VALUES', receiptId);
     await expect(
       service.publish(reviewer, 'METRIC_VALUES', receiptId),

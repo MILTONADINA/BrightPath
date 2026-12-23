@@ -10,7 +10,8 @@ import {
 } from './alumni-geography.helper';
 import { AlumniGeographyService } from './alumni-geography.service';
 import { CTX } from './alumni-outcomes.spec-helper';
-import { asDouble } from '../common/testing/prisma-double.spec-helper';
+import { prismaClientDouble } from '../common/testing/prisma-double.spec-helper';
+import { unboundEvidence } from './governed-evidence/evidence-double.spec-helper';
 import {
   build,
   ctx,
@@ -58,17 +59,20 @@ describe('FR-005 coarse consented geography', () => {
   });
 
   it('a city request never reaches the database and is signalled', async () => {
-    const evidence = { findInForce: jest.fn() };
+    const evidence = unboundEvidence();
+    const findInForce = jest
+      .spyOn(evidence, 'findInForce')
+      .mockImplementation();
     const service = new AlumniGeographyService(
-      asDouble({}),
-      asDouble(evidence),
+      prismaClientDouble({}),
+      evidence,
     );
     await expect(
       service.project(CTX, { organization_id: 'o-1', level: 'CITY' }),
     ).rejects.toMatchObject({
       code: ErrorCode.ALUMNI_GEOGRAPHY_PRECISION_REFUSED,
     });
-    expect(evidence.findInForce).not.toHaveBeenCalled();
+    expect(findInForce).not.toHaveBeenCalled();
   });
 
   it('reads are scoped to tenant and leaf and consent level', async () => {
@@ -83,7 +87,10 @@ describe('FR-005 coarse consented geography', () => {
         grants: m.grants.filter((g) => i < 24 || g.field !== 'LOCATION_REGION'),
       })),
     });
-    const service = new AlumniGeographyService(asDouble(h.prisma), h.service);
+    const service = new AlumniGeographyService(
+      prismaClientDouble(h.prisma),
+      h.service,
+    );
     h.tx.alumni_evidence_publications.findFirst.mockClear();
     const p = await service.project(ctx, {
       organization_id: ctx.organizationId,

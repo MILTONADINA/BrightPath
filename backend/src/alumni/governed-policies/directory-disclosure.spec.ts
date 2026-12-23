@@ -10,7 +10,7 @@ import { AlumniDirectoryDisclosurePolicyController } from './directory-disclosur
 import { DisclosureDraftDto, PolicyListQueryDto } from './governed-policy.dto';
 import { REFUSED_ALUMNI_POLICY_PORTS } from './governed-policy.ports';
 import type { PolicyRequest } from './governed-policy-http.helper';
-import { asDouble } from '../../common/testing/prisma-double.spec-helper';
+import { auditOver } from '../alumni-doubles.spec-helper';
 import {
   ACTOR,
   APPROVER,
@@ -64,7 +64,7 @@ async function publish(
 }
 
 const inForce = (f: ReturnType<typeof fixture>, at: Date) =>
-  currentDisclosurePolicy(asDouble(f.deps.prisma), scope, at);
+  currentDisclosurePolicy(f.prisma, scope, at);
 
 it('AC2 J137 drafts, publishes by a different named person, and applies a replay once', async () => {
   const f = fixture(),
@@ -209,7 +209,7 @@ it('AC4 J137 keeps every query to its own tenant and school', async () => {
     { ...scope, tenantId: '99999999-9999-4999-8999-999999999999' },
   ])
     await expect(
-      currentDisclosurePolicy(asDouble(f.deps.prisma), other, NOW),
+      currentDisclosurePolicy(f.prisma, other, NOW),
     ).resolves.toBeNull();
   const service = new AlumniDirectoryDisclosureService(f.deps);
   const draft = f.receipts.find((r) => r.operation === 'DIRECTORY_PROPOSE');
@@ -294,7 +294,7 @@ function directory(f: ReturnType<typeof fixture>) {
   return {
     people,
     withdrawn,
-    service: new AlumniDirectoryService(asDouble(f.deps.prisma), grants),
+    service: new AlumniDirectoryService(f.prisma, grants),
   };
 }
 
@@ -355,8 +355,8 @@ it('AC5 J137 refuses every step in a release runtime until admitted and bound', 
   );
   await refused(service.list(ACTOR, {}), 'RELEASE.OPERATION.DISABLED');
   const controller = new AlumniDirectoryDisclosurePolicyController(
-    asDouble(f.deps.prisma),
-    asDouble(f.deps.audit),
+    f.prisma,
+    auditOver(f.audit.logAwait),
     REFUSED_ALUMNI_POLICY_PORTS,
   );
   const req = {
@@ -369,8 +369,8 @@ it('AC5 J137 refuses every step in a release runtime until admitted and bound', 
 it('AC5 J137 routes act for the server-resolved school and validate their DTOs', async () => {
   const f = fixture();
   const controller = new AlumniDirectoryDisclosurePolicyController(
-    asDouble(f.deps.prisma),
-    asDouble(f.deps.audit),
+    f.prisma,
+    auditOver(f.audit.logAwait),
     f.ports,
   );
   const as = (userId: string): PolicyRequest => ({

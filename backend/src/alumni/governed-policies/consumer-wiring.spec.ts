@@ -3,7 +3,11 @@ import { submitEventFeedback } from '../alumni-event-feedback.helper';
 import type { AlumniOecDeps } from '../alumni-onboarding-events-contribution.helper';
 import type { AlumniJcDeps } from '../alumni-jobs-community.ports';
 import { AlumniFeedbackGrantsService } from './feedback-grants.service';
-import { asDouble } from '../../common/testing/prisma-double.spec-helper';
+import { prismaClientDouble } from '../../common/testing/prisma-double.spec-helper';
+import type { PrismaService } from '../../prisma/prisma.service';
+import { auditOver } from '../alumni-doubles.spec-helper';
+import { UNCONFIGURED_ALUMNI_JOBS_COMMUNITY_PORTS } from '../alumni-jobs-community.ports';
+import type { AlumniPolicyPorts } from './governed-policy.ports';
 import {
   ACTOR,
   APPROVER,
@@ -32,11 +36,11 @@ const codeOf = async (promise: Promise<unknown>) => {
 function feedbackWorld() {
   const f = fixture();
   const grants = new AlumniFeedbackGrantsService(f.deps);
-  const deps = asDouble<AlumniOecDeps>({
-    prisma: f.deps.prisma,
-    audit: f.audit,
+  const deps: AlumniOecDeps & { policyPorts: AlumniPolicyPorts } = {
+    prisma: f.prisma,
+    audit: auditOver(f.audit.logAwait),
     policyPorts: f.ports,
-  });
+  };
   const input = {
     tenantId: ACTOR.tenantId,
     organizationId: ACTOR.organizationId,
@@ -145,13 +149,23 @@ type Dispatch = Record<string, unknown>;
 function dispatchWorld(
   f: ReturnType<typeof fixture>,
   rows: Dispatch[],
-  ports: unknown = f.ports,
+  ports: AlumniPolicyPorts | null = f.ports,
 ) {
   const inScope = (row: Dispatch, where: Dispatch) =>
     ['tenant_id', 'organization_id', 'status', 'id'].every(
       (k) => where[k] === undefined || row[k] === where[k],
     );
-  const prisma: Record<string, unknown> = {
+  const consent = jest.fn(({ where }: { where: { id: string } }) =>
+    Promise.resolve<Dispatch>({
+      id: where.id,
+      purpose: 'EVENT_REMINDER',
+      channel: 'EMAIL',
+      max_per_period: 1,
+      period: 'MONTH',
+      withdrawn_at: null,
+    }),
+  );
+  const delegates = {
     ...f.db,
     alumni_newsletter_dispatches: {
       findMany: jest.fn(({ where }: { where: Dispatch }) =>
@@ -166,36 +180,31 @@ function dispatchWorld(
         },
       ),
     },
-    alumni_purpose_consents: {
-      findFirst: jest.fn(({ where }: { where: { id: string } }) =>
-        Promise.resolve({
-          id: where.id,
-          purpose: 'EVENT_REMINDER',
-          channel: 'EMAIL',
-          max_per_period: 1,
-          period: 'MONTH',
-          withdrawn_at: null,
-        }),
-      ),
-    },
+    alumni_purpose_consents: { findFirst: consent },
     alumni_cost_owner_approvals: {
       findFirst: jest.fn(() => Promise.resolve(null)),
     },
   };
-  prisma.$transaction = (work: (tx: unknown) => unknown) =>
-    Promise.resolve(work(prisma));
-  const deliver = jest.fn(() => Promise.resolve('SENT'));
-  const deps = asDouble<AlumniJcDeps>({
+  const prisma: PrismaService = prismaClientDouble({
+    ...delegates,
+    $transaction: (work: (tx: PrismaService) => unknown) =>
+      Promise.resolve(work(prisma)),
+  });
+  const deliver = jest.fn<Promise<'SENT' | 'INDETERMINATE'>, []>(() =>
+    Promise.resolve('SENT'),
+  );
+  const deps: AlumniJcDeps = {
     prisma,
-    audit: f.audit,
-    policyPorts: ports,
+    audit: auditOver(f.audit.logAwait),
+    policyPorts: ports ?? undefined,
     ports: {
+      ...UNCONFIGURED_ALUMNI_JOBS_COMMUNITY_PORTS,
       flagEnabled: () => Promise.resolve(true),
       providerApproved: () => Promise.resolve(true),
       deliver,
     },
-  });
-  return { deps, deliver };
+  };
+  return { deps, deliver, consent };
 }
 
 const queued = (over: Dispatch = {}): Dispatch => ({
@@ -278,9 +287,7 @@ describe('AC2 dispatch reads quiet hours through current()', () => {
       queued({ id: 'd3', consent_id: 'consent-withdrawn' }),
     ];
     const d = dispatchWorld(f, rows, null);
-    asDouble<jest.Mock>(
-      d.deps.prisma.alumni_purpose_consents.findFirst,
-    ).mockImplementation(({ where }: { where: { id: string } }) =>
+    d.consent.mockImplementation(({ where }: { where: { id: string } }) =>
       Promise.resolve({
         id: where.id,
         purpose: where.id === 'consent-2' ? 'EMERGENCY' : 'EVENT_REMINDER',

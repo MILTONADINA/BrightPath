@@ -174,7 +174,7 @@ export async function publishWirePrerequisite(
     where: { ...leafWhere(ctx), id, family: FAMILY },
   });
   if (!draft) unavailable('ALUMNI.EVIDENCE.UNAVAILABLE');
-  await assertNamedApprover(approvers, ctx, FAMILY, ctx.actorId);
+  await assertNamedApprover(approvers, ctx, FAMILY, ctx.actorId, tx);
   if (draft.submitted_by === ctx.actorId) {
     throw new EvidenceApprovalRefusal(
       'ALUMNI.EVIDENCE.SELF_APPROVAL_REFUSED',

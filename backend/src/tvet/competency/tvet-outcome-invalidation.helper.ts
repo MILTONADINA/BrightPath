@@ -12,6 +12,7 @@ import {
   type ProducerContext,
   type ProducerDecision,
   type ProducerStore,
+  type ProducerTx,
 } from './tvet-producer-governance.helper';
 
 export interface CompetencyInvalidation extends ProducerDecision {
@@ -26,11 +27,11 @@ interface InvalidationRow {
 /** J162: void evidence, retain the original and require downstream human review.
  * Pattern: tvet-logbook-correct.helper.ts:47-76 (correction + atomic audit).
  */
-export async function invalidateCompetencyOutcome(
-  store: ProducerStore,
+export async function invalidateCompetencyOutcome<Tx extends ProducerTx>(
+  store: ProducerStore<Tx>,
   ctx: ProducerContext,
   input: CompetencyInvalidation,
-  approvers: NamedProducerApprovers = refusingProducerApprovers,
+  approvers: NamedProducerApprovers<Tx> = refusingProducerApprovers,
   at = new Date(),
 ): Promise<InvalidationRow> {
   validateProducerDecision(input);
@@ -44,6 +45,7 @@ export async function invalidateCompetencyOutcome(
       'competency_outcome_invalidations',
       input.authorId,
       approvers,
+      tx,
     );
     const source = await tx.$queryRaw<
       Array<{

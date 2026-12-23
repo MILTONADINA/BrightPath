@@ -170,7 +170,12 @@ type AppendInput = PolicyEvidence & {
   stamp?: Prisma.InputJsonObject;
 };
 
-/** Immutable version publication pattern; intent replay precedes CAS, never authorization. */
+/**
+ * Immutable version publication pattern; intent replay precedes CAS, never
+ * authorization. With `approval`, the named-approver question is asked again on
+ * the writing transaction, before the replay lookup, so a nomination withdrawn
+ * meanwhile writes nothing (feature 30 FR-026).
+ */
 export async function appendReceipt(
   deps: PolicyDeps,
   actor: PolicyActor,
@@ -179,6 +184,7 @@ export async function appendReceipt(
     tx: Prisma.TransactionClient,
     previous: Receipt | null,
   ) => Promise<string | null>,
+  approval?: PolicyFamily,
 ) {
   evidenceValid(input);
   if (!Number.isInteger(input.expectedVersion) || input.expectedVersion < 0)
@@ -192,6 +198,17 @@ export async function appendReceipt(
       'alumni-policy',
       [actor.tenantId, actor.organizationId, input.stream],
       async (tx) => {
+        // Returns before any statement writes; the refusal is audited outside.
+        if (
+          approval &&
+          !(await deps.ports.isNamedApprover(
+            actor.organizationId,
+            approval,
+            actor.userId,
+            tx,
+          ))
+        )
+          return null;
         const prior = await tx.alumni_governed_policy_receipts.findFirst({
           where: { ...scope, intent_id: input.intentId },
         });
@@ -240,15 +257,25 @@ export async function appendReceipt(
         return { receipt: row, replayed: false };
       },
     );
-  try {
-    return await attempt();
-  } catch (error) {
-    if (
-      !(error instanceof Prisma.PrismaClientKnownRequestError) ||
-      !['P2002', 'P2034'].includes(error.code)
-    )
-      throw error;
-    // A concurrent duplicate replays; a different stale writer receives the CAS refusal.
-    return attempt();
-  }
+  const appended = async () => {
+    try {
+      return await attempt();
+    } catch (error) {
+      if (
+        !(error instanceof Prisma.PrismaClientKnownRequestError) ||
+        !['P2002', 'P2034'].includes(error.code)
+      )
+        throw error;
+      // A concurrent duplicate replays; a different stale writer receives the CAS refusal.
+      return attempt();
+    }
+  };
+  const outcome = await appended();
+  if (outcome) return outcome;
+  return deny(
+    deps,
+    actor,
+    'ALUMNI_POLICY_NAMED_APPROVER_REQUIRED',
+    approval && approverPrompt(actor, approval),
+  );
 }

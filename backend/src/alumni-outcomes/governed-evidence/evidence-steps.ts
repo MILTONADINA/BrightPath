@@ -111,7 +111,7 @@ export async function publishEvidence(
     where: { ...leafWhere(ctx), id: submissionId, family },
   });
   if (!submission) unavailable('ALUMNI.EVIDENCE.UNAVAILABLE');
-  await assertNamedApprover(approvers, ctx, family, ctx.actorId);
+  await assertNamedApprover(approvers, ctx, family, ctx.actorId, tx);
   if (submission.submitted_by === ctx.actorId) {
     throw new EvidenceApprovalRefusal(
       'ALUMNI.EVIDENCE.SELF_APPROVAL_REFUSED',
@@ -142,7 +142,13 @@ export async function publishEvidence(
   if (receiptDigest(receipt) !== submission.receipt_digest) {
     conflict('ALUMNI.EVIDENCE.SOURCE_CHANGED');
   }
-  await assertNamedApprover(approvers, ctx, family, receipt.policy.publishedBy);
+  await assertNamedApprover(
+    approvers,
+    ctx,
+    family,
+    receipt.policy.publishedBy,
+    tx,
+  );
   const inForce = await tx.alumni_evidence_publications.findFirst({
     where: {
       ...leafWhere(ctx),

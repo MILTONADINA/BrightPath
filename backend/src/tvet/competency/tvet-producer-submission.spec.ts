@@ -25,6 +25,11 @@ const families: ProducerFamily[] = [
   'competency_rule_versions',
   'competency_outcome_invalidations',
 ];
+/** The nomination family each producer family is approved under, as literals. */
+const NOMINATION_FAMILY: Record<string, string> = {
+  competency_rule_versions: 'tvet.competency_rules',
+  competency_outcome_invalidations: 'tvet.evidence_invalidation',
+};
 const review: ProducerReview = {
   intentId: '10000000-0000-4000-8000-000000000030',
   submissionId: '10000000-0000-4000-8000-000000000005',
@@ -99,8 +104,9 @@ describe.each(families)(
       ).resolves.toMatchObject({ id: review.intentId, decision: 'approve' });
       expect(f.approvers.isNamedApprover).toHaveBeenCalledWith(
         ctx.organizationId,
-        family,
+        NOMINATION_FAMILY[family],
         ctx.actorId,
+        f.tx,
       );
       const calls = [...sqlCalls(f.query), ...sqlCalls(f.execute)];
       expect(
@@ -280,8 +286,10 @@ describe.each(families)(
       ).resolves.toEqual({ data: [], next_cursor: null });
       expect(f.approvers.isNamedApprover).toHaveBeenCalledWith(
         ctx.organizationId,
-        family,
+        NOMINATION_FAMILY[family],
         ctx.actorId,
+        // A read writes nothing, so it brings no transaction.
+        undefined,
       );
     });
     it('propagates grant, database and audit failures rather than returning success', async () => {

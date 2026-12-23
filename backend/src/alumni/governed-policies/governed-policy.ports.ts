@@ -1,4 +1,5 @@
-import type { PrismaClient } from '@prisma/client';
+import type { Prisma, PrismaClient } from '@prisma/client';
+import type { ApproverFamily } from '../../approver-grants/approver-families';
 import type { AuditService } from '../../audit/audit.service';
 
 export interface PolicyActor {
@@ -14,10 +15,15 @@ export type PolicyFamily =
 export interface AlumniPolicyPorts {
   admitted(actor: PolicyActor, operation: string): Promise<boolean>;
   canPreparePolicy(actor: PolicyActor, family: PolicyFamily): Promise<boolean>;
+  /**
+   * A caller that writes on the answer passes its own transaction (feature 30
+   * FR-026). PolicyFamily adds the two names approver-grants round 4 lists.
+   */
   isNamedApprover(
     schoolOrInstitutionId: string,
-    family: PolicyFamily,
+    family: ApproverFamily | PolicyFamily,
     personId: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean>;
   /** The one school this person holds the family's capability in, or null. */
   actingOrganizationId(

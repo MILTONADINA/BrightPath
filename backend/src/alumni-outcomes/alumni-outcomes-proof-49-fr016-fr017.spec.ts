@@ -9,7 +9,11 @@ import {
   THROTTLER_TTL,
 } from '@nestjs/throttler/dist/throttler.constants';
 import { ErrorCode } from '../common/errors/error-codes';
-import { asDouble } from '../common/testing/prisma-double.spec-helper';
+import { prismaClientDouble } from '../common/testing/prisma-double.spec-helper';
+import {
+  unboundEvidence,
+  versionInForce,
+} from './governed-evidence/evidence-double.spec-helper';
 import {
   ALUMNI_OUTCOMES_REGISTER,
   GLOBAL_AC_COLUMNS,
@@ -110,14 +114,15 @@ describe('feature 49 FR-016 and FR-017 row proofs', () => {
     const prisma = {
       $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
     };
-    const evidence = {
-      findInForce: jest
-        .fn()
-        .mockResolvedValue({ as_of: new Date('2026-11-01'), data: null }),
-    };
+    const evidence = unboundEvidence();
+    jest
+      .spyOn(evidence, 'findInForce')
+      .mockResolvedValue(
+        versionInForce({ as_of: new Date('2026-11-01'), data: null }),
+      );
     const service = new AlumniGeographyService(
-      asDouble(prisma),
-      asDouble(evidence),
+      prismaClientDouble(prisma),
+      evidence,
     );
     const log = jest
       .spyOn(Logger.prototype, 'log')

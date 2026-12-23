@@ -94,6 +94,7 @@ export class AlumniQuietHoursService {
         });
         return row.id;
       },
+      'alumni.quiet_hours',
     );
   }
 

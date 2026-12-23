@@ -8,12 +8,13 @@ import { requestDigest } from '../alumni-outcomes-intent.helper';
 import { recordAlumniOutcomesSignal } from '../alumni-outcomes-scope.helper';
 import type { AlumniOutcomesContext } from '../alumni-outcomes-scope.helper';
 import type {
-  ApproverFamily,
+  EvidenceApproverFamily,
   EvidenceFamily,
   NamedEvidenceApprover,
   SourceMember,
   VerifiedEvidence,
 } from './evidence-contract';
+import type { Prisma } from '@prisma/client';
 import type { AlumniOutcomeField } from '../alumni-outcome-grants.port';
 
 const SIGNAL = 'alumni_evidence_refused_total';
@@ -57,7 +58,7 @@ export class EvidenceApprovalRefusal extends ForbiddenException {
   constructor(
     code: string,
     ctx: AlumniOutcomesContext,
-    family: ApproverFamily,
+    family: EvidenceApproverFamily,
   ) {
     super({
       code,
@@ -76,11 +77,12 @@ export class EvidenceApprovalRefusal extends ForbiddenException {
 export async function assertNamedApprover(
   approvers: NamedEvidenceApprover,
   ctx: AlumniOutcomesContext,
-  family: ApproverFamily,
+  family: EvidenceApproverFamily,
   personId: string,
+  tx: Prisma.TransactionClient,
 ): Promise<void> {
   if (
-    !(await approvers.isNamedApprover(ctx.organizationId, family, personId))
+    !(await approvers.isNamedApprover(ctx.organizationId, family, personId, tx))
   ) {
     throw new EvidenceApprovalRefusal(
       'ALUMNI.EVIDENCE.NAMED_APPROVER_REQUIRED',

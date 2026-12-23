@@ -17,7 +17,8 @@ import {
   type AlumniJobsCommunityPorts,
 } from './alumni-jobs-community.ports';
 import { createJobPosting } from './alumni-job-postings.helper';
-import { asDouble } from '../common/testing/prisma-double.spec-helper';
+import { prismaClientDouble } from '../common/testing/prisma-double.spec-helper';
+import { auditOver } from './alumni-doubles.spec-helper';
 import {
   findVisiblePosting,
   listVisibleJobs,
@@ -120,16 +121,17 @@ function setup(portOverrides: Partial<AlumniJobsCommunityPorts> = {}) {
     deliver: jest.fn(async () => 'SENT' as const),
     ...portOverrides,
   };
+  const deps: AlumniJcDeps = {
+    prisma: prismaClientDouble(prisma),
+    audit: auditOver(audit.logAwait),
+    ports,
+    policyPorts: ADMITTED_PORTS,
+  };
   return {
     prisma,
     audit,
     ports,
-    deps: asDouble<AlumniJcDeps>({
-      prisma,
-      audit,
-      ports,
-      policyPorts: ADMITTED_PORTS,
-    }),
+    deps,
   };
 }
 

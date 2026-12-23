@@ -57,11 +57,11 @@ async function invalidationSource(
 /** J162: reviewer read others can bind to, retaining original rule + outcome.
  * Award records remain independent immutable human decisions, never rewritten.
  */
-export async function readInvalidationReview(
-  store: ProducerStore,
+export async function readInvalidationReview<Tx extends ProducerTx>(
+  store: ProducerStore<Tx>,
   ctx: ProducerContext,
   invalidationId: string,
-  approvers: NamedProducerApprovers = refusingProducerApprovers,
+  approvers: NamedProducerApprovers<Tx> = refusingProducerApprovers,
   beforeId?: string,
 ) {
   await requireProducerApprover(
@@ -92,11 +92,11 @@ export async function readInvalidationReview(
 /** Retained downstream review receipt: provenance and follow-up, not automatic
  * re-evaluation or an award correction. Reuses tvet-logbook-correct.helper.ts:47-76.
  */
-export async function recordInvalidationReview(
-  store: ProducerStore,
+export async function recordInvalidationReview<Tx extends ProducerTx>(
+  store: ProducerStore<Tx>,
   ctx: ProducerContext,
   input: InvalidationReview,
-  approvers: NamedProducerApprovers = refusingProducerApprovers,
+  approvers: NamedProducerApprovers<Tx> = refusingProducerApprovers,
 ) {
   if (
     !input.reason.trim() ||
@@ -113,6 +113,7 @@ export async function recordInvalidationReview(
       'competency_outcome_invalidations',
       source.author_id,
       approvers,
+      tx,
     );
     if (source.subject_id === ctx.actorId)
       producerRefusal('COMPETENCY.INVALIDATION.SOURCE_REQUIRED');

@@ -8,7 +8,7 @@ import {
 import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AlumniStatsService } from './alumni-stats.service';
-import { asDouble } from '../common/testing/prisma-double.spec-helper';
+import { prismaClientDouble } from '../common/testing/prisma-double.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
@@ -350,9 +350,10 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL primitive', () => {
       $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
     };
     // The real governed reader with the release admitted and one version in force.
+    const client = prismaClientDouble(prisma);
     const service = new F49MetricsService(
-      asDouble(prisma),
-      new F49EvidenceService(asDouble(prisma), undefined, undefined, {
+      client,
+      new F49EvidenceService(client, undefined, undefined, {
         isAdmitted: async () => true,
       }),
     );

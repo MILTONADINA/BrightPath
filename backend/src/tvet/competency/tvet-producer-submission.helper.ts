@@ -95,11 +95,11 @@ export async function submitProducerRequest(
 /** Independent reviewer acts on the stored request, never a replacement payload.
  * Effect + immutable review + audit commit together; rejection creates no effect.
  */
-export async function reviewProducerRequest(
-  store: ProducerStore,
+export async function reviewProducerRequest<Tx extends ProducerTx>(
+  store: ProducerStore<Tx>,
   ctx: ProducerContext,
   review: ProducerReview,
-  approvers: NamedProducerApprovers = refusingProducerApprovers,
+  approvers: NamedProducerApprovers<Tx> = refusingProducerApprovers,
   expectedFamily?: ProducerFamily,
 ) {
   if (
@@ -114,8 +114,20 @@ export async function reviewProducerRequest(
     const row = await loadProducerSubmission(tx, ctx, review.submissionId);
     if (expectedFamily && row.family !== expectedFamily)
       throw new NotFoundException('Not found');
-    await assertProducerNamedDrafter(ctx, row.family, row.author_id, approvers);
-    await requireProducerApprover(ctx, row.family, row.author_id, approvers);
+    await assertProducerNamedDrafter(
+      ctx,
+      row.family,
+      row.author_id,
+      approvers,
+      tx,
+    );
+    await requireProducerApprover(
+      ctx,
+      row.family,
+      row.author_id,
+      approvers,
+      tx,
+    );
     const prior = await tx.$queryRaw<ProducerReviewRow[]>(Prisma.sql`
       SELECT id,submission_id,decision,request_digest FROM public.tvet_producer_reviews
       WHERE tenant_id=${ctx.tenantId}::uuid AND organization_id=${ctx.organizationId}::uuid
@@ -138,7 +150,9 @@ export async function reviewProducerRequest(
     // The person concerned takes no part in a rejection either.
     await assertProducerDraft(tx, ctx, stored);
     if (review.decision === 'approve') {
-      const atomicStore: ProducerStore = { $transaction: (work) => work(tx) };
+      const atomicStore: ProducerStore<Tx> = {
+        $transaction: (work) => work(tx),
+      };
       await applyProducerEffect(atomicStore, ctx, stored, approvers);
     }
     const created = await tx.$queryRaw<ProducerReviewRow[]>(Prisma.sql`
@@ -158,12 +172,12 @@ export async function reviewProducerRequest(
 /** Exact retained request/review page. Creator sees only their own; reviewers
  * require the family port. UUID cursor is stable, exclusive and max 100.
  */
-export async function listProducerRequests(
-  store: ProducerStore,
+export async function listProducerRequests<Tx extends ProducerTx>(
+  store: ProducerStore<Tx>,
   ctx: ProducerContext,
   family: ProducerFamily,
   query: { afterId?: string; limit?: number; own?: boolean },
-  approvers: NamedProducerApprovers = refusingProducerApprovers,
+  approvers: NamedProducerApprovers<Tx> = refusingProducerApprovers,
 ) {
   if (!query.own) await requireProducerApprover(ctx, family, '', approvers);
   const limit = query.limit ?? 25;

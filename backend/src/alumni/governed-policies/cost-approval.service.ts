@@ -94,6 +94,7 @@ export class AlumniCostApprovalService {
         });
         return row.id;
       },
+      FAMILY,
     );
   }
 
@@ -121,6 +122,7 @@ export class AlumniCostApprovalService {
           unavailable('ALUMNI_COST_APPROVAL_NOT_CURRENT');
         return Promise.resolve(previous.target_id);
       },
+      FAMILY,
     );
   }
 

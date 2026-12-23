@@ -67,21 +67,22 @@ export async function assertQualificationSubject(
     });
 }
 
-export async function publishAssessorQualification(
-  store: ProducerStore,
+export async function publishAssessorQualification<Tx extends ProducerTx>(
+  store: ProducerStore<Tx>,
   ctx: ProducerContext,
   input: AssessorQualificationChange,
-  approvers: NamedProducerApprovers = refusingProducerApprovers,
+  approvers: NamedProducerApprovers<Tx> = refusingProducerApprovers,
 ): Promise<void> {
   validateProducerDecision(input);
-  await requireProducerApprover(
-    ctx,
-    'competency_assessor_qualifications',
-    input.authorId,
-    approvers,
-  );
   await store.$transaction(async (tx) => {
     await lockProducer(tx, ctx, 'competency_assessor_qualifications');
+    await requireProducerApprover(
+      ctx,
+      'competency_assessor_qualifications',
+      input.authorId,
+      approvers,
+      tx,
+    );
     await assertQualificationSubject(tx, ctx, input, [
       ctx.actorId,
       input.authorId,

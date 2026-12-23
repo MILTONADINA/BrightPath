@@ -9,6 +9,7 @@ import {
   NoEvidenceReleaseAdmission,
   NoNamedEvidenceApprover,
   UnavailableEvidenceReceipts,
+  withHeldApprover,
 } from './evidence-contract';
 import { isNotInForce, unavailable } from './evidence-guard';
 import {
@@ -52,8 +53,13 @@ export class GovernedAlumniEvidenceService {
     submissionId: string,
   ) {
     await this.admit(ctx, family);
-    return serializableStep(this.prisma, (tx) =>
-      publishEvidence(tx, ctx, family, submissionId, this.bindings()),
+    return withHeldApprover(this.approvers, (approvers) =>
+      serializableStep(this.prisma, (tx) =>
+        publishEvidence(tx, ctx, family, submissionId, {
+          ...this.bindings(),
+          approvers,
+        }),
+      ),
     );
   }
 

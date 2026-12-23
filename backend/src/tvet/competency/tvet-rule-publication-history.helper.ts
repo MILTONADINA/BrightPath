@@ -1,11 +1,13 @@
 import { ForbiddenException, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
+  PRODUCER_APPROVER_FAMILY,
   refusingProducerApprovers,
   producerRefusal,
   type NamedProducerApprovers,
   type ProducerContext,
   type ProducerStore,
+  type ProducerTx,
 } from './tvet-producer-governance.helper';
 
 const historyLogger = new Logger('CompetencyRuleHistory');
@@ -33,16 +35,16 @@ export interface RulePublicationHistoryRow {
  * The caller must supply its server-resolved tenant and operational leaf scope.
  * This internal projection neither mounts an operation nor admits a release.
  */
-export async function listCompetencyRulePublications(
-  store: ProducerStore,
+export async function listCompetencyRulePublications<Tx extends ProducerTx>(
+  store: ProducerStore<Tx>,
   ctx: ProducerContext,
   query: RulePublicationHistoryQuery,
-  approvers: NamedProducerApprovers = refusingProducerApprovers,
+  approvers: NamedProducerApprovers<Tx> = refusingProducerApprovers,
 ) {
   if (
     !(await approvers.isNamedApprover(
       ctx.organizationId,
-      'competency_rule_versions',
+      PRODUCER_APPROVER_FAMILY.competency_rule_versions,
       ctx.actorId,
     ))
   ) {

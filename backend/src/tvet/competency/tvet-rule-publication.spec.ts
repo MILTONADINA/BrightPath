@@ -62,8 +62,9 @@ describe('J160 immutable competency rule publication', () => {
     ).resolves.toMatchObject({ id: i.intentId, version_no: 1 });
     expect(f.approvers.isNamedApprover).toHaveBeenCalledWith(
       ctx.organizationId,
-      'competency_rule_versions',
+      'tvet.competency_rules',
       ctx.actorId,
+      f.tx,
     );
     const queries = sqlCalls(f.query);
     for (const q of queries) {

@@ -5,6 +5,7 @@ import {
   NamedEvidenceApprover,
   NoEvidenceReleaseAdmission,
   NoNamedEvidenceApprover,
+  withHeldApprover,
 } from './governed-evidence/evidence-contract';
 import { unavailable } from './governed-evidence/evidence-guard';
 import { serializableStep } from './governed-evidence/evidence-history';
@@ -36,8 +37,10 @@ export class AlumniWirePrerequisitesService {
 
   async publish(ctx: AlumniOutcomesContext, id: string) {
     await this.admit(ctx);
-    return serializableStep(this.prisma, (tx) =>
-      publishWirePrerequisite(tx, ctx, id, this.approvers, this.clock()),
+    return withHeldApprover(this.approvers, (approvers) =>
+      serializableStep(this.prisma, (tx) =>
+        publishWirePrerequisite(tx, ctx, id, approvers, this.clock()),
+      ),
     );
   }
 

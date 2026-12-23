@@ -1,5 +1,7 @@
 import { ErrorCode } from '../common/errors';
-import { asDouble } from '../common/testing/prisma-double.spec-helper';
+import { prismaClientDouble } from '../common/testing/prisma-double.spec-helper';
+import { auditOver } from './alumni-doubles.spec-helper';
+import { UNCONFIGURED_ALUMNI_JOBS_COMMUNITY_PORTS } from './alumni-jobs-community.ports';
 import {
   ALUMNI_DISPATCH_BATCH_MAX,
   enqueuePurposeMessage,
@@ -66,9 +68,14 @@ function harness(
     deliver: jest.fn(async () => (over.outcome ?? 'SENT') as never),
     hasCapability: jest.fn(async () => true),
   };
-  const deps = { prisma, audit, ports, policyPorts: ADMITTED_PORTS };
+  const deps: Parameters<typeof runAlumniDispatchBatch>[0] = {
+    prisma: prismaClientDouble(prisma),
+    audit: auditOver(audit.logAwait),
+    ports: { ...UNCONFIGURED_ALUMNI_JOBS_COMMUNITY_PORTS, ...ports },
+    policyPorts: ADMITTED_PORTS,
+  };
   return {
-    deps: asDouble<Parameters<typeof runAlumniDispatchBatch>[0]>(deps),
+    deps,
     dispatches,
     audit,
     ports,

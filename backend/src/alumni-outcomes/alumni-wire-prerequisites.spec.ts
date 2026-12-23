@@ -13,7 +13,7 @@ import {
   reviewer,
 } from './governed-evidence/evidence-fixtures.spec';
 import { AlumniWiresService } from './alumni-wires.service';
-import { asDouble } from '../common/testing/prisma-double.spec-helper';
+import { prismaClientDouble } from '../common/testing/prisma-double.spec-helper';
 import { AlumniWirePrerequisitesService } from './alumni-wire-prerequisites.service';
 import type { AlumniOutcomesContext } from './alumni-outcomes-scope.helper';
 
@@ -46,11 +46,15 @@ function draftBody(intent: number, extra: Record<string, unknown> = {}) {
 async function world() {
   const h = await build();
   const service = new AlumniWirePrerequisitesService(
-    asDouble(h.prisma),
+    prismaClientDouble(h.prisma),
     h.approvers,
     h.admission,
   );
-  return { h, service, wires: new AlumniWiresService(asDouble(h.prisma)) };
+  return {
+    h,
+    service,
+    wires: new AlumniWiresService(prismaClientDouble(h.prisma)),
+  };
 }
 type World = Awaited<ReturnType<typeof world>>;
 
@@ -121,6 +125,7 @@ describe('FR-018 wire prerequisite lifecycle', () => {
       ctx.organizationId,
       'WIRE_PREREQUISITE',
       reviewer.actorId,
+      w.h.tx,
     );
     expect(w.h.tx.alumni_evidence_publications.rows).toEqual([
       expect.objectContaining({
@@ -158,7 +163,7 @@ describe('FR-018 wire prerequisite lifecycle', () => {
   it('AC3 a one-person school drafts, and only the publish step is refused by the default approver binding', async () => {
     const h = await build();
     const service = new AlumniWirePrerequisitesService(
-      asDouble(h.prisma),
+      prismaClientDouble(h.prisma),
       new NoNamedEvidenceApprover(),
       h.admission,
     );
@@ -199,7 +204,7 @@ describe('FR-018 wire prerequisite lifecycle', () => {
     const w = await world();
     let clock = new Date('2026-12-01T00:00:00Z');
     const service = new AlumniWirePrerequisitesService(
-      asDouble(w.h.prisma),
+      prismaClientDouble(w.h.prisma),
       w.h.approvers,
       w.h.admission,
       () => clock,
@@ -303,7 +308,9 @@ describe('FR-018 wire prerequisite lifecycle', () => {
 
   it('AC6 draft, publish and list refuse in a release that has not admitted them', async () => {
     const h = await build();
-    const service = new AlumniWirePrerequisitesService(asDouble(h.prisma));
+    const service = new AlumniWirePrerequisitesService(
+      prismaClientDouble(h.prisma),
+    );
     const refused = coded('ALUMNI.EVIDENCE.RELEASE_DISABLED');
     await expect(service.draft(ctx, draftBody(1))).rejects.toMatchObject(
       refused,

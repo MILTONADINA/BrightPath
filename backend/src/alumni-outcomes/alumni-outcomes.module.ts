@@ -28,10 +28,12 @@ import {
   NAMED_EVIDENCE_APPROVER,
   NamedEvidenceApprover,
   NoEvidenceReleaseAdmission,
-  NoNamedEvidenceApprover,
   UnavailableEvidenceReceipts,
 } from './governed-evidence/evidence-contract';
 import { GovernedAlumniEvidenceService } from './governed-evidence/governed-alumni-evidence.service';
+import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
+import { NamedApproverService } from '../approver-grants/named-approver.service';
+import { evidenceApprovers } from './governed-evidence/evidence-approver.binding';
 
 /**
  * Feature 49 (BPB-ALUMNI-OUTCOMES-INTERNATIONAL). Non-activating: every route
@@ -41,7 +43,7 @@ import { GovernedAlumniEvidenceService } from './governed-evidence/governed-alum
  * `/alumni/:id`.
  */
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, ApproverGrantsModule],
   controllers: [
     AlumniMetricsController,
     AlumniOutcomeReportsController,
@@ -63,9 +65,14 @@ import { GovernedAlumniEvidenceService } from './governed-evidence/governed-alum
       provide: ALUMNI_OUTCOME_GRANT_READER,
       useClass: NoAlumniOutcomeGrantsReader,
     },
-    // Governed evidence: all three default bindings refuse (FR-016).
+    // Governed evidence: the receipt and release bindings refuse (FR-016); the
+    // approver is the school-named grant (FR-018), request scoped.
     { provide: EVIDENCE_RECEIPT_READER, useClass: UnavailableEvidenceReceipts },
-    { provide: NAMED_EVIDENCE_APPROVER, useClass: NoNamedEvidenceApprover },
+    {
+      provide: NAMED_EVIDENCE_APPROVER,
+      inject: [NamedApproverService, PrismaService],
+      useFactory: evidenceApprovers,
+    },
     {
       provide: EVIDENCE_RELEASE_ADMISSION,
       useClass: NoEvidenceReleaseAdmission,
@@ -86,7 +93,7 @@ import { GovernedAlumniEvidenceService } from './governed-evidence/governed-alum
       ) =>
         new GovernedAlumniEvidenceService(prisma, reader, approvers, admission),
     },
-    // FR-018: the same refusing approver and release bindings.
+    // FR-018: the same approver and release bindings.
     {
       provide: AlumniWirePrerequisitesService,
       inject: [

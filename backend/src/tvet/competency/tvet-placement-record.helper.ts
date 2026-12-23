@@ -51,21 +51,22 @@ export async function assertPlacementRecordSource(
     producerRefusal('PLACEMENT.RECORD.PARTNER_MISMATCH');
 }
 
-export async function publishPlacementRecord(
-  store: ProducerStore,
+export async function publishPlacementRecord<Tx extends ProducerTx>(
+  store: ProducerStore<Tx>,
   ctx: ProducerContext,
   input: PlacementRecordPublication,
-  approvers: NamedProducerApprovers = refusingProducerApprovers,
+  approvers: NamedProducerApprovers<Tx> = refusingProducerApprovers,
 ): Promise<void> {
   validateProducerDecision(input);
-  await requireProducerApprover(
-    ctx,
-    'placement_records',
-    input.authorId,
-    approvers,
-  );
   await store.$transaction(async (tx) => {
     await lockProducer(tx, ctx, 'placement_records');
+    await requireProducerApprover(
+      ctx,
+      'placement_records',
+      input.authorId,
+      approvers,
+      tx,
+    );
     await assertPlacementRecordSource(tx, ctx, input, [
       ctx.actorId,
       input.authorId,

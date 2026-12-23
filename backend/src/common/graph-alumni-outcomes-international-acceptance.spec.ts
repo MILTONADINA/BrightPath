@@ -12,7 +12,7 @@
  */
 import { ErrorCode } from './errors/error-codes';
 import { DomainException } from './errors/domain.exception';
-import { asDouble } from './testing/prisma-double.spec-helper';
+import { prismaClientDouble } from './testing/prisma-double.spec-helper';
 import { completionPolicyInput } from './graph-alumni-outcomes-international-policy-helper';
 import { AlumniMetricsService } from '../alumni-outcomes/alumni-metrics.service';
 import { AlumniEmploymentOutcomesService } from '../alumni-outcomes/alumni-employment-outcomes.service';
@@ -90,6 +90,20 @@ function prismaDouble(
   };
 }
 
+/**
+ * A real client over the delegates the metric, geography and journey readers
+ * use; a delegate a world does not declare stays undefined.
+ */
+function clientOver(double: Double) {
+  return prismaClientDouble({
+    alumni_evidence_publications: double.alumni_evidence_publications,
+    alumni_journey_evidence: double.alumni_journey_evidence,
+    alumni_metric_definitions: double.alumni_metric_definitions,
+    alumni_metric_values: double.alumni_metric_values,
+    $transaction: double.$transaction,
+  });
+}
+
 async function codeOf(run: () => unknown): Promise<string | undefined> {
   try {
     await run();
@@ -139,9 +153,9 @@ function publications(rows: Record<string, unknown>[]) {
 }
 
 /** The real governed reader, release admitted, over the same double. */
-function evidenceOver(prisma: unknown) {
+function evidenceOver(prisma: Double) {
   return new GovernedAlumniEvidenceService(
-    asDouble(prisma),
+    clientOver(prisma),
     undefined,
     undefined,
     { isAdmitted: async () => true },
@@ -227,7 +241,10 @@ function geographyWorld(
   });
   return {
     prisma,
-    service: new AlumniGeographyService(asDouble(prisma), evidenceOver(prisma)),
+    service: new AlumniGeographyService(
+      clientOver(prisma),
+      evidenceOver(prisma),
+    ),
   };
 }
 
@@ -389,7 +406,7 @@ function metricsWorld(
   );
   return {
     prisma,
-    service: new AlumniMetricsService(asDouble(prisma), evidenceOver(prisma)),
+    service: new AlumniMetricsService(clientOver(prisma), evidenceOver(prisma)),
   };
 }
 
@@ -631,9 +648,9 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL acceptance', () => {
       ]),
     };
     const page = await new AlumniJourneysService(
-      asDouble(prisma),
+      clientOver(prisma),
       evidenceOver(prisma),
-    ).list(CTX, asDouble({ organization_id: CTX.organizationId }));
+    ).list(CTX, { organization_id: CTX.organizationId });
     expect(page.claims_on_page.map((c) => c.claim)).toEqual([
       ...ALUMNI_RELEASE_CLAIMS,
     ]);

@@ -1,23 +1,29 @@
-import type { ApproverFamily } from '../../approver-grants/approver-families';
+import { APPROVER_FAMILIES } from '../../approver-grants/approver-families';
 import type { NamedApproverService } from '../../approver-grants/named-approver.service';
-import type { NamedProducerApprovers } from './tvet-producer-governance.helper';
+import {
+  PRODUCER_APPROVER_FAMILY,
+  type NamedProducerApprovers,
+  type ProducerApproverFamily,
+} from './tvet-producer-governance.helper';
 
-/** Request families with a listed nomination family. Any other keeps refusing. */
-const NOMINATION_FAMILIES: ReadonlyMap<string, ApproverFamily> = new Map([
-  ['competency_rule_versions', 'tvet.competency_rules'],
-  ['competency_outcome_invalidations', 'tvet.evidence_invalidation'],
-]);
+/** The families this module may ask for; no other listed family is reachable. */
+const TVET_FAMILIES: ReadonlySet<ProducerApproverFamily> = new Set(
+  Object.values(PRODUCER_APPROVER_FAMILY),
+);
 
-/** Binds the J160/J162 approver port to the school-named grant (FR-022). */
+/**
+ * Binds the J160/J161/J162 and J085 approver port to the school-named grant
+ * (FR-022, feature 92 FR-018). A family not yet on the closed list is refused
+ * here, so it never reaches the adapter as an unknown family.
+ */
 export function tvetProducerApprovers(
   named: Pick<NamedApproverService, 'isNamedApprover'>,
 ): NamedProducerApprovers {
   return {
-    isNamedApprover: (schoolOrInstitutionId, family, personId) => {
-      const listed = NOMINATION_FAMILIES.get(family);
-      return listed
-        ? named.isNamedApprover(schoolOrInstitutionId, listed, personId)
-        : Promise.resolve(false);
-    },
+    isNamedApprover: (schoolOrInstitutionId, family, personId, tx) =>
+      TVET_FAMILIES.has(family) &&
+      APPROVER_FAMILIES.some((listed) => listed === family)
+        ? named.isNamedApprover(schoolOrInstitutionId, family, personId, tx)
+        : Promise.resolve(false),
   };
 }

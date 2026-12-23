@@ -10,7 +10,7 @@ import {
   undeclaredResponseKeys,
 } from '../common/validation/response-projection';
 import { PrismaService } from '../prisma/prisma.service';
-import { asDouble } from '../common/testing/prisma-double.spec-helper';
+import { prismaClientDouble } from '../common/testing/prisma-double.spec-helper';
 import {
   build,
   ctx,
@@ -112,28 +112,23 @@ describe('FR-018 wire prerequisite routes', () => {
   });
 
   it('AC6 each route passes the caller tenant and leaf school to the lifecycle', async () => {
-    const service = {
-      draft: jest.fn(),
-      publish: jest.fn(),
-      list: jest.fn(),
-    };
-    const controller = new AlumniWirePrerequisitesController(asDouble(service));
-    await controller.draft(BODY, asDouble(request));
-    await controller.publish(
-      ID,
-      { organization_id: SCHOOL },
-      asDouble(request),
-    );
-    await controller.list({ organization_id: SCHOOL }, asDouble(request));
-    expect(service.draft).toHaveBeenCalledWith(CTX, BODY);
-    expect(service.publish).toHaveBeenCalledWith(CTX, ID);
-    expect(service.list).toHaveBeenCalledWith(CTX, {
+    const service = new AlumniWirePrerequisitesService(prismaClientDouble({}));
+    const draft = jest.spyOn(service, 'draft').mockImplementation();
+    const publish = jest.spyOn(service, 'publish').mockImplementation();
+    const list = jest.spyOn(service, 'list').mockImplementation();
+    const controller = new AlumniWirePrerequisitesController(service);
+    await controller.draft(BODY, request);
+    await controller.publish(ID, { organization_id: SCHOOL }, request);
+    await controller.list({ organization_id: SCHOOL }, request);
+    expect(draft).toHaveBeenCalledWith(CTX, BODY);
+    expect(publish).toHaveBeenCalledWith(CTX, ID);
+    expect(list).toHaveBeenCalledWith(CTX, {
       organization_id: SCHOOL,
     });
     await expect(async () =>
       controller.list(
         { organization_id: '00000000-0000-4000-8000-000000000099' },
-        asDouble(request),
+        request,
       ),
     ).rejects.toThrow();
   });
@@ -141,7 +136,7 @@ describe('FR-018 wire prerequisite routes', () => {
   it('AC6 each route projects exactly what the lifecycle returns onto its response DTO', async () => {
     const h = await build();
     const service = new AlumniWirePrerequisitesService(
-      asDouble(h.prisma),
+      prismaClientDouble(h.prisma),
       h.approvers,
       h.admission,
     );
@@ -199,9 +194,9 @@ describe('FR-018 wire prerequisite routes', () => {
       .overrideProvider(PrismaService)
       .useValue({ $transaction: jest.fn() })
       .compile();
-    await expect(
-      module.get(AlumniWirePrerequisitesService).draft(CTX, BODY),
-    ).rejects.toMatchObject({
+    // Request scoped since the approver is bound to the grant adapter.
+    const service = await module.resolve(AlumniWirePrerequisitesService);
+    await expect(service.draft(CTX, BODY)).rejects.toMatchObject({
       response: { code: 'ALUMNI.EVIDENCE.RELEASE_DISABLED' },
     });
   });

@@ -12,6 +12,7 @@ import {
   type ProducerContext,
   type ProducerDecision,
   type ProducerStore,
+  type ProducerTx,
 } from './tvet-producer-governance.helper';
 import { parseTvetCompetencyRule } from './tvet-competency-rule-parse';
 
@@ -68,11 +69,11 @@ export function assertCompetencyPublicationCurrent(
  * or reclassifying an existing unit, attempt, outcome or award.
  * Pattern: institution-rules-certification.service.ts:79-107 (version append).
  */
-export async function publishCompetencyRule(
-  store: ProducerStore,
+export async function publishCompetencyRule<Tx extends ProducerTx>(
+  store: ProducerStore<Tx>,
   ctx: ProducerContext,
   input: CompetencyRulePublication,
-  approvers: NamedProducerApprovers = refusingProducerApprovers,
+  approvers: NamedProducerApprovers<Tx> = refusingProducerApprovers,
 ): Promise<PublishedRule> {
   validateProducerDecision(input);
   if (
@@ -99,6 +100,7 @@ export async function publishCompetencyRule(
       'competency_rule_versions',
       input.authorId,
       approvers,
+      tx,
     );
     const existing = await tx.$queryRaw<PublishedRule[]>(Prisma.sql`
       SELECT id, version_no, definition FROM public.competency_rule_versions

@@ -27,8 +27,9 @@ describe('J162 append-only outcome invalidation', () => {
     ).resolves.toMatchObject({ id: i.intentId, outcome_id: i.outcomeId });
     expect(f.approvers.isNamedApprover).toHaveBeenCalledWith(
       ctx.organizationId,
-      'competency_outcome_invalidations',
+      'tvet.evidence_invalidation',
       ctx.actorId,
+      f.tx,
     );
     expect(f.audit).toHaveBeenCalledWith({
       data: expect.objectContaining({

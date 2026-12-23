@@ -17,9 +17,29 @@ import { AlumniOutcomesModule } from './alumni-outcomes.module';
 import { AlumniWirePrerequisitesController } from './alumni-wire-prerequisites.controller';
 import {
   NAMED_EVIDENCE_APPROVER,
-  type ApproverFamily,
+  type EvidenceApproverFamily,
   type NamedEvidenceApprover,
 } from './governed-evidence/evidence-contract';
+
+// The "no listed nomination family" cases hold the closed list without the four
+// names approver-grants round 4 adds, before and after it joins.
+jest.mock('../approver-grants/approver-families', () => {
+  const actual = jest.requireActual<
+    typeof import('../approver-grants/approver-families')
+  >('../approver-grants/approver-families');
+  const pending = [
+    'METRIC_VALUES',
+    'GEOGRAPHY',
+    'JOURNEY',
+    'WIRE_PREREQUISITE',
+  ];
+  return {
+    ...actual,
+    APPROVER_FAMILIES: actual.APPROVER_FAMILIES.filter(
+      (family: string) => !pending.includes(family),
+    ),
+  };
+});
 
 /** Only what other modules own is mocked; a missing alumni provider still fails. */
 const outsideThisModule = (token: unknown) =>
@@ -50,7 +70,7 @@ describe('AlumniOutcomesModule wiring (feature 49 FR-018)', () => {
     await module.close();
   });
 
-  it.each<ApproverFamily>([
+  it.each<EvidenceApproverFamily>([
     'METRIC_VALUES',
     'GEOGRAPHY',
     'JOURNEY',
@@ -63,9 +83,17 @@ describe('AlumniOutcomesModule wiring (feature 49 FR-018)', () => {
       for (const listed of APPROVER_FAMILIES)
         w.nominated({ operations: [approverOperation(listed)] });
       const module = await compiled(w);
-      const port = module.get<NamedEvidenceApprover>(NAMED_EVIDENCE_APPROVER, {
-        strict: false,
-      });
+      // Request scoped since the port is bound to the grant adapter.
+      const context = ContextIdFactory.create();
+      module.registerRequestByContextId(
+        { user: { tenant_id: TENANT } },
+        context,
+      );
+      const port = await module.resolve<NamedEvidenceApprover>(
+        NAMED_EVIDENCE_APPROVER,
+        context,
+        { strict: false },
+      );
       await expect(port.isNamedApprover(SCHOOL, family, PERSON)).resolves.toBe(
         false,
       );

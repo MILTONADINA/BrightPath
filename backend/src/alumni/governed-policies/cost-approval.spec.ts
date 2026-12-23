@@ -4,7 +4,7 @@ import { AlumniCostApprovalService } from './cost-approval.service';
 import { AlumniCostApprovalController } from './cost-approval.controller';
 import { CostApprovalRequestDto } from './cost-approval.dto';
 import { REFUSED_ALUMNI_POLICY_PORTS } from './governed-policy.ports';
-import { asDouble } from '../../common/testing/prisma-double.spec-helper';
+import { auditOver } from '../alumni-doubles.spec-helper';
 import {
   ACTOR,
   APPROVER,
@@ -286,8 +286,8 @@ it('AC5 J174 refuses every step in a release runtime until admitted and bound', 
   await refused(service.revoke(APPROVER, revocation), off);
   await refused(service.list(ACTOR, {}), off);
   const controller = new AlumniCostApprovalController(
-    asDouble(f.deps.prisma),
-    asDouble(f.deps.audit),
+    f.prisma,
+    auditOver(f.audit.logAwait),
     REFUSED_ALUMNI_POLICY_PORTS,
   );
   await refused(
@@ -303,8 +303,8 @@ it('AC5 J174 refuses every step in a release runtime until admitted and bound', 
 it('AC5 J174 routes act for the server-resolved school and validate their DTOs', async () => {
   const f = fixture();
   const controller = new AlumniCostApprovalController(
-    asDouble(f.deps.prisma),
-    asDouble(f.deps.audit),
+    f.prisma,
+    auditOver(f.audit.logAwait),
     f.ports,
   );
   const as = (userId: string) => ({

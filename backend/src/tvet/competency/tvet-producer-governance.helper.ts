@@ -7,18 +7,39 @@ import {
 import { Prisma } from '@prisma/client';
 import { requestDigest } from '../../alumni-outcomes/alumni-outcomes-intent.helper';
 import { auditAlumniOutcomes } from '../../alumni-outcomes/alumni-outcomes-scope.helper';
+import type { ApproverFamily } from '../../approver-grants/approver-families';
+import type { ProducerFamily } from './tvet-producer-submission.types';
 
-/** A2: the shared grant issuer supplies this port; role labels supply no authority. */
-export interface NamedProducerApprovers {
+/** The last two join the closed list with approver-grants round 4 (feature 30). */
+export type ProducerApproverFamily =
+  ApproverFamily | 'competency_assessor_qualifications' | 'placement_records';
+
+/**
+ * The nomination family that approves each producer family (feature 91 FR-022,
+ * feature 92 FR-018). The first two rows are UNCONFIRMED by an owner document.
+ */
+export const PRODUCER_APPROVER_FAMILY: Readonly<
+  Record<ProducerFamily, ProducerApproverFamily>
+> = {
+  competency_rule_versions: 'tvet.competency_rules',
+  competency_outcome_invalidations: 'tvet.evidence_invalidation',
+  competency_assessor_qualifications: 'competency_assessor_qualifications',
+  placement_records: 'placement_records',
+};
+
+/**
+ * A2: the shared grant issuer supplies this port; role labels supply no
+ * authority. A caller that writes on the answer passes its own transaction
+ * (feature 30 FR-026).
+ */
+export interface NamedProducerApprovers<Tx = Prisma.TransactionClient> {
   isNamedApprover(
     schoolOrInstitutionId: string,
-    family: string,
+    family: ProducerApproverFamily,
     personId: string,
+    tx?: Tx,
   ): Promise<boolean>;
 }
-export const refusingProducerApprovers: NamedProducerApprovers = {
-  isNamedApprover: () => Promise.resolve(false),
-};
 const producerLogger = new Logger('GovernedProducer');
 export interface ProducerContext {
   tenantId: string;
@@ -29,8 +50,11 @@ export type ProducerTx = Pick<
   Prisma.TransactionClient,
   '$queryRaw' | '$executeRaw' | 'audit_logs'
 >;
-export interface ProducerStore {
-  $transaction<T>(work: (tx: ProducerTx) => Promise<T>): Promise<T>;
+export const refusingProducerApprovers: NamedProducerApprovers<ProducerTx> = {
+  isNamedApprover: () => Promise.resolve(false),
+};
+export interface ProducerStore<Tx extends ProducerTx = ProducerTx> {
+  $transaction<T>(work: (tx: Tx) => Promise<T>): Promise<T>;
 }
 export interface ProducerDecision {
   intentId: string;
@@ -47,11 +71,12 @@ export function producerRefusal(code: string): never {
       'Not available until the institution supplies the required evidence.',
   });
 }
-export async function requireProducerApprover(
+export async function requireProducerApprover<Tx extends ProducerTx>(
   ctx: ProducerContext,
-  family: string,
+  family: ProducerFamily,
   authorId: string,
-  approvers: NamedProducerApprovers,
+  approvers: NamedProducerApprovers<Tx>,
+  tx?: Tx,
 ): Promise<void> {
   if (ctx.actorId === authorId) {
     producerLogger.warn(
@@ -59,9 +84,13 @@ export async function requireProducerApprover(
     );
     throw new ForbiddenException({ code: 'PRODUCER.SELF_APPROVAL.REFUSED' });
   }
-  if (
-    !(await approvers.isNamedApprover(ctx.organizationId, family, ctx.actorId))
-  ) {
+  const named = await approvers.isNamedApprover(
+    ctx.organizationId,
+    PRODUCER_APPROVER_FAMILY[family],
+    ctx.actorId,
+    tx,
+  );
+  if (!named) {
     producerLogger.warn(
       'producer approval denied code=PRODUCER.NAMED_APPROVER.REQUIRED',
     );

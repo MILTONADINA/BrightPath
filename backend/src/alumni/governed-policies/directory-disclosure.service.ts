@@ -95,6 +95,7 @@ export class AlumniDirectoryDisclosureService {
         });
         return row.id;
       },
+      FAMILY,
     );
   }
 

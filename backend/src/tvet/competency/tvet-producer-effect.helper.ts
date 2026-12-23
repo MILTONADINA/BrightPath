@@ -34,11 +34,12 @@ export async function assertProducerDraft(
 
 /** Feature 91 FR-022 and feature 92 FR-018, ahead of the self-approval refusal:
  * a drafter nobody named (a one-person school) is told to name an approver. */
-export async function assertProducerNamedDrafter(
+export async function assertProducerNamedDrafter<Tx extends ProducerTx>(
   ctx: ProducerContext,
   family: ProducerFamily,
   authorId: string,
-  approvers: NamedProducerApprovers,
+  approvers: NamedProducerApprovers<Tx>,
+  tx: Tx,
 ): Promise<void> {
   if (ctx.actorId !== authorId) return;
   if (
@@ -46,14 +47,14 @@ export async function assertProducerNamedDrafter(
     family === 'placement_records'
   )
     // An empty author asks only whether this actor is named.
-    await requireProducerApprover(ctx, family, '', approvers);
+    await requireProducerApprover(ctx, family, '', approvers, tx);
 }
 
-export async function applyProducerEffect(
-  store: ProducerStore,
+export async function applyProducerEffect<Tx extends ProducerTx>(
+  store: ProducerStore<Tx>,
   ctx: ProducerContext,
   stored: ProducerSubmission,
-  approvers: NamedProducerApprovers,
+  approvers: NamedProducerApprovers<Tx>,
 ): Promise<void> {
   switch (stored.family) {
     case 'competency_rule_versions':

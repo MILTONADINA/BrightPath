@@ -67,6 +67,7 @@ describe.each(families)('%s creator to reviewer lifecycle', (family) => {
       ctx.organizationId,
       family,
       reviewer.actorId,
+      h.tx,
     );
     expect(h.tx.alumni_evidence_publications.rows[0]).toMatchObject({
       submitted_by: ctx.actorId,

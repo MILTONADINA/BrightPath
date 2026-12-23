@@ -54,7 +54,7 @@ describe('J160 retained rule publication review history', () => {
     });
     expect(f.approvers.isNamedApprover).toHaveBeenCalledWith(
       ctx.organizationId,
-      'competency_rule_versions',
+      'tvet.competency_rules',
       ctx.actorId,
     );
     expect(f.query).not.toHaveBeenCalled();

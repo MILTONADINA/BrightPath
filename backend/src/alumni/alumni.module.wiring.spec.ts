@@ -32,6 +32,22 @@ import {
   type PolicyFamily,
 } from './governed-policies/governed-policy.ports';
 
+// The "no listed nomination family" cases hold the closed list without the two
+// names approver-grants round 4 adds, before and after it joins.
+jest.mock('../approver-grants/approver-families', () => {
+  const actual = jest.requireActual<
+    typeof import('../approver-grants/approver-families')
+  >('../approver-grants/approver-families');
+  return {
+    ...actual,
+    APPROVER_FAMILIES: actual.APPROVER_FAMILIES.filter(
+      (family: string) =>
+        family !== 'alumni.directory_disclosure' &&
+        family !== 'alumni.cost_owner',
+    ),
+  };
+});
+
 const POLICY_CONTROLLERS = [
   AlumniDirectoryDisclosurePolicyController,
   AlumniCostApprovalController,

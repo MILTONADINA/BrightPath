@@ -23,6 +23,22 @@ import { TvetAssessorQualificationController } from './tvet-assessor-qualificati
 import { TvetPlacementRecordController } from './tvet-placement-record.controller';
 import { TvetModule } from './tvet.module';
 
+// The "no listed nomination family" cases hold the closed list without the two
+// names approver-grants round 4 adds, before and after it joins.
+jest.mock('../approver-grants/approver-families', () => {
+  const actual = jest.requireActual<
+    typeof import('../approver-grants/approver-families')
+  >('../approver-grants/approver-families');
+  return {
+    ...actual,
+    APPROVER_FAMILIES: actual.APPROVER_FAMILIES.filter(
+      (family: string) =>
+        family !== 'competency_assessor_qualifications' &&
+        family !== 'placement_records',
+    ),
+  };
+});
+
 /** Only what other modules own is mocked; a missing TVET provider still fails. */
 const outsideThisModule = (token: unknown) =>
   /Tvet|TVET|NamedApprover|NAMED_APPROVER/.test(
@@ -75,7 +91,9 @@ describe('TvetModule wiring (FR-022, feature 92 FR-018)', () => {
     },
   );
 
-  it.each<[ProducerFamily, string]>([
+  it.each<
+    [ProducerFamily, 'tvet.competency_rules' | 'tvet.evidence_invalidation']
+  >([
     ['competency_rule_versions', 'tvet.competency_rules'],
     ['competency_outcome_invalidations', 'tvet.evidence_invalidation'],
   ])(
@@ -98,7 +116,7 @@ describe('TvetModule wiring (FR-022, feature 92 FR-018)', () => {
       ).rejects.toMatchObject({
         response: { code: 'PRODUCER.SELF_APPROVAL.REFUSED' },
       });
-      await expect(port.isNamedApprover(SIBLING, family, PERSON)).resolves.toBe(
+      await expect(port.isNamedApprover(SIBLING, listed, PERSON)).resolves.toBe(
         false,
       );
       await module.close();
@@ -111,12 +129,15 @@ describe('TvetModule wiring (FR-022, feature 92 FR-018)', () => {
     const { module, approvers } = await compiled(w);
     const port = await approvers();
     await expect(
-      port.isNamedApprover(SCHOOL, 'competency_rule_versions', PERSON),
+      port.isNamedApprover(SCHOOL, 'tvet.competency_rules', PERSON),
     ).resolves.toBe(false);
     await module.close();
   });
 
-  it.each(['competency_assessor_qualifications', 'placement_records'])(
+  it.each<'competency_assessor_qualifications' | 'placement_records'>([
+    'competency_assessor_qualifications',
+    'placement_records',
+  ])(
     'AC3 %s has no listed nomination family and keeps refusing',
     async (family) => {
       const w = world();

@@ -1,5 +1,5 @@
-import { Prisma, PrismaClient } from '@prisma/client';
-import { PrismaPg } from '@prisma/adapter-pg';
+import { Prisma } from '@prisma/client';
+import { prismaClientDouble } from '../../common/testing/prisma-double.spec-helper';
 import type { PolicyActor, PolicyDeps } from './governed-policy.ports';
 
 export const ACTOR: PolicyActor = {
@@ -185,20 +185,11 @@ export function fixture() {
       Promise.resolve<string | null>(ACTOR.organizationId),
     ),
   };
-  const prisma = new PrismaClient({
-    adapter: new PrismaPg({
-      connectionString: 'postgresql://localhost/alumni_test',
-    }),
-  });
-  Object.defineProperties(
-    prisma,
-    Object.fromEntries(
-      Object.entries(db).map(([name, value]) => [name, { value }]),
-    ),
-  );
+  const prisma = prismaClientDouble(db);
   const deps: PolicyDeps = { prisma, audit, ports };
   return {
     deps,
+    prisma,
     db,
     audit,
     ports,

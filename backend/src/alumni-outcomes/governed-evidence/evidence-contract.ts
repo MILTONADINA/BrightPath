@@ -1,12 +1,16 @@
 import type { Prisma } from '@prisma/client';
+import type { ApproverFamily } from '../../approver-grants/approver-families';
 import type { AlumniOutcomesContext } from '../alumni-outcomes-scope.helper';
 import type { JourneyEvidence } from '../alumni-journey-claims.helper';
 import type { AlumniOutcomeField } from '../alumni-outcome-grants.port';
 
 export type EvidenceFamily = 'METRIC_VALUES' | 'GEOGRAPHY' | 'JOURNEY';
 export type CoarseLevel = 'COUNTRY' | 'REGION';
-/** Every family a school names approvers for and a release admits. */
-export type ApproverFamily = EvidenceFamily | 'WIRE_PREREQUISITE';
+/**
+ * Every family a school names approvers for and a release admits. The four join
+ * the closed list of nomination families with approver-grants round 4.
+ */
+export type EvidenceApproverFamily = EvidenceFamily | 'WIRE_PREREQUISITE';
 
 /** Supplied only by an authenticated, scope-bound receipt reader, never a DTO. */
 export interface EvidencePolicy {
@@ -104,18 +108,33 @@ export interface EvidenceReceiptReader {
   ): Promise<VerifiedEvidence | null>;
 }
 
+/** A caller that writes on the answer passes its own transaction (FR-026). */
 export interface NamedEvidenceApprover {
   isNamedApprover(
     schoolOrInstitutionId: string,
-    family: ApproverFamily,
+    family: ApproverFamily | EvidenceApproverFamily,
     personId: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean>;
+  /**
+   * Present where the answer needs a transaction of its own: runs `write` with
+   * the approver to ask, while no nomination of the school can be withdrawn.
+   */
+  whileHeld?<T>(write: (held: NamedEvidenceApprover) => Promise<T>): Promise<T>;
+}
+
+/** Runs a publication against the approver its binding can hold, if it can. */
+export function withHeldApprover<T>(
+  approvers: NamedEvidenceApprover,
+  write: (held: NamedEvidenceApprover) => Promise<T>,
+): Promise<T> {
+  return approvers.whileHeld ? approvers.whileHeld(write) : write(approvers);
 }
 
 export interface EvidenceReleaseAdmission {
   isAdmitted(
     ctx: AlumniOutcomesContext,
-    family: ApproverFamily,
+    family: EvidenceApproverFamily,
   ): Promise<boolean>;
 }
 

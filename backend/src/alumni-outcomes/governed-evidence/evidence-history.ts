@@ -3,14 +3,14 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { leafWhere } from '../alumni-outcomes-scope.helper';
 import type { AlumniOutcomesContext } from '../alumni-outcomes-scope.helper';
-import type { ApproverFamily } from './evidence-contract';
+import type { EvidenceApproverFamily } from './evidence-contract';
 import { unavailable } from './evidence-guard';
 
 /** The version in force of one subject: the highest published one. */
 export function latestPublication(
   db: Prisma.TransactionClient,
   ctx: AlumniOutcomesContext,
-  family: ApproverFamily,
+  family: EvidenceApproverFamily,
   subjectKey: string,
 ) {
   return db.alumni_evidence_publications.findFirst({

@@ -5,7 +5,8 @@
 import { ErrorCode } from '../common/errors/error-codes';
 import { AlumniMetricsService } from './alumni-metrics.service';
 import { AlumniStatsService } from '../alumni/alumni-stats.service';
-import { asDouble } from '../common/testing/prisma-double.spec-helper';
+import { prismaClientDouble } from '../common/testing/prisma-double.spec-helper';
+import { unboundEvidence } from './governed-evidence/evidence-double.spec-helper';
 import {
   collectionAllowed,
   completenessLabel,
@@ -99,7 +100,10 @@ describe('feature 49 row proofs', () => {
       $transaction: jest.fn(),
       alumni_metric_definitions: { findFirst: jest.fn() },
     };
-    const service = new AlumniMetricsService(asDouble(prisma), asDouble({}));
+    const service = new AlumniMetricsService(
+      prismaClientDouble(prisma),
+      unboundEvidence(),
+    );
     await expect(
       service.activate(CTX, {
         organization_id: 'o-1',

@@ -15,8 +15,8 @@
       "criterion": "one failing test per distinct shape (inline cursor, shared args builder, shared page runner, array transaction, own codec)",
       "clause": "API-PAGE-AC-002",
       "test": "backend/src/common/keyset-cursor-callers.spec.ts",
-      "red": "Tests: 14 failed, 14 total (this case and the next)",
-      "green": "passed in the touched-spec run below",
+      "red": "Tests: 14 failed, 14 total (this criterion and the next, one spec file)",
+      "green": "Tests: 14 passed, 14 total",
       "code": "backend/src/common/keyset-pagination.helper.ts (callerCursorArgs)"
     },
     {
@@ -24,7 +24,7 @@
       "clause": "API-PAGE-AC-002",
       "test": "backend/src/common/keyset-cursor-callers.spec.ts 'a re-stated cursor row still positions its list'",
       "red": "7 failed after the callers were patched, until the helper change",
-      "green": "passed in the touched-spec run below",
+      "green": "Tests: 14 passed, 14 total",
       "code": "backend/src/common/keyset-cursor-scope.helper.ts (locateCursorRow, skip 0 when the row has left)"
     },
     {
@@ -272,7 +272,7 @@
     }
   ],
   "checks": {
-    "touched_specs": "specs importing a changed file, directly or through one helper, in one jest command: Test Suites: 214 passed, 214 total; Tests: 2273 passed, 2273 total. Run before the raw SQL commit; the raw SQL files' specs were run after it: Tests: 82 (81 passed, 1 the household assertion, then 3 of 3 passed)",
+    "touched_specs": "All passing. Specs importing a changed Prisma caller, directly or through one helper, in one jest command: Test Suites: 214 passed, 214 total; Tests: 2273 passed, 2273 total. Specs of the raw SQL files, run after that change: all passing, after correcting one assertion in the new raw SQL spec (re-run: Tests: 3 passed, 3 total). Cursor specs re-run last, one file each: clinical 4 passed of 4, callers 14 passed of 14.",
     "paging_census": "release-catalogue-list-paging.census.spec.ts: Tests: 17 passed, 17 total",
     "type_check": "tsc --noEmit --incremental false: exit=0",
     "unbounded_queries": "PASS: 8329 backend files, 1714 findMany calls, zero unbounded",
@@ -282,7 +282,8 @@
     "callerCursorArgs(id, rowState) wraps createdAtCursorArgs(callerCursor(id)), so each site is a one-line swap and hands the marked object on as it is.",
     "A list may name the workflow-state column its own actions change (lifted_at, moderation_state, ended_at, verified_at, state, sign_in_time). Without it the patch would return an empty next page after the caller acts on the page's last row. Clause amended in API_DESIGN_SPEC.md, marked PROVISIONAL. Tenant, school, resource, conflict and visibility predicates are never named.",
     "When the cursor row is in scope but no longer in the list, an exclusive cursor runs with skip 0. skip 1 there dropped an unseen row. This also applies to every existing caller of createdAtCursorArgs with a legacy exclusive cursor.",
-    "Platform lists with no where were patched too, so no listed entry keeps a direct cursor."
+    "Platform lists with no where were patched too, so no listed entry keeps a direct cursor.",
+    "The API_DESIGN_SPEC.md clause amendment is in commit 458eb7e5 with the helper it describes."
   ],
   "changed_assertions": [],
   "commits": [
@@ -292,7 +293,9 @@
     "42f777d1 fix(pagination) identity, role, privacy, placement, alumni, counseling",
     "e351061d fix(pagination) finance, control-plane, student, onboarding",
     "eb8a8d73 fix(pagination) recruitment, attendance, tertiary, boarding",
-    "a5ad3928 fix(pagination) raw SQL lookups"
+    "a5ad3928 fix(pagination) raw SQL lookups",
+    "b3b8f581 docs(evidence): report",
+    "test(pagination): cast the doubles without the forbidden form (carries this report update)"
   ],
   "owner_questions": [
     {
@@ -310,8 +313,10 @@
   ],
   "not_done": [
     "A cursor row that leaves by a filter no list names (restricted_at, disclosure state, admission conflict list, household school membership, a learner moved out of the caller's dormitory) gives an empty next page. Before, the list skipped a row and continued.",
+    "Where a server hard-codes status: 'published' (tertiary programme offerings, graduation ceremonies by default), the helper's inherited rule drops status on the second lookup, so an unpublished row id of the caller's own school positions the page and an unknown id does not. Tenant and school still bound it. This is the base report's open owner question on status used as visibility.",
     "Alumni invitations name state as ceremony registrations do, but only registrations have a test of their own.",
     "Not proven against PostgreSQL: the doubles model Prisma's cursor positioning and the raw SQL tests read statement text. No browser, Docker or whole-suite run.",
     "The previous report's has_own_scoped_lookup_or_signed_cursor entries are outside this brief and were not re-reviewed."
-  ]
+  ],
+  "six_points": "No point is claimed as a feature bar: this repair changes no route, screen, capability, grant or admission, so points 2 to 6 do not apply. Point 1 does not hold: the new tests run list functions over a wrapped double, not an HTTP route (the clinical routes are release-disabled)."
 }

@@ -48,8 +48,8 @@ function rows(own: Record<string, unknown>): FakeRow[] {
   ];
 }
 
-function wrapped<T extends object>(tables: T) {
-  return applyCallerCursorScope(tables) as unknown as PrismaService;
+function wrapped<T extends object>(tables: T): PrismaService {
+  return applyCallerCursorScope(tables) as never;
 }
 
 const ids = (list: ReadonlyArray<{ id: string }>) => list.map((r) => r.id);

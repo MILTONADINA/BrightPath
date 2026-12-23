@@ -49,7 +49,7 @@ const rows = () => [
   record(OWN_3, TENANT, 5),
 ];
 
-function setup() {
+function setup(): PrismaService {
   const tables = {
     students: {
       findFirst: async () => ({ id: LEARNER, organization_id: SCHOOL }),
@@ -63,7 +63,7 @@ function setup() {
     ...tables,
     $transaction: async (run: (tx: typeof tables) => Promise<unknown>) =>
       run(tables),
-  }) as unknown as PrismaService;
+  }) as never;
 }
 
 const purposes = {

@@ -28,3 +28,9 @@ against a named server conflict.
 
 Plus your report. Sections [36], [43], [44] of `scripts/ci-local-gates.sh` and every section your files feed that needs no
 Docker; no baseline or allow entry. Report `verdict`, `spec_map`, `response_shape`, `lane`, `commits`, `not_done`.
+
+## Done means registered (CTO 12-23, binding; supersedes any line leaving generated files to the joiner)
+
+This piece is NOT done until `node scripts/generate-operation-catalogue.mjs --check` passes on it: every controller is
+registered in a module, and where routes changed the operation catalogue is regenerated with that script (the OpenAPI file
+with `pnpm --filter backend swagger:export`), in their own commit. Put the last line of the check in your report.

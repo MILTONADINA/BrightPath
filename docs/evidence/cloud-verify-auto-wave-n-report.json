@@ -1,7 +1,7 @@
 {
   "verdict": "FIX",
   "head": "0d8a5ea14c749dcb1992765c5e90cf2298ffad85",
-  "summary": "The named-approver rule, the own-work refusal, server-derived scope and the no-admission posture held under mutation, and no authority is widened. It is not ACCEPT: the builder's new tests turn gate [44] red, tenant and school predicates are present but mostly unproven, the controller can lose its release guard unnoticed, and the deploy build and gates [72] and [93] are red.",
+  "summary": "The named-approver rule, the own-work refusal, server-derived scope and the no-admission posture held under mutation, and no authority is widened. It is not ACCEPT: the builder's new tests turn gate [44] red and the controller can lose its release guard unnoticed (both repairable in the builder's lane); parts of tenant and school isolation are unproven; gates [72] and [93] are red from the base commits.",
   "findings": [
     {
       "file": "backend/src/wiring/wave-n.fragment.repo-contract.test.ts",
@@ -17,9 +17,9 @@
       "line": 19,
       "clause": "INV-TENANCY-001 (brief check 2)",
       "severity": "medium",
-      "command": "remove one predicate line, then: pnpm --filter backend exec jest src/learner-membership/progression-policies.http.spec.ts and progression-policy-publication.spec.ts",
+      "command": "remove predicate lines, then: pnpm --filter backend exec jest src/learner-membership/progression-policies.http.spec.ts and progression-policy-publication.spec.ts",
       "last_line": "Tests: 12 passed, 12 total / Tests: 21 passed, 21 total",
-      "what": "Every query does carry its predicates, but 9 of 10 removal mutants survive; only the school predicate in progression-policy-read.helper.ts:15 is caught. Survivors: tenant in read.helper:14; tenant and school in effect.helper:53-54; tenant and school in the author lookup, versions.service:154-155; tenant and school in the version-number lookup, versions.service:108-113; tenant and school in publication.helper:19-20. Without the school predicate in publication.helper the current-policy lookup and the supersede update can reach a sibling school's approved version, and no test notices. The fixtures give the foreign tenant a different school id and never seed an approved version in a sibling school."
+      "what": "Every query carries its predicates, and the two fixtures that would prove several of them are missing: no spec seeds an approved version in a sibling school, and no foreign tenant shares a school id. Of 10 single-line removals, 1 is caught alone (school in read.helper:15). Two more mask each other and are not a gap: removing the school predicate from both draft lookups (versions.service:155 and publication.helper:20) fails the sibling-school HTTP test. Five survivors are tenant-only removals with the school UUID still in the where, so close to equivalent (read.helper:14, effect.helper:53, versions.service:154, the version-number lookup at versions.service:108-113, publication.helper:19). The remaining school removals are real gaps: effect.helper:54 (replay lookup) and the version-number lookup. publication.helper also builds the current-policy lookup and the supersede update from the same where; with its school predicate gone, a caller passing a sibling school's approved version id as base_version_id would reach it (by reading; no sibling-approved fixture exists). publication.helper.ts is base code, not part of the builder's diff; the fixtures are in the builder's lane."
     },
     {
       "file": "backend/src/learner-membership/progression-policies.controller.ts",
@@ -34,10 +34,10 @@
       "file": "backend/operation-catalogue.json",
       "line": 0,
       "clause": "INV-AUTHZ-028 (gate [6])",
-      "severity": "medium",
+      "severity": "low",
       "command": "pnpm --filter backend build",
       "last_line": "missing: built route backend:POST /api/v1/progression/policy-versions/:id/approve (ProgressionPoliciesController.approve) is not in the catalogue",
-      "what": "The backend build, which backend/vercel.json's buildCommand runs, fails on the four new routes. The base passes all three build steps. Proven cleared by node scripts/generate-operation-catalogue.mjs (temporary, restored): verify-build-catalogue then passes with count=3330. The builder could not regenerate it, but listed only the catalogue --check, not that the build fails."
+      "what": "Expected red: the builder's brief forbade regenerating the catalogue. The finding is the omission: owner_must_add lists the catalogue --check but not that the backend build (backend/vercel.json's buildCommand) fails on the four new routes. The base passes all three build steps. Proven cleared by node scripts/generate-operation-catalogue.mjs (temporary, restored): verify-build-catalogue then passes with count=3330."
     },
     {
       "file": "backend/prisma/schema.prisma",
@@ -46,7 +46,7 @@
       "severity": "medium",
       "command": "node scripts/check-domain-persistence-contract.mjs",
       "last_line": "NEW   FR-008 UNREGISTERED_JSON_EXTENSION progression_policy_intents.result - no versioned extension registration (validator, index plan, migration cases)",
-      "what": "Red in the piece, green on origin/dev (554 findings, 554 recorded; head 555). It is inherited from base commit 3e033fa22f, not from the builder's eight commits, which write this column."
+      "what": "Red in the piece, green on origin/dev (554 findings, 554 recorded; head 555). It is inherited from base commit 3e033fa22f, not from the builder's eight commits, which write this column. The repair (a registration or recorded debt under scripts/**) is outside the builder's lane: it belongs to the merge path or the base branch, not to a builder fix round."
     },
     {
       "file": "backend/prisma/schema.prisma",
@@ -55,7 +55,7 @@
       "severity": "medium",
       "command": "node scripts/check-wire-contract-roundtrip.mjs",
       "last_line": "FAIL: committed scripts/wire-contract-inventory.json is stale: run node scripts/check-wire-contract-roundtrip.mjs --write",
-      "what": "Also reports 'new unmapped field not in baseline: progression_policy_versions.effective_to' and an inventory floor of 484 below 485. Base 3b58406316 fails identically, so it is inherited, but the column is not on origin/dev and the piece cannot merge green with it. A run on the dev worktree was not usable (shared generated Prisma client)."
+      "what": "Also reports 'new unmapped field not in baseline: progression_policy_versions.effective_to' and an inventory floor of 484 below 485. Base 3b58406316 fails identically, so it is inherited from the base commits. The column is not on origin/dev, so it is inferred, not measured, that dev is green here: the run on a dev worktree was unusable (shared generated Prisma client). The repair (inventory and baseline under scripts/**) is outside the builder's lane."
     },
     {
       "file": "backend/src/learner-membership/progression-policy-versions.service.ts",
@@ -77,37 +77,160 @@
     }
   ],
   "criteria": [
-    { "id": "AC1", "result": "PASS", "proof": "publication 21/21; src/learner-membership 63 suites, 404/404; authority mutants in the service (own-work check removed or fed a wrong author, unknown author, drafter not recorded, draft grant, read grant, approver check stubbed) each fail a test." },
-    { "id": "AC2", "result": "PASS", "proof": "wiring 3/3, app.module 19/19; dropping WaveNWiringModule from AppModule, or ProgressionPolicyModule from the aggregate, each fails one test." },
-    { "id": "AC3", "result": "PASS", "proof": "http 12/12; PostgreSQL repo-contract 1/1; persistence script 6 PASS over 738 migrations; temporary probes with the real ResponseInterceptor and IdempotencyInterceptor: nulls and list rows survive projection, record block is not sent, same key replays with one version and one approval audit, changed body 409. Predicate coverage is check 2." },
-    { "id": "AC4", "result": "PASS", "proof": "release-gate 13/13; a planted fragment entry for the list route fails 'release guard still refuses list with the wave fragment added'. See the controller guard finding." },
-    { "id": "AC5", "result": "PASS", "proof": "fragment 4/4; a planted entry fails two tests." },
-    { "id": "AC6", "result": "PASS", "proof": "map 2/2; renaming the item or one test file fails the map test." },
-    { "id": "check 1 (criteria proven by mutation)", "result": "PASS", "proof": "AC1 to AC6 above." },
-    { "id": "check 2 (predicates)", "result": "FAIL", "proof": "All present by reading; 9 of 10 removal mutants survive." },
-    { "id": "check 3 (no role grants)", "result": "PASS", "proof": "Grants require role null and the exact operation; the school-administrator case is refused; stubbing the approver check fails a test." },
-    { "id": "check 4 (unbound or erroring refuses)", "result": "PASS", "proof": "Read: the named-approver service answers not-approver with no tenant, no clock or under impersonation; a capped grant read refuses; reads return errors, never an empty page. Impersonation-session mutant fails a test." },
-    { "id": "check 5 (no self-action, database ids)", "result": "PASS", "proof": "drafted_by is read from the row and compared with the session subject; database CHECK refuses approved_by = drafted_by." },
-    { "id": "check 6 (stable codes, no identifiers)", "result": "PASS", "proof": "Refusals seen over HTTP carry codes and no record ids." },
-    { "id": "check 7 (no cast, suppression, weakened test)", "result": "PASS", "proof": "No hit in added lines; no test title removed; changed assertions match the builder's list; no baseline or floor file changed. tsc and eslint exit 0." },
-    { "id": "check 8 (nothing admitted)", "result": "PASS", "proof": "Enabled set unchanged and empty; fragment empty; the four operation ids have no register row; release catalogue entries file untouched." },
-    { "id": "check 9 (additive migration)", "result": "PASS", "proof": "One nullable column, one CHECK, and a trigger replacement whose only change is the drafted_by clause; no new table; no row moved. Sorts after origin/dev's newest migration." },
-    { "id": "check 10 (lane)", "result": "PASS", "proof": "All 30 changed files are inside the lane." },
-    { "id": "ruling i", "result": "PASS", "proof": "The fragment holds no entry, so no admitted requirement id is carried." },
-    { "id": "ruling ii", "result": "PASS", "proof": "No route-level decider beyond session and release gate. In-service: draft, requirePolicyGrant; approve, NamedApproverService.requireNamedApprover then requireNamedApproverForWork; list and read, requirePolicyGrant. Each runs before the replay lookup and before any policy read or write, on the session tenant and server-resolved leaf school. The routes are uncatalogued, so the G3.3 catalogue scope census does not list them." },
-    { "id": "ruling iii", "result": "NOT APPLICABLE", "proof": "No test was changed from RELEASE.OPERATION.DISABLED to NOT_ADMITTED or 503." },
-    { "id": "ruling iv and join checks", "result": "FAIL", "proof": "[43] PASS; [44] FAIL. Against origin/dev: 20 commits, 73 files (the builder's own: 8 commits, 30 files), dev is 47 commits ahead of the merge base, git merge-tree reports no conflict, WaveNWiringModule is registered." }
+    {
+      "id": "AC1",
+      "result": "PASS",
+      "proof": "publication 21/21; src/learner-membership 63 suites, 404/404; authority mutants in the service (own-work check removed or fed a wrong author, unknown author, drafter not recorded, draft grant, read grant, approver check stubbed) each fail a test."
+    },
+    {
+      "id": "AC2",
+      "result": "PASS",
+      "proof": "wiring 3/3, app.module 19/19; dropping WaveNWiringModule from AppModule, or ProgressionPolicyModule from the aggregate, each fails one test."
+    },
+    {
+      "id": "AC3",
+      "result": "PASS",
+      "proof": "http 12/12; PostgreSQL repo-contract 1/1; persistence script 6 PASS over 738 migrations; temporary probes with the real ResponseInterceptor and IdempotencyInterceptor: nulls and list rows survive projection, record block is not sent, same key replays with one version and one approval audit, changed body 409. Predicate coverage is check 2."
+    },
+    {
+      "id": "AC4",
+      "result": "PASS",
+      "proof": "release-gate 13/13; a planted fragment entry for the list route fails 'release guard still refuses list with the wave fragment added'. See the controller guard finding."
+    },
+    {
+      "id": "AC5",
+      "result": "PASS",
+      "proof": "fragment 4/4; a planted entry fails two tests."
+    },
+    {
+      "id": "AC6",
+      "result": "PASS",
+      "proof": "map 2/2; renaming the item or one test file fails the map test."
+    },
+    {
+      "id": "check 1 (criteria proven by mutation)",
+      "result": "PASS",
+      "proof": "AC1 to AC6 above."
+    },
+    {
+      "id": "check 2 (predicates)",
+      "result": "PASS",
+      "proof": "As written: every query carries its predicates and removing one (school, read.helper:15) fails a test. Coverage of the others is weak; see the predicate finding."
+    },
+    {
+      "id": "check 3 (no role grants)",
+      "result": "PASS",
+      "proof": "Grants require role null and the exact operation; the school-administrator case is refused; stubbing the approver check fails a test."
+    },
+    {
+      "id": "check 4 (unbound or erroring refuses)",
+      "result": "PASS",
+      "proof": "Read: the named-approver service answers not-approver with no tenant, no clock or under impersonation; a capped grant read refuses; reads return errors, never an empty page. Impersonation-session mutant fails a test."
+    },
+    {
+      "id": "check 5 (no self-action, database ids)",
+      "result": "PASS",
+      "proof": "drafted_by is read from the row and compared with the session subject; database CHECK refuses approved_by = drafted_by."
+    },
+    {
+      "id": "check 6 (stable codes, no identifiers)",
+      "result": "PASS",
+      "proof": "Refusals seen over HTTP carry codes and no record ids."
+    },
+    {
+      "id": "check 7 (no cast, suppression, weakened test)",
+      "result": "PASS",
+      "proof": "No hit in added lines; no test title removed; changed assertions match the builder's list; no baseline or floor file changed. tsc and eslint exit 0."
+    },
+    {
+      "id": "check 8 (nothing admitted)",
+      "result": "PASS",
+      "proof": "Enabled set unchanged and empty; fragment empty; the four operation ids have no register row; release catalogue entries file untouched."
+    },
+    {
+      "id": "check 9 (additive migration)",
+      "result": "PASS",
+      "proof": "One nullable column, one CHECK, and a trigger replacement whose only change is the drafted_by clause; no new table; no row moved. Sorts after origin/dev's newest migration."
+    },
+    {
+      "id": "check 10 (lane)",
+      "result": "PASS",
+      "proof": "All 30 changed files are inside the lane."
+    },
+    {
+      "id": "ruling i",
+      "result": "PASS",
+      "proof": "The fragment holds no entry, so no admitted requirement id is carried."
+    },
+    {
+      "id": "ruling ii",
+      "result": "PASS",
+      "proof": "No route-level decider beyond session and release gate. In-service: draft, requirePolicyGrant; approve, NamedApproverService.requireNamedApprover then requireNamedApproverForWork; list and read, requirePolicyGrant. Each runs before the replay lookup and before any policy read or write, on the session tenant and server-resolved leaf school. The routes are uncatalogued, so the G3.3 catalogue scope census does not list them. The leaf school is server-resolved by code reading: SupabaseStrategy (supabase.strategy.ts:166) and the global MustChangePasswordGuard and MfaPolicyGuard call requestAuthorizationSnapshot, which attaches the snapshot before the handler; resolveLeafSchool takes role rows, grants and the profile, no caller input. No test ran that real chain on these routes (see not_done)."
+    },
+    {
+      "id": "ruling iii",
+      "result": "NOT APPLICABLE",
+      "proof": "No test was changed from RELEASE.OPERATION.DISABLED to NOT_ADMITTED or 503."
+    },
+    {
+      "id": "ruling iv and join checks",
+      "result": "FAIL",
+      "proof": "[43] PASS; [44] FAIL. Against origin/dev: 20 commits, 73 files (the builder's own: 8 commits, 30 files), dev is 47 commits ahead of the merge base, git merge-tree reports no conflict, WaveNWiringModule is registered."
+    }
   ],
   "gates": {
-    "pass": ["1", "2", "5", "5a", "10", "11", "16", "31", "34b", "37", "38", "42", "43", "46", "47", "52", "53", "54", "55", "56", "62", "63", "64", "67", "68", "69", "73", "82", "83", "89", "90", "91", "92", "96", "97", "99"],
-    "red_caused_by_the_builder": ["44", "6 (stale operation catalogue)"],
-    "red_inherited_from_the_base_commits": ["72", "93"],
+    "pass": [
+      "1",
+      "2",
+      "5",
+      "5a",
+      "10",
+      "11",
+      "16",
+      "31",
+      "34b",
+      "37",
+      "38",
+      "42",
+      "43",
+      "46",
+      "47",
+      "52",
+      "53",
+      "54",
+      "55",
+      "56",
+      "62",
+      "63",
+      "64",
+      "67",
+      "68",
+      "69",
+      "73",
+      "82",
+      "83",
+      "89",
+      "90",
+      "91",
+      "92",
+      "96",
+      "97",
+      "99"
+    ],
+    "red_caused_by_the_builder": [
+      "44"
+    ],
+    "red_inherited_from_the_base_commits": [
+      "72",
+      "93"
+    ],
     "red_also_on_the_base_not_caused_by_the_piece": [
       "41: three node tests of scripts/unsaved-input-spec-literal.test.mjs, also red on origin/dev",
       "98: deploy/selfhost/tests/provider-account-limiter.test.mjs, also red on origin/dev",
       "84: 1 of 523 repo-contract tests, release-authority/boot-baseline-v2 'owner show produces exact baseline...', fails the same on base 3b58406316"
     ],
     "expected_red_until_the_merge_path_regenerates": [
+      "6: the backend build fails on the stale operation catalogue (regenerating clears it, measured)",
       "26: backend/openapi.json is stale",
       "release catalogue: after regenerating the operation catalogue, check-release-catalogue fails with unmapped_new=4 (measured), so regeneration alone does not turn the merge green; a register row with entries, or a baseline decision, is also needed"
     ]
@@ -118,6 +241,7 @@
     "All mutants and temporary probe files were restored or deleted; this report is the only change on the branch."
   ],
   "not_done": [
+    "End-to-end request through the real SupabaseGuard and authorization snapshot: the builder's HTTP spec and the probes replace the guard. A missing snapshot would refuse (policyActor fails closed).",
     "Two-connection real-database proof of concurrent draft, approval and revocation: needs Docker.",
     "Gate [60]'s real PostgreSQL recovery step: the Docker daemon is absent.",
     "Gate [8] semgrep ratchet: semgrep is not installed here.",

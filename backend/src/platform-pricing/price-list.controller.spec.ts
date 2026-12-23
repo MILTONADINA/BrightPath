@@ -111,12 +111,15 @@ describe('price list routes (FR-031, FR-032)', () => {
     draft: jest.fn().mockResolvedValue({ offer_id: ID }),
     approve: jest.fn().mockResolvedValue({ offer_id: ID }),
   };
+  /** Extra subject fields of the signed-in request, for the next test only. */
+  let impersonation: object = {};
 
   beforeAll(async () => {
     const signedIn = {
       canActivate: (context: ExecutionContext) => {
         context.switchToHttp().getRequest<{ user: object }>().user = {
           sub: ACTOR,
+          ...impersonation,
         };
         return true;
       },
@@ -139,7 +142,10 @@ describe('price list routes (FR-031, FR-032)', () => {
     await app.init();
   });
   afterAll(async () => app.close());
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    impersonation = {};
+  });
 
   const http = () => request(app.getHttpServer());
 
@@ -252,6 +258,87 @@ describe('price list routes (FR-031, FR-032)', () => {
       .expect(400);
     expect(lists.list).not.toHaveBeenCalled();
     expect(lists.approve).not.toHaveBeenCalled();
+  });
+
+  const calls = () =>
+    [...Object.values(lists), ...Object.values(offers)].flatMap(
+      (mock) => mock.mock.calls,
+    );
+
+  it.each([
+    ['get', '/platform/pricing/versions?kind=region_map', undefined],
+    ['get', '/platform/pricing/versions/in-force', undefined],
+    ['post', '/platform/pricing/versions', priceDraft],
+    ['post', `/platform/pricing/versions/${ID}/approve`, { intent_id: 'i' }],
+    ['post', `/platform/pricing/schools/${ID}/offers`, offerDraft],
+    [
+      'post',
+      `/platform/pricing/school-offers/${ID}/approve`,
+      { intent_id: 'i' },
+    ],
+  ] as const)(
+    'refuses an impersonated actor on %s %s',
+    async (method, path, body) => {
+      for (const subject of [
+        { actorSub: ID },
+        { impersonationSessionId: ID },
+      ]) {
+        impersonation = subject;
+        await http()[method](path).send(body).expect(403);
+      }
+      expect(calls()).toEqual([]);
+    },
+  );
+
+  it.each([
+    `/platform/pricing/schools/not-an-id/offers`,
+    `/platform/pricing/school-offers/not-an-id/approve`,
+  ])('refuses the malformed id in %s', async (path) => {
+    await http()
+      .post(path)
+      .send(path.endsWith('offers') ? offerDraft : { intent_id: 'i' })
+      .expect(400);
+    expect(calls()).toEqual([]);
+  });
+
+  it.each([
+    `/platform/pricing/versions/${ID}/approve`,
+    `/platform/pricing/school-offers/${ID}/approve`,
+  ])('refuses a missing or malformed idempotency key on %s', async (path) => {
+    for (const body of [{}, { intent_id: 'has space' }, { intent_id: '' }])
+      await http().post(path).send(body).expect(400);
+    expect(calls()).toEqual([]);
+  });
+
+  it.each([
+    ['a malformed idempotency key', { intent_id: 'has space' }],
+    ['a start that is not a date', { valid_from: 'tomorrow' }],
+    ['an empty tax code', { tax_code: '' }],
+    ['a tax code over 50 characters', { tax_code: 'T'.repeat(51) }],
+    ['a terms reference under 3 characters', { terms_ref: 'ab' }],
+    ['entitlements that are not an object', { entitlements: 'all' }],
+  ])('refuses an offer draft with %s', async (_name, change) => {
+    await http()
+      .post(`/platform/pricing/schools/${ID}/offers`)
+      .send({ ...offerDraft, ...change })
+      .expect(400);
+    expect(offers.draft).not.toHaveBeenCalled();
+  });
+
+  it('documents the superseded state of a version', () => {
+    const document = SwaggerModule.createDocument(
+      app,
+      new DocumentBuilder().build(),
+    );
+    const schema = document.components?.schemas?.PriceListVersionDto as {
+      properties: { state: { enum: string[] } };
+    };
+    expect(schema.properties.state.enum).toEqual([
+      'draft',
+      'approved',
+      'superseded',
+      'unapproved',
+    ]);
   });
 
   it('projects a version onto its declared fields only', async () => {

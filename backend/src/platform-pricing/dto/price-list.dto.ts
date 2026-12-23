@@ -163,7 +163,9 @@ export class PriceListVersionDto {
   @ApiProperty({ enum: PRICING_KINDS })
   kind!: string;
 
-  @ApiProperty({ enum: ['draft', 'approved', 'unapproved'] })
+  @ApiProperty({
+    enum: ['draft', 'approved', 'superseded', 'unapproved'],
+  })
   state!: string;
 
   @ApiProperty({ format: 'date-time' })

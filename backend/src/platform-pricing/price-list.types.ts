@@ -8,7 +8,7 @@ import type {
 export interface PriceListVersionView {
   id: string;
   kind: PricingKind;
-  state: 'draft' | 'approved' | 'unapproved';
+  state: 'draft' | 'approved' | 'superseded' | 'unapproved';
   effective_at: string;
   payload: object;
   drafted_by: string | null;

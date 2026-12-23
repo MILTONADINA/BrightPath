@@ -115,19 +115,20 @@ describe('price list services (FR-031..FR-034)', () => {
     const { list, offers, sent, authority } = setup();
     authority.assert.mockRejectedValue(new Error('refused'));
     const work = [
-      list.draft('a', {
-        kind: 'region_map',
-        effective_at: 'x',
-        intent_id: 'i',
-      }),
-      list.approve('a', 'd', 'i'),
-      list.list('a', { kind: 'region_map' }),
-      list.inForce('a'),
-      offers.draft('a', 's', offerInput),
-      offers.approve('a', 'o', 'i'),
+      () =>
+        list.draft('a', {
+          kind: 'region_map',
+          effective_at: 'x',
+          intent_id: 'i',
+        }),
+      () => list.approve('a', 'd', 'i'),
+      () => list.list('a', { kind: 'region_map' }),
+      () => list.inForce('a'),
+      () => offers.draft('a', 's', offerInput),
+      () => offers.approve('a', 'o', 'i'),
     ];
     for (const attempt of work)
-      await expect(attempt).rejects.toThrow('refused');
+      await expect(attempt()).rejects.toThrow('refused');
     expect(sent).toEqual([]);
   });
 
@@ -136,10 +137,10 @@ describe('price list services (FR-031..FR-034)', () => {
     const list = new PriceListService(prisma, reader);
     const offers = new SchoolOfferService(prisma);
     for (const attempt of [
-      list.approve('a', 'd', 'i'),
-      offers.approve('a', 'o', 'i'),
+      () => list.approve('a', 'd', 'i'),
+      () => offers.approve('a', 'o', 'i'),
     ]) {
-      expect((await failure(attempt)).code).toBe(
+      expect((await failure(attempt())).code).toBe(
         ErrorCode.LIFECYCLE_OPERATION_NOT_GRANTED,
       );
     }

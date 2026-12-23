@@ -91,6 +91,15 @@
       "command": "git log --oneline 44978dfb..0a3ded53",
       "last_line": "0a3ded53 docs(evidence): list every commit in the p5-47 report",
       "what": "The commits array ends in a sentence instead of the head commit hash."
+    },
+    {
+      "file": "backend/src/release-authority/boot-baseline-v2.repo-contract.test.ts",
+      "line": 677,
+      "clause": "gate [84] (INV-VERIFY-010); not a p5-47 clause",
+      "severity": "low",
+      "command": "at base 44978dfb in a separate worktree: pnpm exec jest -c jest.repo-contract.config.js --runTestsByPath src/release-authority/boot-baseline-v2.repo-contract.test.ts --maxWorkers=2",
+      "last_line": "Tests:       1 failed, 31 passed, 32 total",
+      "what": "PRE-EXISTING, not caused by this piece: \"owner show produces exact baseline, school and WIDEN bytes\" gets exit status 1 from scripts/hosted-release-root.mjs, expected 0. Same failure on the untouched base in this container (run as uid 0). Cause not investigated, so it may be specific to this environment."
     }
   ],
   "criteria": [
@@ -131,8 +140,8 @@
     },
     {
       "criterion": "check 4: unbound or erroring source refuses",
-      "result": "PASS (by reading, not probed)",
-      "proof": "no product change; compareCapturedAuthority has no catch, so a failed read propagates before any effect"
+      "result": "PASS",
+      "proof": "no product change. Temporary probe spec (deleted after): user_roles.findMany, organizations.findFirst and sync_operation_intents.findFirst each rejecting makes submit reject, with no write and no recorded refusal -> Tests: 5 skipped, 3 passed, 8 total (the 5 skipped are the copied cases excluded by -t)."
     },
     {
       "criterion": "check 5: nobody acts on themselves",
@@ -176,7 +185,7 @@
     }
   ],
   "gate_sections": {
-    "note": "Real section text sliced from scripts/ci-local-gates.sh with its helper functions; semgrep 1.172.0 installed in a scratch venv. Each value is the last output line before the section result; every section listed ended fail=0.",
+    "note": "Real section text sliced from scripts/ci-local-gates.sh with its helper functions; semgrep 1.172.0 installed in a scratch venv. Each value is the last output line before the section result; every section listed ended fail=0. Exception: [84] ends fail=1, see below.",
     "[1]": "PASS (1329 files)",
     "[5]": "PASS (1/1, floor 1)",
     "[8]": "REMAINING: apps/portal/src/tests/webhooks/stripe-webhook.test.ts: 1 references; lines 124 (section fail=0)",
@@ -198,14 +207,21 @@
     "[92]": "PASS (1/1, floor 1)",
     "[94]": "mutation score: allowlist 5 files, baseline intact",
     "[97]": "PASS: repository root layout (70 tracked entries, all reviewed KEEP)",
-    "[99]": "security inventories: current"
+    "[99]": "security inventories: current",
+    "[15a]": "PASS: scripts/deploy zero-warning lint (section fail=0, backend lint:ci included)",
+    "[84]": "FAIL (section fail=1). Repo-contract jest: Tests: 1 failed, 518 passed, 519 total (floor 439); the same case fails again in the explicit boot-baseline run (1 failed, 34 passed, 35 total). Every other command in the section passed; last line: PASS: 7079 backend jest specs read only inside backend/ (INV-VERIFY-097). The red is on the untouched base too, so the piece does not cause it."
   },
   "not_done": [
-    "Still running when this version was written: [15a] full backend lint, [84] repo-reading backend suites, backend tsc, eslint and prettier on the new spec.",
     "[6] not run: the only source file added is a spec, which backend/tsconfig.build.json excludes.",
     "[28] and [28b] need Docker or a full gate run.",
     "Sections fed only by portal, Flutter, marketing, migrations, edge functions, contracts or baselines were not run: the piece changes none of those.",
     "No Flutter or Dart SDK: client retention of a refused intent was not run.",
-    "No real database: the 14:FR-002 test and my mutants use a mocked Prisma client."
-  ]
+    "No real database: the 14:FR-002 test and my mutants use a mocked Prisma client.",
+    "Cause of the base-red [84] case was not investigated."
+  ],
+  "other_checks": {
+    "pnpm --filter backend exec tsc --noEmit --incremental false": "tsc exit 0",
+    "eslint on the new spec": "eslint exit 0",
+    "prettier --check on the new spec": "All matched files use Prettier code style!"
+  }
 }

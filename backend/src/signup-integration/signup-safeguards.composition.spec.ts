@@ -202,6 +202,19 @@ describe('INV-AUTHZ-554 trial offer issued by the published terms', () => {
       ).rejects.toMatchObject(refused);
   });
 
+  it('BOOTSTRAP(3c) keeps grace at 14 days and reminders at 7, 3 and 1 whatever the tenant or terms row says', async () => {
+    const wider = { grace_days: 99, graceDays: 99, trial_reminder_days: [30] };
+    const queryRaw = answers(
+      [{ ...tenant, ...wider, settings: wider }],
+      [{ id: 'offer-1' }],
+    );
+    await expect(
+      signupTrialOffers(published({ ...terms, ...wider }))({
+        $queryRaw: queryRaw,
+      })(scope),
+    ).resolves.toMatchObject({ graceDays: 14, trialReminderDays: [7, 3, 1] });
+  });
+
   it('writes an unpriced offer approved by the publication record and returns its policy', async () => {
     const queryRaw = answers([tenant], [{ id: 'offer-1' }]);
     const source = published(terms);

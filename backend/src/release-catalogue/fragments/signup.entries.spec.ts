@@ -7,7 +7,10 @@
  */
 import 'reflect-metadata';
 import { CommercialPolicyController } from '../../commercial-policies/commercial-policy.controller';
-import { authenticationClassFindings } from '../../common/release-operation-authentication-class.helper';
+import {
+  authenticationClassFindings,
+  PRE_PRINCIPAL_OPERATION_IDS,
+} from '../../common/release-operation-authentication-class.helper';
 import {
   validateCatalogue,
   validateCatalogueEntry,
@@ -35,6 +38,12 @@ const bindingsOf = (
       ),
     )
     .sort();
+
+const DENY_ONLY_OR_BOOT = (entry: (typeof entries)[number]) => [
+  entry.boot_rule,
+  entry.control_plane,
+  entry.scheduled_control_plane,
+];
 
 const listed = bindingsOf([
   SignupPersonBffController,
@@ -94,6 +103,15 @@ describe('sign-up release-catalogue entries', () => {
       );
       expect(shared).toEqual([entry]);
     }
+  });
+
+  it('BOOTSTRAP(5) puts the school-opening entry on no release list', () => {
+    const open = entries.find(
+      (entry) => entry.catalogue_operation_id === 'signup.school.open',
+    );
+    expect(open).toBeDefined();
+    expect(PRE_PRINCIPAL_OPERATION_IDS).not.toContain('signup.school.open');
+    expect(DENY_ONLY_OR_BOOT(open!)).toEqual([undefined, undefined, undefined]);
   });
 
   it('leaves every route refused: nothing admitted, and the unlisted stay unlisted', () => {

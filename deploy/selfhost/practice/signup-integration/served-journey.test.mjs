@@ -23,6 +23,7 @@ const { signupVerifiedOwner } = load('signup-integration/signup-trial-opening.he
 const { SchoolSignupService } = load('school-signup/school-signup.service.ts');
 const { schoolSignupTrial } = load('school-signup/school-signup-trial.helper.ts');
 const { PolicySignupFounderIssuer } = load('school-signup/school-signup-policy-issuer.helper.ts');
+const { grantSignupFounder } = load('school-signup/school-signup-grant.helper.ts');
 const { prismaSchoolSignupStore, providerSignupIdentity } = load('domain-persistence/tenant-provisioning-self-store.helper.ts');
 const { SchoolStanding } = load('school-standing/school-standing.service.ts');
 const { SchoolReadOnlyGuard } = load('school-standing/school-read-only.guard.ts');
@@ -50,9 +51,10 @@ const request = require('supertest');
 const password = ['Test', 'only', '0001', '!'].join('-');
 // Explicit test-only published terms. The price list owns publication; sign-up
 // reads it through SignupTrialTermsSource, whose default binding refuses.
-const publication = { id: randomUUID(), priceListId: randomUUID(), effectiveAt: new Date('2026-12-22T00:00:00Z') };
+const publication = { id: randomUUID(), priceListId: randomUUID(), effectiveAt: new Date('2026-12-22T00:00:00Z'),
+  countries: new Set(['KE']) };
 const publishedTerms = {
-  read: async () => publication.effectiveAt > new Date() ? null : {
+  read: async (_connection, country) => publication.effectiveAt > new Date() || !publication.countries.has(country) ? null : {
     terms_id: publication.id, version: 1, length_days: 30, sms_allowance: 5,
     effective_at: publication.effectiveAt, publication_id: publication.id,
     recorded_at: publication.effectiveAt, price_list_id: publication.priceListId,
@@ -418,5 +420,155 @@ test('served practice runtime opens, guards and safeguards a self sign-up school
     }
     assert.deepEqual(refused.map((reply) => reply.status), [200, 429, 429]);
     assert.equal(refused[2].body.error.code, 'SELF_SIGNUP_TRY_LATER');
+  });
+
+  /** A writer that skips the service: it binds the person to a school and writes
+   * the founder grant, its authorization and the commit record itself. Only the
+   * database can refuse it. The school is old (committed earlier) or new. */
+  async function hostileFounderGrant(email, { newSchool = false, patch = {}, hold = false } = {}) {
+    const subject = (await pg.query('SELECT subject_id FROM self_signup_registrations WHERE email=$1', [email])).rows[0].subject_id;
+    const [tenantId, organizationId, schoolId, signupId] = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
+    const school = async () => {
+      await pg.query(`INSERT INTO tenants(id,name,type,slug,country_code,currency,status,subscription_status)
+        VALUES ($1::uuid,'Synthetic existing school','school',$1::uuid::text,'KE','KES','pending','pending')`, [tenantId]);
+      await pg.query(`INSERT INTO organizations(id,tenant_id,name,type) VALUES ($1,$2,'Synthetic leaf','school')`, [organizationId, tenantId]);
+      await pg.query(`INSERT INTO schools(id,tenant_id,organization_id,name) VALUES ($1,$2,$3,'Synthetic existing school')`, [schoolId, tenantId, organizationId]);
+    };
+    if (!newSchool) { await pg.exec('BEGIN'); await school(); await pg.exec('COMMIT'); }
+    await pg.query('INSERT INTO profiles(id,email,full_name) VALUES ($1,$2,$3) ON CONFLICT(id) DO NOTHING', [subject, email, 'Synthetic person']);
+    const scope = { tenantId, organizationId, schoolId, signupId };
+    await pg.exec('BEGIN');
+    try {
+      if (newSchool) await school();
+      const policy = (await pg.query(`SELECT id,version FROM school_signup_policy_versions
+        WHERE effective_from <= transaction_timestamp() ORDER BY effective_from DESC,version DESC LIMIT 1`)).rows[0];
+      await pg.query('INSERT INTO school_signup_memberships(tenant_id,organization_id,founder_subject) VALUES ($1,$2,$3)', [tenantId, organizationId, subject]);
+      const tx = { ...prisma.tx, access_grants: { ...prisma.tx.access_grants,
+        create: ({ data, select }) => prisma.tx.access_grants.create({ data: { ...data, ...patch }, select }) } };
+      const grantId = await grantSignupFounder(tx, scope, subject, policy.id, true);
+      await pg.query(`INSERT INTO school_signup_founder_authorizations
+        (tenant_id,school_id,organization_id,signup_id,founder_subject,policy_version,policy_id,grant_id)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [tenantId, schoolId, organizationId, signupId, subject, policy.version, policy.id, grantId]);
+      await pg.query(`INSERT INTO school_signup_commits(id,tenant_id,organization_id,school_id,founder_subject,verified_email,
+          idempotency_key,request,policy_version,normalized_name,country_code,expected_student_count,result)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,'{}',$8,'synthetic existing school','KE',0,'{}')`,
+        [signupId, tenantId, organizationId, schoolId, subject, email, `idem-${signupId}`, policy.version]);
+      // Run the deferred checks now; the positive control keeps nothing.
+      await pg.exec('SET CONSTRAINTS ALL IMMEDIATE');
+      await pg.exec(hold ? 'ROLLBACK' : 'COMMIT');
+    } catch (error) {
+      await pg.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
+  await t.test('BOOTSTRAP(1) a founder grant is issued only for the school created in the same transaction', async () => {
+    await confirmed('hostile-a@example.test');
+    // Control: the same writer, for a school created in this very transaction, is accepted.
+    await hostileFounderGrant('hostile-a@example.test', { newSchool: true, hold: true });
+    await assert.rejects(hostileFounderGrant('hostile-a@example.test'), /SCHOOL_SIGNUP_POLICY_ISSUER_REFUSED/);
+    const subject = (await pg.query(`SELECT subject_id FROM self_signup_registrations WHERE email='hostile-a@example.test'`)).rows[0].subject_id;
+    await assert.rejects(prisma.$transaction((tx) => new PolicySignupFounderIssuer().issue(tx,
+      { ...opened.a.result, signupId: randomUUID() }, subject)), /SCHOOL_SIGNUP_POLICY_ISSUER_REFUSED/);
+    assert.equal((await pg.query('SELECT count(*)::int n FROM access_grants WHERE principal_id=$1', [subject])).rows[0].n, 0);
+  });
+
+  await t.test('BOOTSTRAP(2) the policy version fixes role and scope; no request field chooses or widens them', async () => {
+    await confirmed('hostile-b@example.test');
+    const refused = /SCHOOL_SIGNUP_POLICY_ISSUER_REFUSED/;
+    const make = (patch) => hostileFounderGrant('hostile-b@example.test', { newSchool: true, hold: true, patch });
+    await make({});
+    await assert.rejects(make({ operations: ['BP-GRANT-ISSUE-001', 'BP-SYNTHETIC-WIDER-001'] }), refused);
+    await assert.rejects(make({ role: 'teacher' }), refused);
+    await assert.rejects(make({ delegable: true }), refused);
+    await assert.rejects(make({ mfa_condition: 'NONE' }), refused);
+    await assert.rejects(make({ purposes: ['synthetic'] }), refused);
+    const browser = await confirmed('founder-w@example.test');
+    const before = await counts();
+    for (const field of ['role', 'operations', 'scope_kind', 'policy_version', 'tenant_id', 'trial_days', 'sms_allowance', 'approved_by']) {
+      const reply = await open(browser, `idem-w-${field}`, { [field]: 'injected' });
+      assert.equal(reply.status, 400, field);
+    }
+    const school = new SchoolSignupService(prismaSchoolSignupStore(prisma, new PolicySignupFounderIssuer()),
+      providerSignupIdentity, { open: async () => { throw new Error('UNREACHABLE'); } }, runtime.admission);
+    await assert.rejects(school.create(opened.a.founder_subject, 'idem-w-9', { ...input, role: 'injected' }),
+      /SCHOOL_SIGNUP_INPUT_INVALID/);
+    assert.deepEqual(await counts(), before);
+  });
+
+  const tenantCountries = async () => (await pg.query(
+    'SELECT id::text AS id, country_code FROM tenants ORDER BY id')).rows;
+
+  await t.test('BOOTSTRAP(3a) no request field sets any value of the trial offer, and its author cannot approve it', async () => {
+    const browser = await confirmed('founder-x@example.test');
+    const before = await counts();
+    for (const field of ['trial_days', 'sms_allowance', 'price_amount', 'approved_by', 'authored_by', 'valid_from', 'valid_to', 'terms_ref', 'currency']) {
+      const reply = await open(browser, `idem-x-${field}`, { [field]: 'injected' });
+      assert.equal(reply.status, 400, field);
+    }
+    assert.deepEqual(await counts(), before);
+    await assert.rejects(pg.query(`INSERT INTO commercial_offers
+      (id,offer_key,version,plan_code,tenant_id,country_code,currency,price_amount,billing_period,tax_code,tax_rate,entitlements,
+       trial_days,trial_conversion,terms_ref,state,authored_by,approved_by,approved_at,valid_from,valid_to,intent_id,request_digest)
+      SELECT gen_random_uuid(),'self-approved',version,plan_code,tenant_id,country_code,currency,price_amount,billing_period,tax_code,
+        tax_rate,entitlements,trial_days,trial_conversion,terms_ref,state,authored_by,authored_by,approved_at,valid_from,valid_to,
+        'self-approved',request_digest FROM commercial_offers LIMIT 1`), /commercial_offers_second_person/);
+  });
+
+  await t.test('BOOTSTRAP(3b) the country only selects published terms, gets no default, and no sign-up route changes it later', async () => {
+    const browser = await confirmed('founder-y@example.test');
+    const before = await counts();
+    const passwords = provider.calls.password;
+    // A known country with nothing published for it.
+    const unpublished = await open(browser, 'idem-y-1', { country_code: 'TZ' }).expect(503);
+    assert.equal(unpublished.body.error.code, 'SCHOOL_TRIAL_OFFER_UNAVAILABLE');
+    assert.equal(provider.calls.password, passwords);
+    // A country the platform does not know, even where terms would answer for it.
+    publication.countries.add('ZZ');
+    try {
+      const unknown = await open(browser, 'idem-y-2', { country_code: 'ZZ' });
+      assert.notEqual(unknown.status, 200);
+    } finally { publication.countries.delete('ZZ'); }
+    assert.deepEqual(await counts(), before);
+    await open(browser, 'idem-y-3', { name: 'Country school' }).expect(200);
+    const stored = await tenantCountries();
+    const [own] = await commit('founder-y@example.test');
+    assert.equal(stored.find((row) => row.id === own.result.tenantId).country_code, 'KE');
+    // Every sign-up route, with the spent custody and another country.
+    publication.countries.add('TZ');
+    try {
+      const change = { country_code: 'TZ' };
+      for (const path of ['bootstrap', 'register', 'confirm'])
+        assert.notEqual((await http().post(`/practice/signup/${path}`).set(browser).send({ email: 'founder-y@example.test', password, code: '000000', ...change })).status, 200, path);
+      await http().get('/practice/signup/resume?country_code=TZ').set(browser);
+      assert.notEqual((await open(browser, 'idem-y-4', { name: 'Country school', ...change })).status, 200);
+    } finally { publication.countries.delete('TZ'); }
+    assert.deepEqual(await tenantCountries(), stored);
+  });
+
+  await t.test('BOOTSTRAP(3c) grace and reminder days are the constants whatever the request says, and stay', async () => {
+    const browser = await confirmed('founder-z@example.test');
+    for (const field of ['grace_days', 'graceDays', 'trial_reminder_days', 'trialReminderDays']) {
+      const reply = await open(browser, `idem-z-${field}`, { [field]: 99 });
+      assert.equal(reply.status, 400, field);
+    }
+    const { rows } = await pg.query(`SELECT tenant_id, policy->'graceDays' AS grace, policy->'trialReminderDays' AS reminders
+      FROM school_trial_lifecycle`);
+    assert.ok(rows.length >= 2);
+    for (const row of rows) assert.deepEqual([row.grace, row.reminders], [14, [7, 3, 1]]);
+    await assert.rejects(pg.query(`UPDATE school_trial_lifecycle SET policy = jsonb_set(policy,'{graceDays}','99')
+      WHERE tenant_id=$1`, [rows[0].tenant_id]), /TRIAL_POLICY_IMMUTABLE/);
+  });
+
+  await t.test('BOOTSTRAP(4) one identity cannot repeat the act for a second grant or trial without a decision', async () => {
+    const school = new SchoolSignupService(prismaSchoolSignupStore(prisma, new PolicySignupFounderIssuer()),
+      providerSignupIdentity,
+      schoolSignupTrial((connection) => ({ verifiedOwner: signupVerifiedOwner(connection),
+        policy: publishedSignupTrialOffers(connection) }), runtime.admission, { now: () => new Date() }),
+      runtime.admission);
+    const before = await counts();
+    await assert.rejects(school.create(opened.b.founder_subject, 'idem-b-2', { ...input, name: 'Another school' }),
+      /SCHOOL_SIGNUP_OPERATOR_DECISION_REQUIRED/);
+    assert.deepEqual(await counts(), before);
   });
 });

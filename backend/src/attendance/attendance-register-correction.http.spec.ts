@@ -11,6 +11,8 @@ import {
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { plainToInstance } from 'class-transformer';
+import { randomUUID } from 'node:crypto';
+import { Prisma } from '@prisma/client';
 import request from 'supertest';
 import { AuditService } from '../audit/audit.service';
 import { RolesGuard } from '../auth/roles.guard';
@@ -19,6 +21,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SyncPushAttendanceDto } from '../sync/dto/sync-push-attendance.dto';
 import { upsertAttendance } from '../sync/sync-upsert.runners';
 import { AttendanceModule } from './attendance.module';
+import { upsertAttendanceEntriesInTransaction } from './attendance-entry-transaction.helper';
 import {
   DAY_MS,
   ID,
@@ -575,6 +578,59 @@ describe('a reopened register cannot be overwritten without a reason and the pri
     await patch('draft').expect(200);
     await patch('submitted').expect(200);
     expect(world.register().status).toBe('submitted');
+  });
+
+  it('keeps its mark when a batch over many registers passes the lookup cap', async () => {
+    await reopened();
+    const id = (kind: string, n: number) =>
+      `${kind}000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+    const registers = [...Array(25).keys()].map((n) => id('a1', n));
+    const students = [
+      ID.STUDENT,
+      ...[...Array(19).keys()].map((n) => id('a2', n)),
+    ];
+    const [reopenedMark] = world.tables.attendance_entries.splice(0);
+    for (const record of registers) {
+      world.tables.attendance_records.push({
+        ...world.register(),
+        id: record,
+        status: 'submitted',
+      });
+      for (const student of students) {
+        world.tables.attendance_entries.push({
+          ...reopenedMark,
+          id: randomUUID(),
+          attendance_record_id: record,
+          student_id: student,
+        });
+      }
+    }
+    // Stored last: past the first 500 rows of records x students.
+    world.tables.attendance_entries.push(reopenedMark);
+    const batch = [
+      ...registers.map((record, n) => ({
+        attendance_record_id: record,
+        student_id: students[1 + (n % 19)],
+        status: 'present',
+      })),
+      {
+        attendance_record_id: ID.RECORD,
+        student_id: ID.STUDENT,
+        status: 'absent',
+      },
+    ];
+
+    await expect(
+      upsertAttendanceEntriesInTransaction(
+        prisma,
+        batch as Prisma.attendance_entriesUncheckedCreateInput[],
+        ID.TENANT,
+        undefined,
+        ID.TEACHER,
+      ),
+    ).rejects.toMatchObject({ status: 409 });
+
+    expect(reopenedMark.status).toBe('present');
   });
 
   it('refuses a sync push that returns it to draft', async () => {

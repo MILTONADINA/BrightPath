@@ -95,6 +95,7 @@ const UNIQUE: Record<string, string[][]> = {
 interface Query {
   where?: Row;
   data?: Row;
+  take?: number;
   create?: Row;
   update?: Row;
   orderBy?: Record<string, 'asc' | 'desc'>;
@@ -241,7 +242,7 @@ export function correctionWorld() {
   const rowsOf = (name: string) => tables[name];
 
   function model(name: string) {
-    const find = ({ where, orderBy, include }: Query) => {
+    const find = ({ where, orderBy, include, take }: Query) => {
       let found = rowsOf(name).filter((row) => matches(row, where));
       if (orderBy) {
         const [[key, direction]] = Object.entries(orderBy);
@@ -250,7 +251,7 @@ export function correctionWorld() {
           comparable(a[key]) > comparable(b[key]) ? sign : -sign,
         );
       }
-      return found.map((row) => {
+      return found.slice(0, take).map((row) => {
         const copy = structuredClone(row);
         if (include?.attendance_entries) {
           copy.attendance_entries = structuredClone(
@@ -289,6 +290,16 @@ export function correctionWorld() {
           );
         }
         rowsOf(name).push(row);
+        return Promise.resolve(structuredClone(row));
+      }),
+      update: jest.fn(({ where, data = {} }: Query) => {
+        const row = rowsOf(name).find((candidate) => matches(candidate, where));
+        Object.assign(
+          row as Row,
+          Object.fromEntries(
+            Object.entries(data).filter(([, value]) => value !== undefined),
+          ),
+        );
         return Promise.resolve(structuredClone(row));
       }),
       // Only the entry's compound key is upserted here; as in Prisma, an

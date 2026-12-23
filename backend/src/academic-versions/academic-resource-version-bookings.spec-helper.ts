@@ -1,5 +1,4 @@
 import { execFileSync } from 'child_process';
-import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import {
   ACTOR,
@@ -9,19 +8,18 @@ import {
   TENANT,
   prismaDouble,
 } from './academic-versions-fixture.spec-helper';
+import {
+  BASE_DDL,
+  LINK_DDL,
+} from './academic-resource-version-ddl.spec-helper';
 
 /**
  * FR-038 booking fixtures. Writes go to an in-memory double; the shipped
- * `$queryRaw` statement runs on a real PostgreSQL engine (PGlite) built from the
- * real timetable and resource-version migrations, in a READ ONLY transaction.
+ * `$queryRaw` statement runs on a real PostgreSQL engine (PGlite) built from
+ * excerpts of the real migrations, in a READ ONLY transaction.
  */
 const BACKEND = join(__dirname, '../..');
-const MIGRATIONS = join(BACKEND, '../supabase/migrations');
 const RUNNER = join(__dirname, 'academic-resource-version-pglite-runner.mjs');
-export const LINK_MIGRATION = join(
-  MIGRATIONS,
-  '20261223070000_academic_resource_facility_link.sql',
-);
 
 const uuid = (kind: number, n: number) =>
   `${String(kind).padStart(8, '0')}-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -128,21 +126,8 @@ const text = (value: unknown) => `'${String(value).replace(/'/g, "''")}'`;
 const local = (value: string) =>
   `(${text(value)}::timestamp AT TIME ZONE '${ZONE}')`;
 
+/** Stubs of the tables the excerpts reference, then the excerpts in order. */
 function schema(): string {
-  const boundaries = readFileSync(
-    join(MIGRATIONS, '20261110124411_31_academic_version_intents.sql'),
-    'utf8',
-  );
-  const guards = readFileSync(
-    join(MIGRATIONS, '20261110121000_academic_version_boundaries.sql'),
-    'utf8',
-  );
-  const between = (sql: string, from: string, to: string) => {
-    const start = sql.indexOf(from);
-    const end = sql.indexOf(to, start);
-    if (start < 0 || end < 0) throw new Error(`missing section ${from}`);
-    return sql.slice(start, end);
-  };
   return [
     `CREATE ROLE anon; CREATE ROLE authenticated;
      CREATE TABLE public.tenants (id uuid PRIMARY KEY);
@@ -150,24 +135,9 @@ function schema(): string {
        tenant_id uuid NOT NULL REFERENCES public.tenants(id), UNIQUE (tenant_id, id));
      CREATE TABLE public.terms (id uuid PRIMARY KEY);
      CREATE TABLE public.facilities (id uuid PRIMARY KEY,
-       tenant_id uuid NOT NULL REFERENCES public.tenants(id));`,
-    readFileSync(
-      join(MIGRATIONS, '20261110124353_timetable_versions_tables.sql'),
-      'utf8',
-    ),
-    between(
-      boundaries,
-      'CREATE TABLE IF NOT EXISTS public.academic_resource_versions',
-      'CREATE OR REPLACE FUNCTION public.academic_resource_version_insert_guard',
-    ),
-    between(
-      guards,
-      'CREATE OR REPLACE FUNCTION public.bp_academic_version_guard()',
-      '-- ------',
-    ),
-    `CREATE TRIGGER academic_resource_versions_guard
-       BEFORE UPDATE OR DELETE ON public.academic_resource_versions
-       FOR EACH ROW EXECUTE FUNCTION public.bp_academic_version_guard();`,
+       tenant_id uuid NOT NULL REFERENCES public.tenants(id));
+     CREATE EXTENSION IF NOT EXISTS btree_gist;`,
+    ...BASE_DDL.map((block) => block.sql),
   ].join('\n');
 }
 
@@ -243,7 +213,6 @@ function seedBookings(bookings: Booking[]): string {
 }
 
 function seedVersions(rows: Row[]): string {
-  const linked = existsSync(LINK_MIGRATION);
   // Decoy rows of other scopes exist only for the double's predicate tests.
   return rows
     .filter((row) => row.tenant_id === TENANT && row.organization_id === SCHOOL)
@@ -267,9 +236,7 @@ function seedVersions(rows: Row[]): string {
         published_at: text((row.published_at as Date).toISOString()),
         intent_id: text(row.intent_id),
         intent_digest: text(row.intent_digest),
-        ...(linked && row.facility_id
-          ? { facility_id: text(row.facility_id) }
-          : {}),
+        ...(row.facility_id ? { facility_id: text(row.facility_id) } : {}),
       };
       return `INSERT INTO public.academic_resource_versions (${Object.keys(columns).join(', ')})
         VALUES (${Object.values(columns).join(', ')});`;
@@ -290,12 +257,9 @@ export function runSql(steps: Step[]): Result[] {
   ) as Result[];
 }
 
-/** Base schema plus the link migration when it exists, then the scopes. */
+/** Base schema, the facility link unless left out, then the scopes. */
 export function databaseSteps(withLink = true): Step[] {
-  const link =
-    withLink && existsSync(LINK_MIGRATION)
-      ? [{ sql: readFileSync(LINK_MIGRATION, 'utf8') }]
-      : [];
+  const link = withLink ? [{ sql: LINK_DDL.sql }] : [];
   return [{ sql: schema() }, ...link, { sql: seedScopes() }];
 }
 
@@ -381,6 +345,7 @@ export function world(
     timetable,
     $queryRaw,
     $executeRaw: db.$executeRaw as jest.Mock,
+    $executeRawUnsafe: db.$executeRawUnsafe as jest.Mock,
   };
 }
 

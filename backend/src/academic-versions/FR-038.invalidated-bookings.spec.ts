@@ -122,6 +122,18 @@ describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: which changes invalidate a bo
     ]);
   });
 
+  it('availability: a booking that crosses midnight lies inside no weekday window', async () => {
+    const overnight = {
+      n: 1,
+      from: '2027-03-08 23:00',
+      to: '2027-03-09 01:00',
+    };
+    const answer = await change(world({ bookings: [overnight] }), {
+      availability: [window('00:00', '23:59'), window('00:00', '23:59', 2)],
+    });
+    expect(listed(answer)).toEqual([[bookingId(1), ['OUTSIDE_AVAILABILITY']]]);
+  });
+
   it('capacity: a lower capacity lists every booking for revalidation', async () => {
     const answer = await change(world({ bookings: [booking(1)] }), shrink);
     expect(listed(answer)).toEqual([[bookingId(1), ['CAPACITY_REDUCED']]]);
@@ -462,7 +474,7 @@ describe('BP-ACADEMIC-RESOURCE-VERSION-001 FR-038: bound, replay and no rewrite'
     const forbidden = Object.values(w.timetable).flatMap((model) =>
       Object.values(model),
     );
-    for (const write of [...forbidden, w.$executeRaw]) {
+    for (const write of [...forbidden, w.$executeRaw, w.$executeRawUnsafe]) {
       expect(write).not.toHaveBeenCalled();
     }
     expect(w.create).toHaveBeenCalledTimes(1);

@@ -26,7 +26,7 @@ counts only when ALL of these hold, else this exits 1 with "REFUSED: <reason>":
    and both helpers as they are in the working tree.
 
 What it reads and what it runs (repair r3):
-- Every git call ignores replace refs and grafts, so the signature, the tree and
+- Every git call ignores replace refs, grafts and the commit-graph file, so the signature, the tree and
   the parents are those of one real commit; and the gate refuses while any
   replace ref exists.
 - The signature checks and OWNER_FINGERPRINT are scripts/owner-cells-accept.py
@@ -80,7 +80,8 @@ CHECKS = ("scripts/owner-cells-accept.py", "scripts/sign-adr007-amendment-4.py")
 # No inherited GIT_* variable, and no substitute for what a commit holds.
 ENV = dict({name: value for name, value in os.environ.items() if not name.startswith("GIT_")},
            GIT_OPTIONAL_LOCKS="0", LC_ALL="C", GIT_NO_REPLACE_OBJECTS="1",
-           GIT_GRAFT_FILE=os.devnull + "/none")
+           GIT_GRAFT_FILE=os.devnull + "/none",
+           GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="core.commitGraph", GIT_CONFIG_VALUE_0="false")
 
 
 class Refused(Exception):

@@ -20,8 +20,10 @@ PACKET=docs/evidence/owner-cells-packet-20261223
 RECEIPT=docs/product/receipts/OWNER-CELLS-ACADEMIC-SUBJECT-20261223.md
 BRIEF_COMMIT=1033ef052
 
-# Read what the commits hold, never substitutes: no replace refs, no grafts.
+# Read what the commits hold, never substitutes: no replace refs, grafts or commit-graph.
 export GIT_NO_REPLACE_OBJECTS=1 GIT_GRAFT_FILE=/dev/null/none
+n=${GIT_CONFIG_COUNT:-0}
+export "GIT_CONFIG_KEY_$n=core.commitGraph" "GIT_CONFIG_VALUE_$n=false" GIT_CONFIG_COUNT=$((n + 1))
 
 written=""
 head0=""

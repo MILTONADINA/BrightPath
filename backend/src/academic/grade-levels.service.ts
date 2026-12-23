@@ -37,10 +37,13 @@ export class GradeLevelsService {
   constructor(private prisma: PrismaService) {}
 
   async create(userId: string, data: Prisma.grade_levelsUncheckedCreateInput) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
+    // No caller id: refuse before the lookup (Prisma rejects an undefined key).
+    const user = userId
+      ? await this.prisma.profiles.findUnique({
+          where: { id: userId },
+          select: { tenant_id: true },
+        })
+      : null;
 
     if (!user || !user.tenant_id) {
       throw new ForbiddenException(
@@ -74,10 +77,12 @@ export class GradeLevelsService {
   }
 
   async findAll(userId: string, query: PaginationQueryDto = {}) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
+    const user = userId
+      ? await this.prisma.profiles.findUnique({
+          where: { id: userId },
+          select: { tenant_id: true },
+        })
+      : null;
 
     if (!user || !user.tenant_id) {
       throw new ForbiddenException(

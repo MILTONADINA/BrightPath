@@ -127,9 +127,9 @@
     }
   ],
   "regression": {
-    "how": "One command per file, three at a time, from a runner outside the repository: every spec named by the four builder reports and the fix1 verifier report, and every spec in the directory of each file the repair changed.",
-    "files": 235,
-    "passed": 232,
+    "how": "One command per file, three at a time, from a runner outside the repository: every spec named by the four builder reports and the fix1 verifier report, and every spec in the directory of each file the repair changed. fr-018-disabled-operations.spec.ts, named without a suffix in the builder's sibling sweep, was run separately (54 passed).",
+    "files": 236,
+    "passed": 233,
     "failed": 3,
     "failures": [
       "backend/src/common/validation/dto-invariants.spec.ts: Tests:       1 failed, 6 passed, 7 total",
@@ -148,6 +148,7 @@
   "not_done": [
     "Docker, canonical backend verification, coverage, staging and hosted services: not run.",
     "Two-session PostgreSQL probes (hold against retraction, legacy purge lock, edit against retraction deadlock): not run.",
-    "Full backend unit suite, OpenAPI freshness gate and semgrep ratchet: not run."
+    "Full backend unit suite, OpenAPI freshness gate and semgrep ratchet: not run.",
+    "Integration suites that need a database: not run (only the three mocked ones beside the changed files)."
   ]
 }

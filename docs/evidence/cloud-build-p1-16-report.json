@@ -1,0 +1,146 @@
+{
+  "verdict": "PARTIAL",
+  "items": {
+    "P1#16": {
+      "status": "MISSING: all 58 checklist rows are PENDING (0 PASS, 0 FAIL, 0 N/A). Each row's disposition is now recorded; no row is proven.",
+      "ledger": "docs/architecture/PREFLIGHT_CHECKLIST.md:295-352 (row text); docs/evidence/cloud-build-p1-16-criteria-map.json (per row)",
+      "missing_by_first_blocker": {
+        "OWNER": [
+          "G0.1 docs/product/owner-decisions/OWNER-ARTIFACT-001.md:7",
+          "G0.2 docs/product/owner-decisions/LB-04-FIRST-SCHOOL-TOPOLOGY.md:7",
+          "G0.4 docs/product/owner-decisions/OWNER-ARTIFACT-001.md:7",
+          "G0.5 docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:3",
+          "G1.1 docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:3",
+          "G1.3 docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md:21",
+          "G2.3 docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md:3",
+          "G2.4 docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:3",
+          "G3.5 backend/src/common/abuse-budget/abuse-budget.config.ts:50",
+          "G3.9 docs/ops/LAUNCH_PACKET.md:55",
+          "G4.5 docs/product/receipts/PROFILE-EXCLUSIONS-FIRST_SCHOOL_PORTAL_V1-DRAFT.md:3",
+          "G4.6 docs/product/receipts/PROFILE-EXCLUSIONS-FIRST_SCHOOL_PORTAL_V1-DRAFT.md:3",
+          "G5.1 docs/evidence/preflight-v1-classification-20261217.md:90",
+          "G5.4 docs/product/owner-decisions/LB-07-SCHOOL-POLICY.md:7",
+          "G5.5 docs/evidence/preflight-v1-classification-20261217.md:94",
+          "G5.8 apps/portal/src/lib/web-session/custody-quarantine.ts:48",
+          "G6.5 docs/evidence/preflight-v1-classification-20261217.md:102",
+          "G7.2 docs/product/owner-decisions/OWNER-ARTIFACT-001.md:7",
+          "G7.4 docs/product/owner-decisions/OWNER-OPS-001.md:7",
+          "G7.6 docs/architecture/ADR/ADR-012-AMENDMENT-A2-V1-NATIVE-AT-LAUNCH.md:10",
+          "G8.3 docs/evidence/preflight-v1-classification-20261217.md:113"
+        ],
+        "DOCKER": [
+          "G0.3 docs/evidence/b85-backend-suite/README.md:14",
+          "G2.6 scripts/run-r124-finance-postgres-regression.sh:1096",
+          "G3.1 apps/portal/src/integrations/supabase/client.ts:90",
+          "G3.2 docs/evidence/preflight-v1-classification-20261217.md:75",
+          "G4.3 docs/release/G4.3_IDEMPOTENCY_EVIDENCE.md:84",
+          "G4.4 backend/src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts:737",
+          "G4.7 docs/evidence/preflight-v1-classification-20261217.md:89",
+          "G6.1 docs/evidence/b85-backend-suite/README.md:14",
+          "G6.3 docs/evidence/preflight-v1-classification-20261217.md:100",
+          "G7.3 docs/ops/recovery-rehearsals/2026-11-28-local-synthetic-backup-restore.json:17",
+          "G8.2 docs/evidence/preflight-v1-classification-20261217.md:112"
+        ],
+        "ENG": [
+          "G1.2 docs/evidence/preflight-v1-classification-20261217.md:62",
+          "G1.6 backend/src/common/separation-of-duty.census.spec.ts:152",
+          "G2.2 scripts/ci-local-gates.sh:391",
+          "G2.5 docs/evidence/preflight-g2-5-part4c-20261130.md:82",
+          "G3.3 backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:779",
+          "G4.1 backend/src/common/controller-dto-swagger-coverage.exceptions.json:4",
+          "G4.2 backend/src/release-catalogue/release-catalogue-list-paging.census.spec.ts:206",
+          "G5.2 apps/portal/src/tests/receipts/receipt-census.json:16",
+          "G6.2 scripts/check-gate-mutation-proofs.mjs:32",
+          "G6.4 backend/.assertion-free-spec-baseline:1",
+          "G8.1 scripts/masterpiece/state.json:6432"
+        ],
+        "REVIEW": [
+          "G1.4 docs/architecture/BLUEPRINT_RECONCILIATION.md:7",
+          "G1.5 docs/evidence/preflight-v1-classification-20261217.md:65",
+          "G1.7 docs/product/receipts/profile-r1/ERRATA-2026-11-25.md:18",
+          "G2.1 backend/release-catalogue-unmapped.baseline:1",
+          "G3.4 docs/evidence/preflight-v1-classification-20261217.md:77",
+          "G3.6 docs/evidence/preflight-v1-classification-20261217.md:79",
+          "G6.6 docs/evidence/preflight-v1-classification-20261217.md:103"
+        ],
+        "HOST": [
+          "G3.7 docs/product/owner-decisions/LB-28-HOSTING.md:7",
+          "G3.8 docs/evidence/preflight-v1-classification-20261217.md:81",
+          "G7.1 docs/product/owner-decisions/LB-28-HOSTING.md:7",
+          "G7.5 docs/product/owner-decisions/OWNER-OPS-001.md:7",
+          "G7.7 scripts/masterpiece/state.json:1192"
+        ],
+        "BROWSER": [
+          "G5.3 docs/evidence/preflight-v1-classification-20261217.md:92"
+        ],
+        "DEVICE": [
+          "G5.6 docs/evidence/preflight-v1-classification-20261217.md:95",
+          "G5.7 docs/evidence/preflight-v1-classification-20261217.md:96"
+        ]
+      }
+    }
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "features/feature-12-department-acceptance.md \"V1 preflight row ledger\" rules 1-5; docs/architecture/PREFLIGHT_CHECKLIST.md:12-16",
+      "test": "docs/evidence/cloud-build-p1-16-ledger.test.mjs: 'P1#16 ledger G<n> NOT_PROVEN: ...' (58) and 3 whole-ledger tests. Ledger consistency only, not row proofs.",
+      "red": "G0.1: 0 ledger entries, expected 1 (pass 0, fail 61)",
+      "green": "pass 61, fail 0",
+      "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:295"
+    }
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "d919673e spec(p1-16): state the V1 preflight row ledger rule",
+    "850a36b2 test(p1-16): criteria map and failing ledger consistency tests",
+    "fcce0abd docs(p1-16): record the V1 disposition of each preflight checklist row",
+    "the commit that adds this report"
+  ],
+  "owner_must_add": [
+    {
+      "check": "python3 -B docs/release/preflight_totals.py docs/evidence/preflight-v1-rows-20261208.json",
+      "last_line": "FAIL: stale source evidence: apps/portal/e2e/pwa-disabled.spec.ts",
+      "why_left": "Refreshing it re-binds the dated record and the inventory in docs/release (outside this lane, and a count move). None of the cited source is changed here."
+    }
+  ],
+  "picks_for_the_owner": [
+    "G7.6: keep the recorded N/A or reopen it. docs/architecture/ADR/ADR-012-AMENDMENT-A2-V1-NATIVE-AT-LAUNCH.md:9-11 says Flutter ships at launch and supersedes the line the N/A cites, and also adds no native operation to this portal profile. The ledger says PENDING; the dated record still says NOT APPLICABLE.",
+    "docs/architecture/PREFLIGHT_CHECKLIST.md:23, :89 and :167 name Vercel / ADR-002, but ADR-009 supersedes ADR-002 for production (conditionally). Rewording a checklist row is a spec change and was not made.",
+    "If P1#16 'completed' means every row PASS or N/A, it stays open. If it means every row carries a recorded disposition, this branch does that.",
+    "Nothing runs the new ledger test. Registering it means editing scripts/ci-local-gates.sh (outside this lane); its citations would then need re-reading whenever a cited line moves."
+  ],
+  "not_done": [
+    "AC1's 'one test per listed row' as a row proof: no row is proven. Checklist rows carry no requirement id of their own, and proofs would need files outside this lane, Docker, a browser, a reviewer, a host, a device or an owner.",
+    "54 rows have no test title holding the row label and a BP- or API- requirement id; G2.6, G4.2, G4.3 and G4.4 have one and are still PENDING. The title scan is a static regex and can miss generated titles.",
+    "Not run: k14 reconcile.py --check (FileNotFoundError: /usr/bin/ssh-keygen), so the 123 open cells in G1.3 come from the committed reconciliation and the signed receipt.",
+    "Not run: scripts/ci-local-gates.sh. Sections [36], [43] and [44] do not apply: nothing under backend/src changed.",
+    "features/check_specs.py exits 1 with 19 problems, the same count before and after this change.",
+    "No eslint config covers docs/evidence; the new test file was formatted with prettier."
+  ],
+  "design_choices": [
+    "The 'rows' are the checklist's 58 checkboxes (G0.1-G8.3), the only rows the item names.",
+    "No feature bucket owns the checklist; the clause is in feature-12, the one feature that names it as a file it updates. It adds no requirement or acceptance id.",
+    "Unproven rows are PENDING, not FAIL: the checklist says silence is PENDING, and no whole-row check was run.",
+    "The ledger is appended after the completion record, so no checkbox line number (bound by gate [41]) moves.",
+    "Per-row test titles say NOT_PROVEN and carry no requirement id, so they can never credit a row."
+  ],
+  "corrected_since_classification_38bdc9d133": [
+    "G1.3 126 open cells -> 123",
+    "G2.2 clean-build receipt retention is now in gate [6] (scripts/ci-local-gates.sh:391)",
+    "G2.6 a real-PostgreSQL fence spec exists and gate [17] runs it",
+    "G4.2 paging census passes 17/17 at this base",
+    "G4.4 reversal-race and cross-currency specs are written (not run here)",
+    "G5.2 receipt census passes 11/11; 167 of 247 save units are unreviewed residue",
+    "G6.2 7 of 191 checker invocations lack an in-gate mutation proof",
+    "G6.4 assertion-free baseline is 175"
+  ],
+  "checks_run": [
+    "node scripts/check-v1-preflight-completion.mjs -> PASS (58 row bindings, 104 cited paths, 8 fact anchors)",
+    "node --test scripts/check-v1-preflight-completion.test.mjs -> pass 10, fail 0",
+    "node --test scripts/g1-5-stale-examples.test.mjs -> pass 7, fail 0",
+    "pnpm --filter backend exec tsc --noEmit --incremental false -> exit 0",
+    "jest release-catalogue-list-paging.census.spec.ts -> 17 passed",
+    "vitest g52-receipt-census.test.ts -> 11 passed"
+  ]
+}

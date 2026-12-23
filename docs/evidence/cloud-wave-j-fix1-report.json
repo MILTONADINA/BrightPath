@@ -1,6 +1,6 @@
 {
   "verdict": "PARTIAL",
-  "verdict_reason": "F2 (high) and F3 (medium) are open: neither can be repaired inside the lane with additive migrations. Gates [72] and [17] therefore stay red from this piece.",
+  "verdict_reason": "F2 (high) and F3 (medium) are open: neither can be repaired inside the lane with additive migrations. The repair the verifier named for both (name it for the owner) is delivered in owner_must_add; gates [72] and [17] stay red from this piece until the owner acts.",
   "branch": "feature/cloud-wave-j-fix1-20261222",
   "base": "bb7b133cc1ee7d552e909bb97950d59ed4a33cf2",
   "repair_round": 1,
@@ -23,7 +23,7 @@
       "failing_line": "NEW   FR-008 UNREGISTERED_JSON_EXTENSION admission_publication_authorships.content - no versioned extension registration (validator, index plan, migration cases)",
       "passing_line": "",
       "commit": "",
-      "why_left": "Not repairable under this brief. (a) Registration lives in backend/src/common/domain-persistence-contract/json-boundary.helper.ts, outside the lane, and FR-008.json-boundary.spec.ts:137 pins the registry to one column. (b) Registration would still be refused: the content of EVIDENCE_CRITERIA and CAPACITY rows carries programme_id / period_id keys, which JSON_FORBIDDEN_KEY_PATTERNS (/_id$/i) rejects as typed relational state, and the database guard queries into the value. (c) The remaining repair is to replace the jsonb column with typed columns, which edits or drops what 20261223060300 created; the brief allows additive new migrations only. Hiding the column from schema.prisma would turn the gate green without fixing anything, so it was not done."
+      "why_left": "Not repairable under this brief. (a) Registration lives in backend/src/common/domain-persistence-contract/json-boundary.helper.ts, outside the lane, and FR-008.json-boundary.spec.ts:137 pins the registry to one column. (b) Registration would still be refused: the content of CAPACITY rows carries programme_id / period_id keys (policyContent), which JSON_FORBIDDEN_KEY_PATTERNS (/_id$/i) rejects as typed relational state, and the database guard queries into the value. (c) The remaining repair is to replace the jsonb column with typed columns, which edits or drops what 20261223060300 created; the brief allows additive new migrations only. Hiding the column from schema.prisma would turn the gate green without fixing anything, so it was not done."
     },
     {
       "id": "F3",
@@ -41,7 +41,7 @@
       "status": "closed",
       "test": "backend/src/admissions/admissions-publication-authority.spec.ts :: 'refuses a member the school has not named, although the role label is %s'",
       "failing_line": "with the nomination check removed: author authority: only a school-named person (FR-023) > refuses a member the school has not named, although the role label is platform_admin / Received promise resolved instead of rejected (Tests: 9 failed, 24 passed, 33 total)",
-      "passing_line": "Tests: 34 passed, 34 total",
+      "passing_line": "Tests: 36 passed, 36 total",
       "commit": "a1152b17",
       "why_left": ""
     },
@@ -61,7 +61,7 @@
       "status": "closed",
       "test": "backend/src/admissions/admissions-publication-authority.spec.ts :: 'refuses the publisher who recorded the values after a colleague did', 'does not replay an intent recorded for %s', 'does not count a record %s', 'refuses a named person who is no longer active', 'does not count a membership of the school held in another tenant'",
       "failing_line": "one mutant per predicate (publisher-first lookup, replay tenant, replay school, author-record tenant, author-record kind): Tests: 1 failed, 32 passed, 33 total each ; membership tenant predicate removed: Tests: 1 failed, 33 passed, 34 total",
-      "passing_line": "Tests: 34 passed, 34 total",
+      "passing_line": "Tests: 36 passed, 36 total",
       "commit": "a1152b17, 3aa5d0ed",
       "why_left": ""
     },
@@ -69,10 +69,10 @@
       "id": "F7",
       "severity": "medium",
       "status": "closed",
-      "test": "backend/src/admissions/admissions-publication-authority.spec.ts :: 'refuses when %s' and \"does not take the caller's word for it\"",
-      "failing_line": "with the step-up removed: publication needs a fresh re-authentication (FR-022) > refuses when there is none / Received promise resolved instead of rejected (Tests: 5 failed, 28 passed, 33 total)",
-      "passing_line": "Tests: 34 passed, 34 total",
-      "commit": "a1152b17",
+      "test": "backend/src/admissions/admissions-publication-authority.spec.ts :: 'refuses when %s', 'refuses a request that carries no session' and \"does not take the caller's word for it\"",
+      "failing_line": "with the step-up removed: publication needs a fresh re-authentication (FR-022) > refuses when there is none / Received promise resolved instead of rejected (Tests: 5 failed, 28 passed, 33 total) ; proof-owner predicate removed, or the session check removed: Tests: 1 failed, 35 passed, 36 total each",
+      "passing_line": "Tests: 36 passed, 36 total",
+      "commit": "a1152b17, db8b118a",
       "why_left": ""
     },
     {
@@ -80,9 +80,9 @@
       "severity": "low",
       "status": "closed",
       "test": "backend/src/admissions/admissions-publication-window.spec.ts",
-      "failing_line": "before the change: Tests: 18 failed, 9 passed, 27 total ; readers ignoring the window: EVIDENCE_CRITERIA effective window > drives nothing when the only version has ended / Received promise resolved instead of rejected (Tests: 16 failed, 11 passed, 27 total)",
-      "passing_line": "Tests: 27 passed, 27 total",
-      "commit": "55a2eb2e, a1152b17",
+      "failing_line": "before the change: Tests: 18 failed, 9 passed, 27 total ; readers ignoring the window: EVIDENCE_CRITERIA effective window > drives nothing when the only version has ended / Received promise resolved instead of rejected (Tests: 16 failed, 11 passed, 27 total) ; either window edge off by one: Tests: 1 failed, 28 passed, 29 total",
+      "passing_line": "Tests: 29 passed, 29 total",
+      "commit": "55a2eb2e, a1152b17, db8b118a",
       "why_left": ""
     },
     {
@@ -91,7 +91,7 @@
       "status": "closed",
       "test": "backend/src/admissions/admissions-publication-authority.spec.ts :: 'treats the evidence purposes as a set when looking for own work', 'publishes purposes a colleague recorded in another order' and docs/evidence/b86-wave-j-persistence.mjs",
       "failing_line": "without the sort: Received promise resolved instead of rejected (Tests: 2 failed, 31 passed, 33 total) ; persistence --mutate=purpose-order: Missing expected rejection. expected: /author cannot publish own values/",
-      "passing_line": "Tests: 34 passed, 34 total ; PASS database guard: author school, recorded values and purpose set",
+      "passing_line": "Tests: 36 passed, 36 total ; PASS database guard: author school, recorded values and purpose set",
       "commit": "a1152b17, 25bbb19f",
       "why_left": ""
     },
@@ -101,7 +101,7 @@
       "status": "closed",
       "test": "backend/src/admissions/admissions-publication-authority.spec.ts :: 'refuses one that %s', 'records nothing when the school row lock finds no school', 'locks exactly the school of the authenticated tenant to record and to publish'",
       "failing_line": "one mutant per predicate (delegable, status, role, school-found, both raw lock tenant predicates): Tests: 1 failed, 32 passed, 33 total each ; effective window: Tests: 2 failed, 31 passed, 33 total",
-      "passing_line": "Tests: 34 passed, 34 total",
+      "passing_line": "Tests: 36 passed, 36 total",
       "commit": "a1152b17",
       "why_left": ""
     },
@@ -111,7 +111,7 @@
       "status": "closed",
       "test": "backend/src/admissions/admissions-publication-authority.spec.ts :: 'answers not-found for a sibling school (approver named there: %s)' and admissions-policy-publication.spec.ts :: 'refuses another school or tenant, including a replay'",
       "failing_line": "with the membership check removed: a non-member of the school learns nothing about it (FR-022) > answers not-found for a sibling school (approver named there: false) (Tests: 2 failed, 31 passed, 33 total)",
-      "passing_line": "Tests: 34 passed, 34 total ; Tests: 65 passed, 65 total",
+      "passing_line": "Tests: 36 passed, 36 total ; Tests: 65 passed, 65 total",
       "commit": "a1152b17",
       "why_left": ""
     },
@@ -148,7 +148,7 @@
       "clause": "features/feature-04-admissions.md FR-023",
       "test": "backend/src/admissions/admissions-publication-authority.spec.ts (author authority)",
       "red": "Received promise resolved instead of rejected",
-      "green": "Tests: 34 passed, 34 total",
+      "green": "Tests: 36 passed, 36 total",
       "code": [
         "backend/src/admissions/admissions-publication-authorship.service.ts",
         "backend/src/admissions/admissions-publication-authorship.helper.ts"
@@ -170,7 +170,7 @@
       "clause": "FR-022",
       "test": "backend/src/admissions/admissions-publication-authority.spec.ts (fresh re-authentication)",
       "red": "Tests: 5 failed, 28 passed, 33 total",
-      "green": "Tests: 34 passed, 34 total",
+      "green": "Tests: 36 passed, 36 total",
       "code": [
         "backend/src/admissions/admissions-publication-preconditions.helper.ts",
         "backend/src/admissions/admissions-policy-publication.service.ts"
@@ -181,7 +181,7 @@
       "clause": "FR-025 (new)",
       "test": "backend/src/admissions/admissions-publication-window.spec.ts",
       "red": "Tests: 18 failed, 9 passed, 27 total",
-      "green": "Tests: 27 passed, 27 total",
+      "green": "Tests: 29 passed, 29 total",
       "code": [
         "backend/src/admissions/admissions-effective-window.helper.ts",
         "backend/src/admissions/admissions-publication-preconditions.helper.ts"
@@ -192,7 +192,7 @@
       "clause": "FR-023",
       "test": "backend/src/admissions/admissions-publication-authority.spec.ts (purposes as a set) and docs/evidence/b86-wave-j-persistence.mjs",
       "red": "Tests: 2 failed, 31 passed, 33 total",
-      "green": "Tests: 34 passed, 34 total",
+      "green": "Tests: 36 passed, 36 total",
       "code": [
         "backend/src/admissions/admissions-policy-publication-input.helper.ts",
         "supabase/migrations/20261223060301_admission_publication_authorship_purpose_set.sql"
@@ -203,7 +203,7 @@
       "clause": "FR-022",
       "test": "backend/src/admissions/admissions-publication-authority.spec.ts (non-member)",
       "red": "Tests: 2 failed, 31 passed, 33 total",
-      "green": "Tests: 34 passed, 34 total",
+      "green": "Tests: 36 passed, 36 total",
       "code": [
         "backend/src/admissions/admissions-publication-preconditions.helper.ts"
       ]
@@ -211,7 +211,8 @@
   ],
   "needs_decision": [
     "F2: retype admission_publication_authorships.content as typed columns (a non-additive change to a table no environment has applied from this branch), or rule otherwise. Registration as a JSON extension would be refused (see F2).",
-    "F7: the proof demanded is the shared guard's session re-authentication, which today is a password re-entry (method password). If MFA REQUIRED must mean a second factor for publication, none exists to demand yet."
+    "F7: the proof demanded is the shared guard's session re-authentication, which today is a password re-entry (method password). If MFA REQUIRED must mean a second factor for publication, none exists to demand yet.",
+    "F8, the rule chosen (FR-025) needs confirming: when the highest version ends with no successor, every dependent operation of that family refuses until a new version is published; and a school cannot publish ahead of a start date."
   ],
   "design_choices": [
     "Author = a person the school currently names for the matching approver family (reuses feature 30 nomination; a separate author family would need approver-families.ts, outside the lane). Consequence: a family needs two named people per school.",
@@ -287,6 +288,8 @@
     "25bbb19f test(admissions): prove the author school, recorded values and purpose set on real PostgreSQL",
     "f937f2e8 docs(evidence): map the wave j criteria to the new tests and open gaps",
     "3aa5d0ed test(admissions): a membership held in another tenant authorises nothing",
+    "74001ed7 docs(evidence): wave j repair round 1 report",
+    "db8b118a test(admissions): pin the proof owner, the missing session and both window edges",
     "this report"
   ],
   "owner_must_add": [
@@ -588,12 +591,13 @@
       "note": "semgrep 1.172.0 in a scratch virtualenv: 0 findings / 0 fingerprints."
     }
   ],
-  "operation_catalogue_check": "sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf count=3326 unclassified=67 check",
+  "operation_catalogue_check": "exit 0: sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf count=3326 unclassified=67 check",
+  "test_double_change": "admissions-named-publication.spec-helper.ts matches(): an undefined filter used to match nothing and is now ignored, as Prisma does, so a missing session check cannot hide behind the double.",
   "own_tests": {
     "admissions-named-publication.spec.ts": "Tests: 42 passed, 42 total",
     "admissions-policy-publication.spec.ts": "Tests: 65 passed, 65 total",
-    "admissions-publication-authority.spec.ts": "Tests: 34 passed, 34 total",
-    "admissions-publication-window.spec.ts": "Tests: 27 passed, 27 total",
+    "admissions-publication-authority.spec.ts": "Tests: 36 passed, 36 total",
+    "admissions-publication-window.spec.ts": "Tests: 29 passed, 29 total",
     "admissions-publication-provenance.spec.ts": "Tests: 10 passed, 10 total",
     "admissions-capacity-publication-boundary.spec.ts": "Tests: 4 passed, 4 total",
     "fr-010-application-expiry.spec.ts": "Tests: 20 passed, 20 total",
@@ -603,7 +607,8 @@
     "wiring/wave-j.wiring.spec.ts": "Tests: 6 passed, 6 total",
     "wave-j.entries.repo-contract.test.ts": "Tests: 5 passed, 5 total",
     "wave-j.criteria-map.repo-contract.test.ts": "Tests: 7 passed, 7 total",
-    "other specs importing changed code (21 files)": "all passed, one file per command",
+    "other specs importing changed code (22 files)": "all passed, one file per command",
+    "every spec matched by the builder's src/admissions, src/wiring and app.module.spec (80 files, the builder's 78 plus the 2 new)": "each run on its own, all passed; src/app.module.spec.ts Tests: 19 passed, 19 total",
     "tsc --noEmit --incremental false": "exit 0",
     "eslint on each changed TypeScript file": "exit 0"
   },

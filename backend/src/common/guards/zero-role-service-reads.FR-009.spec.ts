@@ -4,6 +4,7 @@
  * so it restricts; only a guard, which can, admits staff by the grant store.
  */
 import { ForbiddenException } from '@nestjs/common';
+import type { Request } from 'express';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Test } from '@nestjs/testing';
 import {
@@ -13,11 +14,21 @@ import {
   TENANT,
   type GrantWorld,
 } from '../../auth/role-grants/named-grant-route.spec-helper';
+import { assessmentOrganizationScopeWhere } from '../../assessments/assessment-read.helper';
+import { evaluateBroadcastPolicy } from '../../communication/communication-policy';
+import { isExamLearnerOnly } from '../../exams/exams-learner-visibility.helper';
+import { IDENTITY_RELATIONSHIPS_FLAG_ENV } from '../../identity/learner-relationship-live-set.helper';
+import { requiresDriverAssignment } from '../../transport/transport-driver-scope.helper';
+import { TvetIndustryFacade } from '../../tvet/tvet-industry.facade';
+import { TvetLogbookController } from '../../tvet/tvet-logbook.controller';
 import { FilesService } from '../../files/files.service';
 import { assertReportCardStudentAccess } from '../../academic/report-cards/report-card-class-authz.helper';
 import { authorizedEventRows } from '../../events/event-feed-authorization.helper';
 import { FilesStorageService } from '../../files/files-storage.service';
-import { resolveAccessibleStudentIds } from '../../finance/payments-scope.util';
+import {
+  payerInvoiceRefusal,
+  resolveAccessibleStudentIds,
+} from '../../finance/payments-scope.util';
 import {
   assertOwnStudentScope,
   decisionStatus,
@@ -45,6 +56,10 @@ function world(): GrantWorld {
       },
     ],
     guardians: [],
+    user_roles: [],
+    learner_relationships: [],
+    organizations: [],
+    invoices: [],
     grades: [
       {
         id: 'grade',
@@ -70,9 +85,15 @@ function world(): GrantWorld {
 const db = (built: GrantWorld) => Object.assign(new PrismaService(), built.db);
 
 /** A provider over the world; its other collaborators are empty doubles. */
-async function over<T>(built: GrantWorld, type: new (...args: never[]) => T) {
+async function over<T>(
+  built: GrantWorld,
+  type: new (...args: never[]) => T,
+  doubles = new Map<unknown, object>(),
+) {
   const module = await Test.createTestingModule({ providers: [type] })
     .useMocker((token) => {
+      const double = doubles.get(token);
+      if (double) return double;
       if (token === PrismaService) return db(built);
       if (token === FilesStorageService)
         return { toResponse: () => ({ id: 'file' }) };
@@ -129,6 +150,77 @@ describe('FR-009.a a person with no role below the guards', () => {
     expect(isInstructorOnlyCaller({ userId: PERSON, roles: [] })).toBe(true);
     expect(isInstructorOnlyCaller({ userId: PERSON, roles: ['admin'] })).toBe(
       false,
+    );
+  });
+
+  // The role gate is stood down: the controller is asked directly.
+  it.each<[string, string[] | undefined, string | undefined]>([
+    ['no role', [], PERSON],
+    ['no role attached', undefined, PERSON],
+    ['an instructor', ['instructor'], PERSON],
+    ['an admin', ['admin'], undefined],
+    ['a teacher', ['teacher'], undefined],
+  ])(
+    'counts pending logbooks for %s by the right bound',
+    async (_who, authorizedRoles, boundTo) => {
+      const count = jest.fn().mockResolvedValue(0);
+      const controller = await over(
+        world(),
+        TvetLogbookController,
+        new Map([[TvetIndustryFacade, { getPendingLogbooksCount: count }]]),
+      );
+      await controller.getPendingLogbooksCount(
+        Object.assign({} as Request, {
+          user: { sub: PERSON, tenant_id: TENANT },
+          authorizedRoles,
+        }),
+      );
+      expect(count).toHaveBeenCalledWith(TENANT, boundTo);
+    },
+  );
+
+  it('reads no assessment of the tenant at large', async () => {
+    await expect(
+      assessmentOrganizationScopeWhere(db(world()), TENANT, {
+        userId: PERSON,
+        roles: [],
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('sees published exams only', () => {
+    expect(isExamLearnerOnly([])).toBe(true);
+    expect(isExamLearnerOnly(['teacher'])).toBe(false);
+  });
+
+  it('is not waved past the payer check of an invoice', async () => {
+    const refusal = (roles: string[]) =>
+      payerInvoiceRefusal(db(world()), PERSON, TENANT, roles, 'invoice', {
+        [IDENTITY_RELATIONSHIPS_FLAG_ENV]: 'on',
+      });
+    await expect(refusal([])).resolves.not.toBeNull();
+    await expect(refusal(['bursar'])).resolves.toBeNull();
+  });
+
+  it('is held to driver assignments on transport reads', () => {
+    expect(requiresDriverAssignment([])).toBe(true);
+    expect(requiresDriverAssignment(['driver'])).toBe(true);
+    expect(requiresDriverAssignment(['driver', 'admin'])).toBe(false);
+  });
+
+  it('may not broadcast', () => {
+    const flags = {
+      parents_can_message_teachers: true,
+      parents_can_message_principal: true,
+      teachers_can_message_parents: true,
+      require_mass_message_approval: false,
+      allow_cross_department: true,
+      principal_can_broadcast: true,
+      hod_can_broadcast_department: true,
+    };
+    expect(evaluateBroadcastPolicy(flags, [], 'all').decision).toBe('deny');
+    expect(evaluateBroadcastPolicy(flags, ['admin'], 'all').decision).toBe(
+      'allow',
     );
   });
 

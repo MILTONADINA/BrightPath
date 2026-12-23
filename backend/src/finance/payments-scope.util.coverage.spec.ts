@@ -91,7 +91,6 @@ describe('payerInvoiceRefusal', () => {
 
   it('returns null for staff callers without touching the db', async () => {
     await expect(call(['admin'])).resolves.toBeNull();
-    await expect(call([])).resolves.toBeNull();
     expect(prisma.students.findFirst).not.toHaveBeenCalled();
   });
 

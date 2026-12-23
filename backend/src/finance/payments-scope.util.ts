@@ -164,8 +164,8 @@ export async function payerInvoiceRefusal(
   invoiceId: string,
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): Promise<PayerItemRefusalReason | null> {
-  const isEndUserOnly =
-    userRoles.length > 0 && userRoles.every((r) => LEARNER_ROLES.has(r));
+  // FR-009.b: no role is not staff, so the payer check applies to it too.
+  const isEndUserOnly = userRoles.every((r) => LEARNER_ROLES.has(r));
   if (!isEndUserOnly) return null;
   if (!identityRelationshipsEnabled(env)) return null;
   // A learner reading their OWN invoice is not a payer delegation.

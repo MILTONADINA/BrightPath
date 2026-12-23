@@ -5,6 +5,7 @@ import type { EmploymentTx } from './employment-relationships.helper';
 import type { EmploymentRelationshipsExitDto } from './dto/employment-relationships.dto';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { noCanonicalGrants } from './no-canonical-grants.spec-helper';
 
 const asPrisma = (value: unknown) => value as PrismaService;
 const asSupabase = (value: unknown) => value as SupabaseClient;
@@ -90,6 +91,7 @@ function exitTx(opts: { siblingGrantsRemaining: number }) {
 }
 
 function prismaFor(tx: ReturnType<typeof exitTx>) {
+  noCanonicalGrants(tx);
   return {
     $transaction: jest.fn((work: (t: unknown) => unknown) => work(tx)),
   };

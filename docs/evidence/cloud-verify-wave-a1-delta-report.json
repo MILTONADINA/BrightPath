@@ -1,0 +1,67 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_line": "ACCEPT: all four wave version list routes refuse an impersonation session before the list is read, the approver pin 24 is the measured count (RULE 1 SAFE), nothing else moved, and there is no HIGH or CRITICAL finding.",
+  "head": "551af13b06533a4d47cf6bc265a3c1e615886811",
+  "judged": "git diff 3819d26702..551af13b06: one commit, 12 files, +64 -15.",
+
+  "criteria": [
+    {
+      "id": "1 every version list refuses impersonation before any read",
+      "result": "HOLDS",
+      "evidence": [
+        "The wave adds four versions GET routes (diff of @Get lines in *.controller.ts from the dev merge base b197fcd8c6). They serve six record families, and all four are switched.",
+        "Department membership, subject assignment and milestone definition lists pass requireReader(req) to the service (department-membership.controller.ts:81, subject-assignment.controller.ts:81, milestone-definition.controller.ts:83). requireReader throws SCHOOL_RECORD.READ_NOT_ALLOWED before requireActor (school-record-actor.helper.ts:18-22).",
+        "The learner list spreads inPerson(req) into lists.list (learner-record.controller.ts:129); it throws LEARNER_RECORD.AUTHORITY.NOT_GRANTED. In all four the throw happens while the arguments are evaluated, so the list service is never called. The global guards that run before any handler are not changed by this delta.",
+        "wave-a1.drafting-routes.http.spec.ts: 15 passed, including the 6 list cases (200 in person, 403 impersonated). The session is stubbed at SupabaseGuard; the drafting ports are faked because no source is shipped.",
+        "G3.3.first-half-operations.spec.ts: 198 passed. Its list rows call the real controllers with the impersonation fields on the request; impersonatedDrafter changed from 'ADMIT rows=1 own=1' and 'ADMIT A' to refused."
+      ]
+    },
+    {
+      "id": "2 the pin is the measured count",
+      "result": "HOLDS",
+      "evidence": "See rule1_review. error-contract-wave-a1.spec.ts: 64 passed."
+    },
+    {
+      "id": "3 nothing else moved",
+      "result": "HOLDS",
+      "evidence": [
+        "Every hunk of the 12 files belongs to the list refusal, the registration of APPROVER_SCOPE_INVALID, or the leave list 200.",
+        "backend/openapi.json: 3 lines, the 200 of GET /api/v1/principal/approvals/leave-requests. At b197fcd8c6 and at origin/dev that 200 was {description: ''} with no schema, at 3819d26702 it was missing, at the head it is description only. No schema is lost. openapi-success-response.spec.ts: 16 passed.",
+        "The delta does not touch backend/src/approver-grants. No route, guard, role, catalogue entry, capability or migration moves.",
+        "Backend tsc --noEmit --incremental false: exit 0."
+      ]
+    }
+  ],
+
+  "rule1_review": {
+    "verdict": "SAFE",
+    "pin": "backend/src/common/errors/error-contract-wave-a1.spec.ts:37, approver code count 23 to 24",
+    "measured": "Applied the spec's own regex and exclusions to the non-spec .ts files of backend/src/approver-grants: 24 codes at 3819d26702 and 24 at 551af13b06. Rows in error-contract-wave-a1-rows.ts: 23 before (APPROVER_SCOPE_INVALID missing), 24 after; at the head the two sets are equal both ways.",
+    "why_safe": "The count was already 24 in the code, so 23 was stale. The check stays an exact length, and the added code now also goes through the registered test. The code is sent with 409 (approver-grants-ids.helper.ts:57, ConflictException) and registered with 409, kind 'refused', like its sibling GRANT_INVALID."
+  },
+
+  "six_point_bar": "Not changed by this delta: it adds refusals and registry and OpenAPI text, and admits nothing. The table in the 3819d26702 report stands; no wave a1 record item is finished.",
+
+  "findings": [],
+
+  "follow_ups": [
+    "The wave is not merged with dev: origin/dev is now e42243e27c (the brief names b1381a0371, which is in it; the rules file names c898248525) and is not an ancestor of the head. The merge was not judged.",
+    "The wave contract spec compares the sent status with the registered status for school and learner codes only, not for the approver codes."
+  ],
+
+  "not_done": [
+    "The builder's total of 37 suites and 543 tests was not re-run. Run here, one file per command: wave-a1.drafting-routes.http (15), error-contract-wave-a1 (64), openapi-success-response (16), G3.3.first-half-operations (198).",
+    "Red first was not re-run by reverting code; the old 'ADMIT' expectations removed from G3.3.record-rows.spec-helper.ts show what the lists answered before.",
+    "'Dart regenerated with no diff' and OpenAPI freshness were not re-checked.",
+    "Gate sections [36], [43] and [44] were not run: they are asked of builders and joiners, and the owner order limits a verifier to the spec tests."
+  ],
+
+  "check_lines": {
+    "unbounded_queries": "PASS: 8400 backend files, 1731 findMany calls, zero unbounded",
+    "god_files": "PASS: 8293 source files scanned with four per-tree floors"
+  },
+
+  "method_notes": [
+    "No MCP tool or connector was called. No pull request was opened or commented on. Nothing was merged. No product file, test or check was changed."
+  ]
+}

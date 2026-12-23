@@ -1,7 +1,7 @@
 import { ConflictException, ForbiddenException, Logger } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { createPrismaGrantStore } from '../auth/principal-grant.store';
-import { APPROVER_FAMILIES, approverOperation } from './approver-families';
+import { APPROVER_OPERATION_PREFIX } from './approver-families';
 import {
   databaseNow,
   lockApproverSchool,
@@ -10,7 +10,7 @@ import { schoolGrant, type SchoolGrant } from './approver-grants-read.helper';
 
 /** True for a row the database keeps append-only: never update or delete it. */
 export function isApproverNomination(operations: readonly string[]): boolean {
-  return operations.some((op) => op.startsWith('school.named_approver.'));
+  return operations.some((op) => op.startsWith(APPROVER_OPERATION_PREFIX));
 }
 
 export interface EndingFacts {
@@ -112,16 +112,17 @@ async function unended(
         scope_kind: 'SCHOOL',
         role: null,
         status: 'ACTIVE',
-        OR: APPROVER_FAMILIES.map((family) => ({
-          operations: { equals: [approverOperation(family)] },
-        })),
         ...(after ? { id: { gt: after } } : {}),
       },
       orderBy: { id: 'asc' },
       take: PAGE,
     });
     if (rows.length === 0) return found;
-    const grants = rows.map(schoolGrant);
+    // By operation, not by the family list: the database keeps every
+    // nomination append-only, listed today or not.
+    const grants = rows
+      .filter((row) => isApproverNomination(row.operations))
+      .map(schoolGrant);
     const ended = await tx.access_grant_revocations.findMany({
       where: {
         tenant_id: input.tenantId,

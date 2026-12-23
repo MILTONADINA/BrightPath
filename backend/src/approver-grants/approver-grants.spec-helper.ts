@@ -203,6 +203,20 @@ export function world() {
     return row;
   }
   seed();
+  /** Row updates as the database answers them: a nomination is refused. */
+  const updateMany = jest.fn(({ where, data }: { where: Row; data: Row }) => {
+    const hit = db.access_grants.rows.filter((row) =>
+      ['id', 'version', 'status'].every((name) => row[name] === where[name]),
+    );
+    for (const row of hit) {
+      if (JSON.stringify(row.operations).includes('school.named_approver.'))
+        throw new Error('school approver nominations are append-only');
+      const { version, ...patch } = data;
+      Object.assign(row, patch, object(version) ? {} : { version });
+    }
+    return Promise.resolve({ count: hit.length });
+  });
+  Object.assign(db.access_grants, { updateMany });
   const nominated = (overrides: Row = {}) =>
     seed({
       role: null,
@@ -212,5 +226,13 @@ export function world() {
       effective_to: END,
       ...overrides,
     });
-  return { db, clock, prisma: asPrisma(db), tx: asTx(db), seed, nominated };
+  return {
+    db,
+    clock,
+    prisma: asPrisma(db),
+    tx: asTx(db),
+    seed,
+    nominated,
+    updateMany,
+  };
 }

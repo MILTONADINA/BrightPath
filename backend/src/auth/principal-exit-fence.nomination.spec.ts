@@ -1,0 +1,97 @@
+import {
+  ADMIN,
+  END,
+  NOW,
+  PERSON,
+  SCHOOL,
+  SIBLING,
+  TENANT,
+  world,
+} from '../approver-grants/approver-grants.spec-helper';
+import { runExitFence } from './principal-exit-fence.helper';
+
+/** feature-30 FR-025: the scheduled exit ends a named approver by appending. */
+const fence = {
+  id: '40000000-0000-4000-8000-000000000001',
+  tenant_id: TENANT,
+  organization_id: SCHOOL,
+  principal_id: PERSON,
+  created_by: ADMIN,
+  effective_at: NOW,
+};
+
+function exitWorld() {
+  const w = world();
+  const item = { kind: 'GRANTS', state: 'PENDING', detail: '' };
+  Object.assign(w.db, {
+    access_exit_work_items: {
+      findMany: jest.fn(() => Promise.resolve([{ ...item }])),
+      updateMany: jest.fn(({ data }: { data: Partial<typeof item> }) => {
+        Object.assign(item, data);
+        return Promise.resolve({ count: 1 });
+      }),
+    },
+  });
+  const live = w.nominated({ version: 1 });
+  const scheduled = w.nominated({
+    version: 1,
+    effective_from: END,
+    effective_to: null,
+  });
+  const role = w.seed({ role: 'teacher', principal_id: PERSON });
+  const elsewhere = w.nominated({ version: 1, organization_id: SIBLING });
+  return { ...w, item, live, scheduled, role, elsewhere };
+}
+
+describe('the exit fence and school-named approvers (FR-025)', () => {
+  it('ends live and scheduled nominations by appending and fences the rest', async () => {
+    const w = exitWorld();
+    const before = structuredClone(w.live);
+    const result = await runExitFence(w.tx, fence, NOW);
+    expect(result.items.GRANTS).toBe('DONE');
+    expect(w.item.detail).toBe('FENCED_3');
+    expect(w.live).toEqual(before);
+    expect(w.scheduled.status).toBe('ACTIVE');
+    expect(w.role.status).toBe('REVOKED');
+    expect(
+      w.db.access_grant_revocations.rows.map((row) => row.grant_id).sort(),
+    ).toEqual([w.live.id, w.scheduled.id].sort());
+    expect(w.db.access_grant_revocations.rows).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          grant_id: w.live.id,
+          reason: 'EXIT_FENCE',
+          revoked_by: ADMIN,
+          organization_id: SCHOOL,
+        }),
+      ]),
+    );
+    expect(w.updateMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves a nomination the school withdrew earlier alone, and still completes', async () => {
+    const w = exitWorld();
+    // Withdrawn by the school under its own intent; the row stays ACTIVE.
+    w.db.access_grant_revocations.rows.push({
+      id: 'withdrawal-1',
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      grant_id: w.live.id,
+      intent_id: 'withdrawal-intent',
+    });
+    const result = await runExitFence(w.tx, fence, NOW);
+    expect(result.items.GRANTS).toBe('DONE');
+    expect(w.item.detail).toBe('FENCED_2');
+    expect(w.db.access_grant_revocations.rows).toHaveLength(2);
+  });
+
+  it('succeeds on a later run and ends nothing twice', async () => {
+    const w = exitWorld();
+    await runExitFence(w.tx, fence, NOW);
+    w.item.state = 'FAILED';
+    const again = await runExitFence(w.tx, fence, NOW);
+    expect(again.items.GRANTS).toBe('DONE');
+    expect(w.item.detail).toBe('FENCED_0');
+    expect(w.db.access_grant_revocations.rows).toHaveLength(2);
+  });
+});

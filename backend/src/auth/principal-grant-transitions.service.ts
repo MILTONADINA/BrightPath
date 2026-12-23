@@ -21,6 +21,7 @@ import {
   authorizeOnGrantFor,
   transitionInput,
 } from './principal-grant-authorize.helper';
+import { refusingNominations } from './principal-grant-transitions.service-nomination.helper';
 
 const toDate = (value?: string | null) => (value ? new Date(value) : null);
 
@@ -45,7 +46,11 @@ export class PrincipalGrantTransitionsService {
     now: Date,
   ): Promise<GrantRecord> {
     const deps = { grants: this.grants, logger: this.logger };
-    return authorizeOnGrantFor(deps, store, actor, grantId, action, now);
+    return refusingNominations(
+      () => authorizeOnGrantFor(deps, store, actor, grantId, action, now),
+      () => store.findGrant(actor.tenantId, grantId),
+      this.logger,
+    );
   }
 
   private input(

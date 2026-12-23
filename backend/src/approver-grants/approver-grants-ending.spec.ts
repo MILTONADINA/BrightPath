@@ -97,6 +97,16 @@ describe('the exit adapter ending (FR-025)', () => {
     ).resolves.toEqual({ ended: [] });
   });
 
+  it('ends a nomination whatever its family: the database keeps every one append-only', async () => {
+    const w = world();
+    const retired = w.nominated({
+      operations: ['school.named_approver.a_family_no_longer_listed'],
+    });
+    await expect(endNominations(w.tx, exit())).resolves.toEqual({
+      ended: [retired.id],
+    });
+  });
+
   it('ends every page of nominations', async () => {
     const w = world();
     // Ordered ids: the in-memory store does not sort, the database does.

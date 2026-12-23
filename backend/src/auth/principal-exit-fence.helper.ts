@@ -5,6 +5,10 @@ import {
   EXIT_WORK_ITEM_KINDS,
   type ExitWorkItemKind,
 } from '../common/capabilities/principal-capabilities.capabilities';
+import {
+  endNominations,
+  isApproverNomination,
+} from '../approver-grants/approver-grants-ending.helper';
 import { revokeAllUserSessions } from './session-tracking.helper';
 import {
   createPrismaGrantStore,
@@ -40,6 +44,9 @@ export const EXIT_ITEM_INITIAL_STATE: Record<ExitWorkItemKind, ExitItemState> =
   };
 
 type ExitClient = GrantClient;
+
+/** The store's own list page. */
+const EXIT_LIST_PAGE = 100;
 
 /** Deterministic UUID-shaped intent so a resumed run replays instead of duplicating. */
 export function derivedIntentId(...parts: string[]): string {
@@ -79,8 +86,11 @@ export async function fenceGrants(
     at: now,
   });
   let fenced = 0;
+  // A nomination is append-only: endExitNominations ends it, never this loop.
   for (const grant of live.filter(
-    (g) => g.organization_id === fence.organization_id,
+    (g) =>
+      g.organization_id === fence.organization_id &&
+      !isApproverNomination(g.operations),
   )) {
     const disposition = exitDisposition(grant);
     if (disposition === 'KEEP') continue;
@@ -114,6 +124,60 @@ export async function fenceGrants(
     fenced += 1;
   }
   return { fenced, complete };
+}
+
+/** Whether the leaver has any nomination row at the fence's school. */
+async function holdsNomination(
+  store: GrantStore,
+  fence: Parameters<typeof fenceGrants>[1],
+): Promise<boolean> {
+  let cursor: string | undefined;
+  for (;;) {
+    const page = await store.listGrants({
+      tenantId: fence.tenant_id,
+      organizationId: fence.organization_id,
+      principalId: fence.principal_id,
+      cursor,
+      take: EXIT_LIST_PAGE,
+    });
+    if (page.some((grant) => isApproverNomination(grant.operations)))
+      return true;
+    if (page.length < EXIT_LIST_PAGE) return false;
+    cursor = page[page.length - 1].id;
+  }
+}
+
+/**
+ * Ends the leaver's school-named nominations at the fence's school, live and
+ * scheduled, by appending a revocation (FEATURE-30 FR-025). Already ended ones
+ * are left alone, so a resumed run is safe. Returns how many it ended.
+ */
+async function endExitNominations(
+  tx: Prisma.TransactionClient,
+  store: GrantStore,
+  fence: Parameters<typeof fenceGrants>[1],
+): Promise<number> {
+  if (!(await holdsNomination(store, fence))) return 0;
+  const { ended } = await endNominations(tx, {
+    tenantId: fence.tenant_id,
+    personId: fence.principal_id,
+    actorId: fence.created_by,
+    organizationId: fence.organization_id,
+    reason: 'EXIT_FENCE',
+    intent: (grant) => {
+      const intentId = derivedIntentId(
+        'exit',
+        fence.id,
+        grant.id,
+        String(grant.version),
+      );
+      return {
+        intentId,
+        digest: intentId.replace(/-/g, '').padEnd(64, '0'),
+      };
+    },
+  });
+  return ended.length;
 }
 
 /**
@@ -209,9 +273,11 @@ export async function runExitFence(
     try {
       let complete = false;
       await run(async (tx) => {
-        const read = await fenceGrants(storeFor(tx), fence, now);
+        const store = storeFor(tx);
+        const nominations = await endExitNominations(tx, store, fence);
+        const read = await fenceGrants(store, fence, now);
         complete = read.complete;
-        const fenced = read.fenced;
+        const fenced = read.fenced + nominations;
         // The exit proceeds only on a complete read: the fenced grants commit,
         // the item stays retryable and the sessions item keeps waiting.
         await setItem(

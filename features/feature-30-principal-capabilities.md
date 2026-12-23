@@ -112,6 +112,7 @@ Decision of 2026-12-22: each school, and each institution, names its own approve
 - **FR-036** (BP-GRANT-REVOKE-001): Nomination rows, withdrawn or not, MUST NOT count against the grant read of a scheduled exit: a long nomination history never stops the exit from ending the person's other grants, and a run that cannot end them all MUST end some, so that later runs complete. Withdrawn nominations MUST NOT count against the cap of an approver lookup either.
 - **FR-037** (BP-GRANT-ISSUE-001): The check MUST NOT admit a named person who holds today, at the school or tenant-wide, a duty forbidden beside the family, in whatever order the two were given. A naming, and a check inside a writing transaction, MUST take the per-person duty lock of the tenant before reading the person's duties: the school lock first, then the person lock. Every other path that grants a duty MUST take the same lock in the same order. A reinstatement MUST be refused when the grant it puts back is forbidden beside a duty the person holds.
 - **FR-038** (BP-GRANT-ISSUE-001): An issue, a school role grant or a reinstatement MUST be judged against every duty the person holds or is scheduled to hold, tenant-wide and at every school it covers, school-named nominations included and revoked or withdrawn ones excluded, and refused with `ACCESS.GRANT.DUTY_CONFLICT`. A duty-rule read past its cap MUST refuse, never answer with part of the rules.
+- **FR-039** (BP-GRANT-ISSUE-001, BP-GRANT-REVOKE-001): The application MUST serve the naming, withdrawal and list routes. In a release-restricted runtime each MUST be refused unless a signed release manifest for that school lists its operation, and the school in the path MUST be the session's school. A browser session MUST step up for the role-grant purpose on the two write routes. The list MUST state its paging mode, and `APPROVER_NOMINATION_WITHDRAW_ONLY` MUST be a registered error code. Their catalogue rows carry `BP-BLUEPRINT-0420-001`, which no release list names, so serving them is an owner act.
 - **FR-029** (BP-GRANT-ISSUE-001): The closed list MUST carry every family for which a consuming lifecycle asks a school to name a person, under exactly one spelling; a consumer using another spelling MUST map it to the listed one. Listing a family only lets a school name a person for it: it admits no operation, supplies no rule or legal basis and enables no workflow. Platform, release-profile and capability authorities are not school families and MUST NOT be listed. A census over the production backend source MUST fail when a call site passes a family that is not listed or that cannot be resolved to a string; a port types its family as `ApproverFamily`. The check refuses an unlisted value with `APPROVER_FAMILY_UNKNOWN` before any read.
 - **FR-030** (BP-GRANT-ISSUE-001, BP-GRANT-REVOKE-001): A school MUST be able to name and withdraw its approvers over HTTP at `/access/schools/{school}/approvers`. Only the person FR-020 allows may name or withdraw, after step-up. The school is the one in the path, checked against that person's own live administrator grant there; no body or query field may select or widen it. Each write carries a UUID `intent_id` and an `Idempotency-Key` and is applied once. The routes claim no release admission: in a release runtime they are refused until the operation catalogue admits them.
 - **FR-031** (BP-GRANT-ISSUE-001): A nomination sent with no start MUST start at the database time read under the school grant lock, and a retry of it MUST return the first result. A start that is given stays subject to FR-023.
@@ -762,6 +763,13 @@ These scenarios have no register acceptance id yet; the register owner assigns t
 *   **When** the other duty is issued or reinstated tenant-wide
 *   **Then** it is refused and nothing is written
 
+#### Scenario: FR-039: only a signed manifest for the school opens the naming routes
+
+*   **Given** a release-restricted runtime
+*   **When** no manifest, or one that does not list the operation, or one for another school, covers the session's school
+*   **Then** the route is refused and nothing is written
+*   **And** a signed manifest for that school listing the operation admits it
+
 #### Scenario: FR-036: a long history does not stop an exit
 
 *   **Given** a leaver with hundreds of withdrawn nominations and a role grant
@@ -899,6 +907,7 @@ These rows are NOT in `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json` and are
 | FR-035: a tenant-wide duty counts | FR-035 | `JEST-CASE backend/src/approver-grants/approver-grants-duty-rules.spec.ts::refuses a nomination against a duty held tenant-wide` |
 | FR-037: a duty given after the naming bars the approval | FR-037 | `JEST-CASE backend/src/approver-grants/approver-grants-duty-rules.spec.ts::stops admitting when the other duty is given at the school` |
 | FR-038: the pair is refused at the grant, whichever came first | FR-038 | `JEST-CASE backend/src/auth/principal-grant-issue.person-duty.spec.ts::is refused behind a long withdrawn history` |
+| FR-039: only a signed manifest for the school opens the naming routes | FR-039 | `JEST-CASE backend/src/approver-grants/approver-nominations.release.http.spec.ts::admits all three once a signed manifest for the school lists them` |
 | FR-036: a long history does not stop an exit | FR-036 | `JEST-CASE backend/src/auth/principal-exit-fence.nomination.spec.ts::completes for a leaver with 200 withdrawn nominations, and ends the role grant` |
 
 ---

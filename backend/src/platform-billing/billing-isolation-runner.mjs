@@ -144,8 +144,15 @@ try {
   let resolved = null;
   let evidence = null;
   let verifications = 0;
+  // Like the canonical service: the settling provider reference stays on the intent.
   const adapter = new SaasBillingLifecycleAdapter(database, lifecycleStub, {
-    reconcile: async () => ({}),
+    reconcile: async (_subscriptionId, intentId, dto) => {
+      await db.query(
+        `UPDATE public.collection_intents SET status='settled',evidence_ref=$1,settled_amount=$2,provider_ref=$3 WHERE id=$4 AND status='pending'`,
+        [dto.evidence_ref, dto.settled_amount, dto.provider_ref, intentId],
+      );
+      return {};
+    },
   });
   const service = new BillingPeriodService(
     'practice',

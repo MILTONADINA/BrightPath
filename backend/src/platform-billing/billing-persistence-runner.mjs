@@ -133,13 +133,14 @@ try {
       received.push({ subscriptionId, intentId, dto });
       assert.equal(dto.outcome, 'settled');
       await db.query(
-        `UPDATE public.collection_intents SET status='settled',evidence_ref=$1,settled_amount=$2 WHERE tenant_id=$3 AND id=$4 AND effect_id=$5`,
+        `UPDATE public.collection_intents SET status='settled',evidence_ref=$1,settled_amount=$2,provider_ref=$6 WHERE tenant_id=$3 AND id=$4 AND effect_id=$5`,
         [
           dto.evidence_ref,
           dto.settled_amount,
           scope.tenantId,
           intentId,
           dto.effect_id,
+          dto.provider_ref,
         ],
       );
       return { converged: false };

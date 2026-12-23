@@ -57,6 +57,14 @@ export function fixture() {
   let calendar: { ends_at: Date; version: string } | null = null;
   let statementFailure = '';
   const queries: { text: string; values: readonly unknown[] }[] = [];
+  const transactions: string[][] = [];
+  const excess: { period_id: string; provider_ref: string }[] = [];
+  let subscription = {
+    status: 'active',
+    cancel_at_period_end: false,
+    current_period_end: null as Date | null,
+    term_end: null as Date | null,
+  };
   const sql: BillingSql = {
     query<R extends QueryResultRow>(
       text: string,
@@ -74,7 +82,22 @@ export function fixture() {
         rows = [{ school_id: boundSchool }];
       else if (text.includes('clock_timestamp')) rows = [{ now }];
       else if (text.includes('SELECT id, snapshot')) rows = periods;
-      else if (text.includes('SELECT ends_at'))
+      else if (text.includes('AS term_end'))
+        rows = subscriptionExists ? [subscription] : [];
+      else if (text.includes('AS renewal_term_no'))
+        rows = [{ renewal_term_no: 1 }];
+      else if (text.includes('AS used_period_id'))
+        rows = excess
+          .filter((e) => e.provider_ref === values[2])
+          .map((e) => ({ used_period_id: e.period_id }));
+      else if (
+        text.includes('INSERT INTO public.platform_billing_excess_charges')
+      ) {
+        const period_id = String(values[2]);
+        const provider_ref = String(values[3]);
+        if (!excess.some((e) => e.provider_ref === provider_ref))
+          excess.push({ period_id, provider_ref });
+      } else if (text.includes('SELECT ends_at'))
         rows = calendar ? [calendar] : [];
       else if (text.includes('MAX(term_no)'))
         rows = [{ term_no: periods.length + 1 }];
@@ -111,7 +134,14 @@ export function fixture() {
       return Promise.resolve({ rows: rows as R[] });
     },
   };
-  const db: BillingDatabase = { transaction: (work) => work(sql) };
+  const db: BillingDatabase = {
+    async transaction(work) {
+      const start = queries.length;
+      const result = await work(sql);
+      transactions.push(queries.slice(start).map((q) => q.text));
+      return result;
+    },
+  };
   const scopes = { resolve: jest.fn(() => Promise.resolve({ ...scope })) };
   const counts = {
     count: jest.fn((_scope: SchoolBillingScope, cutoff: string) =>
@@ -127,7 +157,11 @@ export function fixture() {
   };
   const lifecycle = {
     renew: jest.fn(() => Promise.resolve(link)),
-    reconcile: jest.fn(() => Promise.resolve()),
+    // Answers with the provider reference the canonical intent settled with.
+    reconcile: jest.fn(
+      (_period: BillingPeriod, _link: RenewalLink, paid: VerifiedPayment) =>
+        Promise.resolve<string | null>(paid.providerRef),
+    ),
   };
   const payments = {
     verify: jest.fn<Promise<VerifiedPayment | null>, [string]>(() =>
@@ -157,6 +191,11 @@ export function fixture() {
     db,
     sql,
     queries,
+    transactions,
+    excess,
+    setSubscription: (value: Partial<typeof subscription>) => {
+      subscription = { ...subscription, ...value };
+    },
     periods,
     events,
     scopes,

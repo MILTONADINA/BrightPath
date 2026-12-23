@@ -1,4 +1,4 @@
-import { Logger, PayloadTooLargeException } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import {
   endNominations,
   isApproverNomination,
@@ -135,7 +135,7 @@ describe('the exit adapter ending (FR-025)', () => {
     ).toBe(201);
   });
 
-  it('refuses past the materialisation ceiling instead of ending part of the list (INV-TRUTH-006)', async () => {
+  it('does not refuse at a ceiling: it reads past 200,000 rows to the database clock (FR-036)', async () => {
     const w = world();
     const row = w.nominated();
     // Full pages beyond 200,000 rows, then the end of the table.
@@ -151,13 +151,13 @@ describe('the exit adapter ending (FR-025)', () => {
             })),
       );
     });
-    // Without a ceiling the run stops at this clock, not after 200,000 writes.
+    // No database time, so the run stops here and not after 200,000 writes.
     w.db.$queryRaw.mockResolvedValue([]);
-    await expect(endNominations(w.tx, erasure())).rejects.toBeInstanceOf(
-      PayloadTooLargeException,
-    );
-    expect(pages).toBe(1001);
-    expect(w.db.$executeRaw).not.toHaveBeenCalled();
+    await expect(endNominations(w.tx, erasure())).rejects.toMatchObject({
+      response: { code: 'APPROVER_ENDING_INCOMPLETE' },
+    });
+    // 1,001 full pages and the empty one that ends the list.
+    expect(pages).toBe(1002);
     expect(w.db.access_grant_revocations.rows).toHaveLength(0);
   });
 

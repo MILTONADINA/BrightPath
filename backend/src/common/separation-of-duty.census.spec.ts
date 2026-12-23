@@ -56,6 +56,8 @@ const PLAN_PROOF =
   'src/finance-adjustments/finance-plan-agreements.service.spec.ts';
 const F18_6_PROOF = 'src/finance-adjustments/f18-row-proofs-us18.6.spec.ts';
 const FEE_PUBLISH = 'src/finance/fee-policy-publish.service.spec.ts';
+const GOVERNANCE_PROOF = 'src/finance/finance-governance.spec.ts';
+const PROCUREMENT_PROOF = 'src/finance/procurement-governance.spec.ts';
 const GRADE_APPROVAL_PROOF =
   'src/academic-publication/fr-008.grade-approval.spec.ts';
 const GRADE_PUBLICATION_PROOFS = [
@@ -141,6 +143,11 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   { id: 'finance.dispute.open', proofs: [DISPUTE_PROOF] },
   { id: 'finance.dispute.resolve', proofs: [DISPUTE_PROOF] },
   { id: 'finance.refund.request', proofs: [REFUND_PROOF] },
+  // Feature 19 FR-031/FR-032/FR-035: the drafter never publishes.
+  { id: 'finance.governance_draft.create', proofs: [GOVERNANCE_PROOF] },
+  { id: 'finance.governance_version.publish', proofs: [GOVERNANCE_PROOF] },
+  { id: 'finance.procurement_draft.create', proofs: [PROCUREMENT_PROOF] },
+  { id: 'finance.procurement_draft.publish', proofs: [PROCUREMENT_PROOF] },
   // Rows 32, 33: the preparer of a grade can neither decide nor publish it
   // (GRADE.APPROVAL.SELF_FORBIDDEN in each proof).
   { id: 'publication.grade.decide', proofs: [GRADE_APPROVAL_PROOF] },
@@ -238,6 +245,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'finance.export.retrieve',
   'finance.export.revoke',
   'finance.plan_agreement.missed',
+  // Feature 19: draft lists are reads; no second actor.
+  'finance.governance_draft.list',
+  'finance.procurement_draft.list',
   'finance.plan_referral.revoke',
   'finance.plan_referral.read',
   'aid.credit.apply',

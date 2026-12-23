@@ -16,7 +16,7 @@
       "result": "PASS",
       "command": "pnpm --filter backend exec jest src/tertiary-accommodation/tertiary-accommodation.FR-017-018.spec.ts --maxWorkers=2",
       "last_line": "Tests: 10 passed, 10 total",
-      "note": "By reading: 13 handlers sit behind SupabaseGuard and TertiaryAccommodationGuard, whose bound grant source is DenyAllTertiaryAccommodationGrants (tertiary-accommodation.module.ts:38). The charge sits behind SupabaseGuard, FinanceCollectionApplicabilityGuard and FinanceCollectionCapabilityGuard (finance.invoice.issue). The controller files and the guard are not in the repair diff."
+      "note": "By reading: 13 handlers sit behind SupabaseGuard and TertiaryAccommodationGuard, whose bound grant source is DenyAllTertiaryAccommodationGrants (tertiary-accommodation.module.ts:38). The charge sits behind SupabaseGuard, FinanceCollectionApplicabilityGuard and FinanceCollectionCapabilityGuard (finance.invoice.issue). The controller files and the guard are not in the repair diff. The real application binds ReleaseAdmissionGuard as a global APP_GUARD (app.module.ts:427), so the newly routed charge, whose capability is not the deny-all hostel grant, is still behind release admission. By reading; the spec test builds that guard by hand."
     },
     {
       "criterion": "No unbounded findMany",

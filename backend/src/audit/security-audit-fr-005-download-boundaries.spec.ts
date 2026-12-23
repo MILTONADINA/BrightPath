@@ -245,16 +245,17 @@ describe('FR-005 the re-check runs the route decision again on current data', ()
     await expect(current.revalidate?.(SCHOOL)).resolves.toBeUndefined();
   });
 
-  it.each<[string, RoleRow[]]>([
-    ['the role is gone', []],
+  it.each<[string, RoleRow[], string]>([
+    ['the role is gone', [], 'AUDIT.EXPORT.NOT_AUTHORIZED'],
     [
       'the role moved to another school',
       [{ role: 'admin', organization_id: 'x' }],
+      'AUDIT.EXPORT.NOT_FOUND',
     ],
-  ])('refuses once %s', async (_name, now) => {
+  ])('refuses once %s', async (_name, now, code) => {
     rows.roles = held;
     const current = await tenantActor();
     rows.roles = now;
-    await expect(current.revalidate?.(SCHOOL)).rejects.toBeDefined();
+    await expect(current.revalidate?.(SCHOOL)).rejects.toMatchObject({ code });
   });
 });

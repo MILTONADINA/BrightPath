@@ -1,13 +1,13 @@
 {
   "verdict": "FIX",
-  "verdict_line": "FIX: a case-only change of id defeats the self-override check (F1) and the access self-approval check (F4), round 4 left a spec that fails about one run in four (F2), an unseen revocation is still undone (F3) and two base specs stay rewritten (F5).",
+  "verdict_line": "FIX: an upper-case id defeats the self-override check (F1) and the guardian self-approval check (F4), a governed guardian revocation does not stop the guardian read (F15), round 4 left a spec that fails about one run in four (F2), an unseen revocation is still undone (F3) and two base specs stay rewritten (F5).",
   "job_status": "DONE",
   "reviewed": {
     "head": "32f381f90708c4381ce89988ae303be8b48a2e71",
     "round": "7a9f4a9c86..32f381f907",
     "branch_base": "a8ab815ae7"
   },
-  "exposure_today": "Nothing is enabled: the unlocking routes, the access ceremonies and the evidence writers all refuse by default. F1, F3 and F4 become reachable when those are bound.",
+  "exposure_today": "Nothing is enabled: the unlocking routes, the access ceremonies and the evidence writers all refuse by default, and no profile enables guardian reads. F1, F3, F4 and F15 become reachable when those are bound.",
   "findings": [
     {
       "id": "F1",
@@ -52,14 +52,29 @@
       "id": "F4",
       "severity": "HIGH",
       "blocking": true,
-      "title": "A named approver can approve their own access decision (guardian, accommodation, policy)",
+      "title": "A named approver who is a guardian can approve their own grant",
       "file_line": [
         "backend/src/lms/access-grants/access-governance.ts:54",
-        "backend/src/lms/access-grants/lms-access.controller.ts:62"
+        "backend/src/lms/access-grants/guardian-grant.service.ts:51",
+        "backend/src/lms/access-grants/guardian-grant.service.ts:65"
       ],
-      "failing_scenario": "The approver puts their own id, in upper case, in requestedBy (or in a subject id the DTO carries). The self check is case-sensitive and the drafter lookup matches anyway. Latent today: REFUSE_ACCESS_ADMISSION (access-governance.ts:33) refuses every operation. Code from the joined access part, on this branch since base a8ab815ae7.",
-      "evidence": "probe I_ACCESS_SELF_APPROVAL {lowercaseOwnId:refused LMS.ACCESS.SELF_APPROVAL_DENIED, uppercaseOwnId:passed}",
-      "smallest_repair": "Same canonical-id comparison as F1."
+      "failing_scenario": "The approver sends their own id in upper case as target.guardianUserId, with a colleague as requestedBy. The self check is case-sensitive, no database constraint compares the approver with the guardian, and the grant row is written with guardian_user_id = granted_by; the guardian read then serves the material. The decision chain is keyed by the typed string, so a second approver who revokes with the canonical id is told GRANT_NOT_ACTIVE and the read continues. Needs an existing guardian relationship and an enrolled learner. Code from the joined access part, on this branch since base a8ab815ae7.",
+      "evidence": "Real ceremony on the replayed chain (probe2 N, admission and named-approver ports stubbed true): lowercase own id refused SELF_APPROVAL_DENIED; upper case written, stored guardian = granted_by, legacy read [\"content\"]; N2 second approver revoke refused GRANT_NOT_ACTIVE (base 0) and BASE_VERSION_STALE (base 1), read still [\"content\"]. The other two uses of the same comparison did NOT get through: an upper-case requestedBy passes it but the database refuses the row (CHECK actor_id <> requested_by, constraint lms_access_policy_versions_check, probe2 M); the accommodation ceremony checks the learner profile read from the database (code reading).",
+      "smallest_repair": "Canonicalise every person id at the DTO boundary (lower-case) before the comparison, the chain key and the request. Add the upper-case case to the access spec. Suggested, not run."
+    },
+    {
+      "id": "F15",
+      "severity": "HIGH",
+      "blocking": true,
+      "title": "A governed guardian revocation or narrowing does not reach the guardian read",
+      "file_line": [
+        "backend/src/lms/access-grants/guardian-grant.service.ts:140",
+        "backend/src/lms/lms-guardian-grant.helper.ts:48",
+        "features/feature-66-lms-content.md:70"
+      ],
+      "failing_scenario": "No case trick needed. Approve a guardian grant, then revoke it: the decision row is appended, lms_material_guardian_grants.revoked_at stays null, and the read used by the material routes (lms-material-content.service.ts:44, lms-material-access.helper.ts:123) still returns the material. A correction from content to summary likewise leaves content. FR-003: \"revocation denies new access\". Latent today: admission refuses the decision and no profile enables guardian reads.",
+      "evidence": "probe2 P_ORDINARY_REVOCATION {approved, afterApproval:[\"content\"], revoked: version 3, governedReadAfter: GRANT_NOT_ACTIVE, legacyReadAfterRevocation:[\"content\"], grantRowStillLive:1}; P2 {governedProjection:\"summary\", legacyProjection:[\"content\"]}. The legacy helper predates the branch; the governed ceremony that writes its table is new on this branch.",
+      "smallest_repair": "On revoke, set revoked_at and revoked_by on the row named by latest.record_ref in the same transaction. Tried and reverted: the legacy read came back empty, and access-lifecycle.spec.ts was 63 of 64 only because its harness mocks no updateMany (add the mock and assert the call). The narrowing correction also needs the old row ended and a new one created (not run). Alternatively make the legacy read consult the decisions."
     },
     {
       "id": "F5",
@@ -88,16 +103,16 @@
     },
     {
       "id": "F7",
-      "severity": "MEDIUM",
+      "severity": "LOW",
       "blocking": false,
-      "title": "A person can name themselves approver at service level",
+      "title": "The approver self-naming check is case-sensitive; only the database stops it",
       "file_line": [
         "backend/src/approver-grants/approver-grants-store.helper.ts:167",
-        "backend/src/approver-grants/approver-grants-lifecycle.helper.ts:189"
+        "backend/src/auth/principal-grant-issue.helper.ts:40"
       ],
-      "failing_scenario": "personId equal to the caller's id in another letter case passes APPROVER_SELF_NAMING. No HTTP route calls the issuer today (only tests).",
-      "evidence": "probe J_APPROVER_SELF_NAMING {lowercaseOwnId:refused, uppercaseOwnId:passed}. The revoke check at :189 compares a stored id and is not affected by input case.",
-      "smallest_repair": "Canonicalise personId before the comparison, before any route is added."
+      "failing_scenario": "An administrator naming their own id in upper case passes APPROVER_SELF_NAMING and the issuer's self-escalation check. The nomination guard or constraint then refuses the insert, so no self-nomination exists, but the caller gets an unmapped database error (P2039) and not the named refusal. No HTTP route calls the issuer today.",
+      "evidence": "Real ApproverGrantsLifecycle.issue on the replayed chain (probe2 O): lowercase refused APPROVER_SELF_NAMING; upper case refused P2039 by the database nomination rule; 0 nomination rows.",
+      "smallest_repair": "Canonicalise personId before both comparisons."
     },
     {
       "id": "F8",
@@ -184,6 +199,20 @@
       "failing_scenario": "A later saved graph version that adds a requirement is ignored for the pinned module. A learner holding the capability can pin an edge-less version to lift their own gate (the self check covers completion overrides only).",
       "evidence": "probe H_PREREQUISITE_PIN {unlockedBefore:false, selfPrerequisiteOverride:written, unlockedAfter:true, unlockedAfterNewerGraphV3:true}",
       "smallest_repair": "Owner decision: expire a pin when a newer graph version is saved; say whether a gated learner may record a prerequisite override."
+    },
+    {
+      "id": "F16",
+      "severity": "LOW",
+      "blocking": false,
+      "title": "OUT OF LANE: the builder edited three feature specs (declared by the builder)",
+      "file_line": [
+        "features/feature-66-lms-content.md:80",
+        "features/feature-67-lms-discussion-unlocking.md:90",
+        "features/feature-69-lms-offline-experience.md:79"
+      ],
+      "failing_scenario": "Engineering sub-clauses FR-009.a and FR-009.b (feature-66), FR-013.a and FR-013.b (feature-67) and FR-002.a (feature-69) were added by the builder. The r3 report first_line declares the edit. The AC7 rule in the brief makes it a finding.",
+      "evidence": "git blame over a8ab815ae7..HEAD: commits 78bff1b6 and ea9edffa. FR-014.a (feature-67:93) is the edit round 4 was asked to make.",
+      "smallest_repair": "Lead or owner to accept the sub-clauses as written, or move them to the spec owner. No code change."
     }
   ],
   "criteria": {
@@ -222,16 +251,18 @@
     "AC6": {
       "result": "FAIL",
       "published_material_source_append_only": "PASS with F10; custody and persistence repo-contract tests 2 of 2 on 740 replayed migrations. course_id is not protected: a probe moved a published material to another course in the database (allowed). No application writer found doing this.",
-      "refuse_by_default": "PASS: lms.discussion_holds, lms.discussion_retention and lms.offline_quiz_proofs are absent from APPROVER_FAMILIES, so the issuer throws APPROVER_FAMILY_UNKNOWN (backend/src/approver-grants/approver-families.ts).",
+      "refuse_by_default": "PASS: the governed records name approver families lms.discussion_holds, lms.discussion_retention and lms.offline_quiz_proofs (backend/src/lms/governed-records/lms-governed-records.contract.ts:18,24,30), which are not in APPROVER_FAMILIES. The collected test backend/src/lms/governed-records/lms-governed-routes.spec.ts:197 \"authority sentinel: the issuer refuses every governed family until it lists it\" drives the real authority and NamedApproverService; run with -t: 2 passed, 10 skipped by the filter.",
       "read_committed_writers_serialise": "PASS by mutation: removing the school lock fails named tests (access, retention, governed records). Two-session contention not run.",
+      "related_outside_the_question": "F15: a governed guardian revocation does not reach the guardian read.",
       "base_specs_rewritten": "FAIL: F5. The other modified base specs change constructors, lock/clock fakes, recorded-proof fixtures and record times only."
     },
     "AC7": {
-      "result": "PASS with notes",
+      "result": "FINDINGS F5 and F16",
       "files": "git diff --name-status a8ab815ae7..HEAD: 135 files. Product and test code under backend/src/approver-grants and backend/src/lms; backend/prisma/schema.prisma; 5 new migrations 20261222161000, 162000, 171000, 235000, 235100; scripts/ci-local-gates.sh; features/feature-66, 67, 69; docs/evidence/approver-grants-*, lms-wiring-*, module-build-lms-*.",
       "outside_round4_lanes": "features/feature-67 (declared, asked for by its AC2); comment-only restore notes in migrations 20261222161000 and 162000 (asked for by its AC5; 0 non-comment lines changed). Over the whole branch also features/feature-66 and 69 (commits 78bff1b6, ea9edffa) and the part builders' migrations and evidence files.",
       "casts_suppressions_skips": "0 added lines in backend, scripts, apps, packages or supabase match as any, as unknown as, as never, eslint-disable, ts-ignore, ts-expect-error, ts-nocheck, .skip/.only/.todo, for both the round and the branch.",
       "weakened_assertions": "F5",
+      "out_of_lane_findings": "F16",
       "pins_baselines_floors": "none changed; the gate 28 hunk adds a jest command and moves no floor.",
       "size_caps": "no changed *.service.ts over 200 lines."
     },
@@ -494,7 +525,31 @@
   "doubts": [
     {
       "doubt": "Self checks compare raw strings",
-      "result": "CONFIRMED: F1, F4, F7, F12"
+      "result": "CONFIRMED end to end: F1, F4 (guardian). Passes the application check but refused by the database: policy drafter (F4 evidence), approver nomination (F7). Writer-level only: F12"
+    },
+    {
+      "doubt": "A governed revocation or narrowing ends the guardian read",
+      "result": "It does not: F15 (probe2 P, P2)"
+    },
+    {
+      "doubt": "A self-approved guardian grant can be revoked by someone else",
+      "result": "Not with the canonical id: F4 (probe2 N2)"
+    },
+    {
+      "doubt": "Another capability holder can replay a committed override intent",
+      "result": "Gets the same receipt, writes nothing, the module stays locked after a newer revocation (probe C)"
+    },
+    {
+      "doubt": "A revocation dated in the future could be written and confuse the rule",
+      "result": "Refused: LMS_EVIDENCE_INPUT_INVALID (probe D)"
+    },
+    {
+      "doubt": "Another school's capability writes an override",
+      "result": "Refused both ways, 0 rows (probe F)"
+    },
+    {
+      "doubt": "The override writer reads the clock or inserts before the school lock",
+      "result": "No: lock, clock, insert on the real chain (probe L)"
     },
     {
       "doubt": "The new real-time fake clock makes ordering tests depend on timing",
@@ -559,6 +614,18 @@
       "last_line": "REPLAY migrations=740 failures=0, then lines A to L quoted in findings"
     },
     {
+      "command": "node <scratch>/probe2.cjs (cwd backend; real publish, guardian and nomination ceremonies)",
+      "last_line": "REPLAY migrations=740 failures=0, then lines M, N, N2, O, P, P2 quoted in F4, F7, F15"
+    },
+    {
+      "command": "jest src/lms/access-grants/access-lifecycle.spec.ts (with the F15 repair applied, then restored)",
+      "last_line": "Tests: 1 failed, 63 passed, 64 total; restored: 64 passed, 64 total"
+    },
+    {
+      "command": "jest src/lms/governed-records/lms-governed-routes.spec.ts -t \"authority sentinel\"",
+      "last_line": "Tests: 10 skipped, 2 passed, 12 total"
+    },
+    {
       "command": "tsc --noEmit --incremental false (8 GB)",
       "last_line": "exit 0"
     },
@@ -603,7 +670,7 @@
   "not_done": [
     "Docker, the canonical backend verification and the real-PostgreSQL regression scripts (cloud box).",
     "Staging, devices, mem-guard.py, the RAG index, the Mac reviews/ file (replaced by this report).",
-    "The suggested repairs for F1, F3 to F14 were not implemented; only the F2 repair was tried and reverted.",
+    "No repair is delivered. The F2 and F15 repairs were tried as temporary edits and reverted; the others were not run.",
     "The builder's reported red checks (k14, semgrep ratchet, workflow guards, G5.5 census) were not rerun."
   ],
   "changed_assertions": [],
@@ -611,9 +678,12 @@
   "process_notes": [
     "No product file, test or check is changed on this branch. Mutants and probe edits were applied one at a time and restored; the tree was checked clean after each.",
     "The repository guard hook refused git checkout -B; the branch was created with git switch -c, which the hook's own comment names.",
-    "pnpm install ran the prepare script, which set core.hooksPath=.husky in this container."
+    "pnpm install ran the prepare script, which set core.hooksPath=.husky in this container.",
+    "Command shape differs from the box in places: mutants ran from a script, some runs took a whole folder (src/lms) or several spec files in one command, and the flakiness count ran the same spec in a loop.",
+    "A first version of this report (commit 97b8cdf6) rated F4 and F7 on the application check alone; the real ceremonies showed the database refuses two of those paths, and found F15. This version replaces it."
   ],
   "commits": [
-    "the commit that adds this report"
+    "97b8cdf6c3e2ec346c59de16c999d0ad805258da (first report)",
+    "the following commit (this corrected report)"
   ]
 }

@@ -23,6 +23,7 @@ export type RoleGrantClient = Pick<
   | 'access_grant_revocations'
   | 'platform_grant_revocations'
   | 'profiles'
+  | 'tenant_owner_records'
 >;
 
 export interface RoleGrantRow {

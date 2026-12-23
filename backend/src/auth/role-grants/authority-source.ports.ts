@@ -51,7 +51,7 @@ export interface TenantOwnerRecord {
 }
 
 export interface TenantOwnerRecordSource {
-  /** Bound by the sign-up owner to the sign-up record. */
+  /** Bound to the stored owner record (FR-070). */
   ownerOf(
     tenantId: string,
     tx: RoleGrantClient,

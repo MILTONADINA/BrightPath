@@ -438,9 +438,12 @@ describe('F1: PATCH cannot change an approved register', () => {
           if (where.id !== row.id || where.tenant_id !== row.tenant_id) {
             return { count: 0 };
           }
+          // A string is an equality predicate: a draft save matches only a draft.
           if (
-            where.status?.not !== undefined &&
-            row.status === where.status.not
+            typeof where.status === 'string'
+              ? row.status !== where.status
+              : where.status?.not !== undefined &&
+                row.status === where.status.not
           ) {
             return { count: 0 };
           }

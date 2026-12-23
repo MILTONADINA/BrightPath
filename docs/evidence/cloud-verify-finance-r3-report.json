@@ -4,13 +4,13 @@
  "head": "5bf16bb496c69dca8b4a0d9344379e99ab55b56c",
  "round": "69939b1144..5bf16bb496",
  "branch_base": "b2ccc8539c",
- "summary": "Readers, separation of draft and publish, append-only storage and J106 invoice lines behave as claimed. Fix before joining a batch: money can be added to a retired fund through a correction (F1), republishing makes a second live fund (F2), three- and zero-decimal currencies are accepted (F4), the branch turns the migration-review gate red (F5), and the governance grant's conditions are largely untested (F3). Nothing was admitted, enabled or activated.",
+ "summary": "Readers, separation of draft and publish, append-only storage and J106 invoice lines behave as claimed. Fix before joining a batch: money can be added to a retired fund through a correction (F1), republishing makes a second live fund (F2), currencies with no minor unit, unknown codes and three-decimal currencies are accepted (F4), and the governance grant conditions and governance scope predicates are largely untested (F3). Nothing was admitted, enabled or activated.",
  "findings": [
   {
    "id": "F1",
    "severity": "high",
    "file_line": "backend/src/finance/restricted-fund-allocation.helper.ts:257-367 (governed check exists only at :186-199)",
-   "failing_scenario": "A governed fund is retired or superseded. POST allocations/:id/corrections with a positive delta_minor adds money to it: correctFundAllocation never reads restricted_funds, so governedPublicationCurrent is never asked. Probe with stubbed Prisma: delta 4000 minor units ACCEPTED on the retired fund, 0 fund reads. Breaks FR-035 'a retired or superseded publication admits no new allocation'. The correction route is registered (finance.module.ts:154); governed funds can only exist once the governance routes are mounted, so it is latent today.",
+   "failing_scenario": "A governed fund is retired or superseded. POST allocations/:id/corrections with a positive delta_minor adds money to it: correctFundAllocation never reads restricted_funds, so governedPublicationCurrent is never asked. Probe of correctFundAllocation with a STUBBED Prisma (not the replayed chain): delta 4000 minor units ACCEPTED on the retired fund, 0 fund reads. This is a missed sibling of the new guard, not a regression: the correction path is not in the diff, and at b2ccc8539c it never read restricted_funds either (correctionVerdict has no fund status, while allocationVerdict requires ACTIVE), so a non-ACTIVE legacy fund could already be corrected upward. Breaks FR-035 'a retired or superseded publication admits no new allocation'. The correction route is registered (finance.module.ts:154); governed funds can only exist once the governance routes are mounted, so it is latent today.",
    "smallest_repair": "In correctFundAllocation, when deltaMinor > 0, read the original's fund inside the transaction and apply the same governedPublicationCurrent refusal; keep negative corrections allowed. Add one test each way."
   },
   {
@@ -23,23 +23,23 @@
   {
    "id": "F3",
    "severity": "high",
-   "file_line": "backend/src/finance/finance-governance-store.helper.ts:30-61; finance-governance.controller.ts:49",
-   "failing_scenario": "The school grant is the only authority for publishing fund and provider rules, and most of it is unpinned. Removing, one at a time: the operation predicate (:37, any school grant would then publish), the grant's tenant or school predicate (:32-33), scope kind, status, purposes, forbidden purposes, MFA condition, effective from/to, org type, and the issuer's status/from/to/revocation/school conditions leaves every unit and chain test green. Making the controller report MFA proven always (:49) also stays green. The shipped code is correct; a regression would not be seen.",
-   "smallest_repair": "In the governance chain proof add one refused grant per condition (wrong operation, sibling-school grant, inactive, expired, future, REQUIRED MFA without proof, purpose-bound, revoked or expired issuer) and one controller test with an unproven session."
+   "file_line": "backend/src/finance/finance-governance-store.helper.ts:30-61,89-90,109-110; finance-governance-publish.helper.ts:48-49,65-67; finance-governance.controller.ts:49",
+   "failing_scenario": "The school grant is the only authority for publishing fund and provider rules, and most of it is unpinned. Removing, one at a time: the operation predicate (:37, any school grant would then publish), the grant's tenant or school predicate (:32-33), scope kind, status, purposes, forbidden purposes, MFA condition, effective from/to, org type, and the issuer's status/from/to/revocation/school conditions leaves every unit and chain test green. Making the controller report MFA proven always (:49) also stays green. The same holds for the tenant and school predicates of the draft read, the replay read, latestVersion and the current-version read, and for the replay read's creator predicate: each neutralised with its value still bound leaves the 10 unit tests and the chain proof green (bp-* mutants). The unit fake database picks tenant and school by bound-value position and its branch by SQL text (finance-governance.spec.ts:84-100), so deleting a clause outright fails tests only because the fake stops matching; those failures are not refusals. The shipped code is correct; a regression would not be seen.",
+   "smallest_repair": "In the governance chain proof add one refused grant per condition (wrong operation, sibling-school grant, inactive, expired, future, REQUIRED MFA without proof, purpose-bound, revoked or expired issuer) and one controller test with an unproven session; add two-school and two-tenant cases for each scoped read."
   },
   {
    "id": "F4",
    "severity": "high",
    "file_line": "backend/src/finance/procurement-governance-contract.helper.ts:161,206; supabase/migrations/20261223205000_finance_procurement_governance.sql (drafts CHECK and total trigger)",
-   "failing_scenario": "AC2 says a three-decimal currency is refused. Orders in KWD 1.25, BHD 0.01, TND 1.25 and LYD 0.01 are drafted and published; so are UGX 0.50, JPY 0.50 and RWF 0.50 (zero-decimal currencies) and the non-existent ZZZ. They then appear in monthlySpendByCurrency. Only a price with three written decimals is refused. The repository already has the rule it should use: finance-adjustments/finance-adjustments-money.helper.ts:10 (ISO_4217_MINOR_EXPONENT) and :81 toMinorUnits, which refuses unknown currencies and unrepresentable amounts.",
+   "failing_scenario": "Amounts that cannot exist are accepted as money: UGX 0.50 and RWF 0.50 (both have no minor unit) and the non-existent code ZZZ are drafted, published and added into monthlySpendByCurrency; JPY 0.50 likewise. AC2 also says a three-decimal currency is refused: KWD 1.25, BHD 0.01, TND 1.25 and LYD 0.01 are accepted (nothing is rounded for these; they are simply not refused). Only a price with three written decimals is refused. Probed on the replayed migration chain. The repository already has the rule: finance-adjustments/finance-adjustments-money.helper.ts:10 (ISO_4217_MINOR_EXPONENT) and :81 toMinorUnits, which refuses unknown currencies (KWD, BHD and JPY are not in its table) and unrepresentable amounts.",
    "smallest_repair": "In orderContent, run each unit_price through toMinorUnits(unitPrice, currency) and refuse a currency whose exponent exceeds 2; add KWD/TND/UGX/ZZZ refusal tests."
   },
   {
    "id": "F5",
-   "severity": "high",
+   "severity": "low",
    "file_line": "supabase/migrations/20261222122000_finance_governance_publication.sql:1-5",
-   "failing_scenario": "node scripts/check-migration-review.mjs exits 1 on this head: RESTORE_PATH_MISSING for finance_governance_drafts and finance_governance_versions. The same command PASSES on b2ccc8539c, so the branch introduces the red; joining it to a batch turns that gate red.",
-   "smallest_repair": "Add a '-- Forward recovery:' note to that (not yet merged) migration, as 20261223205000 has, then rerun the check."
+   "failing_scenario": "Disclosed owner handoff, recorded so the batch does not meet it by surprise: node scripts/check-migration-review.mjs exits 1 on this head (RESTORE_PATH_MISSING for finance_governance_drafts and finance_governance_versions) and passes on b2ccc8539c. The builder's brief says restore notes and review declarations are regenerated by the owner job and are not to be written by the builder, and the builder's report lists both under owners_must_add.",
+   "smallest_repair": "The owner job adds the restore note and migration review declaration when the branch joins a batch, then reruns the check. No builder edit to an existing migration."
   },
   {
    "id": "F6",
@@ -123,7 +123,7 @@
   },
   "AC3": {
    "result": "MET for behaviour, NOT MET for 'each predicate removed makes a test fail' (F7, F14)",
-   "evidence": "Drafts and future versions change no answer (r-at, r-event killed by the chain proof); cross-school and cross-tenant reader predicates removed: r-tenant killed against data, r-scope only by the unit count. supplierInForce tenant predicate deletion survives."
+   "evidence": "Drafts and future versions change no answer (r-at, r-event killed by the chain proof); cross-school and cross-tenant reader predicates removed: r-tenant killed against data, r-scope only by the unit count. supplierInForce tenant predicate deletion survives. In the governance publish and store helpers, every scoped read survives neutralisation of its tenant and school predicates (F3)."
   },
   "AC4": {
    "result": "MET: FR-034 is true in code",
@@ -134,13 +134,49 @@
    "evidence": "J106 chain: parent and lines commit together, rollback on interruption, replay adds none, incoherent lines write nothing (j106-validate, j106-replay killed); planted standalone line route caught. Governed routes validate bodies, cap pages at 100 and are refused in a release runtime (6 passed). FR-035 'retired admits no new allocation' is broken on the correction path."
   },
   "AC6": {
-   "result": "MET for the 202612232050 migration; catalogue repair identified; F5 and F8 on tests and the round 2 migration",
+   "result": "MET for the 202612232050 migration and the catalogue repair is identified; F8 (constraints untested); F5 is an owner handoff for the round 2 migration",
    "evidence": "PGlite: append-only triggers refuse UPDATE/DELETE/TRUNCATE; RLS on; anon/authenticated hold no privilege on the four new tables; held suppliers/purchase_orders rows unchanged (chain proof). service_role keeps all privileges from default grants; the triggers still refuse changes. Both catalogue checks exit 1 as reported.",
    "catalogue_repair": "Add FinanceGovernanceController and ProcurementGovernanceController to WITHHELD_CONTROLLERS (scripts/generate-operation-catalogue.mjs:450) AND run node scripts/generate-operation-catalogue.mjs (the checked-in catalogue is already stale at b2ccc8539c). In scratch copies the regenerated catalogue of head+repair is byte-identical to the regenerated base one (count=3326), so it exposes no route; both checks then exit 0. Withholding exposes nothing. The builder's other option, registering the controllers in finance.module.ts, WOULD mount six routes (refused only in a release-restricted runtime until catalogued)."
   },
   "AC7": {
    "result": "MET (note F15)",
-   "evidence": "git diff --name-status b2ccc8539c..HEAD: 35 files, all inside the builder's lanes (backend/src/finance/**, backend/prisma/schema.prisma, the two migrations, docs/evidence/module-build-finance-*, features/feature-19-finance-collection.md). Product files changed: schema.prisma (102 additions, 0 deletions), 3 DTOs, 19 finance source files, 2 migrations, 1 feature spec. No existing test file modified, no pin/baseline/floor/script moved, no cast or suppression in product code."
+   "evidence": "git diff --name-status b2ccc8539c..HEAD: 34 files, all inside the builder's lanes (backend/src/finance/**, backend/prisma/schema.prisma, the two migrations, docs/evidence/module-build-finance-*, features/feature-19-finance-collection.md). Product files changed: schema.prisma (additions only), 3 DTOs, 17 finance source files, 2 migrations, 1 feature spec. No existing test file modified, no pin/baseline/floor/script moved, no cast or suppression in product code.",
+   "files": [
+    "M backend/prisma/schema.prisma",
+    "A backend/src/finance/dto/finance-governance.dto.ts",
+    "A backend/src/finance/dto/governed-response.dto.ts",
+    "A backend/src/finance/dto/procurement-governance.dto.ts",
+    "A backend/src/finance/finance-governance-contract.helper.ts",
+    "A backend/src/finance/finance-governance-list.helper.ts",
+    "A backend/src/finance/finance-governance-publish.helper.ts",
+    "A backend/src/finance/finance-governance-store.helper.ts",
+    "A backend/src/finance/finance-governance.controller.ts",
+    "A backend/src/finance/finance-governance.service.ts",
+    "A backend/src/finance/finance-governance.spec.ts",
+    "A backend/src/finance/finance-governed-routes.spec.ts",
+    "A backend/src/finance/finance-legacy-plan-table.spec.ts",
+    "M backend/src/finance/finance-procurement-analytics.helper.ts",
+    "M backend/src/finance/gateway-operation-admission-status.helper.ts",
+    "A backend/src/finance/module-build-finance-admission.spec.ts",
+    "A backend/src/finance/module-build-finance.J106.repo-contract.test.ts",
+    "A backend/src/finance/module-build-finance.governance.repo-contract.test.ts",
+    "A backend/src/finance/module-build-finance.procurement.repo-contract.test.ts",
+    "A backend/src/finance/procurement-governance-contract.helper.ts",
+    "A backend/src/finance/procurement-governance-publish.helper.ts",
+    "A backend/src/finance/procurement-governance-read.helper.ts",
+    "A backend/src/finance/procurement-governance-store.helper.ts",
+    "A backend/src/finance/procurement-governance.controller.ts",
+    "A backend/src/finance/procurement-governance.service.ts",
+    "A backend/src/finance/procurement-governance.spec.ts",
+    "M backend/src/finance/procurement-list.helper.ts",
+    "M backend/src/finance/provider-operation-store.helper.ts",
+    "M backend/src/finance/restricted-fund-allocation.helper.ts",
+    "A docs/evidence/module-build-finance-20261222.md",
+    "A docs/evidence/module-build-finance-r3-report.json",
+    "M features/feature-19-finance-collection.md",
+    "A supabase/migrations/20261222122000_finance_governance_publication.sql",
+    "A supabase/migrations/20261223205000_finance_procurement_governance.sql"
+   ]
   },
   "AC8": {
    "result": "NOT MET (F3, F7, F8, F9)",
@@ -152,7 +188,7 @@
   }
  },
  "refusal_mutants": {
-  "method": "One mutant at a time, original bytes restored, git status --porcelain empty after each. 'neutralised' predicate mutants keep the value bound; the d-* ids delete the clause outright. A mutant was run against the unit suite first and the chain proof only if the unit suite stayed green. Kills that looked ambiguous were re-run and failed on a runtime assertion or database error, not a load or compile error.",
+  "method": "One mutant at a time, original bytes restored, git status --porcelain empty after each. 'neutralised' predicate mutants keep the value bound; the d-* ids delete the clause outright. A mutant was run against the unit suite first and the chain proof only if the unit suite stayed green. No kill came from a load or compile error. Six governance kills are listed as invalid, not killed: deleting a clause moved the bound values or removed the SQL text the unit fake database matches on, and the value-preserving versions (bp-*, run against the unit suite and the chain proof) all survive.",
   "suites": {
    "proc": "procurement-governance.spec.ts",
    "gov": "finance-governance.spec.ts",
@@ -163,10 +199,10 @@
    "cj106": "module-build-finance.J106.repo-contract.test.ts"
   },
   "totals": {
-   "run": 237,
-   "guard_mutants": 231,
-   "killed": 151,
-   "survived": 80,
+   "guard_mutants": 240,
+   "killed": 145,
+   "survived": 89,
+   "invalid_fake_database_artefact": 6,
    "planted_legacy_writers": {
     "caught": [
      "raw INSERT",
@@ -1127,6 +1163,105 @@
     "ran": [
      "module-build-finance.governance.repo-contract.test.ts"
     ]
+   },
+   {
+    "id": "bp-draft-tenant",
+    "file": "finance-governance-publish.helper.ts",
+    "change": {
+     "replaced_with": "WHERE ${actor.tenantId}::uuid IS NOT NULL"
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "bp-draft-school",
+    "file": "finance-governance-publish.helper.ts",
+    "change": {
+     "replaced_with": "AND ${actor.organizationId}::uuid IS NOT NULL"
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "bp-replay-tenant",
+    "file": "finance-governance-publish.helper.ts",
+    "change": {
+     "replaced_with": "WHERE ${actor.tenantId}::uuid IS NOT NULL"
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "bp-replay-school",
+    "file": "finance-governance-publish.helper.ts",
+    "change": {
+     "replaced_with": "AND ${actor.organizationId}::uuid IS NOT NULL"
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "bp-latest-tenant",
+    "file": "finance-governance-store.helper.ts",
+    "change": {
+     "replaced_with": "WHERE ${actor.tenantId}::uuid IS NOT NULL"
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "bp-latest-school",
+    "file": "finance-governance-store.helper.ts",
+    "change": {
+     "replaced_with": "AND ${actor.organizationId}::uuid IS NOT NULL"
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "bp-cur-tenant",
+    "file": "finance-governance-store.helper.ts",
+    "change": {
+     "replaced_with": "WHERE ${tenantId}::uuid IS NOT NULL"
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "bp-cur-school",
+    "file": "finance-governance-store.helper.ts",
+    "change": {
+     "replaced_with": "AND ${organizationId}::uuid IS NOT NULL AND id = ${versionId}::uuid`;"
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
+   },
+   {
+    "id": "bp-replay-user",
+    "file": "finance-governance-publish.helper.ts",
+    "change": {
+     "replaced_with": "(created_by = ${actor.userId}::uuid OR TRUE)"
+    },
+    "ran": [
+     "finance-governance.spec.ts",
+     "module-build-finance.governance.repo-contract.test.ts"
+    ]
    }
   ],
   "killed": {
@@ -1205,13 +1340,9 @@
    "gp-input-window": "finance-governance.spec.ts",
    "gp-input-blank": "finance-governance.spec.ts",
    "gp-input-long": "finance-governance.spec.ts",
-   "gp-draft-tenant": "finance-governance.spec.ts",
-   "gp-draft-school": "finance-governance.spec.ts",
    "gp-grant": "module-build-finance.governance.repo-contract.test.ts",
    "gp-self": "finance-governance.spec.ts",
    "gp-digest": "finance-governance.spec.ts",
-   "gp-replay-tenant": "finance-governance.spec.ts",
-   "gp-replay-user": "finance-governance.spec.ts",
    "gp-from-past": "finance-governance.spec.ts",
    "gp-expected-prev": "finance-governance.spec.ts",
    "gp-from-before-prev": "finance-governance.spec.ts",
@@ -1228,10 +1359,8 @@
    "gs-grant-revoked": "module-build-finance.governance.repo-contract.test.ts",
    "gs-issuer-all": "module-build-finance.governance.repo-contract.test.ts",
    "gs-issuer-role": "finance-governance.spec.ts",
-   "gs-latest-school": "finance-governance.spec.ts",
    "gs-cur-expiry": "finance-governance.spec.ts",
    "gs-cur-unknown": "finance-governance.spec.ts",
-   "gs-cur-school": "finance-governance.spec.ts",
    "gv-subject-policy": "finance-governance.spec.ts",
    "gv-grant": "module-build-finance.governance.repo-contract.test.ts",
    "gv-digest": "finance-governance.spec.ts",
@@ -1281,6 +1410,17 @@
    "j106-validate": "module-build-finance.J106.repo-contract.test.ts",
    "j106-replay": "module-build-finance.J106.repo-contract.test.ts",
    "fr036-ac2-planted-route": "module-build-finance-admission.spec.ts"
+  },
+  "invalid": {
+   "ids": [
+    "gp-draft-tenant",
+    "gp-draft-school",
+    "gp-replay-tenant",
+    "gp-replay-user",
+    "gs-latest-school",
+    "gs-cur-school"
+   ],
+   "why": "failed only because finance-governance.spec.ts fake database reads values by position and branches on SQL text"
   },
   "layered_note": "Some survivors are masked by a second layer and carry little risk alone: c-object, c-lines-empty (total<=0), c-qty-regex (DB trigger), c-kind, c-wd-currency, dto-lines-max/qty/price/eff/reason (contract helper), *drafts_no_truncate (TRUNCATE CASCADE hits the versions trigger), mp-revoke/mg-revoke (the replayed chain grants client roles nothing by default), neutralised tenant predicates on statements already keyed by a globally unique school or row id."
  },
@@ -1456,6 +1596,7 @@
    "last_line": "Tests: 22 failed, 6792 passed; Statements 98.81% (14843/15021). Failing names identical to head (real-PostgreSQL SEC-119 spec, finance.controller findAllInvoices x2, SEC-046): INHERITED"
   }
  ],
+ "inherited_reds": "Each red marked INHERITED fails the same way on b2ccc8539c, and none of the failing suites, preflight tests or inventory files is in git diff --name-only b2ccc8539c..HEAD.",
  "could_not_check": [
   "Concurrent transactions (PGlite is one connection): school-lock serialisation, allocation racing a retirement, two schools taking one order number",
   "HTTP behaviour through the real guards and global filter (including the status a raw 23505 returns)",

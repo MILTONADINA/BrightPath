@@ -4,6 +4,7 @@ import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
+import { inForce } from './admissions-effective-window.helper';
 import { recordAdmissionFact } from './admissions-fact.helper';
 import { AdmissionsSchoolScope } from './admissions-school-scope.helper';
 import { isUniqueViolation } from './admissions-write-error.helper';
@@ -102,10 +103,12 @@ export class AdmissionsCapacityService {
           AND type = 'school' AND is_active IS NOT FALSE AND archived_at IS NULL
         FOR UPDATE`;
       if (school.length !== 1) throw offerNotFound();
-      const version = await tx.admission_capacity_versions.findFirst({
-        where: place,
-        orderBy: { version: 'desc' },
-      });
+      const version = inForce(
+        await tx.admission_capacity_versions.findFirst({
+          where: place,
+          orderBy: { version: 'desc' },
+        }),
+      );
       if (!version) {
         throw new DomainException(
           ErrorCode.ADMISSIONS_CAPACITY_NOT_CONFIGURED,

@@ -12,8 +12,6 @@ String offlineOperationLabel(AppLocalizations l10n, String operationId) =>
       NativeCatalogueOperation.attendanceCommit =>
         l10n.offlineOperationAttendance,
       NativeCatalogueOperation.gradeRecord => l10n.offlineOperationGrades,
-      NativeCatalogueOperation.clinicVisitRecord =>
-        l10n.offlineOperationClinicVisits,
       NativeCatalogueOperation.securityRoundRecord =>
         l10n.offlineOperationSecurityRounds,
       NativeCatalogueOperation.securityIncidentReport =>

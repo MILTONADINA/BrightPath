@@ -1,0 +1,750 @@
+{
+  "verdict": "FIX",
+  "verdict_line": "FIX: not joinable; the head is red on its own gates ([6], [17], [27], [48], [84], [93] caused by the piece). No authority widening and no tenant isolation break found.",
+  "head": "c336e74f16ffb27267e2c53a882ad15ff6f80c1b",
+  "base": "44978dfb4c4b83b59349aa9ee7ee3e0e8043f573",
+  "gates_on_head": "red: [6, 17, 27, 48, 84, 93 caused by the piece (green on base); 21, 30, 40, 41, 71, 98 red with at least one failure also seen on base; preflight, 12, 28, 32, 60, 70, 81 environment]",
+  "findings": [
+    {
+      "file": "backend/src/release-catalogue/release-catalogue.entries.ts",
+      "line": 0,
+      "clause": "gate [6] unmapped-route ratchet (INV-AUTHZ-028); builder brief rule 3 (catalogue entries DISABLED)",
+      "severity": "high",
+      "command": "node --test scripts/check-release-catalogue-unmapped.test.mjs",
+      "last_line": "# fail 2 (base: # fail 0)",
+      "what": "The three new routes have no release catalogue entry, so they are three NEW unmapped routes. Not in the builder report. They are still refused (404 RELEASE.OPERATION.DISABLED), so nothing is admitted. Repair: list the three bindings as not admitted; add no baseline row. Census pins will then need recounting by their owner."
+    },
+    {
+      "file": "backend/src/university/research-catalogue/research-catalogue.pglite-runner.mjs",
+      "line": 16,
+      "clause": "INV-VERIFY-097, gate [84]",
+      "severity": "high",
+      "command": "bash scripts/ci-local-gates.sh (section [84])",
+      "last_line": "FAIL: 1 backend jest spec(s) read outside backend/, which the canonical mount does not carry (INV-VERIFY-097):",
+      "what": "research-catalogue.pglite.spec.ts runs a runner that imports ../../../../scripts/lib/pglite-whole-chain-replay.mjs. The canonical backend mount holds only backend/, so the authoritative run is expected to fail on this spec (Docker run not performed). Not in the builder report. Likely repair: make it a *.repo-contract.test.ts, as other whole-chain specs are."
+    },
+    {
+      "file": "supabase/migrations/20261110124351_research_family_activations.sql",
+      "line": 17,
+      "clause": "gate [17] restore-note dependency check (R1)",
+      "severity": "high",
+      "command": "node --test supabase/migrations/tests/restore_note_dependencies.test.mjs",
+      "last_line": "R1 20261110124351_research_family_activations.sql: says no later migration depends on these objects, but 1 do (base: 7 pass, 0 fail)",
+      "what": "The older migration's restore note says no later migration mentions its table. The new migration makes that false, so a revert following the note would fail. Not in the builder report (it says migration checks PASS). The note is generated from scripts/migration-review-declarations.json: repairing it changes comment lines of an applied migration and a script file, both outside the builder lane, so the CTO or joiner must allow it."
+    },
+    {
+      "file": "scripts/release-artifact-http-census.test.mjs",
+      "line": 352,
+      "clause": "gate [6] G5.5 census pin",
+      "severity": "medium",
+      "command": "node --test scripts/release-artifact-http-census.test.mjs",
+      "last_line": "2754 !== 2751 (base: # pass 5, # fail 0)",
+      "what": "Pinned route census moves by three. Not in the builder report. The pin is outside the lane."
+    },
+    {
+      "file": "scripts/wire-contract-inventory.json",
+      "line": 0,
+      "clause": "INV-VERIFY-078, gate [93]",
+      "severity": "medium",
+      "command": "node scripts/check-wire-contract-roundtrip.mjs",
+      "last_line": "FAIL: committed scripts/wire-contract-inventory.json is stale: run node scripts/check-wire-contract-roundtrip.mjs --write",
+      "what": "Not in the builder report. Tried in a scratch worktree: --write changes one line and the check then passes with unmapped 450 (baseline 450)."
+    },
+    {
+      "file": "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts",
+      "line": 59,
+      "clause": "gates [27] and [48]; pinned census spec",
+      "severity": "medium",
+      "command": "pnpm --filter backend exec jest src/common/guards/release-operation-disabled.census.G5.5.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       3 failed, 3 passed, 6 total (base: 6 passed)",
+      "what": "Reported by the builder and confirmed: census spec (3241 vs 3244), reachability manifest and packages/shared operations.ts are all stale. Dart projections not checked."
+    },
+    {
+      "file": "backend/src/university/research-catalogue/research-catalogue-write.helper.ts",
+      "line": 66,
+      "clause": "feature 77 FR-026 (same intent, different content refused) and FR-027",
+      "severity": "medium",
+      "command": "mutation: drop one replay comparison, then jest research-catalogue.spec.ts and .http.spec.ts",
+      "last_line": "Tests:       20 passed, 20 total",
+      "what": "No test fails when the activate replay stops comparing actor, family or reason, or the revoke replay (line 131) stops comparing school, actor or reason. Only profile_version, activate school and activation_id are covered. The code is correct today."
+    },
+    {
+      "file": "backend/src/university/research-catalogue/research-catalogue.spec-helper.ts",
+      "line": 0,
+      "clause": "feature 77 FR-028 (audit in the same transaction); FR-025 check on the write transaction",
+      "severity": "medium",
+      "command": "mutation: use deps.prisma instead of tx for the approver check, the insert or the audit; then both spec files",
+      "last_line": "Tests:       20 passed, 20 total",
+      "what": "FakeDb.$transaction passes itself as tx, so no test can tell the transaction from the plain client. All three mutants survive: atomicity and lock-holding are unproven. The code is correct today. Repair: give the fake a distinct transaction object."
+    },
+    {
+      "file": "backend/src/university/research-catalogue/research-catalogue.spec.ts",
+      "line": 0,
+      "clause": "brief check 2; FR-022",
+      "severity": "low",
+      "command": "mutation: remove the tenant predicate from the cursor, used, live, activate-replay or revoke-replay query",
+      "last_line": "Tests:       20 passed, 20 total",
+      "what": "Five tenant-predicate removals fail no jest test. Gate [91] does fail on each of the five (NEW TENANCY-001), and every school-predicate removal fails jest, so isolation is guarded."
+    },
+    {
+      "file": "backend/src/university/research-catalogue/research-catalogue.helper.ts",
+      "line": 87,
+      "clause": "feature 77 FR-027",
+      "severity": "low",
+      "command": "scratch probe: row with a future revoked_at, then list and loadActivatedFamilies",
+      "last_line": "HISTORY live= false AUTHORITY active= [ 'BP-RESEARCH-001' ]",
+      "what": "A pre-existing row with a future revoked_at shows live:false in the history while the authority reader counts the family active and activate answers \"already active\". No operation ever wrote such a row, only manual seeding could."
+    },
+    {
+      "file": "backend/src/university/research-catalogue/research-catalogue-write.helper.ts",
+      "line": 73,
+      "clause": "feature 77 FR-026 (same intent returns the first result)",
+      "severity": "low",
+      "command": "scratch probe: activate, revoke, repeat the activate intent",
+      "last_line": "FIRST live= true REPLAY live= false",
+      "what": "A replay after revocation returns the current state, not the first result."
+    },
+    {
+      "file": "backend/src/university/research-catalogue/research-catalogue.helper.ts",
+      "line": 50,
+      "clause": "feature 77 FR-025 (failed lookup is refused)",
+      "severity": "low",
+      "command": "scratch probe: approver.decision rejects",
+      "last_line": "THROW -> 500 INTERNAL_SERVER_ERROR; rows written 0",
+      "what": "Refused with nothing written and no identifier in the body, but as a generic 500, and no committed test covers an erroring approver."
+    },
+    {
+      "file": "backend/src/university/research-catalogue/research-catalogue-write.helper.ts",
+      "line": 46,
+      "clause": "test coverage",
+      "severity": "low",
+      "command": "mutations: drop the unique-violation mapping, the school id lowercasing, or the missing-context refusal (controller line 43)",
+      "last_line": "Tests:       20 passed, 20 total",
+      "what": "These three branches have no test."
+    },
+    {
+      "file": "backend/src/university/research-catalogue/research-catalogue.spec.ts",
+      "line": 0,
+      "clause": "brief check 7 (no cast)",
+      "severity": "low",
+      "command": "git diff 44978dfb...c336e74f",
+      "last_line": "3 x \"as never\" on test doubles",
+      "what": "Test-only casts, a wide existing convention on the base. No cast in product code."
+    }
+  ],
+  "criteria": [
+    {
+      "check": "1. each builder criterion has a test that fails without the change",
+      "result": "PASS with gaps (see medium findings)",
+      "proof": [
+        "AC1 named approver only: gate-always-admits, unbound-admits, list-no-gate, write-no-gate and no-impersonation-refusal mutants each fail a test.",
+        "AC2 explicit, single, replay-safe: no-used-version-check, no-live-check, no-lock and app-clock-not-db fail tests; replay content only partly covered.",
+        "AC3 append-only revocation: no-already-revoked, live/reader-ignores-revocations and the trigger, RLS, CHECK and FK migration mutants each fail a test.",
+        "AC4 scoped, paged, audited: list-no-tenant, list-no-school, cursor-no-school and no-audit fail tests; \"same transaction\" is unproven.",
+        "AC5 registered and disabled: removing the admission middleware fails the shipped-module test; ResearchCatalogueModule loads in the built artifact; generate-operation-catalogue --check passes.",
+        "Unmutated: 6 suites, 52 tests passed. 47 mutants one at a time: 28 failed a catalogue spec, 19 did not; 2 of the 19 (reader tenant and school) fail university-research-authority.service.spec.ts."
+      ]
+    },
+    {
+      "check": "2. tenant and school predicates",
+      "result": "PASS",
+      "proof": "Every catalogue query carries tenant_id; all carry organization_id except the two intent replays, which are unique per tenant and then compare the school. Removals fail jest or gate [91]."
+    },
+    {
+      "check": "3. role names grant nothing",
+      "result": "PASS",
+      "proof": "No role is read; the only authority is the approver port."
+    },
+    {
+      "check": "4. unbound or erroring source refuses",
+      "result": "PASS",
+      "proof": "Unbound: 403 on all three routes. Throwing: 500, 0 rows written."
+    },
+    {
+      "check": "5. nobody acts on themselves",
+      "result": "PASS (no subject person in these operations)",
+      "proof": "Actor is the verified token subject; tenant comes from the database snapshot (supabase.strategy.ts:170). No caller-supplied actor or tenant."
+    },
+    {
+      "check": "6. stable refusal codes, no identifiers",
+      "result": "PASS",
+      "proof": "RESEARCH.AUTHORITY.MISSING, AUTH.IMPERSONATION.DENIED, RESEARCH.VERSION.CONFLICT, RESEARCH.INTENT.CONFLICT, RESOURCE.NOT_FOUND; denial log carries the reason only."
+    },
+    {
+      "check": "7. no cast, suppression, skip or lowered floor",
+      "result": "PASS except test-only \"as never\" (low)",
+      "proof": "No eslint-disable, ts-ignore, skip, only, todo or baseline change in the diff. tsc --noEmit exit 0."
+    },
+    {
+      "check": "8. nothing admitted or enabled",
+      "result": "PASS",
+      "proof": "No release profile, capability, role or flag change; shipped module answers RELEASE.OPERATION.DISABLED."
+    },
+    {
+      "check": "9. additive migration, RLS, no stored row moved",
+      "result": "PASS (but see the restore-note red)",
+      "proof": "PGlite spec: legacy row unchanged, RLS on, anon and authenticated hold nothing."
+    },
+    {
+      "check": "10. changed files inside the lane",
+      "result": "PASS",
+      "proof": "20 files, all in the builder report lane. The builder brief has no separate Lane section."
+    }
+  ],
+  "standalone": {
+    "against_origin_dev": "5e4c37e8127165ac0093d06c53676dcf546e93a7",
+    "commits": 7,
+    "files": 20,
+    "merge": "git merge-tree: no conflict. The 6 commits dev gained since the base change tests only. The merged tree was not gate-run.",
+    "module_registered": "backend/src/app.module.ts imports ResearchCatalogueModule",
+    "operation_catalogue_check": "sha256:8e51bb63c032e1d0a0e61e9b681313448a53b298fa8da5a827f906752633f570 count=3329 unclassified=67 check",
+    "wave_c2": "Read at 69c8b4b4, not compiled together: the port matches NamedApproverService.decision (argument order and return union). c2 throws APPROVER_FAMILY_UNKNOWN until university.research_catalogue is added to APPROVER_FAMILIES, as the builder report says."
+  },
+  "gate_method": "ci-local-gates.sh stopped at preflight; rerun with CI_LOCAL_GATES_PREFLIGHT=report. That run hit a 2 hour limit inside section [48], so [49] to [99] ran from a scratch copy holding the script preamble, its two test-floor helpers and everything from [49]. semgrep 1.172.0, openssh-client, shellcheck and lua were installed and the clone unshallowed first. Base comparisons ran in a scratch worktree at 44978dfb.",
+  "sections": [
+    {
+      "section": "graph proof",
+      "status": "green",
+      "last_line": "SKIP: exact PR base/head SHAs not supplied; local graph proof unobserved"
+    },
+    {
+      "section": "preflight",
+      "status": "RED (environment): 7 missing tools or receipt.",
+      "last_line": "FAIL: cannot read canonical backend receipt /home/user/BrightPath/.git/brightpath-verification/backend.json: ENOENT: no such file or directory, open '/home/user/BrightPat"
+    },
+    {
+      "section": "1",
+      "status": "green",
+      "last_line": "PASS (1330 files)"
+    },
+    {
+      "section": "2",
+      "status": "green",
+      "last_line": "PASS: 8233 source files scanned with four per-tree floors"
+    },
+    {
+      "section": "3",
+      "status": "green",
+      "last_line": "PASS (5004 files)"
+    },
+    {
+      "section": "4",
+      "status": "green",
+      "last_line": "PASS: 802 source files scanned with the Flutter floor"
+    },
+    {
+      "section": "5",
+      "status": "green",
+      "last_line": "PASS (1/1, floor 1)"
+    },
+    {
+      "section": "5a",
+      "status": "green",
+      "last_line": "capped-result completeness ratchet: PASS (0 frozen finding(s), 0 resolved fingerprint(s))"
+    },
+    {
+      "section": "6",
+      "status": "RED, caused by the piece (release artifact HTTP census; release catalogue unmapped-route ratchet; both green on base). Third red in this section, PG platform-lock proof, needs initdb/pg_ctl (not compared on base).",
+      "last_line": "PASS (21/21, floor 21)"
+    },
+    {
+      "section": "7",
+      "status": "green",
+      "last_line": "PASS"
+    },
+    {
+      "section": "7b",
+      "status": "green",
+      "last_line": "PASS: GHSA-qwww-vcr4-c8h2 applicability guard found no React Router RSC APIs or runtime dependencies (8453 source files scanned)"
+    },
+    {
+      "section": "7c",
+      "status": "green",
+      "last_line": "PASS: exact override maps/locks, all active direct imports, and 9 representative consumer smokes"
+    },
+    {
+      "section": "8",
+      "status": "green",
+      "last_line": "REMAINING: apps/portal/src/tests/webhooks/stripe-webhook.test.ts: 1 references; lines 124"
+    },
+    {
+      "section": "9",
+      "status": "green",
+      "last_line": "PASS"
+    },
+    {
+      "section": "10",
+      "status": "green",
+      "last_line": "PASS (15452 backend, 8409 portal, 797 flutter, 605 edge files scanned)"
+    },
+    {
+      "section": "11",
+      "status": "green",
+      "last_line": "PASS"
+    },
+    {
+      "section": "12",
+      "status": "RED (environment): deno not installed.",
+      "last_line": "FAIL: deno is not installed — the edge suite cannot run."
+    },
+    {
+      "section": "13",
+      "status": "green",
+      "last_line": "PASS"
+    },
+    {
+      "section": "14",
+      "status": "green",
+      "last_line": "PASS"
+    },
+    {
+      "section": "15a",
+      "status": "green",
+      "last_line": "PASS: scripts/deploy zero-warning lint"
+    },
+    {
+      "section": "16",
+      "status": "green",
+      "last_line": "PASS"
+    },
+    {
+      "section": "17",
+      "status": "RED, caused by the piece (restore-note dependency check, 2 tests; 7/7 on base). The FR-014 and PostgreSQL 17 proofs also red: no Docker or PostgreSQL (not compared on base).",
+      "last_line": "PASS (5/5, floor 5)"
+    },
+    {
+      "section": "18",
+      "status": "green",
+      "last_line": "PASS (5/5, floor 5)"
+    },
+    {
+      "section": "19",
+      "status": "green",
+      "last_line": "PASS (3/3, floor 3)"
+    },
+    {
+      "section": "19b",
+      "status": "green",
+      "last_line": "PASS (9/9, floor 9)"
+    },
+    {
+      "section": "20",
+      "status": "green",
+      "last_line": "PASS (27/27, floor 27)"
+    },
+    {
+      "section": "21",
+      "status": "RED. bursar.w002 Vitest failure is red on base too (fixed on dev by 22964fb238). PWA and marketing browser suites: Playwright browser revision missing (not compared on base).",
+      "last_line": "Exit status 1"
+    },
+    {
+      "section": "22",
+      "status": "green",
+      "last_line": "PASS (1/1, floor 1)"
+    },
+    {
+      "section": "23",
+      "status": "green",
+      "last_line": "PASS"
+    },
+    {
+      "section": "24",
+      "status": "green",
+      "last_line": "PASS (14/14, floor 14)"
+    },
+    {
+      "section": "25",
+      "status": "green",
+      "last_line": "PASS (4/4, floor 4)"
+    },
+    {
+      "section": "26",
+      "status": "green",
+      "last_line": "PASS: backend/openapi.json exactly matches a fresh deterministic export"
+    },
+    {
+      "section": "27",
+      "status": "RED, caused by the piece (shared TypeScript operation projection stale; current on base). Dart SDK checks not runnable: no dart.",
+      "last_line": "A skipped check is the failure mode this file exists to prevent."
+    },
+    {
+      "section": "28",
+      "status": "RED (environment): no canonical backend receipt; it needs Docker.",
+      "last_line": "Run: node scripts/canonical-backend-verification.mjs run"
+    },
+    {
+      "section": "28b",
+      "status": "green",
+      "last_line": "PASS (8/8, floor 8)"
+    },
+    {
+      "section": "29",
+      "status": "green",
+      "last_line": "PASS (9/9, floor 9)"
+    },
+    {
+      "section": "30",
+      "status": "RED, red on base too (gitleaks rule, dependency-scope and shipped proof step).",
+      "last_line": "PASS (1/1, floor 1)"
+    },
+    {
+      "section": "31",
+      "status": "green",
+      "last_line": "PASS: vendored baseline carries the canonical public contract (395 tables, 4927 columns, 1036 foreign keys, 0 enums)."
+    },
+    {
+      "section": "32",
+      "status": "RED (environment): Playwright browser revision missing.",
+      "last_line": "FAIL: portal E2E report: expected-pass total is 0"
+    },
+    {
+      "section": "33",
+      "status": "green",
+      "last_line": "PASS (18/18 guard tests; 3388 test files clean)"
+    },
+    {
+      "section": "34",
+      "status": "green",
+      "last_line": "(87 detector selftest cases green)"
+    },
+    {
+      "section": "34b",
+      "status": "green",
+      "last_line": "PASS (improved — tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)"
+    },
+    {
+      "section": "36",
+      "status": "green",
+      "last_line": "PASS: 627 Flutter test files — 0 orphans"
+    },
+    {
+      "section": "37",
+      "status": "green",
+      "last_line": "PASS: 19827 source files — every role-rank call site is declared (16 allowed, all others use capabilities)"
+    },
+    {
+      "section": "38",
+      "status": "green",
+      "last_line": "Ran all test suites within paths \"src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts\", \"src/finance/invoice-ledger-projection.SEC-045-046.pglite.spec.ts\"."
+    },
+    {
+      "section": "39",
+      "status": "green",
+      "last_line": "PASS"
+    },
+    {
+      "section": "40",
+      "status": "RED. ADR-012 refusal proof red on base too (host name resolution). Flutter not installed.",
+      "last_line": "gates in the CI image, which installs it via subosito/flutter-action."
+    },
+    {
+      "section": "58",
+      "status": "green",
+      "last_line": "PASS: Flutter uses platform TLS only (797 Dart files plus Android/iOS policy inputs)"
+    },
+    {
+      "section": "41",
+      "status": "RED, red on base too (4 detector contract tests).",
+      "last_line": "PASS: checklist, classification, inventory, dated record and the V1 completion record agree; 58 row bindings, 84 cited paths and 8 fact anchors verified"
+    },
+    {
+      "section": "42",
+      "status": "green",
+      "last_line": "PASS: 94 DTO->column bounds across 1194 DTO files, 4086 bounded decorators, and 1304 Prisma models"
+    },
+    {
+      "section": "43",
+      "status": "green",
+      "last_line": "PASS"
+    },
+    {
+      "section": "44",
+      "status": "green",
+      "last_line": "PASS"
+    },
+    {
+      "section": "45",
+      "status": "green",
+      "last_line": "OK: 0 unchecked (baseline 0)"
+    },
+    {
+      "section": "45a",
+      "status": "green",
+      "last_line": "INV-CONC-005 independent zero-population witness: PASS"
+    },
+    {
+      "section": "46",
+      "status": "green",
+      "last_line": "PASS: 2227 whole request-object bindings across 1097 controllers use validated DTO classes"
+    },
+    {
+      "section": "47",
+      "status": "green",
+      "last_line": "PASS: 3091 Prisma date/money native types match 474 applied tables"
+    },
+    {
+      "section": "48",
+      "status": "RED, caused by the piece (reachability manifest stale 12687 vs 12680; exact on base). run-round.test.mjs and test_control_plane.py did not finish.",
+      "last_line": "PASS (4 tests, floor 4)"
+    },
+    {
+      "section": "49",
+      "status": "green",
+      "last_line": "PASS: 2761 web TSX files; 61 grandfathered Tailwind initializers did not grow"
+    },
+    {
+      "section": "50",
+      "status": "green",
+      "last_line": "cross-surface async-test wait ratchet: PASS (0 frozen finding(s), 0 resolved identity/identities)"
+    },
+    {
+      "section": "51",
+      "status": "green",
+      "last_line": "OK: unbounded=0 trim=0 (baseline matched)"
+    },
+    {
+      "section": "52",
+      "status": "green",
+      "last_line": "PASS: 0 supabase_tables / 0 supabase_columns / 0 prisma_include_columns (at baseline)"
+    },
+    {
+      "section": "53",
+      "status": "green",
+      "last_line": "OK: 0 advertised-but-rejected query keys (baseline 0)"
+    },
+    {
+      "section": "54",
+      "status": "green",
+      "last_line": "OK: 0 unvalidated binding(s) (baseline 0)"
+    },
+    {
+      "section": "55",
+      "status": "green",
+      "last_line": "PASS: 14616 executable sources contain no direct schema/privilege execution bypass"
+    },
+    {
+      "section": "56",
+      "status": "green",
+      "last_line": "PASS: 3208 operations / 3160 success responses; 1360 schema omissions (exact baseline sealed)"
+    },
+    {
+      "section": "57",
+      "status": "green",
+      "last_line": "PASS: 31 maintenance/proposal paths are registered and shrink-only"
+    },
+    {
+      "section": "59",
+      "status": "green",
+      "last_line": "PASS"
+    },
+    {
+      "section": "62",
+      "status": "green",
+      "last_line": "PASS: migration RLS lint — 1466 public tables in 736 migrations, 123 control-plane exemptions, 0 baselined violations"
+    },
+    {
+      "section": "63",
+      "status": "green",
+      "last_line": "PASS (18/18, floor 18)"
+    },
+    {
+      "section": "64",
+      "status": "green",
+      "last_line": "PASS (11/11, floor 11)"
+    },
+    {
+      "section": "35",
+      "status": "green",
+      "last_line": "PASS: all 109 gates parsed and 541 active gate sources scanned (427 JS, 46 Python, 33 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root floor"
+    },
+    {
+      "section": "60",
+      "status": "RED (environment): Docker daemon not reachable.",
+      "last_line": "check-migration-replay: Docker daemon is not reachable (start Docker Desktop). Refusing to pass."
+    },
+    {
+      "section": "65",
+      "status": "green",
+      "last_line": "PASS: governance bootstrap source, unfiltered job, and required context"
+    },
+    {
+      "section": "66",
+      "status": "green",
+      "last_line": "PASS (27/27, floor 27)"
+    },
+    {
+      "section": "69",
+      "status": "green",
+      "last_line": "check-migration-order: PASS (736 migrations at HEAD, 1 added vs merge base, base newest 20261222091000)"
+    },
+    {
+      "section": "67",
+      "status": "green",
+      "last_line": "PASS (17 tests, floor 17)"
+    },
+    {
+      "section": "68",
+      "status": "green",
+      "last_line": "PASS: no third-party source text in 1520 tracked Markdown files (floor 200); no reference names in tracked text or paths"
+    },
+    {
+      "section": "70",
+      "status": "RED (environment): 310/310 node tests pass but the gate parses a different reporter format (0/0); the browser check has no browser.",
+      "last_line": "# duration_ms 698.585108"
+    },
+    {
+      "section": "71",
+      "status": "RED. image-pins red on base too (9/10). The other trials need Docker, a browser or other tools (not compared on base).",
+      "last_line": "regression: 38 passed, 19 failed"
+    },
+    {
+      "section": "72",
+      "status": "green",
+      "last_line": "domain persistence contract: 554 findings (FR-001=21, FR-006=5, FR-008=302, FR-014=226); 554 recorded debt"
+    },
+    {
+      "section": "73",
+      "status": "green",
+      "last_line": "PASS (21/21, floor 21)"
+    },
+    {
+      "section": "74",
+      "status": "green",
+      "last_line": "PASS (12/12, floor 12)"
+    },
+    {
+      "section": "82",
+      "status": "green",
+      "last_line": "PASS evidence-records.cli"
+    },
+    {
+      "section": "83",
+      "status": "green",
+      "last_line": "PASS (2/2, floor 2)"
+    },
+    {
+      "section": "84",
+      "status": "RED, caused by the piece (new PGlite spec reads outside backend/).",
+      "last_line": "backend/src/university/research-catalogue/research-catalogue.pglite.spec.ts: import -> ../scripts/lib/pglite-whole-chain-replay.mjs (from '../../../../scripts/lib/pglite-"
+    },
+    {
+      "section": "75",
+      "status": "green",
+      "last_line": "public-secret-prefix: PASS files=8473 names=55"
+    },
+    {
+      "section": "76",
+      "status": "green",
+      "last_line": "secret-canary-scan: PASS marketing files=343 canaries=17"
+    },
+    {
+      "section": "77",
+      "status": "green",
+      "last_line": "supply-chain-exceptions: PASS exceptions=0 evidence=1"
+    },
+    {
+      "section": "78",
+      "status": "green",
+      "last_line": "override-consistency: PASS overrides=126"
+    },
+    {
+      "section": "79",
+      "status": "green",
+      "last_line": "sbom: PASS marketing components=117 lockfile_closure=115..120 sha256=90091e7757635f00d99dad138d089e429b0ac33fe5027a97788fac688bafbbec"
+    },
+    {
+      "section": "80",
+      "status": "green",
+      "last_line": "PASS (7/7, floor 7)"
+    },
+    {
+      "section": "81",
+      "status": "RED (environment): trivy not installed.",
+      "last_line": "FAIL: trivy is not installed; the container/IaC scan did not run (install Trivy 0.77.0)."
+    },
+    {
+      "section": "85",
+      "status": "green",
+      "last_line": "PASS: INV-VERIFY-010 — 491 gate sources, 152 directory walkers; no absent-root fallback turns missing evidence into a pass"
+    },
+    {
+      "section": "87",
+      "status": "green",
+      "last_line": "PASS (8/8, floor 8)"
+    },
+    {
+      "section": "88",
+      "status": "green",
+      "last_line": "PASS: 736 migrations replayed; 1473 public tables, 1932 policies, 0 tables end with an authenticated write privilege, 0 gated by tenant identity alone (0 baselined, ceili"
+    },
+    {
+      "section": "86",
+      "status": "green",
+      "last_line": "PASS: INV-VERIFY-001 — 107 gates, 191 checker invocations, 82 mutation proofs run before the checkers they certify, no masked status"
+    },
+    {
+      "section": "89",
+      "status": "green",
+      "last_line": "PASS: 32 known guard(s) without admission evidence (baseline, shrink-only); no new guard lacks an admission proof."
+    },
+    {
+      "section": "90",
+      "status": "green",
+      "last_line": "PASS: no suite mocks its own subject and no invoke double branches on the request payload."
+    },
+    {
+      "section": "91",
+      "status": "green",
+      "last_line": "Ran all test suites within paths \"src/finance/finance-user-organization.SEC-115.http.spec.ts\", \"src/feature-flags/feature-flags-overrides.SEC-116.http.spec.ts\"."
+    },
+    {
+      "section": "92",
+      "status": "green",
+      "last_line": "PASS (1/1, floor 1)"
+    },
+    {
+      "section": "93",
+      "status": "RED, caused by the piece (wire-contract inventory stale; current on base).",
+      "last_line": "PASS: wire-contract round-trip jest (6/6, floor 5)"
+    },
+    {
+      "section": "94",
+      "status": "green",
+      "last_line": "mutation score: allowlist 5 files, sha256 ab7d807bcc403f2c6cc2c6af836096d086fcd6c7d95093b639b20111d5a2387a, baseline intact"
+    },
+    {
+      "section": "95",
+      "status": "green",
+      "last_line": "PASS (8/8, floor 8)"
+    },
+    {
+      "section": "96",
+      "status": "green",
+      "last_line": "PASS (15/15, floor 15)"
+    },
+    {
+      "section": "97",
+      "status": "green",
+      "last_line": "PASS: repository root layout (70 tracked entries, all reviewed KEEP)"
+    },
+    {
+      "section": "98",
+      "status": "RED, red on base too (provider account limiter 0/1).",
+      "last_line": "# duration_ms 259.338349"
+    },
+    {
+      "section": "99",
+      "status": "green (security inventories current); the trailing GATES: FAILED is the script total.",
+      "last_line": "GATES: FAILED"
+    }
+  ],
+  "changed_assertions": [],
+  "not_done": [
+    "Docker proofs: canonical backend verification, [17] PostgreSQL proofs, [60], parts of [71].",
+    "Dart, Flutter, Deno and trivy checks; Dart SDK projection freshness.",
+    "Browser suites in [21], [32], [70], [71].",
+    "[48] run-round.test.mjs and test_control_plane.py did not finish (timed out at 500 s and 590 s); not compared on base.",
+    "Advisory-lock contention under concurrent connections (the builder ran it ad hoc; not reproduced).",
+    "Gates on the merge with origin/dev or wave c2; any hosted database or deployment."
+  ]
+}

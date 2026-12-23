@@ -102,30 +102,18 @@ describe('INV-VERIFY-013: a capped live-grant read never decides an exit or a du
       return { store, prisma, fence, now, item };
     }
 
-    it('FR-013: 201 live grants are not "all fenced" after a capped read; the next run completes the exit', async () => {
+    it('FR-013: 201 live grants, more than one capped read, are all fenced in one run', async () => {
       const { store, prisma, fence, now, item } = fenceWorld(CAP + 1);
-      const first = await runExitFence(
+      const result = await runExitFence(
         prisma as never,
         fence,
         now,
         () => store,
       );
-      expect(first.items.GRANTS).not.toBe('DONE');
-      expect(item('GRANTS')?.detail).toBe('INCOMPLETE_READ');
-      expect(item('SESSIONS')?.state).toBe('PENDING');
-      expect(revokeAllUserSessions).not.toHaveBeenCalled();
-      // The grants it did see are fenced (never fewer authority, only more).
-      expect(liveFor(store, TEACHER, now)).toHaveLength(1);
-      const second = await runExitFence(
-        prisma as never,
-        fence,
-        now,
-        () => store,
-      );
-      expect(second.items.GRANTS).toBe('DONE');
-      expect(item('GRANTS')?.detail).toBe('FENCED_1');
+      expect(result.items.GRANTS).toBe('DONE');
+      expect(item('GRANTS')?.detail).toBe(`FENCED_${CAP + 1}`);
       expect(liveFor(store, TEACHER, now)).toHaveLength(0);
-      expect(second.items.SESSIONS).toBe('DONE');
+      expect(result.items.SESSIONS).toBe('DONE');
     });
 
     it('FR-013: a complete read below the cap fences everything in one run', async () => {

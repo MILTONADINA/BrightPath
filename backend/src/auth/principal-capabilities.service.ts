@@ -25,6 +25,11 @@ import {
 } from './principal-grant-delivery.helper';
 import { type PrincipalActor } from './principal-capabilities.guard';
 import { type PrincipalCapabilitiesIssueGrantDto } from './dto/principal-capabilities.dto';
+import {
+  canonicalActor,
+  canonicalPersonId,
+  canonicalSchoolId,
+} from './canonical-ids.helper';
 import { issueGrantIn } from './principal-grant-issue.helper';
 
 export interface IssuedGrant {
@@ -100,9 +105,16 @@ export class PrincipalCapabilitiesService {
 
   /** Issues exactly one provenance-bearing grant, or refuses before any grant exists. */
   async issue(
-    actor: PrincipalActor,
-    dto: PrincipalCapabilitiesIssueGrantDto,
+    caller: PrincipalActor,
+    body: PrincipalCapabilitiesIssueGrantDto,
   ): Promise<IssuedGrant> {
+    // One spelling before the digest, shape and checks (feature-30 FR-034).
+    const actor = canonicalActor(caller);
+    // The digest tells an absent key from an empty one: add no key.
+    const dto = { ...body };
+    dto.principal_id = canonicalPersonId(dto.principal_id);
+    if (dto.organization_id)
+      dto.organization_id = canonicalSchoolId(dto.organization_id);
     if (actor.impersonated)
       refuse(ErrorCode.ACCESS_GRANT_SELF_ESCALATION, 'Not while impersonating');
     assertCataloguedOperations(dto.operations);

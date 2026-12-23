@@ -185,9 +185,9 @@ describe('FR-013 scheduled exit fence cron', () => {
   it('an interruption resumes on the next run, item by item', async () => {
     const teacherGrant = grant({ principal_id: TEACHER });
     const store = new MemoryGrantStore([adminGrant(), teacherGrant]);
-    const real = store.findLiveGrants.bind(store);
+    const real = store.listGrants.bind(store);
     let interrupted = false;
-    jest.spyOn(store, 'findLiveGrants').mockImplementation(async (input) => {
+    jest.spyOn(store, 'listGrants').mockImplementation(async (input) => {
       if (input.principalId === TEACHER && !interrupted) {
         interrupted = true;
         throw new Error('interrupted');

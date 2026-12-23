@@ -110,6 +110,8 @@ function versionedEditPrisma() {
   };
   const versions: Record<string, unknown>[] = [];
   const prisma = {
+    // FR-006: nothing is restricted here.
+    comm_moderation_restrictions: { findMany: jest.fn().mockResolvedValue([]) },
     versions,
     conversation_messages: {
       findFirst: jest.fn(async () => ({ ...message })),
@@ -150,6 +152,9 @@ function versionedEditPrisma() {
 /** Prisma double for the legacy conversation edit route. */
 function legacyEditService() {
   const prisma = {
+    // FR-006: nothing is restricted or restored here.
+    comm_moderation_restrictions: { findMany: jest.fn().mockResolvedValue([]) },
+    comm_message_reports: { findMany: jest.fn().mockResolvedValue([]) },
     $queryRaw: jest.fn(async () => []),
     conversation_messages: {
       findFirst: jest
@@ -205,7 +210,7 @@ describe('feature-09 FR-025 sanitizer half on the direct-message paths (BP-COMMS
     const stored = prisma.conversation_messages.create.mock.calls[0][0].data
       .content as string;
     expectSanitized(stored);
-    expect(CONVERSATION_MESSAGE_SANITIZER_VERSION).toBe(2);
+    expect(CONVERSATION_MESSAGE_SANITIZER_VERSION).toBe(3);
   });
 
   it('a versioned edit stores the sanitized body in the message and in its new version', async () => {

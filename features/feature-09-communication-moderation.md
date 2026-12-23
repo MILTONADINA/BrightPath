@@ -129,6 +129,8 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 - Report is malicious or duplicated: one case per reporter and target; an abusive report is not a finding; reporter identity stays minimized.
 - Moderator is the reported person's line manager or the original decider: conflicted; cannot view or hear.
 - Hostile rich content (script, tracking pixel, oversize table) is edited, retracted and moderated: sanitized versions retained; unauthorized viewers see only the permitted projection.
+- A `javascript:`, `vbscript:` or `data:` scheme not preceded by a letter is split by a tag, bracket or other scheme the sanitizer removes: it is not reassembled on any surface, removal is bounded and linear, a second pass changes nothing, and the length cap leaves no half tag or half entity (FR-025; finding SEC-132). Proven by `backend/src/common/security-content/G3.6.rich-text-property.spec.ts`.
+- A caller holding only an allowed role label emails a report card, requests a message approval or reviews one: refused until the capability is granted (`communication.message.send` for the report card and the request, `communication.broadcast.send` for the review), asked for the session's tenant, actor and single school (FR-024; finding SEC-135). Proven by `backend/src/communication/fr-024-outside-census-send-steps.spec.ts` and the send-step census.
 - High priority flag set on an ordinary message: no emergency override, no moderation power, no safeguarding disclosure.
 - Emergency: false alert, absent confirmer, unreachable recipient, feature-phone or offline recipient: documented cancel, exception and manual fallback paths; no claim of safety from provider acceptance.
 - Relationship revoked or opt-out recorded while the job is queued: provider effect suppressed unless a mandatory or emergency basis applies to that exact purpose.
@@ -401,6 +403,43 @@ On 2026-10-09 the owner delegated every open decision raised by these specs ("fo
 
 
 ---
+
+### FR-006 every reader of a restricted message 2026-12-23
+
+While a message-scope moderation restriction is in force on a conversation
+message, or cannot be decided, every read that returns that message MUST give
+only the permitted projection, its author's reads included: an empty body, no
+attachment file identity or download capability, and `moderated` where the shape
+carries a content type. This covers history and detail reads, every list's last
+message (the parent-teacher list included), a replayed send (the same
+`Idempotency-Key` or `clientMessageId`), the response to an edit and to a
+retried edit, and retained version history.
+
+A stored idempotent response is projected when it is read back. The stored row,
+the replay identity and the single effect do not change: a retry never runs the
+send or edit again, and a failed projection returns an error, never the stored
+body. Lifting the restriction restores the ordinary view.
+
+A moderation capability gives no wider view on these conversation routes;
+evidence is read under the moderation case and evidence-hold operations (FR-004).
+Stored content, versions and held evidence are not changed.
+
+The new-message notification stored for a recipient at send time keeps a preview
+of the body, so it is one of these reads. While the restriction is in force, or
+cannot be decided, the notification list (both routes) and both data exports
+MUST give that notification an empty body. A notification of an unrestricted
+message keeps its preview. The notification records the id of its message, so
+only that message's notification is withheld. A notification stored before it
+did records only its conversation: it is withheld while any message of that
+conversation is under a message-scope restriction in force, because which
+message it previews cannot be decided. Nothing stored is rewritten, so lifting
+the restriction restores the preview. A lookup that fails answers with an error,
+never the stored preview. The push itself carries no message text.
+
+An export answered again from a stored idempotent response (the same
+`Idempotency-Key`) is one of these reads. Its notification bodies are projected
+by the same rule as a first export, the body of a notification that can no
+longer be found is empty, and a lookup that fails answers with an error.
 
 ### FR-023 bounded implementation evidence 2026-12-06
 

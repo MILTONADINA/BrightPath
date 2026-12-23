@@ -1,0 +1,472 @@
+{
+  "brief": "lead-build-teacher-grant-reads",
+  "verdict": "PARTIAL",
+  "verdict_reason": "All three reads admit a grant-only teacher, tests first. Only one of the three operations is catalogued: markable-classes and the event feed are refused by the INV-VERIFY-202 paging census (and markable-classes also by a recorded no-entry decision), so both stay UNLISTED_BINDING, which a release-restricted runtime refuses. Four pin or census specs outside this work, plus two inside release-catalogue, now need the joiner.",
+  "base": "42b87d950b63996f3e555e53801a1246eb385067",
+  "branch": "feature/cloud-teacher-grant-reads-20261222",
+  "nothing_admitted": "No release profile, manifest, capability, role or feature flag changed.",
+  "spec_map": [
+    {
+      "criterion": "markable-classes: grant-only teacher lists own classes; other class, school, tenant, no grant refused; labelled teacher unchanged",
+      "clause": "features/feature-01-academic-publication.md FR-002 (line 133)",
+      "test": "backend/src/attendance/attendance-markable-classes.teacher-grant.spec.ts",
+      "red_line": "Tests: 8 failed, 5 passed, 13 total | ForbiddenException: No roles assigned to this user",
+      "green_line": "Tests: 16 passed, 16 total",
+      "code": [
+        "backend/src/attendance/teacher-grant-read.guard.ts:32",
+        "backend/src/attendance/attendance-markable-classes.controller.ts:40",
+        "backend/src/attendance/attendance-markable-classes.service.ts:112",
+        "backend/src/attendance/attendance-grant-cohort.helper.ts:107"
+      ],
+      "precedent_followed": "AssessmentListReadGuard (INV-AUTHZ-046 additive admission); resolveGrantedAttendanceCohort for the class relationships"
+    },
+    {
+      "criterion": "assessments/{id}: grant-only teacher reads an assessment of a class and subject they teach, and nothing else",
+      "clause": "features/feature-01-academic-publication.md FR-004 (line 148)",
+      "test": "backend/src/assessments/assessment-by-id.teacher-grant.spec.ts",
+      "red_line": "Tests: 10 failed, 7 passed, 17 total | ForbiddenException: No roles assigned to this user",
+      "green_line": "Tests: 19 passed, 19 total",
+      "code": [
+        "backend/src/assessments/assessment-teacher-grant-read.helper.ts:35",
+        "backend/src/assessments/assessments-read-route.decorator.ts:25",
+        "backend/src/assessments/assessments-read.controller.ts:85"
+      ],
+      "precedent_followed": "readGradeDraftCohort (tenant and granted school, then the live teaching assignment)"
+    },
+    {
+      "criterion": "events: grant-only teacher catches up on own hints and own classes only",
+      "clause": "features/feature-26-native-session-custody.md FR-007 (line 101)",
+      "test": "backend/src/events/event-feed.teacher-grant.spec.ts",
+      "red_line": "Tests: 4 failed, 6 passed, 10 total | Received promise rejected instead of resolved",
+      "green_line": "Tests: 17 passed, 17 total",
+      "code": [
+        "backend/src/events/event-feed-teacher-grant.helper.ts:35",
+        "backend/src/events/event-feed-teacher-grant.helper.ts:65",
+        "backend/src/events/event-feed-teacher-grant.helper.ts:103",
+        "backend/src/events/event-feed-query.helper.ts:18"
+      ],
+      "precedent_followed": "schoolCapabilityGrants, the same live-grant reader the capability guard uses"
+    },
+    {
+      "criterion": "operations catalogued disabled, fragment and literal copy held equal",
+      "clause": "BP-RELEASE-AC-005",
+      "test": "backend/src/release-catalogue/release-catalogue-teacher-grant-reads.spec.ts",
+      "red_line": "Tests: 3 failed, 3 total | Received: \"UNLISTED_BINDING\"",
+      "green_line": "Tests: 3 passed, 3 total",
+      "code": [
+        "backend/src/release-catalogue/fragments/teacher-grant-reads.entries.ts",
+        "backend/src/release-catalogue/release-catalogue.entries.ts:5768"
+      ],
+      "status": "PARTIAL: assessments.assessment.read only"
+    }
+  ],
+  "mutation_proofs": {
+    "note": "Refusal tests that already passed before the code, and the failed-read and adversarial-fixture tests added after it, are proven here rather than red-first. Each predicate was removed, the spec run, and the file restored. All 22 mutations failed a test.",
+    "results": [
+      {
+        "mutation": "guard: swallow any role-read error",
+        "spec": "src/attendance/attendance-markable-classes.teacher-grant.spec.ts",
+        "result": "Tests:       1 failed, 15 passed, 16 total",
+        "failing": [
+          "\u25cf FR-002 markable classes for a grant-only teacher \u203a INV-TRUTH-001 a failed role read surfaces and is not replaced by the grant"
+        ]
+      },
+      {
+        "mutation": "markable: drop tenant predicate on classes",
+        "spec": "src/attendance/attendance-markable-classes.teacher-grant.spec.ts",
+        "result": "Tests:       1 failed, 15 passed, 16 total",
+        "failing": [
+          "\u25cf FR-002 markable classes for a grant-only teacher \u203a FR-002 never lists another tenant class that one of their sections points at"
+        ]
+      },
+      {
+        "mutation": "markable: drop school predicate on classes",
+        "spec": "src/attendance/attendance-markable-classes.teacher-grant.spec.ts",
+        "result": "Tests:       6 failed, 10 passed, 16 total",
+        "failing": [
+          "\u25cf FR-002 markable classes for a grant-only teacher \u203a FR-002 a grant in the sibling school lists only that school",
+          "\u25cf FR-002 markable classes for a grant-only teacher \u203a FR-002 a label that admits nothing here does not hide the grant",
+          "\u25cf FR-002 markable classes for a grant-only teacher \u203a FR-002 lists exactly their homeroom, section homeroom and subject classes",
+          "\u25cf FR-002 markable classes for a grant-only teacher \u203a FR-002 lists exactly what the configured session open accepts",
+          "\u25cf FR-002 markable classes for a grant-only teacher \u203a FR-002 never lists another tenant class that one of their sections points at",
+          "\u25cf FR-002 markable classes for a grant-only teacher \u203a FR-002 pages by the class-id cursor"
+        ]
+      },
+      {
+        "mutation": "markable: drop assigned-class predicate",
+        "spec": "src/attendance/attendance-markable-classes.teacher-grant.spec.ts",
+        "result": "Tests:       6 failed, 10 passed, 16 total",
+        "failing": [
+          "\u25cf FR-002 markable classes for a grant-only teacher \u203a FR-002 a label that admits nothing here does not hide the grant",
+          "\u25cf FR-002 markable classes for a grant-only teacher \u203a FR-002 an assigned-nowhere grant holder lists nothing",
+          "\u25cf FR-002 markable classes for a grant-only teacher \u203a FR-002 lists exactly their homeroom, section homeroom and subject classes",
+          "\u25cf FR-002 markable classes for a grant-only teacher \u203a FR-002 lists exactly what the configured session open accepts",
+          "\u25cf FR-002 markable classes for a grant-only teacher \u203a FR-002 never lists another tenant class that one of their sections points at",
+          "\u25cf FR-002 markable classes for a grant-only teacher \u203a FR-002 pages by the class-id cursor"
+        ]
+      },
+      {
+        "mutation": "markable: drop current-year predicate",
+        "spec": "src/attendance/attendance-markable-classes.teacher-grant.spec.ts",
+        "result": "Tests:       5 failed, 11 passed, 16 total",
+        "failing": [
+          "\u25cf FR-002 markable classes for a grant-only teacher \u203a FR-002 a label that admits nothing here does not hide the grant",
+          "\u25cf FR-002 markable classes for a grant-only teacher \u203a FR-002 lists exactly their homeroom, section homeroom and subject classes",
+          "\u25cf FR-002 markable classes for a grant-only teacher \u203a FR-002 lists exactly what the configured session open accepts",
+          "\u25cf FR-002 markable classes for a grant-only teacher \u203a FR-002 never lists another tenant class that one of their sections points at",
+          "\u25cf FR-002 markable classes for a grant-only teacher \u203a FR-002 pages by the class-id cursor"
+        ]
+      },
+      {
+        "mutation": "cohort: any staff row, not the caller",
+        "spec": "src/attendance/attendance-markable-classes.teacher-grant.spec.ts",
+        "result": "Tests:       1 failed, 15 passed, 16 total",
+        "failing": [
+          "\u25cf FR-002 markable classes for a grant-only teacher \u203a FR-002 an assigned-nowhere grant holder lists nothing"
+        ]
+      },
+      {
+        "mutation": "assessment: drop school predicate",
+        "spec": "src/assessments/assessment-by-id.teacher-grant.spec.ts",
+        "result": "Tests:       2 failed, 17 passed, 19 total",
+        "failing": [
+          "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 a grant in the sibling school reads only that school",
+          "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 answers not found for sibling-school"
+        ]
+      },
+      {
+        "mutation": "assessment: drop tenant predicate on the assessment",
+        "spec": "src/assessments/assessment-by-id.teacher-grant.spec.ts",
+        "result": "Tests:       1 failed, 18 passed, 19 total",
+        "failing": [
+          "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 answers not found for another tenant assessment filed on their class"
+        ]
+      },
+      {
+        "mutation": "assessment: drop tenant predicate on its class",
+        "spec": "src/assessments/assessment-by-id.teacher-grant.spec.ts",
+        "result": "Tests:       1 failed, 18 passed, 19 total",
+        "failing": [
+          "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 answers not found for an assessment on another tenant class"
+        ]
+      },
+      {
+        "mutation": "assessment: drop assignment check",
+        "spec": "src/assessments/assessment-by-id.teacher-grant.spec.ts",
+        "result": "Tests:       4 failed, 15 passed, 19 total",
+        "failing": [
+          "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 refuses ended: not a class and subject they teach",
+          "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 refuses homeroom-only: not a class and subject they teach",
+          "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 refuses other-class: not a class and subject they teach",
+          "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 refuses own-class-other-subject: not a class and subject they teach"
+        ]
+      },
+      {
+        "mutation": "assessment: any subject of the class",
+        "spec": "src/assessments/assessment-by-id.teacher-grant.spec.ts",
+        "result": "Tests:       1 failed, 18 passed, 19 total",
+        "failing": [
+          "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 refuses own-class-other-subject: not a class and subject they teach"
+        ]
+      },
+      {
+        "mutation": "events: swallow any role-read error",
+        "spec": "src/events/event-feed.teacher-grant.spec.ts",
+        "result": "Tests:       1 failed, 16 passed, 17 total",
+        "failing": [
+          "\u25cf FR-007 event feed for a grant-only teacher \u203a INV-TRUTH-001 a failed role read surfaces and is not replaced by the grant"
+        ]
+      },
+      {
+        "mutation": "events: admit a non-teacher grant",
+        "spec": "src/events/event-feed.teacher-grant.spec.ts",
+        "result": "Tests:       1 failed, 16 passed, 17 total",
+        "failing": [
+          "\u25cf FR-007 event feed for a grant-only teacher \u203a FR-007 another role holding the duty would still not open the feed"
+        ]
+      },
+      {
+        "mutation": "events: ignore impersonation",
+        "spec": "src/events/event-feed.teacher-grant.spec.ts",
+        "result": "Tests:       1 failed, 16 passed, 17 total",
+        "failing": [
+          "\u25cf FR-007 event feed for a grant-only teacher \u203a FR-007 an impersonated request is refused and reads no grant"
+        ]
+      },
+      {
+        "mutation": "events: drop own-cohort check on register hints",
+        "spec": "src/events/event-feed.teacher-grant.spec.ts",
+        "result": "Tests:       2 failed, 15 passed, 17 total",
+        "failing": [
+          "\u25cf FR-007 event feed for a grant-only teacher \u203a FR-007 delivers no register hint once the assignment has ended",
+          "\u25cf FR-007 event feed for a grant-only teacher \u203a FR-007 delivers their own hints and their own classes only"
+        ]
+      },
+      {
+        "mutation": "events: drop addressee check",
+        "spec": "src/events/event-feed.teacher-grant.spec.ts",
+        "result": "Tests:       2 failed, 15 passed, 17 total",
+        "failing": [
+          "\u25cf FR-007 event feed for a grant-only teacher \u203a FR-007 delivers no hint addressed to somebody else, even of their class",
+          "\u25cf FR-007 event feed for a grant-only teacher \u203a FR-007 never queries the grant feed tenant-wide"
+        ]
+      },
+      {
+        "mutation": "events: grant reader scoped tenant-wide in the query",
+        "spec": "src/events/event-feed.teacher-grant.spec.ts",
+        "result": "Tests:       1 failed, 16 passed, 17 total",
+        "failing": [
+          "\u25cf FR-007 event feed for a grant-only teacher \u203a FR-007 never queries the grant feed tenant-wide"
+        ]
+      },
+      {
+        "mutation": "events: drop tenant predicate on the register class",
+        "spec": "src/events/event-feed.teacher-grant.spec.ts",
+        "result": "Tests:       1 failed, 16 passed, 17 total",
+        "failing": [
+          "\u25cf FR-007 event feed for a grant-only teacher \u203a FR-007 delivers no unfiled register hint of a section class of another tenant"
+        ]
+      },
+      {
+        "mutation": "events: drop school predicate on the register class",
+        "spec": "src/events/event-feed.teacher-grant.spec.ts",
+        "result": "Tests:       1 failed, 16 passed, 17 total",
+        "failing": [
+          "\u25cf FR-007 event feed for a grant-only teacher \u203a FR-007 delivers no unfiled register hint of a section class in a school outside the grant"
+        ]
+      },
+      {
+        "mutation": "events: school predicate dropped everywhere",
+        "spec": "src/events/event-feed.teacher-grant.spec.ts",
+        "result": "Tests:       2 failed, 15 passed, 17 total",
+        "failing": [
+          "\u25cf FR-007 event feed for a grant-only teacher \u203a FR-007 delivers no unfiled register hint of a section class in a school outside the grant",
+          "\u25cf FR-007 event feed for a grant-only teacher \u203a FR-007 never queries the grant feed tenant-wide"
+        ]
+      },
+      {
+        "mutation": "guard: admit a refused caller without a grant",
+        "spec": "src/assessments/assessment-by-id.teacher-grant.spec.ts",
+        "result": "Tests:       10 failed, 9 passed, 19 total",
+        "failing": [
+          "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 a caller with no label and no grant is refused before any read",
+          "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 a grant in the sibling school reads only that school",
+          "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 a grant that is a non-teacher admits nothing",
+          "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 a grant that is another tenant admits nothing",
+          "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 a grant that is revoked admits nothing",
+          "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 reads an assessment of a class and subject they teach",
+          "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 refuses ended: not a class and subject they teach",
+          "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 refuses homeroom-only: not a class and subject they teach",
+          "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 refuses other-class: not a class and subject they teach",
+          "\u25cf FR-004 one assessment for a grant-only teacher \u203a FR-004 refuses own-class-other-subject: not a class and subject they teach"
+        ]
+      },
+      {
+        "mutation": "events: admit a refused caller without a grant",
+        "spec": "src/events/event-feed.teacher-grant.spec.ts",
+        "result": "Tests:       6 failed, 11 passed, 17 total",
+        "failing": [
+          "\u25cf FR-007 event feed for a grant-only teacher \u203a FR-007 a caller with no label and no grant is refused",
+          "\u25cf FR-007 event feed for a grant-only teacher \u203a FR-007 a grant that is a non-teacher admits nothing",
+          "\u25cf FR-007 event feed for a grant-only teacher \u203a FR-007 a grant that is another tenant admits nothing",
+          "\u25cf FR-007 event feed for a grant-only teacher \u203a FR-007 a grant that is revoked admits nothing",
+          "\u25cf FR-007 event feed for a grant-only teacher \u203a FR-007 another role holding the duty would still not open the feed",
+          "\u25cf FR-007 event feed for a grant-only teacher \u203a FR-009 a grant revoked between polls denies the next poll"
+        ]
+      }
+    ]
+  },
+  "commits": [
+    {
+      "hash": "50345a1355b6b72fa94c809a04c4a27e84ef8eb4",
+      "subject": "docs(features): admit the teacher's three reads by grant, own classes only"
+    },
+    {
+      "hash": "4b7c967caa2d1a148b027dddaae078cb2cf08c29",
+      "subject": "feat(attendance): list a grant-only teacher's own markable classes"
+    },
+    {
+      "hash": "f97087c921e223b1af242a5724ce7ba24f7398b0",
+      "subject": "feat(assessments): let a grant-only teacher read an assessment they teach"
+    },
+    {
+      "hash": "78ba51f95480cfea791b5e932389ccb166ddc091",
+      "subject": "feat(events): admit a grant-only teacher to their own event feed"
+    },
+    {
+      "hash": "79c2522ea4b2514909c809f19ddc86cdf4e3a9e0",
+      "subject": "test(attendance): model the class-to-section relations in the teacher world"
+    },
+    {
+      "hash": "6cdc5c30341914c4c9cbaa555a32c421f3da5e53",
+      "subject": "feat(release-catalogue): class the by-id assessment read, left disabled"
+    },
+    {
+      "hash": "3ef684dac882ac48c5a5e7203634a17ac67352bd",
+      "subject": "test: a failed role or grant read surfaces; drop a lint suppression from the helper"
+    },
+    {
+      "hash": "b29701da292b808fe172a73456264ec10e44b6ef",
+      "subject": "test(attendance): pin the tenant and school predicates of the grant class list"
+    },
+    {
+      "hash": "dc34cbda12c005b23f7d53226a9055f2427f4ba3",
+      "subject": "test: pin the tenant, school, addressee and role predicates of the grant reads"
+    },
+    {
+      "hash": "c5e2d97d9c7a3762f6633fb377fee014bf1bc779",
+      "subject": "style: format the grant read helper and fix the test helper type"
+    }
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/release-catalogue/release-catalogue-rows-grade-writes.spec.ts",
+      "test": "OPEN-2: row $row $requirement has exactly its read-back and its one write",
+      "old": "toEqual([readBack, id])",
+      "new": "toEqual([readBack, id, ...(ALSO_OWNED[requirement] ?? [])]), ALSO_OWNED = {'BP-GRADE-DRAFT-001': ['assessments.assessment.read']}"
+    },
+    {
+      "file": "backend/src/events/events.service.spec.ts",
+      "old": "fake without access_grants",
+      "new": "fake with an empty access_grants store; no assertion changed"
+    },
+    {
+      "file": "backend/src/events/credit.bp-event-feed-read-001.spec.ts",
+      "old": "fake without access_grants",
+      "new": "fake with an empty access_grants store; no assertion changed"
+    },
+    {
+      "file": "backend/src/events/events.gateway.spec.ts",
+      "old": "two fakes without access_grants",
+      "new": "two fakes with an empty access_grants store; no assertion changed"
+    }
+  ],
+  "design_choices": [
+    "Additive admission: the RolesGuard decision for a labelled caller is unchanged; a caller it refuses (including one whose label does not admit the route) is admitted only by a live grant.",
+    "A role read or grant read that fails surfaces as that failure; it never falls through to the grant or becomes a 403 (INV-TRUTH-001).",
+    "markable-classes asks for BP-ATTENDANCE-CAPTURE-001. Its grant path lists what configured session open accepts: class or section homeroom, or a live teaching assignment, current year, granted school.",
+    "assessments/{id} asks for BP-GRADE-DRAFT-001 and needs class AND subject assigned; a homeroom alone is refused, as the draft write refuses it. Statistics and grades stay label-only.",
+    "events admits only a grant whose role is teacher. Legacy grade hints are withheld on the grant path because no grant-admitted read of that row exists.",
+    "Existing FRs were extended; no new requirement or acceptance id.",
+    "assessments.assessment.read is TENANT scope with a tenant-predicate gate: that is all the label path of the handler guarantees. It is classed against BP-GRADE-DRAFT-001, the duty that admits the grant path."
+  ],
+  "owner_must_add": [
+    {
+      "file": "backend/release-catalogue-unmapped.baseline",
+      "line": 276,
+      "change": "remove \"GET /api/v1/assessments/:id\"",
+      "failing": "node scripts/check-release-catalogue.mjs: release-catalogue: STALE_UNMAPPED_BASELINE GET /api/v1/assessments/:id"
+    },
+    {
+      "file": "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts",
+      "change": "add to PINNED: 'assessments.assessment.read': 'GET /api/v1/assessments/:id'",
+      "failing": "FR-007 catalogue_operation_id values are immutable and one per binding"
+    },
+    {
+      "file": "backend/src/release-authority/release-auth-envelope-e2e.spec.ts",
+      "line": 579,
+      "change": "append ['assessments.assessment.read', 'GET /api/v1/assessments/:id'] to the TENANT business reads",
+      "failing": "ADR-007 pins the tenant business read separately from this school-scoped read"
+    },
+    {
+      "file": "docs/security/inventories/production-mode-admission-census.json and .md",
+      "change": "record the new operation rows with the census update mode",
+      "failing": "INV-AUTHZ-167: executes every catalogue entry/channel and matches the classified committed matrix; INV-AUTHZ-341/342 every first-release business operation omitted from the signed profile is refused"
+    },
+    {
+      "file": "backend/src/common/separation-of-duty.census.spec.ts",
+      "change": "classify assessments.assessment.read",
+      "failing": "PREFLIGHT G1.6 classifies every catalogue entry exactly once"
+    },
+    {
+      "file": "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts",
+      "line": 82,
+      "change": "TYPED_CATALOGUE_BINDINGS 169 -> 170",
+      "failing": "PREFLIGHT G5.5: Expected length: 164 Received length: 165; Expected length: 3070 Received length: 3069"
+    },
+    {
+      "file": "backend/operation-catalogue.json",
+      "change": "node scripts/generate-operation-catalogue.mjs: markable-classes guards are now SupabaseGuard, TeacherGrantReadGuard. Checked in a throwaway worktree: regenerating adds no test failure.",
+      "failing": "node scripts/generate-operation-catalogue.mjs --check: STALE"
+    },
+    {
+      "item": "events.feed.read, not added",
+      "blocker": "INV-VERIFY-202: \"GET /api/v1/events: NO_MODE\"",
+      "change": "give EventFeedResponseDto a required pagination field with enum LIVE_KEYSET and return it from EventsService.list, regenerate openapi.json and clients, then add this entry to the fragment and the literal copy",
+      "entry": {
+        "catalogue_operation_id": "events.feed.read",
+        "operation_class": "BUSINESS_HTTP",
+        "artifact_member": "backend",
+        "binding": "GET /api/v1/events",
+        "client_versions": [],
+        "requirement_id": "BP-EVENT-FEED-READ-001",
+        "acceptance_ids": ["BP-EVENT-FEED-READ-AC-001"],
+        "scope_kind": "TENANT",
+        "authentication_class": "USER",
+        "dependencies": [],
+        "data_class": "TENANT_EVENT_METADATA",
+        "effect_class": "NONE",
+        "idempotency": "NONE",
+        "gates": ["supabase-session", "tenant-predicate", "manifest-admission"],
+        "audit_policy": "denial-audited-no-payload",
+        "signals": ["operation_gate_denied_total"],
+        "recovery_path": "repeat the read after session or grant refresh",
+        "purpose": "catch up on durable event hints addressed to or visible to the caller",
+        "resource_scope": "hints inside the caller tenant; a grant-only teacher receives own addressed hints and register hints of assigned classes in granted schools",
+        "duty_separation": "read-only; a hint grants no access to the record it names",
+        "projection": "minimal event hints and an opaque cursor",
+        "effect_time_revalidation": ["ENTITLEMENT", "RELATIONSHIP", "PROFILE"],
+        "semantic_digest": "sem.v1:events.feed.read"
+      }
+    },
+    {
+      "item": "attendance.markable_classes.read, not added",
+      "blocker": "INV-VERIFY-202: \"GET /api/v1/attendance/markable-classes: BARE_ARRAY\"; the route also takes a page offset over live rows. BP-ATTENDANCE-CAPTURE-001 has no entry by decision (docs/audit/DELEGATED_CATALOGUE_DECISIONS_20261211.md row 25, G3.6 census); BP-ATTENDANCE-SESSION-001 is pinned to one entry in release-catalogue-rows23-28.spec.ts.",
+      "change": "decide the requirement row and the paging contract, then add this entry (requirement_id shown is a proposal)",
+      "entry": {
+        "catalogue_operation_id": "attendance.markable_classes.read",
+        "operation_class": "BUSINESS_HTTP",
+        "artifact_member": "backend",
+        "binding": "GET /api/v1/attendance/markable-classes",
+        "client_versions": [],
+        "requirement_id": "BP-ATTENDANCE-SESSION-001",
+        "acceptance_ids": ["BP-ATTENDANCE-SESSION-AC-001"],
+        "scope_kind": "TENANT",
+        "authentication_class": "USER",
+        "dependencies": [],
+        "data_class": "TENANT_ACADEMIC_RECORD",
+        "effect_class": "NONE",
+        "idempotency": "NONE",
+        "gates": ["supabase-session", "tenant-predicate", "manifest-admission"],
+        "audit_policy": "denial-audited-no-payload",
+        "signals": ["operation_gate_denied_total"],
+        "recovery_path": "repeat the read after session or grant refresh",
+        "purpose": "list the classes the caller may open an attendance session for",
+        "resource_scope": "class ids inside the caller tenant; a grant-only teacher sees assigned current-year classes of granted schools",
+        "duty_separation": "read-only; it opens and marks nothing",
+        "projection": "class ids and paging facts only",
+        "effect_time_revalidation": ["ENTITLEMENT", "RELATIONSHIP", "PROFILE"],
+        "semantic_digest": "sem.v1:attendance.markable_classes.read"
+      }
+    }
+  ],
+  "not_done": [
+    "markable-classes and the event feed are not catalogued, so a release-restricted runtime still refuses them. The fix applies where the catalogue gate is report-only, as in the recorded staging run.",
+    "No live or staging journey was run. Configured session open, commit, draft save and submit were not exercised as a grant-only teacher.",
+    "Portal: GET /classes is still label-only (backend/src/classes, outside the lane). ConfiguredSessionMark treats that failure as optional, so a grant-only teacher sees 8-character class ids in place of class names. INV-TRUTH-001 is worth a look there.",
+    "Finding, not fixed: the labelled-teacher path of markable-classes lists a class whose teaching assignment has ended (backend/src/attendance/attendance-class-ownership.helper.ts, the class_subjects query near line 135 ignores effective_to). Pinned as current behaviour in the new spec; the grant path does not list it.",
+    "A grant-only school administrator is still refused on GET /events: the brief covers teachers only.",
+    "PostgreSQL-backed two-instance event specs were not run (no database or Docker here). The full backend suite, ci-local-gates.sh and the canonical verification were not run."
+  ],
+  "checks": {
+    "tsc_backend": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "eslint_changed_files": "exit 0",
+    "new_and_related_specs": "Test Suites: 23 passed, 23 total | Tests: 152 passed, 152 total",
+    "jest_find_related_tests": "Test Suites: 2 failed, 314 passed, 316 total | Tests: 4 failed, 5036 passed, 5040 total (the G5.5 and production-mode census lines above)",
+    "jest_common_auth_academic_publication": "Test Suites: 3 failed, 1162 passed, 1165 total | Tests: 4 failed, 14273 passed, 14277 total (G5.5, G1.6 and SEC-F18 below)",
+    "jest_release_catalogue_authority_validation": "run before the ownership assertion was updated: Test Suites: 4 failed, 161 passed, 165 total | Tests: 5 failed, 3330 passed, 3335 total",
+    "sec_f18_timing": "src/common/SEC-F18.run-anchored-pattern.spec.ts fails alone on this machine (Expected: < 250, Received: 655.294602). Its subject is not changed by this branch; it was not run on the base.",
+    "openapi_freshness": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+    "features_check_specs": "exit 1 with output identical to the untouched base"
+  }
+}

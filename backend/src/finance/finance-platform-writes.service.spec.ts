@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { FinancePlatformWritesService } from './finance-platform-writes.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 
 const U = 'user-1';
 const T = 'tenant-1';
@@ -23,12 +24,11 @@ describe('FinancePlatformWritesService', () => {
       },
       audit_logs: { create: jest.fn().mockResolvedValue({ id: 'al-1' }) },
       fee_profiles: { create: jest.fn().mockResolvedValue({ id: 'fp-1' }) },
-      subscription_plans: {
-        findUnique: jest
-          .fn()
-          .mockResolvedValue({ id: 'p-1', tenant_id: T, name: 'Pro' }),
-        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      plan_catalog: {
+        findUnique: jest.fn().mockResolvedValue({ id: 'p-1' }),
+        update: jest.fn().mockResolvedValue({ id: 'p-1' }),
       },
+      plan_definitions: { findUnique: jest.fn().mockResolvedValue(null) },
       subscription_invoices: {
         create: jest.fn().mockResolvedValue({ id: 'si-1' }),
         findFirst: jest.fn().mockResolvedValue({
@@ -91,46 +91,104 @@ describe('FinancePlatformWritesService', () => {
     ).rejects.toThrow(ForbiddenException);
   });
 
-  it('deleteSubscriptionPlan deletes + audits, 404s when absent', async () => {
-    expect(
-      await service.deleteSubscriptionPlan('admin-1', 't-1', 'p-1'),
-    ).toEqual({
-      success: true,
-    });
-    expect(prisma.subscription_plans.deleteMany).toHaveBeenCalledWith({
-      where: { id: 'p-1' },
-    });
+  const text = (first: unknown) =>
+    Array.isArray(first) ? first.join('?') : (first as Prisma.Sql).sql;
+  // The plan row under lock, then the in-use answer.
+  const livePlan = (is_active: boolean | null = true, used?: boolean) =>
+    prisma.$queryRaw.mockImplementation((first: unknown) =>
+      Promise.resolve(
+        text(first).includes('EXISTS')
+          ? [{ used: used ?? false }]
+          : [{ display_name: 'Pro', is_active }],
+      ),
+    );
+  const remove = (id = 'p-1', tenantId: string | undefined = 't-1') =>
+    service.deleteSubscriptionPlan('admin-1', tenantId, id);
+  const deactivated = {
+    where: { id: 'p-1' },
+    data: { is_active: false, updated_at: expect.any(Date) },
+  };
+
+  it('FR-034 delete deactivates the price-list plan and audits it', async () => {
+    livePlan();
+    await expect(remove()).resolves.toEqual({ success: true });
+    expect(prisma.plan_catalog.update).toHaveBeenCalledWith(deactivated);
     // audit_logs.tenant_id is NOT NULL: the row is attributed to the acting
     // admin's tenant, never null or a fabricated '' tenant. INV-SEC-010: the row
-    // is written on the same transaction as the delete.
+    // is written on the same transaction as the deactivation.
     expect(prisma.audit_logs.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         tenant_id: 't-1',
         user_id: 'admin-1',
         resource_type: 'SubscriptionPlan',
         resource_id: 'p-1',
+        changes: { name: 'Pro' },
       }),
     });
-    prisma.subscription_plans.findUnique.mockResolvedValueOnce(null);
-    await expect(
-      service.deleteSubscriptionPlan('admin-1', 't-1', 'p-x'),
-    ).rejects.toThrow(NotFoundException);
+    expect(text(prisma.$queryRaw.mock.calls[0][0])).toContain('FOR UPDATE');
+  });
+
+  it('FR-034 delete accepts the id of a definition', async () => {
+    livePlan(null);
+    prisma.plan_catalog.findUnique
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'p-1' });
+    prisma.plan_definitions.findUnique.mockResolvedValueOnce({ tier: 'pro' });
+    await expect(remove('d-1')).resolves.toEqual({ success: true });
+    expect(prisma.plan_catalog.findUnique).toHaveBeenLastCalledWith({
+      where: { name: 'pro' },
+      select: { id: true },
+    });
+    expect(prisma.plan_catalog.update).toHaveBeenCalledWith(deactivated);
+  });
+
+  it('FR-034 delete answers not found for no plan, an unassignable definition or a removed plan', async () => {
+    // A lock that would answer: each refusal below comes from its own guard.
+    livePlan();
+    prisma.plan_catalog.findUnique.mockResolvedValue(null);
+    await expect(remove('p-x')).rejects.toThrow(NotFoundException);
+    prisma.plan_definitions.findUnique.mockResolvedValueOnce({ tier: 'gone' });
+    await expect(remove('d-1')).rejects.toThrow(NotFoundException);
+    prisma.plan_catalog.findUnique.mockResolvedValue({ id: 'p-1' });
+    livePlan(false);
+    await expect(remove()).rejects.toThrow(NotFoundException);
+    prisma.$queryRaw.mockResolvedValue([]);
+    await expect(remove()).rejects.toThrow(NotFoundException);
+    expect(prisma.plan_catalog.update).not.toHaveBeenCalled();
+  });
+
+  it('FR-034 delete is refused while the plan is held or an unpaid invoice targets it', async () => {
+    const inUse = { response: { code: 'FINANCE.SUBSCRIPTION_PLAN.IN_USE' } };
+    livePlan(true, true);
+    await expect(remove()).rejects.toMatchObject(inUse);
+    const statement = prisma.$queryRaw.mock.calls[1][0] as Prisma.Sql;
+    expect(statement.sql).toContain('FROM public.tenant_subscription');
+    expect(statement.sql).toContain('FROM public.subscription_invoices');
+    expect(statement.sql).toContain(
+      "NOT IN ('paid', 'cancelled', 'void', 'refunded')",
+    );
+    expect(statement.values).toEqual(['p-1', 'p-1']);
+    // No answer is not a free plan.
+    prisma.$queryRaw.mockReset();
+    prisma.$queryRaw
+      .mockResolvedValueOnce([{ display_name: 'Pro', is_active: true }])
+      .mockResolvedValueOnce([]);
+    await expect(remove()).rejects.toMatchObject(inUse);
+    expect(prisma.plan_catalog.update).not.toHaveBeenCalled();
   });
 
   it('fails the plan delete when its audit row cannot be written (INV-SEC-010)', async () => {
+    livePlan();
     prisma.audit_logs.create.mockRejectedValueOnce(new Error('audit down'));
-    await expect(
-      service.deleteSubscriptionPlan('admin-1', 't-1', 'p-1'),
-    ).rejects.toThrow('audit down');
+    await expect(remove()).rejects.toThrow('audit down');
   });
 
   it('deletes a global plan without fabricating tenant audit attribution', async () => {
+    livePlan();
     await expect(
       service.deleteSubscriptionPlan('admin-1', undefined, 'p-1'),
     ).resolves.toEqual({ success: true });
-    expect(prisma.subscription_plans.deleteMany).toHaveBeenCalledWith({
-      where: { id: 'p-1' },
-    });
+    expect(prisma.plan_catalog.update).toHaveBeenCalledWith(deactivated);
     expect(prisma.audit_logs.create).not.toHaveBeenCalled();
   });
 

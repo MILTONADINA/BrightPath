@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:e9283c824a41b8c1757c17985469cbd99f958af3be97fe2e36ba1203898fe403",
-  "count": 3332,
+  "digest": "sha256:39fc2f459a714ce55588d39bb5d92d66c8db6faf5be698d395ad79ff0ce5d462",
+  "count": 3338,
   "unclassified_count": 67,
   "operations": [
     {
@@ -4791,8 +4791,8 @@
       "owning_module": "attendance",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
+        "SupabaseGuard",
+        "TeacherGrantReadGuard"
       ],
       "public_marker": false,
       "source": "backend/src/attendance/attendance-markable-classes.controller.ts"
@@ -8451,6 +8451,20 @@
       "source": "backend/src/finance/finance-fee-structures.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/finance/governance/drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/finance/governance/drafts",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/finance-governance.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/finance/households",
       "surface": "backend-http",
       "method": "GET",
@@ -9094,6 +9108,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/finance/finance-platform-invoices.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/finance/procurement/governed/drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/finance/procurement/governed/drafts",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/procurement-governance.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/finance/procurement/orders",
@@ -21419,6 +21447,7 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
+        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -21433,6 +21462,7 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
+        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -21475,6 +21505,7 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
+        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -21559,6 +21590,7 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
+        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -21573,6 +21605,7 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
+        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -29008,6 +29041,7 @@
       "owning_module": "communication",
       "auth_class": "supabase-session",
       "guards": [
+        "CommCapabilityRouteGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -29022,6 +29056,7 @@
       "owning_module": "communication",
       "auth_class": "supabase-session",
       "guards": [
+        "CommCapabilityRouteGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -31747,6 +31782,34 @@
       "source": "backend/src/finance/restricted-fund-allocations.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/finance/governance/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/governance/drafts",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/finance-governance.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/finance/governance/publications",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/governance/publications",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/finance-governance.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/finance/households",
       "surface": "backend-http",
       "method": "POST",
@@ -32320,6 +32383,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/finance/finance-platform-invoices.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/finance/procurement/governed/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/procurement/governed/drafts",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/procurement-governance.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/finance/procurement/governed/drafts/:draftId/publish",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/procurement/governed/drafts/:draftId/publish",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/procurement-governance.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/finance/procurement/requisitions",
@@ -36919,6 +37010,7 @@
       "owning_module": "notifications",
       "auth_class": "supabase-session",
       "guards": [
+        "CommCapabilityRouteGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -44665,6 +44757,7 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
+        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -44679,6 +44772,7 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
+        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -44693,6 +44787,7 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
+        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -44735,6 +44830,7 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
+        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -44749,6 +44845,7 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
+        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -44763,6 +44860,7 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
+        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -44777,6 +44875,7 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
+        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -44875,6 +44974,7 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
+        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -44917,6 +45017,7 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
+        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -44931,6 +45032,7 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
+        "ResearchSchoolScopeGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],

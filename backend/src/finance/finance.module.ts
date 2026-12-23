@@ -99,6 +99,10 @@ import { FinancePdfService } from './finance-pdf.service';
 import { FinanceEmailService } from './finance-email.service';
 import { FinanceProcurementController } from './finance-procurement.controller';
 import { FinanceProcurementService } from './finance-procurement.service';
+import { FinanceGovernanceController } from './finance-governance.controller';
+import { FinanceGovernanceService } from './finance-governance.service';
+import { ProcurementGovernanceController } from './procurement-governance.controller';
+import { ProcurementGovernanceService } from './procurement-governance.service';
 import { FinanceOrgMgmtController } from './finance-org-mgmt.controller';
 import { FinanceOrgMgmtService } from './finance-org-mgmt.service';
 import { FinanceInvoiceActionsController } from './finance-invoice-actions.controller';
@@ -191,6 +195,10 @@ import { ALUMNI_OEC_PROVIDERS } from '../alumni/alumni-oec.providers';
     PaymentsGatewayController,
     FinanceDocumentsController,
     FinanceProcurementController,
+    // Feature 19 FR-031/FR-032/FR-035: catalogued DISABLED. The procurement
+    // approver port is left unbound, so publication refuses (FR-031).
+    FinanceGovernanceController,
+    ProcurementGovernanceController,
     FinanceOrgMgmtController,
     FinanceRefundsController,
     FinanceRefundsWorkflowController,
@@ -245,6 +253,8 @@ import { ALUMNI_OEC_PROVIDERS } from '../alumni/alumni-oec.providers';
     FinancePayerPaymentsService,
     FinanceEmailService,
     FinanceProcurementService,
+    FinanceGovernanceService,
+    ProcurementGovernanceService,
     FinanceOrgMgmtService,
     FinanceInvoiceActionsService,
     FinanceIdempotencyService,

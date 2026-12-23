@@ -7,6 +7,7 @@ import {
 } from '../common/organization-scope.helper';
 import { resolveAttendanceClassOrganizationFromSnapshot } from './attendance-class-ownership.helper';
 import { requireAttendanceCaptureGrants } from './attendance-capture-grant.helper';
+import { loadTeacherAssignedCohortIds } from './attendance-grant-cohort.helper';
 
 interface MarkableClassesPage {
   data: Array<{ id: string }>;
@@ -100,16 +101,65 @@ export class AttendanceMarkableClassesService {
       }
     }
 
-    const data = authorized.slice(targetStart, targetStart + normalizedLimit);
-    const hasMore = authorized.length > targetStart + normalizedLimit;
-    return {
-      data,
-      meta: {
-        page,
-        limit: normalizedLimit,
-        hasMore,
-        nextCursor: hasMore ? data[data.length - 1].id : null,
-      },
-    };
+    return toPage(authorized.slice(targetStart), page, normalizedLimit);
   }
+
+  /**
+   * FR-002 grant path: the current-year classes, in the granted schools, that
+   * the configured session open accepts for this teacher
+   * (resolveGrantedAttendanceCohort's homeroom and assignment relationships).
+   */
+  async findAssignedPage(
+    userId: string,
+    tenantId: string,
+    page: number,
+    limit: number,
+    cursor?: string,
+  ): Promise<MarkableClassesPage> {
+    const normalizedLimit = Math.max(1, limit);
+    const grants = await requireAttendanceCaptureGrants(
+      this.prisma,
+      userId,
+      tenantId,
+    );
+    const schoolIds = [...new Set(grants.map((g) => g.organizationId))];
+    const assigned = await loadTeacherAssignedCohortIds(
+      this.prisma,
+      userId,
+      tenantId,
+      schoolIds,
+    );
+    const rows = await this.prisma.classes.findMany({
+      where: {
+        tenant_id: tenantId,
+        organization_id: { in: schoolIds },
+        academic_years: { tenant_id: tenantId, is_current: true },
+        id: { in: assigned, ...(cursor ? { gt: cursor } : {}) },
+      },
+      select: { id: true },
+      orderBy: { id: 'asc' },
+      skip: cursor ? 0 : Math.max(0, page - 1) * normalizedLimit,
+      take: normalizedLimit + 1,
+    });
+    return toPage(rows, page, normalizedLimit);
+  }
+}
+
+/** One page from the rows that start at it, with one look-ahead row. */
+function toPage(
+  rows: ReadonlyArray<{ id: string }>,
+  page: number,
+  limit: number,
+): MarkableClassesPage {
+  const data = rows.slice(0, limit);
+  const hasMore = rows.length > limit;
+  return {
+    data,
+    meta: {
+      page,
+      limit,
+      hasMore,
+      nextCursor: hasMore ? data[data.length - 1].id : null,
+    },
+  };
 }

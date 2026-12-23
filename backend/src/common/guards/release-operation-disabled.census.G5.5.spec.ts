@@ -57,8 +57,9 @@ import {
 // FR-012 asset.stock.lot.quarantine_expired adds POST /api/v1/assets/stores/lots/quarantine-expired: 3239 -> 3240.
 // Integration round 4 adds the current publication-policy GET (measured).
 // The three approver naming routes are mounted: 3241 -> 3244 (measured).
-// The three operator draft routes (feature 30 FR-062): 3244 -> 3247.
-const COMPILED_BINDINGS = 3247;
+// Finance governance adds six (below); the three operator draft routes of
+// feature 30 FR-062 compose on top: 3250 -> 3253.
+const COMPILED_BINDINGS = 3253;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
 // Amendment 6: drain, payment-cleanup, subscription-lifecycle, event-feed-retention,
@@ -82,8 +83,12 @@ const COMPILED_BINDINGS = 3247;
 // operator bindings; no new controller or boot exemption.
 // Integration round 4 types only that school-own, effect-free read (measured).
 // Approver naming types its three routes, none admitted: 169 -> 172 (measured).
-// Three operator draft bindings: 172 -> 175. Listing is not enabling.
-const TYPED_CATALOGUE_BINDINGS = 175;
+// The grant-only teacher's by-id assessment read types one existing compiled
+// binding: 172 -> 173, compiled total unchanged. Listing is not enabling.
+// Finance governance adds six compiled routes, each typed and none admitted:
+// compiled 3244 -> 3250, typed 173 -> 179 (measured on the integrated tree).
+// Three operator draft bindings on top: 179 -> 182. Listing is not enabling.
+const TYPED_CATALOGUE_BINDINGS = 182;
 /**
  * Amendment 4 OD-RUNTIME-4 retains the release-control receipts as deny-only.
  * The three operator draft routes (feature 30 FR-062) are deny-only too, like

@@ -141,6 +141,16 @@ const PINNED: Record<string, string> = {
   'aid.credit.apply': 'POST /api/v1/aid/credits',
   'aid.appeal.submit': 'POST /api/v1/aid/appeals',
   'aid.appeal.decide': 'POST /api/v1/aid/appeals/:id/decide',
+  'finance.governance_draft.create': 'POST /api/v1/finance/governance/drafts',
+  'finance.governance_draft.list': 'GET /api/v1/finance/governance/drafts',
+  'finance.governance_version.publish':
+    'POST /api/v1/finance/governance/publications',
+  'finance.procurement_draft.create':
+    'POST /api/v1/finance/procurement/governed/drafts',
+  'finance.procurement_draft.list':
+    'GET /api/v1/finance/procurement/governed/drafts',
+  'finance.procurement_draft.publish':
+    'POST /api/v1/finance/procurement/governed/drafts/:draftId/publish',
   'finance.fee_item.create': 'POST /api/v1/finance/fee-items',
   'finance.fee_item.supersede': 'POST /api/v1/finance/fee-items/:id/supersede',
   'finance.fee_policy_draft.create': 'POST /api/v1/finance/fee-policy-drafts',
@@ -290,6 +300,9 @@ const PINNED: Record<string, string> = {
   // FR-012 adds one immutable effect binding; it is not release admission.
   'asset.stock.lot.quarantine_expired':
     'POST /api/v1/assets/stores/lots/quarantine-expired',
+  // The grant-only teacher's by-id assessment read adds one immutable binding;
+  // it is not release admission.
+  'assessments.assessment.read': 'GET /api/v1/assessments/:id',
   // Views (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50-54): all NOT_MAPPED,
   // so no id is pinned; release-catalogue-rows-views.spec.ts pins the absence.
 };

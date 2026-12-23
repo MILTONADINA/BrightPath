@@ -46,6 +46,8 @@ function makeDb(
 ) {
   return {
     user_roles: { findMany: jest.fn().mockResolvedValue(roles) },
+    // FR-007: a caller with no role row is looked up in the grant store.
+    access_grants: { findMany: jest.fn().mockResolvedValue([]) },
     realtime_events: {
       findFirst: jest.fn().mockResolvedValue({ cursor: head }),
       findMany: jest.fn(),

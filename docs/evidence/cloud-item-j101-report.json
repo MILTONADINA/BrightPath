@@ -1,0 +1,167 @@
+{
+  "item": "J101",
+  "verdict": "PARTIAL",
+  "why_partial": "The lifecycle reads are built and proven. Gate [93] of scripts/ci-local-gates.sh fails on this branch because scripts/wire-contract-inventory.json still names the removed read of thesis_submissions, and the rules forbid a builder editing an inventory. See owner_must_add.",
+  "base": "dev at 44978dfb4c4b83b59349aa9ee7ee3e0e8043f573",
+  "branch": "feature/cloud-item-j101-20261222",
+  "items": [
+    "DVC statistics thesisSubmissions and pendingTheses are counted from research_thesis_submissions.",
+    "GET /university/dvc/thesis lists theses from research_thesis_submissions.",
+    "GET /university/dvc/pending/thesis pages theses that have no research result, from research_thesis_submissions.",
+    "Old thesis_submissions rows are neither read, imported, moved nor changed. No migration, schema, route, DTO, OpenAPI, catalogue or portal change.",
+    "The new model already had its write operations (submission, examiner appointment, review receipt, defence, correction, result) on dev; none was rebuilt. Wave c2 (origin/feature/b86-wave-c2-20261222) does not change the three thesis reads, so the branch is cut from dev."
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1 the two thesis figures read the new model only, one thesis per project",
+      "clause": "features/feature-77-research-supervision.md FR-025",
+      "test": "university-thesis-read.postgres.integration.spec.ts 'counts one thesis per project for %s'; university-thesis-read.helper.spec.ts 'counts theses once and leaves decided ones out of pending'; university.service.spec.ts 'should return DVC stats'",
+      "red": "Expected: 4 / Received: 5 (tenant-wide, real PostgreSQL); Expected: 20 / Received: 99 (service spec)",
+      "green": "Tests: 8 passed, 8 total (database); Tests: 9 passed, 9 total (unit); Tests: 88 passed, 88 total (service)",
+      "code": "backend/src/university/university-dvc-dashboard.helper.ts:45,52; backend/src/university/university-thesis-read.helper.ts:63,79"
+    },
+    {
+      "criterion": "AC2 the thesis list reads the new model only; old rows are not listed",
+      "clause": "FR-025",
+      "test": "university-thesis-read.postgres.integration.spec.ts 'lists the new model newest first with status and school-local day'; university.service.spec.ts 'should return theses from the research submissions'",
+      "red": "lists the new model newest first ...: - Expected -17 / + Received +102",
+      "green": "Tests: 8 passed, 8 total (database)",
+      "code": "backend/src/university/university-dvc-dashboard.helper.ts:122; backend/src/university/university-thesis-read.helper.ts:90"
+    },
+    {
+      "criterion": "AC3 the pending queue reads the new model; pending means no research result",
+      "clause": "FR-025",
+      "test": "university-thesis-read.postgres.integration.spec.ts 'pages the pending queue over theses without a result'; university-dvc-pending.helper.spec.ts 'pages theses from the research submissions of the same tenant'",
+      "red": "Expected: \"t26\" / Received: undefined",
+      "green": "Tests: 4 passed, 4 total (pending spec); Tests: 8 passed, 8 total (database)",
+      "code": "backend/src/university/university-dvc-pending.helper.ts:65-66; backend/src/university/university-thesis-read.helper.ts:35,60"
+    },
+    {
+      "criterion": "AC4 status comes only from recorded facts",
+      "clause": "FR-025",
+      "test": "university-thesis-read.helper.spec.ts 'derives the status from recorded facts %j'",
+      "red": "derives the status from recorded facts {}: - Expected -12 / + Received +1",
+      "green": "Tests: 9 passed, 9 total",
+      "code": "backend/src/university/university-thesis-read.helper.ts:66-69"
+    },
+    {
+      "criterion": "AC5 every read is bounded by tenant and, for a school-scoped caller, the submission's school; no school reads nothing",
+      "clause": "FR-025, FR-022",
+      "test": "university-thesis-read.postgres.integration.spec.ts 'keeps the list inside the school of the caller', 'keeps the pending queue inside the school of the caller'; university-thesis-read.helper.spec.ts 'bounds every statement by the schools of a school-scoped caller'; university-dvc-pending.helper.spec.ts 'SEC-F8-SIB-6 a school-scoped DVC sees only its own learners theses'",
+      "red": "Expected length: 5 / Received length: 0; Expected number of calls: 2 / Received number of calls: 0",
+      "green": "Tests: 9 passed, 9 total (unit); Tests: 8 passed, 8 total (database)",
+      "code": "backend/src/university/university-thesis-read.helper.ts:55-63"
+    },
+    {
+      "criterion": "AC6 the submission date is the school-local day of the latest version",
+      "clause": "FR-025, FR-023",
+      "test": "university-thesis-read.helper.spec.ts 'gives the calendar day in the school time zone'; database list case (Nairobi and America/Chicago)",
+      "red": "TypeError: Cannot read properties of undefined (reading 'submission_date') (the old read returned no row)",
+      "green": "Tests: 9 passed, 9 total",
+      "code": "backend/src/university/university-thesis-read.helper.ts:74,98"
+    }
+  ],
+  "red_runs": "All red lines are from runs before any source change, and all are assertion failures except the AC6 unit case, which failed at run time with a TypeError. The database spec ran red with 10 cases (8 failed, 2 passed). The two that passed before the code ('no school' counts and 'old rows stored') proved nothing alone: the first was folded into the school-scope case, the second was removed, leaving 8 cases.",
+  "mutation_proofs": {
+    "how": "Each mutation applied to university-thesis-read.helper.ts, database spec run, file restored.",
+    "school predicate removed": "4 failed of 8",
+    "tenant predicate removed": "4 failed of 8",
+    "result tenant correlation removed": "5 failed of 8",
+    "one-thesis-per-project filter removed": "5 failed of 8",
+    "pending filter removed": "4 failed of 8",
+    "school time zone ignored": "1 failed of 8"
+  },
+  "database_proof": "Local PostgreSQL 16 on 127.0.0.1 in this container, database brightpath_guarded_history_proof, all 735 files of supabase/migrations replayed with 0 failures using the SUPABASE_STUB of scripts/lib/pglite-whole-chain-replay.mjs. No Docker, no hosted database. Without BP_GUARDED_HISTORY_POSTGRES_URL the spec registers only its admission case.",
+  "changed_assertions": [
+    {
+      "file": "backend/src/university/university.service.spec.ts",
+      "test": "getDVCStats 'should return DVC stats'",
+      "old": "thesisSubmissions 20 and pendingTheses 20, both from thesis_submissions.count",
+      "new": "thesisSubmissions 20 and pendingTheses 8 from the two research-submission statements; thesis_submissions.count not called"
+    },
+    {
+      "file": "backend/src/university/university.service.spec.ts",
+      "test": "'should return thesis submissions with includes' renamed 'should return theses from the research submissions'",
+      "old": "one row from thesis_submissions.findMany; students.first_name X",
+      "new": "one row from the research-submission statement; students.first_name X; thesis_submissions.findMany not called"
+    },
+    {
+      "file": "backend/src/university/university-dvc-pending.helper.spec.ts",
+      "test": "'keeps thesis pagination on the same tenant and status scope' renamed 'pages theses from the research submissions of the same tenant'",
+      "old": "thesis_submissions.count called with tenant_id tenant-2 and status in pending, submitted, under_review",
+      "new": "the count statement carries tenant-2; thesis_submissions.count not called; item t26 and total 26 unchanged"
+    },
+    {
+      "file": "backend/src/university/university-dvc-pending.helper.spec.ts",
+      "test": "'SEC-F8-SIB-6 a school-scoped DVC sees only its own learners theses'",
+      "old": "findMany and count where.students equals the tenant and school list",
+      "new": "both statements predicate s.organization_id = ANY with the school list"
+    }
+  ],
+  "design_choices": [
+    "One thesis is one research project with a submission, counted by its version 1 row (unique per tenant, project, version). Resubmissions do not add.",
+    "Pending means no research_results row for the project. The programme outcome label is not interpreted, so a result of any label ends 'pending'.",
+    "Status is derived: result_issued, else under_review (an examiner appointment exists), else submitted. The portal already renders all three strings.",
+    "A school is matched on the submission's own organization_id, not the student's current school.",
+    "submission_date is a YYYY-MM-DD school-local day, from the school's latest research_school_time_policies row, else tenants.timezone, because the portal's formatDbDate rejects a timestamp.",
+    "The response keeps id, title, status, submission_date and students. id is now the research project id. The other old columns (grade, examiner_comments, abstract, document_url and the programme name) are no longer sent; no portal code reads them.",
+    "Capstone report submissions share the table and count; no project field marks a capstone. Written into FR-025. If the owner wants them excluded, that needs a recorded fact to exclude by.",
+    "Raw SQL (Prisma.sql, parameterised) because research_thesis_submissions has no Prisma relations and a notIn list of decided projects would grow without bound. No schema change.",
+    "As on dev, a soft-deleted student's thesis stays in the figures: academic history is retained."
+  ],
+  "lane": [
+    "features/feature-77-research-supervision.md",
+    "backend/src/university/university-thesis-read.helper.ts",
+    "backend/src/university/university-thesis-read.helper.spec.ts",
+    "backend/src/university/university-thesis-read.postgres.integration.spec.ts",
+    "backend/src/university/university-dvc-dashboard.helper.ts",
+    "backend/src/university/university-dvc-pending.helper.ts",
+    "backend/src/university/university-dvc-pending.helper.spec.ts",
+    "backend/src/university/university.service.spec.ts",
+    "docs/evidence/cloud-item-j101-report.json"
+  ],
+  "waits_on": [],
+  "merge_notes": [
+    "Wave c2 adds a 'Proposed clause' block to feature 77 at the same place FR-025 was added (after FR-024): expect a small text conflict; keep both.",
+    "Any other branch that also adds an FR-025 to feature 77 needs renumbering."
+  ],
+  "commits": [
+    "87d48d2932115383f6a13bb55b80a660c1996587 docs(feature-77): FR-025 thesis figures read the research submissions only (O81)",
+    "4bc326ed68aab7e32d071d5764862281ef4d164c fix(university): DVC thesis counts and lists read the research submissions (FR-025)",
+    "123a004b428d37ba38b6729f24824a4b1eff9b2b docs(feature-77): FR-025 states that capstone report submissions count",
+    "the commit that adds this report"
+  ],
+  "owner_must_add": [
+    {
+      "file": "scripts/wire-contract-inventory.json",
+      "lines": "3344 and 3351",
+      "change": "\"serializer\": \"backend/src/university/university-dvc-dashboard.helper.ts:129\" becomes \"serializer\": \"NONE\" for thesis_submissions.defense_date and thesis_submissions.submission_date",
+      "how": "node scripts/check-wire-contract-roundtrip.mjs --write (previewed here: exactly these two lines change and the checker then passes; then reverted)",
+      "needed_for": "gate [93]"
+    },
+    {
+      "file": "scripts/run-r124-finance-postgres-regression.sh",
+      "lines": "83-93",
+      "change": "add \"src/university/university-thesis-read.postgres.integration.spec.ts\" to GUARDED_HISTORY_JEST_TEST_FILES and raise GUARDED_HISTORY_JEST_TEST_FLOOR from 244 to 252 (and the same file list in scripts/r122-verification-wiring.test.mjs near line 539 if the joiner wants it pinned)",
+      "needed_for": "otherwise no runner executes the database proof; it was run by hand here"
+    }
+  ],
+  "checks": {
+    "operation_catalogue": "node scripts/generate-operation-catalogue.mjs --check, exit 0, last line: sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf count=3326 unclassified=67 check",
+    "openapi_freshness": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+    "tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: no diagnostics",
+    "eslint": "no findings on the seven changed TypeScript files",
+    "gate_36": "PASS",
+    "gate_43": "PASS (0 RPC / 0 table / 0 column unapplied)",
+    "gate_44": "PASS (both checkers)",
+    "gate_93": "FAIL: committed scripts/wire-contract-inventory.json is stale (see owner_must_add)",
+    "other_checkers": "check-tenancy-invariants and check-domain-persistence-contract exit 0; check-direct-db-calls, scan-unbounded-materialization, scan-capped-result-completeness, check-spec-traceability, check-skip-ratchet, check-test-double-reimplementation and assertion-free-spec-ratchet report PASS",
+    "spec_checker": "python3 features/check_specs.py . exits 1 on the untouched base; its output on this branch is byte-identical"
+  },
+  "not_done": [
+    "scripts/ci-local-gates.sh was not run as a whole; only the checkers listed in checks.",
+    "semgrep is not installed here, so the invariants ratchet (gate 8) was not run.",
+    "No coverage run, no full backend suite, no Docker canonical verification (Docker is forbidden by the rules).",
+    "No portal change and no portal test run: the response shape the portal reads is unchanged."
+  ]
+}

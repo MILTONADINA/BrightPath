@@ -8,7 +8,7 @@ describe('FinanceSubscriptionCatalogService', () => {
 
   beforeEach(async () => {
     prisma = {
-      subscription_plans: { findMany: jest.fn().mockResolvedValue([]) },
+      plan_catalog: { findMany: jest.fn().mockResolvedValue([]) },
       subscription_addons: {
         findMany: jest.fn().mockResolvedValue([]),
         create: jest.fn(),
@@ -36,31 +36,64 @@ describe('FinanceSubscriptionCatalogService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('listPlans maps to SubscriptionPlanData (active only)', async () => {
-    prisma.subscription_plans.findMany.mockResolvedValueOnce([
+  it('FR-034 listPlans serves the price list: its ids, names and exact money', async () => {
+    prisma.plan_catalog.findMany.mockResolvedValueOnce([
+      {
+        id: 'pl1',
+        name: 'pro',
+        display_name: 'Pro',
+        monthly_price_cents: 5005,
+      },
+      {
+        id: 'pl2',
+        name: 'bare',
+        display_name: 'Bare',
+        monthly_price_cents: 0,
+      },
+    ]);
+    prisma.plan_definitions.findMany.mockResolvedValueOnce([
+      { tier: 'pro', description: 'All of it', yearly_price: '500.50' },
+    ]);
+    const res = await service.listPlans();
+    expect(res).toEqual([
       {
         id: 'pl1',
         name: 'Pro',
-        code: 'PRO',
-        description: null,
+        code: 'pro',
         tier: 'pro',
-        price_monthly: 50,
-        price_annually: 500,
-        max_students: 1000,
-        max_staff: 100,
+        description: 'All of it',
+        price_monthly: '50.05',
+        price_annually: '500.50',
+        currency: null,
+      },
+      {
+        id: 'pl2',
+        name: 'Bare',
+        code: 'bare',
+        tier: 'bare',
+        description: undefined,
+        price_monthly: '0.00',
+        price_annually: null,
+        currency: null,
       },
     ]);
-    const res = await service.listPlans();
-    expect(res[0]).toMatchObject({
-      id: 'pl1',
-      code: 'PRO',
-      tier: 'pro',
-      price_monthly: '50.00',
-      max_students: 1000,
+    const query = prisma.plan_catalog.findMany.mock.calls[0][0];
+    expect(query.where).toEqual({
+      OR: [{ is_active: true }, { is_active: null }],
     });
-    expect(prisma.subscription_plans.findMany.mock.calls[0][0].where).toEqual({
-      is_active: true,
+    expect(query.take).toBe(200);
+    expect(query.orderBy).toEqual({ monthly_price_cents: 'asc' });
+    expect(prisma.plan_definitions.findMany.mock.calls[0][0].where).toEqual({
+      tier: { in: ['pro', 'bare'] },
     });
+    // The tier column is unique, so one row per listed plan is the most there is.
+    expect(prisma.plan_definitions.findMany.mock.calls[0][0].take).toBe(2);
+  });
+
+  it('FR-034 listPlans asks for no definitions when the price list is empty', async () => {
+    prisma.plan_catalog.findMany.mockResolvedValueOnce([]);
+    await expect(service.listPlans()).resolves.toEqual([]);
+    expect(prisma.plan_definitions.findMany).not.toHaveBeenCalled();
   });
 
   it('createAddon derives code from name, maps price→price_monthly + presents', async () => {
@@ -149,19 +182,17 @@ describe('FinanceSubscriptionCatalogService', () => {
     });
   });
 
-  it('listPlans defaults nullish numeric and limit fields', async () => {
-    prisma.subscription_plans.findMany.mockResolvedValueOnce([
+  it('FR-034 listPlans leaves a limit the price list does not hold absent', async () => {
+    prisma.plan_catalog.findMany.mockResolvedValueOnce([
       {
         id: 'pl2',
-        name: 'Free',
-        code: 'FREE',
-        description: 'starter',
-        tier: 'free',
-        price_monthly: null,
-        price_annually: null,
-        max_students: null,
-        max_staff: null,
+        name: 'free',
+        display_name: 'Free',
+        monthly_price_cents: 0,
       },
+    ]);
+    prisma.plan_definitions.findMany.mockResolvedValueOnce([
+      { tier: 'free', description: 'starter', yearly_price: '0' },
     ]);
     const res = await service.listPlans();
     expect(res[0]).toMatchObject({
@@ -169,8 +200,8 @@ describe('FinanceSubscriptionCatalogService', () => {
       price_monthly: '0.00',
       price_annually: '0.00',
     });
-    expect(res[0].max_students).toBeUndefined();
-    expect(res[0].max_staff).toBeUndefined();
+    expect(res[0]).not.toHaveProperty('max_students');
+    expect(res[0]).not.toHaveProperty('max_staff');
   });
 
   it('listAddons defaults nullish description/type/price', async () => {
@@ -192,15 +223,16 @@ describe('FinanceSubscriptionCatalogService', () => {
   it.each(['not-money', {}, []])(
     'fails closed for malformed stored catalog money %p',
     async (price) => {
-      prisma.subscription_plans.findMany.mockResolvedValueOnce([
+      prisma.plan_catalog.findMany.mockResolvedValueOnce([
         {
           id: 'poisoned-plan',
-          name: 'Poisoned',
-          code: 'POISONED',
-          tier: 'test',
-          price_monthly: price,
-          price_annually: '0.00',
+          name: 'test',
+          display_name: 'Poisoned',
+          monthly_price_cents: 100,
         },
+      ]);
+      prisma.plan_definitions.findMany.mockResolvedValueOnce([
+        { tier: 'test', description: null, yearly_price: price },
       ]);
       await expect(service.listPlans()).rejects.toThrow(/malformed money/i);
     },

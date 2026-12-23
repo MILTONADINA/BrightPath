@@ -19,7 +19,7 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 688,
+    "files": 691,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
@@ -27,7 +27,7 @@
       "kdf": 7,
       "key-storage": 3,
       "mac": 27,
-      "random": 507,
+      "random": 511,
       "signature": 17,
       "webcrypto": 49
     },
@@ -3726,22 +3726,6 @@
       "key_sources": []
     },
     {
-      "file": "backend/src/domain-persistence/tenant-provisioning-owner-invitation.helper.ts",
-      "surface": "backend",
-      "uses": [
-        {
-          "category": "hash",
-          "operation": "createHash",
-          "algorithm": "SHA256",
-          "count": 1,
-          "lines": [
-            44
-          ]
-        }
-      ],
-      "key_sources": []
-    },
-    {
       "file": "backend/src/enrollments/learner-batch/learner-batch-item-commit.helper.ts",
       "surface": "backend",
       "uses": [
@@ -4392,6 +4376,40 @@
       "key_sources": []
     },
     {
+      "file": "backend/src/finance/finance-governance-publish.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 3,
+          "lines": [
+            114,
+            119,
+            125
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/finance/finance-governance.service.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            68
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "backend/src/finance/finance-momo.service.ts",
       "surface": "backend",
       "uses": [
@@ -4566,6 +4584,22 @@
           "lines": [
             110,
             250
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/finance/procurement-governance.service.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            100
           ]
         }
       ],
@@ -4986,6 +5020,22 @@
           "count": 1,
           "lines": [
             127
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/identity/identity-invitation-owner-record.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            10
           ]
         }
       ],
@@ -11940,10 +11990,9 @@
           "category": "random",
           "operation": "uuid-v4",
           "algorithm": "UUIDV4",
-          "count": 2,
+          "count": 1,
           "lines": [
-            55,
-            96
+            37
           ]
         }
       ],
@@ -12103,8 +12152,8 @@
           "algorithm": "UUIDV4",
           "count": 2,
           "lines": [
-            125,
-            129
+            129,
+            130
           ]
         }
       ],

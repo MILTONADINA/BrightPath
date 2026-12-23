@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { governedPublicationCurrent } from './finance-governance-store.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
@@ -70,7 +71,21 @@ export async function loadExactDecisions(
     orderBy: [{ valid_from: 'desc' }, { id: 'asc' }],
     take: DECISION_READ_LIMIT,
   });
-  return rows.map((r) => ({
+  const current = [];
+  for (const row of rows) {
+    if (
+      !row.governance_version_id ||
+      (await governedPublicationCurrent(
+        db,
+        tenantId,
+        organizationId,
+        row.governance_version_id,
+        new Date(),
+      ))
+    )
+      current.push(row);
+  }
+  return current.map((r) => ({
     id: r.id,
     tenantId: r.tenant_id,
     organizationId: r.organization_id,

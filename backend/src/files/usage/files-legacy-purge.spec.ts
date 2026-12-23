@@ -27,12 +27,13 @@ function setup(
   failingCommit: number | number[],
   listing: Listing = 'silent',
   heldAfterwards = false,
+  due: Array<(typeof rows)[number] & { promoted_path?: string }> = rows,
 ) {
   let commits = 0;
   let lost = false;
   const tx = {
     file_records: {
-      findMany: jest.fn().mockResolvedValue(rows),
+      findMany: jest.fn().mockResolvedValue(due),
       findFirst: jest.fn().mockResolvedValue(null),
       delete: jest.fn(async (_args: { where: { id: string } }) => ({})),
     },
@@ -75,7 +76,16 @@ function setup(
       .mockImplementation((line: string) => void logged.push(line));
   const dropped = () =>
     tx.file_records.delete.mock.calls.map(([args]) => args.where.id);
-  return { prisma, client, logger, remove, logged, dropped, bucket: BUCKET };
+  return {
+    prisma,
+    client,
+    logger,
+    remove,
+    list,
+    logged,
+    dropped,
+    bucket: BUCKET,
+  };
 }
 
 describe('GR-11 legacy purge after a lost commit', () => {
@@ -143,6 +153,32 @@ describe('GR-11 legacy purge after a lost commit', () => {
     });
     expect(s.dropped()).toEqual(['a', 'b']);
     expect(s.logged.join('\n')).not.toContain('second failure');
+  });
+
+  const promoted = (path: string) => [
+    { ...rows[0], promoted_path: path },
+    rows[1],
+  ];
+
+  it('keeps a record while either of its two copies is still listed', async () => {
+    const due = promoted(`${TENANT}/promoted/a.pdf`);
+    const s = setup(3, 'absent', false, due);
+    // The promoted copy is gone; the staging object "a.pdf" under document is not.
+    s.list.mockImplementation(async (folder, options) => ({
+      data: folder === `${TENANT}/document` ? [{ name: options.search }] : [],
+      error: null,
+    }));
+    expect(await purgeExpiredFileObjects(s)).toMatchObject({ failed: 1 });
+    expect(s.dropped()).toEqual(['a', 'b']);
+  });
+
+  it('lists only the safe path of a record whose promoted path is not', async () => {
+    const due = promoted('tenant-2/promoted/a.pdf');
+    const s = setup(3, 'absent', false, due);
+    expect(await purgeExpiredFileObjects(s)).toMatchObject({ failed: 0 });
+    expect(s.list.mock.calls.map(([folder]) => folder)).toEqual([
+      `${TENANT}/document`,
+    ]);
   });
 
   it('a single purge does not claim bytes it may have deleted are kept', async () => {

@@ -1,0 +1,154 @@
+{
+  "verdict": "ACCEPT",
+  "head": "7ec60043b9",
+  "verdict_note": "ACCEPT is for the binding itself. It does not say payroll is safe to switch on: ledger item 7a (tax rule set and pay figures from the run request) is HIGH and this piece makes it reachable in an unrestricted runtime.",
+  "base_note": "origin/feature/payroll-grant-binding-20261223 still at 7ec60043b9. Piece commits judged: 6bcd31e153 and 7ec60043b9. The three stack merges have one hand resolution (features/feature-30-principal-capabilities.md, both sections kept). origin/dev is at bda4527579; since merge base db162397a7 the only difference shown under backend, features, supabase and apps/portal/src/pages/staff is one line in features/feature-41-ux-journeys.md. A merge with current dev was not checked. The brief file is named 'lead-held-' but its heading says 'wanted now' and the session prompt named it, so it was worked.",
+  "criteria": [
+    {
+      "ruling": "1. Every route each capability opens, and tenant_id AND organization_id on every run query",
+      "result": "HOLDS by reading. The builder's route list is not in the branch, so this list is built from the controllers.",
+      "routes": {
+        "payroll.prepare": "POST /payroll/runs; POST runs/:runId/calculations; POST runs/:runId/source-changes (preparer only); POST runs/:runId/corrections (preparer only); GET runs; GET runs/:runId",
+        "payroll.approve": "POST runs/:runId/approvals and POST runs/:runId/corrections/:correctionId/approval (both also named approver and fresh step-up); GET runs; GET runs/:runId; GET runs/:runId/payment-summary; GET runs/:runId/employees/:employeeId/payslip; GET payslips/:payslipId",
+        "payroll.export": "POST runs/:runId/payslips; POST runs/:runId/bank-exports; GET runs/:runId/bank-exports/:exportId; both payslip reads above",
+        "payroll.payment.initiate": "POST runs/:runId/instructions; POST runs/:runId/payment-batches/acceptance; GET payment-summary",
+        "payroll.reconcile": "POST payroll/payment-reconciliations; POST runs/:runId/payment-returns; GET payment-summary",
+        "payroll.recovery": "GET runs/:runId/recovery/instructions",
+        "payroll.aggregate.read": "GET runs/:runId/aggregates: no holder, refused",
+        "payroll.payslip.read-own": "GET payroll/payslips: refused. As an alternative on the two payslip reads it never adds anyone."
+      },
+      "evidence": [
+        "backend/src/staff/payroll/payroll-capability.guard.ts:114: the request's school scope is only the schools holding a capability the route declares; services find the run inside that scope",
+        "backend/src/staff/payroll/payroll-run.repository.ts: find, listRuns, currentApprovalKeys, save and the audit write carry tenant and school",
+        "backend/src/staff/payroll/payroll-run-hydrate.helper.ts: loadRunRows carries tenant_id and organization_id on every read, including lines",
+        "payroll-run-persist.helper.ts, payroll-ledger-persist.helper.ts, payroll-payslip.repository.ts, payroll-staff-scope.helper.ts: tenant and school on every read and write",
+        "payroll-provider-evidence.repository.ts: tenant, school and run on insert and find",
+        "Only read without a school id: the tenant-wide rule set fallback (ruling 3), with an explicit organization_id IS NULL",
+        "No other open route reads payroll data through this grant source: export/cohort-export-payroll.source.ts defaults to an unavailable reader"
+      ]
+    },
+    {
+      "ruling": "2. A null-school rule set in a request was written as a tenant-wide row a sibling school shares: closed?",
+      "result": "CLOSED",
+      "evidence": [
+        "backend/src/staff/payroll/payroll-run-persist.helper.ts:101: the row is found and created under run.organizationId, whatever the request says",
+        "It is the only writer of payroll_rule_sets found in backend/src and supabase/functions",
+        "createRun refuses a body organizationId outside the schools where payroll.prepare is held",
+        "20261110124529_29_payroll_core.sql:164-169: the school unique index includes organization_id, so two schools can hold the same version name on PostgreSQL too (read, not executed)",
+        "payroll-grant-binding.spec.ts, 'stores a request's rule set for its own school': passed"
+      ],
+      "note": "The document column keeps the caller's organizationId null; only the row's column is scoped. No reader reuses a stored rule set for a new run."
+    },
+    {
+      "ruling": "3. The fallback READ of an existing tenant-wide rule set",
+      "result": "SOUND; keep it",
+      "evidence": [
+        "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:310-321: school row first, then tenant_id with organization_id IS NULL, both by id",
+        "The id is run.rule_set_id from a run already found inside the caller's school, never from the request",
+        "A sibling school's row matches neither predicate and fails as a store integrity error",
+        "No code writes a null-school row after this piece, and before it the deny-all source let no route create a run"
+      ]
+    },
+    {
+      "ruling": "4. Unique index on initiation_intent_id: is the refusal an existence oracle?",
+      "result": "YES in the strict sense, LOW; not a boundary breach",
+      "evidence": [
+        "20261110124529_29_payroll_core.sql:213-215: unique on (tenant_id, initiation_intent_id), so a string used at school A refuses at school B with a payroll intent conflict (payroll-errors.ts:80)",
+        "The refusal names no school, run or amount and reads nothing of the other row",
+        "A probe needs payroll.payment.initiate, a second factor, a fresh step-up and an approved run at the prober's school, within the hourly limit; a miss sets that run's intent once and for all and creates its instructions",
+        "The portal mints a random UUID (apps/portal/src/pages/staff/payroll/payrollHooks.ts:82-90), which nobody can guess or squat"
+      ],
+      "note": "A direct API caller using predictable ids, like the DTO example 'intent-initiate-2026-11', can collide with or be blocked by another school of the tenant; a new id recovers. payroll_exports_intent_key has the same shape."
+    },
+    {
+      "ruling": "5. Second factor is the session's provider-verified aal2, stricter than the issue route: applied on EVERY REQUIRED id?",
+      "result": "HOLDS for all six payroll ids",
+      "evidence": [
+        "auth/role-grants/school-capability.catalogue.ts:290-296: approve, export, payment.initiate, prepare, reconcile and recovery are mfa REQUIRED",
+        "staff/payroll/payroll-capability.guard.ts:62 and payroll-run-view.ts:79: both the route check and the per-run check pass assurance === 'aal2' of this request's snapshot",
+        "auth/role-grants/school-capability-holding.helper.ts:165-168: without it the reader throws SECURITY.STEP_UP.REQUIRED (the list form leaves the id out)",
+        "Real wiring, read: the passport strategy attaches the snapshot; auth/request-authorization-snapshot.helper.ts:311 gives aal2 only for a live, unrevoked auth_mfa_elevations row of this provider session, at most 15 minutes old",
+        "Issue route (school-capability-grants.service.ts:56) accepts a BFF session past its elevation guard or a session re-auth proof, so payroll is the stricter one"
+      ],
+      "note": "payroll.input.admit is also REQUIRED but belongs to work-leave, still bound deny-all. The display form (capabilitiesVisibleAt) passes true by design and admits nothing."
+    },
+    {
+      "ruling": "6. fr-012 GBFIX-F7 changed direction: right?",
+      "result": "RIGHT, and follows D29-GRANTS",
+      "evidence": [
+        "Old: the only production payroll provider is DenyAllPayrollGrantSource and it grants nothing",
+        "New: backend/src/staff/fr-012-hr-payroll-separation.spec.ts:316: the only provider is StoredPayrollGrantSource and with an empty store it grants nothing; the work-leave deny-all assertion and the class guard assertions are unchanged"
+      ],
+      "note": "The empty-store half proves little by itself; the refusals are proven by payroll-grant-binding.spec.ts. The test id still says 'deny-all-providers'."
+    },
+    {
+      "ruling": "7. Request still supplies the tax rule set (status APPROVED) and each member's userId",
+      "result": "NOT FIXED; see ledger_severity"
+    }
+  ],
+  "ledger_severity": {
+    "7a_rule_set_and_figures_from_request": {
+      "severity": "HIGH before any live or real-data payroll",
+      "today": "On dev (deny-all source) nobody passes the payroll guard, so nobody can send one.",
+      "once_bound": "A payroll.prepare holder at school S, with aal2, chooses every rate, flat amount, rounding rule, base and adjustment, marks their own rule set APPROVED with any provenanceRef (dto/payroll.dto.ts:87 takes plain objects). The named approver cannot be the preparer but sees only run metadata and two digests: calculations is prepare-only, GET run returns no money, aggregates have no holder, payment summary and payslips exist only after approval. So the second person approves figures no route shows them.",
+      "cannot": "Write another school's or a tenant-wide rule set, pay a staff id of another school, or change a stored rule set version.",
+      "bounds_today": "PAYROLL_ENABLED; a release-restricted runtime refuses while register cells are PENDING (payroll-profile.ts, payroll-register-cells.generated.ts); sandbox provider only; a bank file also needs PAYROLL_EXPORT_ADMISSION_REF.",
+      "close_with": "Server-held approved rule sets chosen by reference, and a read of lines and rule set for the approver before approving."
+    },
+    "7b_member_userId": {
+      "severity": "LOW as bound here; MEDIUM once payroll.payslip.read-own is holdable",
+      "today": "Nobody can create a run.",
+      "once_bound": "It admits nobody: the only routes with a self branch are guarded by approve or export, whose holders already read every payslip of the school, and GET payroll/payslips refuses everyone. Its only effect is the 'self' flag in the read audit.",
+      "once_read_own_is_holdable": "The preparer decides who reads each payslip: they can point a colleague's payslip at another account that holds read-own at that school, or hide it from its owner. The value is not checked against the staff record, and payslip rows are append-only.",
+      "close_with": "Derive userId from the stored staff record before read-own gets a holder."
+    }
+  },
+  "findings": [],
+  "six_points": [
+    {
+      "item": "Payroll routes opened by stored named school grants",
+      "1_real_route_test": "holds: HTTP through the booted StaffModule with the real capability guard and real stored source; sign-in guard, database, step-up reader and limit counter are replaced",
+      "2_stored_holder_admitted_in_real_wiring": "holds for the grant (staff.module.ts binds StoredPayrollGrantSource; aal2 wiring read in ruling 5). The second step-up that approve, initiate, export, payslip issue and reconcile also need is replaced in the test.",
+      "3_capability_ids_are_emitted": "not applicable: no screen changed",
+      "4_stored_record_written_by_product_chain": "holds by reading: POST /access/role-grants writes the staff role grant and POST /access/schools/:organizationId/capabilities writes the named grant; the spec seeds rows of that shape directly",
+      "5_way_in": "no: no menu entry to /staff/payroll, pages are off unless VITE_FF_PAYROLL_PORTAL, and no portal screen grants a school capability",
+      "6_record_producible_through_product": "no: no portal screen creates a payroll run or grants a capability; both exist as API routes only"
+    }
+  ],
+  "spec_tests": {
+    "command": "pnpm --filter backend exec jest <file> --maxWorkers=2, one file per command",
+    "total": "5 suites, 72 tests, all passed",
+    "files": {
+      "src/staff/payroll/payroll-grant-binding.spec.ts": "Tests: 46 passed, 46 total",
+      "src/staff/fr-012-hr-payroll-separation.spec.ts": "Tests: 7 passed, 7 total",
+      "src/staff/payroll/payroll-run-persist.helper.cov.spec.ts": "Tests: 11 passed, 11 total",
+      "src/staff/payroll/payroll-capabilities.spec.ts": "Tests: 6 passed, 6 total",
+      "src/staff/payroll/payroll-capability.guard.admit.spec.ts": "Tests: 2 passed, 2 total"
+    }
+  },
+  "checks": {
+    "unbounded-queries": "PASS: 8338 backend files, 1715 findMany calls, zero unbounded",
+    "god-files": "PASS: 8284 source files scanned with four per-tree floors"
+  },
+  "missing_bindings": [
+    "payroll.payslip.read-own has no holder, so no employee can read their own payslip (FR-023)",
+    "payroll.aggregate.read has no holder"
+  ],
+  "owner_questions": [
+    "FR-018 says restricted recovery authority persists despite staff exit. Under D29-GRANTS payroll.recovery and payroll.reconcile end when the holder's staff role grant ends. Payments stay reconcilable by another staff member the school grants. Default kept: the builder's stricter rule (admits fewer, can be relaxed later)."
+  ],
+  "follow_ups": [
+    "Ledger 7a and 7b above.",
+    "Portal: SECURITY.STEP_UP.REQUIRED is not in STEP_UP_REQUIRED_CODES (apps/portal/src/lib/api/step-up-signal.ts:17) and no payroll page names it, yet every payroll route, reads included, now needs aal2 within 15 minutes (read by search, not run).",
+    "The capability is read by the guard and not again inside the writing transaction (approval re-checks only the nomination), so a withdrawal during a request can still write.",
+    "Scope the initiation and export intent keys per school, or require server-minted ids.",
+    "From the approvers report, now reachable: approveCorrection checks neither run status nor a current run approval.",
+    "Stale wording: the header of common/capabilities/payroll.capabilities.ts ('Until a grant source exists every capability-gated payroll operation refuses') and the fr-012 test id 'deny-all-providers'."
+  ],
+  "not_done": [
+    "No type check: this verification changed no code, and jest here does not type-check.",
+    "No tests beyond the five spec files (owner order): the other payroll specs, role-grant-rebinding, the capability sole-writer spec (read only) and response-shape specs were not run; no mutants, probes, suites, gates, Docker or database run.",
+    "PostgreSQL indexes, foreign keys and triggers were read, not executed.",
+    "Not traced: whether a BFF portal session can write the session re-auth proof that PayrollStepUpGuard reads (pre-existing guard)."
+  ]
+}

@@ -3165,6 +3165,14 @@ from a query parameter, a filter such as `class_section_id`, or a client claim;
 a filter can only narrow inside the scope. A request with no scope lists and
 counts nothing.
 
+The institution statistics of `GET /university/vc/stats` are such aggregates.
+Every figure it returns (`students`, `staff`, `faculties`, `departments`,
+`programs` and `courses`) counts only the schools of the caller's authorizing
+role rows: a department or a programme belongs to its faculty's school, and a
+course to its department's. A row bound to no school covers every school of the
+tenant; a scope that covers no school counts nothing. A count that cannot be
+read MUST refuse the request and MUST NOT be served as zero.
+
 A teacher's authority over students is a teaching relationship, not the
 school: a by-id read of a student, every sub-read of that student, every
 lookup of one student's enrolment by a student id in the query string
@@ -3209,7 +3217,7 @@ the only boundary (INV-TENANCY-001/002). Reads that already compared the school
 after the fetch answered `403` for a sibling school, which confirms the record
 exists.
 
-**Enforced by:** `backend/src/enrollments/learner-batch/learner-batch-section-school.INV-TENANCY-013.spec.ts` (a learner batch may target only a class section whose class belongs to the batch school, at validation and in the commit-time section lock; a tenant-wide grade level never admits a sibling school's section); `backend/src/students/students-profile-access.spec.ts` (an unlinked child answers the by-profile read exactly like a missing one, and a linked parent still reads the record); `backend/src/content/documents-school-scope.INV-TENANCY-013.spec.ts` (`documents` carries no school column, so a caller whose route-authorizing rows are bound to schools lists, reads, downloads, edits and deletes only the documents they uploaded, and every other tenant document answers like a missing one with no signed URL and no access receipt; a tenant-wide grant keeps tenant-wide visibility and a missing scope fails closed); `backend/src/organization/organization-schools-with-counts.INV-TENANCY-013.spec.ts` (`GET /organization/schools-with-counts` is a school-administration read, not open to every authenticated role, and a school-bound principal lists and counts only its own schools); gate `[28]` (the canonical backend verification receipt, whose
+**Enforced by:** `backend/src/university/university-vc-stats-school-scope.repo-contract.test.ts` (on the replayed migration chain, each `GET /university/vc/stats` figure counts only a school-bound caller's school, an institution-wide caller counts every school of its own tenant only, and an empty or foreign scope counts nothing) and `backend/src/university/university-vc-stats-school-scope.spec.ts` (the route takes the schools from the authorizing role rows; an unreadable count refuses); `backend/src/enrollments/learner-batch/learner-batch-section-school.INV-TENANCY-013.spec.ts` (a learner batch may target only a class section whose class belongs to the batch school, at validation and in the commit-time section lock; a tenant-wide grade level never admits a sibling school's section); `backend/src/students/students-profile-access.spec.ts` (an unlinked child answers the by-profile read exactly like a missing one, and a linked parent still reads the record); `backend/src/content/documents-school-scope.INV-TENANCY-013.spec.ts` (`documents` carries no school column, so a caller whose route-authorizing rows are bound to schools lists, reads, downloads, edits and deletes only the documents they uploaded, and every other tenant document answers like a missing one with no signed URL and no access receipt; a tenant-wide grant keeps tenant-wide visibility and a missing scope fails closed); `backend/src/organization/organization-schools-with-counts.INV-TENANCY-013.spec.ts` (`GET /organization/schools-with-counts` is a school-administration read, not open to every authenticated role, and a school-bound principal lists and counts only its own schools); gate `[28]` (the canonical backend verification receipt, whose
 backend jest run collects every spec named here) and gate `[6]` (backend
 compile) hold the swept set below; no gate detects an unswept school-owned read
 (see the coverage limit at the end of this list). The subject PATCH of an id missing from the caller's tenant is 404, never 200 `{count:0}`, pinned by `backend/src/academic/subjects-admin.controller.spec.ts`. The in-memory-WHERE evaluators in

@@ -18,7 +18,11 @@ class OfflineAttentionList extends StatelessWidget {
     required this.saved,
     required this.card,
     required this.onRetry,
+    this.apart,
   });
+
+  /// Rows that are no school's work, listed after the rest.
+  final Widget? apart;
 
   /// The attention items of the device queue.
   final List<SyncAttentionItem> cards;
@@ -45,7 +49,7 @@ class OfflineAttentionList extends StatelessWidget {
   Widget build(BuildContext context) {
     final others = _others;
     final unread = saved.read == OfflineWorkRead.incomplete;
-    if (cards.isEmpty && others.isEmpty && !unread) {
+    if (cards.isEmpty && others.isEmpty && !unread && apart == null) {
       return saved.read == OfflineWorkRead.checking
           ? const AttentionLoadingView()
           : const AttentionEmptyView();
@@ -54,6 +58,7 @@ class OfflineAttentionList extends StatelessWidget {
       if (unread) OfflineWorkUnavailableNotice(onRetry: onRetry),
       for (final item in cards) card(item),
       for (final item in others) SavedWorkTile(item: item),
+      if (apart != null) apart!,
     ];
     return ListView.separated(
       padding: const EdgeInsets.all(16),

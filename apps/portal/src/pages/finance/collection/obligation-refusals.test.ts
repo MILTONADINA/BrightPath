@@ -9,7 +9,6 @@ const refused = (refusal_reason: string): ObligationBatchItem => ({
   student_id: 'student-1',
   outcome: 'refused',
   refusal_reason,
-  payer_ref: null,
   invoice_id: null,
   amount: null,
   currency: null,

@@ -106,6 +106,30 @@ export const RELEASE_CONTROL_PENDING_ELEVATION_CONTRACTS: readonly ReviewedClose
     },
   ];
 
+/**
+ * Feature 33 FR-031 / FR-032 security profile and redirect allowlist versions. An independent reviewer agent that
+ * wrote none of the code read the writers, readers, server-derived scope and grants at ed5f5cb057; recorded in
+ * docs/evidence/review-wave-b-closed-classes-ed5f5cb057.md. REVIEWED-OK on one condition, carried by every entry.
+ */
+const SECURITY_CONTENT_REVIEW =
+  'independent reviewer agent, not the author (docs/evidence/review-wave-b-closed-classes-ed5f5cb057.md); condition: holds while the platform operator check in front of the writers keeps refusing everyone; when a real operator check is added, this table is reviewed again';
+
+export const SECURITY_CONTENT_VERSION_CONTRACTS: readonly ReviewedClosedCatalogueContract[] =
+  (
+    [
+      ['security_profile_version_drafts', 'FR-031'],
+      ['security_profile_version_publications', 'FR-031'],
+      ['redirect_allowlist_version_drafts', 'FR-032'],
+      ['redirect_allowlist_version_publications', 'FR-032'],
+    ] as const
+  ).map(([table, clause]) => ({
+    table,
+    scopeClass: 'CONTROL_PLANE',
+    contract: `features/feature-33-security-operations.md (${clause})`,
+    reviewedBy: SECURITY_CONTENT_REVIEW,
+    reviewedOn: '2026-12-23',
+  }));
+
 /** Only application tables are in scope; Supabase-owned `auth` tables are not. */
 export const SCOPE_CHECKED_SCHEMAS: readonly string[] = ['public'];
 
@@ -167,6 +191,7 @@ export function reviewModelScope(
       ...NATIVE_CUSTODY_UNSCOPED_CONTRACTS,
       ...LEAF_SCOPE_LEGACY_ARCHIVE_CONTRACTS,
       ...RELEASE_CONTROL_PENDING_ELEVATION_CONTRACTS,
+      ...SECURITY_CONTENT_VERSION_CONTRACTS,
     ].find(
       (entry) =>
         entry.table === model.table && entry.scopeClass === verdict.scopeClass,

@@ -173,6 +173,7 @@ async function buildWorld(initialBlocks: Block[] = []) {
   const moderated: string[] = [];
   const events: RealtimeEvent[] = [];
   const audienceReads: ParticipantWhere[] = [];
+  const eventDeletes: EventWhere[] = [];
   const advisory = advisoryLocks();
   let stall: Promise<void> | null = null;
   let extraAudience = 0;
@@ -303,6 +304,7 @@ async function buildWorld(initialBlocks: Block[] = []) {
       realtime_events: {
         deleteMany: async ({ where }: { where: EventWhere }) => {
           await statement();
+          eventDeletes.push(where);
           const hit = hints.filter(
             (row) =>
               (where.tenant_id === undefined ||
@@ -519,6 +521,7 @@ async function buildWorld(initialBlocks: Block[] = []) {
     moderated,
     events,
     audienceReads,
+    eventDeletes,
     log,
     notify,
     sign,
@@ -958,6 +961,24 @@ describe('FR-001 / US-09.1: a blocked recipient gets no realtime event', () => {
       'parent-1',
       'parent-3',
       'teacher-a',
+    ]);
+  });
+
+  it('F6: only this tenant, this message and the suppressed recipients are named', async () => {
+    const w = await buildWorld([
+      { blocker_id: 'parent-2', blockee_id: 'teacher-a' },
+    ]);
+
+    await w.send.sendMessage(dto(), 'teacher-a', TENANT);
+
+    expect(w.eventDeletes).toEqual([
+      {
+        tenant_id: TENANT,
+        user_id: { in: ['parent-2'] },
+        event_type: 'new_message',
+        entity_type: 'conversation_message',
+        entity_id: 'm1',
+      },
     ]);
   });
 

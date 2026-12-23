@@ -27,7 +27,10 @@ import {
   UxJourneysCapabilitiesQueryDto,
   UxJourneysCapabilityProjectionDto,
 } from './dto/ux-journeys-capabilities.dto';
-import { UxJourneysCapabilitiesService } from './ux-journeys-capabilities.service';
+import {
+  UxJourneysCapabilitiesService,
+  type PlatformViewer,
+} from './ux-journeys-capabilities.service';
 
 @ApiTags('Capabilities')
 @ApiBearerAuth('supabase-jwt')
@@ -60,10 +63,33 @@ export class UxJourneysCapabilitiesController {
     @Req() req: AuthenticatedRequest,
   ): Promise<UxJourneysCapabilityProjectionDto> {
     const { tenantId, userId } = uxJourneysViewerOf(req);
+    const viewer =
+      tenantId === null ? await this.platformViewer(req) : undefined;
+    if (viewer)
+      return this.capabilities.project(tenantId, userId, query, null, viewer);
     const school = await this.actingSchool(req);
     return school
       ? this.capabilities.project(tenantId, userId, query, school)
       : this.capabilities.project(tenantId, userId, query);
+  }
+
+  /**
+   * FR-009b: a support session is answered nothing; otherwise the role rows of
+   * this request's own snapshot, the ones RolesGuard reads. A snapshot that
+   * cannot be taken gives no rows, so a role-ruled id is withheld.
+   */
+  private async platformViewer(
+    req: AuthenticatedRequest,
+  ): Promise<PlatformViewer | undefined> {
+    if (isImpersonatedRequest(req)) return { impersonated: true };
+    if (!this.prisma) return undefined;
+    try {
+      const snapshot = await requestAuthorizationSnapshot(this.prisma, req);
+      return { roleRows: snapshot?.roleRows ?? [] };
+    } catch {
+      this.logger.warn('projection_role_rows_unavailable_total');
+      return { roleRows: [] };
+    }
   }
 
   /**

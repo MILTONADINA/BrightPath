@@ -27,6 +27,7 @@ import {
   StagingUxOperationGrants,
   StagingUxReleaseCatalogue,
 } from './staging-release-catalogue.adapter';
+import type { StagingOperatorRelease } from './staging-operator-publication.helper';
 import {
   openedRouteOperations,
   platformOperatorOperations,
@@ -240,6 +241,10 @@ export class LiveUxOperationGrants implements UxOperationGrantPort {
   }
 }
 
+/** What the staging adapters read of the resolved admission set. */
+type StagingAdmission = Pick<ReleaseAdmissionSet, 'projection'> &
+  StagingOperatorRelease;
+
 /**
  * Bound by configuration, never by a mode switch: only a boot source installed
  * from the protected AC-012 inputs (verified and durably recorded at boot)
@@ -248,23 +253,23 @@ export class LiveUxOperationGrants implements UxOperationGrantPort {
  */
 export function uxReleaseCatalogueFor(
   reader: ReleaseAuthorityProfileReader,
-  admission: Pick<ReleaseAdmissionSet, 'projection'> = EMPTY_RELEASE_ADMISSION,
+  admission: StagingAdmission = EMPTY_RELEASE_ADMISSION,
 ): UxReleaseCataloguePort {
   if (reader.installed()) return new VerifiedUxReleaseCatalogue(reader);
   // ADR-007 2a: a verified LOCAL staging manifest only; never resolved in a
   // release-restricted runtime, and an installed production source always wins.
   return admission.projection.size > 0
-    ? new StagingUxReleaseCatalogue(admission.projection)
+    ? new StagingUxReleaseCatalogue(admission.projection, admission)
     : new UnsignedUxReleaseCatalogue();
 }
 
 export function uxOperationGrantsFor(
   prisma: SchoolCapabilityClient,
   reader: ReleaseAuthorityProfileReader,
-  admission: Pick<ReleaseAdmissionSet, 'projection'> = EMPTY_RELEASE_ADMISSION,
+  admission: StagingAdmission = EMPTY_RELEASE_ADMISSION,
 ): UxOperationGrantPort {
   if (reader.installed()) return new LiveUxOperationGrants(prisma, reader);
   return admission.projection.size > 0
-    ? new StagingUxOperationGrants(prisma, admission.projection)
+    ? new StagingUxOperationGrants(prisma, admission.projection, admission)
     : new DenyAllUxOperationGrants();
 }

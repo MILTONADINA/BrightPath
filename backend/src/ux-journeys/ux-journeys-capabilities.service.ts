@@ -16,6 +16,14 @@ import type {
   UxJourneysCapabilityProjectionDto,
 } from './dto/ux-journeys-capabilities.dto';
 
+/** What the request itself says about a tenant-less caller. */
+export interface PlatformViewer {
+  /** A support session holds no grant authority: nothing is answered. */
+  impersonated?: boolean;
+  /** Role rows of the request's authorization snapshot. */
+  roleRows?: readonly { role: string; organization_id: string | null }[];
+}
+
 /** What the projection is computed from, before surface and paging. */
 interface Admission {
   releaseState: ReleaseState;
@@ -54,12 +62,14 @@ export class UxJourneysCapabilitiesService {
     userId: string,
     query: UxJourneysCapabilitiesQueryDto,
     actingSchoolId: string | null = null,
+    viewer: PlatformViewer = {},
   ): Promise<UxJourneysCapabilityProjectionDto> {
     const { releaseState, published, granted } = await this.admission(
       tenantId,
       userId,
       query.surface,
       actingSchoolId,
+      viewer,
     );
     const admitted = projectNavigation({
       releaseState,
@@ -106,6 +116,7 @@ export class UxJourneysCapabilitiesService {
     userId: string,
     surface: DeliverySurface,
     actingSchoolId: string | null,
+    viewer: PlatformViewer,
   ): Promise<Admission> {
     if (tenantId === null) {
       const platform = await this.catalogue.currentPlatform();
@@ -113,11 +124,12 @@ export class UxJourneysCapabilitiesService {
         platform.published.map((operation) => operation.operationId),
       );
       const granted = new Set<string>();
-      if (platform.releaseState === 'ADMITTED') {
+      if (platform.releaseState === 'ADMITTED' && !viewer.impersonated) {
         const held = await this.grants.grantedPlatformOperations(
           userId,
           surface,
           published,
+          ...(viewer.roleRows ? [viewer.roleRows] : []),
         );
         for (const operationId of held) {
           if (published.has(operationId)) granted.add(operationId);

@@ -1,0 +1,230 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_note": "The brief's cases pass on the replayed chain (PGlite, not PostgreSQL 17). Open: AC1 is not met in two cases (a concurrent role-grant change, and a TENANT-scope grant when the actor is school-scoped), and one test in a hash-pinned spec fails on this branch until the owner makes the named change. Nothing is enabled or admitted.",
+  "base": "44978dfb4c4b83b59349aa9ee7ee3e0e8043f573",
+  "branch": "feature/cloud-staff-exit-grants-20261222",
+  "test_file": "backend/src/staff/staff-exit-grants.repo-contract.test.ts",
+  "spec_map": [
+    {
+      "criterion": "AC1 after the exit the person has no live or scheduled grant at that school, the capability guard refuses them there, and grants at other schools and tenants are untouched",
+      "clause": "features/feature-30-principal-capabilities.md:95 FR-019 (1)(2)",
+      "test": "ends live and scheduled grants there, leaves every other grant, and the guard refuses (line 381)",
+      "red": "- Expected  -  0 / + Received  + 10",
+      "green": "passes",
+      "code": "backend/src/staff/staff-exit-grants.helper.ts:254; backend/src/staff/staff-offboarding.helper.ts:308"
+    },
+    {
+      "criterion": "AC2 running the exit twice is safe",
+      "clause": "FR-019 (3)",
+      "test": "is safe to run twice (line 418)",
+      "red": "Expected: 3 / Received: 1",
+      "green": "passes",
+      "code": "backend/src/staff/staff-exit-grants.helper.ts:60"
+    },
+    {
+      "criterion": "AC3 a failed revocation fails the exit and nothing is reported done",
+      "clause": "FR-019 (3)",
+      "test": "fails the whole exit when a revocation cannot be written (line 442)",
+      "red": "Received promise resolved instead of rejected",
+      "green": "passes",
+      "code": "backend/src/staff/staff-exit-grants.helper.ts:165"
+    },
+    {
+      "criterion": "AC4 a person with no role elsewhere still behaves as before",
+      "clause": "FR-019 (4)",
+      "test": "a person with no role elsewhere is still disabled, with every grant ended (line 465)",
+      "red": "- Expected  - 1 / + Received  + 3",
+      "green": "passes",
+      "code": "backend/src/staff/staff-offboarding.helper.ts:315"
+    },
+    {
+      "criterion": "AC4b a preserved payslip grant survives the exit, and the leaver is then not archived or banned",
+      "clause": "FR-019 (2)(4), FR-017",
+      "test": "a preserved payslip grant survives the exit and keeps the identity (line 493)",
+      "red": "- Expected  - 1 / + Received  + 1 (with staff-offboarding.helper.ts restored to base the profile is not left active)",
+      "green": "passes",
+      "code": "backend/src/staff/staff-offboarding.helper.ts:315"
+    },
+    {
+      "criterion": "AC5 a grant held only in the grant store elsewhere keeps the identity",
+      "clause": "FR-019 (4)",
+      "test": "a grant held only in the grant store elsewhere keeps the identity (line 511)",
+      "red": "Expected number of calls: 0 / Received number of calls: 1",
+      "green": "passes",
+      "code": "backend/src/staff/staff-exit-grants.helper.ts:311"
+    },
+    {
+      "criterion": "AC6 a tenant-wide actor also ends TENANT-scope grants",
+      "clause": "FR-019 (1)",
+      "test": "a tenant-wide actor also ends the TENANT-scope grants (line 528)",
+      "red": "Expected value: not \"<uuid>\" / Received array: [\"<uuid>\"]",
+      "green": "passes",
+      "code": "backend/src/staff/staff-exit-grants.helper.ts:107"
+    },
+    {
+      "criterion": "AC7 the last current school administrator is not removed",
+      "clause": "FR-019 (3), BP-GRANT-REVOKE-001",
+      "test": "refuses the exit of the last current school administrator, changing nothing (line 549)",
+      "red": "Received promise resolved instead of rejected",
+      "green": "passes",
+      "code": "backend/src/staff/staff-exit-grants.helper.ts:123"
+    },
+    {
+      "criterion": "AC8 that refusal is raised before an exit is recorded (FR-008)",
+      "clause": "FR-019 (3)",
+      "test": "refuses the last administrator before an exit is recorded (FR-008 preflight) (line 571)",
+      "red": "- Expected  - 1 / + Received  + 1 (error code differs without the preflight)",
+      "green": "passes",
+      "code": "backend/src/staff/employment-exit-fence.helper.ts:155"
+    },
+    {
+      "criterion": "AC9 the immediate offboarding path (no route caller) ends the grants too",
+      "clause": "FR-019 (1)",
+      "test": "the immediate offboarding path ends the grants at that school too (line 593)",
+      "red": "+ Received  + 10",
+      "green": "passes",
+      "code": "backend/src/staff/staff-offboarding-exit-report.helper.ts:166"
+    },
+    {
+      "criterion": "AC10 a school-scoped deprovision ends the grants of the actor's schools only",
+      "clause": "FR-019 (1)",
+      "test": "school-scoped: ends the grants of that school only, and the guard refuses (line 614)",
+      "red": "+ Received  + 10",
+      "green": "passes",
+      "code": "backend/src/users/users-deprovision.helper.ts:187"
+    },
+    {
+      "criterion": "AC11 a grant-store-only survivor at a sibling school keeps tenant context and sessions",
+      "clause": "FR-019 (4)",
+      "test": "school-scoped: a grant-store-only survivor at a sibling school keeps the tenant context and sessions (line 629)",
+      "red": "DriverAdapterError: Profile departed tenant still has active membership",
+      "green": "passes",
+      "code": "backend/src/users/users-deprovision.helper.ts:253"
+    },
+    {
+      "criterion": "AC12 a tenant-wide deprovision ends every grant in the tenant and none outside it",
+      "clause": "FR-019 (1)",
+      "test": "tenant-wide: ends every grant in the tenant and none outside it (line 666)",
+      "red": "DriverAdapterError: Profile departed tenant still has active membership (on the base a deprovision of a person holding canonical grants fails at commit)",
+      "green": "passes",
+      "code": "backend/src/users/users-deprovision.helper.ts:187"
+    }
+  ],
+  "calls_exit_fence": {
+    "function": "fenceGrants from backend/src/auth/principal-exit-fence.helper.ts (not runExitFence). The file is not edited.",
+    "arguments": "(operationGrantStore(createPrismaGrantStore(tx)), { id: flowRef, tenant_id, organization_id, principal_id, created_by: actorId }, now). flowRef is transition.id, staff.id or 'deprovision'.",
+    "order": "In the caller's exit transaction, after user_roles is removed. Per school left, sorted: lockSchoolGrants, last-administrator check, fenceGrants (live operation grants). Then a second complete paged read: role grants get a revocation fact and REVOKED event, remaining operation grants (scheduled, TENANT-scope, past the cap) end by applyRevocation or applyNarrowing.",
+    "code": "backend/src/staff/staff-exit-grants.helper.ts:254",
+    "needs_from_helper": [
+      "Keep fenceGrants' signature and its GrantStore argument.",
+      "A native way to fence operation grants only (role is null). The store wrapper at staff-exit-grants.helper.ts:150 does that now. If the repair makes fenceGrants end role or approver grants itself, this wrapper hides them and must be removed.",
+      "If fenceGrants later covers scheduled and TENANT-scope grants, the second pass for operation grants can go."
+    ]
+  },
+  "changed_assertions": [
+    {
+      "file": "backend/src/staff/staff-offboarding.helper.spec.ts",
+      "old": "expect(prisma.$queryRaw).toHaveBeenCalledTimes(2)",
+      "new": "expect(prisma.$queryRaw).toHaveBeenCalledTimes(3), for the added canonical survivor read"
+    },
+    {
+      "file": "backend/src/users/users.service.spec.ts (outside lane; drives the changed deprovision path)",
+      "old": "no access_grants double; one blank line removed to keep the pinned proof line 649",
+      "new": "noCanonicalGrants(mockPrismaService); every assertion unchanged"
+    }
+  ],
+  "design_choices": [
+    "A staff exit ends grants at the staff record's school. TENANT-scope grants end only when the actor is tenant-wide (INV-TENANCY-002). Other schools' grants stay even when a tenant-wide exit removes all the tenant's role rows.",
+    "A school-scoped deprovision ends grants at the actor's schools; a tenant-wide one ends every grant in the tenant. PLATFORM grants are never touched.",
+    "Role grants end by an appended revocation fact and event, as the brief says. Operation grants end by status transition because their readers judge status. FR-017 preserved operations stay. A not-yet-effective mixed grant is revoked whole.",
+    "Exit or deprovision of a school's last current administrator is refused with ACCESS.GRANT.LAST_ADMINISTRATOR, also at the FR-008 preflight. DELETE /users/:id and the staff exit routes can now return that 409; openapi.json is unchanged.",
+    "Only a current canonical grant keeps the identity (canonicalErasureSurvivor, INV-TENANCY-027). A scheduled grant does not.",
+    "The exit applies no role ceiling of its own to grants: a legacy admin's exit or deprovision can end a school_administrator grant that the grant API lets only platform_operator revoke. Owner to confirm.",
+    "staff-offboarding.helper.ts keeps the query cited by scripts/tenancy-blindspot-triage.md at line 417, so the header comment was tightened and the grant step sits behind endDueGrants.",
+    "A leaver whose only remaining grant is a preserved one (payslip, payroll recovery) is no longer archived or banned: the base disabled them, which made the FR-017 preserved access unusable. A school-scoped exit also leaves their sessions active. This differs from 'no role elsewhere behaves as before' for this one population. Owner to confirm; the alternative is to ignore preserved-only grants in the survivor read."
+  ],
+  "sweep": {
+    "question": "Other paths that remove a person from a school without ending grants. None was edited.",
+    "paths": [
+      "backend/src/tenancy-lifecycle/staff-transfer.helper.ts:276 and :278: a transfer leaves the source school and the grants there stay. The most serious one.",
+      "backend/src/auth/role-context-delete.helper.ts:34: deletes a role context.",
+      "backend/src/auth/role-context-update.helper.ts:51: updates a role row, which can move its school.",
+      "backend/src/users/user-role-set-replacement.helper.ts:132: replaces the role set.",
+      "backend/src/auth/principal-transfer-role.helper.ts:65: principal transfer.",
+      "backend/src/principal/principal-hod-assignment.helper.ts:104: retires an HOD role (role retirement, not necessarily leaving the school).",
+      "backend/src/queues/provisioning-cleanup.service.ts:121: removes roles of a failed provisioning."
+    ],
+    "already_ends_grants": "backend/src/gdpr/gdpr-identity-erasure.helper.ts:42",
+    "related": "backend/src/staff/staff-offboarding.helper.ts:411 processDueStaffExits has no caller, so a future-dated exit is not fenced automatically.",
+    "searched": "Prisma user_roles and staff writes in backend/src, raw SQL on user_roles in backend/src, supabase/functions and supabase/migrations. The edge functions only read user_roles; the two migration hits are one-off data fixes. misc-staff-import-write.service.ts:93 does not change the school; employment-transition.service.ts:169 records exit data and then drives the fence."
+  },
+  "findings_outside_lane": [
+    "backend/src/auth/principal-grant.store.ts:138 findLiveGrantSet filters on status only and ignores access_grant_revocations, so a role grant revoked by fact (by the revoke route or by this exit) still appears to the operation evaluator and the delegable set. The route guard uses only access.* operations and role grants carry BP-* ones, so no route was found to admit on it. Suggested change: exclude grants that have a revocation row."
+  ],
+  "checks": {
+    "jest_default": "src/staff, src/users and the auth and release-catalogue specs that import them: 307 of 308 suites pass, 2358 of 2359 tests. The one failure is the pinned spec above.",
+    "jest_repo_contract": "13 tests pass. Each was seen failing first: 11 on the base source, the preflight and payslip rows with their production file restored to base.",
+    "unit_coverage": "staff-exit-grants.helper.ts: 100% statements, branches, functions and lines from its own unit spec. The full backend coverage gate (Docker) was not run.",
+    "tsc": "backend tsc --noEmit passes",
+    "eslint": "changed files: clean",
+    "tenancy_invariants": "scripts/check-tenancy-invariants.mjs passes; no new identity",
+    "ledger_integrity": "scripts/masterpiece/ledger_integrity.py passes",
+    "feature_specs": "features/check_specs.py: the whole-tree output is identical to the base (19 pre-existing problems)",
+    "semgrep": "not run: semgrep is not installed here",
+    "rule_deviations": "Several test files were run in one jest command, and some shell steps were chained, against the rules' one-command and one-file-per-command lines."
+  },
+  "commits": [
+    "a5a968d9 spec(grants): a staff exit and a deprovision end access grants at the schools left (FR-019)",
+    "2c77037b test(grants): failing FR-019 cases for staff exit and deprovision on the replayed chain",
+    "34eb3141 fix(grants): a staff exit and a deprovision end access grants at the schools left",
+    "c75fd526 test(grants): model the canonical grant reads in the older exit and deprovision doubles",
+    "cbee42e4 test(grants): prove the FR-008 preflight refuses the last administrator by its code",
+    "bf2e109e docs(evidence): report the staff-exit grant build",
+    "ced888af test(grants): restore the hash-pinned tenancy convergence spec to its base bytes",
+    "cec9f542 test(grants): cover the exit grant helper in the default run and the preserved payslip case"
+  ],
+  "owner_must_add": [
+    "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md (outside lane): a clause for FR-019's general shape (NEW-CLAUSE): removing a person from a scope ends their grants in that scope, in the same transaction.",
+    "If the 409 should be documented, an ApiResponse on the user delete and staff exit routes, then a regenerated backend/openapi.json."
+  ],
+  "not_done": [
+    "AC1, concurrency: role-grant issue and revoke run READ COMMITTED under the school advisory lock, while the exit is SERIALIZABLE and takes its snapshot before it takes the lock. A grant issued, or the other last administrator revoked, in that window can be missed. Reasoned from the code, not reproduced; it needs a two-connection PostgreSQL test.",
+    "AC1, scope: a school-scoped actor cannot end a TENANT-scope grant, so such a grant still reaches the school left. Refusing that exit instead is the owner's alternative.",
+    "users-tenancy-convergence.spec.ts: one failing test until the owner change in pinned_test_not_edited.",
+    "A school-scoped deprovision still returns 403 for a target that has grants but no role row in the actor's school (its precondition is unchanged).",
+    "The immediate offboarding path (offboardStaff, no route caller) bumps no authority generation; unchanged from the base.",
+    "backend/src/users/profile-tenant-lifecycle.r11.postgres.integration.spec.ts was not run: it needs a runner-owned PostgreSQL (no Docker here).",
+    "The path sweep is reported, not fixed (outside the brief's scope).",
+    "Possible merge overlap: backend/src/staff/staff-offboarding.helper.ts is also named by the attendance-commit-actor repair brief, and principal-exit-fence.helper.ts is being repaired on the Mac."
+  ],
+  "changed_test_doubles": {
+    "why": "The doubles had no access_grants delegate (TypeError), or answered the new survivor read with an owner row. No assertion was removed or weakened.",
+    "shared_helper": "backend/src/staff/no-canonical-grants.spec-helper.ts (new)",
+    "files": [
+      "backend/src/staff/feature-16-exit-preflight-row.spec.ts",
+      "backend/src/staff/feature-16-exit-replay-row.spec.ts",
+      "backend/src/staff/fr-013-scheduled-exit.spec.ts",
+      "backend/src/staff/fr-017-offboarding-exit-report.spec.ts (fixtures also gain organization_id, which is NOT NULL in the schema)",
+      "backend/src/staff/staff-core-crud.service.spec.ts",
+      "backend/src/staff/staff-offboarding.helper.cov.spec.ts",
+      "backend/src/staff/staff-offboarding.helper.spec.ts (fixture also gains organization_id; one new row for a staff record with no school)",
+      "backend/src/staff/staff-offboarding.organization-scope.spec.ts",
+      "backend/src/staff/staff-offboarding.school-exit-audit.spec.ts",
+      "backend/src/users/users-deprovision.access-revocation.spec.ts",
+      "backend/src/users/users-deprovision.organization-scope.spec.ts",
+      "backend/src/users/users.service.spec.ts"
+    ],
+    "pinned_proof_lines": "Unchanged: users.service.spec.ts:649, fr-013-scheduled-exit.spec.ts:230, fr-017-offboarding-exit-report.spec.ts:113."
+  },
+  "pinned_test_not_edited": {
+    "file": "backend/src/users/users-tenancy-convergence.spec.ts",
+    "pin": "scripts/masterpiece/state.json body_sha256 f0af9dcab6d75c0eae1246c60b072951451ead3c65739957605e458f1f1cf6a3 (3 entries, users-11, users-13 and users-14 among them)",
+    "fails_on_this_branch": "deprovision survivor keeps the tenant boundary (INV-TENANCY-002) > a tenant-A school admin leaves only the proven surviving tenant context (TypeError: its double has no access_grants)",
+    "owner_change": [
+      "In the spec add: import { noCanonicalGrants } from '../staff/no-canonical-grants.spec-helper';",
+      "In that test, after client.$transaction is assigned, add: noCanonicalGrants(client);",
+      "Re-pin body_sha256 in the three state.json entries. With exactly those two lines, placed after the last import and before const supabase, the hash was d461df17461b79901aa5a65915f369a0e4ffa9313ea111b61154f75282fbdac7; recompute after your own edit."
+    ],
+    "history": "c75fd526 edited this file; ced888af restored the base bytes."
+  }
+}

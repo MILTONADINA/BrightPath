@@ -117,6 +117,7 @@ import {
 } from './G3.3.school-rows.spec-helper';
 import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
 import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
+import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
 import {
   proveOpsSignal,
   provePlatformInvitation,
@@ -149,6 +150,7 @@ const PROVERS = {
   ROLE_GRANT: proveRoleGrant,
   APPROVER_NOMINATION: proveApproverNomination,
   HIRE_EXISTING_MEMBER: proveHireExistingMember,
+  SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
   RELEASE_CONTROL: proveReleaseControl,
@@ -349,6 +351,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'employment.existing_member.candidates.read',
     'employment.existing_member.hire',
   ],
+  SCHOOL_CAPABILITY_GRANT: [
+    'access.school_capability.issue',
+    'access.school_capability.withdraw',
+  ],
   SUBSCRIPTION_TERMS: [
     'platform.tenant.subscription_activate',
     'platform.tenant.activation_offers_read',
@@ -397,6 +403,8 @@ const STEP_UP: readonly string[] = [
   'access.role_grant.revoke',
   'access.named_approver.issue',
   'access.named_approver.withdraw',
+  'access.school_capability.issue',
+  'access.school_capability.withdraw',
 ];
 
 /** Routes that declare @RequireMfaProof; the global MfaPolicyGuard enforces it. */

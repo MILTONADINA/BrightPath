@@ -23,12 +23,12 @@
     {
       "criterion": "(4) Migration 20261223223900 against gate [72] and row security; no stored row rewritten",
       "result": "HOLDS",
-      "evidence": "Additive: three nullable columns with no default, one CHECK, one partial unique index, DROP NOT NULL on grade_levels.education_level. No UPDATE, DELETE or backfill. No new table, no policy change. authenticated holds no INSERT/UPDATE/DELETE on public tables (20260817011500), so PostgREST cannot write around the guard. node scripts/check-domain-persistence-contract.mjs: '554 findings ... 554 recorded debt', exit 0. The index is not built CONCURRENTLY (brief write lock on subjects)."
+      "evidence": "Additive: three nullable columns with no default, one CHECK, one partial unique index, DROP NOT NULL on grade_levels.education_level. No UPDATE, DELETE or backfill. No new table, no policy change. 20260817011500 and 20260822132000 revoke client write privileges, and a comment-stripped scan of every migration from 20260822132000 on finds no GRANT of INSERT, UPDATE, DELETE or ALL to authenticated, anon or public, so PostgREST cannot write around the guard. The tenant-only write policies on grade_levels remain (20260404000002:1151-1160), so a later GRANT would reopen that path. node scripts/check-domain-persistence-contract.mjs: '554 findings ... 554 recorded debt', exit 0. The index is not built CONCURRENTLY (brief write lock on subjects)."
     },
     {
       "criterion": "(5) Supersede reuses rows and never duplicates",
-      "result": "FAILS",
-      "evidence": "The publish path itself holds: terms by (year, number), levels by (school, code), subjects by subject_key; the supersede tests pass. It duplicates after the label PATCH in finding H1: republishing left two 'school-written' terms, numbers 1 and 7, from a one-term calendar."
+      "result": "HOLDS on the publish path; broken only through H1",
+      "evidence": "Terms by (year, number), levels by (school, code), subjects by subject_key; the supersede tests pass. The only duplication found is the one H1 causes: after the label PATCH, republishing left two 'school-written' terms, numbers 1 and 7, from a one-term calendar."
     },
     {
       "criterion": "(6) Legacy reader for a school with both hand-made and derived rows",
@@ -50,7 +50,7 @@
   "six_point_bar": {
     "calendar_terms": "1 holds (POST /academic/calendars and publish). 2 holds (real SchoolCapabilityGuard, grant-only holder). 3 and 5 not applicable (no new screen). 4 not shown: the test seeds access_grants through Prisma. 6 not shown: the academic year is seeded, and no one can mark a derived term current (F1).",
     "grade_levels": "1 holds (POST /academic/level-structures). 2 holds (real capability guard, grant-only holder). 3 and 5 not applicable. 4 and 6 not shown: grant and curriculum variant are seeded through Prisma.",
-    "subjects": "1 and 2 do not hold: driven through the service only, as the builder states. 3 and 5 not applicable. 4 and 6 not shown."
+    "subjects": "1 and 2 do not hold and cannot yet: POST /academic/subject-versions is mounted and its capability guard would admit a grant-only holder (locale-policy-capability.guard.ts:34), but the admission guard answers 404 to everyone in every runtime, because BP-ACADEMIC-SUBJECT-001 has PENDING cells for BP-GLOBAL-AC-005 and 006 (locale-policy-operations.catalogue.ts:145, 162, 169-173). So the builder's service-only proof is as far as a test can go without overriding a guard; this is a register join step, not a builder repair. No subject row can be derived through the product until then. 3 and 5 not applicable. 4 and 6 not shown."
   },
   "mixed_rows_note": "A legacy reader cannot tell the two kinds apart; no reader selects the source columns for that. TERMS: tenant-wide, no school column, so every school's readers see one list. In one year, typed and derived terms coexist only under different numbers (a held number refuses the publish). Publishing does not check date overlap against typed terms, and a dropped derived number keeps its old dates, so overlapping terms can result. A typed current term stays current; a derived term is never current. GRADE LEVELS: a typed level with the same code in the same school wins: it is shown with its own name, ordinal and education level, and no derived row is written for that level. If that typed row is archived, the level is missing from active pickers. Codes are case-sensitive, so 'g1' and 'G1' both appear. A tenant-wide typed level (organization_id NULL) with the same code appears beside the school's derived one. Derived rows show 'Not stated'. The grade-level list reads do not filter is_active, so dropped levels stay listed. SUBJECTS: tenant-wide list. A typed code in any case refuses the publish. By reading (not run), a typed subject can still be created afterwards in a different case, because the unique index is case-sensitive. A school whose founder typed terms for a year gets 409 on publishing those numbers until a label admin deletes them.",
   "findings": [
@@ -63,17 +63,17 @@
       "spec": "features/feature-31-record-boundaries.md FR-003: 'The label routes MUST refuse to edit or delete a derived term.' BM-085 ruling in features/feature-24-locale-policy.md.",
       "reproduced": "Real controller, real RolesGuard, real validation pipe, replayed chain; only SupabaseGuard stubbed. Actor: the signed-up founder, whose tenant-wide admin label was written by the product; the actor holds no BP-ACADEMIC-CALENDAR-001 grant. PATCH {start_date} -> 409 ACADEMIC.ROW_DERIVED; PATCH {is_current:true} -> 409; PATCH {name} -> 200; PATCH {number:7} -> 200. Next publish of the same one-term calendar -> rows [1,'Term 1'] and [7,'Renamed by label route'], both marked with the school.",
       "effect": "A role-label holder changes what a grant-holder published. A renumber followed by a publish leaves a duplicate term with the same dates, which the delete route refuses to remove because it is derived.",
-      "scope_limit": "Needs a tenant-wide admin label. Not a cross-tenant or cross-school escalation.",
+      "scope_limit": "Needs a tenant-wide admin role label. Not a cross-tenant or cross-school escalation. The cloud rules state that role labels are written only for a self-signed-up founder and that self sign-up is off on dev, so a school provisioned only through grants would have no one who reaches this route (not verified here).",
       "why_tests_passed": "FR-003.derived-terms.repo-contract.test.ts:251-262 calls updateTermSafely directly with {name}, not TermsService.update or the route.",
       "fix": "Refuse in TermsService.update before the direct prisma.terms.update (or send every update through updateTermSafely). Change the test to PATCH the route with {name} and with {number}."
     }
   ],
   "follow_ups": [
     "F1 (medium): derived terms are created with is_current=false and the only way to set it is refused. A school with only published terms has no current term: timetable-version-view.helper.ts currentTimetablePeriod returns null, and portal 'current term' defaults (ParentGrades, ExamReports, CreateAssignmentForm) find none.",
-    "F2 (medium, reproduced): publish subject BIO, archive it, publish BIO again in the same school -> 409 LOCALE.SUBJECT_CODE_TAKEN. The archived derived row holds the code (locale-policy-derived-rows.helper.ts:100-108). The feature 24 text refuses a code held by a typed or ANOTHER school's subject, not the school's own archived one.",
+    "F2 (medium, reproduced through the service; latent while the subject routes are refused): publish subject BIO, archive it, publish BIO again in the same school -> 409 LOCALE.SUBJECT_CODE_TAKEN. The archived derived row holds the code (locale-policy-derived-rows.helper.ts:100-108). The feature 24 text refuses a code held by a typed or ANOTHER school's subject, not the school's own archived one.",
     "F3 (low): prettier --check fails on backend/src/locale-policy/locale-policy-fixtures.spec-helper.ts (line 45, 'actorInSchool =(').",
     "F4 (low): the grade-level and subject 'label writers refuse' tests also call helpers and services, not routes. Those paths are guarded by reading; the route level is untested.",
-    "F5 (low): subject versions published before this change have no derived row. In a tenant where two schools already use one code, the second school's next supersede is refused."
+    "F5 (low, by reading; latent while the subject routes are refused): subject versions published before this change have no derived row. In a tenant where two schools already use one code, the second school's next supersede is refused."
   ],
   "tests_run": [
     "jest --config jest.repo-contract.config.js FR-003.derived-terms: 6 passed",

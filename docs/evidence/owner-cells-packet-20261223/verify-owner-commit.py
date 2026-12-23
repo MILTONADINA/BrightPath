@@ -41,12 +41,10 @@ afterwards, also in clones without origin/dev) differ only in that origin/dev
 check: every register check reads commit bytes. It signs nothing, reads no
 private key and makes no network call.
 """
-from __future__ import annotations
-
 import sys
 
-# Before any other import: without -I this file's directory is on the import path, where a
-# git-ignored *.pyc would answer for a standard module.
+# Before any other import (a `from __future__` line is one too): without -I this file's directory is
+# on the import path, where a git-ignored *.pyc would answer for a standard module.
 if not sys.flags.isolated:
     raise SystemExit("REFUSED: run this verifier with python3 -I")
 sys.dont_write_bytecode = True

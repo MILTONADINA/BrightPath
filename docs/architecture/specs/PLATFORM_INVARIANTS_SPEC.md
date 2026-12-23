@@ -10230,10 +10230,13 @@ The invitee's session status
 is admitted by the SCHOOL cohort its school is assigned to, never by widening
 PUBLICATION. Every intent id the
 practice driver reads back, minted or taken from a signed WIDEN receipt, MUST be
-`sha256:<64 lowercase hex>`: the served lookup binds the intent id itself as its
+`sha256:<64 lowercase hex>`: the served lookup binds such an id itself as its
 step-up idempotency key, and the prerequisite binding accepts only that shape.
 The driver MUST check the shape before any control act, so no effect is
-committed whose outcome cannot be read back.
+committed whose outcome cannot be read back. An intent recorded under any other
+accepted id (a UUID, for example) MUST stay readable: its lookup step-up is
+bound to the sha256 digest of the id, derived by the server, with the evidence
+digest still that of the id itself (finding SEC-126).
 Practice MUST provision first, then sign the SCHOOL profile and cohort-change
 membership for exactly the returned tenant and leaf school using that practice
 root's own keys. Admit-profile, change-cohort and SCHOOL DISABLED -> STAGED

@@ -33,11 +33,11 @@
       "criterion": "2a. Admitting cases go through the real route with a signed token and grant-only holder",
       "result": "TRUE",
       "evidence": [
-        "backend/src/common/tenancy/G3.3.wave-a2-routes.http.spec.ts: 6 passed. Whole application module (:137-160); overrides are SearchService, PrismaService (memory store) and SupabaseGuard only. No RolesGuard, capability guard or approver port is overridden.",
-        "programme.publish 201, definition draft 201, publish 201, draft_list 200, version_list 200 (:170-231).",
-        "Each of the five answers 403 with the staff role grant removed and 403 with the nomination removed (:247-262); the removed row is the only difference between the runs.",
-        "No user_roles row: wave-a2-rows.spec-helper.ts approversOf splices them, asserted at the spec :255.",
-        "Expired subscription answers 402 SUBSCRIPTION.INACTIVE (:265-269), programme publish only, so the global guards do read the person."
+        "backend/src/common/tenancy/G3.3.wave-a2-routes.http.spec.ts: 6 passed. Whole application module (:132-156); overrides are SearchService, PrismaService (memory store) and SupabaseGuard only. No RolesGuard, capability guard or approver port is overridden.",
+        "programme.publish 201, definition draft 201, publish 201, draft_list 200, version_list 200 (:199-252).",
+        "Each of the five answers 403 with the staff role grant removed and 403 with the nomination removed (:271-286); the removed row is the only difference between the runs.",
+        "No user_roles row: wave-a2-rows.spec-helper.ts approversOf splices them, asserted at the spec :279.",
+        "Expired subscription answers 402 SUBSCRIPTION.INACTIVE (:288-292), programme publish only, so the global guards do read the person."
       ]
     },
     {

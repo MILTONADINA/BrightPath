@@ -1,3 +1,4 @@
+import { liveOperatorReads } from '../auth/live-operator.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
 import { QueueStatusService } from './queue-status.service';
@@ -38,6 +39,8 @@ describe('QueueStatusService', () => {
         .map(({ role, organization_id }) => ({ role, organization_id })),
   );
   const mockPrisma = {
+    // INV-AUTHZ-350: the platform principals here are live operators.
+    ...liveOperatorReads('u-platform', 'u-super'),
     job_queue: { count, findMany },
     user_roles: { findMany: roleFindMany },
   };

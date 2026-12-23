@@ -9,6 +9,10 @@
  * part that fails when the guard changes its public OPERATION.NOT_PERMITTED code.
  * Legacy FORBIDDEN refusals now bind to the same registered entry.
  */
+import {
+  liveOperatorGrantReads,
+  tenantlessProfileReads,
+} from './live-operator.spec-helper';
 import { ForbiddenException, HttpException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
@@ -90,6 +94,7 @@ const TABLE: readonly Row[] = [
   },
   {
     name: 'global platform_admin, tenant-less',
+    liveOperator: true,
     tenant: null,
     assigned: ['platform_admin'],
     required: [A.PLATFORM_ADMIN],
@@ -162,6 +167,13 @@ async function guardFor(row: Row): Promise<RolesGuard> {
       organization_id: null,
     })),
   });
+  // INV-AUTHZ-350: the row counts only for a live operator.
+  if (row.liveOperator) {
+    Object.assign(reads, liveOperatorGrantReads('user-1'));
+    Object.assign(reads.profiles, {
+      findMany: tenantlessProfileReads().findMany,
+    });
+  }
   const module = await Test.createTestingModule({
     providers: [
       RolesGuard,

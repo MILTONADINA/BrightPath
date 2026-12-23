@@ -1,3 +1,7 @@
+import {
+  liveOperatorGrantReads,
+  tenantlessProfileReads,
+} from '../auth/live-operator.spec-helper';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { PlatformHodAuditService } from './platform-hod-audit.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -88,6 +92,13 @@ describe('PlatformHodAuditService', () => {
   });
 
   describe('isPlatformAdmin', () => {
+    // INV-AUTHZ-350: u1 is a tenant-less principal with a live operator grant,
+    // so the role row alone decides each case below.
+    beforeEach(() => {
+      Object.assign(prisma, liveOperatorGrantReads('u1'));
+      Object.assign(prisma.profiles, tenantlessProfileReads());
+    });
+
     it('true when the user carries a platform_admin role', async () => {
       prisma.user_roles.findFirst.mockResolvedValue({ id: 'grant-1' });
       expect(await service.isPlatformAdmin('u1')).toEqual({

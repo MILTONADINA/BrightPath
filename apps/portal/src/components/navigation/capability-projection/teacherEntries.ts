@@ -3,9 +3,10 @@
  * opens a teaching screen. A screen declares the operations that OPEN it; a
  * route mounts it when the live projection admits their requirements
  * (TeacherEntryGate), and a teaching menu entry is offered when the release
- * screen list enables them. Both are presentation only: they can remove, never
- * grant, and authorize nothing. The backend authorizes every call. Non-release
- * builds are not restricted, as for portalRouteInBuild.
+ * screen list enables them. At a gated address the admission also replaces the
+ * route guards' role check (gateDecidesAccess). All of it is presentation and
+ * authorizes nothing: the backend authorizes every call. Non-release builds are
+ * not restricted, as for portalRouteInBuild.
  */
 import { matchPath } from 'react-router-dom';
 import { PORTAL_ENABLED_SCREENS } from '@/release/enabled-screens';

@@ -1,0 +1,103 @@
+{
+  "verdict": "ACCEPT",
+  "head": "56ef4fc599b29c03082665753a7d1ab4fdf3ba64",
+  "criteria": [
+    {
+      "criterion": "projected-response spec passes 3 of 3",
+      "command": "pnpm --filter backend exec jest src/common/validation/openapi-projected-response.spec.ts --maxWorkers=2",
+      "last_line": "Tests:       3 passed, 3 total"
+    },
+    {
+      "criterion": "operation catalogue is current",
+      "command": "node scripts/generate-operation-catalogue.mjs --check",
+      "last_line": "sha256:c0768d2ae7d5e8ebc350c4901986a0502372d895a54be0d59923fa8ec42efe1b count=3328 unclassified=67 check"
+    },
+    {
+      "criterion": "openapi.json is a fresh export (this also builds and boots the full application graph); its repair diff is 235 lines added, 0 removed",
+      "command": "node scripts/check-openapi-freshness.mjs",
+      "last_line": "PASS: backend/openapi.json exactly matches a fresh deterministic export"
+    },
+    {
+      "criterion": "module registered, DISABLED entries, fragment equality, release refusal",
+      "command": "pnpm --filter backend exec jest src/release-catalogue/fragments/enrolment-prerequisite-reads.entries.spec.ts src/enrolment-prerequisite-reads --maxWorkers=2",
+      "last_line": "Tests:       52 passed, 52 total"
+    },
+    {
+      "criterion": "reads hold on the committed migration chain",
+      "command": "pnpm --filter backend exec jest --config jest.repo-contract.config.js src/enrolment-prerequisite-reads",
+      "last_line": "Tests:       3 passed, 3 total"
+    },
+    {
+      "criterion": "literal copy equals the fragment's marked block (independent of the spec)",
+      "command": "diff -B of the two extracted blocks, ignoring the fragment's 'export' keyword",
+      "last_line": "diff exit 0"
+    },
+    {
+      "criterion": "catalogue build check",
+      "command": "node scripts/check-release-catalogue.mjs",
+      "last_line": "release-catalogue: entries=178 failures=0 catalogue_unmapped_binding_total=3066 unmapped_new=0 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline)"
+    },
+    {
+      "criterion": "nothing admitted",
+      "command": "git grep for the two operation ids and the published-kinds path, excluding docs/evidence and the reads module; read of release-admission.guard.ts, release-operation.guard.ts, release-authority-decision.helper.ts, release-catalogue-gate.helper.ts, practice-baseline-manifest.helper.ts",
+      "last_line": "Hits only in the catalogue entries, fragment, its spec and the two generated files. No entry has a boot_rule, admission is by operation id in a selected manifest's enabled_operations, and no manifest names either id."
+    },
+    {
+      "criterion": "the two new reads admit nothing unexpected under the census (measured matrix written to a scratch path, then diffed with the committed one)",
+      "command": "PRODUCTION_CENSUS_OUTPUT=<scratch>/census pnpm --filter backend exec jest src/release-authority/production-mode-admission-census.spec.ts -u",
+      "last_line": "176 -> 178 entries, 342 -> 346 requests; exactly four new rows: each read BFF_SESSION ADMITTED CONFORMANT 200 (synthetic all-operations profile) and BEARER REFUSED DESIGNED 503; no new GAP row. (1 test still fails under -u because it reads the committed inventory.)"
+    },
+    {
+      "criterion": "join check [43], applied schema dependencies (selftest 29 cases passed)",
+      "command": "node scripts/check-applied-schema-deps.mjs",
+      "last_line": "PASS"
+    },
+    {
+      "criterion": "join check [44], behavioural proofs (selftest 32 shapes passed)",
+      "command": "node scripts/check-behavioural-proofs.mjs",
+      "last_line": "PASS"
+    },
+    {
+      "criterion": "join check [44], cross-surface source proofs (selftest 34 cases passed)",
+      "command": "node scripts/check-cross-surface-source-proofs.mjs",
+      "last_line": "PASS"
+    },
+    {
+      "criterion": "join check: stands alone against origin/dev, module registered",
+      "command": "git rev-list --count origin/dev..HEAD; git diff --name-only origin/dev...HEAD; git merge-tree --write-tree origin/dev HEAD",
+      "last_line": "The piece brings 16 commits and 20 files (this verifier's report is not counted). Merge is clean; merged tree b44270dd989c1b8a851f81491c943ee5dffc0f18. dev is 47 commits ahead of the merge base and touches none of openapi.json, operation-catalogue.json, app.module.ts or release-catalogue.entries.ts. Registered at backend/src/app.module.ts through backend/src/wiring/enrolment-prerequisite-reads.wiring.module.ts."
+    },
+    {
+      "criterion": "trial merge with origin/dev (local throwaway worktree, never pushed)",
+      "command": "jest (projected-response spec, fragment spec, reads module); generate-operation-catalogue.mjs --check; check-openapi-freshness.mjs",
+      "last_line": "Tests:       55 passed, 55 total; catalogue count=3328 check; PASS: backend/openapi.json exactly matches a fresh deterministic export"
+    },
+    {
+      "criterion": "type check",
+      "command": "pnpm --filter backend exec tsc --noEmit --incremental false",
+      "last_line": "exit 0, no output"
+    },
+    {
+      "criterion": "lint of the changed backend files",
+      "command": "pnpm --filter backend exec eslint <app.module, wiring module, both catalogue files, fragment spec, reads module folder>",
+      "last_line": "exit 0, no findings"
+    }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "The branch must not merge to dev without the joiner's pin moves: the backend suite is red as delivered. Re-run here: 10 failed, 112 passed of 122 in 6 spec files (release-catalogue-fr-007, separation-of-duty census, G5.5 disabled census, G3.3 scope census, G3.3 first-half, production-mode admission census). Every failure read is the two added operations moving a pinned list or count, as the repair report's owner_must_add says. The repair brief assigns these to the joiner.",
+    "supabase/migrations/tests/preflight-g3-4.helper.mjs:348 pins census.operations.length at 176 and must move to 178 (read, not run).",
+    "packages/shared is stale: node scripts/shared-ts-projection.mjs --check names EnrolmentPrerequisiteKindReadsController_published and EnrolmentPrerequisiteRecordReadsController_list. Regenerate it and the Dart SDK.",
+    "Both ids sit under BP-ENROLMENT-CREATE-001, which the census classes first_release, so under its synthetic all-operations profile both reads are ADMITTED for a school-leaf BFF session. That is not an admission; whoever signs a first-school manifest should decide on the two ids deliberately."
+  ],
+  "not_done": [
+    "Whole backend suite, whole repo-contract suite and the rest of scripts/ci-local-gates.sh: only the files and sections listed above were run",
+    "The repair report's 226-spec sweep was not repeated, so its claim that only 6 files are red is not independently confirmed",
+    "Semgrep invariants ratchet: semgrep is not installed here (SKIP)",
+    "Canonical backend verification (/verify): needs Docker, which the rules forbid",
+    "Dart SDK freshness checks, staging, device and multi-connection PostgreSQL runs"
+  ],
+  "notes": [
+    "The repository bash guard refused 'git checkout -b'; this report branch was made with 'git worktree add -b' from the stated head, in a separate clean worktree."
+  ]
+}

@@ -33,10 +33,10 @@ let db: ReleaseAuthorityDb;
 let prisma: PrismaService;
 let app: INestApplication;
 /** The session the next request authenticates as. */
-let acting = { sub: '', tenant_id: '' };
-let tenantId = '';
-let school = '';
-let calendarVersionId = '';
+let acting: { sub: string; tenant_id: string };
+let tenantId: string;
+let school: string;
+let calendarVersionId: string;
 
 async function structure(
   scope: { tenant: string; school: string; actor: string },

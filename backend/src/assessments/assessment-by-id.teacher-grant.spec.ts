@@ -5,6 +5,7 @@
  * as service_role, so the predicates evaluated here are the only isolation.
  */
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { ErrorCode } from '../common/errors/error-codes';
 import { AssessmentsReadController } from './assessments-read.controller';
 import { AssessmentsService } from './assessments.service';
 import {
@@ -73,6 +74,16 @@ async function read(w: TeacherWorld, id: string, over: RequestOver = {}) {
   );
   return controller.findOne(id, req as never);
 }
+
+/** The role refusal the route answered before the grant path existed. */
+const roleRefusal = (message: unknown) => ({
+  response: {
+    statusCode: 403,
+    error: 'Forbidden',
+    code: ErrorCode.OPERATION_NOT_PERMITTED,
+    message,
+  },
+});
 
 describe('FR-004 one assessment for a grant-only teacher', () => {
   it('FR-004 reads an assessment of a class and subject they teach', async () => {
@@ -155,11 +166,44 @@ describe('FR-004 one assessment for a grant-only teacher', () => {
     await expect(read(w, 'own')).rejects.toThrow(ForbiddenException);
   });
 
-  it('FR-004 an impersonated request is refused', async () => {
+  it('FR-004 a grant-only impersonated request is refused and reads no grant', async () => {
     const w = world();
     seedTeacherGrant(w);
-    await expect(read(w, 'own', { impersonated: true })).rejects.toThrow(
-      'Role-grant authority is not available while impersonating.',
+    await expect(read(w, 'own', { impersonated: true })).rejects.toMatchObject(
+      roleRefusal('No roles assigned to this user'),
+    );
+    expect(w.db.access_grants.findMany).not.toHaveBeenCalled();
+  });
+
+  it('FR-004 a labelled teacher under impersonation is decided by the role rows', async () => {
+    const w = world();
+    seedLabel(w, 'teacher', SCHOOL_A);
+    await expect(read(w, 'own', { impersonated: true })).resolves.toMatchObject(
+      { id: 'own' },
+    );
+  });
+
+  it.each([
+    ['no label', null, 'No roles assigned to this user'],
+    ['a parent', 'parent', expect.stringContaining('Insufficient')],
+    ['a student', 'student', expect.stringContaining('Insufficient')],
+    ['a librarian', 'librarian', expect.stringContaining('Insufficient')],
+  ])(
+    'FR-004 %s without a grant keeps the role refusal and its registered code',
+    async (_name, role, message) => {
+      const w = world();
+      if (role) seedLabel(w, role, SCHOOL_A);
+      await expect(read(w, 'own')).rejects.toMatchObject(roleRefusal(message));
+    },
+  );
+
+  it('FR-004 refuses an assessment with no subject: no assignment names it', async () => {
+    const w = world();
+    seedTeacherGrant(w);
+    seedAssessment(w, 'no-subject', 'class-own', 'maths');
+    w.db.assessments.rows.find((r) => r.id === 'no-subject')!.subject_id = null;
+    await expect(read(w, 'no-subject')).rejects.toThrow(
+      'You can only read an assessment for a class and subject you teach',
     );
   });
 

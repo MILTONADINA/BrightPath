@@ -6,10 +6,14 @@
  */
 import { ForbiddenException } from '@nestjs/common';
 import { RolesGuard } from '../auth/roles.guard';
+import { ErrorCode } from '../common/errors/error-codes';
 import { AttendanceMarkableClassesController } from './attendance-markable-classes.controller';
 import { AttendanceMarkableClassesService } from './attendance-markable-classes.service';
 import { requireAttendanceCaptureGrants } from './attendance-capture-grant.helper';
-import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
+import {
+  loadTeacherAssignedCohortIds,
+  resolveGrantedAttendanceCohort,
+} from './attendance-grant-cohort.helper';
 import {
   OTHER_TEACHER,
   SCHOOL_A,
@@ -95,6 +99,18 @@ async function list(
 
 const ids = (result: { data: { id: string }[] }) =>
   result.data.map((row) => row.id);
+
+/** The role refusal both routes answered before the grant path existed. */
+const roleRefusal = (message: unknown) => ({
+  response: {
+    statusCode: 403,
+    error: 'Forbidden',
+    code: ErrorCode.OPERATION_NOT_PERMITTED,
+    message,
+  },
+});
+const NO_ROLES = 'No roles assigned to this user';
+const WRONG_ROLE = expect.stringContaining('Insufficient permissions.');
 
 describe('FR-002 markable classes for a grant-only teacher', () => {
   it('FR-002 lists exactly their homeroom, section homeroom and subject classes', async () => {
@@ -210,13 +226,80 @@ describe('FR-002 markable classes for a grant-only teacher', () => {
     expect(ids(await list(w))).toEqual(OWN);
   });
 
-  it('FR-002 an impersonated request is refused and reads no grant', async () => {
+  it('FR-002 a grant-only impersonated request is refused and reads no grant', async () => {
     const w = world();
     seedTeacherGrant(w);
-    await expect(list(w, { impersonated: true })).rejects.toThrow(
-      'Role-grant authority is not available while impersonating.',
+    await expect(list(w, { impersonated: true })).rejects.toMatchObject(
+      roleRefusal(NO_ROLES),
     );
     expect(w.db.access_grants.findMany).not.toHaveBeenCalled();
+  });
+
+  it('FR-002 impersonation never admits by grant beside another label', async () => {
+    const w = world();
+    seedLabel(w, 'librarian', SCHOOL_A);
+    seedTeacherGrant(w);
+    await expect(list(w, { impersonated: true })).rejects.toMatchObject(
+      roleRefusal(WRONG_ROLE),
+    );
+    expect(w.db.access_grants.findMany).not.toHaveBeenCalled();
+  });
+
+  it('FR-002 a labelled teacher under impersonation is decided by the role rows', async () => {
+    const w = world();
+    seedLabel(w, 'teacher', SCHOOL_A);
+    seedTeacherGrant(w);
+    expect(ids(await list(w, { impersonated: true }))).toEqual([
+      ...OWN,
+      'class-5-ended',
+    ]);
+  });
+
+  it.each([
+    ['no label', null, NO_ROLES],
+    ['a parent', 'parent', WRONG_ROLE],
+    ['a student', 'student', WRONG_ROLE],
+    ['a librarian', 'librarian', WRONG_ROLE],
+  ])(
+    'FR-002 %s without a grant keeps the role refusal and its registered code',
+    async (_name, role, message) => {
+      const w = world();
+      if (role) seedLabel(w, role, SCHOOL_A);
+      await expect(list(w)).rejects.toMatchObject(roleRefusal(message));
+    },
+  );
+
+  it('FR-005 the class read names the tenant on the class, not only on its year', async () => {
+    const w = world();
+    seedTeacherGrant(w);
+    seedClass(w, { id: 'class-0-foreign', tenant: TENANT_B, school: SCHOOL_A });
+    const foreign = w.db.classes.rows.find((r) => r.id === 'class-0-foreign')!;
+    foreign.academic_years = { tenant_id: TENANT_A, is_current: true };
+    w.db.class_sections.rows.push({
+      id: 'section-pointing-across',
+      class_id: 'class-0-foreign',
+      tenant_id: TENANT_A,
+      class_teacher_id: seedStaff(w),
+    });
+    expect(ids(await list(w))).toEqual(OWN);
+  });
+
+  it('FR-005 the class read names the tenant on the year, not only on the class', async () => {
+    const w = world();
+    seedTeacherGrant(w);
+    seedClass(w, { id: 'class-0-foreign-year', homeroom: seedStaff(w) });
+    const own = w.db.classes.rows.find((r) => r.id === 'class-0-foreign-year')!;
+    own.academic_years = { tenant_id: TENANT_B, is_current: true };
+    expect(ids(await list(w))).toEqual(OWN);
+  });
+
+  it('FR-002 a departed staff record keeps no homeroom class', async () => {
+    const w = world();
+    seedTeacherGrant(w);
+    for (const row of w.db.staff.rows)
+      if (row.user_id === TEACHER) row.deleted_at = new Date();
+    // The live subject assignment is its own relationship and stays.
+    expect(ids(await list(w))).toEqual(['class-3-subject']);
   });
 
   it('INV-TRUTH-001 a failed role read surfaces and is not replaced by the grant', async () => {
@@ -255,5 +338,64 @@ describe('FR-002 markable classes for a grant-only teacher', () => {
     seedLabel(w, 'librarian', SCHOOL_A);
     seedTeacherGrant(w);
     expect(ids(await list(w))).toEqual(OWN);
+  });
+});
+
+describe('FR-005 every read of the own cohort set is bounded', () => {
+  const cohorts = (w: TeacherWorld) =>
+    loadTeacherAssignedCohortIds(w.prisma, TEACHER, TENANT_A, [SCHOOL_A]);
+
+  /** One class that is theirs by assignment, so no case passes on nothing. */
+  function base(): TeacherWorld {
+    const w = teacherWorld();
+    seedClass(w, { id: 'class-mine' });
+    seedAssignment(w, 'class-mine', 'maths');
+    return w;
+  }
+
+  it('FR-005 reads the staff record of the request tenant only', async () => {
+    const w = base();
+    const elsewhere = seedStaff(w, TEACHER, TENANT_B);
+    seedClass(w, { id: 'class-a', homeroom: elsewhere });
+    await expect(cohorts(w)).resolves.toEqual(['class-mine']);
+  });
+
+  it.each([
+    ['of the request tenant', TENANT_B, SCHOOL_A],
+    ['of the granted schools', TENANT_A, SCHOOL_A2],
+  ])('FR-005 reads homeroom classes %s only', async (_name, tenant, school) => {
+    const w = base();
+    seedClass(w, { id: 'class-b', tenant, school, homeroom: seedStaff(w) });
+    await expect(cohorts(w)).resolves.toEqual(['class-mine']);
+  });
+
+  it('FR-005 reads section homerooms of the request tenant only', async () => {
+    const w = base();
+    seedClass(w, { id: 'class-a' });
+    w.db.class_sections.rows.push({
+      id: 'section-of-another-tenant',
+      class_id: 'class-a',
+      tenant_id: TENANT_B,
+      class_teacher_id: seedStaff(w),
+    });
+    await expect(cohorts(w)).resolves.toEqual(['class-mine']);
+  });
+
+  it('FR-005 reads its own homeroom sets in bounded pages and drops none', async () => {
+    const w = teacherWorld();
+    const staff = seedStaff(w);
+    const expected: string[] = [];
+    for (let n = 100; n < 350; n += 1) {
+      seedClass(w, { id: `homeroom-${n}`, homeroom: staff });
+      seedClass(w, { id: `section-${n}` });
+      seedSectionHomeroom(w, `section-${n}`, staff);
+      expected.push(`homeroom-${n}`, `section-${n}`);
+    }
+    expect((await cohorts(w)).sort()).toEqual(expected.sort());
+    for (const [query] of [
+      ...w.db.classes.findMany.mock.calls,
+      ...w.db.class_sections.findMany.mock.calls,
+    ])
+      expect(query?.take).toBeLessThanOrEqual(100);
   });
 });

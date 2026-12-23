@@ -21,6 +21,7 @@ import {
   seedAssignment,
   seedClass,
   seedLabel,
+  seedSectionHomeroom,
   seedStaff,
   seedTeacherGrant,
   teacherRequest,
@@ -306,6 +307,56 @@ describe('FR-007 event feed for a grant-only teacher', () => {
       new Error('grant read unavailable'),
     );
     await expect(poll(w)).rejects.toThrow('grant read unavailable');
+  });
+
+  it('FR-007 withholds a hint filed outside the granted schools, even one addressed to the caller', async () => {
+    const w = world();
+    seedTeacherGrant(w);
+    seedClass(w, { id: 'class-elsewhere', school: SCHOOL_A2 });
+    // The section homeroom read names no school, so the class is in the
+    // cohort set; only the hint's own school keeps it out.
+    seedSectionHomeroom(w, 'class-elsewhere', seedStaff(w));
+    await expect(
+      catchUp(w, () =>
+        register(w, 'class-elsewhere', SCHOOL_A2, TENANT_A, TEACHER),
+      ),
+    ).resolves.toEqual([]);
+  });
+
+  it('FR-007 delivers no homeroom register hint to a departed staff record', async () => {
+    const w = world();
+    seedTeacherGrant(w);
+    seedClass(w, { id: 'class-homeroom', homeroom: seedStaff(w) });
+    for (const row of w.db.staff.rows) row.deleted_at = new Date();
+    await expect(
+      catchUp(w, () => register(w, 'class-homeroom')),
+    ).resolves.toEqual([]);
+  });
+
+  it('FR-007 reads the register of the request tenant only', async () => {
+    const w = world();
+    seedTeacherGrant(w);
+    await expect(
+      catchUp(w, () => {
+        w.db.attendance_records.rows.push({
+          id: 'register-of-another-tenant',
+          tenant_id: TENANT_B,
+          class_id: 'class-own',
+        });
+        publish(w, 'attendance_record', 'register-of-another-tenant', {
+          organization_id: SCHOOL_A,
+          user_id: null,
+        });
+      }),
+    ).resolves.toEqual([]);
+  });
+
+  it('FR-007 another role label keeps the role rows and gains nothing by a teacher grant', async () => {
+    const w = world();
+    seedLabel(w, 'parent', SCHOOL_A);
+    seedTeacherGrant(w);
+    await expect(delivered(w)).resolves.toEqual(['mine', 'letter']);
+    expect(w.db.access_grants.findMany).not.toHaveBeenCalled();
   });
 
   it('FR-007 the labelled teacher is served by the role rows, as before', async () => {

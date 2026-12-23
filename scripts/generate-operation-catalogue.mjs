@@ -451,6 +451,7 @@ export const WITHHELD_CONTROLLERS = new Map([
   ['AuthImpersonationController', 'O-05-2: /auth/impersonation/* is absent from the release-1 build'],
   ['OfflinePreloadController', 'feature 69 FR-001: GET /offline/preload is owned by LmsOfflineManifestController'],
   ['BrowserSupportElevationController', 'SEC-039 / O-05-2: browser support elevation is deliberately not registered in AuthModule; release-1 support stays absent'],
+  ['CommercialPolicyController', 'CTO ruling 2026-12-23: no register row or self sign-up spec line covers commercial-policy drafting; unregistered until a row does'],
 ]);
 
 // Sorts by id (code-unit order) and rejects duplicate ids: an accidental

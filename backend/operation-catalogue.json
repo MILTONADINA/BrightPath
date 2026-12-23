@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:bf632e4dd94837f8ea14c8295bc11496190c7aa33c092ab7d63b9dbefbcddcab",
-  "count": 3339,
+  "digest": "sha256:24627e25cd3d9cb6f994468d900e55f336023a1c87e3b947d45f3307ba256e2c",
+  "count": 3335,
   "unclassified_count": 67,
   "operations": [
     {
@@ -15274,20 +15274,6 @@
       ],
       "public_marker": false,
       "source": "backend/src/tenancy-lifecycle/commercial-offer.controller.ts"
-    },
-    {
-      "id": "backend:GET /api/v1/platform/commercial-policies/:family/drafts",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/platform/commercial-policies/:family/drafts",
-      "owning_module": "commercial-policies",
-      "auth_class": "supabase-session",
-      "guards": [
-        "PlatformOperatorGrantGuard",
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/commercial-policies/commercial-policy.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/platform/coverage/census",
@@ -38084,48 +38070,6 @@
       ],
       "public_marker": false,
       "source": "backend/src/tenancy-lifecycle/commercial-offer.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/platform/commercial-policies/:family/drafts/:draftId/publication",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/platform/commercial-policies/:family/drafts/:draftId/publication",
-      "owning_module": "commercial-policies",
-      "auth_class": "supabase-session",
-      "guards": [
-        "PlatformOperatorGrantGuard",
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/commercial-policies/commercial-policy.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/platform/commercial-policies/cancellation/drafts",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/platform/commercial-policies/cancellation/drafts",
-      "owning_module": "commercial-policies",
-      "auth_class": "supabase-session",
-      "guards": [
-        "PlatformOperatorGrantGuard",
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/commercial-policies/commercial-policy.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/platform/commercial-policies/subscription/drafts",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/platform/commercial-policies/subscription/drafts",
-      "owning_module": "commercial-policies",
-      "auth_class": "supabase-session",
-      "guards": [
-        "PlatformOperatorGrantGuard",
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/commercial-policies/commercial-policy.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/platform/hod-audit/assign",

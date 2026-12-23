@@ -60,15 +60,18 @@ const { AppModule } =
 const CONTROLLERS: Type[] = [
   SignupPersonBffController,
   SchoolStandingController,
-  CommercialPolicyController,
 ];
-const ROUTES = discoverReleaseControllers(CONTROLLERS)
-  .flatMap((controller) =>
-    controller.handlers.flatMap((handler) =>
-      handlerBindings(controller.metatype, handler),
-    ),
-  )
-  .sort();
+const bindingsOf = (controllers: Type[]) =>
+  discoverReleaseControllers(controllers)
+    .flatMap((controller) =>
+      controller.handlers.flatMap((handler) =>
+        handlerBindings(controller.metatype, handler),
+      ),
+    )
+    .sort();
+const ROUTES = bindingsOf(CONTROLLERS);
+/** No register row and no sign-up spec line names these: kept in source, unmounted. */
+const UNMOUNTED = bindingsOf([CommercialPolicyController]);
 
 /** The pending-registration ceremony: the disabled 404, never a 503. */
 const CEREMONY: ReadonlySet<string> = new Set(
@@ -168,8 +171,28 @@ describe('the sign-up modules in the booted application', () => {
     expect(school).toHaveBeenCalledTimes(1);
   });
 
-  it('has ten sign-up routes', () => {
-    expect(ROUTES).toHaveLength(10);
+  it('has six sign-up routes', () => {
+    expect(ROUTES).toHaveLength(6);
+  });
+
+  it('mounts no commercial-policy controller', () => {
+    expect(UNMOUNTED).toHaveLength(4);
+    expect(() =>
+      app.get(CommercialPolicyController, { strict: false }),
+    ).toThrow();
+  });
+
+  it.each(UNMOUNTED)('%s is no route of this application', async (binding) => {
+    const [method, pattern] = binding.split(' ');
+    const path = pattern
+      .replace(':family', 'cancellation')
+      .replace(':draftId', '88888888-8888-4888-8888-888888888888');
+    const server = request(app.getHttpServer());
+    const answer = await (method === 'GET'
+      ? server.get(path)
+      : server.post(path).send({}));
+    // A mounted route answers 401 to this unauthenticated caller.
+    expect(answer.status).toBe(404);
   });
 
   it.each(ROUTES)('%s is refused in a release runtime', async (binding) => {

@@ -67,7 +67,6 @@ import 'package:brightpath_api/src/api/clinical_referrals_api.dart';
 import 'package:brightpath_api/src/api/clinical_screening_api.dart';
 import 'package:brightpath_api/src/api/cohort_exports_api.dart';
 import 'package:brightpath_api/src/api/cohort_profiles_api.dart';
-import 'package:brightpath_api/src/api/commercial_policies_api.dart';
 import 'package:brightpath_api/src/api/communication_api.dart';
 import 'package:brightpath_api/src/api/consents_api.dart';
 import 'package:brightpath_api/src/api/conversations_api.dart';
@@ -616,12 +615,6 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   CohortProfilesApi getCohortProfilesApi() {
     return CohortProfilesApi(dio, serializers);
-  }
-
-  /// Get CommercialPoliciesApi instance, base route and serializer can be overridden by a given but be careful,
-  /// by doing that all interceptors will not be executed
-  CommercialPoliciesApi getCommercialPoliciesApi() {
-    return CommercialPoliciesApi(dio, serializers);
   }
 
   /// Get CommunicationApi instance, base route and serializer can be overridden by a given but be careful,

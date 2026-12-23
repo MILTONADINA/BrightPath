@@ -94,10 +94,12 @@ a file under `docs/product/receipts/`, so only the owner can do it. The exact
 edits are listed under `owner_step` in
 `docs/evidence/signup-integration-r7-report.json`.
 
-Until the row exists, the five sign-up ceremony operations stay out of the
-shared release catalogue, their routes stay unmapped and are not mounted in a
-release-restricted runtime, and `signup.school.open` stays off the single-actor
-list with its proofs kept.
+Until the row exists, the five sign-up ceremony operations are catalogued as
+pending registration and a release-restricted runtime answers each with the
+disabled 404 (supervisor ruling 2026-12-23, confirmed by the owner before
+main). Registering the row alone will not make sign-up serve: it also needs an
+ADR-007 pre-principal admission for the five, with a newly signed artifact and
+manifest.
 
 ## Owner decision
 

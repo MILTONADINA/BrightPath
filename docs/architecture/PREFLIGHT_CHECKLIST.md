@@ -331,15 +331,15 @@ device run; `OWNER` an owner decision or signature. The closer is the first bloc
 | G5.3 | PENDING | No production-build browser purge and no-business-cache run. | `docs/evidence/preflight-v1-classification-20261217.md:92` | record | BROWSER |
 | G5.4 | PENDING | No signed attendance and bulk policy and no 50-learner measurement on a device. | `docs/product/owner-decisions/LB-07-SCHOOL-POLICY.md:7` | source | OWNER |
 | G5.5 | PENDING | No runtime revocation run against a built artifact; it waits on a catalogue decision and the boot policy. | `docs/evidence/preflight-v1-classification-20261217.md:94` | record | OWNER |
-| G5.6 | PENDING | No attended screen-reader, scaling, RTL, reduced-motion or keyboard pass on the enabled screens. | `docs/evidence/preflight-v1-classification-20261217.md:95` | record | DEVICE |
-| G5.7 | PENDING | No owner-approved budgets and no measured run on a low-end Android phone. | `docs/evidence/preflight-v1-classification-20261217.md:96` | record | DEVICE |
+| G5.6 | PENDING | No owner-approved enabled-screen list (G5.1), and so no attended screen-reader, scaling, RTL, reduced-motion or keyboard pass on the enabled screens. | `docs/evidence/preflight-v1-classification-20261217.md:95` | record | OWNER |
+| G5.7 | PENDING | No owner-approved budgets and no measured run on a low-end Android phone. | `docs/evidence/preflight-v1-classification-20261217.md:96` | record | OWNER |
 | G5.8 | PENDING | No approved custody policy; no real-browser loss-disclosure run. | `apps/portal/src/lib/web-session/custody-quarantine.ts:48` | source | OWNER |
 | G6.1 | PENDING | No canonical exact-tree battery receipt. | `docs/evidence/b85-backend-suite/README.md:14` | record | DOCKER |
 | G6.2 | PENDING | 7 of 191 checker invocations have no in-gate mutation proof. | `scripts/check-gate-mutation-proofs.mjs:32` | check | ENG |
 | G6.3 | PENDING | Concurrency, migration and recovery cases need real PostgreSQL. | `docs/evidence/preflight-v1-classification-20261217.md:100` | record | DOCKER |
 | G6.4 | PENDING | 175 assertion-free spec blocks and admitted vacuous tests remain; skip controls are not independently checked. | `backend/.assertion-free-spec-baseline:1` | source | ENG |
 | G6.5 | PENDING | No pnpm-aware pinned SBOM generator decision and no selected candidate. | `docs/evidence/preflight-v1-classification-20261217.md:102` | record | OWNER |
-| G6.6 | PENDING | No candidate, so no independent review of the complete diff. | `docs/evidence/preflight-v1-classification-20261217.md:103` | record | REVIEW |
+| G6.6 | PENDING | No candidate is selected (OWNER-ARTIFACT-001), so no independent review of the complete diff. | `docs/evidence/preflight-v1-classification-20261217.md:103` | record | OWNER |
 | G7.1 | PENDING | Host limits and disposable-instance behaviour cannot be verified without a provisioned host. | `docs/product/owner-decisions/LB-28-HOSTING.md:7` | source | HOST |
 | G7.2 | PENDING | Exact artifact identities are not selected. | `docs/product/owner-decisions/OWNER-ARTIFACT-001.md:7` | source | OWNER |
 | G7.3 | PENDING | Only a local synthetic backup and restore receipt exists. | `docs/ops/recovery-rehearsals/2026-11-28-local-synthetic-backup-restore.json:17` | source | DOCKER |

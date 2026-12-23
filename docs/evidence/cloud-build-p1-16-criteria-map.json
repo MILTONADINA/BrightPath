@@ -882,11 +882,11 @@
       "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:334",
       "disposition": "PENDING",
       "missing": {
-        "text": "No attended screen-reader, scaling, RTL, reduced-motion or keyboard pass on the enabled screens.",
+        "text": "No owner-approved enabled-screen list (G5.1), and so no attended screen-reader, scaling, RTL, reduced-motion or keyboard pass on the enabled screens.",
         "at": "docs/evidence/preflight-v1-classification-20261217.md:95",
         "contains": "| G5.6 |",
         "read_as": "record",
-        "closer": "DEVICE"
+        "closer": "OWNER"
       },
       "existing_titles": {
         "with_row_label": 3,
@@ -908,7 +908,7 @@
         "at": "docs/evidence/preflight-v1-classification-20261217.md:96",
         "contains": "| G5.7 |",
         "read_as": "record",
-        "closer": "DEVICE"
+        "closer": "OWNER"
       },
       "existing_titles": {
         "with_row_label": 0,
@@ -1058,11 +1058,11 @@
       "code": "docs/architecture/PREFLIGHT_CHECKLIST.md:342",
       "disposition": "PENDING",
       "missing": {
-        "text": "No candidate, so no independent review of the complete diff.",
+        "text": "No candidate is selected (OWNER-ARTIFACT-001), so no independent review of the complete diff.",
         "at": "docs/evidence/preflight-v1-classification-20261217.md:103",
         "contains": "| G6.6 |",
         "read_as": "record",
-        "closer": "REVIEW"
+        "closer": "OWNER"
       },
       "existing_titles": {
         "with_row_label": 0,

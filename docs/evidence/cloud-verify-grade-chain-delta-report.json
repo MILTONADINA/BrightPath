@@ -4,7 +4,12 @@
   "base_branch": "feature/j052-publisher-list-20261223",
   "judged_commits": {
     "already_accepted": "936ea7f11c",
-    "unseen": ["d9b8161d5c", "d423439007", "1aa7b09966", "76c8b93981"],
+    "unseen": [
+      "d9b8161d5c",
+      "d423439007",
+      "1aa7b09966",
+      "76c8b93981"
+    ],
     "dev_parent_of_merge": "d01e226abb"
   },
   "criteria": [
@@ -12,7 +17,9 @@
       "criterion": "1. The 19-route proof runs the real guard chain with access_grants rows only.",
       "result": "HOLDS",
       "evidence": [
-        "backend/src/academic-publication/grade-chain-route-admission.spec.ts:101-102 overrides SupabaseGuard only; no authorization guard is replaced; no controller is called directly.",
+        "backend/src/academic-publication/grade-chain-route-admission.spec.ts:102 overrides SupabaseGuard only; no authorization guard is replaced; no controller is called directly.",
+        "Reach of the mocker at :101 (read, not probed): the guards on these routes take only Reflector and PrismaService (school-capability.guard.ts:69-72, roles.guard.ts:120-123, academic-catalogue-operation.guard.ts:35; assessments-list-read.guard.ts:37-39 and grades-assessment-detail-read.guard.ts:38-40 build the two real guards), and the chain services take only PrismaService, which is the spec's store. The mocker supplies GradesService (other routes of grades-verification.controller.ts:44-47); AssessmentsService and GradesAssessmentDetailService are given {} for a second argument that does not decide admission.",
+        "AcademicCatalogueOperationGuard is the release gate: under Jest the runtime is not release-restricted, so it admits (runtime-operation-admission.helper.ts:55-63). Admission from a signed manifest is not exercised by this proof.",
         "backend/src/academic-publication/grade-chain-route-admission.spec.ts:405 asserts user_roles is empty; :407 onwards asserts 19 lines, each with the holder 2xx and the impersonated session 403.",
         "backend/src/academic-publication/grade-chain-on-definition.spec-helper.ts:66-67 sets user_roles = [] and stores only access_grants rows (teacher, school_administrator; SCHOOL; ACTIVE) for both schools.",
         "backend/src/auth/role-grants/school-capability.guard.ts:65-131 and role-grants/school-capability-grants.helper.ts:92-152: the live grant read is predicated on tenant, principal, role, status, effective range, revocation and active school.",
@@ -22,7 +29,7 @@
         "1_real_route": "HOLDS",
         "2_admits_stored_holder": "HOLDS with real guards over an in-memory Prisma stand-in, not Postgres",
         "3_screen_capability_ids": "NOT APPLICABLE (backend proof)",
-        "4_designed_chain_writes_the_record": "HOLDS by shape: the grant rows are seeded in the form POST access/role-grants writes (role-grants.controller.ts:55,80; first-school-role.catalogue.ts:309); this proof does not itself issue them",
+        "4_designed_chain_writes_the_record": "HOLDS by source reading: role-grant-issue.helper.ts:123-137 writes scope_kind SCHOOL, the role and status ACTIVE, as the helper seeds them at :67; first-school-role.catalogue.ts:309-310 has the platform operator grant school_administrator and the administrator grant teacher. The proof seeds the rows and does not itself issue them",
         "5_way_in": "NOT APPLICABLE (backend proof)",
         "6_records_producible_through_product": "NOT JUDGED for seeded prerequisites (teaching assignment, enrolments, term, class, definitions); outside this delta"
       }
@@ -46,11 +53,12 @@
     },
     {
       "criterion": "3. Stand-ins emit only what staging publishes.",
-      "result": "HOLDS against the generated emittable list; the signed staging manifest is not in the repository",
+      "result": "HOLDS against the school role catalogue and the generated emittable list; which ids a signed staging manifest names could not be checked from the repository",
       "evidence": [
         "apps/portal/src/tests/support/capability-stand-in.ts:12 emittable() drops ids not in capability-ids.generated.json.",
         "apps/portal/src/tests/routes/J052-J054.grade-lifecycle-route.test.tsx:119 answers /me/capabilities through emittable().",
-        "apps/portal/src/tests/routes/FR-022.grade-entry-list.test.tsx:62 does not use emittable(); it emits only BP-GRADE-DRAFT-001 and BP-GRADE-SUBMIT-001 (:38-39), both in the list. apps/portal/src/tests/routes/FR-019.grade-list-route.test.tsx:46 also does not; it emits only BP-GRADE-PUBLISH-001 and BP-GRADE-APPROVE-001 (:32, :168), both in the list."
+        "apps/portal/src/tests/routes/FR-022.grade-entry-list.test.tsx:62 does not use emittable(); it emits only BP-GRADE-DRAFT-001 and BP-GRADE-SUBMIT-001 (:38-39), both in the list. apps/portal/src/tests/routes/FR-019.grade-list-route.test.tsx:46 also does not; it emits only BP-GRADE-PUBLISH-001 and BP-GRADE-APPROVE-001 (:32, :168), both in the list.",
+        "The ids these grade-screen stand-ins answer with are in first-school-role.catalogue.ts (report view :222, learner onboard batch :212, grade draft and submit :231-232). SCHOOL_CAPABILITIES is empty at this head, so staging-release-catalogue.adapter.ts:43-46 publishes a school id only if the signed staging manifest names it."
       ],
       "six_points": {
         "3_screen_capability_ids": "HOLDS",

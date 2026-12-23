@@ -422,9 +422,17 @@ A moderation capability gives no wider view on these conversation routes;
 evidence is read under the moderation case and evidence-hold operations (FR-004).
 Stored content, versions and held evidence are not changed.
 
-Not closed by this rule: the push preview written to the recipient's
-notification at send time keeps the first 50 characters of the body. Closing it
-needs a change in the notification module.
+The new-message notification stored for a recipient at send time keeps a preview
+of the body, so it is one of these reads. While the restriction is in force, or
+cannot be decided, the notification list (both routes) and both data exports
+MUST give that notification an empty body. A notification of an unrestricted
+message keeps its preview. The notification records the id of its message, so
+only that message's notification is withheld. A notification stored before it
+did records only its conversation: it is withheld while any message of that
+conversation is under a message-scope restriction in force, because which
+message it previews cannot be decided. Nothing stored is rewritten, so lifting
+the restriction restores the preview. A lookup that fails answers with an error,
+never the stored preview. The push itself carries no message text.
 
 ### FR-023 bounded implementation evidence 2026-12-06
 

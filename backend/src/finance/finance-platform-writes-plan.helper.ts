@@ -1,6 +1,5 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { PAYABLE_SUBSCRIPTION_STATUSES } from './subscription-invoice-lock.helper';
 
 const notFound = () => new NotFoundException('Plan not found');
 
@@ -28,7 +27,9 @@ async function priceListId(
 }
 
 /**
- * A subscription holds the plan, or paying an invoice would move onto it.
+ * A subscription holds the plan, or an invoice that can still be collected
+ * would move a school onto it: the database collects on every state but the
+ * closed ones, and the stored id keeps the case of the request.
  * Deliberately cross-tenant: the price list is global, so any school holds it.
  * Only a yes or no leaves this statement, and no answer counts as in use.
  */
@@ -36,15 +37,17 @@ async function planInUse(
   tx: Prisma.TransactionClient,
   planId: string,
 ): Promise<boolean> {
-  const target = JSON.stringify([
-    { checkout_kind: 'plan_upgrade_v1', target_plan_id: planId },
-  ]);
   const [row] = await tx.$queryRaw<{ used: boolean }[]>(Prisma.sql`
     SELECT EXISTS (SELECT 1 FROM public.tenant_subscription
         WHERE plan_id = ${planId}::uuid)
-      OR EXISTS (SELECT 1 FROM public.subscription_invoices
-        WHERE status IN (${Prisma.join([...PAYABLE_SUBSCRIPTION_STATUSES])})
-          AND line_items @> ${target}::jsonb) AS used`);
+      OR EXISTS (SELECT 1 FROM public.subscription_invoices i
+        CROSS JOIN LATERAL jsonb_array_elements(
+          CASE WHEN jsonb_typeof(i.line_items) = 'array'
+            THEN i.line_items ELSE '[]'::jsonb END) AS item
+        WHERE lower(COALESCE(i.status, 'draft'))
+            NOT IN ('paid', 'cancelled', 'void', 'refunded')
+          AND item->>'checkout_kind' = 'plan_upgrade_v1'
+          AND lower(item->>'target_plan_id') = lower(${planId})) AS used`);
   return row?.used !== false;
 }
 

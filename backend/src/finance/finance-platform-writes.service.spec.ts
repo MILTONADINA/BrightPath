@@ -164,15 +164,10 @@ describe('FinancePlatformWritesService', () => {
     const statement = prisma.$queryRaw.mock.calls[1][0] as Prisma.Sql;
     expect(statement.sql).toContain('FROM public.tenant_subscription');
     expect(statement.sql).toContain('FROM public.subscription_invoices');
-    expect(statement.values).toEqual([
-      'p-1',
-      'pending',
-      'overdue',
-      'partial',
-      JSON.stringify([
-        { checkout_kind: 'plan_upgrade_v1', target_plan_id: 'p-1' },
-      ]),
-    ]);
+    expect(statement.sql).toContain(
+      "NOT IN ('paid', 'cancelled', 'void', 'refunded')",
+    );
+    expect(statement.values).toEqual(['p-1', 'p-1']);
     // No answer is not a free plan.
     prisma.$queryRaw.mockReset();
     prisma.$queryRaw

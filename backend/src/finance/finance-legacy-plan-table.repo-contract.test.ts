@@ -164,25 +164,64 @@ it('FR-034 refuses while a subscription holds the plan or an unpaid invoice targ
       ],
     },
   });
-  for (const status of ['pending', 'partial', 'overdue']) {
+  // Every state the database can still collect on: only cancelled, void,
+  // refunded and paid are closed.
+  for (const status of [
+    'pending',
+    'partial',
+    'overdue',
+    'PENDING',
+    'draft',
+    'sent',
+    null,
+  ]) {
     await db.prisma.subscription_invoices.update({
       where: { id: invoice.id },
       data: { status },
     });
     await expect(remove(held)).rejects.toMatchObject(inUse);
   }
-  // An invoice for one plan holds no other plan.
-  await expect(remove(await create('proof-other'))).resolves.toEqual({
-    success: true,
-  });
-  // A closed invoice moves nobody. (The database keeps 'paid' for an invoice
-  // that its payments cover, so this one is cancelled.)
-  const closed = await db.prisma.subscription_invoices.update({
+  // The checkout stores the id as the request spelled it.
+  await db.prisma.subscription_invoices.update({
     where: { id: invoice.id },
-    data: { status: 'cancelled' },
+    data: {
+      status: 'pending',
+      line_items: [
+        {
+          checkout_kind: 'plan_upgrade_v1',
+          target_plan_id: held.toUpperCase(),
+        },
+      ],
+    },
   });
-  expect(closed.status).toBe('cancelled');
-  await expect(remove(held)).resolves.toEqual({ success: true });
+  await expect(remove(held)).rejects.toMatchObject(inUse);
+  // An invoice for one plan holds no other plan, and only a plan checkout
+  // line holds any.
+  const other = await create('proof-other');
+  await db.prisma.subscription_invoices.update({
+    where: { id: invoice.id },
+    data: {
+      line_items: [
+        { checkout_kind: 'plan_upgrade_v1', target_plan_id: held },
+        { description: 'a note that names a plan', target_plan_id: other },
+      ],
+    },
+  });
+  await expect(remove(other)).resolves.toEqual({ success: true });
+  // A closed invoice moves nobody. (The database keeps 'paid' only for an
+  // invoice that its payments cover, so these are the other closed states.)
+  for (const status of ['cancelled', 'void', 'refunded']) {
+    await db.prisma.plan_catalog.update({
+      where: { id: held },
+      data: { is_active: true },
+    });
+    const closed = await db.prisma.subscription_invoices.update({
+      where: { id: invoice.id },
+      data: { status },
+    });
+    expect(closed.status).toBe(status);
+    await expect(remove(held)).resolves.toEqual({ success: true });
+  }
 });
 
 // The failure is raised in the process, not by the database: the in-process

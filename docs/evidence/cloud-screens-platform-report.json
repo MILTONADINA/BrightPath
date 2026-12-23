@@ -9,10 +9,11 @@
       "title": "Platform performance",
       "status": "NOT CONNECTED",
       "missing": [
-        "No source for latency, request count, error rate, uptime or page load exists. The portal calls GET /platform/performance (apps/portal/src/hooks/usePlatformPerformance.ts:63). No controller serves it and backend/openapi.json does not publish it.",
+        "The screen's data is ruled out by a decided owner decision. LB-26 (docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md:867-875, Option A) allows Vercel runtime logs and metrics with no drain and no export, removes the web-vitals beacon, and measures performance in staging on a named phone. A portal view of API latency and page load has no permitted source.",
+        "The portal calls GET /platform/performance (apps/portal/src/hooks/usePlatformPerformance.ts:63). No controller serves it and backend/openapi.json does not publish it.",
         "GET /health/performance and GET /analytics/performance/metrics are not this data: the first counts slow tenant queries for a school admin label, the second returns database size (backend/src/analytics/stats-metrics.service.ts:51-66).",
-        "The nearest specified source is the operational signal read (feature 08 FR-004, BP-OPS-SIGNAL-001). It can never hold data: see missing_bindings 1 and 2.",
-        "The real operator cannot open /platform-admin/performance (apps/portal/src/routes/platform.routes.tsx:136): no NAV_OPERATION_BINDINGS entry, and a grant-only principal has no role routes."
+        "The operational signal read (feature 08 FR-004, BP-OPS-SIGNAL-001) is not a substitute: it has outcome counts and state age, and no product route found can write its data (missing_bindings 1 and 2).",
+        "The grant-only operator cannot open /platform-admin/performance (apps/portal/src/routes/platform.routes.tsx:136): no NAV_OPERATION_BINDINGS entry and no role routes. Read from code, not run."
       ]
     },
     {
@@ -22,7 +23,8 @@
       "missing": [
         "No operator capability covers it (missing_bindings 4).",
         "No POST /platform/custom-reports route and no custom_reports table. The portal posts to it at apps/portal/src/lib/api/platform/directory-and-reports.ts:181.",
-        "The screen is disabled by a constant (apps/portal/src/pages/platform/CustomReportBuilder.tsx:54) and offers students and staff as data sources (lines 35-36), which the platform operator is denied (features/feature-37-tenant-isolation.md:69, FR-002)."
+        "The screen is disabled by a constant (apps/portal/src/pages/platform/CustomReportBuilder.tsx:54) and offers students and staff as data sources (lines 35-36), which the platform operator is denied (features/feature-37-tenant-isolation.md:69, FR-002).",
+        "The PROVISIONAL grant table has no row for a platform report capability."
       ]
     },
     {
@@ -32,7 +34,8 @@
       "missing": [
         "Same capability gap as J067 (missing_bindings 4).",
         "No POST /platform/custom-reports/:id/run route. The portal posts to it at apps/portal/src/lib/api/platform/directory-and-reports.ts:208.",
-        "GET /platform/custom-reports is admitted by a role label only (backend/src/platform/platform-insights.controller.ts:22 and 63-68) and returns [] with no table behind it (backend/src/platform/platform-insights.service.ts:147-153). The operator bootstrap writes a grant and no role row (backend/src/auth/role-grants/platform-operator-bootstrap.helper.ts:125-135). Read from code, not run."
+        "GET /platform/custom-reports is admitted by a role label only (backend/src/platform/platform-insights.controller.ts:22 and 63-68) and returns [] with no table behind it (backend/src/platform/platform-insights.service.ts:147-153). The operator bootstrap writes a grant and no role row (backend/src/auth/role-grants/platform-operator-bootstrap.helper.ts:125-135). Read from code, not run.",
+        "The route classification keeps GET /platform/custom-reports for the operator only because it 'returns an empty list, reads nothing' (backend/src/common/platform-operator-content-routes.ts:989-993). A run route reading students or staff would be school content under that file's rule."
       ]
     }
   ],
@@ -43,7 +46,8 @@
       "module": "cohort-profiles",
       "token": "COHORT_PROFILE_CAPABILITY_GRANTS (RoleGrantCohortProfilesGrants), capability ops.signal_inventory.approve",
       "where": "backend/src/auth/role-grants/role-grant-module-adapters.ts:30-34 maps only ops.signal.read; backend/src/cohort-profiles/ops-signals.controller.ts:76 asks for the approve capability",
-      "effect": "Nobody can approve a signal inventory through a product route, so no signal can be stored and GET /ops/signals/{journey} has no approved journey to answer."
+      "effect": "As bound today nobody can approve a signal inventory, so GET /ops/signals/{journey} has no approved journey to answer.",
+      "provisional_table": "OWNER-GRANT-001-PROVISIONAL line 743: 'no school grant: platform operator authority only' (line 744 says the same for ops.signal.read). The code binds only the read. Binding the approve write to the operator grant is a capability change, not made here."
     },
     {
       "n": 2,
@@ -51,7 +55,7 @@
       "module": "cohort-profiles",
       "token": "OpsSignalEmitterService",
       "where": "backend/src/cohort-profiles/cohort-profiles.module.ts:52 and 84",
-      "effect": "Provided and exported, injected nowhere: nothing emits a signal."
+      "effect": "No non-test code consumes it, and the web ceremony signals go to a logger (backend/src/auth/web-ceremonies/web-ceremonies.runtime.ts:139). No non-test code writes operational_signal_events except this emitter."
     },
     {
       "n": 3,
@@ -59,7 +63,8 @@
       "module": "audit (feature 55)",
       "token": "API_PROVIDER_OBSERVABILITY_GRANTS['ops.signals.read']",
       "where": "backend/src/common/capabilities/api-provider-observability.capabilities.ts:36",
-      "effect": "Empty holder list: GET /ops/signals refuses everyone, so the screen cannot be bound to it."
+      "effect": "Empty holder list: GET /ops/signals refuses everyone, so the screen cannot be bound to it.",
+      "provisional_table": "No row for ops.signals.read."
     },
     {
       "n": 4,
@@ -67,7 +72,8 @@
       "module": "role-grants",
       "token": "ROLE_CAPABILITIES.platform_operator",
       "where": "backend/src/auth/role-grants/first-school-role.catalogue.ts:186-195",
-      "effect": "None of the operator's eight ids covers defining or running a report. BP-REPORT-VIEW-001 is held by school_administrator only (line 222). The screen has no BP-* id it could ask GET /me/capabilities for."
+      "effect": "None of the operator's eight ids covers defining or running a report. BP-REPORT-VIEW-001 is held by school_administrator only (line 222). The screen has no BP-* id it could ask GET /me/capabilities for.",
+      "provisional_table": "No row for a platform report capability."
     }
   ],
   "spec_map": [],
@@ -75,7 +81,7 @@
   "design_choices": [
     "Did not re-point the performance screen at GET /ops/signals/{journey}: it would duplicate /platform-admin/signals, carries no latency or uptime, and no journey can be approved.",
     "Did not build custom report routes behind PlatformOperatorGrantGuard alone: the routed screen would still be closed to the grant-only operator, and the work has no requirement id or feature spec.",
-    "Did not add a request telemetry table or interceptor: it would collect telemetry outside the approved inventory rule of feature 08 FR-004."
+    "Did not add a request telemetry table or interceptor: LB-26 (decided) limits the release to Vercel logs and metrics plus scrubbed error reports."
   ],
   "owner_questions": [
     {
@@ -87,20 +93,22 @@
       "default_taken_PROVISIONAL": "No (feature 37 FR-002). A later build should offer control-plane sources only: tenants, subscriptions, platform invoices."
     },
     {
-      "question": "Is request telemetry (latency, errors, uptime) approved to be collected and stored, and under which inventory and retention?",
-      "default_taken_PROVISIONAL": "No collection."
+      "question": "LB-26 rules out the data the performance screen shows. Retire the screen, re-scope it to recorded performance budgets (feature 08 FR-002), or amend LB-26?",
+      "default_taken_PROVISIONAL": "LB-26 stands. Nothing is collected and the screen is unchanged."
     },
     {
-      "question": "Who approves operational signal inventories (ops.signal_inventory.approve)?",
-      "default_taken_PROVISIONAL": "Nobody, unchanged."
+      "question": "May ops.signal_inventory.approve be bound to the live platform operator grant, as the PROVISIONAL table line 743 indicates, and under which operation id?",
+      "default_taken_PROVISIONAL": "Not bound."
     }
   ],
   "provisional_note": "The rules ask to mark PROVISIONAL defaults in the piece's spec file. These items have no spec file, so the marks are here only.",
   "changed_assertions": [],
-  "commits": [],
-  "commits_note": "One commit: this report.",
+  "commits": [
+    "65f84354 docs(evidence): platform screens J056, J067, J068 stopped on missing bindings"
+  ],
+  "commits_note": "Plus one follow-up commit that corrects this report.",
   "owner_must_add": [
-    "J056: an approved clause for performance telemetry (fields, redaction, retention), a holder for ops.signal_inventory.approve, and a caller of the emitter. Then the route, the screen and a binding of /platform-admin/performance to BP-OPS-SIGNAL-001.",
+    "J056: a decision to retire or re-scope the screen, or an amendment of LB-26. A re-scope to performance budgets needs a read route (only POST /profile/budgets is specified, feature 08 API table) and a binding of profile.budget.record, which the code does not bind today.",
     "J067, J068: a requirement id, a feature spec and an operator capability. Then an additive migration after 20261223210000, create and run routes admitted by a live platform grant, the OpenAPI and operation catalogue join step, and a binding for /platform-admin/reports."
   ],
   "seen_and_not_fixed": [

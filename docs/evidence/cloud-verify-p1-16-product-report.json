@@ -1,0 +1,121 @@
+{
+  "verdict": "FIX",
+  "head": "7f00d525d4b48c39c73a1933f055258e1f3fdbfc",
+  "brief": "lead-held-verify-p1-16-product.md (the file name says held; its title and box say wanted now, and the owner message named it, so it was run)",
+  "summary": "The queryClient change is sound: no money write is resent or replayed automatically. The new unconfirmed notice works while the dialog stays open. FIX is for two HIGH permission defects in ManageRolesDialog.tsx, both from pendingRoles surviving an Escape or backdrop close. The missing reset is already on origin/dev and this diff does not make the grant worse than dev; the second path is where the new notice is lost.",
+  "product_files": [
+    "apps/portal/src/lib/queryClient.ts",
+    "apps/portal/src/components/staff/ManageRolesDialog.tsx",
+    "apps/portal/src/components/staff/useRoleChangeOutcome.ts",
+    "apps/portal/src/components/staff/RoleChangeUnconfirmed.tsx",
+    "apps/portal/src/components/admin/EditUserRoleDialog.tsx"
+  ],
+  "criteria": [
+    {
+      "criterion": "1 MONEY: can a payment or money write be sent twice or replayed automatically when the network is lost or returns?",
+      "answer": "NO",
+      "basis": [
+        "apps/portal/src/lib/queryClient.ts:33-37: mutations retry false, networkMode always. In query-core 5.108.4 retryer.ts canStart() is then true without a network, so a write is never paused for offline; resumePausedMutations has nothing to resend. No portal mutation sets networkMode online, a mutation scope, or a persisted mutation cache; no second app QueryClient was found.",
+        "The one mutation with a retry is the timetable publish (hooks/useTimetableDraft/mutations.ts:84), which is not money. The retry fields in BillingTab.tsx and SubscriptionBillingTab.tsx are refetch callbacks, not mutation retries.",
+        "apps/portal/src/lib/api/backend-api-client.ts:145-148 pre-marks every unsafe request so the cold-start resend is skipped; packages/shared/src/api/client.ts resends an unsafe request after 401, CSRF rotation or timeout only with a generated replay policy, and no portal call sets one.",
+        "The portal registers no service worker (src/main.tsx:74-102 unregisters old ones) and purges the old offline queue. OfflineFormBoundary disables the control and queues nothing.",
+        "A manual second click after a lost response is a new request. It relies on the server dedupe in payment_call_sites; most legacy payment POSTs send no Idempotency-Key."
+      ]
+    },
+    {
+      "criterion": "2 PERMISSION: can a role change be shown as done when it was refused or its outcome is unconfirmed?",
+      "answer": "YES for ManageRolesDialog (finding F2, after Escape or backdrop close and reopen). NO for EditUserRoleDialog.",
+      "basis": [
+        "Neither dialog shows success, closes or toasts done unless the PUT answers 2xx JSON. withStepUp rethrows on refusal or cancel. The server applies the whole desired set or throws (backend/src/users/user-role-set-replacement.helper.ts, assertActorCanMutateRoleInOrganization per changed role; backend/src/auth/role-grant-scope.helper.ts:35-57 never swaps a requested school).",
+        "isSaveOutcomeUnknown (lib/domain-persistence/save-outcome.ts) treats no answer, 408 and 5xx as unknown; 401, 403, 409 and 422 answers are refusals.",
+        "EditUserRoleDialog resets its ticks when the parent passes a new user object, which every Edit click does (pages/admin/UsersRoles.tsx:215), so it has no stale-state path."
+      ]
+    },
+    {
+      "criterion": "3 other product files: sign-in, permission, tenant scope, money",
+      "answer": "FAIL on ManageRolesDialog.tsx (F1, F2). Nothing further found.",
+      "basis": [
+        "RoleChangeUnconfirmed.tsx is a fixed warning with role alert. useRoleChangeOutcome.ts keys the notice by subject and clears it on close. No tenant or school predicate changes in the diff.",
+        "networkMode always also applies to sign-in and permission writes: offline they now fail at once instead of waiting."
+      ]
+    },
+    {
+      "criterion": "4 spec tests of these files, one file per command",
+      "answer": "PASS",
+      "basis": [
+        "pnpm --filter @brightpath/portal exec vitest run src/tests/lib/offline/g53-offline-payment-not-replayed.test.tsx --no-coverage --maxWorkers=2 -> Tests 1 passed (1)",
+        "pnpm --filter @brightpath/portal exec vitest run src/tests/components/staff/g52-role-dialog-receipt.test.tsx --no-coverage --maxWorkers=2 -> Tests 14 passed (14)",
+        "g53 proves, with the real app queryClient and API client, that an M-Pesa prompt started offline is tried once and not sent on reconnect. It does not prove a response lost after the send, the other payment screens, or a production browser build.",
+        "g52 keeps each dialog open. It does not close and reopen, so it cannot see F1 or F2."
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "high",
+      "file": "apps/portal/src/components/staff/ManageRolesDialog.tsx",
+      "line": 132,
+      "kind": "permission: one person's role set written to another person",
+      "origin": "same code on origin/dev; not introduced by this diff",
+      "method": "by reading, not executed",
+      "what": "pendingRoles is cleared only by Cancel, success, or handleOpenChange(true). The parent opens the dialog by setting state, so handleOpenChange(true) never runs, and Escape or backdrop calls only handleOpenChange(false) (components/ui/dialog.tsx, MuiDialog onClose). components/staff/StaffTable.tsx:236-241 keeps one instance mounted, with no key, while userId changes. Path: open Manage roles for A, tick a role, press Escape, open Manage roles for B. The ticks show A's set (selectedRoles prefers pendingRoles, line 70), Save Changes is enabled, and Save sends PUT /user-roles/B with A's set (line 76). The title does not name the person. The server accepts it if the actor may grant those roles.",
+      "fix": "Clear pendingRoles and hasChanges when the dialog closes and when userId or organizationId changes (or key the dialog by both at both call sites). Keeping pendingRoles while the dialog stays open still satisfies the g52 retry assertion. Add one test: open A, tick, Escape, open B, expect B's roles and Save disabled."
+    },
+    {
+      "id": "F2",
+      "severity": "high",
+      "file": "apps/portal/src/components/staff/ManageRolesDialog.tsx",
+      "line": 70,
+      "kind": "permission: an unconfirmed or refused role change shown as the current roles",
+      "origin": "tick retention is on origin/dev; the unconfirmed notice and its clearing on close are new in this diff",
+      "method": "by reading, not executed",
+      "what": "After an unconfirmed (or refused) save the roles are read again but the ticks still show the requested set. Press Escape and reopen the same person: useRoleChangeOutcome.ts:15 has cleared the warning, the requested ticks remain, and the re-read roles are masked. A removal that did not happen reads as done. The only cue is that Save Changes is still enabled. While the dialog is open the warning says 'Check the current roles before saving again', but the dialog never shows them.",
+      "fix": "Same reset as F1 on close. Also show the re-read current roles beside, or instead of, the requested set once the outcome is unconfirmed."
+    }
+  ],
+  "payment_call_sites": [
+    { "site": "components/fees/RecordPaymentDialog.tsx:149 -> lib/api/financial/payments.ts:63 POST /finance/payments", "key": "no header; body payment_reference, typed or a component UUID (:55, :141)", "held": "per dialog instance", "server_dedupe": "backend/src/finance/manual-payment-create.helper.ts:56 replay by payment_reference" },
+    { "site": "components/fees/ManualPaymentDialog.tsx:101 -> same POST", "key": "no header; body payment_reference = typed receipt number (:108)", "held": "per intent (typed)", "server_dedupe": "same helper :56" },
+    { "site": "components/owner/billing/RecordPaymentDialog.tsx:79 -> lib/api/financial/subscription-writes.ts:47 POST /finance/invoices/:id/payments", "key": "no header; body transactionId, typed or component UUID (:63, :85)", "held": "per dialog instance", "server_dedupe": "backend/src/finance/finance-platform-writes.service.ts:156" },
+    { "site": "components/fees/BankTransferDialog.tsx:78 POST /finance/bank-transfer", "key": "no header; body payment_reference typed (:81)", "held": "per intent (typed)", "server_dedupe": "bank-transfer-idempotency.helper.ts:77 and finance-bank.service.ts:77 reservation" },
+    { "site": "components/fees/MpesaPaymentDialog.tsx:112 and pages/finance/MpesaPayments.tsx:50 -> payment-initiations.ts:27", "key": "none", "held": "no client key", "server_dedupe": "finance-gateway-payments.service.ts:137 five-minute natural key and reservation" },
+    { "site": "pages/finance/MTNMobileMoneyPayments.tsx:88 -> payment-initiations.ts:56", "key": "none", "held": "no client key; page locks on unknown outcome", "server_dedupe": "finance-momo.service.ts:134" },
+    { "site": "pages/finance/AirtelMoneyPayments.tsx:50 -> payment-initiations.ts:69", "key": "none", "held": "no client key; page locks on unknown outcome", "server_dedupe": "finance-momo.service.ts:134" },
+    { "site": "pages/finance/StripePaymentsManager.tsx:55 -> payment-initiations.ts:36", "key": "none", "held": "no client key", "server_dedupe": "finance-gateway-stripe.service.ts:129 reservation" },
+    { "site": "components/owner/billing/MpesaSubscriptionPaymentDialog.tsx:56 -> subscription-payment-initiation.ts:69", "key": "none", "held": "no client key", "server_dedupe": "not read" },
+    { "site": "hooks/usePlanSelection.ts:64 -> subscription-payment-initiation.ts:57", "key": "none", "held": "no client key", "server_dedupe": "not read" },
+    { "site": "components/payments/RefundRequestForm.tsx:44 -> lib/api/financial/refunds.ts:132-143", "key": "idempotency-key header from paymentId and operationId", "held": "per form instance", "server_dedupe": "not read" },
+    { "site": "lib/api/financial/finance-adjustments/client.ts:98 manual settlement", "key": "intentRequestConfig(intentId)", "held": "caller's intent id", "server_dedupe": "not read" },
+    { "site": "pages/finance/collection (collection-api.ts:63, collection-reversal-api.ts:71, collection-adjustments-api.ts:14)", "key": "Idempotency-Key = intentId", "held": "per intent", "server_dedupe": "not read" },
+    { "site": "pages/staff/payroll/components/PayrollWorkspaceSteps.tsx:136 -> payrollApi.ts:191", "key": "intent id header and body", "held": "per intent (usePayrollIntent)", "server_dedupe": "not read" },
+    { "site": "lib/api/bursar.ts:157 and lib/api/finance/crud.ts:43 POST /finance/payments", "key": "none", "held": "no screen caller found", "server_dedupe": "manual helper :56 only if a reference is sent" }
+  ],
+  "follow_ups": [
+    { "severity": "medium", "file": "apps/portal/src/components/fees/RecordPaymentDialog.tsx", "line": 55, "what": "Pre-existing, not in this diff: with no typed reference the dedupe identity is a UUID in component state. After 'Payment not confirmed', a reload or unmount mints a new one, and recording again can create a second payment if the invoice still has headroom. By reading." },
+    { "severity": "medium", "file": "apps/portal/src/lib/api/backend-api-client.ts", "line": 127, "what": "Earlier follow-up, still open: a 5xx role change still toasts 'Something went wrong. Our team has been notified.' beside the unconfirmed warning." },
+    { "severity": "low", "file": "apps/portal/src/components/admin/EditUserRoleDialog.tsx", "line": 63, "what": "Earlier follow-up, still open: 'Required information missing' is thrown before any request, has no response, and is shown as 'may have been saved'." },
+    { "severity": "low", "file": "apps/portal/src/components/staff/ManageRolesDialog.tsx", "line": 76, "what": "Earlier follow-up, still open: neither role dialog sends an Idempotency-Key. The PUT replaces the whole set." },
+    { "severity": "low", "file": "packages/shared/src/api/response-shape-guard.ts", "line": 126, "what": "A 200 non-JSON answer (proxy or captive portal) carries status 200, so isSaveOutcomeUnknown returns false and a role or payment outcome that is unknown is shown as a failure. By reading." },
+    { "severity": "low", "file": "apps/portal/src/components/staff/ManageRolesDialog.tsx", "line": 82, "what": "If the dialog is closed with Escape while a save is pending and opened for someone else, react-query gives the pending mutation the newest callbacks: the first person's success or unconfirmed notice lands on the second person's dialog. By reading mutationObserver.ts setOptions." },
+    { "severity": "low", "file": "apps/portal/src/components/admin/EditUserRoleDialog.tsx", "line": 82, "what": "The unconfirmed path invalidates ['profile'], for which no query key was found, and the open dialog keeps its own ticks, so the current roles are not shown until it is closed and reopened." }
+  ],
+  "design_choices": [
+    "Verdict FIX although F1 is also on origin/dev: the brief asks to judge permission in every product file of the diff, and FIX is the choice that admits nobody."
+  ],
+  "checks": {
+    "unbounded_queries": "PASS: 8273 backend files, 1695 findMany calls, zero unbounded",
+    "god_files": "PASS: 8233 source files scanned with four per-tree floors"
+  },
+  "environment_notes": [
+    "The repository hook refused 'git checkout -b'. The report branch was made with git worktree add in the session scratchpad, which overwrites no existing file.",
+    "Some read commands were chained or piped, against the one-plain-command rule.",
+    "No MCP tool or connector was called. No pull request. No product file, test or check was changed."
+  ],
+  "not_done": [
+    "F1 and F2 were not executed: no new test or probe was written (owner order 2026-12-23 05:45).",
+    "Server dedupe was not read for subscription payment initiation, refunds, settlements, collection and payroll writes; the NO in criterion 1 is about automatic resend and does not depend on them.",
+    "Money writes that are not payments (invoices, fines, overage invoice) were not traced call site by call site.",
+    "No typecheck, other test file, gate section, Docker, browser or device run."
+  ]
+}

@@ -1,0 +1,212 @@
+{
+  "verdict": "PARTIAL",
+  "branch": "feature/cloud-wave-n-20261222",
+  "base": "feature/b86-base-progression-20261222 at 3b58406316df373471ca3150bde16b8a9149e831",
+  "merges": "origin/chore/b85-cloud-base-20261222 and origin/feature/approver-grants-20261222 both answered \"Already up to date\": the base already holds them, so there is no merge commit and no conflicted file.",
+  "items": {
+    "J165": {
+      "status": "PARTIAL",
+      "connected": [
+        "Draft, approve, list and read are served by ProgressionPolicyModule, which AppModule imports through WaveNWiringModule.",
+        "Approval is bound to the school-named approver grant (family progression.policy) through NamedApproverService; the drafter is recorded and refused.",
+        "All four routes are refused in a release runtime and by the feature operation guard."
+      ],
+      "missing": [
+        "No production caller can draft, even once admitted: drafting (backend/src/learner-membership/progression-policy-versions.service.ts:53) and reading (progression-policy-read.helper.ts:25 and :51) need the progression.policy.approve grant, issued only by nameApprover (service.ts:79), which has no route and whose parent grant progression.policy.approver.issue nothing issues.",
+        "Two-connection real-database proof: needs Docker.",
+        "Release catalogue entries: none, no register row (backend/src/release-catalogue/fragments/wave-n.entries.ts:16).",
+        "Public contracts not regenerated (backend/openapi.json, operation catalogue, packages/**).",
+        "Screens: a later round; there are none."
+      ]
+    }
+  },
+  "base_tests_before_any_change": [
+    "progression-policy-publication.spec.ts: Tests: 16 passed, 16 total",
+    "progression-batch-item.helper.cov.spec.ts: Tests: 14 passed, 14 total",
+    "learner-membership-transition.helper.cov.spec.ts: Tests: 3 passed, 3 total"
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "feature-22 FR-012 policy publication (J165)",
+      "test": "backend/src/learner-membership/progression-policy-publication.spec.ts (whole file)",
+      "red": "Tests: 13 failed, 8 passed, 21 total (run with the NamedApproverService constructor parameter already in the working tree, uncommitted; commit 748f15ad does not hold it)",
+      "green": "Tests: 21 passed, 21 total",
+      "code": "progression-policy-versions.service.ts, progression-policy-effect.helper.ts"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "feature-22 FR-012 policy publication (J165)",
+      "test": "backend/src/wiring/wave-n.wiring.module.spec.ts",
+      "red": "Tests: 3 failed, 3 total (and 1 failed, 2 passed with the module written and AppModule not yet importing it)",
+      "green": "Tests: 3 passed, 3 total",
+      "code": "backend/src/wiring/wave-n.wiring.module.ts, backend/src/app.module.ts"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "feature-22 FR-012 (a) to (e)",
+      "test": "backend/src/learner-membership/progression-policies.http.spec.ts",
+      "red": "Tests: 12 failed, 12 total",
+      "green": "Tests: 12 passed, 12 total",
+      "code": "progression-policies.controller.ts, dto/progression-policy.dto.ts, progression-policy-actor.helper.ts, progression-policy-read.helper.ts"
+    },
+    {
+      "criterion": "AC3 (real engine, added after the code)",
+      "clause": "feature-22 FR-012 (a), (b)",
+      "test": "backend/src/learner-membership/progression-policies.repo-contract.test.ts",
+      "red": "mutation drafted_by: null in the service: Tests: 1 failed, 1 total",
+      "green": "Tests: 1 passed, 1 total (PGlite with the whole migration chain, real PrismaService, one connection)",
+      "code": "progression-policy-versions.service.ts, supabase/migrations/20261223060700_progression_policy_drafter.sql"
+    },
+    {
+      "criterion": "AC3 (session refusals, added after the code)",
+      "clause": "feature-22 FR-012 (d)",
+      "test": "backend/src/learner-membership/progression-policy-actor.helper.spec.ts",
+      "red": "five mutations (support actor, impersonation session, other subject, other tenant, no school), each: Tests: 1 failed, 6 passed, 7 total",
+      "green": "Tests: 7 passed, 7 total",
+      "code": "progression-policy-actor.helper.ts"
+    },
+    {
+      "criterion": "AC3 (database)",
+      "clause": "feature-22 FR-012 (b)",
+      "test": "node docs/evidence/b86-wave-n-persistence.mjs",
+      "red": "argument 20261222171000_school_named_approver_grants.sql: AssertionError on the Prisma column comparison (drafted_by absent)",
+      "green": "738 migrations, six PASS lines",
+      "code": "supabase/migrations/20261223060700_progression_policy_drafter.sql, backend/prisma/schema.prisma"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "feature-22 FR-005",
+      "test": "backend/src/learner-membership/progression-policies.release-gate.spec.ts",
+      "red": "Tests: 13 failed, 13 total",
+      "green": "Tests: 13 passed, 13 total (each refusal paired with a planted entry that admits the same route)",
+      "code": "progression-policies.controller.ts, progression-policy.module.ts"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "feature-22 FR-012 policy publication (J165)",
+      "test": "backend/src/wiring/wave-n.fragment.repo-contract.test.ts",
+      "red": "Tests: 3 failed, 1 passed, 4 total (the passing one exercises the checker on a planted entry)",
+      "green": "Tests: 4 passed, 4 total",
+      "code": "backend/src/release-catalogue/fragments/wave-n.entries.ts"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "feature-22 FR-012 policy publication (J165)",
+      "test": "backend/src/wiring/wave-n.criteria-map.repo-contract.test.ts",
+      "red": "Tests: 1 failed, 1 passed, 2 total (the passing one exercises the checker on a planted entry)",
+      "green": "Tests: 2 passed, 2 total",
+      "code": "docs/evidence/b86-wave-n-criteria-map.json"
+    },
+    {
+      "criterion": "BP-GLOBAL-AC-002 for the new module",
+      "clause": "feature-22 FR-002",
+      "test": "backend/src/learner-membership/progression-policies.dto.spec.ts",
+      "red": "Tests: 2 failed, 2 total; later for response projection: 1 failed, 2 passed, 3 total",
+      "green": "Tests: 3 passed, 3 total",
+      "code": "dto/progression-policy.dto.ts, progression-policies.controller.ts"
+    }
+  ],
+  "other_runs_green": [
+    "tsc --noEmit --incremental false at ccd44712: exit status 0",
+    "eslint on each changed TypeScript file: clean",
+    "check-backend-jest-mount-scope.mjs: PASS",
+    "module-progression-persistence.mjs: PASS lines through \"direct authenticated policy-intent access refused\"",
+    "feature-22 specs that read changed files: FR-002 dto 17, FR-003 9, FR-005 46, module.cov 1, proofs FR-006 3, FR-005 1, endpoint inputs 1, FR-008 repo-contract 1; all passed",
+    "app.module.spec.ts 19 passed",
+    "route-wide censuses passed: controller-contract-invariants, controller-dto-swagger-coverage, unguarded-route-census, fr-001-route-inventory, fr-005-endpoint-conformance, fr-014-list-pagination-caps, api-dto-errors-contract, controller-response-schema-invariant, authority-field-declaration-truth, openapi-projected-response, response-projection-wiring, response-projection-route-wide, graph-transport-acceptance, separation-of-duty.census, release-catalogue-first-school, two sync online-only specs",
+    "check-controller-dto-bindings, check-openapi-response-schemas, check-migration-rls, check-migration-order, check-migration-review, check-migration-only-ddl, security-inventories --check, vendor-backend-jest-inputs --check: PASS"
+  ],
+  "changed_assertions": {
+    "file": "backend/src/learner-membership/progression-policy-publication.spec.ts",
+    "changes": [
+      {
+        "old": "every approve call, successful or refused for a domain reason, made by f.actor, who also drafted: f.service.approve(f.actor, ...)",
+        "new": "made by a second, school-named person of the same school: f.approve(...); expected results and codes unchanged"
+      },
+      {
+        "old": "expect(first.has_more).toBe(true)",
+        "new": "expect(first).toMatchObject({ next_cursor: 1, complete: false })"
+      },
+      {
+        "old": "list(f.actor, 100, 1) matches { has_more: false }",
+        "new": "matches { next_cursor: null, complete: true }"
+      },
+      {
+        "old": "audit progression.policy.approved: user_id f.actor.actorId",
+        "new": "user_id f.approver.actorId (drafted stays f.actor.actorId)"
+      },
+      {
+        "old": "intent row for operation approve: actor_id f.actor.actorId",
+        "new": "actor_id f.approver.actorId (draft stays f.actor.actorId)"
+      }
+    ],
+    "fixture": "uses testing/progression-policy-world.ts for organizations and people and resolves the now request-scoped publisher with a tenant on the request; no other existing test file changed"
+  },
+  "commits": [
+    "441e4055 spec(progression): FR-012 policy publication by a school-named approver (J165)",
+    "748f15ad test(progression): failing proofs for J165 publication routes, named approver and wave n wiring",
+    "2eae8464 feat(progression): serve the policy lifecycle, approved only by a school-named approver (J165)",
+    "f481bd36 feat(wiring): connect wave n (J165 progression policy publication) to the application",
+    "4d50be2b fix(progression): project policy responses onto their published views; read the criteria map by shape",
+    "d2b22102 test(progression): refuse every session that is not the school's own person",
+    "ccd44712 test(progression): prove a school-named approval on PostgreSQL with the whole migration chain",
+    "then the commit that adds this report"
+  ],
+  "connecting_commit_note": "f481bd36 only adds the aggregate to app.module.ts. It is not the last commit: 4d50be2b, d2b22102 and ccd44712 follow it with a fix and tests found by review, inside the lane.",
+  "design_choices": [
+    "A new ProgressionPolicyModule, not LearnerMembershipModule: registering the routes there moves the pinned controller, route and path counts and the generated-projection proof of feature 22. The publisher's registration moved with it. Feature 22's own proofs therefore do not see these routes: FR-002 is replaced by progression-policies.dto.spec.ts, FR-005 by progression-policies.release-gate.spec.ts; nothing replaces the FR-008 projection proof until the contracts are regenerated.",
+    "Only approval moved to the named approver. Draft, list and read keep the branch's progression.policy.approve grant: no requirement names who drafts, and the brief keeps the branch's issue path.",
+    "The drafter is a new nullable column, drafted_by, with a database check that refuses approver equal to drafter. Drafts made before it have no author and are refused APPROVER_WORK_AUTHOR_UNKNOWN; they must be redrafted.",
+    "The caller is asked to be a named approver before any draft is read, so a person who is not named learns nothing. A drafter who is not named therefore gets APPROVER_NOT_NAMED, a named drafter APPROVER_OWN_WORK.",
+    "The school is the server-resolved leaf school of the request; an impersonated session is refused on all four routes.",
+    "Draft and approve responses are projected onto the published view, so the record block the publisher returns is not sent over HTTP; it stays in the intent row and the audit. The HTTP spec does not install the response interceptor, so this is checked by metadata only.",
+    "The list cursor is the last version number.",
+    "The four operation ids publish no capability and own no register row, so activationBlockers refuses to admit them. common/capabilities/learner-membership.capabilities.ts (outside the lane) has no progression.policy.approve to publish.",
+    "nameApprover (the duplicate naming path, for the CTO) is unchanged and now gates drafting and reading only."
+  ],
+  "owner_must_add": [
+    {
+      "command": "node scripts/check-openapi-freshness.mjs",
+      "last_line": "  generated:     \"/api/v1/progression/policy-versions\": {",
+      "needed": "FAIL, backend/openapi.json is stale: regenerate on the merge path, then node scripts/shared-ts-projection.mjs --write (its --check passes today only against the stale openapi.json)."
+    },
+    {
+      "command": "node scripts/generate-operation-catalogue.mjs --check",
+      "last_line": "STALE: backend/operation-catalogue.json does not match source",
+      "needed": "Regenerate. A scratch export has 3330 entries against 3326 tracked, the four new being these routes."
+    },
+    {
+      "command": "node scripts/check-release-catalogue.mjs",
+      "last_line": "release-catalogue: entries=176 failures=0 catalogue_unmapped_binding_total=3066 unmapped_new=0 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline)",
+      "needed": "Green only because the inventory is stale. Once regenerated, expect (not run) four new unmapped bindings: POST /api/v1/progression/policy-versions, POST /api/v1/progression/policy-versions/:id/approve, GET /api/v1/progression/policy-versions, GET /api/v1/progression/policy-versions/:id. They need a register row and entries, or a baseline decision."
+    },
+    {
+      "command": "bash scripts/mobile-dart-sdk.sh --check",
+      "last_line": "FAIL: dart is required to run build_runner",
+      "needed": "Not checked here; expect staleness after openapi.json is regenerated."
+    },
+    {
+      "command": "bash packages/dart-sdk/tool/regenerate_contract_apis.sh --check",
+      "last_line": "FAIL: dart is required to verify the complete legacy Dart SDK",
+      "needed": "Not checked here; expect staleness after openapi.json is regenerated."
+    },
+    {
+      "file": "backend/src/release-catalogue/release-catalogue.entries.ts and scripts/check-release-catalogue.mjs",
+      "needed": "Loader change before any fragment entry counts: neither the checker nor the runtime reads fragments/. The checker refuses runtime imports in the entries file, so it must evaluate the fragments itself and the catalogue module must concatenate them. The fragment is empty, so nothing is lost today."
+    }
+  ],
+  "picks_for_the_owner": [
+    "Who drafts and reads a policy version: keep the progression.policy.approve grant and give it an issuer, use the school's named approvers for the family, or name a drafting capability. Today no production path issues the grant.",
+    "Whether a named approver may read the draft they are asked to approve without also holding the drafting grant; today they cannot list or read it.",
+    "Whether to retire the branch's own approver-issue path now that it no longer approves anything.",
+    "Whether policy publication gets its own requirement register row, which the catalogue entries need."
+  ],
+  "not_done": [
+    "Two-connection real-database proof (concurrent approve, revocation in flight): Docker, for the merge path.",
+    "Canonical backend verification, the full backend suite, coverage and scripts/ci-local-gates.sh: not run.",
+    "Semgrep ratchet: not run.",
+    "Screens, catalogue entries and regenerated public contracts.",
+    "Nothing was admitted, enabled or activated; no pull request; only feature/cloud-wave-n-20261222 was pushed."
+  ]
+}

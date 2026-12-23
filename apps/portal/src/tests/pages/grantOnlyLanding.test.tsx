@@ -20,6 +20,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { CapabilityProjection } from '@/components/navigation/capability-projection/capabilityProjection.types';
 import { untrustedReadView } from '@/components/navigation/capability-projection/capabilityProjectionClient';
+import { grantHomeRoute } from '@/components/navigation/capability-projection/grantRouting';
 
 const state = vi.hoisted(() => ({
   projection: { status: 'loading' } as CapabilityProjection,
@@ -44,8 +45,9 @@ const SCHOOL_ADMIN_GRANT = ready([
 ]);
 // A live teacher grant: both operations have a bound portal screen.
 const TEACHER_GRANT = ready(['BP-ATTENDANCE-SESSION-001', 'BP-GRADE-DRAFT-001']);
-// A live grant whose operation no portal screen is bound to.
-const UNBOUND_GRANT = ready(['BP-SESSION-REVOKE-001']);
+// Live teacher grant operations that have no bound portal screen (session opening
+// and grade drafting are bound since the teacher screens landed).
+const UNBOUND_GRANT = ready(['BP-ATTENDANCE-CAPTURE-001', 'BP-GRADE-SUBMIT-001']);
 const NO_GRANTS = ready([]);
 
 const grantOnlyAuth = {
@@ -170,6 +172,8 @@ describe('SetupRequired diagnosis', () => {
 
   it('grants with no bound screen are explained, not called "role pending"', async () => {
     state.projection = UNBOUND_GRANT;
+    // The premise of this case: a later binding for these operations must fail here by name.
+    expect(grantHomeRoute(UNBOUND_GRANT)).toBeNull();
     renderPage();
     expect(await screen.findByText('No Portal Screen for Your Access Yet')).toBeTruthy();
     expect(screen.queryByText('Role Assignment Pending')).toBeNull();

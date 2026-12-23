@@ -195,7 +195,16 @@ function authorityGate(): ReleaseAuthorityGate {
         target_key,
         generation: 1n,
         manifests,
-        now: NOW,
+        // The release clock is inside the window the shared fixtures sign,
+        // whatever day the suite runs.
+        now: new Date(
+          selectionRow(
+            selectionProfileBody(ARTIFACT, {}),
+            'STAGED',
+            POLICY_DIGEST,
+            owner,
+          ).effective_from.getTime() + 86_400_000,
+        ),
       }),
       generation: async () => 1n,
       cohortAssignments: async (
